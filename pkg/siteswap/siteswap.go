@@ -37,6 +37,8 @@ type Simple struct {
 	beats []Throw
 	// true iff the siteswap is synchronous
 	synchronous bool
+	// true iff the siteswap contains multiplex throws
+	multiplex bool
 }
 
 func (s Simple) String() string {

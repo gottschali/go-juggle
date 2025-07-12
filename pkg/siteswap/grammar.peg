@@ -7,9 +7,8 @@ type parser Peg {
 // rule_name '<-' rule_body
 First <- _ Pattern END
 
-Pattern <- Solo / Passing
-
-Passing <- "TODO"
+// TODO: support passing notation
+Pattern <- Solo
 
 Star <- '*'
 
@@ -23,11 +22,12 @@ Sync <- SyncBeat+ Star? {
 
 Async <- Throws+
 
-// TODO: Multiplex
-Throws <- Throw
+Throws <- Throw / Multiplex
 Throw <- Height 'x'?
+Multiplex <- '[' _ Throw+ _ ']' {
+    p.s.multiplex = true
+}
 
-// TODO: check if the modifiers are parsed correcly and not as normal throws
 Height <- <([0-9] / [a-o])> {
     t, err := parseThrow(text)
     if err == nil {
