@@ -20,6 +20,9 @@ linters:
     - predeclared
     - unconvert
     - whitespace
+  exclusions:
+    warn-unused: true
+    generated: lax
 
 formatters:
   enable:

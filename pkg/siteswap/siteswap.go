@@ -2,22 +2,66 @@
 // It includes methods for parsing, validating, and manipulating siteswap strings.
 package siteswap
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+
+	"log"
+)
 
 // maybe we later use an interface for different types of siteswaps
 
+// MaxThrowHeight is the maximum height of a throw in a siteswap pattern.
+const MaxThrowHeight = 61
+
+// Throw represents a single Throw in a siteswap pattern.
+// invariant: 0 <= Throw < 26 * 2 + 10 = 62
+type Throw int
+
+func (t Throw) String() string {
+	switch {
+	case 0 <= t && t < 10:
+		return fmt.Sprintf("%d", t)
+	case 10 <= t && t < 36:
+		return fmt.Sprintf("%c", 'a'+(t-10))
+	case 36 <= t && t < 62:
+		return fmt.Sprintf("%c", 'A'+(t-36))
+	default:
+		log.Printf("invalid throw: %d", t)
+		return "#"
+	}
+}
+
+// Simple represents a simple siteswap pattern.
 type Simple struct {
 	// Add fields as necessary to represent a siteswap
+	beats []Throw
+}
+
+func (s Simple) String() string {
+	var sb strings.Builder
+	for _, b := range s.beats {
+		sb.WriteString(b.String())
+	}
+	return sb.String()
 }
 
 // New creates a new Simple siteswap instance from a string representation.
 func New(s string) (Simple, error) {
 	var ss Simple
-	ss.UnmarshalText([]byte(s))
+	if err := ss.UnmarshalText([]byte(s)); err != nil {
+		return Simple{}, err
+	}
 	return ss, nil
 }
 
-func (ss *Simple) UnmarshalText(text []byte) error {
-	// parsing logic here
-	return fmt.Errorf("not implemented yet")
+// UnmarshalText parses a siteswap string and populates the Simple instance.
+// Implements encoding.TextUnmarshaler interface.
+func (s *Simple) UnmarshalText(text []byte) error {
+	parsed, err := parse(string(text))
+	if err != nil {
+		return err
+	}
+	*s = parsed
+	return nil
 }

@@ -29,10 +29,11 @@ func TestParseSimple(t *testing.T) {
 	}
 	for _, tc := range tt {
 		t.Run("parse: "+tc.input, func(t *testing.T) {
-			result, err := siteswap.Parse(tc.input)
+			result, err := siteswap.New(tc.input)
+			t.Log("parsing result:", result)
 			ok := err == nil
 			if ok == tc.parserErr {
-				t.Errorf("expects parsing error %v, got %v with result %q", tc.parserErr, ok, result)
+				t.Errorf("expects parsing error %v, got %v", tc.parserErr, ok)
 			}
 		})
 	}

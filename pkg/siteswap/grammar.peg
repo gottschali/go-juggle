@@ -1,7 +1,7 @@
 package siteswap
 
 type parser Peg {
-
+    simple Simple
 }
 
 // rule_name '<-' rule_body
@@ -9,6 +9,11 @@ first <- simple END
 
 simple <- height+
 
-height <- [0-9] / [a-z] / [A-Z]
+height <- <([0-9] / [a-z] / [A-Z])> {
+    t, err := parseThrow(text)
+    if err == nil {
+        p.simple.beats = append(p.simple.beats, t)
+    }
+}
 
 END <- !.

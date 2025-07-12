@@ -22,6 +22,8 @@ const (
 	rulesimple
 	ruleheight
 	ruleEND
+	rulePegText
+	ruleAction0
 )
 
 var rul3s = [...]string{
@@ -30,6 +32,8 @@ var rul3s = [...]string{
 	"simple",
 	"height",
 	"END",
+	"PegText",
+	"Action0",
 }
 
 type token32 struct {
@@ -142,9 +146,11 @@ func (t *tokens32) Tokens() []token32 {
 }
 
 type parser struct {
+	simple Simple
+
 	Buffer string
 	buffer []rune
-	rules  [5]func() bool
+	rules  [7]func() bool
 	parse  func(rule ...int) error
 	reset  func()
 	Pretty bool
@@ -235,6 +241,27 @@ func (p *parser) SprintSyntaxTree() string {
 	var bldr strings.Builder
 	p.WriteSyntaxTree(&bldr)
 	return bldr.String()
+}
+
+func (p *parser) Execute() {
+	buffer, _buffer, text, begin, end := p.Buffer, p.buffer, "", 0, 0
+	for _, token := range p.Tokens() {
+		switch token.pegRule {
+
+		case rulePegText:
+			begin, end = int(token.begin), int(token.end)
+			text = string(_buffer[begin:end])
+
+		case ruleAction0:
+
+			t, err := parseThrow(text)
+			if err == nil {
+				p.simple.beats = append(p.simple.beats, t)
+			}
+
+		}
+	}
+	_, _, _, _, _ = buffer, _buffer, text, begin, end
 }
 
 func Pretty(pretty bool) func(*parser) error {
@@ -359,33 +386,40 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position2, tokenIndex2
 			return false
 		},
-		/* 2 height <- <([0-9] / [a-z] / [A-Z])> */
+		/* 2 height <- <(<([0-9] / [a-z] / [A-Z])> Action0)> */
 		func() bool {
 			position6, tokenIndex6 := position, tokenIndex
 			{
 				position7 := position
 				{
-					position8, tokenIndex8 := position, tokenIndex
-					if c := buffer[position]; c < rune('0') || c > rune('9') {
+					position8 := position
+					{
+						position9, tokenIndex9 := position, tokenIndex
+						if c := buffer[position]; c < rune('0') || c > rune('9') {
+							goto l10
+						}
+						position++
 						goto l9
+					l10:
+						position, tokenIndex = position9, tokenIndex9
+						if c := buffer[position]; c < rune('a') || c > rune('z') {
+							goto l11
+						}
+						position++
+						goto l9
+					l11:
+						position, tokenIndex = position9, tokenIndex9
+						if c := buffer[position]; c < rune('A') || c > rune('Z') {
+							goto l6
+						}
+						position++
 					}
-					position++
-					goto l8
 				l9:
-					position, tokenIndex = position8, tokenIndex8
-					if c := buffer[position]; c < rune('a') || c > rune('z') {
-						goto l10
-					}
-					position++
-					goto l8
-				l10:
-					position, tokenIndex = position8, tokenIndex8
-					if c := buffer[position]; c < rune('A') || c > rune('Z') {
-						goto l6
-					}
-					position++
+					add(rulePegText, position8)
 				}
-			l8:
+				if !_rules[ruleAction0]() {
+					goto l6
+				}
 				add(ruleheight, position7)
 			}
 			return true
@@ -395,24 +429,37 @@ func (p *parser) Init(options ...func(*parser) error) error {
 		},
 		/* 3 END <- <!.> */
 		func() bool {
-			position11, tokenIndex11 := position, tokenIndex
+			position12, tokenIndex12 := position, tokenIndex
 			{
-				position12 := position
+				position13 := position
 				{
-					position13, tokenIndex13 := position, tokenIndex
+					position14, tokenIndex14 := position, tokenIndex
 					if !matchDot() {
-						goto l13
+						goto l14
 					}
-					goto l11
-				l13:
-					position, tokenIndex = position13, tokenIndex13
+					goto l12
+				l14:
+					position, tokenIndex = position14, tokenIndex14
 				}
-				add(ruleEND, position12)
+				add(ruleEND, position13)
 			}
 			return true
-		l11:
-			position, tokenIndex = position11, tokenIndex11
+		l12:
+			position, tokenIndex = position12, tokenIndex12
 			return false
+		},
+		nil,
+		/* 6 Action0 <- <{
+		    t, err := parseThrow(text)
+		    if err == nil {
+		        p.simple.beats = append(p.simple.beats, t)
+		    }
+		}> */
+		func() bool {
+			{
+				add(ruleAction0, position)
+			}
+			return true
 		},
 	}
 	p.rules = _rules
