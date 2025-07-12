@@ -12,20 +12,19 @@ import (
 // maybe we later use an interface for different types of siteswaps
 
 // MaxThrowHeight is the maximum height of a throw in a siteswap pattern.
-const MaxThrowHeight = 61
+// Throws can be represented by digits 0-9, lowercase letters a-o (10-24)
+const MaxThrowHeight = 24
 
 // Throw represents a single Throw in a siteswap pattern.
-// invariant: 0 <= Throw < 26 * 2 + 10 = 62
+// invariant: 0 <= t <= MaxThrowHeight
 type Throw int
 
 func (t Throw) String() string {
 	switch {
 	case 0 <= t && t < 10:
 		return fmt.Sprintf("%d", t)
-	case 10 <= t && t < 36:
+	case 10 <= t && t <= MaxThrowHeight:
 		return fmt.Sprintf("%c", 'a'+(t-10))
-	case 36 <= t && t < 62:
-		return fmt.Sprintf("%c", 'A'+(t-36))
 	default:
 		log.Printf("invalid throw: %d", t)
 		return "#"

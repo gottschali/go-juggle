@@ -16,9 +16,12 @@ func TestParseThrow(t *testing.T) {
 		{"9", 9, false},
 		{"10", -1, true},
 		{"a", 10, false},
-		{"z", 35, false},
-		{"A", 36, false},
-		{"Z", 61, false},
+		{"o", 24, false},
+		{"p", -1, true},
+		{"x", -1, true},
+		{"z", -1, true},
+		{"A", -1, true},
+		{"Z", -1, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {

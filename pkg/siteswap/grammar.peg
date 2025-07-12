@@ -28,7 +28,7 @@ Throws <- Throw
 Throw <- Height 'x'?
 
 // TODO: check if the modifiers are parsed correcly and not as normal throws
-Height <- <([0-9] / [a-z] / [A-Z])> {
+Height <- <([0-9] / [a-o])> {
     t, err := parseThrow(text)
     if err == nil {
         p.s.beats = append(p.s.beats, t)

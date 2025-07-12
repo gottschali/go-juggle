@@ -10,8 +10,7 @@ import (
 // It returns the corresponding Throw value or an error if the input is invalid.
 // Throws are represented as follows:
 // - '0' to '9' for throws 0 to
-// - 'a' to 'z' for throws 10 to 35
-// - 'A' to 'Z' for throws 36 to 61
+// - 'a' to 'o' for throws 10 to 24
 func parseThrow(s string) (Throw, error) {
 	if len(s) != 1 {
 		return -1, fmt.Errorf("invalid throw string: %s", s)
@@ -20,10 +19,8 @@ func parseThrow(s string) (Throw, error) {
 	switch {
 	case '0' <= c && c <= '9':
 		return Throw(c - '0'), nil
-	case 'a' <= c && c <= 'z':
+	case 'a' <= c && c <= 'o':
 		return Throw(c - 'a' + 10), nil
-	case 'A' <= c && c <= 'Z':
-		return Throw(c - 'A' + 36), nil
 	default:
 		return -1, fmt.Errorf("invalid throw character: %s", s)
 	}
