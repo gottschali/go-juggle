@@ -5,7 +5,7 @@ import "testing"
 func TestParseThrow(t *testing.T) {
 	tests := []struct {
 		input   string
-		want    Throw
+		want    Height
 		wantErr bool
 	}{
 		{"", -1, true},

@@ -15,11 +15,11 @@ import (
 // Throws can be represented by digits 0-9, lowercase letters a-o (10-24)
 const MaxThrowHeight = 24
 
-// Throw represents a single Throw in a siteswap pattern.
+// Height represents a single Height in a siteswap pattern.
 // invariant: 0 <= t <= MaxThrowHeight
-type Throw int
+type Height int
 
-func (t Throw) String() string {
+func (t Height) String() string {
 	switch {
 	case 0 <= t && t < 10:
 		return fmt.Sprintf("%d", t)
@@ -31,36 +31,84 @@ func (t Throw) String() string {
 	}
 }
 
-// Simple represents a simple siteswap pattern.
-type Simple struct {
+// Throw represents a single throw in a siteswap pattern.
+type Throw struct {
+	height Height
+	// maybe can just use handTarget instead of passed and crossed
+	crossed bool
+	passed  bool
+	hand    int
+}
+
+func (t Throw) String() string {
+	var sb strings.Builder
+	sb.WriteString(t.height.String())
+	if t.crossed {
+		sb.WriteString("x")
+	}
+	if t.passed {
+		sb.WriteString("p")
+	}
+	return sb.String()
+}
+
+// Throws represents a collection of throws at a beat in a siteswap pattern.
+type Throws []Throw
+
+// Siteswap represents a simple siteswap pattern.
+type Siteswap struct {
 	// Add fields as necessary to represent a siteswap
-	beats []Throw
+	beats []Throws
 	// true iff the siteswap is synchronous
 	synchronous bool
 	// true iff the siteswap contains multiplex throws
 	multiplex bool
+	asterisk  bool
 }
 
-func (s Simple) String() string {
+func (s Siteswap) String() string {
 	var sb strings.Builder
 	for _, b := range s.beats {
-		sb.WriteString(b.String())
+		if s.synchronous {
+			sb.WriteString("(")
+		}
+
+		if s.multiplex && len(b) > 1 {
+			sb.WriteString("[")
+		}
+		prevHand := -1
+		for _, t := range b {
+			if t.hand != prevHand && prevHand != -1 {
+				sb.WriteString(",")
+			}
+			sb.WriteString(t.String())
+			prevHand = t.hand
+		}
+		if s.multiplex && len(b) > 1 {
+			sb.WriteString("]")
+		}
+		if s.synchronous {
+			sb.WriteString(")")
+		}
+	}
+	if s.asterisk {
+		sb.WriteString("*")
 	}
 	return sb.String()
 }
 
 // New creates a new Simple siteswap instance from a string representation.
-func New(s string) (Simple, error) {
-	var ss Simple
+func New(s string) (Siteswap, error) {
+	var ss Siteswap
 	if err := ss.UnmarshalText([]byte(s)); err != nil {
-		return Simple{}, err
+		return Siteswap{}, err
 	}
 	return ss, nil
 }
 
 // UnmarshalText parses a siteswap string and populates the Simple instance.
 // Implements encoding.TextUnmarshaler interface.
-func (s *Simple) UnmarshalText(text []byte) error {
+func (s *Siteswap) UnmarshalText(text []byte) error {
 	parsed, err := parse(string(text))
 	if err != nil {
 		return err

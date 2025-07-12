@@ -20,12 +20,14 @@ const (
 	ruleUnknown pegRule = iota
 	ruleFirst
 	rulePattern
-	ruleStar
+	ruleAsterisk
 	ruleSolo
 	ruleSyncBeat
 	ruleSync
-	ruleAsync
 	ruleThrows
+	ruleSyncThrows
+	ruleAsync
+	ruleAsyncThrows
 	ruleThrow
 	ruleMultiplex
 	ruleHeight
@@ -33,22 +35,29 @@ const (
 	ruleWhitespace
 	ruleEOL
 	ruleEND
+	rulePegText
 	ruleAction0
 	ruleAction1
-	rulePegText
 	ruleAction2
+	ruleAction3
+	ruleAction4
+	ruleAction5
+	ruleAction6
+	ruleAction7
 )
 
 var rul3s = [...]string{
 	"Unknown",
 	"First",
 	"Pattern",
-	"Star",
+	"Asterisk",
 	"Solo",
 	"SyncBeat",
 	"Sync",
-	"Async",
 	"Throws",
+	"SyncThrows",
+	"Async",
+	"AsyncThrows",
 	"Throw",
 	"Multiplex",
 	"Height",
@@ -56,10 +65,15 @@ var rul3s = [...]string{
 	"Whitespace",
 	"EOL",
 	"END",
+	"PegText",
 	"Action0",
 	"Action1",
-	"PegText",
 	"Action2",
+	"Action3",
+	"Action4",
+	"Action5",
+	"Action6",
+	"Action7",
 }
 
 type token32 struct {
@@ -172,11 +186,15 @@ func (t *tokens32) Tokens() []token32 {
 }
 
 type parser struct {
-	s Simple
+	s Siteswap
+	// the number of beats
+	i      int
+	throws []Throw
+	hand   int
 
 	Buffer string
 	buffer []rune
-	rules  [20]func() bool
+	rules  [27]func() bool
 	parse  func(rule ...int) error
 	reset  func()
 	Pretty bool
@@ -280,17 +298,46 @@ func (p *parser) Execute() {
 
 		case ruleAction0:
 
-			p.s.synchronous = true
+			if text == "*" {
+				p.s.asterisk = true
+			}
 
 		case ruleAction1:
 
-			p.s.multiplex = true
+			p.hand = 0
+			p.s.beats = append(p.s.beats, p.throws)
+			p.throws = []Throw{}
+			p.i += 1
 
 		case ruleAction2:
 
+			p.s.synchronous = true
+
+		case ruleAction3:
+
+			p.hand += 1
+
+		case ruleAction4:
+
+			p.s.beats = append(p.s.beats, p.throws)
+			p.throws = []Throw{}
+			p.i += 1
+
+		case ruleAction5:
+
+			if text == "x" {
+				p.throws[len(p.throws)-1].crossed = true
+			}
+
+		case ruleAction6:
+
+			p.s.multiplex = true
+
+		case ruleAction7:
+
 			t, err := parseThrow(text)
 			if err == nil {
-				p.s.beats = append(p.s.beats, t)
+				p.throws = append(p.throws, Throw{height: t, hand: p.hand})
 			}
 
 		}
@@ -421,7 +468,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position2, tokenIndex2
 			return false
 		},
-		/* 2 Star <- <'*'> */
+		/* 2 Asterisk <- <'*'> */
 		func() bool {
 			position4, tokenIndex4 := position, tokenIndex
 			{
@@ -430,14 +477,14 @@ func (p *parser) Init(options ...func(*parser) error) error {
 					goto l4
 				}
 				position++
-				add(ruleStar, position5)
+				add(ruleAsterisk, position5)
 			}
 			return true
 		l4:
 			position, tokenIndex = position4, tokenIndex4
 			return false
 		},
-		/* 3 Solo <- <(Async / Sync)> */
+		/* 3 Solo <- <((Async / Sync) <Asterisk?> Action0)> */
 		func() bool {
 			position6, tokenIndex6 := position, tokenIndex
 			{
@@ -455,6 +502,23 @@ func (p *parser) Init(options ...func(*parser) error) error {
 					}
 				}
 			l8:
+				{
+					position10 := position
+					{
+						position11, tokenIndex11 := position, tokenIndex
+						if !_rules[ruleAsterisk]() {
+							goto l11
+						}
+						goto l12
+					l11:
+						position, tokenIndex = position11, tokenIndex11
+					}
+				l12:
+					add(rulePegText, position10)
+				}
+				if !_rules[ruleAction0]() {
+					goto l6
+				}
 				add(ruleSolo, position7)
 			}
 			return true
@@ -462,350 +526,392 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position6, tokenIndex6
 			return false
 		},
-		/* 4 SyncBeat <- <('(' _ Throws _ ',' _ Throws _ ')')> */
+		/* 4 SyncBeat <- <('(' _ SyncThrows _ ',' _ SyncThrows _ ')' Action1)> */
 		func() bool {
-			position10, tokenIndex10 := position, tokenIndex
+			position13, tokenIndex13 := position, tokenIndex
 			{
-				position11 := position
+				position14 := position
 				if buffer[position] != rune('(') {
-					goto l10
+					goto l13
 				}
 				position++
 				if !_rules[rule_]() {
-					goto l10
+					goto l13
 				}
-				if !_rules[ruleThrows]() {
-					goto l10
+				if !_rules[ruleSyncThrows]() {
+					goto l13
 				}
 				if !_rules[rule_]() {
-					goto l10
+					goto l13
 				}
 				if buffer[position] != rune(',') {
-					goto l10
+					goto l13
 				}
 				position++
 				if !_rules[rule_]() {
-					goto l10
+					goto l13
 				}
-				if !_rules[ruleThrows]() {
-					goto l10
+				if !_rules[ruleSyncThrows]() {
+					goto l13
 				}
 				if !_rules[rule_]() {
-					goto l10
+					goto l13
 				}
 				if buffer[position] != rune(')') {
-					goto l10
-				}
-				position++
-				add(ruleSyncBeat, position11)
-			}
-			return true
-		l10:
-			position, tokenIndex = position10, tokenIndex10
-			return false
-		},
-		/* 5 Sync <- <(SyncBeat+ Star? Action0)> */
-		func() bool {
-			position12, tokenIndex12 := position, tokenIndex
-			{
-				position13 := position
-				if !_rules[ruleSyncBeat]() {
-					goto l12
-				}
-			l14:
-				{
-					position15, tokenIndex15 := position, tokenIndex
-					if !_rules[ruleSyncBeat]() {
-						goto l15
-					}
-					goto l14
-				l15:
-					position, tokenIndex = position15, tokenIndex15
-				}
-				{
-					position16, tokenIndex16 := position, tokenIndex
-					if !_rules[ruleStar]() {
-						goto l16
-					}
-					goto l17
-				l16:
-					position, tokenIndex = position16, tokenIndex16
-				}
-			l17:
-				if !_rules[ruleAction0]() {
-					goto l12
-				}
-				add(ruleSync, position13)
-			}
-			return true
-		l12:
-			position, tokenIndex = position12, tokenIndex12
-			return false
-		},
-		/* 6 Async <- <Throws+> */
-		func() bool {
-			position18, tokenIndex18 := position, tokenIndex
-			{
-				position19 := position
-				if !_rules[ruleThrows]() {
-					goto l18
-				}
-			l20:
-				{
-					position21, tokenIndex21 := position, tokenIndex
-					if !_rules[ruleThrows]() {
-						goto l21
-					}
-					goto l20
-				l21:
-					position, tokenIndex = position21, tokenIndex21
-				}
-				add(ruleAsync, position19)
-			}
-			return true
-		l18:
-			position, tokenIndex = position18, tokenIndex18
-			return false
-		},
-		/* 7 Throws <- <(Throw / Multiplex)> */
-		func() bool {
-			position22, tokenIndex22 := position, tokenIndex
-			{
-				position23 := position
-				{
-					position24, tokenIndex24 := position, tokenIndex
-					if !_rules[ruleThrow]() {
-						goto l25
-					}
-					goto l24
-				l25:
-					position, tokenIndex = position24, tokenIndex24
-					if !_rules[ruleMultiplex]() {
-						goto l22
-					}
-				}
-			l24:
-				add(ruleThrows, position23)
-			}
-			return true
-		l22:
-			position, tokenIndex = position22, tokenIndex22
-			return false
-		},
-		/* 8 Throw <- <(Height 'x'?)> */
-		func() bool {
-			position26, tokenIndex26 := position, tokenIndex
-			{
-				position27 := position
-				if !_rules[ruleHeight]() {
-					goto l26
-				}
-				{
-					position28, tokenIndex28 := position, tokenIndex
-					if buffer[position] != rune('x') {
-						goto l28
-					}
-					position++
-					goto l29
-				l28:
-					position, tokenIndex = position28, tokenIndex28
-				}
-			l29:
-				add(ruleThrow, position27)
-			}
-			return true
-		l26:
-			position, tokenIndex = position26, tokenIndex26
-			return false
-		},
-		/* 9 Multiplex <- <('[' _ Throw+ _ ']' Action1)> */
-		func() bool {
-			position30, tokenIndex30 := position, tokenIndex
-			{
-				position31 := position
-				if buffer[position] != rune('[') {
-					goto l30
-				}
-				position++
-				if !_rules[rule_]() {
-					goto l30
-				}
-				if !_rules[ruleThrow]() {
-					goto l30
-				}
-			l32:
-				{
-					position33, tokenIndex33 := position, tokenIndex
-					if !_rules[ruleThrow]() {
-						goto l33
-					}
-					goto l32
-				l33:
-					position, tokenIndex = position33, tokenIndex33
-				}
-				if !_rules[rule_]() {
-					goto l30
-				}
-				if buffer[position] != rune(']') {
-					goto l30
+					goto l13
 				}
 				position++
 				if !_rules[ruleAction1]() {
-					goto l30
+					goto l13
 				}
-				add(ruleMultiplex, position31)
+				add(ruleSyncBeat, position14)
 			}
 			return true
-		l30:
-			position, tokenIndex = position30, tokenIndex30
+		l13:
+			position, tokenIndex = position13, tokenIndex13
 			return false
 		},
-		/* 10 Height <- <(<([0-9] / [a-o])> Action2)> */
+		/* 5 Sync <- <(SyncBeat+ Action2)> */
 		func() bool {
-			position34, tokenIndex34 := position, tokenIndex
+			position15, tokenIndex15 := position, tokenIndex
 			{
-				position35 := position
+				position16 := position
+				if !_rules[ruleSyncBeat]() {
+					goto l15
+				}
+			l17:
 				{
-					position36 := position
+					position18, tokenIndex18 := position, tokenIndex
+					if !_rules[ruleSyncBeat]() {
+						goto l18
+					}
+					goto l17
+				l18:
+					position, tokenIndex = position18, tokenIndex18
+				}
+				if !_rules[ruleAction2]() {
+					goto l15
+				}
+				add(ruleSync, position16)
+			}
+			return true
+		l15:
+			position, tokenIndex = position15, tokenIndex15
+			return false
+		},
+		/* 6 Throws <- <(Throw / Multiplex)> */
+		func() bool {
+			position19, tokenIndex19 := position, tokenIndex
+			{
+				position20 := position
+				{
+					position21, tokenIndex21 := position, tokenIndex
+					if !_rules[ruleThrow]() {
+						goto l22
+					}
+					goto l21
+				l22:
+					position, tokenIndex = position21, tokenIndex21
+					if !_rules[ruleMultiplex]() {
+						goto l19
+					}
+				}
+			l21:
+				add(ruleThrows, position20)
+			}
+			return true
+		l19:
+			position, tokenIndex = position19, tokenIndex19
+			return false
+		},
+		/* 7 SyncThrows <- <(Throws Action3)> */
+		func() bool {
+			position23, tokenIndex23 := position, tokenIndex
+			{
+				position24 := position
+				if !_rules[ruleThrows]() {
+					goto l23
+				}
+				if !_rules[ruleAction3]() {
+					goto l23
+				}
+				add(ruleSyncThrows, position24)
+			}
+			return true
+		l23:
+			position, tokenIndex = position23, tokenIndex23
+			return false
+		},
+		/* 8 Async <- <AsyncThrows+> */
+		func() bool {
+			position25, tokenIndex25 := position, tokenIndex
+			{
+				position26 := position
+				if !_rules[ruleAsyncThrows]() {
+					goto l25
+				}
+			l27:
+				{
+					position28, tokenIndex28 := position, tokenIndex
+					if !_rules[ruleAsyncThrows]() {
+						goto l28
+					}
+					goto l27
+				l28:
+					position, tokenIndex = position28, tokenIndex28
+				}
+				add(ruleAsync, position26)
+			}
+			return true
+		l25:
+			position, tokenIndex = position25, tokenIndex25
+			return false
+		},
+		/* 9 AsyncThrows <- <(Throws Action4)> */
+		func() bool {
+			position29, tokenIndex29 := position, tokenIndex
+			{
+				position30 := position
+				if !_rules[ruleThrows]() {
+					goto l29
+				}
+				if !_rules[ruleAction4]() {
+					goto l29
+				}
+				add(ruleAsyncThrows, position30)
+			}
+			return true
+		l29:
+			position, tokenIndex = position29, tokenIndex29
+			return false
+		},
+		/* 10 Throw <- <(Height <'x'?> Action5)> */
+		func() bool {
+			position31, tokenIndex31 := position, tokenIndex
+			{
+				position32 := position
+				if !_rules[ruleHeight]() {
+					goto l31
+				}
+				{
+					position33 := position
 					{
-						position37, tokenIndex37 := position, tokenIndex
-						if c := buffer[position]; c < rune('0') || c > rune('9') {
-							goto l38
-						}
-						position++
-						goto l37
-					l38:
-						position, tokenIndex = position37, tokenIndex37
-						if c := buffer[position]; c < rune('a') || c > rune('o') {
+						position34, tokenIndex34 := position, tokenIndex
+						if buffer[position] != rune('x') {
 							goto l34
 						}
 						position++
+						goto l35
+					l34:
+						position, tokenIndex = position34, tokenIndex34
 					}
-				l37:
-					add(rulePegText, position36)
+				l35:
+					add(rulePegText, position33)
 				}
-				if !_rules[ruleAction2]() {
-					goto l34
+				if !_rules[ruleAction5]() {
+					goto l31
 				}
-				add(ruleHeight, position35)
+				add(ruleThrow, position32)
 			}
 			return true
-		l34:
-			position, tokenIndex = position34, tokenIndex34
+		l31:
+			position, tokenIndex = position31, tokenIndex31
 			return false
 		},
-		/* 11 _ <- <Whitespace*> */
+		/* 11 Multiplex <- <('[' _ Throw Throw+ _ ']' Action6)> */
 		func() bool {
+			position36, tokenIndex36 := position, tokenIndex
 			{
-				position40 := position
-			l41:
-				{
-					position42, tokenIndex42 := position, tokenIndex
-					if !_rules[ruleWhitespace]() {
-						goto l42
-					}
-					goto l41
-				l42:
-					position, tokenIndex = position42, tokenIndex42
+				position37 := position
+				if buffer[position] != rune('[') {
+					goto l36
 				}
-				add(rule_, position40)
+				position++
+				if !_rules[rule_]() {
+					goto l36
+				}
+				if !_rules[ruleThrow]() {
+					goto l36
+				}
+				if !_rules[ruleThrow]() {
+					goto l36
+				}
+			l38:
+				{
+					position39, tokenIndex39 := position, tokenIndex
+					if !_rules[ruleThrow]() {
+						goto l39
+					}
+					goto l38
+				l39:
+					position, tokenIndex = position39, tokenIndex39
+				}
+				if !_rules[rule_]() {
+					goto l36
+				}
+				if buffer[position] != rune(']') {
+					goto l36
+				}
+				position++
+				if !_rules[ruleAction6]() {
+					goto l36
+				}
+				add(ruleMultiplex, position37)
 			}
 			return true
+		l36:
+			position, tokenIndex = position36, tokenIndex36
+			return false
 		},
-		/* 12 Whitespace <- <(' ' / '\t' / EOL)> */
+		/* 12 Height <- <(<([0-9] / [a-o])> Action7)> */
 		func() bool {
-			position43, tokenIndex43 := position, tokenIndex
+			position40, tokenIndex40 := position, tokenIndex
 			{
-				position44 := position
+				position41 := position
 				{
-					position45, tokenIndex45 := position, tokenIndex
-					if buffer[position] != rune(' ') {
-						goto l46
-					}
-					position++
-					goto l45
-				l46:
-					position, tokenIndex = position45, tokenIndex45
-					if buffer[position] != rune('\t') {
-						goto l47
-					}
-					position++
-					goto l45
-				l47:
-					position, tokenIndex = position45, tokenIndex45
-					if !_rules[ruleEOL]() {
+					position42 := position
+					{
+						position43, tokenIndex43 := position, tokenIndex
+						if c := buffer[position]; c < rune('0') || c > rune('9') {
+							goto l44
+						}
+						position++
 						goto l43
+					l44:
+						position, tokenIndex = position43, tokenIndex43
+						if c := buffer[position]; c < rune('a') || c > rune('o') {
+							goto l40
+						}
+						position++
 					}
+				l43:
+					add(rulePegText, position42)
 				}
-			l45:
-				add(ruleWhitespace, position44)
+				if !_rules[ruleAction7]() {
+					goto l40
+				}
+				add(ruleHeight, position41)
 			}
 			return true
-		l43:
-			position, tokenIndex = position43, tokenIndex43
+		l40:
+			position, tokenIndex = position40, tokenIndex40
 			return false
 		},
-		/* 13 EOL <- <(('\r' '\n') / '\n' / '\r')> */
+		/* 13 _ <- <Whitespace*> */
 		func() bool {
-			position48, tokenIndex48 := position, tokenIndex
 			{
-				position49 := position
+				position46 := position
+			l47:
 				{
-					position50, tokenIndex50 := position, tokenIndex
-					if buffer[position] != rune('\r') {
-						goto l51
+					position48, tokenIndex48 := position, tokenIndex
+					if !_rules[ruleWhitespace]() {
+						goto l48
 					}
-					position++
-					if buffer[position] != rune('\n') {
-						goto l51
-					}
-					position++
-					goto l50
-				l51:
-					position, tokenIndex = position50, tokenIndex50
-					if buffer[position] != rune('\n') {
+					goto l47
+				l48:
+					position, tokenIndex = position48, tokenIndex48
+				}
+				add(rule_, position46)
+			}
+			return true
+		},
+		/* 14 Whitespace <- <(' ' / '\t' / EOL)> */
+		func() bool {
+			position49, tokenIndex49 := position, tokenIndex
+			{
+				position50 := position
+				{
+					position51, tokenIndex51 := position, tokenIndex
+					if buffer[position] != rune(' ') {
 						goto l52
 					}
 					position++
-					goto l50
+					goto l51
 				l52:
-					position, tokenIndex = position50, tokenIndex50
+					position, tokenIndex = position51, tokenIndex51
+					if buffer[position] != rune('\t') {
+						goto l53
+					}
+					position++
+					goto l51
+				l53:
+					position, tokenIndex = position51, tokenIndex51
+					if !_rules[ruleEOL]() {
+						goto l49
+					}
+				}
+			l51:
+				add(ruleWhitespace, position50)
+			}
+			return true
+		l49:
+			position, tokenIndex = position49, tokenIndex49
+			return false
+		},
+		/* 15 EOL <- <(('\r' '\n') / '\n' / '\r')> */
+		func() bool {
+			position54, tokenIndex54 := position, tokenIndex
+			{
+				position55 := position
+				{
+					position56, tokenIndex56 := position, tokenIndex
 					if buffer[position] != rune('\r') {
-						goto l48
+						goto l57
+					}
+					position++
+					if buffer[position] != rune('\n') {
+						goto l57
+					}
+					position++
+					goto l56
+				l57:
+					position, tokenIndex = position56, tokenIndex56
+					if buffer[position] != rune('\n') {
+						goto l58
+					}
+					position++
+					goto l56
+				l58:
+					position, tokenIndex = position56, tokenIndex56
+					if buffer[position] != rune('\r') {
+						goto l54
 					}
 					position++
 				}
-			l50:
-				add(ruleEOL, position49)
+			l56:
+				add(ruleEOL, position55)
 			}
 			return true
-		l48:
-			position, tokenIndex = position48, tokenIndex48
+		l54:
+			position, tokenIndex = position54, tokenIndex54
 			return false
 		},
-		/* 14 END <- <!.> */
+		/* 16 END <- <!.> */
 		func() bool {
-			position53, tokenIndex53 := position, tokenIndex
+			position59, tokenIndex59 := position, tokenIndex
 			{
-				position54 := position
+				position60 := position
 				{
-					position55, tokenIndex55 := position, tokenIndex
+					position61, tokenIndex61 := position, tokenIndex
 					if !matchDot() {
-						goto l55
+						goto l61
 					}
-					goto l53
-				l55:
-					position, tokenIndex = position55, tokenIndex55
+					goto l59
+				l61:
+					position, tokenIndex = position61, tokenIndex61
 				}
-				add(ruleEND, position54)
+				add(ruleEND, position60)
 			}
 			return true
-		l53:
-			position, tokenIndex = position53, tokenIndex53
+		l59:
+			position, tokenIndex = position59, tokenIndex59
 			return false
 		},
-		/* 16 Action0 <- <{
-		    p.s.synchronous = true
+		nil,
+		/* 19 Action0 <- <{
+		    if text == "*" {
+		        p.s.asterisk = true
+		    }
 		}> */
 		func() bool {
 			{
@@ -813,8 +919,11 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			}
 			return true
 		},
-		/* 17 Action1 <- <{
-		    p.s.multiplex = true
+		/* 20 Action1 <- <{
+		    p.hand = 0
+		    p.s.beats = append(p.s.beats, p.throws)
+		    p.throws = []Throw{}
+		    p.i+=1
 		}> */
 		func() bool {
 			{
@@ -822,16 +931,64 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			}
 			return true
 		},
-		nil,
-		/* 19 Action2 <- <{
-		    t, err := parseThrow(text)
-		    if err == nil {
-		        p.s.beats = append(p.s.beats, t)
-		    }
+		/* 21 Action2 <- <{
+		    p.s.synchronous = true
 		}> */
 		func() bool {
 			{
 				add(ruleAction2, position)
+			}
+			return true
+		},
+		/* 22 Action3 <- <{
+		    p.hand += 1
+		}> */
+		func() bool {
+			{
+				add(ruleAction3, position)
+			}
+			return true
+		},
+		/* 23 Action4 <- <{
+		    p.s.beats = append(p.s.beats, p.throws)
+		    p.throws = []Throw{}
+		    p.i+=1
+		}> */
+		func() bool {
+			{
+				add(ruleAction4, position)
+			}
+			return true
+		},
+		/* 24 Action5 <- <{
+		    if text == "x" {
+		        p.throws[len(p.throws)-1].crossed = true
+		    }
+		}> */
+		func() bool {
+			{
+				add(ruleAction5, position)
+			}
+			return true
+		},
+		/* 25 Action6 <- <{
+		    p.s.multiplex = true
+		}> */
+		func() bool {
+			{
+				add(ruleAction6, position)
+			}
+			return true
+		},
+		/* 26 Action7 <- <{
+		    t, err := parseThrow(text)
+		    if err == nil {
+		        p.throws = append(p.throws, Throw{height: t, hand: p.hand})
+		    }
+		}> */
+		func() bool {
+			{
+				add(ruleAction7, position)
 			}
 			return true
 		},

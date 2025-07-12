@@ -1,7 +1,11 @@
 package siteswap
 
 type parser Peg {
-    s Simple
+    s Siteswap
+    // the number of beats
+    i int
+    throws []Throw
+    hand int
 }
 
 // rule_name '<-' rule_body
@@ -10,28 +14,50 @@ First <- _ Pattern END
 // TODO: support passing notation
 Pattern <- Solo
 
-Star <- '*'
+Asterisk <- '*'
 
-Solo <- Async / Sync
-
-// For now, only two hands :)
-SyncBeat <- '(' _ Throws _ ',' _ Throws _ ')'
-Sync <- SyncBeat+ Star? {
-    p.s.synchronous = true
+Solo <- (Async / Sync) <Asterisk?> {
+    if text == "*" {
+        p.s.asterisk = true
+    }
 }
 
-Async <- Throws+
-
+// For now, only two hands :)
+SyncBeat <- '(' _ SyncThrows _ ',' _ SyncThrows _ ')' {
+    p.hand = 0
+    p.s.beats = append(p.s.beats, p.throws)
+    p.throws = []Throw{}
+    p.i+=1
+}
+Sync <- SyncBeat+ {
+    p.s.synchronous = true
+}
 Throws <- Throw / Multiplex
-Throw <- Height 'x'?
-Multiplex <- '[' _ Throw+ _ ']' {
+SyncThrows <- Throws {
+    p.hand += 1
+}
+
+Async <- AsyncThrows+
+
+AsyncThrows <- Throws {
+    p.s.beats = append(p.s.beats, p.throws)
+    p.throws = []Throw{}
+    p.i+=1
+}
+
+Throw <- Height <'x'?> {
+    if text == "x" {
+        p.throws[len(p.throws)-1].crossed = true
+    }
+}
+Multiplex <- '[' _ Throw Throw+ _ ']' {
     p.s.multiplex = true
 }
 
 Height <- <([0-9] / [a-o])> {
     t, err := parseThrow(text)
     if err == nil {
-        p.s.beats = append(p.s.beats, t)
+        p.throws = append(p.throws, Throw{height: t, hand: p.hand})
     }
 }
 _ <- Whitespace*
