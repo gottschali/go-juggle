@@ -1,19 +1,43 @@
 package siteswap
 
 type parser Peg {
-    simple Simple
+    s Simple
 }
 
 // rule_name '<-' rule_body
-first <- simple END
+First <- _ Pattern END
 
-simple <- height+
+Pattern <- Solo / Passing
 
-height <- <([0-9] / [a-z] / [A-Z])> {
+Passing <- "TODO"
+
+Star <- '*'
+
+Solo <- Async / Sync
+
+// For now, only two hands :)
+SyncBeat <- '(' _ Throws _ ',' _ Throws _ ')'
+Sync <- SyncBeat+ Star? {
+    p.s.synchronous = true
+}
+
+Async <- Throws+
+
+// TODO: Multiplex
+Throws <- Throw
+Throw <- Height 'x'?
+
+// TODO: check if the modifiers are parsed correcly and not as normal throws
+Height <- <([0-9] / [a-z] / [A-Z])> {
     t, err := parseThrow(text)
     if err == nil {
-        p.simple.beats = append(p.simple.beats, t)
+        p.s.beats = append(p.s.beats, t)
     }
 }
+_ <- Whitespace*
+
+Whitespace <- ' ' / '\t' / EOL
+
+EOL <- '\r\n' / '\n' / '\r'
 
 END <- !.

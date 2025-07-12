@@ -33,7 +33,7 @@ func parseThrow(s string) (Throw, error) {
 func parse(s string) (Simple, error) {
 	p := parser{
 		Buffer: s,
-		simple: Simple{
+		s: Simple{
 			beats: []Throw{},
 		},
 	}
@@ -46,5 +46,5 @@ func parse(s string) (Simple, error) {
 	}
 	p.Execute()
 	p.PrintSyntaxTree()
-	return p.simple, nil
+	return p.s, nil
 }

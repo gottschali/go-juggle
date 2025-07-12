@@ -36,6 +36,8 @@ func (t Throw) String() string {
 type Simple struct {
 	// Add fields as necessary to represent a siteswap
 	beats []Throw
+	// true iff the siteswap is synchronous
+	synchronous bool
 }
 
 func (s Simple) String() string {
