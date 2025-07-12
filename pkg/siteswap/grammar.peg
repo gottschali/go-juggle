@@ -1,0 +1,14 @@
+package siteswap
+
+type parser Peg {
+
+}
+
+// rule_name '<-' rule_body
+first <- simple END
+
+simple <- height+
+
+height <- [0-9] / [a-z] / [A-Z]
+
+END <- !.
