@@ -62,6 +62,20 @@ func TestParseSimple(t *testing.T) {
 		{"[]", true},
 		{"[3,3,3]", true},
 		{"[3,[3],3]", true},
+		{"<", true},
+		{">", true},
+		{"<>", true},
+		{"<3>", true},
+		{"<3,3>", true},
+		{"<3,<3>", true},
+		{"<<3>,3>", true},
+		{"<<3|3>>,3>", true},
+		{"<3||3>", true},
+		{"<3|3>", false},
+		{"<3|3|3>", false},
+		{"<3p|3p|3p>", false},
+		{"3p", true},
+		{"p", true},
 	}
 	for _, tc := range tt {
 		t.Run("parse: "+tc.input, func(t *testing.T) {

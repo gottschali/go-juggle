@@ -2,29 +2,41 @@ package siteswap
 
 type parser Peg {
     s Siteswap
-    // the number of beats
+    // current beat index
     i int
+    // accumulation of current throws
     throws []Throw
     hand int
+    juggler int
 }
 
 // rule_name '<-' rule_body
 First <- _ Pattern END
 
-// TODO: support passing notation
-Pattern <- Solo
-
-Asterisk <- '*'
-
-Solo <- (Async / Sync) <Asterisk?> {
+Pattern <- (Solo / Passing) <Asterisk?> {
     if text == "*" {
         p.s.asterisk = true
     }
 }
 
+Asterisk <- '*'
+
+Solo <- (Async / Sync)
+
+Passing <- Pass+ {
+    p.s.passing = true
+}
+
+Pass <- '<' _ Passer _ ('|' _ Passer)+ _ '>' _
+
+Passer <- Solo {
+    p.juggler++
+    p.hand = 0
+    p.i = 0
+}
+
 // For now, only two hands :)
 SyncBeat <- '(' _ SyncThrows _ ',' _ SyncThrows _ ')' {
-    p.s.advanceBeat()
     p.i+=1
     p.hand = 0
     p.throws = []Throw{}
@@ -34,7 +46,7 @@ Sync <- SyncBeat+ {
 }
 Throws <- Throw / Multiplex
 SyncThrows <- Throws {
-    p.s.addThrows(p.throws)
+    p.s.addThrows(p.i, p.throws)
     p.throws = []Throw{}
     p.hand += 1
 }
@@ -42,17 +54,22 @@ SyncThrows <- Throws {
 Async <- AsyncThrows+
 
 AsyncThrows <- Throws {
-    p.s.addThrows(p.throws)
-    p.s.advanceBeat()
+    p.s.addThrows(p.i, p.throws)
     p.i+=1
     p.throws = []Throw{}
 }
 
-Throw <- Height <'x'?> {
-    if text == "x" {
+Throw <- Height Modifier?
+
+Modifier <- <('x' / 'p' / 'xp' / 'px')> {
+    if strings.Contains(text, "x") {
         p.throws[len(p.throws)-1].crossed = true
     }
+    if strings.Contains(text, "p") {
+        p.throws[len(p.throws)-1].passed = true
+    }
 }
+
 Multiplex <- '[' _ Throw Throw+ _ ']' {
     p.s.multiplex = true
 }
@@ -60,7 +77,7 @@ Multiplex <- '[' _ Throw Throw+ _ ']' {
 Height <- <([0-9] / [a-o])> {
     t, err := parseThrow(text)
     if err == nil {
-        p.throws = append(p.throws, Throw{height: t, hand: p.hand})
+        p.throws = append(p.throws, Throw{height: t, hand: p.hand, juggler: p.juggler})
     }
 }
 _ <- Whitespace*

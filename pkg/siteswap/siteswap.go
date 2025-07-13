@@ -38,6 +38,7 @@ type Throw struct {
 	crossed bool
 	passed  bool
 	hand    int
+	juggler int
 }
 
 func (t Throw) String() string {
@@ -66,47 +67,88 @@ type Siteswap struct {
 	// true iff the siteswap contains multiplex throws
 	multiplex bool
 	asterisk  bool
+	passing   bool
+	// number of jugglers in the siteswap
+	jugglers int
 }
 
-// Advance the current beat in the siteswap.
-// Helper for the parser
-func (s *Siteswap) advanceBeat() {
-	s.beats = append(s.beats, []throws{})
+// Jugglers returns the number of jugglers in the siteswap.
+func (s *Siteswap) Jugglers() int {
+	return s.jugglers
 }
 
 // Add throws of a hand to the current beat in the siteswap.
 // Helper for the parser
-func (s *Siteswap) addThrows(throws []Throw) {
-	if len(s.beats) == 0 {
-		s.advanceBeat()
+func (s *Siteswap) addThrows(i int, ts []Throw) {
+	if i >= len(s.beats) {
+		s.beats = append(s.beats, []throws{})
 	}
-	s.beats[len(s.beats)-1] = append(s.beats[len(s.beats)-1], throws)
+	s.beats[i] = append(s.beats[i], ts)
+}
+
+func (s *Siteswap) byJuggler() [][]handThrows {
+	result := make([][]handThrows, s.Jugglers())
+	// initialize result for every juggler to the same slice structure as s.beats
+	for j := range result {
+		result[j] = make([]handThrows, len(s.beats))
+		for i := range result[j] {
+			result[j][i] = make([]throws, len(s.beats[i]))
+		}
+	}
+	// distribute throws to jugglers
+	for i, beat := range s.beats {
+		for _, handThrows := range beat {
+			for _, throw := range handThrows {
+				if throw.juggler >= len(result) {
+					log.Printf("throw juggler index %d exceeds number of jugglers %d", throw.juggler, len(result))
+					continue
+				}
+				result[throw.juggler][i][throw.hand] = append(result[throw.juggler][i][throw.hand], throw)
+			}
+		}
+	}
+
+	return result
 }
 
 func (s Siteswap) String() string {
 	var sb strings.Builder
-	// sb.WriteString(fmt.Sprintf("(%v)", s.beats))
-	for _, beat := range s.beats {
-		if s.synchronous {
-			sb.WriteString("(")
+	if s.passing {
+		sb.WriteString("<")
+	}
+	byJugglers := s.byJuggler()
+	for juggler, beats := range byJugglers {
+		for _, beat := range beats {
+			if s.synchronous {
+				sb.WriteString("(")
+			}
+			for hand, handThrows := range beat {
+				if len(handThrows) == 0 {
+					continue
+				}
+				if hand > 0 {
+					sb.WriteString(",")
+				}
+				if s.multiplex && len(handThrows) > 1 {
+					sb.WriteString("[")
+				}
+				for _, throw := range handThrows {
+					sb.WriteString(throw.String())
+				}
+				if s.multiplex && len(handThrows) > 1 {
+					sb.WriteString("]")
+				}
+			}
+			if s.synchronous {
+				sb.WriteString(")")
+			}
 		}
-		for hand, handThrows := range beat {
-			if s.multiplex && len(handThrows) > 1 {
-				sb.WriteString("[")
-			}
-			for _, throw := range handThrows {
-				sb.WriteString(throw.String())
-			}
-			if s.multiplex && len(handThrows) > 1 {
-				sb.WriteString("]")
-			}
-			if hand < len(beat)-1 {
-				sb.WriteString(",")
-			}
+		if s.passing && juggler < len(byJugglers)-1 {
+			sb.WriteString("|")
 		}
-		if s.synchronous {
-			sb.WriteString(")")
-		}
+	}
+	if s.passing {
+		sb.WriteString(">")
 	}
 	if s.asterisk {
 		sb.WriteString("*")
@@ -120,7 +162,43 @@ func New(s string) (Siteswap, error) {
 	if err := ss.UnmarshalText([]byte(s)); err != nil {
 		return Siteswap{}, err
 	}
+	if err := ss.validate(); err != nil {
+		return Siteswap{}, fmt.Errorf("invalid siteswap: %w", err)
+	}
 	return ss, nil
+}
+
+func (s *Siteswap) validate() error {
+	// - check if 'p' is only used for passes
+	// - TODO check if 'x' modifier is used correctly
+	// - TODO check number of balls
+	// - TODO check if the pattern is valid
+	// What is the interpretation of px / xp together?
+	for _, beat := range s.beats {
+		for _, handThrows := range beat {
+			for _, throw := range handThrows {
+				if throw.height < 0 || throw.height > MaxThrowHeight {
+					return fmt.Errorf("exceeds maximum throw height: %d", throw.height)
+				}
+				if throw.passed && !s.passing {
+					return fmt.Errorf("throw is passed but siteswap is not passing: %s", throw)
+				}
+				if throw.juggler >= s.jugglers {
+					s.jugglers = throw.juggler + 1
+				}
+			}
+		}
+	}
+	if len(s.beats) == 0 {
+		return fmt.Errorf("siteswap cannot be empty")
+	}
+	if s.passing && s.jugglers < 2 {
+		return fmt.Errorf("passing siteswap requires at least 2 jugglers, got %d", s.jugglers)
+	}
+	if !s.passing && s.jugglers > 1 {
+		return fmt.Errorf("non-passing siteswap cannot have more than 1 juggler, got %d", s.jugglers)
+	}
+	return nil
 }
 
 // UnmarshalText parses a siteswap string and populates the Simple instance.

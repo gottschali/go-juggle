@@ -1,0 +1,16 @@
+<3p|3p>;One-count
+<3p3|3p3>;Two-count
+<33p|33p>;Two-count
+<3p33|3p33>;Three-count
+<3p333|3p333>;Four-count
+<3p33333|3p33333>;Six-count
+# to match all passing pattern on a website paste this javascript in the console:
+# [...document.body.textContent.matchAll(/<.*?\|.*?>/g)].map(m => m[0]).join(";\n")
+<3333p|3333p>;
+<333333p|333333p>;
+<3333p|3333p>;
+<333p|333p>;
+<33p|33p>;
+<3p|3p>;
+<3p3p3|3p3p3>;
+<3p33p33p|3p33p33p>;

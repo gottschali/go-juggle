@@ -20,6 +20,7 @@ Yet another siteswap library - this time in Go
 - Utilities
   - Sprungify: turn a siteswap into a sprung one
   - Juggling Graph: for visualization
+  - Convert to other notations, e.g., JugglingLab for use with their gif generator.
 - Synchronous
   - `(l, r)` notation where `l` and `r` denote the left and right hand respectively
 - Support [jif](https://github.com/helbling/jif) (Juggling Interchange Format)
@@ -27,6 +28,14 @@ Yet another siteswap library - this time in Go
 - Multiplex
   - Allow multiple throws from the same hand
 - Passing
+- UI: State transition table
+- UI: State graph (already had something for juggle.gschall.ch)
+- UI: Ladder diagram
+  - or just embed from passist?
+  - Sync (two hands)
+  - Standard siteswaps (either view as one hand or "sincify")
+  - Passing probably gets messy
+    - for 2 passers, just give each one ladder line
 
 ## Design
 
@@ -43,7 +52,8 @@ This separation ensures that users of the library are not required to install an
 ## Notation
 
 Standard [siteswap](https://en.wikipedia.org/wiki/Siteswap#Vanilla) notations is used for synchronous, asynchronous, and multiplex juggling.
-Passing is not yet supported.
+For passing, the <PASSER1|PASSER2|...> notation is used.
+Throws can be annotated with a `p` modifier. Specifying the direction or exact location of the pass is not yet supported.
 
 Sometimes, entries and exits to an excited siteswap are denoted with `(ENTRY)PATTERN(EXIT)`:
 
