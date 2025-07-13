@@ -70,11 +70,36 @@ type Siteswap struct {
 	passing   bool
 	// number of jugglers in the siteswap
 	jugglers int
+	// number of props in the siteswap
+	props int
+	// highest throw in the siteswap
+	highestThrow Height
+	states       []state
+}
+
+// Len returns the number of beats in the siteswap.
+func (s *Siteswap) Len() int {
+	return len(s.beats)
 }
 
 // Jugglers returns the number of jugglers in the siteswap.
 func (s *Siteswap) Jugglers() int {
 	return s.jugglers
+}
+
+// Props returns the number of props in the siteswap.
+func (s *Siteswap) Props() int {
+	return s.props
+}
+
+// Height returns the highest throw in the siteswap.
+func (s *Siteswap) Height() Height {
+	return s.highestThrow
+}
+
+// Period returns the period of the siteswap.
+func (s *Siteswap) Period() int {
+	return len(s.states)
 }
 
 // Add throws of a hand to the current beat in the siteswap.
@@ -171,26 +196,38 @@ func New(s string) (Siteswap, error) {
 func (s *Siteswap) validate() error {
 	// - check if 'p' is only used for passes
 	// - TODO check if 'x' modifier is used correctly
-	// - TODO check number of balls
+	// - check number of balls
 	// - TODO check if the pattern is valid
+	// - TODO Passing handling
+	// 	 - average tests can fail for passing siteswaps without passes, e.g., <(4,4)|3>
+	//   - so also number of props is wrong
 	// What is the interpretation of px / xp together?
+	if len(s.beats) == 0 {
+		return fmt.Errorf("siteswap cannot be empty")
+	}
+	heightAccum := 0
+	jugglerHands := make(map[int]int)
 	for _, beat := range s.beats {
 		for _, handThrows := range beat {
 			for _, throw := range handThrows {
 				if throw.height < 0 || throw.height > MaxThrowHeight {
 					return fmt.Errorf("exceeds maximum throw height: %d", throw.height)
 				}
+				if throw.height > s.highestThrow {
+					s.highestThrow = throw.height
+				}
+				heightAccum += int(throw.height)
 				if throw.passed && !s.passing {
 					return fmt.Errorf("throw is passed but siteswap is not passing: %s", throw)
 				}
 				if throw.juggler >= s.jugglers {
 					s.jugglers = throw.juggler + 1
 				}
+				if jugglerHands[throw.juggler] < throw.hand+1 {
+					jugglerHands[throw.juggler] = throw.hand + 1
+				}
 			}
 		}
-	}
-	if len(s.beats) == 0 {
-		return fmt.Errorf("siteswap cannot be empty")
 	}
 	if s.passing && s.jugglers < 2 {
 		return fmt.Errorf("passing siteswap requires at least 2 jugglers, got %d", s.jugglers)
@@ -198,7 +235,42 @@ func (s *Siteswap) validate() error {
 	if !s.passing && s.jugglers > 1 {
 		return fmt.Errorf("non-passing siteswap cannot have more than 1 juggler, got %d", s.jugglers)
 	}
+	totalHands := 0
+	for juggler, hands := range jugglerHands {
+		if hands < 1 {
+			return fmt.Errorf("juggler %d has no hands", juggler)
+		}
+		totalHands += hands
+	}
+	if heightAccum%(totalHands*s.Len()) != 0 {
+		avg := float64(heightAccum) / float64(totalHands*s.Len())
+		return fmt.Errorf("invalid siteswap: average test failed %f", avg)
+	}
+	s.props = heightAccum / (totalHands * s.Len())
+
+	if !s.synchronous && !s.multiplex && !s.passing {
+		states, err := s.getStates()
+		if err != nil {
+			return fmt.Errorf("invalid siteswap: %w", err)
+		}
+		s.states = states
+	}
 	return nil
+}
+
+func (s *Siteswap) getStates() ([]state, error) {
+	if s.synchronous || s.multiplex || s.passing {
+		return nil, fmt.Errorf("states not implemented for synchronous, multiplex or passing siteswaps")
+	}
+	initial := initializeState(s)
+	visited, err := initial.iterate(s)
+	if err != nil {
+		return nil, fmt.Errorf("failed to iterate states: %w", err)
+	}
+	for i, st := range visited {
+		visited[i] = st.TrimRight()
+	}
+	return visited, nil
 }
 
 // UnmarshalText parses a siteswap string and populates the Simple instance.

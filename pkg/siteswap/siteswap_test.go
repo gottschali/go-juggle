@@ -21,10 +21,8 @@ func TestParseSimple(t *testing.T) {
 		{"123456789", false},
 		{"a", false},
 		{"A", true},
-		{"3a", false},
 		{"3X", true},
-		{"a3", false},
-		{"3abo", false},
+		{"3abo", true},
 		{"#", true},
 		{" ", true},
 		{"4x", false},
@@ -76,14 +74,27 @@ func TestParseSimple(t *testing.T) {
 		{"<3p|3p|3p>", false},
 		{"3p", true},
 		{"p", true},
+		{"3a", true},
+		{"a3", true},
+		{"54", true},
+		{"543", true},
+		{"332", true},
+		{"3324", true},
+		{"(3,2x)", true},
+		// TODO validate sync {"(4,4x)", true},
+		{"441", false},
+		{"<5|4|3>", false},
+		{"<5|4|3>", false},
+		{"<3|2|1>", false},
+		// TODO validate passing {"<(4,4)|2|1>", false},
+		// TODO validate passing {"<(4,4)|3>", false},
 	}
 	for _, tc := range tt {
 		t.Run("parse: "+tc.input, func(t *testing.T) {
 			result, err := siteswap.New(tc.input)
-			t.Log("parsing result:", result)
 			ok := err == nil
 			if ok == tc.parserErr {
-				t.Errorf("expects parsing error %v, got %v", tc.parserErr, ok)
+				t.Errorf("%v expects error %v, got %v", result, tc.parserErr, !ok)
 			}
 		})
 	}
