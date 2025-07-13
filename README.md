@@ -79,3 +79,5 @@ Especially for
 - The grammar is based on _Christian Helbling_'s [https://github.com/helbling/passist/blob/symmetric/src/lib/extended_siteswap.mjs](extended siteswap grammar)
 
 - [_Matt Hall_'s siteswap list](https://jugglesensei.net/SiteswapFun1.htm) including _Sean Gandini_'s Siteswap Cards, as test suits for the parser
+
+- [Named siteswaps](https://github.com/ckaestne/CompatSiteswaps/blob/master/named-siteswaps.txt) by _Christian Kästner_, also for tests.
