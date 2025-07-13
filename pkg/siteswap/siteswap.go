@@ -53,12 +53,14 @@ func (t Throw) String() string {
 }
 
 // Throws represents a collection of throws at a beat in a siteswap pattern.
-type Throws []Throw
+type throws []Throw
+
+type handThrows []throws
 
 // Siteswap represents a simple siteswap pattern.
 type Siteswap struct {
 	// Add fields as necessary to represent a siteswap
-	beats []Throws
+	beats []handThrows
 	// true iff the siteswap is synchronous
 	synchronous bool
 	// true iff the siteswap contains multiplex throws
@@ -66,26 +68,41 @@ type Siteswap struct {
 	asterisk  bool
 }
 
+// Advance the current beat in the siteswap.
+// Helper for the parser
+func (s *Siteswap) advanceBeat() {
+	s.beats = append(s.beats, []throws{})
+}
+
+// Add throws of a hand to the current beat in the siteswap.
+// Helper for the parser
+func (s *Siteswap) addThrows(throws []Throw) {
+	if len(s.beats) == 0 {
+		s.advanceBeat()
+	}
+	s.beats[len(s.beats)-1] = append(s.beats[len(s.beats)-1], throws)
+}
+
 func (s Siteswap) String() string {
 	var sb strings.Builder
-	for _, b := range s.beats {
+	// sb.WriteString(fmt.Sprintf("(%v)", s.beats))
+	for _, beat := range s.beats {
 		if s.synchronous {
 			sb.WriteString("(")
 		}
-
-		if s.multiplex && len(b) > 1 {
-			sb.WriteString("[")
-		}
-		prevHand := -1
-		for _, t := range b {
-			if t.hand != prevHand && prevHand != -1 {
+		for hand, handThrows := range beat {
+			if s.multiplex && len(handThrows) > 1 {
+				sb.WriteString("[")
+			}
+			for _, throw := range handThrows {
+				sb.WriteString(throw.String())
+			}
+			if s.multiplex && len(handThrows) > 1 {
+				sb.WriteString("]")
+			}
+			if hand < len(beat)-1 {
 				sb.WriteString(",")
 			}
-			sb.WriteString(t.String())
-			prevHand = t.hand
-		}
-		if s.multiplex && len(b) > 1 {
-			sb.WriteString("]")
 		}
 		if s.synchronous {
 			sb.WriteString(")")

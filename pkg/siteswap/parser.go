@@ -41,6 +41,6 @@ func parse(s string) (Siteswap, error) {
 		return Siteswap{}, fmt.Errorf("failed to parse siteswap: %w", err)
 	}
 	p.Execute()
-	p.PrintSyntaxTree()
+	p.s.beats = p.s.beats[:len(p.s.beats)-1] // Remove the last empty beat
 	return p.s, nil
 }

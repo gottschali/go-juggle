@@ -304,10 +304,10 @@ func (p *parser) Execute() {
 
 		case ruleAction1:
 
-			p.hand = 0
-			p.s.beats = append(p.s.beats, p.throws)
-			p.throws = []Throw{}
+			p.s.advanceBeat()
 			p.i += 1
+			p.hand = 0
+			p.throws = []Throw{}
 
 		case ruleAction2:
 
@@ -315,13 +315,16 @@ func (p *parser) Execute() {
 
 		case ruleAction3:
 
+			p.s.addThrows(p.throws)
+			p.throws = []Throw{}
 			p.hand += 1
 
 		case ruleAction4:
 
-			p.s.beats = append(p.s.beats, p.throws)
-			p.throws = []Throw{}
+			p.s.addThrows(p.throws)
+			p.s.advanceBeat()
 			p.i += 1
+			p.throws = []Throw{}
 
 		case ruleAction5:
 
@@ -920,10 +923,10 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 20 Action1 <- <{
-		    p.hand = 0
-		    p.s.beats = append(p.s.beats, p.throws)
-		    p.throws = []Throw{}
+		    p.s.advanceBeat()
 		    p.i+=1
+		    p.hand = 0
+		    p.throws = []Throw{}
 		}> */
 		func() bool {
 			{
@@ -941,6 +944,8 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 22 Action3 <- <{
+		    p.s.addThrows(p.throws)
+		    p.throws = []Throw{}
 		    p.hand += 1
 		}> */
 		func() bool {
@@ -950,9 +955,10 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 23 Action4 <- <{
-		    p.s.beats = append(p.s.beats, p.throws)
-		    p.throws = []Throw{}
+		    p.s.addThrows(p.throws)
+		    p.s.advanceBeat()
 		    p.i+=1
+		    p.throws = []Throw{}
 		}> */
 		func() bool {
 			{

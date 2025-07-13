@@ -24,25 +24,28 @@ Solo <- (Async / Sync) <Asterisk?> {
 
 // For now, only two hands :)
 SyncBeat <- '(' _ SyncThrows _ ',' _ SyncThrows _ ')' {
-    p.hand = 0
-    p.s.beats = append(p.s.beats, p.throws)
-    p.throws = []Throw{}
+    p.s.advanceBeat()
     p.i+=1
+    p.hand = 0
+    p.throws = []Throw{}
 }
 Sync <- SyncBeat+ {
     p.s.synchronous = true
 }
 Throws <- Throw / Multiplex
 SyncThrows <- Throws {
+    p.s.addThrows(p.throws)
+    p.throws = []Throw{}
     p.hand += 1
 }
 
 Async <- AsyncThrows+
 
 AsyncThrows <- Throws {
-    p.s.beats = append(p.s.beats, p.throws)
-    p.throws = []Throw{}
+    p.s.addThrows(p.throws)
+    p.s.advanceBeat()
     p.i+=1
+    p.throws = []Throw{}
 }
 
 Throw <- Height <'x'?> {

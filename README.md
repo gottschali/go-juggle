@@ -22,7 +22,7 @@ Yet another siteswap library - this time in Go
   - Juggling Graph: for visualization
 - Synchronous
   - `(l, r)` notation where `l` and `r` denote the left and right hand respectively
-- Support JIF (Juggling Interchange Format)
+- Support [jif](https://github.com/helbling/jif) (Juggling Interchange Format)
   - (un)/marshal to a common format for interoperatbility with other tools/generators
 - Multiplex
   - Allow multiple throws from the same hand
@@ -40,7 +40,42 @@ The project is structured to clearly separate the core library from the web API:
 
 This separation ensures that users of the library are not required to install any web-related dependencies.
 
+## Notation
+
+Standard [siteswap](https://en.wikipedia.org/wiki/Siteswap#Vanilla) notations is used for synchronous, asynchronous, and multiplex juggling.
+Passing is not yet supported.
+
+Sometimes, entries and exits to an excited siteswap are denoted with `(ENTRY)PATTERN(EXIT)`:
+
+``` text
+(45)90141(30)
+(5)9140(2)
+```
+
+This opens a few issues:
+
+- How would entries to sync patterns be notated (there should be excited sync patterns also, right?)
+- a one handed sync would also be a `(5)` (not really a problem, a one handed sync is useless)
+
+The parser does not currently support them.
+We would need to think more about a suitable notation.
+An option would be to use `|` as a separator (already used in passing notation, but always within `<...>`).
+
+``` text
+45|90141|30
+5|9140|2
+```
+
 ## Setup
 
 Requires a go installation.
 For convenience, you can use the scripts in the makefile (run, lint, ...).
+
+## Acknowledgements
+
+I am thankful for all the contributors to the juggling software and theory world.
+Especially for
+
+- The grammar is based on _Christian Helbling_'s [https://github.com/helbling/passist/blob/symmetric/src/lib/extended_siteswap.mjs](extended siteswap grammar)
+
+- [_Matt Hall_'s siteswap list](https://jugglesensei.net/SiteswapFun1.htm) including _Sean Gandini_'s Siteswap Cards, as test suits for the parser

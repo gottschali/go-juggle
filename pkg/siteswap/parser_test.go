@@ -1,6 +1,8 @@
 package siteswap
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestParseThrow(t *testing.T) {
 	tests := []struct {
