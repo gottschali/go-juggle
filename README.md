@@ -4,38 +4,63 @@ Yet another siteswap library - this time in Go
 
 ## Roadmap
 
+As lofty goals, not everything will be implemented :)
+
 - Classic Siteswap
-  - Parsing: a string to an internal siteswap type
-  - Validation: is this a valid siteswap
-  - Information: compute number of balls, period, orbits, minimal composition, excited, ...
-  - Generation: generate all valid siteswaps under constraints:
-    - number of balls
-    - max/min height
-    - filter heights
-    - period (min/max/exact)
-    - length of the description
+  - [-] Parsing: a string to an internal siteswap type
+    - [x] Standard async
+    - [x] Synchronous
+    - [x] Multiplex
+    - [-] Passing
+  - [-] Validation: is this a valid siteswap
+    - [x] classic
+    - [ ] multiplex
+    - [ ] sync
+    - [ ] pass
+    - [ ] handle `*`
+  - Information: compute
+    - [x] number of balls
+    - [-] states
+    - [-] period vs fullPeriod
+    - [ ] orbits
+    - [ ] minimal composition
+      - For prime patterns, it's itself
+    - [ ] excited / base
+      - For base patterns, the initial state is equal to the 1-state
+  - Generation: generate all valid siteswaps
+    - classic states approach
+    - enumeration approach
+    - constraints:
+      - number of balls
+      - max/min height
+      - filter heights
+      - period (min/max/exact)
+      - length of the description
   - Find Entry/Exit patterns
     - Given a siteswap, find the shortest sequence that leads to an excited siteswap
     - more general: between arbitrary siteswaps
+  - Transitions
+    - transitioning between sync and async
 - Utilities
-  - Sprungify: turn a siteswap into a sprung one
-  - Juggling Graph: for visualization
+  - Constructors to build up a siteswap piece by piece
+  - "Sincify": turn a one-handed siteswap symbolically into an async one
+  - "Sprungify": turn a siteswap into a sprung one
   - Convert to other notations, e.g., JugglingLab for use with their gif generator.
-- Synchronous
-  - `(l, r)` notation where `l` and `r` denote the left and right hand respectively
+  - CLI command
 - Support [jif](https://github.com/helbling/jif) (Juggling Interchange Format)
   - (un)/marshal to a common format for interoperatbility with other tools/generators
 - Multiplex
   - Allow multiple throws from the same hand
 - Passing
-- UI: State transition table
-- UI: State graph (already had something for juggle.gschall.ch)
-- UI: Ladder diagram
-  - or just embed from passist?
-  - Sync (two hands)
-  - Standard siteswaps (either view as one hand or "sincify")
-  - Passing probably gets messy
-    - for 2 passers, just give each one ladder line
+- UI
+  - State transition table
+  - State graph (already had something for juggle.gschall.ch)
+  - UI: Ladder diagram
+    - or just embed from passist?
+    - Sync (two hands)
+    - Standard siteswaps (either view as one hand or "sincify")
+    - Passing probably gets messy
+      - for 2 passers, just give each one ladder line
 
 ## Design
 
@@ -51,8 +76,8 @@ This separation ensures that users of the library are not required to install an
 
 ## Notation
 
-Standard [siteswap](https://en.wikipedia.org/wiki/Siteswap#Vanilla) notations is used for synchronous, asynchronous, and multiplex juggling.
-For passing, the <PASSER1|PASSER2|...> notation is used.
+Standard [siteswap](https://en.wikipedia.org/wiki/Siteswap#Vanilla) notations is used for asynchronous, synchronous `(l, r)`, multiplex `[xyz]`, and passing <PASSER1|PASSER2|...> .
+To make an even throw cross, suffix it with the `x` modifier.
 Throws can be annotated with a `p` modifier. Specifying the direction or exact location of the pass is not yet supported.
 
 Sometimes, entries and exits to an excited siteswap are denoted with `(ENTRY)PATTERN(EXIT)`:
@@ -91,3 +116,5 @@ Especially for
 - [_Matt Hall_'s siteswap list](https://jugglesensei.net/SiteswapFun1.htm) including _Sean Gandini_'s Siteswap Cards, as test suits for the parser
 
 - [Named siteswaps](https://github.com/ckaestne/CompatSiteswaps/blob/master/named-siteswaps.txt) by _Christian Kästner_, also for tests.
+
+- [siteswap.js](https://github.com/neunato/siteswap.js) by _neunato_, inspiration for the siteswap api and states generation
