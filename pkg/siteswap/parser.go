@@ -27,10 +27,10 @@ func parseThrow(s string) (Height, error) {
 }
 
 // parse parses a siteswap string and returns a Simple instance.
-func parse(s string) (Siteswap, error) {
+func parse(notation string) (Siteswap, error) {
 	p := parser{
-		Buffer: s,
-		s:      OldSiteswap{},
+		Buffer: notation,
+		hands:  []int{1},
 	}
 	err := p.Init()
 	if err != nil {
@@ -40,5 +40,27 @@ func parse(s string) (Siteswap, error) {
 		return nil, fmt.Errorf("failed to parse siteswap: %w", err)
 	}
 	p.Execute()
-	return &p.s, nil
+	if len(p.errs) > 0 {
+		return nil, fmt.Errorf("parsing failed with errors %v", p.errs)
+	}
+	// ugly hack: remove last hand
+	p.hands = p.hands[:len(p.hands)-1]
+	// <- siteSwapFlags
+	// if flags.XY ...
+	// <- throwBuffer
+	// Reproduce the old behavior:
+	s := OldSiteswap{}
+	s.fromParser(p)
+	// TODO: throws need post processing for handling targets
+	// and number of jugglers
+	return &s, nil
+}
+
+// flags can be set during parsing.
+// at the end, select the concrete type to be used
+type siteswapFlags struct {
+	multiplex bool
+	sync      bool
+	passing   bool
+	asterisk  bool
 }

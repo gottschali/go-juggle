@@ -34,12 +34,18 @@ func (t Height) String() string {
 
 // Throw represents a single throw in a siteswap pattern.
 type Throw struct {
+	// the height/duration of the throw
 	height Height
-	// maybe can just use handTarget instead of passed and crossed
+	// source is the manipulator that threw the prop
+	source manipulator
+	// target is the manipulator that the throw is intended for
+	target manipulator
+	// when the throw is made, modulo the period of the siteswap
+	beat int
+	// prop is the index of the prop
+	// TODO prop    int
 	crossed bool
 	passed  bool
-	hand    int
-	juggler int
 }
 
 // manipulator abstracts an entity that can throw props in a siteswap pattern.
@@ -52,16 +58,18 @@ type manipulator struct {
 	hand int
 }
 
-type enhancedThrow struct {
-	Throw
-	// source is the manipulator that threw the prop
-	source manipulator
-	// target is the manipulator that the throw is intended for
-	target manipulator
-	// when the throw is made, modulo the period of the siteswap
-	beat int
-	// prop is the index of the prop
-	prop int
+// X makes the throw crossing
+func (t *Throw) X() {
+	t.crossed = true
+	t.target.hand = (t.source.hand + 1) % 2
+}
+
+// P makes the throw passing
+func (t *Throw) P() {
+	// TODO probably need (% jugglers) once it is known how many there are
+	// into which Hand?
+	t.passed = true
+	t.target.juggler = t.source.juggler + 1
 }
 
 func (t Throw) String() string {
@@ -121,12 +129,8 @@ type Siteswap interface {
 type OldSiteswap struct {
 	// Add fields as necessary to represent a siteswap
 	beats []handThrows
-	// true iff the siteswap is synchronous
-	synchronous bool
 	// true iff the siteswap contains multiplex throws
-	multiplex bool
-	asterisk  bool
-	passing   bool
+	flags siteswapFlags
 	// number of jugglers in the siteswap
 	jugglers int
 	// number of props in the siteswap
@@ -134,6 +138,8 @@ type OldSiteswap struct {
 	// highest throw in the siteswap
 	highestThrow Height
 	states       []state
+	jugglerHands []int
+	totalHeight  int
 }
 
 // Len returns the number of beats in the siteswap.
@@ -161,13 +167,48 @@ func (s *OldSiteswap) Period() int {
 	return len(s.states)
 }
 
+func prefixSum(xs []int) (ps []int) {
+	ps = make([]int, len(xs)+1)
+	for i, x := range xs {
+		ps[i+1] = ps[i] + x
+	}
+	return
+}
+
 // Add throws of a hand to the current beat in the siteswap.
 // Helper for the parser
-func (s *OldSiteswap) addThrows(i int, ts []Throw) {
-	if i >= len(s.beats) {
-		s.beats = append(s.beats, []throws{})
+func (s *OldSiteswap) fromParser(p parser) {
+	// initialize [][]throws   beat, hand
+	// hands of multiple jugglers come after each other
+	// throws of hand i of juggler j are at ts[beat][prefixSum(p.hands)[j] + i]
+	// not really ideal structure but likely to be changed
+	numJugglers := p.juggler
+	s.jugglers = numJugglers
+	s.flags = p.flags
+	s.beats = make([]handThrows, p.numBeats)
+	s.jugglerHands = append([]int(nil), p.hands...)
+	ps := prefixSum(s.jugglerHands)
+	totalHands := ps[numJugglers]
+	for i := range p.numBeats {
+		s.beats[i] = make([]throws, totalHands)
+		for h := range totalHands {
+			s.beats[i][h] = make([]Throw, 0)
+		}
 	}
-	s.beats[i] = append(s.beats[i], ts)
+	heightAccum := 0
+	for _, t := range p.throws {
+		fromHand := ps[t.source.juggler] + t.source.hand
+		t.target.juggler = (t.target.juggler % numJugglers)
+		s.beats[t.beat][fromHand] = append(s.beats[t.beat][fromHand], t)
+		if t.height > s.highestThrow {
+			s.highestThrow = t.height
+		}
+		heightAccum += int(t.height)
+	}
+	s.totalHeight = heightAccum
+	if heightAccum%(totalHands*s.Len()) == 0 {
+		s.props = heightAccum / (totalHands * s.Len())
+	}
 }
 
 func (s *OldSiteswap) byJuggler() [][]handThrows {
@@ -183,11 +224,13 @@ func (s *OldSiteswap) byJuggler() [][]handThrows {
 	for i, beat := range s.beats {
 		for _, handThrows := range beat {
 			for _, throw := range handThrows {
-				if throw.juggler >= len(result) {
-					log.Printf("throw juggler index %d exceeds number of jugglers %d", throw.juggler, len(result))
+				j := throw.source.juggler
+				h := throw.source.hand
+				if j >= len(result) {
+					log.Printf("throw juggler index %d exceeds number of jugglers %d", j, len(result))
 					continue
 				}
-				result[throw.juggler][i][throw.hand] = append(result[throw.juggler][i][throw.hand], throw)
+				result[j][i][h] = append(result[j][i][h], throw)
 			}
 		}
 	}
@@ -197,13 +240,13 @@ func (s *OldSiteswap) byJuggler() [][]handThrows {
 
 func (s OldSiteswap) String() string {
 	var sb strings.Builder
-	if s.passing {
+	if s.flags.passing {
 		sb.WriteString("<")
 	}
 	byJugglers := s.byJuggler()
 	for juggler, beats := range byJugglers {
 		for _, beat := range beats {
-			if s.synchronous {
+			if s.flags.sync {
 				sb.WriteString("(")
 			}
 			for hand, handThrows := range beat {
@@ -213,28 +256,28 @@ func (s OldSiteswap) String() string {
 				if hand > 0 {
 					sb.WriteString(",")
 				}
-				if s.multiplex && len(handThrows) > 1 {
+				if len(handThrows) > 1 {
 					sb.WriteString("[")
 				}
 				for _, throw := range handThrows {
 					sb.WriteString(throw.String())
 				}
-				if s.multiplex && len(handThrows) > 1 {
+				if len(handThrows) > 1 {
 					sb.WriteString("]")
 				}
 			}
-			if s.synchronous {
+			if s.flags.sync {
 				sb.WriteString(")")
 			}
 		}
-		if s.passing && juggler < len(byJugglers)-1 {
+		if s.flags.passing && juggler < len(byJugglers)-1 {
 			sb.WriteString("|")
 		}
 	}
-	if s.passing {
+	if s.flags.passing {
 		sb.WriteString(">")
 	}
-	if s.asterisk {
+	if s.flags.asterisk {
 		sb.WriteString("*")
 	}
 	return sb.String()
@@ -266,50 +309,37 @@ func (s *OldSiteswap) Valid() error {
 	if len(s.beats) == 0 {
 		return fmt.Errorf("siteswap cannot be empty")
 	}
-	heightAccum := 0
-	jugglerHands := make(map[int]int)
 	for _, beat := range s.beats {
 		for _, handThrows := range beat {
 			for _, throw := range handThrows {
 				if throw.height < 0 || throw.height > MaxThrowHeight {
 					return fmt.Errorf("exceeds maximum throw height: %d", throw.height)
 				}
-				if throw.height > s.highestThrow {
-					s.highestThrow = throw.height
-				}
-				heightAccum += int(throw.height)
-				if throw.passed && !s.passing {
+				if throw.passed && !s.flags.passing {
 					return fmt.Errorf("throw is passed but siteswap is not passing: %s", throw)
-				}
-				if throw.juggler >= s.jugglers {
-					s.jugglers = throw.juggler + 1
-				}
-				if jugglerHands[throw.juggler] < throw.hand+1 {
-					jugglerHands[throw.juggler] = throw.hand + 1
 				}
 			}
 		}
 	}
-	if s.passing && s.jugglers < 2 {
+	if s.flags.passing && s.jugglers < 2 {
 		return fmt.Errorf("passing siteswap requires at least 2 jugglers, got %d", s.jugglers)
 	}
-	if !s.passing && s.jugglers > 1 {
+	if !s.flags.passing && s.jugglers > 1 {
 		return fmt.Errorf("non-passing siteswap cannot have more than 1 juggler, got %d", s.jugglers)
 	}
 	totalHands := 0
-	for juggler, hands := range jugglerHands {
-		if hands < 1 {
+	for juggler, highestHandIdx := range s.jugglerHands {
+		if highestHandIdx < 0 {
 			return fmt.Errorf("juggler %d has no hands", juggler)
 		}
-		totalHands += hands
+		totalHands += highestHandIdx
 	}
-	if heightAccum%(totalHands*s.Len()) != 0 {
-		avg := float64(heightAccum) / float64(totalHands*s.Len())
+	if s.totalHeight%(totalHands*s.Len()) != 0 {
+		avg := float64(s.totalHeight) / float64(totalHands*s.Len())
 		return fmt.Errorf("invalid siteswap: average test failed %f", avg)
 	}
-	s.props = heightAccum / (totalHands * s.Len())
 
-	if !s.synchronous && !s.multiplex && !s.passing {
+	if !s.flags.sync && !s.flags.multiplex && !s.flags.passing {
 		states, err := s.getStates()
 		if err != nil {
 			return fmt.Errorf("invalid siteswap: %w", err)
@@ -320,7 +350,7 @@ func (s *OldSiteswap) Valid() error {
 }
 
 func (s *OldSiteswap) getStates() ([]state, error) {
-	if s.synchronous || s.multiplex || s.passing {
+	if s.flags.sync || s.flags.multiplex || s.flags.passing {
 		return nil, fmt.Errorf("states not implemented for synchronous, multiplex or passing siteswaps")
 	}
 	initial := initializeState(s)

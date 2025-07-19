@@ -1,13 +1,16 @@
 package siteswap
 
 type parser Peg {
-    s OldSiteswap
     // current beat index
-    i int
-    // accumulation of current throws
+    beat int
+    numBeats int
+    // accumulation of throws
     throws []Throw
-    hand int
+    hands []int
+    currentHand int
     juggler int
+    flags siteswapFlags
+    errs []error
 }
 
 // rule_name '<-' rule_body
@@ -15,69 +18,81 @@ First <- _ Pattern END
 
 Pattern <- (Solo / Passing) <Asterisk?> {
     if text == "*" {
-        p.s.asterisk = true
+        p.flags.asterisk = true
     }
 }
 
 Asterisk <- '*'
 
-Solo <- (Async / Sync)
+Solo <- (Async / Sync) {
+    p.hands = append(p.hands, 1)
+    p.juggler++
+}
 
 Passing <- Pass+ {
-    p.s.passing = true
+    p.flags.passing = true
 }
 
 Pass <- '<' _ Passer _ ('|' _ Passer)+ _ '>' _
 
 Passer <- Solo {
-    p.juggler++
-    p.hand = 0
-    p.i = 0
+    p.beat = 0
 }
 
 // For now, only two hands :)
 SyncBeat <- '(' _ SyncThrows _ ',' _ SyncThrows _ ')' {
-    p.i+=1
-    p.hand = 0
-    p.throws = []Throw{}
+    p.beat+=1
+    if p.beat > p.numBeats {
+        p.numBeats = p.beat
+    }
+    p.currentHand = 0
 }
 Sync <- SyncBeat+ {
-    p.s.synchronous = true
+    p.flags.sync = true
+    p.hands[p.juggler] = 2
 }
 Throws <- Throw / Multiplex
 SyncThrows <- Throws {
-    p.s.addThrows(p.i, p.throws)
-    p.throws = []Throw{}
-    p.hand += 1
+    p.currentHand++
 }
 
 Async <- AsyncThrows+
 
 AsyncThrows <- Throws {
-    p.s.addThrows(p.i, p.throws)
-    p.i+=1
-    p.throws = []Throw{}
+    p.beat+=1
+    if p.beat > p.numBeats {
+        p.numBeats = p.beat
+    }
 }
 
 Throw <- Height Modifier?
 
 Modifier <- <('x' / 'p' / 'xp' / 'px')> {
-    if strings.Contains(text, "x") {
-        p.throws[len(p.throws)-1].crossed = true
-    }
     if strings.Contains(text, "p") {
-        p.throws[len(p.throws)-1].passed = true
+        p.throws[len(p.throws)-1].P()
+    }
+    if strings.Contains(text, "x") {
+        p.throws[len(p.throws)-1].X()
     }
 }
 
 Multiplex <- '[' _ Throw Throw+ _ ']' {
-    p.s.multiplex = true
+    p.flags.multiplex = true
 }
 
 Height <- <([0-9] / [a-o])> {
     t, err := parseThrow(text)
     if err == nil {
-        p.throws = append(p.throws, Throw{height: t, hand: p.hand, juggler: p.juggler})
+        p.throws = append(p.throws, Throw{
+            height: t,
+            source: manipulator{
+                juggler: p.juggler, 
+                hand: p.currentHand,
+            },
+            beat: p.beat,
+        })
+    } else {
+        p.errs = append(p.errs, err)
     }
 }
 _ <- Whitespace*

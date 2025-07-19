@@ -50,6 +50,7 @@ const (
 	ruleAction7
 	ruleAction8
 	ruleAction9
+	ruleAction10
 )
 
 var rul3s = [...]string{
@@ -86,6 +87,7 @@ var rul3s = [...]string{
 	"Action7",
 	"Action8",
 	"Action9",
+	"Action10",
 }
 
 type token32 struct {
@@ -198,17 +200,21 @@ func (t *tokens32) Tokens() []token32 {
 }
 
 type parser struct {
-	s OldSiteswap
+
 	// current beat index
-	i int
-	// accumulation of current throws
-	throws  []Throw
-	hand    int
-	juggler int
+	beat     int
+	numBeats int
+	// accumulation of throws
+	throws      []Throw
+	hands       []int
+	currentHand int
+	juggler     int
+	flags       siteswapFlags
+	errs        []error
 
 	Buffer string
 	buffer []rune
-	rules  [33]func() bool
+	rules  [34]func() bool
 	parse  func(rule ...int) error
 	reset  func()
 	Pretty bool
@@ -313,59 +319,73 @@ func (p *parser) Execute() {
 		case ruleAction0:
 
 			if text == "*" {
-				p.s.asterisk = true
+				p.flags.asterisk = true
 			}
 
 		case ruleAction1:
 
-			p.s.passing = true
+			p.hands = append(p.hands, 1)
+			p.juggler++
 
 		case ruleAction2:
 
-			p.juggler++
-			p.hand = 0
-			p.i = 0
+			p.flags.passing = true
 
 		case ruleAction3:
 
-			p.i += 1
-			p.hand = 0
-			p.throws = []Throw{}
+			p.beat = 0
 
 		case ruleAction4:
 
-			p.s.synchronous = true
+			p.beat += 1
+			if p.beat > p.numBeats {
+				p.numBeats = p.beat
+			}
+			p.currentHand = 0
 
 		case ruleAction5:
 
-			p.s.addThrows(p.i, p.throws)
-			p.throws = []Throw{}
-			p.hand += 1
+			p.flags.sync = true
+			p.hands[p.juggler] = 2
 
 		case ruleAction6:
 
-			p.s.addThrows(p.i, p.throws)
-			p.i += 1
-			p.throws = []Throw{}
+			p.currentHand++
 
 		case ruleAction7:
 
-			if strings.Contains(text, "x") {
-				p.throws[len(p.throws)-1].crossed = true
-			}
-			if strings.Contains(text, "p") {
-				p.throws[len(p.throws)-1].passed = true
+			p.beat += 1
+			if p.beat > p.numBeats {
+				p.numBeats = p.beat
 			}
 
 		case ruleAction8:
 
-			p.s.multiplex = true
+			if strings.Contains(text, "p") {
+				p.throws[len(p.throws)-1].P()
+			}
+			if strings.Contains(text, "x") {
+				p.throws[len(p.throws)-1].X()
+			}
 
 		case ruleAction9:
 
+			p.flags.multiplex = true
+
+		case ruleAction10:
+
 			t, err := parseThrow(text)
 			if err == nil {
-				p.throws = append(p.throws, Throw{height: t, hand: p.hand, juggler: p.juggler})
+				p.throws = append(p.throws, Throw{
+					height: t,
+					source: manipulator{
+						juggler: p.juggler,
+						hand:    p.currentHand,
+					},
+					beat: p.beat,
+				})
+			} else {
+				p.errs = append(p.errs, err)
 			}
 
 		}
@@ -539,7 +559,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position9, tokenIndex9
 			return false
 		},
-		/* 3 Solo <- <(Async / Sync)> */
+		/* 3 Solo <- <((Async / Sync) Action1)> */
 		func() bool {
 			position11, tokenIndex11 := position, tokenIndex
 			{
@@ -557,6 +577,9 @@ func (p *parser) Init(options ...func(*parser) error) error {
 					}
 				}
 			l13:
+				if !_rules[ruleAction1]() {
+					goto l11
+				}
 				add(ruleSolo, position12)
 			}
 			return true
@@ -564,7 +587,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position11, tokenIndex11
 			return false
 		},
-		/* 4 Passing <- <(Pass+ Action1)> */
+		/* 4 Passing <- <(Pass+ Action2)> */
 		func() bool {
 			position15, tokenIndex15 := position, tokenIndex
 			{
@@ -582,7 +605,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 				l18:
 					position, tokenIndex = position18, tokenIndex18
 				}
-				if !_rules[ruleAction1]() {
+				if !_rules[ruleAction2]() {
 					goto l15
 				}
 				add(rulePassing, position16)
@@ -654,7 +677,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position19, tokenIndex19
 			return false
 		},
-		/* 6 Passer <- <(Solo Action2)> */
+		/* 6 Passer <- <(Solo Action3)> */
 		func() bool {
 			position23, tokenIndex23 := position, tokenIndex
 			{
@@ -662,7 +685,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 				if !_rules[ruleSolo]() {
 					goto l23
 				}
-				if !_rules[ruleAction2]() {
+				if !_rules[ruleAction3]() {
 					goto l23
 				}
 				add(rulePasser, position24)
@@ -672,7 +695,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position23, tokenIndex23
 			return false
 		},
-		/* 7 SyncBeat <- <('(' _ SyncThrows _ ',' _ SyncThrows _ ')' Action3)> */
+		/* 7 SyncBeat <- <('(' _ SyncThrows _ ',' _ SyncThrows _ ')' Action4)> */
 		func() bool {
 			position25, tokenIndex25 := position, tokenIndex
 			{
@@ -707,7 +730,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 					goto l25
 				}
 				position++
-				if !_rules[ruleAction3]() {
+				if !_rules[ruleAction4]() {
 					goto l25
 				}
 				add(ruleSyncBeat, position26)
@@ -717,7 +740,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position25, tokenIndex25
 			return false
 		},
-		/* 8 Sync <- <(SyncBeat+ Action4)> */
+		/* 8 Sync <- <(SyncBeat+ Action5)> */
 		func() bool {
 			position27, tokenIndex27 := position, tokenIndex
 			{
@@ -735,7 +758,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 				l30:
 					position, tokenIndex = position30, tokenIndex30
 				}
-				if !_rules[ruleAction4]() {
+				if !_rules[ruleAction5]() {
 					goto l27
 				}
 				add(ruleSync, position28)
@@ -770,7 +793,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position31, tokenIndex31
 			return false
 		},
-		/* 10 SyncThrows <- <(Throws Action5)> */
+		/* 10 SyncThrows <- <(Throws Action6)> */
 		func() bool {
 			position35, tokenIndex35 := position, tokenIndex
 			{
@@ -778,7 +801,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 				if !_rules[ruleThrows]() {
 					goto l35
 				}
-				if !_rules[ruleAction5]() {
+				if !_rules[ruleAction6]() {
 					goto l35
 				}
 				add(ruleSyncThrows, position36)
@@ -813,7 +836,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position37, tokenIndex37
 			return false
 		},
-		/* 12 AsyncThrows <- <(Throws Action6)> */
+		/* 12 AsyncThrows <- <(Throws Action7)> */
 		func() bool {
 			position41, tokenIndex41 := position, tokenIndex
 			{
@@ -821,7 +844,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 				if !_rules[ruleThrows]() {
 					goto l41
 				}
-				if !_rules[ruleAction6]() {
+				if !_rules[ruleAction7]() {
 					goto l41
 				}
 				add(ruleAsyncThrows, position42)
@@ -856,7 +879,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position43, tokenIndex43
 			return false
 		},
-		/* 14 Modifier <- <(<('x' / 'p' / ('x' 'p') / ('p' 'x'))> Action7)> */
+		/* 14 Modifier <- <(<('x' / 'p' / ('x' 'p') / ('p' 'x'))> Action8)> */
 		func() bool {
 			position47, tokenIndex47 := position, tokenIndex
 			{
@@ -902,7 +925,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 				l50:
 					add(rulePegText, position49)
 				}
-				if !_rules[ruleAction7]() {
+				if !_rules[ruleAction8]() {
 					goto l47
 				}
 				add(ruleModifier, position48)
@@ -912,7 +935,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position47, tokenIndex47
 			return false
 		},
-		/* 15 Multiplex <- <('[' _ Throw Throw+ _ ']' Action8)> */
+		/* 15 Multiplex <- <('[' _ Throw Throw+ _ ']' Action9)> */
 		func() bool {
 			position54, tokenIndex54 := position, tokenIndex
 			{
@@ -947,7 +970,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 					goto l54
 				}
 				position++
-				if !_rules[ruleAction8]() {
+				if !_rules[ruleAction9]() {
 					goto l54
 				}
 				add(ruleMultiplex, position55)
@@ -957,7 +980,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			position, tokenIndex = position54, tokenIndex54
 			return false
 		},
-		/* 16 Height <- <(<([0-9] / [a-o])> Action9)> */
+		/* 16 Height <- <(<([0-9] / [a-o])> Action10)> */
 		func() bool {
 			position58, tokenIndex58 := position, tokenIndex
 			{
@@ -981,7 +1004,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 				l61:
 					add(rulePegText, position60)
 				}
-				if !_rules[ruleAction9]() {
+				if !_rules[ruleAction10]() {
 					goto l58
 				}
 				add(ruleHeight, position59)
@@ -1104,7 +1127,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 		nil,
 		/* 23 Action0 <- <{
 		    if text == "*" {
-		        p.s.asterisk = true
+		        p.flags.asterisk = true
 		    }
 		}> */
 		func() bool {
@@ -1114,7 +1137,8 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 24 Action1 <- <{
-		    p.s.passing = true
+		    p.hands = append(p.hands, 1)
+		    p.juggler++
 		}> */
 		func() bool {
 			{
@@ -1123,9 +1147,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 25 Action2 <- <{
-		    p.juggler++
-		    p.hand = 0
-		    p.i = 0
+		    p.flags.passing = true
 		}> */
 		func() bool {
 			{
@@ -1134,9 +1156,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 26 Action3 <- <{
-		    p.i+=1
-		    p.hand = 0
-		    p.throws = []Throw{}
+		    p.beat = 0
 		}> */
 		func() bool {
 			{
@@ -1145,7 +1165,11 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 27 Action4 <- <{
-		    p.s.synchronous = true
+		    p.beat+=1
+		    if p.beat > p.numBeats {
+		        p.numBeats = p.beat
+		    }
+		    p.currentHand = 0
 		}> */
 		func() bool {
 			{
@@ -1154,9 +1178,8 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 28 Action5 <- <{
-		    p.s.addThrows(p.i, p.throws)
-		    p.throws = []Throw{}
-		    p.hand += 1
+		    p.flags.sync = true
+		    p.hands[p.juggler] = 2
 		}> */
 		func() bool {
 			{
@@ -1165,9 +1188,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 29 Action6 <- <{
-		    p.s.addThrows(p.i, p.throws)
-		    p.i+=1
-		    p.throws = []Throw{}
+		    p.currentHand++
 		}> */
 		func() bool {
 			{
@@ -1176,11 +1197,9 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 30 Action7 <- <{
-		    if strings.Contains(text, "x") {
-		        p.throws[len(p.throws)-1].crossed = true
-		    }
-		    if strings.Contains(text, "p") {
-		        p.throws[len(p.throws)-1].passed = true
+		    p.beat+=1
+		    if p.beat > p.numBeats {
+		        p.numBeats = p.beat
 		    }
 		}> */
 		func() bool {
@@ -1190,7 +1209,12 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 31 Action8 <- <{
-		    p.s.multiplex = true
+		    if strings.Contains(text, "p") {
+		        p.throws[len(p.throws)-1].P()
+		    }
+		    if strings.Contains(text, "x") {
+		        p.throws[len(p.throws)-1].X()
+		    }
 		}> */
 		func() bool {
 			{
@@ -1199,14 +1223,32 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 32 Action9 <- <{
-		    t, err := parseThrow(text)
-		    if err == nil {
-		        p.throws = append(p.throws, Throw{height: t, hand: p.hand, juggler: p.juggler})
-		    }
+		    p.flags.multiplex = true
 		}> */
 		func() bool {
 			{
 				add(ruleAction9, position)
+			}
+			return true
+		},
+		/* 33 Action10 <- <{
+		    t, err := parseThrow(text)
+		    if err == nil {
+		        p.throws = append(p.throws, Throw{
+		            height: t,
+		            source: manipulator{
+		                juggler: p.juggler,
+		                hand: p.currentHand,
+		            },
+		            beat: p.beat,
+		        })
+		    } else {
+		        p.errs = append(p.errs, err)
+		    }
+		}> */
+		func() bool {
+			{
+				add(ruleAction10, position)
 			}
 			return true
 		},

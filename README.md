@@ -106,6 +106,10 @@ An option would be to use `|` as a separator (already used in passing notation, 
 Requires a go installation.
 For convenience, you can use the scripts in the makefile (run, lint, ...).
 
+## TODO
+
+- how to interpret a `px` or `xp` throw modifer?
+
 ## Acknowledgements
 
 I am thankful for all the contributors to the juggling software and theory world.
