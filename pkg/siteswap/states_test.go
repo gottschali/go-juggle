@@ -21,13 +21,12 @@ func Test_States(t *testing.T) {
 
 	for _, tc := range tt {
 		t.Run("", func(t *testing.T) {
-			n, err := New(tc.input)
-			siteswap := n.(*OldSiteswap)
+			siteswap, err := New(tc.input)
 			if err != nil {
 				t.Fatalf("New(%q) returned error: %v", tc.input, err)
 			}
-			initial := initializeState(siteswap)
-			got, err := initial.iterate(siteswap)
+			initial := initializeVanillaState(siteswap.(*vanillaSiteswap))
+			got, err := initial.iterate(siteswap.(*vanillaSiteswap))
 			if err != nil {
 				t.Fatalf("iterate(%q) returned error: %v", tc.input, err)
 			}

@@ -26,6 +26,8 @@ func parseThrow(s string) (Height, error) {
 	}
 }
 
+var vanillaFlags = siteswapFlags{}
+
 // parse parses a siteswap string and returns a Simple instance.
 func parse(notation string) (Siteswap, error) {
 	p := parser{
@@ -49,11 +51,23 @@ func parse(notation string) (Siteswap, error) {
 	// if flags.XY ...
 	// <- throwBuffer
 	// Reproduce the old behavior:
-	s := OldSiteswap{}
-	s.fromParser(p)
+	var s Siteswap
+	if p.flags == vanillaFlags {
+		t := &vanillaSiteswap{}
+		if err := t.fromParser(p); err != nil {
+			return nil, fmt.Errorf("failed to initialize siteswap: %w", err)
+		}
+		s = t
+	} else {
+		t := &OldSiteswap{}
+		if err := t.fromParser(p); err != nil {
+			return nil, fmt.Errorf("failed to initialize siteswap: %w", err)
+		}
+		s = t
+	}
 	// TODO: throws need post processing for handling targets
 	// and number of jugglers
-	return &s, nil
+	return s, nil
 }
 
 // flags can be set during parsing.

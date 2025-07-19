@@ -121,7 +121,7 @@ func TestParseSimple(t *testing.T) {
 			result, err := parse(tc.input)
 			ok := err == nil
 			if ok == tc.parserErr {
-				t.Errorf("%v expects error %v, got %v", result, tc.parserErr, !ok)
+				t.Errorf("%v expects error %v, got err %v", result, tc.parserErr, err)
 			}
 		})
 	}

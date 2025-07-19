@@ -92,6 +92,7 @@ type handThrows []throws
 // Siteswap is the common interface of a siteswap juggling pattern.
 // It abstracts over implementations that may be specific for multihanded (async, passing) or multiplexes.
 type Siteswap interface {
+	fmt.Stringer
 	// Len returns the number of beats in the siteswap.
 	Len() int
 	// Jugglers returns the number of jugglers in the siteswap.
@@ -111,7 +112,6 @@ type Siteswap interface {
 	// TODO ExtendedPeriod() int
 	// String returns a normalized string representation of the siteswap.
 	// TODO define what normalized means
-	String() string
 	// Excited returns true iff the siteswap is excited
 	// The ground state is not visited by the siteswap.
 	// To start this pattern, you have to throw an entry sequence.
@@ -121,7 +121,7 @@ type Siteswap interface {
 	// There are no loops in the state graph.
 	// TODO Prime() bool
 	// TODO state should probably be an interface as well
-	States() iter.Seq[state]
+	States() iter.Seq[State]
 	Valid() error
 }
 
@@ -177,7 +177,7 @@ func prefixSum(xs []int) (ps []int) {
 
 // Add throws of a hand to the current beat in the siteswap.
 // Helper for the parser
-func (s *OldSiteswap) fromParser(p parser) {
+func (s *OldSiteswap) fromParser(p parser) error {
 	// initialize [][]throws   beat, hand
 	// hands of multiple jugglers come after each other
 	// throws of hand i of juggler j are at ts[beat][prefixSum(p.hands)[j] + i]
@@ -209,6 +209,7 @@ func (s *OldSiteswap) fromParser(p parser) {
 	if heightAccum%(totalHands*s.Len()) == 0 {
 		s.props = heightAccum / (totalHands * s.Len())
 	}
+	return nil
 }
 
 func (s *OldSiteswap) byJuggler() [][]handThrows {
@@ -283,7 +284,7 @@ func (s OldSiteswap) String() string {
 	return sb.String()
 }
 
-// New creates a new Simple siteswap instance from a string representation.
+// New creates a new Siteswap instance from a string representation.
 func New(notation string) (Siteswap, error) {
 	s, err := parse(notation)
 	if err != nil {
@@ -353,20 +354,21 @@ func (s *OldSiteswap) getStates() ([]state, error) {
 	if s.flags.sync || s.flags.multiplex || s.flags.passing {
 		return nil, fmt.Errorf("states not implemented for synchronous, multiplex or passing siteswaps")
 	}
-	initial := initializeState(s)
-	visited, err := initial.iterate(s)
-	if err != nil {
-		return nil, fmt.Errorf("failed to iterate states: %w", err)
-	}
-	for i, st := range visited {
-		visited[i] = st.TrimRight()
-	}
-	return visited, nil
+	// TODO
+	// initial := initializeState(s)
+	// visited, err := initial.iterate(s)
+	// if err != nil {
+	// 	return nil, fmt.Errorf("failed to iterate states: %w", err)
+	// }
+	// for i, st := range visited {
+	// 	visited[i] = st.TrimRight()
+	// }
+	return []state{}, nil
 }
 
 // States returns an iterator for all states visited by the siteswap
-func (s *OldSiteswap) States() iter.Seq[state] {
-	return func(yield func(state) bool) {
+func (s *OldSiteswap) States() iter.Seq[State] {
+	return func(yield func(State) bool) {
 		for _, st := range s.states {
 			if !yield(st) {
 				return
