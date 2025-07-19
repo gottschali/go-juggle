@@ -30,15 +30,15 @@ func parseThrow(s string) (Height, error) {
 func parse(s string) (Siteswap, error) {
 	p := parser{
 		Buffer: s,
-		s:      Siteswap{},
+		s:      OldSiteswap{},
 	}
 	err := p.Init()
 	if err != nil {
-		return Siteswap{}, fmt.Errorf("failed to initialize parser: %w", err)
+		return nil, fmt.Errorf("failed to initialize parser: %w", err)
 	}
 	if err := p.Parse(1); err != nil {
-		return Siteswap{}, fmt.Errorf("failed to parse siteswap: %w", err)
+		return nil, fmt.Errorf("failed to parse siteswap: %w", err)
 	}
 	p.Execute()
-	return p.s, nil
+	return &p.s, nil
 }

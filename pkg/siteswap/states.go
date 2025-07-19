@@ -49,7 +49,7 @@ func (s state) Props() (p int) {
 // MaxPeriod is the maximum period of the siteswap states iterator.
 const maxPeriod = 1000
 
-func (s state) iterate(ss *Siteswap) (visited []state, err error) {
+func (s state) iterate(ss *OldSiteswap) (visited []state, err error) {
 	visited = make([]state, 0, 100)
 	st := initializeState(ss)
 	initialState := slices.Clone(st)
@@ -89,10 +89,10 @@ func (s state) TrimRight() state {
 }
 
 // Initialize the state for the siteswap
-func initializeState(s *Siteswap) (st state) {
-	st = make(state, s.highestThrow)
+func initializeState(s *OldSiteswap) (st state) {
+	st = make(state, s.Height())
 	thrown := 0
-	l := len(s.beats)
+	l := s.Len()
 	// go backwards through thea beats until each prop is thrown
 	for i := -1; i >= -int(s.Height())-1; i-- {
 		b := s.beats[((i%l)+l)%l]

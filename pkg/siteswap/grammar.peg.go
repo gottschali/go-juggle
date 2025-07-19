@@ -198,7 +198,7 @@ func (t *tokens32) Tokens() []token32 {
 }
 
 type parser struct {
-	s Siteswap
+	s OldSiteswap
 	// current beat index
 	i int
 	// accumulation of current throws

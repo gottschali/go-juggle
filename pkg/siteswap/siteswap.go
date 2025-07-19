@@ -4,6 +4,7 @@ package siteswap
 
 import (
 	"fmt"
+	"iter"
 	"strings"
 
 	"log"
@@ -41,6 +42,28 @@ type Throw struct {
 	juggler int
 }
 
+// manipulator abstracts an entity that can throw props in a siteswap pattern.
+// This could be a juggler, a hand or some other limb of a juggler, or maybe the floor.
+// we still call the indices juggler and hand, but they are not necessarily the same as in the siteswap.
+type manipulator struct {
+	// juggler is the index of the juggler
+	juggler int
+	// hand is the index of the hand
+	hand int
+}
+
+type enhancedThrow struct {
+	Throw
+	// source is the manipulator that threw the prop
+	source manipulator
+	// target is the manipulator that the throw is intended for
+	target manipulator
+	// when the throw is made, modulo the period of the siteswap
+	beat int
+	// prop is the index of the prop
+	prop int
+}
+
 func (t Throw) String() string {
 	var sb strings.Builder
 	sb.WriteString(t.height.String())
@@ -58,8 +81,44 @@ type throws []Throw
 
 type handThrows []throws
 
-// Siteswap represents a simple siteswap pattern.
-type Siteswap struct {
+// Siteswap is the common interface of a siteswap juggling pattern.
+// It abstracts over implementations that may be specific for multihanded (async, passing) or multiplexes.
+type Siteswap interface {
+	// Len returns the number of beats in the siteswap.
+	Len() int
+	// Jugglers returns the number of jugglers in the siteswap.
+	Jugglers() int
+	// Props returns the number of props in the siteswap.
+	Props() int
+	// Height returns the highest throw in the siteswap.
+	Height() Height
+	// Period returns the period of the siteswap.
+	// after how many beats the pattern repeats
+	// The difference to the ExtendedPeriod is that the period treats each prop as being indistinguishable.
+	// Think of them having the same color.
+	Period() int
+	// ExtendedPeriod returns the extended period of the siteswap.
+	// The difference to Period is that ExtendedPeriod treats each prop as unique.
+	// Think of them having different colors.
+	// TODO ExtendedPeriod() int
+	// String returns a normalized string representation of the siteswap.
+	// TODO define what normalized means
+	String() string
+	// Excited returns true iff the siteswap is excited
+	// The ground state is not visited by the siteswap.
+	// To start this pattern, you have to throw an entry sequence.
+	// TODO Excited() bool
+	// Prime returns true iff the siteswap is prime
+	// Each state is visited only once in the siteswap.
+	// There are no loops in the state graph.
+	// TODO Prime() bool
+	// TODO state should probably be an interface as well
+	States() iter.Seq[state]
+	Valid() error
+}
+
+// OldSiteswap represents a simple siteswap pattern.
+type OldSiteswap struct {
 	// Add fields as necessary to represent a siteswap
 	beats []handThrows
 	// true iff the siteswap is synchronous
@@ -78,40 +137,40 @@ type Siteswap struct {
 }
 
 // Len returns the number of beats in the siteswap.
-func (s *Siteswap) Len() int {
+func (s *OldSiteswap) Len() int {
 	return len(s.beats)
 }
 
 // Jugglers returns the number of jugglers in the siteswap.
-func (s *Siteswap) Jugglers() int {
+func (s *OldSiteswap) Jugglers() int {
 	return s.jugglers
 }
 
 // Props returns the number of props in the siteswap.
-func (s *Siteswap) Props() int {
+func (s *OldSiteswap) Props() int {
 	return s.props
 }
 
 // Height returns the highest throw in the siteswap.
-func (s *Siteswap) Height() Height {
+func (s *OldSiteswap) Height() Height {
 	return s.highestThrow
 }
 
 // Period returns the period of the siteswap.
-func (s *Siteswap) Period() int {
+func (s *OldSiteswap) Period() int {
 	return len(s.states)
 }
 
 // Add throws of a hand to the current beat in the siteswap.
 // Helper for the parser
-func (s *Siteswap) addThrows(i int, ts []Throw) {
+func (s *OldSiteswap) addThrows(i int, ts []Throw) {
 	if i >= len(s.beats) {
 		s.beats = append(s.beats, []throws{})
 	}
 	s.beats[i] = append(s.beats[i], ts)
 }
 
-func (s *Siteswap) byJuggler() [][]handThrows {
+func (s *OldSiteswap) byJuggler() [][]handThrows {
 	result := make([][]handThrows, s.Jugglers())
 	// initialize result for every juggler to the same slice structure as s.beats
 	for j := range result {
@@ -136,7 +195,7 @@ func (s *Siteswap) byJuggler() [][]handThrows {
 	return result
 }
 
-func (s Siteswap) String() string {
+func (s OldSiteswap) String() string {
 	var sb strings.Builder
 	if s.passing {
 		sb.WriteString("<")
@@ -182,18 +241,20 @@ func (s Siteswap) String() string {
 }
 
 // New creates a new Simple siteswap instance from a string representation.
-func New(s string) (Siteswap, error) {
-	var ss Siteswap
-	if err := ss.UnmarshalText([]byte(s)); err != nil {
-		return Siteswap{}, err
+func New(notation string) (Siteswap, error) {
+	s, err := parse(notation)
+	if err != nil {
+		return nil, err
 	}
-	if err := ss.validate(); err != nil {
-		return Siteswap{}, fmt.Errorf("invalid siteswap: %w", err)
+	if err := s.Valid(); err != nil {
+		return nil, fmt.Errorf("invalid siteswap: %w", err)
 	}
-	return ss, nil
+	return s, nil
 }
 
-func (s *Siteswap) validate() error {
+// Valid returns nil if the siteswap is valid.
+// Otherwise it returns an error containing the reason why.
+func (s *OldSiteswap) Valid() error {
 	// - check if 'p' is only used for passes
 	// - TODO check if 'x' modifier is used correctly
 	// - check number of balls
@@ -258,7 +319,7 @@ func (s *Siteswap) validate() error {
 	return nil
 }
 
-func (s *Siteswap) getStates() ([]state, error) {
+func (s *OldSiteswap) getStates() ([]state, error) {
 	if s.synchronous || s.multiplex || s.passing {
 		return nil, fmt.Errorf("states not implemented for synchronous, multiplex or passing siteswaps")
 	}
@@ -273,13 +334,13 @@ func (s *Siteswap) getStates() ([]state, error) {
 	return visited, nil
 }
 
-// UnmarshalText parses a siteswap string and populates the Simple instance.
-// Implements encoding.TextUnmarshaler interface.
-func (s *Siteswap) UnmarshalText(text []byte) error {
-	parsed, err := parse(string(text))
-	if err != nil {
-		return err
+// States returns an iterator for all states visited by the siteswap
+func (s *OldSiteswap) States() iter.Seq[state] {
+	return func(yield func(state) bool) {
+		for _, st := range s.states {
+			if !yield(st) {
+				return
+			}
+		}
 	}
-	*s = parsed
-	return nil
 }
