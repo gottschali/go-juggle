@@ -16,7 +16,7 @@ type vanillaSiteswap struct {
 	// we can drop any throw related information
 	heights []Height
 	props   int
-	states  []multiplexState
+	states  []State
 }
 
 // Sum returns the sum of all elements in the slice xs.
@@ -54,10 +54,15 @@ func (s *vanillaSiteswap) Props() int {
 
 // if normalized then Period() = Len()
 func (s *vanillaSiteswap) Period() int {
-	return s.Len()
+	return len(s.states)
 }
 
 func (s *vanillaSiteswap) States() iter.Seq[State] {
+	if s.states == nil {
+		initialState := s.initializeState()
+		states, _ := s.iterate(initialState)
+		s.states = states
+	}
 	return func(yield func(State) bool) {
 		for _, st := range s.states {
 			if !yield(st) {
@@ -68,9 +73,9 @@ func (s *vanillaSiteswap) States() iter.Seq[State] {
 }
 
 func (s *vanillaSiteswap) Valid() error {
-	covered := make([]int, s.Period())
+	covered := make([]int, s.Len())
 	for i, h := range s.heights {
-		covered[(i+int(h))%s.Period()]++
+		covered[(i+int(h))%s.Len()]++
 	}
 	for i, c := range covered {
 		if c > 1 {
@@ -80,6 +85,12 @@ func (s *vanillaSiteswap) Valid() error {
 			return fmt.Errorf("invalid siteswap: no throw in one beat at position %d", i)
 		}
 	}
+	initialState := s.initializeState()
+	states, err := s.iterate(initialState)
+	if err != nil {
+		return fmt.Errorf("states error: %w", err)
+	}
+	s.states = states
 	return nil
 }
 

@@ -121,7 +121,7 @@ type Siteswap interface {
 	// Each state is visited only once in the siteswap.
 	// There are no loops in the state graph.
 	// TODO Prime() bool
-	// TODO state should probably be an interface as well
+
 	States() iter.Seq[State]
 	Valid() error
 }
@@ -206,6 +206,7 @@ func (s *OldSiteswap) fromParser(p parser) error {
 		}
 		heightAccum += int(t.height)
 	}
+	// TODO(passing)
 	s.totalHeight = heightAccum
 	if heightAccum%(totalHands*s.Len()) == 0 {
 		s.props = heightAccum / (totalHands * s.Len())
@@ -304,7 +305,7 @@ func (s *OldSiteswap) Valid() error {
 	// - TODO check if 'x' modifier is used correctly
 	// - check number of balls
 	// - TODO check if the pattern is valid
-	// - TODO Passing handling
+	// - TODO(passing)
 	// 	 - average tests can fail for passing siteswaps without passes, e.g., <(4,4)|3>
 	//   - so also number of props is wrong
 	// What is the interpretation of px / xp together?
@@ -336,24 +337,27 @@ func (s *OldSiteswap) Valid() error {
 		}
 		totalHands += highestHandIdx
 	}
+	// TODO(passing)
 	if s.totalHeight%(totalHands*s.Len()) != 0 {
 		avg := float64(s.totalHeight) / float64(totalHands*s.Len())
 		return fmt.Errorf("invalid siteswap: average test failed %f", avg)
 	}
-
-	if !s.flags.sync && !s.flags.multiplex && !s.flags.passing {
+	// As a temporary workaround
+	if !s.flags.MultiHanded() {
 		states, err := s.getStates()
 		if err != nil {
-			return fmt.Errorf("invalid siteswap: %w", err)
+			return fmt.Errorf("failed to get states: %w", err)
 		}
 		s.states = states
+	} else {
+		s.states = []State{}
 	}
 	return nil
 }
 
 func (s *OldSiteswap) getStates() ([]State, error) {
-	if s.flags.sync || s.flags.multiplex || s.flags.passing {
-		return nil, fmt.Errorf("states not implemented for synchronous, multiplex or passing siteswaps")
+	if s.flags.MultiHanded() {
+		return nil, fmt.Errorf("states not implemented for synchronous, or passing siteswaps")
 	}
 	initial := s.initializeState()
 	visited, err := s.iterate(initial)
@@ -423,6 +427,10 @@ func (s *OldSiteswap) initializeState() State {
 
 // States returns an iterator for all states visited by the siteswap
 func (s *OldSiteswap) States() iter.Seq[State] {
+	if s.states == nil {
+		states, _ := s.getStates()
+		s.states = states
+	}
 	return func(yield func(State) bool) {
 		for _, st := range s.states {
 			if !yield(st) {

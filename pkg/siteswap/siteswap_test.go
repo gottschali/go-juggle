@@ -54,6 +54,270 @@ func TestSiteswapValidation(t *testing.T) {
 		})
 	}
 }
+
+func vanillaStates(strs ...string) []siteswap.State {
+	res := make([]siteswap.State, len(strs))
+	for i, s := range strs {
+		st, err := siteswap.NewVanillaState(s)
+		if err != nil {
+			panic(err)
+		}
+		res[i] = st
+	}
+	return res
+}
+
+func multiplexStates(states ...string) []siteswap.State {
+	res := make([]siteswap.State, len(states))
+	for i, s := range states {
+		st, err := siteswap.NewMultiplexState(s)
+		if err != nil {
+			panic(err)
+		}
+		res[i] = st
+	}
+	return res
+}
+
+func TestValidSiteswaps(t *testing.T) {
+	tests := []struct {
+		input       string
+		description string
+		len         int
+		jugglers    int
+		props       int
+		height      siteswap.Height
+		period      int
+		excited     bool
+		prime       bool
+		str         string
+		states      []siteswap.State
+	}{
+		{
+			input:       "3",
+			description: "3 ball cascade",
+			len:         1,
+			jugglers:    1,
+			props:       3,
+			height:      3,
+			period:      1,
+			excited:     false,
+			prime:       true,
+			states:      vanillaStates("111"),
+		},
+		{
+			input:       "4",
+			description: "4 ball fountain",
+			len:         1,
+			jugglers:    1,
+			props:       4,
+			height:      4,
+			period:      1,
+			excited:     false,
+			prime:       true,
+			states:      vanillaStates("1111"),
+		},
+		{
+			input:       "5",
+			description: "5 ball cascade",
+			len:         1,
+			jugglers:    1,
+			props:       5,
+			height:      5,
+			period:      1,
+			excited:     false,
+			prime:       true,
+			states:      vanillaStates("11111"),
+		},
+		{
+			input:       "51",
+			description: "3b shower",
+			len:         2,
+			jugglers:    1,
+			props:       3,
+			height:      5,
+			period:      2,
+			excited:     true,
+			prime:       true,
+			states:      vanillaStates("1101", "10101"),
+		},
+		{
+			input:    "441",
+			len:      3,
+			jugglers: 1,
+			props:    3,
+			height:   4,
+			period:   3,
+			excited:  true,
+			prime:    true,
+			states:   vanillaStates("111", "1101", "1011"),
+		},
+		{
+			input:    "561",
+			len:      3,
+			jugglers: 1,
+			props:    4,
+			height:   6,
+			period:   3,
+			states:   vanillaStates("11101", "11011", "101101"),
+		},
+		{
+			input:    "741",
+			len:      3,
+			jugglers: 1,
+			props:    4,
+			height:   7,
+			period:   3,
+			states:   vanillaStates("11101", "1101001", "101101"),
+		},
+		{
+			input:    "723",
+			len:      3,
+			jugglers: 1,
+			props:    4,
+			height:   7,
+			period:   3,
+			states:   vanillaStates("11101", "1101001", "111001"),
+		},
+		{
+			input:    "753",
+			len:      3,
+			jugglers: 1,
+			props:    5,
+			height:   7,
+			period:   3,
+			states:   multiplexStates("11111", "1111001", "111011"),
+		},
+		{
+			input:    "[33]33",
+			len:      3,
+			jugglers: 1,
+			props:    4,
+			height:   3,
+			period:   3,
+			states:   multiplexStates("211", "112", "121"),
+		},
+		{
+			input:       "[55]",
+			description: "5 ball duplexes",
+			len:         1,
+			jugglers:    1,
+			props:       10,
+			height:      5,
+			period:      1,
+			states:      multiplexStates("22222"),
+		},
+		{
+			input:       "[333]",
+			description: "3 ball triplexes",
+			len:         1,
+			jugglers:    1,
+			props:       9,
+			height:      3,
+			period:      1,
+			states:      multiplexStates("333"),
+		},
+		{
+			input:    "[53]22",
+			len:      3,
+			jugglers: 1,
+			props:    4,
+			height:   5,
+			period:   3,
+			states:   multiplexStates("211", "11101", "1201"),
+		},
+		{
+			input:    "[43]23",
+			len:      3,
+			jugglers: 1,
+			props:    4,
+			height:   4,
+			period:   3,
+			states:   multiplexStates("211", "1111", "121"),
+		},
+		{
+			input:    "[54][22]2",
+			len:      3,
+			jugglers: 1,
+			props:    5,
+			height:   5,
+			period:   3,
+			states:   multiplexStates("2210", "21011", "1211"),
+		},
+		{
+			input:    "<3|3>",
+			len:      1,
+			jugglers: 2,
+			props:    3, // TODO(passing) 6
+			height:   3,
+			// period:   1,
+		},
+		{
+			input:    "(3,3)",
+			len:      1,
+			jugglers: 1,
+			props:    3,
+			height:   3,
+			// period:   1,
+		},
+		{
+			input:    "(o,o)",
+			len:      1,
+			jugglers: 1,
+			props:    24,
+			height:   24,
+			// period:   1,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.input, func(t *testing.T) {
+			s, err := siteswap.New(tc.input)
+			if err != nil {
+				t.Errorf("expected valid for %q, got error: %v", tc.input, err)
+				return
+			}
+			if s.Len() != tc.len {
+				t.Errorf("Len: expected %d, got %d", tc.len, s.Len())
+			}
+			if s.Jugglers() != tc.jugglers {
+				t.Errorf("Jugglers: expected %d, got %d", tc.jugglers, s.Jugglers())
+			}
+			if s.Props() != tc.props {
+				t.Errorf("Props: expected %d, got %d", tc.props, s.Props())
+			}
+			if s.Height() != tc.height {
+				t.Errorf("Height: expected %d, got %d", tc.height, s.Height())
+			}
+			if s.Period() != tc.period {
+				t.Errorf("Period: expected %d, got %d", tc.period, s.Period())
+			}
+			// TODO check excited and prime
+			expectedStr := tc.str
+			if expectedStr == "" {
+				expectedStr = tc.input
+			}
+			if s.String() != expectedStr {
+				t.Errorf("String: expected %q, got %q", expectedStr, s.String())
+			}
+			idx := 0
+			for state := range s.States() {
+				if idx >= len(tc.states) {
+					t.Errorf("Too many states for %q, expected %d, got %d", tc.input, len(tc.states), s.Len())
+					break
+				}
+				if !state.Equal(tc.states[idx]) {
+					t.Errorf("State %d: expected %q, got %q", idx, tc.states[idx], state.String())
+				}
+				idx++
+			}
+			if idx < len(tc.states) {
+				t.Errorf("Not enough states for %q, expected %d, got %d", tc.input, len(tc.states), idx)
+			}
+		})
+	}
+}
+
 func TestParsingSuite(t *testing.T) {
 	files, err := filepath.Glob("testdata/*.csv")
 	if err != nil {

@@ -80,3 +80,8 @@ type siteswapFlags struct {
 	passing   bool
 	asterisk  bool
 }
+
+// MultiHanded return true if multiple hands are used in the siteswap.
+func (s *siteswapFlags) MultiHanded() bool {
+	return s.sync || s.passing
+}
