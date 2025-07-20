@@ -2,6 +2,7 @@ package siteswap
 
 import (
 	"fmt"
+	"math/bits"
 	"slices"
 	"strings"
 )
@@ -26,7 +27,7 @@ type State interface {
 }
 
 // implements State interface
-type vanillaState int
+type vanillaState uint
 
 // NewVanillaState creates a new vanillaState from a string representation.
 // '1' represents valid occupied positions in a vanilla state,
@@ -117,14 +118,7 @@ func (s vanillaState) Transition(ts ...Throw) (State, error) {
 }
 
 func (s vanillaState) Props() int {
-	// TODO use a more efficient way to count bits
-	sum := 0
-	for i := 0; i < 64; i++ {
-		if (s>>i)&1 == 1 {
-			sum++
-		}
-	}
-	return sum
+	return bits.OnesCount(uint(s))
 }
 
 type multiplexState []int
