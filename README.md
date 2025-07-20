@@ -109,6 +109,7 @@ For convenience, you can use the scripts in the makefile (run, lint, ...).
 ## TODO
 
 - how to interpret a `px` or `xp` throw modifer?
+- should we accept the `2T` modifier that would make it thrown (this has nothing to do with siteswap theory, but for convenienve the grammar could accept and ignore it)
 
 ## Acknowledgements
 

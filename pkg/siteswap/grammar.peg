@@ -14,7 +14,7 @@ type parser Peg {
 }
 
 // rule_name '<-' rule_body
-First <- _ Pattern END
+First <- _ Pattern _ END
 
 Pattern <- (Solo / Passing) <Asterisk?> {
     if text == "*" {

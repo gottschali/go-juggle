@@ -355,7 +355,7 @@ func (s *OldSiteswap) getStates() ([]State, error) {
 	if s.flags.sync || s.flags.multiplex || s.flags.passing {
 		return nil, fmt.Errorf("states not implemented for synchronous, multiplex or passing siteswaps")
 	}
-	initial := s.initialState()
+	initial := s.initializeState()
 	visited, err := s.iterate(initial)
 	if err != nil {
 		return nil, fmt.Errorf("failed to iterate states: %w", err)
@@ -394,7 +394,7 @@ func (s *OldSiteswap) iterate(st State) (visited []State, err error) {
 	return visited, nil
 }
 
-func (s *OldSiteswap) initialState() State {
+func (s *OldSiteswap) initializeState() State {
 	st := make(multiplexState, s.Height())
 	thrown := 0
 	l := s.Len()

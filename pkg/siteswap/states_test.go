@@ -5,18 +5,73 @@ import (
 	"testing"
 )
 
+func vanillaStates(strs ...string) []State {
+	res := make([]State, len(strs))
+	for i, s := range strs {
+		st, err := NewVanillaState(s)
+		if err != nil {
+			panic(err)
+		}
+		res[i] = st
+	}
+	return res
+}
+
+func multiplexStates(states ...string) []State {
+	res := make([]State, len(states))
+	for i, s := range states {
+		st, err := NewMultiplexState(s)
+		if err != nil {
+			panic(err)
+		}
+		res[i] = st
+	}
+	return res
+}
+
 func TestStates(t *testing.T) {
 	tt := []struct {
 		input    string
-		expected []multiplexState
+		expected []State
 	}{
-		{"3", []multiplexState{{1, 1, 1}}},
-		{"51", []multiplexState{{1, 1, 0, 1}, {1, 0, 1, 0, 1}}},
-		{"441", []multiplexState{{1, 1, 1}, {1, 1, 0, 1}, {1, 0, 1, 1}}},
-		{"561", []multiplexState{{1, 1, 1, 0, 1}, {1, 1, 0, 1, 1}, {1, 0, 1, 1, 0, 1}}},
-		{"741", []multiplexState{{1, 1, 1, 0, 1}, {1, 1, 0, 1, 0, 0, 1}, {1, 0, 1, 1, 0, 1}}},
-		{"723", []multiplexState{{1, 1, 1, 0, 1}, {1, 1, 0, 1, 0, 0, 1}, {1, 1, 1, 0, 0, 1}}},
-		{"753", []multiplexState{{1, 1, 1, 1, 1}, {1, 1, 1, 1, 0, 0, 1}, {1, 1, 1, 0, 1, 1}}},
+		{"3", vanillaStates("111")},
+		{"51", vanillaStates("1101", "10101")},
+		{"441", vanillaStates("111", "1101", "1011")},
+		{"561", vanillaStates("11101", "11011", "101101")},
+		{"741", vanillaStates("11101", "1101001", "101101")},
+		{"723", vanillaStates("11101", "1101001", "111001")},
+		// multiplex cases, keep as multiplexState
+		{"753", multiplexStates(
+			"11111",
+			"1111001",
+			"111011",
+		)},
+		{"[33]33", multiplexStates(
+			"211",
+			"112",
+			"121",
+		)},
+		{"[55]", multiplexStates(
+			"22222",
+		)},
+		{"[333]", multiplexStates(
+			"333",
+		)},
+		{"[53]22", multiplexStates(
+			"211",
+			"11101",
+			"1201",
+		)},
+		{"[43]23", multiplexStates(
+			"211",
+			"1111",
+			"121",
+		)},
+		{"[54][22]2", multiplexStates(
+			"2210",
+			"21011",
+			"1211",
+		)},
 	}
 
 	for _, tc := range tt {
@@ -25,16 +80,28 @@ func TestStates(t *testing.T) {
 			if err != nil {
 				t.Fatalf("New(%q) returned error: %v", tc.input, err)
 			}
-			vanilla := siteswap.(*vanillaSiteswap)
-			initial := vanilla.initializeState()
-			got, err := vanilla.iterate(initial)
-			if err != nil {
-				t.Fatalf("iterate(%q) returned error: %v", tc.input, err)
+			var initial State
+			var got []State
+			switch s := siteswap.(type) {
+			case *vanillaSiteswap:
+				initial = s.initializeState()
+				got, err = s.iterate(initial)
+				if err != nil {
+					t.Fatalf("iterate(%q) returned error: %v", tc.input, err)
+				}
+			case *OldSiteswap:
+				initial = s.initializeState()
+				got, err = s.iterate(initial)
+				if err != nil {
+					t.Fatalf("iterate(%q) returned error: %v", tc.input, err)
+				}
+			default:
+				t.Fatalf("unsupported siteswap type: %T", siteswap)
 			}
 			if !initial.Equal(tc.expected[0]) {
 				t.Errorf("initialState(%v) = %v, want %v", tc.input, initial, tc.expected[0])
 			}
-			if !slices.EqualFunc(tc.expected, got, func(a multiplexState, b State) bool {
+			if !slices.EqualFunc(tc.expected, got, func(a State, b State) bool {
 				return a.Equal(b)
 			}) {
 				t.Errorf("iterate(%v) = %v, want %v", tc.input, got, tc.expected)

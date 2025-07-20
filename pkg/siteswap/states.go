@@ -44,7 +44,7 @@ func NewVanillaState(s string) (State, error) {
 			return nil, fmt.Errorf("invalid character %q in vanilla state string %q", r, s)
 		}
 	}
-	return st, nil
+	return st.Normalize(), nil
 }
 
 // set sets the prop bit (occupied bit) at position i to 1
@@ -123,6 +123,19 @@ func (s vanillaState) Props() int {
 }
 
 type multiplexState []int
+
+// NewMultiplexState creates a new vanillaState from a string representation.
+// '0'-'9' represent how many props are at the current position.
+func NewMultiplexState(s string) (State, error) {
+	var st multiplexState
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return nil, fmt.Errorf("invalid character %q in multiplex state string %q", r, s)
+		}
+		st = append(st, int(r-'0'))
+	}
+	return st.Normalize(), nil
+}
 
 func (st multiplexState) Equal(otherState State) bool {
 	switch other := otherState.(type) {

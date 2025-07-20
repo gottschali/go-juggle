@@ -480,7 +480,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 
 	_rules = [...]func() bool{
 		nil,
-		/* 0 First <- <(_ Pattern END)> */
+		/* 0 First <- <(_ Pattern _ END)> */
 		func() bool {
 			position0, tokenIndex0 := position, tokenIndex
 			{
@@ -489,6 +489,9 @@ func (p *parser) Init(options ...func(*parser) error) error {
 					goto l0
 				}
 				if !_rules[rulePattern]() {
+					goto l0
+				}
+				if !_rules[rule_]() {
 					goto l0
 				}
 				if !_rules[ruleEND]() {
