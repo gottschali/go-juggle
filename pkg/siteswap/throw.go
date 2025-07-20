@@ -35,11 +35,11 @@ type Throw struct {
 	// target is the manipulator that the throw is intended for
 	target manipulator
 	// when the throw is made, modulo the period of the siteswap
-	beat int
-	// prop is the index of the prop
-	// TODO prop    int
+	beat    int
 	crossed bool
 	passed  bool
+	// prop is the index of the prop
+	// TODO prop    int
 }
 
 // SimpleThrows is a utility function to create throws only based on height.

@@ -148,9 +148,20 @@ func TestValidSiteswaps(t *testing.T) {
 			props:    3,
 			height:   4,
 			period:   3,
-			excited:  true,
+			excited:  false,
 			prime:    true,
 			states:   vanillaStates("111", "1101", "1011"),
+		},
+		{
+			input:    "73",
+			len:      2,
+			jugglers: 1,
+			props:    5,
+			height:   7,
+			period:   2,
+			excited:  true,
+			prime:    true,
+			states:   vanillaStates("111101", "1110101"),
 		},
 		{
 			input:    "561",
@@ -159,6 +170,8 @@ func TestValidSiteswaps(t *testing.T) {
 			props:    4,
 			height:   6,
 			period:   3,
+			excited:  true,
+			prime:    true,
 			states:   vanillaStates("11101", "11011", "101101"),
 		},
 		{
@@ -168,7 +181,31 @@ func TestValidSiteswaps(t *testing.T) {
 			props:    4,
 			height:   7,
 			period:   3,
+			excited:  true,
+			prime:    true,
 			states:   vanillaStates("11101", "1101001", "101101"),
+		},
+		{
+			input:    "771",
+			len:      3,
+			jugglers: 1,
+			props:    5,
+			height:   7,
+			period:   3,
+			excited:  true,
+			prime:    true,
+			states:   vanillaStates("111011", "1101101", "1011011"),
+		},
+		{
+			input:    "774",
+			len:      3,
+			jugglers: 1,
+			props:    6,
+			height:   7,
+			period:   3,
+			prime:    true,
+			excited:  false,
+			states:   vanillaStates("111111", "1111101", "1111011"),
 		},
 		{
 			input:    "723",
@@ -177,6 +214,7 @@ func TestValidSiteswaps(t *testing.T) {
 			props:    4,
 			height:   7,
 			period:   3,
+			excited:  true,
 			states:   vanillaStates("11101", "1101001", "111001"),
 		},
 		{
@@ -186,6 +224,7 @@ func TestValidSiteswaps(t *testing.T) {
 			props:    5,
 			height:   7,
 			period:   3,
+			excited:  false,
 			states:   multiplexStates("11111", "1111001", "111011"),
 		},
 		{
@@ -292,7 +331,10 @@ func TestValidSiteswaps(t *testing.T) {
 			if s.Period() != tc.period {
 				t.Errorf("Period: expected %d, got %d", tc.period, s.Period())
 			}
-			// TODO check excited and prime
+			if s.Excited() != tc.excited {
+				t.Errorf("Excited: expected %v, got %v", tc.excited, s.Excited())
+			}
+			// TODO check prime
 			expectedStr := tc.str
 			if expectedStr == "" {
 				expectedStr = tc.input

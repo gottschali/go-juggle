@@ -39,21 +39,25 @@ type Siteswap interface {
 	// TODO ExtendedPeriod() int
 	// String returns a normalized string representation of the siteswap.
 	// TODO define what normalized means
+
 	// Excited returns true iff the siteswap is excited
 	// The ground state is not visited by the siteswap.
 	// To start this pattern, you have to throw an entry sequence.
-	// TODO Excited() bool
+	Excited() bool
+
 	// Prime returns true iff the siteswap is prime
 	// Each state is visited only once in the siteswap.
 	// There are no loops in the state graph.
+	// A pattern that has the same state on more than one beat is called a composite siteswap.
 	// TODO Prime() bool
 
 	States() iter.Seq[State]
 	Valid() error
 }
 
-// OldSiteswap represents a simple siteswap pattern.
-type OldSiteswap struct {
+// oldSiteswap represents a siteswap pattern.
+// TODO refactor this to a general siteswap implementation suitable for multi-handed patterns.
+type oldSiteswap struct {
 	// Add fields as necessary to represent a siteswap
 	beats []handThrows
 	// true iff the siteswap contains multiplex throws
@@ -69,29 +73,38 @@ type OldSiteswap struct {
 	totalHeight  int
 }
 
-// Len returns the number of beats in the siteswap.
-func (s *OldSiteswap) Len() int {
+func (s *oldSiteswap) Len() int {
 	return len(s.beats)
 }
 
-// Jugglers returns the number of jugglers in the siteswap.
-func (s *OldSiteswap) Jugglers() int {
+func (s *oldSiteswap) Jugglers() int {
 	return s.jugglers
 }
 
-// Props returns the number of props in the siteswap.
-func (s *OldSiteswap) Props() int {
+func (s *oldSiteswap) Props() int {
 	return s.props
 }
 
-// Height returns the highest throw in the siteswap.
-func (s *OldSiteswap) Height() Height {
+func (s *oldSiteswap) Height() Height {
 	return s.highestThrow
 }
 
-// Period returns the period of the siteswap.
-func (s *OldSiteswap) Period() int {
+func (s *oldSiteswap) Period() int {
 	return len(s.states)
+}
+
+func (s *oldSiteswap) Excited() bool {
+	// i'm not sure if the concept of excited applies to multiplex siteswaps
+	if s.flags.multiplex {
+		return false
+	}
+	// TODO: implement for multi-handed siteswaps
+	// i guess a similar logic will work
+	// (1,1)(1,1) would be a ground state for 2 handed 4 balls
+	if s.flags.MultiHanded() {
+		return false
+	}
+	return !slices.Contains(s.states, GroundState(uint(s.props)))
 }
 
 func prefixSum(xs []int) (ps []int) {
@@ -104,7 +117,7 @@ func prefixSum(xs []int) (ps []int) {
 
 // Add throws of a hand to the current beat in the siteswap.
 // Helper for the parser
-func (s *OldSiteswap) fromParser(p parser) error {
+func (s *oldSiteswap) fromParser(p parser) error {
 	// initialize [][]throws   beat, hand
 	// hands of multiple jugglers come after each other
 	// throws of hand i of juggler j are at ts[beat][prefixSum(p.hands)[j] + i]
@@ -140,7 +153,7 @@ func (s *OldSiteswap) fromParser(p parser) error {
 	return nil
 }
 
-func (s *OldSiteswap) byJuggler() [][]handThrows {
+func (s *oldSiteswap) byJuggler() [][]handThrows {
 	result := make([][]handThrows, s.Jugglers())
 	// initialize result for every juggler to the same slice structure as s.beats
 	for j := range result {
@@ -167,7 +180,7 @@ func (s *OldSiteswap) byJuggler() [][]handThrows {
 	return result
 }
 
-func (s OldSiteswap) String() string {
+func (s oldSiteswap) String() string {
 	var sb strings.Builder
 	if s.flags.passing {
 		sb.WriteString("<")
@@ -226,7 +239,7 @@ func New(notation string) (Siteswap, error) {
 
 // Valid returns nil if the siteswap is valid.
 // Otherwise it returns an error containing the reason why.
-func (s *OldSiteswap) Valid() error {
+func (s *oldSiteswap) Valid() error {
 	// - check if 'p' is only used for passes
 	// - TODO check if 'x' modifier is used correctly
 	// - check number of balls
@@ -281,7 +294,7 @@ func (s *OldSiteswap) Valid() error {
 	return nil
 }
 
-func (s *OldSiteswap) getStates() ([]State, error) {
+func (s *oldSiteswap) getStates() ([]State, error) {
 	if s.flags.MultiHanded() {
 		return nil, fmt.Errorf("states not implemented for synchronous, or passing siteswaps")
 	}
@@ -293,7 +306,7 @@ func (s *OldSiteswap) getStates() ([]State, error) {
 	return visited, nil
 }
 
-func (s *OldSiteswap) iterate(st State) (visited []State, err error) {
+func (s *oldSiteswap) iterate(st State) (visited []State, err error) {
 	visited = make([]State, 0, 100)
 	initialState := st.Clone()
 	current := initialState.Clone()
@@ -324,7 +337,7 @@ func (s *OldSiteswap) iterate(st State) (visited []State, err error) {
 	return visited, nil
 }
 
-func (s *OldSiteswap) initializeState() State {
+func (s *oldSiteswap) initializeState() State {
 	st := make(multiplexState, s.Height())
 	thrown := 0
 	l := s.Len()
@@ -352,7 +365,7 @@ func (s *OldSiteswap) initializeState() State {
 }
 
 // States returns an iterator for all states visited by the siteswap
-func (s *OldSiteswap) States() iter.Seq[State] {
+func (s *oldSiteswap) States() iter.Seq[State] {
 	if s.states == nil {
 		states, _ := s.getStates()
 		s.states = states

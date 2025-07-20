@@ -7,7 +7,9 @@ import (
 	"strings"
 )
 
-// State represents a state in the siteswap system.
+// State is a "landing schedule" for the objects in a siteswap pattern.
+// It describes the state of the props at a given moment in time.
+// https://juggle.fandom.com/wiki/State_notation
 type State interface {
 	// String returns the string representation of the state.
 	// The canonical string interpretation is
@@ -24,6 +26,15 @@ type State interface {
 	// Props returns the number of props in the state.
 	Props() int
 	Normalize() State
+}
+
+// GroundState returns the ground state for a given number of props.
+// For example, for 3 props, the ground state is "111".
+func GroundState(props uint) State {
+	if props == 0 {
+		return vanillaState(0)
+	}
+	return vanillaState(1<<props - 1)
 }
 
 // implements State interface
@@ -67,6 +78,8 @@ func (s vanillaState) Equal(other State) bool {
 	case vanillaState:
 		return s == o
 	default:
+		// TODO: im not a fan of this string comparison
+		// maybe we can just implement an Equal method for all States instead of including it in the interface?
 		return o.Normalize().String() == s.String()
 	}
 }

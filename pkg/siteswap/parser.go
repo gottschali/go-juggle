@@ -61,7 +61,7 @@ func parse(notation string) (Siteswap, error) {
 		}
 		s = t
 	} else {
-		t := &OldSiteswap{}
+		t := &oldSiteswap{}
 		if err := t.fromParser(p); err != nil {
 			return nil, fmt.Errorf("failed to initialize siteswap: %w", err)
 		}
