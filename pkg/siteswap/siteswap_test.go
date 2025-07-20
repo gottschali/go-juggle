@@ -83,7 +83,6 @@ func TestValidSiteswaps(t *testing.T) {
 	tests := []struct {
 		input       string
 		description string
-		len         int
 		jugglers    int
 		props       int
 		height      siteswap.Height
@@ -96,7 +95,6 @@ func TestValidSiteswaps(t *testing.T) {
 		{
 			input:       "3",
 			description: "3 ball cascade",
-			len:         1,
 			jugglers:    1,
 			props:       3,
 			height:      3,
@@ -106,9 +104,20 @@ func TestValidSiteswaps(t *testing.T) {
 			states:      vanillaStates("111"),
 		},
 		{
+			input:       "33",
+			description: "3 ball cascade",
+			jugglers:    1,
+			props:       3,
+			height:      3,
+			period:      1,
+			excited:     false,
+			prime:       false,
+			states:      vanillaStates("111"),
+			// composition: 3, 3
+		},
+		{
 			input:       "4",
 			description: "4 ball fountain",
-			len:         1,
 			jugglers:    1,
 			props:       4,
 			height:      4,
@@ -120,7 +129,6 @@ func TestValidSiteswaps(t *testing.T) {
 		{
 			input:       "5",
 			description: "5 ball cascade",
-			len:         1,
 			jugglers:    1,
 			props:       5,
 			height:      5,
@@ -132,7 +140,6 @@ func TestValidSiteswaps(t *testing.T) {
 		{
 			input:       "51",
 			description: "3b shower",
-			len:         2,
 			jugglers:    1,
 			props:       3,
 			height:      5,
@@ -143,7 +150,6 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "441",
-			len:      3,
 			jugglers: 1,
 			props:    3,
 			height:   4,
@@ -153,8 +159,18 @@ func TestValidSiteswaps(t *testing.T) {
 			states:   vanillaStates("111", "1101", "1011"),
 		},
 		{
+			input:    "5561623",
+			jugglers: 1,
+			props:    4,
+			height:   6,
+			period:   7,
+			excited:  false,
+			prime:    false,
+			states:   vanillaStates("1111", "11101", "11011", "101101", "11101", "110101", "11101"),
+			// composition: 561, 62, 53
+		},
+		{
 			input:    "73",
-			len:      2,
 			jugglers: 1,
 			props:    5,
 			height:   7,
@@ -165,7 +181,6 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "561",
-			len:      3,
 			jugglers: 1,
 			props:    4,
 			height:   6,
@@ -176,7 +191,6 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "741",
-			len:      3,
 			jugglers: 1,
 			props:    4,
 			height:   7,
@@ -187,7 +201,6 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "771",
-			len:      3,
 			jugglers: 1,
 			props:    5,
 			height:   7,
@@ -198,38 +211,36 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "774",
-			len:      3,
 			jugglers: 1,
 			props:    6,
 			height:   7,
 			period:   3,
-			prime:    true,
 			excited:  false,
+			prime:    true,
 			states:   vanillaStates("111111", "1111101", "1111011"),
 		},
 		{
 			input:    "723",
-			len:      3,
 			jugglers: 1,
 			props:    4,
 			height:   7,
 			period:   3,
 			excited:  true,
+			prime:    true,
 			states:   vanillaStates("11101", "1101001", "111001"),
 		},
 		{
 			input:    "753",
-			len:      3,
 			jugglers: 1,
 			props:    5,
 			height:   7,
 			period:   3,
 			excited:  false,
+			prime:    true,
 			states:   multiplexStates("11111", "1111001", "111011"),
 		},
 		{
 			input:    "[33]33",
-			len:      3,
 			jugglers: 1,
 			props:    4,
 			height:   3,
@@ -239,7 +250,6 @@ func TestValidSiteswaps(t *testing.T) {
 		{
 			input:       "[55]",
 			description: "5 ball duplexes",
-			len:         1,
 			jugglers:    1,
 			props:       10,
 			height:      5,
@@ -249,7 +259,6 @@ func TestValidSiteswaps(t *testing.T) {
 		{
 			input:       "[333]",
 			description: "3 ball triplexes",
-			len:         1,
 			jugglers:    1,
 			props:       9,
 			height:      3,
@@ -258,7 +267,6 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "[53]22",
-			len:      3,
 			jugglers: 1,
 			props:    4,
 			height:   5,
@@ -267,7 +275,6 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "[43]23",
-			len:      3,
 			jugglers: 1,
 			props:    4,
 			height:   4,
@@ -276,7 +283,6 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "[54][22]2",
-			len:      3,
 			jugglers: 1,
 			props:    5,
 			height:   5,
@@ -285,7 +291,6 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "<3|3>",
-			len:      1,
 			jugglers: 2,
 			props:    3, // TODO(passing) 6
 			height:   3,
@@ -293,7 +298,6 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "(3,3)",
-			len:      1,
 			jugglers: 1,
 			props:    3,
 			height:   3,
@@ -301,7 +305,6 @@ func TestValidSiteswaps(t *testing.T) {
 		},
 		{
 			input:    "(o,o)",
-			len:      1,
 			jugglers: 1,
 			props:    24,
 			height:   24,
@@ -315,9 +318,6 @@ func TestValidSiteswaps(t *testing.T) {
 			if err != nil {
 				t.Errorf("expected valid for %q, got error: %v", tc.input, err)
 				return
-			}
-			if s.Len() != tc.len {
-				t.Errorf("Len: expected %d, got %d", tc.len, s.Len())
 			}
 			if s.Jugglers() != tc.jugglers {
 				t.Errorf("Jugglers: expected %d, got %d", tc.jugglers, s.Jugglers())
@@ -334,7 +334,9 @@ func TestValidSiteswaps(t *testing.T) {
 			if s.Excited() != tc.excited {
 				t.Errorf("Excited: expected %v, got %v", tc.excited, s.Excited())
 			}
-			// TODO check prime
+			if s.Prime() != tc.prime {
+				t.Errorf("Prime: expected %v, got %v", tc.prime, s.Prime())
+			}
 			expectedStr := tc.str
 			if expectedStr == "" {
 				expectedStr = tc.input
@@ -402,6 +404,101 @@ func TestParsingSuite(t *testing.T) {
 				if result.String() != siteSwapInput {
 					t.Errorf("%v:%v expected %s, got %s", file, line, siteSwapInput, result.String())
 				}
+			}
+		})
+	}
+}
+
+func TestLongPrimeSiteswaps(t *testing.T) {
+	type primeTest struct {
+		props int
+		input string
+	}
+
+	// Table from Boyce's prime siteswap list (https://web.archive.org/web/20110317025440/http://www.jugglingdb.com:80/compendium/boyce/prime_list.html#4_8)
+	//nolint:lll
+	var tests = []primeTest{
+		// 1 ball
+		{1, "1"},
+		{1, "20"},
+		{1, "300"},
+		{1, "4000"},
+		{1, "50000"},
+		{1, "600000"},
+		{1, "7000000"},
+		{1, "80000000"},
+		{1, "900000000"},
+		{1, "a000000000"},
+		// 2 balls
+		{2, "2"},
+		{2, "330"},
+		{2, "4130"},
+		{2, "52050400"},
+		{2, "620500605000"},
+		{2, "730070060007060000"},
+		{2, "830070008007000080700000"},
+		{2, "94000900080000900800000908000000"},
+		{2, "a400090000a000900000a009000000a090000000"},
+		{2, "b50000b0000a00000b000a000000b00a0000000b0a00000000"},
+		{2, "c50000b00000c0000b000000c000b0000000c00b00000000c0b000000000"},
+		// 3 balls
+		{3, "3"},
+		{3, "4440"},
+		{3, "55150530"},
+		{3, "661600640606130"},
+		{3, "773007071700706070074007706000"},
+		{3, "8818000086080008600800820808007008080700080860000"},
+		{3, "99500009091900009080900009700900091900900080800900908000900960000990800000"},
+		{3, "aa300a0000a6000a0a0090000a0a0900000a0a4000a00a090000a00a20a000a00900a000a09000a000a60000aa00900000aa09000000"},
+		{3, "bb1b0000000b70b0000b00a00b0000b0a000b0000b70000b0b00a00000b0b0a000000b0b50000b00b0a00000b00b300b000b00a000b000b0a0000b000b50000bb000a00000bb009000000"},
+		{3, "cc1c00000000c90c000000c0b00c000000c9000c0000c0b0000c0000c20c000c0000b00b000c000c00b0000c000c0b00000c000c9000000c0c0b0000000c0c300c00000c0b000c00000c80000c00c00b00000c00c0b000000c00c7000000cc00a0000000"},
+		{3, "dd20d00000000d900d00000d00c000d00000d0c0000d00000d900000d00d00c000000d00d0c0000000d00d7000000d0d00c0000000d0d0c00000000d0d300d000000d0c000d000000d90000d000d00c00000d000d0c000000d000d300d0000d000c000d0000d00c0000d0000d0c00000d0000d8000000dd000b0000000dd0c000000000"},
+		// 4 balls
+		{4, "4"},
+		{4, "55550"},
+		{4, "666160661640"},
+		{4, "777170077307707170770607077400"},
+		{4, "8881800088508008840088081800880181808800708088070080885000"},
+		{4, "9994000909919000909509009908009009950009909190009908090009950090909190090908090090920990090800990096000999080000"},
+		{4, "aaa1a00000aa70a0000aa400a7000aa0a090000aa0a20a000aa0900a000aa6000a0a0a1a000a0a090a000a0a400aa00a09000aa00a20a00aa00900a00aa09000a00aa300a0a00a1a0090a00a0a0900a00a0a6000a0aa090000a0aa700000"},
+		// 5 balls
+		{5, "5"},
+		{5, "666660"},
+		{5, "777717077717707740"},
+		{5, "858880807088807800888308808818088086080888400"},
+		{5, "9999300909991900909940909909190909908090909920990909700990991900990970900999190900993099900970099909300999908000"},
+		// 6 balls
+		{6, "6"},
+		{6, "7777770"},
+		{6, "888881808888188088818850"},
+		{6, "77799908919099990809099992099099919099099191999099050"},
+		// 7 balls
+		{7, "7"},
+		{7, "88888880"},
+		{7, "99999919099999199099991999099950"},
+		{7, "aaaaaa1a00aaaaa1aa00aaaa40aaa0aaa1a0aaa0aa1aa0aaa0a80aa0aaaa1a0aa0aaa60a0aaaaa1a0a0aaaa1aa0a0aaa40aaaa0aa700"},
+		// 8 balls
+		{8, "8"},
+		{8, "999999990"},
+		{8, "aaaaaaa1a0aaaaaa1aa0aaaaa1aaa0aaaa1aaa60"},
+		// 9 balls
+		{9, "9"},
+		{9, "aaaaaaaaa0"},
+		{9, "bbbbbbbb1b0bbbbbbb1bb0bbbbbb1bbb0bbbbb1bbbb0bbbb60"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.input, func(t *testing.T) {
+			s, err := siteswap.New(tc.input)
+			if err != nil {
+				t.Errorf("expected valid for %q, got error: %v", tc.input, err)
+				return
+			}
+			if s.Props() != tc.props {
+				t.Errorf("Props: expected %d, got %d", tc.props, s.Props())
+			}
+			if !s.Prime() {
+				t.Errorf("Expected prime for %q, got composite", tc.input)
 			}
 		})
 	}

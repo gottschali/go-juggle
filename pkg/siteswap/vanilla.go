@@ -61,6 +61,10 @@ func (s *vanillaSiteswap) Excited() bool {
 	return !slices.Contains(s.states, GroundState(uint(s.props)))
 }
 
+func (s *vanillaSiteswap) Prime() bool {
+	return false
+}
+
 func (s *vanillaSiteswap) States() iter.Seq[State] {
 	if s.states == nil {
 		initialState := s.initializeState()

@@ -49,7 +49,8 @@ type Siteswap interface {
 	// Each state is visited only once in the siteswap.
 	// There are no loops in the state graph.
 	// A pattern that has the same state on more than one beat is called a composite siteswap.
-	// TODO Prime() bool
+	Prime() bool
+	// maybe add a method that returns the composite siteswaps
 
 	States() iter.Seq[State]
 	Valid() error
@@ -105,6 +106,11 @@ func (s *oldSiteswap) Excited() bool {
 		return false
 	}
 	return !slices.Contains(s.states, GroundState(uint(s.props)))
+}
+
+func (s *oldSiteswap) Prime() bool {
+	// TODO implement
+	return false
 }
 
 func prefixSum(xs []int) (ps []int) {
