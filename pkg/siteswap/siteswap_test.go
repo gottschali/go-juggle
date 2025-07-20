@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/gottschali/go-juggle/pkg/siteswap"
@@ -91,6 +92,7 @@ func TestValidSiteswaps(t *testing.T) {
 		prime       bool
 		str         string
 		states      []siteswap.State
+		composition []siteswap.Siteswap
 	}{
 		{
 			input:       "3",
@@ -113,7 +115,7 @@ func TestValidSiteswaps(t *testing.T) {
 			excited:     false,
 			prime:       false,
 			states:      vanillaStates("111", "111"),
-			// composition: 3, 3
+			composition: []siteswap.Siteswap{siteswap.Vanilla(3), siteswap.Vanilla(3)},
 		},
 		{
 			input:       "4",
@@ -149,25 +151,26 @@ func TestValidSiteswaps(t *testing.T) {
 			states:      vanillaStates("1101", "10101"),
 		},
 		{
-			input:    "441",
-			jugglers: 1,
-			props:    3,
-			height:   4,
-			period:   3,
-			excited:  false,
-			prime:    true,
-			states:   vanillaStates("111", "1101", "1011"),
+			input:       "441",
+			jugglers:    1,
+			props:       3,
+			height:      4,
+			period:      3,
+			excited:     false,
+			prime:       true,
+			states:      vanillaStates("111", "1101", "1011"),
+			composition: []siteswap.Siteswap{siteswap.Vanilla(4, 4, 1)},
 		},
 		{
-			input:    "5561623",
-			jugglers: 1,
-			props:    4,
-			height:   6,
-			period:   7,
-			excited:  false,
-			prime:    false,
-			states:   vanillaStates("1111", "11101", "11011", "101101", "11101", "110101", "11101"),
-			// composition: 561, 62, 53
+			input:       "5561623",
+			jugglers:    1,
+			props:       4,
+			height:      6,
+			period:      7,
+			excited:     false,
+			prime:       false,
+			states:      vanillaStates("1111", "11101", "11011", "101101", "11101", "110101", "11101"),
+			composition: []siteswap.Siteswap{siteswap.Vanilla(5, 6, 1), siteswap.Vanilla(6, 2), siteswap.Vanilla(5, 3)},
 		},
 		{
 			input:    "73",
@@ -333,6 +336,18 @@ func TestValidSiteswaps(t *testing.T) {
 			}
 			if s.Excited() != tc.excited {
 				t.Errorf("Excited: expected %v, got %v", tc.excited, s.Excited())
+			}
+			if tc.composition != nil {
+				comp := siteswap.Composition(s, slices.Collect(s.States()))
+				if len(comp) != len(tc.composition) {
+					t.Errorf("Composition length mismatch for %v: expected %d, got %d", s, len(tc.composition), len(comp))
+				} else {
+					for i := range comp {
+						if comp[i].String() != tc.composition[i].String() {
+							t.Errorf("Composition[%d] mismatch for %v: expected %v, got %v", i, s, tc.composition[i], comp[i])
+						}
+					}
+				}
 			}
 			if s.Prime() != tc.prime {
 				t.Errorf("Prime: expected %v, got %v", tc.prime, s.Prime())

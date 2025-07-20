@@ -55,11 +55,9 @@ func parse(notation string) (Siteswap, error) {
 	// Reproduce the old behavior:
 	var s Siteswap
 	if p.flags == vanillaFlags {
-		t := &vanillaSiteswap{}
-		if err := t.fromParser(p); err != nil {
-			return nil, fmt.Errorf("failed to initialize siteswap: %w", err)
-		}
-		s = t
+		s = Vanilla(Map(p.throws, func(t Throw) Height {
+			return t.height
+		})...)
 	} else {
 		t := &oldSiteswap{}
 		if err := t.fromParser(p); err != nil {

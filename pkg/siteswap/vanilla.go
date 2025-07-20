@@ -5,8 +5,6 @@ import (
 	"iter"
 	"slices"
 	"strings"
-
-	"golang.org/x/exp/constraints"
 )
 
 // VanillaSiteswap implements the Siteswap interface
@@ -17,15 +15,6 @@ type vanillaSiteswap struct {
 	heights []Height
 	props   int
 	states  []State
-}
-
-// Sum returns the sum of all elements in the slice xs.
-// if it is empty, it returns the zero value of T.
-func Sum[T constraints.Integer | constraints.Float](xs []T) (sum T) {
-	for _, x := range xs {
-		sum += x
-	}
-	return
 }
 
 func (s *vanillaSiteswap) String() string {
@@ -101,6 +90,8 @@ func (s *vanillaSiteswap) Valid() error {
 			return fmt.Errorf("invalid siteswap: no throw in one beat at position %d", i)
 		}
 	}
+	heightsSum := int(Sum(s.heights))
+	s.props = heightsSum / s.Len()
 	initialState := s.initializeState()
 	states, err := s.iterate(initialState)
 	if err != nil {
@@ -113,16 +104,6 @@ func (s *vanillaSiteswap) Valid() error {
 	// if s.Period() != s.Len() {
 	// 	s.heights = slices.Clone(s.heights[:s.Period()])
 	// }
-	return nil
-}
-
-func (s *vanillaSiteswap) fromParser(p parser) error {
-	s.heights = make([]Height, len(p.throws))
-	for _, t := range p.throws {
-		s.heights[t.beat] = t.height
-	}
-	heightsSum := int(Sum(s.heights))
-	s.props = heightsSum / s.Len()
 	return nil
 }
 
@@ -167,4 +148,48 @@ func (s *vanillaSiteswap) iterate(initialState State) (visited []State, err erro
 		return nil, fmt.Errorf("siteswap did not return to initial state: %v != %v", current, initialState)
 	}
 	return visited[:len(visited)-1], nil
+}
+
+// Vanilla creates a new vanilla siteswap with the given heights.
+// The validity is not checked, so it is up to the caller to ensure that the heights are valid.
+func Vanilla(heights ...Height) Siteswap {
+	return &vanillaSiteswap{
+		heights: heights,
+	}
+}
+
+// Composition returns the composition of the siteswap with the given states.
+// For composite siteswaps, it returns the cycles of states that form the composition.
+// For a prime siteswap, it returns a single cycle containing {states}.
+func Composition(vs Siteswap, states []State) []Siteswap {
+	// TODO currently only works for vanilla siteswaps
+	// later put this into a Siteswap interface
+	s := vs.(*vanillaSiteswap)
+	stack := make([]State, 0, s.Len())
+	heights := make([]Height, 0, s.Len())
+	visited := make(map[State]struct{}, s.Len())
+	res := make([]Siteswap, 0)
+	for i, st := range states {
+		if _, ok := visited[st]; !ok {
+			visited[st] = struct{}{}
+		} else {
+			i := FindRightMostIndex(stack, st)
+			cycle := slices.Clone(stack[i:])
+			res = append(res, &vanillaSiteswap{
+				heights: slices.Clone(heights[i:]),
+				props:   st.Props(),
+				states:  cycle,
+			})
+			stack = stack[:i]
+			heights = heights[:i]
+		}
+		stack = append(stack, st)
+		heights = append(heights, s.heights[i])
+	}
+	cycle := slices.Clone(stack)
+	return append(res, &vanillaSiteswap{
+		heights: slices.Clone(heights),
+		props:   s.Props(),
+		states:  cycle,
+	})
 }
