@@ -6,6 +6,8 @@ import (
 
 //go:generate go tool github.com/pointlander/peg -output=grammar.peg.go grammar.peg
 
+const invalidHeight Height = 'p'
+
 // parseThrow parses a single throw character from a string.
 // It returns the corresponding Throw value or an error if the input is invalid.
 // Throws are represented as follows:
@@ -13,7 +15,7 @@ import (
 // - 'a' to 'o' for throws 10 to 24
 func parseThrow(s string) (Height, error) {
 	if len(s) != 1 {
-		return -1, fmt.Errorf("invalid throw string: %s", s)
+		return invalidHeight, fmt.Errorf("invalid throw string: %s", s)
 	}
 	c := s[0]
 	switch {
@@ -22,7 +24,7 @@ func parseThrow(s string) (Height, error) {
 	case 'a' <= c && c <= 'o':
 		return Height(c - 'a' + 10), nil
 	default:
-		return -1, fmt.Errorf("invalid throw character: %s", s)
+		return invalidHeight, fmt.Errorf("invalid throw character: %s", s)
 	}
 }
 

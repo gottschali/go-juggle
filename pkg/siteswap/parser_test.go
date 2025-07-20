@@ -10,20 +10,20 @@ func TestParseThrow(t *testing.T) {
 		want    Height
 		wantErr bool
 	}{
-		{"", -1, true},
-		{"-", -1, true},
-		{"-3", -1, true},
+		{"", invalidHeight, true},
+		{"-", invalidHeight, true},
+		{"-3", invalidHeight, true},
 		{"0", 0, false},
 		{"1", 1, false},
 		{"9", 9, false},
-		{"10", -1, true},
+		{"10", invalidHeight, true},
 		{"a", 10, false},
 		{"o", 24, false},
-		{"p", -1, true},
-		{"x", -1, true},
-		{"z", -1, true},
-		{"A", -1, true},
-		{"Z", -1, true},
+		{"p", invalidHeight, true},
+		{"x", invalidHeight, true},
+		{"z", invalidHeight, true},
+		{"A", invalidHeight, true},
+		{"Z", invalidHeight, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {

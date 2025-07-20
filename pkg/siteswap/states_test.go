@@ -69,6 +69,124 @@ func TestVanillaStates(t *testing.T) {
 			if !tc.state.Normalize().Equal(tc.state) {
 				t.Errorf("vanillaState(%d).Normalize() = %v, want %v", tc.state, tc.state.Normalize(), tc.state)
 			}
+			gotState, err := NewVanillaState(tc.state.String())
+			if err != nil {
+				t.Errorf("NewVanillaState(%q) returned error: %v", tc.state.String(), err)
+			} else if gotState != tc.state {
+				t.Errorf("NewVanillaState(%q) = %v, want %v", tc.state.String(), gotState, tc.state)
+			}
+		})
+	}
+
+	t.Run("NewVanillaState invalid inputs", func(t *testing.T) {
+		invalidInputs := []string{"x", "-", "?", "2", "109"}
+		for _, input := range invalidInputs {
+			_, err := NewVanillaState(input)
+			if err == nil {
+				t.Errorf("NewVanillaState(%q) should fail, but got no error", input)
+			}
+		}
+	})
+
+	t.Run("NewVanillaState valid inputs", func(t *testing.T) {
+		validCases := []struct {
+			input    string
+			expected vanillaState
+		}{
+			{"", 0},
+			{"0", 0},
+			{"1", 1},
+			{"10", 1},
+			{"000", 0},
+			{"10000", 1},
+		}
+		for _, tc := range validCases {
+			got, err := NewVanillaState(tc.input)
+			if err != nil {
+				t.Errorf("NewVanillaState(%q) returned error: %v", tc.input, err)
+			}
+			if got != tc.expected {
+				t.Errorf("NewVanillaState(%q) = %v, want %v", tc.input, got, tc.expected)
+			}
+		}
+	})
+}
+
+func TestVanillaSiteswapTransition(t *testing.T) {
+	type testCase struct {
+		start    string
+		throws   []Throw
+		expected string
+	}
+
+	validCases := []testCase{
+		// No throws, head 0
+		{"0", []Throw{}, "0"},
+		{"01", []Throw{}, "1"},
+		{"011", []Throw{}, "11"},
+		{"0101", []Throw{}, "101"},
+		{"", []Throw{}, "0"},
+		// Single valid throw
+		{"1", []Throw{{height: 1}}, "1"},
+		{"1", []Throw{{height: 2}}, "01"},
+		{"1", []Throw{{height: 4}}, "0001"},
+		{"11", []Throw{{height: 2}}, "11"},
+		{"11", []Throw{{height: 3}}, "101"},
+		{"101", []Throw{{height: 1}}, "11"},
+		{"101", []Throw{{height: 3}}, "011"},
+		// Throw with height 0, head is 0
+		{"0", []Throw{{height: 0}}, "0"},
+		{"01", []Throw{{height: 0}}, "1"},
+	}
+
+	for _, tc := range validCases {
+		t.Run("valid_"+tc.start, func(t *testing.T) {
+			startState, err := NewVanillaState(tc.start)
+			if err != nil {
+				t.Fatalf("NewVanillaState(%q) error: %v", tc.start, err)
+			}
+			gotState, err := startState.Transition(tc.throws...)
+			if err != nil {
+				t.Fatalf("Transition(%q, %v) error: %v", tc.start, tc.throws, err)
+			}
+			if gotState.String() != tc.expected {
+				t.Errorf("Transition(%q, %v) = %q, want %q", tc.start, tc.throws, gotState.String(), tc.expected)
+			}
+		})
+	}
+
+	invalidCases := []testCase{
+		// No throws, head 0
+		{"1", []Throw{}, "0"},
+		{"11", []Throw{}, "1"},
+		{"101", []Throw{}, "01"},
+		// Multiple throws not allowed
+		{"1", []Throw{{height: 1}, {height: 2}}, ""},
+		{"1", []Throw{{height: 0}, {height: 0}}, ""},
+		{"1", []Throw{{height: 1}, {height: 0}}, ""},
+		// Throw with height 0, head is 1
+		{"1", []Throw{{height: 0}}, ""},
+		// Throw with height > 0, head is 0
+		{"0", []Throw{{height: 1}}, ""},
+		{"", []Throw{{height: 1}}, ""},
+		{"01111", []Throw{{height: 10}}, ""},
+		// Landing site is occupied
+		{"11", []Throw{{height: 1}}, ""},
+		{"11", []Throw{{height: 1}}, ""},
+		{"101", []Throw{{height: 2}}, ""},
+		{"101010", []Throw{{height: 4}}, ""},
+	}
+
+	for _, tc := range invalidCases {
+		t.Run("invalid_"+tc.start, func(t *testing.T) {
+			startState, err := NewVanillaState(tc.start)
+			if err != nil {
+				t.Fatalf("NewVanillaState(%q) error: %v", tc.start, err)
+			}
+			_, err = startState.Transition(tc.throws...)
+			if err == nil {
+				t.Errorf("Transition(%q, %v) should fail, but got no error", tc.start, tc.throws)
+			}
 		})
 	}
 }

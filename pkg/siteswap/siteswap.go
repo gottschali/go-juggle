@@ -19,11 +19,11 @@ const MaxThrowHeight = 24
 
 // Height represents a single Height in a siteswap pattern.
 // invariant: 0 <= t <= MaxThrowHeight
-type Height int
+type Height uint
 
 func (t Height) String() string {
 	switch {
-	case 0 <= t && t < 10:
+	case t < 10:
 		return fmt.Sprintf("%d", t)
 	case 10 <= t && t <= MaxThrowHeight:
 		return fmt.Sprintf("%c", 'a'+(t-10))
@@ -314,7 +314,7 @@ func (s *OldSiteswap) Valid() error {
 	for _, beat := range s.beats {
 		for _, handThrows := range beat {
 			for _, throw := range handThrows {
-				if throw.height < 0 || throw.height > MaxThrowHeight {
+				if throw.height > MaxThrowHeight {
 					return fmt.Errorf("exceeds maximum throw height: %d", throw.height)
 				}
 				if throw.passed && !s.flags.passing {
@@ -382,7 +382,7 @@ func (s *OldSiteswap) iterate(st State) (visited []State, err error) {
 					return v.Equal(newSt)
 				})
 				if !alreadVisited {
-					visited = append(visited, newSt.Normalize())
+					visited = append(visited, newSt)
 				}
 				current = newSt
 			}

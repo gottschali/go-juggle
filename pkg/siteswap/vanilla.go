@@ -98,17 +98,17 @@ func (s *vanillaSiteswap) initializeState() State {
 	thrown := 0
 	l := s.Len()
 	lowerGuard := -int(s.Height()) - 1
+	numProps := s.Props()
 	// go backwards through thea beats until each prop is thrown
 	for i := -1; i >= lowerGuard; i-- {
 		h := s.heights[((i%l)+l)%l]
 		t := i + int(h)
-		// TODO the >= should not happen
-		if t < 0 || t >= int(s.Height()) {
+		if t < 0 {
 			continue
 		}
-		st |= vanillaState(1 << t)
+		st = st.set(t)
 		thrown++
-		if thrown >= s.Props() {
+		if thrown >= numProps {
 			return st
 		}
 	}
