@@ -16,7 +16,7 @@ type vanillaSiteswap struct {
 	// we can drop any throw related information
 	heights []Height
 	props   int
-	states  []state
+	states  []multiplexState
 }
 
 // Sum returns the sum of all elements in the slice xs.
@@ -91,4 +91,54 @@ func (s *vanillaSiteswap) fromParser(p parser) error {
 	heightsSum := int(Sum(s.heights))
 	s.props = heightsSum / s.Len()
 	return nil
+}
+
+func (s *vanillaSiteswap) initializeState() State {
+	st := vanillaState(0)
+	thrown := 0
+	l := s.Len()
+	lowerGuard := -int(s.Height()) - 1
+	// go backwards through thea beats until each prop is thrown
+	for i := -1; i >= lowerGuard; i-- {
+		h := s.heights[((i%l)+l)%l]
+		t := i + int(h)
+		// TODO the >= should not happen
+		if t < 0 || t >= int(s.Height()) {
+			continue
+		}
+		st |= vanillaState(1 << t)
+		thrown++
+		if thrown >= s.Props() {
+			return st
+		}
+	}
+	return st
+}
+
+func (s *vanillaSiteswap) iterate(initialState State) (visited []State, err error) {
+	visited = make([]State, 0, 100)
+	current := initialState.Clone()
+	if initialState.Props() != s.Props() {
+		return nil, fmt.Errorf("invalid initial state: %v", initialState)
+	}
+	visited = append(visited, current)
+	for i := 0; i < maxPeriod; i++ {
+		for _, h := range s.heights {
+			newSt, err := current.Transition(Throw{height: h})
+			if err != nil {
+				return nil, err
+			}
+			alreadVisited := slices.ContainsFunc(visited, func(v State) bool {
+				return v.Equal(newSt)
+			})
+			if !alreadVisited {
+				visited = append(visited, newSt)
+			}
+			current = newSt
+			if current.Equal(initialState) {
+				break
+			}
+		}
+	}
+	return visited, nil
 }

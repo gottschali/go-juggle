@@ -5,6 +5,7 @@ package siteswap
 import (
 	"fmt"
 	"iter"
+	"slices"
 	"strings"
 
 	"log"
@@ -137,7 +138,7 @@ type OldSiteswap struct {
 	props int
 	// highest throw in the siteswap
 	highestThrow Height
-	states       []state
+	states       []State
 	jugglerHands []int
 	totalHeight  int
 }
@@ -350,20 +351,74 @@ func (s *OldSiteswap) Valid() error {
 	return nil
 }
 
-func (s *OldSiteswap) getStates() ([]state, error) {
+func (s *OldSiteswap) getStates() ([]State, error) {
 	if s.flags.sync || s.flags.multiplex || s.flags.passing {
 		return nil, fmt.Errorf("states not implemented for synchronous, multiplex or passing siteswaps")
 	}
-	// TODO
-	// initial := initializeState(s)
-	// visited, err := initial.iterate(s)
-	// if err != nil {
-	// 	return nil, fmt.Errorf("failed to iterate states: %w", err)
-	// }
-	// for i, st := range visited {
-	// 	visited[i] = st.TrimRight()
-	// }
-	return []state{}, nil
+	initial := s.initialState()
+	visited, err := s.iterate(initial)
+	if err != nil {
+		return nil, fmt.Errorf("failed to iterate states: %w", err)
+	}
+	return visited, nil
+}
+
+func (s *OldSiteswap) iterate(st State) (visited []State, err error) {
+	visited = make([]State, 0, 100)
+	initialState := st.Clone()
+	current := initialState.Clone()
+	if initialState.Props() != s.Props() {
+		return nil, fmt.Errorf("invalid initial state: %v", initialState)
+	}
+	visited = append(visited, initialState)
+	for i := 0; i < maxPeriod; i++ {
+		for _, b := range s.beats {
+			for _, handThrows := range b {
+				newSt, err := current.Transition(handThrows...)
+				if err != nil {
+					return nil, err
+				}
+				alreadVisited := slices.ContainsFunc(visited, func(v State) bool {
+					return v.Equal(newSt)
+				})
+				if !alreadVisited {
+					visited = append(visited, newSt.Normalize())
+				}
+				current = newSt
+			}
+		}
+		if current.Equal(initialState) {
+			break
+		}
+	}
+	return visited, nil
+}
+
+func (s *OldSiteswap) initialState() State {
+	st := make(multiplexState, s.Height())
+	thrown := 0
+	l := s.Len()
+	// go backwards through thea beats until each prop is thrown
+	for i := -1; i >= -int(s.Height())-1; i-- {
+		b := s.beats[((i%l)+l)%l]
+		for _, handThrows := range b {
+			for _, throw := range handThrows {
+				if throw.height <= 0 {
+					continue
+				}
+				t := i + int(throw.height)
+				if t < 0 || t >= len(st) {
+					continue
+				}
+				st[t]++
+				thrown++
+				if thrown >= s.Props() {
+					return st
+				}
+			}
+		}
+	}
+	return st
 }
 
 // States returns an iterator for all states visited by the siteswap

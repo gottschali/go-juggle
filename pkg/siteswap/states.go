@@ -10,20 +10,86 @@ import (
 type State interface {
 	fmt.Stringer
 	Equal(other State) bool
+	Transition(ts ...Throw) (State, error)
+	Clone() State
+	Props() int
+	Normalize() State
 }
 
-type state []int
+// implements State interface
+type vanillaState int
 
-func (st state) Equal(otherState State) bool {
-	switch other := otherState.(type) {
-	case state:
-		return slices.Equal(st.TrimRight(), other.TrimRight())
+// TODO maybe set/get helper functions for vanillaState
+
+func (s vanillaState) Equal(other State) bool {
+	switch o := other.(type) {
+	case vanillaState:
+		return s == o
 	default:
-		return false
+		return o.Normalize().String() == s.Normalize().String()
 	}
 }
 
-func (st state) String() string {
+func (s vanillaState) Clone() State {
+	return s
+}
+
+func (s vanillaState) Normalize() State {
+	return s
+}
+
+func (s vanillaState) String() string {
+	bin := fmt.Sprintf("%b", s)
+	runes := []rune(bin)
+	slices.Reverse(runes)
+	return string(runes)
+}
+
+func (s vanillaState) Transition(ts ...Throw) (State, error) {
+	if len(ts) == 0 {
+		return s, nil
+	}
+	if len(ts) > 1 {
+		return nil, fmt.Errorf("cannot transition vanilla state with multiple throws: %v", ts)
+	}
+	t := ts[0]
+	if t.height <= 0 {
+		return nil, fmt.Errorf("cannot transition vanilla state with non-positive throw height: %d", t.height)
+	}
+	return vanillaState((int(s) + 1<<t.height) >> 1), nil
+}
+
+func (s vanillaState) Props() int {
+	// TODO use a more efficient way to count bits
+	sum := 0
+	for i := 0; i < 64; i++ {
+		if (s>>i)&1 == 1 {
+			sum++
+		}
+	}
+	return sum
+}
+
+type multiplexState []int
+
+func (st multiplexState) Equal(otherState State) bool {
+	switch other := otherState.(type) {
+	case multiplexState:
+		return slices.Equal(st.TrimRight(), other.TrimRight())
+	default:
+		return otherState.Normalize().String() == st.Normalize().String()
+	}
+}
+
+func (st multiplexState) Clone() State {
+	return slices.Clone(st)
+}
+
+func (st multiplexState) Normalize() State {
+	return st.TrimRight()
+}
+
+func (st multiplexState) String() string {
 	var sb strings.Builder
 	for _, v := range st {
 		sb.WriteString(Height(v).String())
@@ -31,7 +97,7 @@ func (st state) String() string {
 	return sb.String()
 }
 
-func (st state) transition(ts ...Throw) (state, error) {
+func (st multiplexState) Transition(ts ...Throw) (State, error) {
 	// TODO this does not handle crossing and passing and multiplex throws
 	// need for each hand (degree) a separate state
 	head := st[0]
@@ -41,7 +107,7 @@ func (st state) transition(ts ...Throw) (state, error) {
 	if head != len(ts) {
 		return nil, fmt.Errorf("cannot transition state %s with throws %v: head is not 1", st, ts)
 	}
-	res := make(state, len(st))
+	res := make(multiplexState, len(st))
 	copy(res, st[1:])
 	for _, t := range ts {
 		res[t.height-1]++
@@ -50,130 +116,17 @@ func (st state) transition(ts ...Throw) (state, error) {
 }
 
 // Props returns the number of props in the state
-func (st state) Props() (p int) {
-	for _, v := range st {
-		p += v
-	}
-	return
+func (st multiplexState) Props() (p int) {
+	return Sum(st)
 }
 
 // MaxPeriod is the maximum period of the siteswap states iterator.
 const maxPeriod = 1000
 
-// func (s state) iterate(ss *OldSiteswap) (visited []state, err error) {
-// 	visited = make([]state, 0, 100)
-// 	st := initializeState(ss)
-// 	initialState := slices.Clone(st)
-// 	if initialState.Props() != ss.Props() {
-// 		return nil, fmt.Errorf("invalid initial state: %v", initialState)
-// 	}
-// 	visited = append(visited, initialState)
-// 	for i := 0; i < maxPeriod; i++ {
-// 		for _, b := range ss.beats {
-// 			for _, handThrows := range b {
-// 				newSt, err := st.transition(handThrows...)
-// 				if err != nil {
-// 					return nil, err
-// 				}
-// 				alreadVisited := slices.ContainsFunc(visited, func(v state) bool {
-// 					return v.Equal(newSt)
-// 				})
-// 				if !alreadVisited {
-// 					visited = append(visited, newSt)
-// 				}
-// 				st = newSt
-// 			}
-// 		}
-// 		if st.Equal(initialState) {
-// 			break
-// 		}
-// 	}
-// 	return visited, nil
-// }
-
 // trim the right side of the state, i.e., remove trailing zeros
-func (st state) TrimRight() state {
+func (st multiplexState) TrimRight() multiplexState {
 	for len(st) > 0 && st[len(st)-1] == 0 {
 		st = st[:len(st)-1]
 	}
 	return st
-}
-
-// Initialize the state for the siteswap
-// func initializeState(s *OldSiteswap) (st state) {
-// 	st = make(state, s.Height())
-// 	thrown := 0
-// 	l := s.Len()
-// 	// go backwards through thea beats until each prop is thrown
-// 	for i := -1; i >= -int(s.Height())-1; i-- {
-// 		b := s.beats[((i%l)+l)%l]
-// 		for _, handThrows := range b {
-// 			for _, throw := range handThrows {
-// 				if throw.height <= 0 {
-// 					continue
-// 				}
-// 				t := i + int(throw.height)
-// 				if t < 0 || t >= len(st) {
-// 					continue
-// 				}
-// 				st[t]++
-// 				thrown++
-// 				if thrown >= s.Props() {
-// 					return st
-// 				}
-// 			}
-// 		}
-// 	}
-// 	return st
-// }
-
-func initializeVanillaState(s *vanillaSiteswap) (st state) {
-	st = make(state, s.Height())
-	thrown := 0
-	l := s.Len()
-	lowerGuard := -int(s.Height()) - 1
-	// go backwards through thea beats until each prop is thrown
-	for i := -1; i >= lowerGuard; i-- {
-		h := s.heights[((i%l)+l)%l]
-		t := i + int(h)
-		if t < 0 || t >= len(st) {
-			continue
-		}
-		st[t]++
-		thrown++
-		if thrown >= s.Props() {
-			return st
-		}
-	}
-	return st.TrimRight()
-}
-
-// weird to ignore receiver here
-func (st state) iterate(s *vanillaSiteswap) (visited []state, err error) {
-	visited = make([]state, 0, 100)
-	initialState := initializeVanillaState(s)
-	current := slices.Clone(st)
-	if initialState.Props() != s.Props() {
-		return nil, fmt.Errorf("invalid initial state: %v", initialState)
-	}
-	visited = append(visited, current)
-	for i := 0; i < maxPeriod; i++ {
-		for _, h := range s.heights {
-			newSt, err := current.transition(Throw{height: h})
-			if err != nil {
-				return nil, err
-			}
-			alreadVisited := slices.ContainsFunc(visited, func(v state) bool {
-				return v.Equal(newSt)
-			})
-			if !alreadVisited {
-				visited = append(visited, newSt)
-			}
-			current = newSt
-			if current.Equal(initialState) {
-				break
-			}
-		}
-	}
-	return visited, nil
 }
