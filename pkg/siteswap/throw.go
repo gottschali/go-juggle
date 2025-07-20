@@ -1,0 +1,90 @@
+package siteswap
+
+import (
+	"fmt"
+	"log"
+	"strings"
+)
+
+// MaxThrowHeight is the maximum height of a throw in a siteswap pattern.
+// Throws can be represented by digits 0-9, lowercase letters a-o (10-24)
+const MaxThrowHeight = 24
+
+// Height represents a single Height in a siteswap pattern.
+// invariant: 0 <= t <= MaxThrowHeight
+type Height uint
+
+func (t Height) String() string {
+	switch {
+	case t < 10:
+		return fmt.Sprintf("%d", t)
+	case 10 <= t && t <= MaxThrowHeight:
+		return fmt.Sprintf("%c", 'a'+(t-10))
+	default:
+		log.Printf("invalid throw: %d", t)
+		return "#"
+	}
+}
+
+// Throw represents a single throw in a siteswap pattern.
+type Throw struct {
+	// the height/duration of the throw
+	height Height
+	// source is the manipulator that threw the prop
+	source manipulator
+	// target is the manipulator that the throw is intended for
+	target manipulator
+	// when the throw is made, modulo the period of the siteswap
+	beat int
+	// prop is the index of the prop
+	// TODO prop    int
+	crossed bool
+	passed  bool
+}
+
+// SimpleThrows is a utility function to create throws only based on height.
+func SimpleThrows(ts ...Height) []Throw {
+	result := make([]Throw, len(ts))
+	for i, h := range ts {
+		result[i] = Throw{
+			height: h,
+		}
+	}
+	return result
+}
+
+// manipulator abstracts an entity that can throw props in a siteswap pattern.
+// This could be a juggler, a hand or some other limb of a juggler, or maybe the floor.
+// we still call the indices juggler and hand, but they are not necessarily the same as in the siteswap.
+type manipulator struct {
+	// juggler is the index of the juggler
+	juggler int
+	// hand is the index of the hand
+	hand int
+}
+
+// X makes the throw crossing
+func (t *Throw) X() {
+	t.crossed = true
+	t.target.hand = (t.source.hand + 1) % 2
+}
+
+// P makes the throw passing
+func (t *Throw) P() {
+	// TODO probably need (% jugglers) once it is known how many there are
+	// into which Hand?
+	t.passed = true
+	t.target.juggler = t.source.juggler + 1
+}
+
+func (t Throw) String() string {
+	var sb strings.Builder
+	sb.WriteString(t.height.String())
+	if t.crossed {
+		sb.WriteString("x")
+	}
+	if t.passed {
+		sb.WriteString("p")
+	}
+	return sb.String()
+}

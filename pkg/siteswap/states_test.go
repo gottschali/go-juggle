@@ -82,22 +82,22 @@ func TestVanillaSiteswapTransition(t *testing.T) {
 
 	validCases := []testCase{
 		// No throws, head 0
-		{"0", []Throw{}, "0"},
-		{"01", []Throw{}, "1"},
-		{"011", []Throw{}, "11"},
-		{"0101", []Throw{}, "101"},
-		{"", []Throw{}, "0"},
+		{"0", SimpleThrows(), "0"},
+		{"01", SimpleThrows(), "1"},
+		{"011", SimpleThrows(), "11"},
+		{"0101", SimpleThrows(), "101"},
+		{"", SimpleThrows(), "0"},
 		// Single valid throw
-		{"1", []Throw{{height: 1}}, "1"},
-		{"1", []Throw{{height: 2}}, "01"},
-		{"1", []Throw{{height: 4}}, "0001"},
-		{"11", []Throw{{height: 2}}, "11"},
-		{"11", []Throw{{height: 3}}, "101"},
-		{"101", []Throw{{height: 1}}, "11"},
-		{"101", []Throw{{height: 3}}, "011"},
+		{"1", SimpleThrows(1), "1"},
+		{"1", SimpleThrows(2), "01"},
+		{"1", SimpleThrows(4), "0001"},
+		{"11", SimpleThrows(2), "11"},
+		{"11", SimpleThrows(3), "101"},
+		{"101", SimpleThrows(1), "11"},
+		{"101", SimpleThrows(3), "011"},
 		// Throw with height 0, head is 0
-		{"0", []Throw{{height: 0}}, "0"},
-		{"01", []Throw{{height: 0}}, "1"},
+		{"0", SimpleThrows(0), "0"},
+		{"01", SimpleThrows(0), "1"},
 	}
 
 	for _, tc := range validCases {
@@ -118,24 +118,24 @@ func TestVanillaSiteswapTransition(t *testing.T) {
 
 	invalidCases := []testCase{
 		// No throws, head 0
-		{"1", []Throw{}, "0"},
-		{"11", []Throw{}, "1"},
-		{"101", []Throw{}, "01"},
+		{"1", SimpleThrows(), "0"},
+		{"11", SimpleThrows(), "1"},
+		{"101", SimpleThrows(), "01"},
 		// Multiple throws not allowed
-		{"1", []Throw{{height: 1}, {height: 2}}, ""},
-		{"1", []Throw{{height: 0}, {height: 0}}, ""},
-		{"1", []Throw{{height: 1}, {height: 0}}, ""},
+		{"1", SimpleThrows(1, 2), ""},
+		{"1", SimpleThrows(0, 0), ""},
+		{"1", SimpleThrows(1, 0), ""},
 		// Throw with height 0, head is 1
-		{"1", []Throw{{height: 0}}, ""},
+		{"1", SimpleThrows(0), ""},
 		// Throw with height > 0, head is 0
-		{"0", []Throw{{height: 1}}, ""},
-		{"", []Throw{{height: 1}}, ""},
-		{"01111", []Throw{{height: 10}}, ""},
+		{"0", SimpleThrows(1), ""},
+		{"", SimpleThrows(1), ""},
+		{"01111", SimpleThrows(10), ""},
 		// Landing site is occupied
-		{"11", []Throw{{height: 1}}, ""},
-		{"11", []Throw{{height: 1}}, ""},
-		{"101", []Throw{{height: 2}}, ""},
-		{"101010", []Throw{{height: 4}}, ""},
+		{"11", SimpleThrows(1), ""},
+		{"11", SimpleThrows(1), ""},
+		{"101", SimpleThrows(2), ""},
+		{"101010", SimpleThrows(4), ""},
 	}
 
 	for _, tc := range invalidCases {
@@ -162,30 +162,30 @@ func TestMultiplexStateTransition(t *testing.T) {
 
 	validCases := []testCase{
 		// No throws, head is 0
-		{multiplexState{0, 1, 2}, []Throw{}, multiplexState{1, 2}, false},
-		{multiplexState{0, 0, 0}, []Throw{{height: 0}}, multiplexState{0}, false},
+		{multiplexState{0, 1, 2}, SimpleThrows(), multiplexState{1, 2}, false},
+		{multiplexState{0, 0, 0}, SimpleThrows(0), multiplexState{0}, false},
 		// Single throw, head is 1
-		{multiplexState{1, 0, 0}, []Throw{{height: 2}}, multiplexState{0, 1}, false},
-		{multiplexState{2, 0, 0}, []Throw{{height: 1}, {height: 3}}, multiplexState{1, 0, 1}, false},
-		{multiplexState{3, 0, 0, 0}, []Throw{{height: 1}, {height: 2}, {height: 4}}, multiplexState{1, 1, 0, 1}, false},
+		{multiplexState{1, 0, 0}, SimpleThrows(2), multiplexState{0, 1}, false},
+		{multiplexState{2, 0, 0}, SimpleThrows(1, 3), multiplexState{1, 0, 1}, false},
+		{multiplexState{3, 0, 0, 0}, SimpleThrows(1, 2, 4), multiplexState{1, 1, 0, 1}, false},
 		// Throws with zero height are ignored
-		{multiplexState{2, 0, 0}, []Throw{{height: 0}, {height: 2}, {height: 3}}, multiplexState{0, 1, 1}, false},
-		{multiplexState{2, 0, 0}, []Throw{{height: 0}, {height: 2}, {height: 2}}, multiplexState{0, 2, 0}, false},
+		{multiplexState{2, 0, 0}, SimpleThrows(0, 2, 3), multiplexState{0, 1, 1}, false},
+		{multiplexState{2, 0, 0}, SimpleThrows(0, 2, 2), multiplexState{0, 2, 0}, false},
 	}
 
 	invalidCases := []testCase{
 		// No throws, head is not 0
-		{multiplexState{1, 0, 0}, []Throw{}, nil, true},
-		{multiplexState{2, 0, 0}, []Throw{}, nil, true},
+		{multiplexState{1, 0, 0}, SimpleThrows(), nil, true},
+		{multiplexState{2, 0, 0}, SimpleThrows(), nil, true},
 		// Not enough throws for head
-		{multiplexState{2, 0, 0}, []Throw{{height: 1}}, nil, true},
-		{multiplexState{1, 0, 0}, []Throw{{height: 0}}, nil, true},
-		{multiplexState{2, 1, 0}, []Throw{{height: 2}}, nil, true},
-		{multiplexState{2, 1, 0}, []Throw{{height: 0}, {height: 2}}, nil, true},
-		{multiplexState{3, 1, 0}, []Throw{{height: 3}, {height: 3}}, nil, true},
+		{multiplexState{2, 0, 0}, SimpleThrows(1), nil, true},
+		{multiplexState{1, 0, 0}, SimpleThrows(0), nil, true},
+		{multiplexState{2, 1, 0}, SimpleThrows(2), nil, true},
+		{multiplexState{2, 1, 0}, SimpleThrows(0, 2), nil, true},
+		{multiplexState{3, 1, 0}, SimpleThrows(3, 3), nil, true},
 		// too many throws
-		{multiplexState{1, 1, 0}, []Throw{{height: 3}, {height: 3}, {height: 3}}, nil, true},
-		{multiplexState{0, 1, 0}, []Throw{{height: 3}}, nil, true},
+		{multiplexState{1, 1, 0}, SimpleThrows(3, 3, 3), nil, true},
+		{multiplexState{0, 1, 0}, SimpleThrows(3), nil, true},
 	}
 
 	for _, tc := range validCases {
