@@ -190,3 +190,114 @@ func TestVanillaSiteswapTransition(t *testing.T) {
 		})
 	}
 }
+
+func TestMultiplexStateTransition(t *testing.T) {
+	type testCase struct {
+		start    multiplexState
+		throws   []Throw
+		expected multiplexState
+		wantErr  bool
+	}
+
+	validCases := []testCase{
+		// No throws, head is 0
+		{multiplexState{0, 1, 2}, []Throw{}, multiplexState{1, 2}, false},
+		{multiplexState{0, 0, 0}, []Throw{{height: 0}}, multiplexState{0}, false},
+		// Single throw, head is 1
+		{multiplexState{1, 0, 0}, []Throw{{height: 2}}, multiplexState{0, 1}, false},
+		{multiplexState{2, 0, 0}, []Throw{{height: 1}, {height: 3}}, multiplexState{1, 0, 1}, false},
+		{multiplexState{3, 0, 0, 0}, []Throw{{height: 1}, {height: 2}, {height: 4}}, multiplexState{1, 1, 0, 1}, false},
+		// Throws with zero height are ignored
+		{multiplexState{2, 0, 0}, []Throw{{height: 0}, {height: 2}, {height: 3}}, multiplexState{0, 1, 1}, false},
+		{multiplexState{2, 0, 0}, []Throw{{height: 0}, {height: 2}, {height: 2}}, multiplexState{0, 2, 0}, false},
+	}
+
+	invalidCases := []testCase{
+		// No throws, head is not 0
+		{multiplexState{1, 0, 0}, []Throw{}, nil, true},
+		{multiplexState{2, 0, 0}, []Throw{}, nil, true},
+		// Not enough throws for head
+		{multiplexState{2, 0, 0}, []Throw{{height: 1}}, nil, true},
+		{multiplexState{1, 0, 0}, []Throw{{height: 0}}, nil, true},
+		{multiplexState{2, 1, 0}, []Throw{{height: 2}}, nil, true},
+		{multiplexState{2, 1, 0}, []Throw{{height: 0}, {height: 2}}, nil, true},
+		{multiplexState{3, 1, 0}, []Throw{{height: 3}, {height: 3}}, nil, true},
+		// too many throws
+		{multiplexState{1, 1, 0}, []Throw{{height: 3}, {height: 3}, {height: 3}}, nil, true},
+		{multiplexState{0, 1, 0}, []Throw{{height: 3}}, nil, true},
+	}
+
+	for _, tc := range validCases {
+		t.Run("valid_"+tc.start.String(), func(t *testing.T) {
+			got, err := tc.start.Transition(tc.throws...)
+			if err != nil {
+				t.Fatalf("Transition(%v, %v) error: %v", tc.start, tc.throws, err)
+			}
+			if !got.Equal(tc.expected) {
+				t.Errorf("Transition(%v, %v) = %v, want %v", tc.start, tc.throws, got, tc.expected)
+			}
+		})
+	}
+
+	for _, tc := range invalidCases {
+		t.Run("invalid_"+tc.start.String(), func(t *testing.T) {
+			_, err := tc.start.Transition(tc.throws...)
+			if tc.wantErr && err == nil {
+				t.Errorf("Transition(%v, %v) should fail, but got no error", tc.start, tc.throws)
+			}
+			if !tc.wantErr && err != nil {
+				t.Errorf("Transition(%v, %v) unexpected error: %v", tc.start, tc.throws, err)
+			}
+		})
+	}
+}
+
+func TestStateProps(t *testing.T) {
+	vanillaCases := []struct {
+		input    string
+		expected int
+	}{
+		{"0", 0},
+		{"1", 1},
+		{"01", 1},
+		{"11", 2},
+		{"001", 1},
+		{"101", 2},
+		{"011", 2},
+		{"111", 3},
+		{"1111", 4},
+		{"11111111", 8},
+	}
+
+	for _, tc := range vanillaCases {
+		t.Run("vanilla_"+tc.input, func(t *testing.T) {
+			state, err := NewVanillaState(tc.input)
+			if err != nil {
+				t.Fatalf("NewVanillaState(%q) error: %v", tc.input, err)
+			}
+			if got := state.Props(); got != tc.expected {
+				t.Errorf("vanillaState(%q).Props() = %d, want %d", tc.input, got, tc.expected)
+			}
+		})
+	}
+
+	multiplexCases := []struct {
+		state    multiplexState
+		expected int
+	}{
+		{multiplexState{}, 0},
+		{multiplexState{0, 0, 0}, 0},
+		{multiplexState{1, 0, 0}, 1},
+		{multiplexState{1, 2, 3}, 6},
+		{multiplexState{2, 2, 2, 2}, 8},
+		{multiplexState{5, 0, 1}, 6},
+	}
+
+	for _, tc := range multiplexCases {
+		t.Run("multiplex_"+tc.state.String(), func(t *testing.T) {
+			if got := tc.state.Props(); got != tc.expected {
+				t.Errorf("multiplexState(%v).Props() = %d, want %d", tc.state, got, tc.expected)
+			}
+		})
+	}
+}

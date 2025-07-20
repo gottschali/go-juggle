@@ -47,14 +47,14 @@ func NewVanillaState(s string) (State, error) {
 	return st, nil
 }
 
-// set sets the throw bit at position i to 1
+// set sets the prop bit (occupied bit) at position i to 1
 func (s vanillaState) set(i int) vanillaState {
 	return s | (1 << i)
 }
 
 // test checks if the throw bit at position i is set
 func (s vanillaState) test(i int) bool {
-	return (s&(1<<i))>>i == 1
+	return (s & (1 << i)) != 0
 }
 
 // shifts the state to the right by one position
@@ -67,7 +67,7 @@ func (s vanillaState) Equal(other State) bool {
 	case vanillaState:
 		return s == o
 	default:
-		return o.Normalize().String() == s.Normalize().String()
+		return o.Normalize().String() == s.String()
 	}
 }
 
@@ -96,6 +96,7 @@ func (s vanillaState) Transition(ts ...Throw) (State, error) {
 	if len(ts) > 1 {
 		return nil, fmt.Errorf("cannot transition vanilla state with multiple throws: %v", ts)
 	}
+	// treat no throws as a 0 height throw
 	var height int
 	if len(ts) == 0 {
 		height = 0
@@ -148,31 +149,41 @@ func (st multiplexState) String() string {
 	return sb.String()
 }
 
+// Transition applies all throws to the current multiplex state and returns the new state.
+// Note: This implementation does not handle crossing, passing, or multiplex throws.
+// For each hand (degree), a separate state would be needed to fully support these features.
 func (st multiplexState) Transition(ts ...Throw) (State, error) {
-	// TODO this does not handle crossing and passing and multiplex throws
-	// need for each hand (degree) a separate state
-	head := st[0]
+	// ignore zero throws
 	ts = slices.DeleteFunc(ts, func(t Throw) bool {
 		return t.height <= 0
 	})
-	if head != len(ts) {
-		return nil, fmt.Errorf("cannot transition state %s with throws %v: head is not 1", st, ts)
-	}
+	head := st[0]
 	res := make(multiplexState, len(st))
 	copy(res, st[1:])
+	if len(ts) == 0 {
+		if head != 0 {
+			return nil, fmt.Errorf("cannot transition multiplex state %s with no throws: head is not 0", st)
+		}
+		return res, nil
+	}
+	if len(ts) != head {
+		return nil, fmt.Errorf("cannot transition multiplex state %s with throws %v: not enough props at head", st, ts)
+	}
 	for _, t := range ts {
-		res[t.height-1]++
+		height := int(t.height)
+		res[height-1]++
 	}
 	return res, nil
 }
 
 // Props returns the number of props in the state
-func (st multiplexState) Props() (p int) {
+func (st multiplexState) Props() int {
 	return Sum(st)
 }
 
-// MaxPeriod is the maximum period of the siteswap states iterator.
-const maxPeriod = 1000
+// MaxPeriod is the maximum number of states for the states iterator.
+// limit this as a performance safety measure.
+const maxPeriod = 10_000
 
 // trim the right side of the state, i.e., remove trailing zeros
 func (st multiplexState) TrimRight() multiplexState {
