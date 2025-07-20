@@ -312,6 +312,10 @@ func (s *oldSiteswap) getStates() ([]State, error) {
 	return visited, nil
 }
 
+// MaxPeriod is the maximum number of states for the states iterator.
+// limit this as a performance safety measure.
+const maxPeriod = 10_000
+
 func (s *oldSiteswap) iterate(st State) (visited []State, err error) {
 	visited = make([]State, 0, 100)
 	initialState := st.Clone()
@@ -320,27 +324,25 @@ func (s *oldSiteswap) iterate(st State) (visited []State, err error) {
 		return nil, fmt.Errorf("invalid initial state: %v", initialState)
 	}
 	visited = append(visited, initialState)
-	for i := 0; i < maxPeriod; i++ {
-		for _, b := range s.beats {
-			for _, handThrows := range b {
-				newSt, err := current.Transition(handThrows...)
-				if err != nil {
-					return nil, err
-				}
-				alreadVisited := slices.ContainsFunc(visited, func(v State) bool {
-					return v.Equal(newSt)
-				})
-				if !alreadVisited {
-					visited = append(visited, newSt)
-				}
-				current = newSt
+	i := 0
+	for _, b := range s.beats {
+		for _, handThrows := range b {
+			if i >= maxPeriod {
+				return nil, fmt.Errorf("siteswap exceeded maximum period of %d states", maxPeriod)
 			}
-		}
-		if current.Equal(initialState) {
-			break
+			newSt, err := current.Transition(handThrows...)
+			if err != nil {
+				return nil, err
+			}
+			visited = append(visited, newSt)
+			current = newSt
+			i++
 		}
 	}
-	return visited, nil
+	if !current.Equal(initialState) {
+		return nil, fmt.Errorf("siteswap did not return to initial state: %v != %v", current, initialState)
+	}
+	return visited[:len(visited)-1], nil
 }
 
 func (s *oldSiteswap) initializeState() State {

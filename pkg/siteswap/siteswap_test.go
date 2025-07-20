@@ -109,10 +109,10 @@ func TestValidSiteswaps(t *testing.T) {
 			jugglers:    1,
 			props:       3,
 			height:      3,
-			period:      1,
+			period:      2,
 			excited:     false,
 			prime:       false,
-			states:      vanillaStates("111"),
+			states:      vanillaStates("111", "111"),
 			// composition: 3, 3
 		},
 		{
@@ -347,7 +347,7 @@ func TestValidSiteswaps(t *testing.T) {
 			idx := 0
 			for state := range s.States() {
 				if idx >= len(tc.states) {
-					t.Errorf("Too many states for %q, expected %d, got %d", tc.input, len(tc.states), s.Len())
+					t.Errorf("Too many states for %q, expected %d, got %d", tc.input, len(tc.states), s.Period())
 					break
 				}
 				if !state.Equal(tc.states[idx]) {
@@ -410,6 +410,9 @@ func TestParsingSuite(t *testing.T) {
 }
 
 func TestLongPrimeSiteswaps(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping long prime siteswap tests in short mode")
+	}
 	type primeTest struct {
 		props int
 		input string

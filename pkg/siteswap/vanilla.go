@@ -62,7 +62,15 @@ func (s *vanillaSiteswap) Excited() bool {
 }
 
 func (s *vanillaSiteswap) Prime() bool {
-	return false
+	visited := make(map[State]struct{}, s.Period())
+	for _, st := range s.states {
+		if _, ok := visited[st]; ok {
+			// found a duplicate state, not prime
+			return false
+		}
+		visited[st] = struct{}{}
+	}
+	return true
 }
 
 func (s *vanillaSiteswap) States() iter.Seq[State] {
@@ -99,6 +107,12 @@ func (s *vanillaSiteswap) Valid() error {
 		return fmt.Errorf("states error: %w", err)
 	}
 	s.states = states
+	// Maybe Normalize
+	// 33 -> 3
+	// 531531531 -> 531
+	// if s.Period() != s.Len() {
+	// 	s.heights = slices.Clone(s.heights[:s.Period()])
+	// }
 	return nil
 }
 
@@ -135,29 +149,22 @@ func (s *vanillaSiteswap) initializeState() State {
 }
 
 func (s *vanillaSiteswap) iterate(initialState State) (visited []State, err error) {
-	visited = make([]State, 0, 100)
+	visited = make([]State, 0, s.Len())
 	current := initialState.Clone()
 	if initialState.Props() != s.Props() {
 		return nil, fmt.Errorf("invalid initial state: %v", initialState)
 	}
 	visited = append(visited, current)
-	for i := 0; i < maxPeriod; i++ {
-		for _, h := range s.heights {
-			newSt, err := current.Transition(Throw{height: h})
-			if err != nil {
-				return nil, err
-			}
-			alreadVisited := slices.ContainsFunc(visited, func(v State) bool {
-				return v.Equal(newSt)
-			})
-			if !alreadVisited {
-				visited = append(visited, newSt)
-			}
-			current = newSt
-			if current.Equal(initialState) {
-				break
-			}
+	for _, h := range s.heights {
+		newSt, err := current.Transition(Throw{height: h})
+		if err != nil {
+			return nil, err
 		}
+		current = newSt
+		visited = append(visited, newSt)
 	}
-	return visited, nil
+	if !current.Equal(initialState) {
+		return nil, fmt.Errorf("siteswap did not return to initial state: %v != %v", current, initialState)
+	}
+	return visited[:len(visited)-1], nil
 }

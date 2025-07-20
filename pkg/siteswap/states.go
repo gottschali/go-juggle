@@ -207,10 +207,6 @@ func (st multiplexState) Props() int {
 	return Sum(st)
 }
 
-// MaxPeriod is the maximum number of states for the states iterator.
-// limit this as a performance safety measure.
-const maxPeriod = 10_000
-
 // trim the right side of the state, i.e., remove trailing zeros
 func (st multiplexState) TrimRight() multiplexState {
 	for len(st) > 0 && st[len(st)-1] == 0 {
