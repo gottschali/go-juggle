@@ -338,7 +338,11 @@ func TestValidSiteswaps(t *testing.T) {
 				t.Errorf("Excited: expected %v, got %v", tc.excited, s.Excited())
 			}
 			if tc.composition != nil {
-				comp := siteswap.Composition(s, slices.Collect(s.States()))
+				vs, ok := s.(*siteswap.VanillaSiteswap)
+				if !ok {
+					t.Errorf("expected VanillaSiteswap, got %T", s)
+				}
+				comp := vs.Composition(slices.Collect(s.States()))
 				if len(comp) != len(tc.composition) {
 					t.Errorf("Composition length mismatch for %v: expected %d, got %d", s, len(tc.composition), len(comp))
 				} else {

@@ -8,7 +8,7 @@ import (
 )
 
 // VanillaSiteswap implements the Siteswap interface
-type vanillaSiteswap struct {
+type VanillaSiteswap struct {
 	// there is exactly one throw per beat
 	// everything could be done by a single hand
 	// we can drop any throw related information
@@ -17,7 +17,8 @@ type vanillaSiteswap struct {
 	states  []State
 }
 
-func (s *vanillaSiteswap) String() string {
+// String returns a string representation of the siteswap.
+func (s *VanillaSiteswap) String() string {
 	sb := &strings.Builder{}
 	for _, h := range s.heights {
 		sb.WriteString(h.String())
@@ -25,32 +26,39 @@ func (s *vanillaSiteswap) String() string {
 	return sb.String()
 }
 
-func (s *vanillaSiteswap) Len() int {
+// Len returns the number of beats in the siteswap.
+func (s *VanillaSiteswap) Len() int {
 	return len(s.heights)
 }
 
-func (s *vanillaSiteswap) Height() Height {
+// Height returns the maximum height of the siteswap.
+func (s *VanillaSiteswap) Height() Height {
 	return slices.Max(s.heights)
 }
 
-func (s *vanillaSiteswap) Jugglers() int {
+// Jugglers returns the number of jugglers in the siteswap, which is always 1 for a vanilla siteswap.
+func (s *VanillaSiteswap) Jugglers() int {
 	return 1
 }
 
-func (s *vanillaSiteswap) Props() int {
+// Props returns the number of props in the siteswap, which is the average height of the throws.
+func (s *VanillaSiteswap) Props() int {
 	return s.props
 }
 
+// Period returns the period of the siteswap, which is the number of unique states.
 // if normalized then Period() = Len()
-func (s *vanillaSiteswap) Period() int {
+func (s *VanillaSiteswap) Period() int {
 	return len(s.states)
 }
 
-func (s *vanillaSiteswap) Excited() bool {
+// Excited returns true if the siteswap is excited
+func (s *VanillaSiteswap) Excited() bool {
 	return !slices.Contains(s.states, GroundState(uint(s.props)))
 }
 
-func (s *vanillaSiteswap) Prime() bool {
+// Prime returns true if the siteswap is prime, meaning it has no duplicate states.
+func (s *VanillaSiteswap) Prime() bool {
 	visited := make(map[State]struct{}, s.Period())
 	for _, st := range s.states {
 		if _, ok := visited[st]; ok {
@@ -62,7 +70,8 @@ func (s *vanillaSiteswap) Prime() bool {
 	return true
 }
 
-func (s *vanillaSiteswap) States() iter.Seq[State] {
+// States returns an iterator over the states of the siteswap.
+func (s *VanillaSiteswap) States() iter.Seq[State] {
 	if s.states == nil {
 		initialState := s.initializeState()
 		states, _ := s.iterate(initialState)
@@ -77,7 +86,8 @@ func (s *vanillaSiteswap) States() iter.Seq[State] {
 	}
 }
 
-func (s *vanillaSiteswap) Valid() error {
+// Valid checks if the siteswap is valid.
+func (s *VanillaSiteswap) Valid() error {
 	covered := make([]int, s.Len())
 	for i, h := range s.heights {
 		covered[(i+int(h))%s.Len()]++
@@ -107,7 +117,8 @@ func (s *vanillaSiteswap) Valid() error {
 	return nil
 }
 
-func (s *vanillaSiteswap) initializeState() State {
+// initializeState initializes the state of the siteswap.
+func (s *VanillaSiteswap) initializeState() State {
 	st := vanillaState(0)
 	thrown := 0
 	l := s.Len()
@@ -129,7 +140,7 @@ func (s *vanillaSiteswap) initializeState() State {
 	return st
 }
 
-func (s *vanillaSiteswap) iterate(initialState State) (visited []State, err error) {
+func (s *VanillaSiteswap) iterate(initialState State) (visited []State, err error) {
 	visited = make([]State, 0, s.Len())
 	current := initialState.Clone()
 	if initialState.Props() != s.Props() {
@@ -152,8 +163,8 @@ func (s *vanillaSiteswap) iterate(initialState State) (visited []State, err erro
 
 // Vanilla creates a new vanilla siteswap with the given heights.
 // The validity is not checked, so it is up to the caller to ensure that the heights are valid.
-func Vanilla(heights ...Height) Siteswap {
-	return &vanillaSiteswap{
+func Vanilla(heights ...Height) *VanillaSiteswap {
+	return &VanillaSiteswap{
 		heights: heights,
 	}
 }
@@ -161,10 +172,9 @@ func Vanilla(heights ...Height) Siteswap {
 // Composition returns the composition of the siteswap with the given states.
 // For composite siteswaps, it returns the cycles of states that form the composition.
 // For a prime siteswap, it returns a single cycle containing {states}.
-func Composition(vs Siteswap, states []State) []Siteswap {
+func (s *VanillaSiteswap) Composition(states []State) []Siteswap {
 	// TODO currently only works for vanilla siteswaps
 	// later put this into a Siteswap interface
-	s := vs.(*vanillaSiteswap)
 	stack := make([]State, 0, s.Len())
 	heights := make([]Height, 0, s.Len())
 	visited := make(map[State]struct{}, s.Len())
@@ -175,7 +185,7 @@ func Composition(vs Siteswap, states []State) []Siteswap {
 		} else {
 			i := FindRightMostIndex(stack, st)
 			cycle := slices.Clone(stack[i:])
-			res = append(res, &vanillaSiteswap{
+			res = append(res, &VanillaSiteswap{
 				heights: slices.Clone(heights[i:]),
 				props:   st.Props(),
 				states:  cycle,
@@ -187,7 +197,7 @@ func Composition(vs Siteswap, states []State) []Siteswap {
 		heights = append(heights, s.heights[i])
 	}
 	cycle := slices.Clone(stack)
-	return append(res, &vanillaSiteswap{
+	return append(res, &VanillaSiteswap{
 		heights: slices.Clone(heights),
 		props:   s.Props(),
 		states:  cycle,
