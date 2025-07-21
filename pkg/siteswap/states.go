@@ -2,7 +2,9 @@ package siteswap
 
 import (
 	"fmt"
+	"iter"
 	"math/bits"
+	"math/rand"
 	"slices"
 	"strings"
 )
@@ -133,6 +135,50 @@ func (s vanillaState) Transition(ts ...Throw) (State, error) {
 
 func (s vanillaState) Props() int {
 	return bits.OnesCount(uint(s))
+}
+
+type followingState[S State] struct {
+	height Height
+	state  S
+}
+
+// FollowingState returns the next states that can be reached from the current state
+// and the height of the throw that leads to that state.
+func (s vanillaState) FollowingState(maxHeight Height) []followingState[vanillaState] {
+	following := make([]followingState[vanillaState], 0, maxHeight)
+	if s.test(0) {
+		for i := 1; i <= int(maxHeight); i++ {
+			if s.test(i) {
+				continue
+			}
+			// mini optimization: no error checking here
+			newState := s.set(i).shift()
+			following = append(following, followingState[vanillaState]{Height(i), newState})
+		}
+	} else {
+		return []followingState[vanillaState]{{Height(0), s.shift()}}
+	}
+	if !s.test(0) {
+		following = append(following, followingState[vanillaState]{Height(0), s.shift()})
+	}
+	return following
+}
+
+func (s vanillaState) RandomWalk(maxHeight Height) iter.Seq[followingState[vanillaState]] {
+	v := s
+	return func(yield func(followingState[vanillaState]) bool) {
+		for {
+			next := v.FollowingState(maxHeight)
+			if len(next) == 0 {
+				break
+			}
+			choice := next[rand.Intn(len(next))]
+			if !yield(choice) {
+				break
+			}
+			v = choice.state
+		}
+	}
 }
 
 type multiplexState []int

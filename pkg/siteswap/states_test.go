@@ -262,3 +262,25 @@ func TestStateProps(t *testing.T) {
 		})
 	}
 }
+
+// only as an entry point
+func Test_randomWalk(t *testing.T) {
+	ground := GroundState(5).(vanillaState)
+	t.Logf("%-4d %v\n", 4, ground)
+	i := 0
+	lastStart := i
+	heights := []Height{}
+	for v := range ground.RandomWalk(7) {
+		if i > 100 {
+			break
+		}
+		t.Logf("%-4d %v\n", v.height, v.state)
+		heights = append(heights, v.height)
+		if ground.Equal(v.state) {
+			s := Vanilla(heights[lastStart:]...)
+			t.Logf("%-4s %v\n", "", s)
+			lastStart = i + 1
+		}
+		i++
+	}
+}
