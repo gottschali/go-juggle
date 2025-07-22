@@ -356,6 +356,14 @@ func TestValidSiteswaps(t *testing.T) {
 			if s.Prime() != tc.prime {
 				t.Errorf("Prime: expected %v, got %v", tc.prime, s.Prime())
 			}
+			if s.Prime() {
+				if vs, ok := s.(*siteswap.VanillaSiteswap); ok {
+					composition := vs.Composition(slices.Collect(s.States()))
+					if len(composition) != 1 {
+						t.Errorf("Expected single composition for %q, got %d", tc.input, len(composition))
+					}
+				}
+			}
 			expectedStr := tc.str
 			if expectedStr == "" {
 				expectedStr = tc.input
@@ -521,6 +529,12 @@ func TestLongPrimeSiteswaps(t *testing.T) {
 			}
 			if !s.Prime() {
 				t.Errorf("Expected prime for %q, got composite", tc.input)
+			}
+			if vs, ok := s.(*siteswap.VanillaSiteswap); ok {
+				composition := vs.Composition(slices.Collect(s.States()))
+				if len(composition) != 1 {
+					t.Errorf("Expected single composition for %q, got %d", tc.input, len(composition))
+				}
 			}
 		})
 	}
