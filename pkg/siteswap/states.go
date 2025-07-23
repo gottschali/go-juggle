@@ -3,6 +3,7 @@ package siteswap
 import (
 	"fmt"
 	"iter"
+	"math"
 	"math/bits"
 	"math/rand"
 	"slices"
@@ -177,6 +178,51 @@ func (s vanillaState) RandomWalk(maxHeight Height) iter.Seq[followingState[vanil
 				break
 			}
 			v = choice.state
+		}
+	}
+}
+
+// brute force enumeration of all vanilla states with a given number of props
+func enumerateStatesBruteForce(props int) iter.Seq[vanillaState] {
+	return func(yield func(vanillaState) bool) {
+		for v := vanillaState((1 << props) - 1); v < math.MaxUint; v++ {
+			if v.Props() == props {
+				if !yield(v) {
+					break
+				}
+			}
+		}
+	}
+}
+
+// enumerateStatesBitwise returns an iterator that yields all numbers with exactly n bits set,
+// in ascending order. This is more efficient than the brute force approach.
+func enumerateStatesBitwise(n int) iter.Seq[vanillaState] {
+	return func(yield func(vanillaState) bool) {
+		if n == 0 {
+			yield(0)
+			return
+		}
+		// Start with the smallest number with n bits set: 2^n - 1
+		// 2^n     10000..
+		// 2^n-1   01111..
+		x := uint((1 << n) - 1)
+		for {
+			if !yield(vanillaState(x)) {
+				return
+			}
+			// Find next number with same number of bits set
+			// Using Gosper's hack / next permutation algorithm
+			rightOne := x & -x
+			nextHigherOne := x + rightOne
+			rightOnesPattern := x ^ nextHigherOne
+			rightOnesPattern = rightOnesPattern / rightOne
+			rightOnesPattern >>= 2
+			x = nextHigherOne | rightOnesPattern
+			// Check for overflow (when we've enumerated all possibilities)
+			if x < nextHigherOne {
+				break
+			}
 		}
 	}
 }

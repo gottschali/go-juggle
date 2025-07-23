@@ -1,6 +1,8 @@
 package siteswap
 
 import (
+	"fmt"
+	"iter"
 	"testing"
 )
 
@@ -282,5 +284,51 @@ func Test_randomWalk(t *testing.T) {
 			lastStart = i + 1
 		}
 		i++
+	}
+}
+
+func BenchmarkEnumerateStatesComparison(b *testing.B) {
+	sizes := []int{10, 50, 100}
+	props := []int{3, 5, 10}
+	results := make(map[string]float64)
+	for _, size := range sizes {
+		for _, prop := range props {
+			for _, method := range []struct {
+				name string
+				fn   func(int) iter.Seq[vanillaState]
+			}{
+				{"brute_force", enumerateStatesBruteForce},
+				{"bitwise", enumerateStatesBitwise},
+			} {
+				b.Run(
+					fmt.Sprintf("%s_%d_%d", method.name, size, prop),
+					func(b *testing.B) {
+						b.ResetTimer()
+						for b.Loop() {
+							j := 0
+							for range method.fn(prop) {
+								if j > size {
+									break
+								}
+								j++
+							}
+						}
+						results[fmt.Sprintf("%s_%d_%d", method.name, size, prop)] = float64(b.Elapsed().Nanoseconds()) / float64(b.N)
+					},
+				)
+			}
+		}
+	}
+
+	// Print summary table
+	b.Log("\nBenchmark Results Table:")
+	b.Log("Method\t\tSize\tProps\tAvg ns/op")
+	for _, size := range sizes {
+		for _, prop := range props {
+			bruteKey := fmt.Sprintf("brute_force_%d_%d", size, prop)
+			bitwiseKey := fmt.Sprintf("bitwise_%d_%d", size, prop)
+			b.Logf("brute_force\t%d\t%d\t%.0f", size, prop, results[bruteKey])
+			b.Logf("bitwise    \t%d\t%d\t%.0f", size, prop, results[bitwiseKey])
+		}
 	}
 }
