@@ -206,22 +206,62 @@ func enumerateStatesBitwise(n int) iter.Seq[vanillaState] {
 		// Start with the smallest number with n bits set: 2^n - 1
 		// 2^n     10000..
 		// 2^n-1   01111..
-		x := uint((1 << n) - 1)
+		x := vanillaState((1 << n) - 1)
+		current := x
 		for {
-			if !yield(vanillaState(x)) {
+			if !yield(current) {
 				return
 			}
-			// Find next number with same number of bits set
-			// Using Gosper's hack / next permutation algorithm
-			rightOne := x & -x
-			nextHigherOne := x + rightOne
-			rightOnesPattern := x ^ nextHigherOne
-			rightOnesPattern = rightOnesPattern / rightOne
-			rightOnesPattern >>= 2
-			x = nextHigherOne | rightOnesPattern
+			x = current.gospersHack()
 			// Check for overflow (when we've enumerated all possibilities)
-			if x < nextHigherOne {
+			if x < current {
 				break
+			}
+			current = x
+		}
+	}
+}
+
+func (s vanillaState) gospersHack() vanillaState {
+	// Gosper's hack to find the next number with the same number of bits set
+	// This is used in enumerateStatesBitwise
+	rightOne := s & -s
+	nextHigherOne := s + rightOne
+	rightOnesPattern := s ^ nextHigherOne
+	rightOnesPattern = rightOnesPattern / rightOne
+	rightOnesPattern >>= 2
+	return nextHigherOne | rightOnesPattern
+}
+
+// Next is an iterator that yields the next states using the same number of props.
+func (s vanillaState) Next(yield func(vanillaState) bool) {
+	current := s
+	for {
+		n := current.gospersHack()
+		if ok := yield(n); !ok {
+			return
+		}
+		// Check for overflow (when we've enumerated all possibilities)
+		if n < s {
+			return
+		}
+		current = n
+	}
+}
+
+// Enumerate returns an iterator that yields all vanilla states with the given number of props
+// and that can be reached with a throws of maximum height `height`.
+func Enumerate(props int, height Height) iter.Seq[vanillaState] {
+	if int(height) < props {
+		return func(_ func(vanillaState) bool) {}
+	}
+	return func(yield func(vanillaState) bool) {
+		for state := range enumerateStatesBitwise(props) {
+			if state.test(int(height) + 1) {
+				return
+			}
+			if !yield(state) {
+				return
 			}
 		}
 	}

@@ -3,6 +3,7 @@ package siteswap
 import (
 	"fmt"
 	"iter"
+	"slices"
 	"testing"
 )
 
@@ -284,6 +285,24 @@ func Test_randomWalk(t *testing.T) {
 			lastStart = i + 1
 		}
 		i++
+	}
+}
+
+func TestEnumerateStates(t *testing.T) {
+	// checks that enumerate states returns the expected number of states
+	for p := 0; p < 5; p++ {
+		for h := p; h < 5; h++ {
+			states := slices.Collect(Enumerate(p, Height(h)))
+			numStates := len(states)
+			n := choose(h+1, p)
+			if numStates != n {
+				t.Errorf("Enumerate(%d, %d) = %d, want %d", p, h, numStates, n)
+				for i, s := range states {
+					t.Logf("State %d: %s", i, s)
+				}
+			}
+			t.Logf("Enumerate(%d, %d) = %d states", p, h, numStates)
+		}
 	}
 }
 
