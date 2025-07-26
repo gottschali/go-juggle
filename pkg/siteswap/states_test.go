@@ -288,13 +288,13 @@ func Test_randomWalk(t *testing.T) {
 	}
 }
 
-func TestEnumerateStates(t *testing.T) {
+func TestEnumerateStatesLength(t *testing.T) {
 	// checks that enumerate states returns the expected number of states
 	for p := 0; p < 5; p++ {
 		for h := p; h < 5; h++ {
 			states := slices.Collect(Enumerate(p, Height(h)))
 			numStates := len(states)
-			n := choose(h+1, p)
+			n := choose(h, p)
 			if numStates != n {
 				t.Errorf("Enumerate(%d, %d) = %d, want %d", p, h, numStates, n)
 				for i, s := range states {
@@ -350,4 +350,64 @@ func BenchmarkEnumerateStatesComparison(b *testing.B) {
 			b.Logf("bitwise    \t%d\t%d\t%.0f", size, prop, results[bitwiseKey])
 		}
 	}
+}
+
+func TestPrevious(t *testing.T) {
+	tests := []struct {
+		state            vanillaState
+		maxHeight        int
+		expectedPrevious []string
+	}{
+		{
+			state:            vanillaState(0b111),
+			maxHeight:        5,
+			expectedPrevious: []string{"0111", "1011", "1101", "111"},
+		},
+		{
+			state:            vanillaState(0b10011),
+			maxHeight:        5,
+			expectedPrevious: []string{"111"},
+		},
+		{
+			state:            vanillaState(0b1110),
+			maxHeight:        5,
+			expectedPrevious: []string{"00111", "10011", "10101", "1011"},
+		},
+		{
+			state:            vanillaState(0b11100),
+			maxHeight:        5,
+			expectedPrevious: []string{"10011"},
+		},
+		{
+			state:            vanillaState(0b11001),
+			maxHeight:        5,
+			expectedPrevious: []string{"11001"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(fmt.Sprintf("state_%s", tc.state.String()), func(t *testing.T) {
+			previousStates := tc.state.PreviousStates(Height(tc.maxHeight))
+			if len(previousStates) != len(tc.expectedPrevious) {
+				t.Errorf("Expected %d previous states, got %d for state %s",
+					len(tc.expectedPrevious), len(previousStates), tc.state.String())
+				for i, prev := range previousStates {
+					t.Logf("Previous state %d: %s", i, prev.state.String())
+				}
+			}
+			for i, prev := range previousStates {
+				if i >= len(tc.expectedPrevious) {
+					break
+				}
+				if prev.state.String() != tc.expectedPrevious[i] {
+					t.Errorf("Expected previous state %d to be %s, got %s", i, tc.expectedPrevious[i], prev.state.String())
+				}
+			}
+		})
+	}
+}
+
+func Test_siteswapdiagram(_ *testing.T) {
+	diagram, _ := Diagram(3, 5)
+	fmt.Println(diagram)
 }

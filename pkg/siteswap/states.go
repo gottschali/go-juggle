@@ -138,15 +138,17 @@ func (s vanillaState) Props() int {
 	return bits.OnesCount(uint(s))
 }
 
-type followingState[S State] struct {
+type stateEdge[S State] struct {
 	height Height
 	state  S
+	// if true, the edge is a reverse edge (previous state)
+	// reverse bool
 }
 
-// FollowingState returns the next states that can be reached from the current state
+// FollowingStates returns the next states that can be reached from the current state
 // and the height of the throw that leads to that state.
-func (s vanillaState) FollowingState(maxHeight Height) []followingState[vanillaState] {
-	following := make([]followingState[vanillaState], 0, maxHeight)
+func (s vanillaState) FollowingStates(maxHeight Height) []stateEdge[vanillaState] {
+	following := make([]stateEdge[vanillaState], 0, maxHeight)
 	if s.test(0) {
 		for i := 1; i <= int(maxHeight); i++ {
 			if s.test(i) {
@@ -154,22 +156,41 @@ func (s vanillaState) FollowingState(maxHeight Height) []followingState[vanillaS
 			}
 			// mini optimization: no error checking here
 			newState := s.set(i).shift()
-			following = append(following, followingState[vanillaState]{Height(i), newState})
+			following = append(following, stateEdge[vanillaState]{Height(i), newState})
 		}
 	} else {
-		return []followingState[vanillaState]{{Height(0), s.shift()}}
+		return []stateEdge[vanillaState]{{Height(0), s.shift()}}
 	}
 	if !s.test(0) {
-		following = append(following, followingState[vanillaState]{Height(0), s.shift()})
+		following = append(following, stateEdge[vanillaState]{Height(0), s.shift()})
 	}
 	return following
 }
 
-func (s vanillaState) RandomWalk(maxHeight Height) iter.Seq[followingState[vanillaState]] {
+// PreviousStates returns the previous states that can be reached from the current state
+// and the height of the throw that leads to the current state.
+func (s vanillaState) PreviousStates(maxHeight Height) []stateEdge[vanillaState] {
+	following := make([]stateEdge[vanillaState], 0, maxHeight)
+	if !s.test(int(maxHeight - 1)) {
+		following = append(following, stateEdge[vanillaState]{Height(0), s << 1})
+	} else {
+		return []stateEdge[vanillaState]{{maxHeight, ((s ^ (1 << (int(maxHeight) - 1))) << 1) | 1}}
+	}
+	for i := 0; i < int(maxHeight); i++ {
+		if !s.test(i) {
+			continue
+		}
+		newState := ((s << 1) ^ (1 << (i + 1))) | 1
+		following = append(following, stateEdge[vanillaState]{Height(i + 1), newState})
+	}
+	return following
+}
+
+func (s vanillaState) RandomWalk(maxHeight Height) iter.Seq[stateEdge[vanillaState]] {
 	v := s
-	return func(yield func(followingState[vanillaState]) bool) {
+	return func(yield func(stateEdge[vanillaState]) bool) {
 		for {
-			next := v.FollowingState(maxHeight)
+			next := v.FollowingStates(maxHeight)
 			if len(next) == 0 {
 				break
 			}
@@ -233,7 +254,16 @@ func (s vanillaState) gospersHack() vanillaState {
 	return nextHigherOne | rightOnesPattern
 }
 
-// Next is an iterator that yields the next states using the same number of props.
+// https://stackoverflow.com/questions/18929306/efficient-way-to-find-next-smaller-number-with-same-number-of-1-bits
+// func (s vanillaState) reverseGospersHack() vanillaState {
+// 	t := s + 1
+// 	u  := t ^ s
+// 	v := t & s
+// 	x := v - (v & -v) / (u + 1)
+// 	return x
+// }
+
+// Next is an iterator that yields the next higher states using the same number of props.
 func (s vanillaState) Next(yield func(vanillaState) bool) {
 	current := s
 	for {
@@ -257,7 +287,7 @@ func Enumerate(props int, height Height) iter.Seq[vanillaState] {
 	}
 	return func(yield func(vanillaState) bool) {
 		for state := range enumerateStatesBitwise(props) {
-			if state.test(int(height) + 1) {
+			if state.test(int(height)) {
 				return
 			}
 			if !yield(state) {
@@ -345,4 +375,83 @@ func (st multiplexState) TrimRight() multiplexState {
 		st = st[:len(st)-1]
 	}
 	return st
+}
+
+// try to reproduce https://github.com/oisincar/siteswap-diagram
+
+// Diagram generates a visual diagram showing all states and transitions
+// for a given number of props and maximum throw height.
+func Diagram(props, height int) (string, error) {
+	// Validate inputs
+	if props <= 0 {
+		return "", fmt.Errorf("props must be positive, got %d", props)
+	}
+	if height <= 0 {
+		return "", fmt.Errorf("height must be positive, got %d", height)
+	}
+	if height < props {
+		return "", fmt.Errorf("height (%d) must be at least as large as props (%d)", height, props)
+	}
+
+	states := slices.Collect(Enumerate(props, Height(height)))
+	var sb strings.Builder
+	width := len(states)*2 - 1
+	sb.WriteString("|" + strings.Repeat("-", width) + "|\n")
+	for i := height - 1; i >= 0; i-- {
+		sb.WriteString("|")
+		for _, state := range states {
+			if state.test(i) {
+				sb.WriteString("1|")
+			} else {
+				sb.WriteString("0|")
+			}
+		}
+		sb.WriteString("\n")
+	}
+	sb.WriteString("|" + strings.Repeat("-", width) + "|\n")
+	stopDown := make([]bool, len(states))
+	startUp := make([]bool, len(states))
+	for i, s := range states {
+		prevs := s.PreviousStates(Height(height))
+		slices.Reverse(prevs)
+		j := 0
+		sb.WriteRune('|')
+		for k, s2 := range states {
+			if i == 0 && k == 0 {
+				// sb.WriteRune('\u2460' + rune(props-1))
+				sb.WriteRune('↻')
+				j++
+			} else if j < len(prevs) && prevs[j].state.Equal(s2) {
+				h := prevs[j].height
+				sb.WriteString(h.String())
+				j++
+				if h == Height(height) {
+					stopDown[k] = true
+				} else if h == 0 {
+					stopDown[k] = true
+				}
+				startUp[k] = true
+			} else if i == k {
+				sb.WriteRune('·')
+			} else if i < k && startUp[k] {
+				sb.WriteRune('↑')
+			} else if i > k && !stopDown[k] {
+				sb.WriteRune('↓')
+			} else {
+				sb.WriteRune(' ')
+			}
+			if 0 < j && j < len(prevs) && i <= k {
+				sb.WriteRune('←')
+			} else if 0 < j && j <= len(prevs) && k < i {
+				sb.WriteRune('→')
+			} else if k == len(states)-1 {
+				sb.WriteRune('|')
+			} else {
+				sb.WriteRune(' ')
+			}
+		}
+		sb.WriteRune('\n')
+	}
+	sb.WriteString("|" + strings.Repeat("-", width) + "|\n")
+	return sb.String(), nil
 }
