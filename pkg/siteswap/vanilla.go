@@ -148,7 +148,7 @@ func (s *VanillaSiteswap) iterate(initialState State) (visited []State, err erro
 	}
 	visited = append(visited, current)
 	for _, h := range s.heights {
-		newSt, err := current.Transition(Throw{height: h})
+		newSt, err := current.Transition(h)
 		if err != nil {
 			return nil, err
 		}

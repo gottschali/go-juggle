@@ -27,7 +27,31 @@ func (t Height) String() string {
 }
 
 // Throw represents a single throw in a siteswap pattern.
-type Throw struct {
+type Throw interface {
+	fmt.Stringer
+	// Height returns the height of the throw.
+	Height() Height
+	// Source returns the manipulator that threw the prop.
+	Source() manipulator
+	// Target returns the manipulator that the throw is intended for.
+	Target() manipulator
+}
+
+type simpleThrow = Height
+
+func (t simpleThrow) Height() Height {
+	return t
+}
+
+func (t simpleThrow) Source() manipulator {
+	return manipulator{}
+}
+
+func (t simpleThrow) Target() manipulator {
+	return manipulator{}
+}
+
+type generalThrow struct {
 	// the height/duration of the throw
 	height Height
 	// source is the manipulator that threw the prop
@@ -42,13 +66,21 @@ type Throw struct {
 	// TODO prop    int
 }
 
+func (t generalThrow) Height() Height {
+	return t.height
+}
+func (t generalThrow) Source() manipulator {
+	return t.source
+}
+func (t generalThrow) Target() manipulator {
+	return t.target
+}
+
 // SimpleThrows is a utility function to create throws only based on height.
 func SimpleThrows(ts ...Height) []Throw {
 	result := make([]Throw, len(ts))
 	for i, h := range ts {
-		result[i] = Throw{
-			height: h,
-		}
+		result[i] = h
 	}
 	return result
 }
@@ -64,20 +96,20 @@ type manipulator struct {
 }
 
 // X makes the throw crossing
-func (t *Throw) X() {
+func (t *generalThrow) X() {
 	t.crossed = true
 	t.target.hand = (t.source.hand + 1) % 2
 }
 
 // P makes the throw passing
-func (t *Throw) P() {
+func (t *generalThrow) P() {
 	// TODO probably need (% jugglers) once it is known how many there are
 	// into which Hand?
 	t.passed = true
 	t.target.juggler = t.source.juggler + 1
 }
 
-func (t Throw) String() string {
+func (t generalThrow) String() string {
 	var sb strings.Builder
 	sb.WriteString(t.height.String())
 	if t.crossed {

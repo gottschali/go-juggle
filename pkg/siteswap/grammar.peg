@@ -5,7 +5,7 @@ type parser Peg {
     beat int
     numBeats int
     // accumulation of throws
-    throws []Throw
+    throws []generalThrow
     hands []int
     currentHand int
     juggler int
@@ -83,7 +83,7 @@ Multiplex <- '[' _ Throw Throw+ _ ']' {
 Height <- <([0-9] / [a-o])> {
     t, err := parseThrow(text)
     if err == nil {
-        p.throws = append(p.throws, Throw{
+        p.throws = append(p.throws, generalThrow{
             height: t,
             source: manipulator{
                 juggler: p.juggler, 

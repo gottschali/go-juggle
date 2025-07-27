@@ -55,8 +55,8 @@ func parse(notation string) (Siteswap, error) {
 	// Reproduce the old behavior:
 	var s Siteswap
 	if p.flags == vanillaFlags {
-		s = Vanilla(Map(p.throws, func(t Throw) Height {
-			return t.height
+		s = Vanilla(Map(p.throws, func(t generalThrow) Height {
+			return t.Height()
 		})...)
 	} else {
 		t := &oldSiteswap{}

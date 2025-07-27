@@ -117,7 +117,7 @@ func (s vanillaState) Transition(ts ...Throw) (State, error) {
 	if len(ts) == 0 {
 		height = 0
 	} else {
-		height = int(ts[0].height)
+		height = int(ts[0].Height())
 	}
 	if height == 0 {
 		if s.test(0) {
@@ -343,7 +343,7 @@ func (st multiplexState) String() string {
 func (st multiplexState) Transition(ts ...Throw) (State, error) {
 	// ignore zero throws
 	ts = slices.DeleteFunc(ts, func(t Throw) bool {
-		return t.height <= 0
+		return t.Height() <= 0
 	})
 	head := st[0]
 	res := make(multiplexState, len(st))
@@ -358,7 +358,7 @@ func (st multiplexState) Transition(ts ...Throw) (State, error) {
 		return nil, fmt.Errorf("cannot transition multiplex state %s with throws %v: not enough props at head", st, ts)
 	}
 	for _, t := range ts {
-		height := int(t.height)
+		height := int(t.Height())
 		res[height-1]++
 	}
 	return res, nil

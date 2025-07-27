@@ -11,11 +11,6 @@ import (
 	"log"
 )
 
-// Throws represents a collection of throws at a beat in a siteswap pattern.
-type throws []Throw
-
-type handThrows []throws
-
 // Siteswap is the common interface of a siteswap juggling pattern.
 // It abstracts over implementations that may be specific for multihanded (async, passing) or multiplexes.
 type Siteswap interface {
@@ -58,9 +53,10 @@ type Siteswap interface {
 
 // oldSiteswap represents a siteswap pattern.
 // TODO refactor this to a general siteswap implementation suitable for multi-handed patterns.
+
 type oldSiteswap struct {
 	// Add fields as necessary to represent a siteswap
-	beats []handThrows
+	beats [][][]generalThrow
 	// true iff the siteswap contains multiplex throws
 	flags siteswapFlags
 	// number of jugglers in the siteswap
@@ -131,14 +127,14 @@ func (s *oldSiteswap) fromParser(p parser) error {
 	numJugglers := p.juggler
 	s.jugglers = numJugglers
 	s.flags = p.flags
-	s.beats = make([]handThrows, p.numBeats)
+	s.beats = make([][][]generalThrow, p.numBeats)
 	s.jugglerHands = append([]int(nil), p.hands...)
 	ps := prefixSum(s.jugglerHands)
 	totalHands := ps[numJugglers]
 	for i := range p.numBeats {
-		s.beats[i] = make([]throws, totalHands)
+		s.beats[i] = make([][]generalThrow, totalHands)
 		for h := range totalHands {
-			s.beats[i][h] = make([]Throw, 0)
+			s.beats[i][h] = make([]generalThrow, 0)
 		}
 	}
 	heightAccum := 0
@@ -159,13 +155,13 @@ func (s *oldSiteswap) fromParser(p parser) error {
 	return nil
 }
 
-func (s *oldSiteswap) byJuggler() [][]handThrows {
-	result := make([][]handThrows, s.Jugglers())
+func (s *oldSiteswap) byJuggler() [][][][]generalThrow {
+	result := make([][][][]generalThrow, s.Jugglers())
 	// initialize result for every juggler to the same slice structure as s.beats
 	for j := range result {
-		result[j] = make([]handThrows, len(s.beats))
+		result[j] = make([][][]generalThrow, len(s.beats))
 		for i := range result[j] {
-			result[j][i] = make([]throws, len(s.beats[i]))
+			result[j][i] = make([][]generalThrow, len(s.beats[i]))
 		}
 	}
 	// distribute throws to jugglers
@@ -330,7 +326,12 @@ func (s *oldSiteswap) iterate(st State) (visited []State, err error) {
 			if i >= maxPeriod {
 				return nil, fmt.Errorf("siteswap exceeded maximum period of %d states", maxPeriod)
 			}
-			newSt, err := current.Transition(handThrows...)
+			// Convert []generalThrow to []Throw
+			convertedThrows := make([]Throw, len(handThrows))
+			for idx, gt := range handThrows {
+				convertedThrows[idx] = Throw(gt)
+			}
+			newSt, err := current.Transition(convertedThrows...)
 			if err != nil {
 				return nil, err
 			}
@@ -354,10 +355,10 @@ func (s *oldSiteswap) initializeState() State {
 		b := s.beats[((i%l)+l)%l]
 		for _, handThrows := range b {
 			for _, throw := range handThrows {
-				if throw.height <= 0 {
+				if throw.Height() <= 0 {
 					continue
 				}
-				t := i + int(throw.height)
+				t := i + int(throw.Height())
 				if t < 0 || t >= len(st) {
 					continue
 				}

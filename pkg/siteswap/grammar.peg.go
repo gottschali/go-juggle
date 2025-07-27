@@ -205,7 +205,7 @@ type parser struct {
 	beat     int
 	numBeats int
 	// accumulation of throws
-	throws      []Throw
+	throws      []generalThrow
 	hands       []int
 	currentHand int
 	juggler     int
@@ -376,7 +376,7 @@ func (p *parser) Execute() {
 
 			t, err := parseThrow(text)
 			if err == nil {
-				p.throws = append(p.throws, Throw{
+				p.throws = append(p.throws, generalThrow{
 					height: t,
 					source: manipulator{
 						juggler: p.juggler,
@@ -1237,7 +1237,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 		/* 33 Action10 <- <{
 		    t, err := parseThrow(text)
 		    if err == nil {
-		        p.throws = append(p.throws, Throw{
+		        p.throws = append(p.throws, generalThrow{
 		            height: t,
 		            source: manipulator{
 		                juggler: p.juggler,
