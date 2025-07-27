@@ -21,19 +21,35 @@ type State interface {
 	// In two beats, two props will land and in four beats another prop lands.
 	// Note the trailing zeros are not significant.
 	fmt.Stringer
-	Equal(other State) bool
 	// Transition applies all throws to the current state and returns the new state.
 	// The throws all happen at the same time.
 	Transition(ts ...Throw) (State, error)
-	Clone() State
 	// Props returns the number of props in the state.
 	Props() int
 	Normalize() State
 }
 
-// GroundState returns the ground state for a given number of props.
+// StatesEqual compares two State instances for equality.
+func StatesEqual(a, b State) bool {
+	// Fast path: same concrete types
+	switch va := a.(type) {
+	case vanillaState:
+		if vb, ok := b.(vanillaState); ok {
+			return va == vb
+		}
+	case multiplexState:
+		if mb, ok := b.(multiplexState); ok {
+			return slices.Equal(va.TrimRight(), mb.TrimRight())
+		}
+	}
+
+	// Different types: normalize and compare
+	return a.Normalize().String() == b.Normalize().String()
+}
+
+// groundState returns the ground state for a given number of props.
 // For example, for 3 props, the ground state is "111".
-func GroundState(props uint) State {
+func groundState(props uint) vanillaState {
 	if props == 0 {
 		return vanillaState(0)
 	}
@@ -51,7 +67,7 @@ func NewVanillaState(s string) (State, error) {
 	for i, r := range s {
 		switch r {
 		case '1':
-			st = st.set(i)
+			st = st.setBit(i)
 		case '0':
 			// do nothing
 		default:
@@ -61,34 +77,19 @@ func NewVanillaState(s string) (State, error) {
 	return st.Normalize(), nil
 }
 
-// set sets the prop bit (occupied bit) at position i to 1
-func (s vanillaState) set(i int) vanillaState {
+// setBit sets the prop bit (occupied bit) at position i to 1
+func (s vanillaState) setBit(i int) vanillaState {
 	return s | (1 << i)
 }
 
-// test checks if the throw bit at position i is set
-func (s vanillaState) test(i int) bool {
+// isBitSet checks if the throw bit at position i is set
+func (s vanillaState) isBitSet(i int) bool {
 	return (s & (1 << i)) != 0
 }
 
 // shifts the state to the right by one position
-func (s vanillaState) shift() vanillaState {
+func (s vanillaState) shiftRight() vanillaState {
 	return s >> 1
-}
-
-func (s vanillaState) Equal(other State) bool {
-	switch o := other.(type) {
-	case vanillaState:
-		return s == o
-	default:
-		// TODO: im not a fan of this string comparison
-		// maybe we can just implement an Equal method for all States instead of including it in the interface?
-		return o.Normalize().String() == s.String()
-	}
-}
-
-func (s vanillaState) Clone() State {
-	return s
 }
 
 // No normalization is needed since trailing zeros are not significant in vanilla states.
@@ -120,18 +121,18 @@ func (s vanillaState) Transition(ts ...Throw) (State, error) {
 		height = int(ts[0].Height())
 	}
 	if height == 0 {
-		if s.test(0) {
+		if s.isBitSet(0) {
 			return nil, fmt.Errorf("cannot transition vanilla state %s for height %v: head is 1", s, height)
 		}
-		return s.shift(), nil
+		return s.shiftRight(), nil
 	}
-	if !s.test(0) {
+	if !s.isBitSet(0) {
 		return nil, fmt.Errorf("cannot transition vanilla state %s for height %v: head is 0", s, height)
 	}
-	if s.test(height) {
+	if s.isBitSet(height) {
 		return nil, fmt.Errorf("cannot transition vanilla state %s for height %v: landing site is occupied", s, height)
 	}
-	return s.set(height).shift(), nil
+	return s.setBit(height).shiftRight(), nil
 }
 
 func (s vanillaState) Props() int {
@@ -149,20 +150,20 @@ type stateEdge[S State] struct {
 // and the height of the throw that leads to that state.
 func (s vanillaState) FollowingStates(maxHeight Height) []stateEdge[vanillaState] {
 	following := make([]stateEdge[vanillaState], 0, maxHeight)
-	if s.test(0) {
+	if s.isBitSet(0) {
 		for i := 1; i <= int(maxHeight); i++ {
-			if s.test(i) {
+			if s.isBitSet(i) {
 				continue
 			}
 			// mini optimization: no error checking here
-			newState := s.set(i).shift()
+			newState := s.setBit(i).shiftRight()
 			following = append(following, stateEdge[vanillaState]{Height(i), newState})
 		}
 	} else {
-		return []stateEdge[vanillaState]{{Height(0), s.shift()}}
+		return []stateEdge[vanillaState]{{Height(0), s.shiftRight()}}
 	}
-	if !s.test(0) {
-		following = append(following, stateEdge[vanillaState]{Height(0), s.shift()})
+	if !s.isBitSet(0) {
+		following = append(following, stateEdge[vanillaState]{Height(0), s.shiftRight()})
 	}
 	return following
 }
@@ -171,13 +172,13 @@ func (s vanillaState) FollowingStates(maxHeight Height) []stateEdge[vanillaState
 // and the height of the throw that leads to the current state.
 func (s vanillaState) PreviousStates(maxHeight Height) []stateEdge[vanillaState] {
 	following := make([]stateEdge[vanillaState], 0, maxHeight)
-	if !s.test(int(maxHeight - 1)) {
+	if !s.isBitSet(int(maxHeight - 1)) {
 		following = append(following, stateEdge[vanillaState]{Height(0), s << 1})
 	} else {
 		return []stateEdge[vanillaState]{{maxHeight, ((s ^ (1 << (int(maxHeight) - 1))) << 1) | 1}}
 	}
 	for i := 0; i < int(maxHeight); i++ {
-		if !s.test(i) {
+		if !s.isBitSet(i) {
 			continue
 		}
 		newState := ((s << 1) ^ (1 << (i + 1))) | 1
@@ -233,7 +234,7 @@ func enumerateStatesBitwise(n int) iter.Seq[vanillaState] {
 			if !yield(current) {
 				return
 			}
-			x = current.gospersHack()
+			x = current.nextHigherState()
 			// Check for overflow (when we've enumerated all possibilities)
 			if x < current {
 				break
@@ -243,9 +244,8 @@ func enumerateStatesBitwise(n int) iter.Seq[vanillaState] {
 	}
 }
 
-func (s vanillaState) gospersHack() vanillaState {
-	// Gosper's hack to find the next number with the same number of bits set
-	// This is used in enumerateStatesBitwise
+// Finds the next higher state with the same number of bits set using Gosper's hack.
+func (s vanillaState) nextHigherState() vanillaState {
 	rightOne := s & -s
 	nextHigherOne := s + rightOne
 	rightOnesPattern := s ^ nextHigherOne
@@ -263,31 +263,15 @@ func (s vanillaState) gospersHack() vanillaState {
 // 	return x
 // }
 
-// Next is an iterator that yields the next higher states using the same number of props.
-func (s vanillaState) Next(yield func(vanillaState) bool) {
-	current := s
-	for {
-		n := current.gospersHack()
-		if ok := yield(n); !ok {
-			return
-		}
-		// Check for overflow (when we've enumerated all possibilities)
-		if n < s {
-			return
-		}
-		current = n
-	}
-}
-
-// Enumerate returns an iterator that yields all vanilla states with the given number of props
+// EnumerateStates returns an iterator that yields all vanilla states with the given number of props
 // and that can be reached with a throws of maximum height `height`.
-func Enumerate(props int, height Height) iter.Seq[vanillaState] {
+func EnumerateStates(props int, height Height) iter.Seq[vanillaState] {
 	if int(height) < props {
 		return func(_ func(vanillaState) bool) {}
 	}
 	return func(yield func(vanillaState) bool) {
 		for state := range enumerateStatesBitwise(props) {
-			if state.test(int(height)) {
+			if state.isBitSet(int(height)) {
 				return
 			}
 			if !yield(state) {
@@ -312,16 +296,19 @@ func NewMultiplexState(s string) (State, error) {
 	return st.Normalize(), nil
 }
 
-func (st multiplexState) Equal(otherState State) bool {
-	switch other := otherState.(type) {
-	case multiplexState:
-		return slices.Equal(st.TrimRight(), other.TrimRight())
-	default:
-		return otherState.Normalize().String() == st.Normalize().String()
+func (st multiplexState) IsGroundState() bool {
+	p := st.Props()
+	counted := 0
+	for _, v := range st {
+		if v != 1 {
+			return false
+		}
+		counted++
 	}
+	return counted == p
 }
 
-func (st multiplexState) Clone() State {
+func (st multiplexState) Clone() multiplexState {
 	return slices.Clone(st)
 }
 
@@ -393,14 +380,14 @@ func Diagram(props, height int) (string, error) {
 		return "", fmt.Errorf("height (%d) must be at least as large as props (%d)", height, props)
 	}
 
-	states := slices.Collect(Enumerate(props, Height(height)))
+	states := slices.Collect(EnumerateStates(props, Height(height)))
 	var sb strings.Builder
 	width := len(states)*2 - 1
 	sb.WriteString("|" + strings.Repeat("-", width) + "|\n")
 	for i := height - 1; i >= 0; i-- {
 		sb.WriteString("|")
 		for _, state := range states {
-			if state.test(i) {
+			if state.isBitSet(i) {
 				sb.WriteString("1|")
 			} else {
 				sb.WriteString("0|")
@@ -421,7 +408,7 @@ func Diagram(props, height int) (string, error) {
 				// sb.WriteRune('\u2460' + rune(props-1))
 				sb.WriteRune('↻')
 				j++
-			} else if j < len(prevs) && prevs[j].state.Equal(s2) {
+			} else if j < len(prevs) && StatesEqual(prevs[j].state, s2) {
 				h := prevs[j].height
 				sb.WriteString(h.String())
 				j++

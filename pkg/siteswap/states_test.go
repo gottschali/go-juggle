@@ -27,10 +27,10 @@ func TestVanillaStates(t *testing.T) {
 			if got := tc.state.String(); got != tc.expected {
 				t.Errorf("vanillaState(%d).String() = %q, want %q", tc.state, got, tc.expected)
 			}
-			if !tc.state.Equal(tc.state.Clone()) {
+			if !StatesEqual(tc.state, tc.state) {
 				t.Errorf("vanillaState(%d).Equal(Clone()) = false, want true", tc.state)
 			}
-			if !tc.state.Normalize().Equal(tc.state) {
+			if !StatesEqual(tc.state.Normalize(), tc.state) {
 				t.Errorf("vanillaState(%d).Normalize() = %v, want %v", tc.state, tc.state.Normalize(), tc.state)
 			}
 			gotState, err := NewVanillaState(tc.state.String())
@@ -197,7 +197,7 @@ func TestMultiplexStateTransition(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Transition(%v, %v) error: %v", tc.start, tc.throws, err)
 			}
-			if !got.Equal(tc.expected) {
+			if !StatesEqual(got, tc.expected) {
 				t.Errorf("Transition(%v, %v) = %v, want %v", tc.start, tc.throws, got, tc.expected)
 			}
 		})
@@ -268,7 +268,7 @@ func TestStateProps(t *testing.T) {
 
 // only as an entry point
 func Test_randomWalk(t *testing.T) {
-	ground := GroundState(5).(vanillaState)
+	ground := groundState(5)
 	t.Logf("%-4d %v\n", 4, ground)
 	i := 0
 	lastStart := i
@@ -279,7 +279,7 @@ func Test_randomWalk(t *testing.T) {
 		}
 		t.Logf("%-4d %v\n", v.height, v.state)
 		heights = append(heights, v.height)
-		if ground.Equal(v.state) {
+		if StatesEqual(ground, v.state) {
 			s := Vanilla(heights[lastStart:]...)
 			t.Logf("%-4s %v\n", "", s)
 			lastStart = i + 1
@@ -292,7 +292,7 @@ func TestEnumerateStatesLength(t *testing.T) {
 	// checks that enumerate states returns the expected number of states
 	for p := 0; p < 5; p++ {
 		for h := p; h < 5; h++ {
-			states := slices.Collect(Enumerate(p, Height(h)))
+			states := slices.Collect(EnumerateStates(p, Height(h)))
 			numStates := len(states)
 			n := choose(h, p)
 			if numStates != n {

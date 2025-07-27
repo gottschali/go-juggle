@@ -65,7 +65,7 @@ type oldSiteswap struct {
 	props int
 	// highest throw in the siteswap
 	highestThrow Height
-	states       []State
+	states       []multiplexState
 	jugglerHands []int
 	totalHeight  int
 }
@@ -101,7 +101,9 @@ func (s *oldSiteswap) Excited() bool {
 	if s.flags.MultiHanded() {
 		return false
 	}
-	return !slices.Contains(s.states, GroundState(uint(s.props)))
+	return !slices.ContainsFunc(s.states, func(st multiplexState) bool {
+		return st.IsGroundState()
+	})
 }
 
 func (s *oldSiteswap) Prime() bool {
@@ -291,12 +293,12 @@ func (s *oldSiteswap) Valid() error {
 		}
 		s.states = states
 	} else {
-		s.states = []State{}
+		s.states = []multiplexState{}
 	}
 	return nil
 }
 
-func (s *oldSiteswap) getStates() ([]State, error) {
+func (s *oldSiteswap) getStates() ([]multiplexState, error) {
 	if s.flags.MultiHanded() {
 		return nil, fmt.Errorf("states not implemented for synchronous, or passing siteswaps")
 	}
@@ -312,8 +314,8 @@ func (s *oldSiteswap) getStates() ([]State, error) {
 // limit this as a performance safety measure.
 const maxPeriod = 10_000
 
-func (s *oldSiteswap) iterate(st State) (visited []State, err error) {
-	visited = make([]State, 0, 100)
+func (s *oldSiteswap) iterate(st multiplexState) (visited []multiplexState, err error) {
+	visited = make([]multiplexState, 0, 100)
 	initialState := st.Clone()
 	current := initialState.Clone()
 	if initialState.Props() != s.Props() {
@@ -335,18 +337,18 @@ func (s *oldSiteswap) iterate(st State) (visited []State, err error) {
 			if err != nil {
 				return nil, err
 			}
-			visited = append(visited, newSt)
-			current = newSt
+			visited = append(visited, newSt.(multiplexState))
+			current = newSt.(multiplexState)
 			i++
 		}
 	}
-	if !current.Equal(initialState) {
+	if !StatesEqual(current, initialState) {
 		return nil, fmt.Errorf("siteswap did not return to initial state: %v != %v", current, initialState)
 	}
 	return visited[:len(visited)-1], nil
 }
 
-func (s *oldSiteswap) initializeState() State {
+func (s *oldSiteswap) initializeState() multiplexState {
 	st := make(multiplexState, s.Height())
 	thrown := 0
 	l := s.Len()

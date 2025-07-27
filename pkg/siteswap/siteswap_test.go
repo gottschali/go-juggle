@@ -4,7 +4,6 @@ import (
 	"encoding/csv"
 	"os"
 	"path/filepath"
-	"slices"
 	"testing"
 
 	"github.com/gottschali/go-juggle/pkg/siteswap"
@@ -342,7 +341,7 @@ func TestValidSiteswaps(t *testing.T) {
 				if !ok {
 					t.Errorf("expected VanillaSiteswap, got %T", s)
 				}
-				comp := vs.Composition(slices.Collect(s.States()))
+				comp := vs.Composition()
 				if len(comp) != len(tc.composition) {
 					t.Errorf("Composition length mismatch for %v: expected %d, got %d", s, len(tc.composition), len(comp))
 				} else {
@@ -358,7 +357,7 @@ func TestValidSiteswaps(t *testing.T) {
 			}
 			if s.Prime() {
 				if vs, ok := s.(*siteswap.VanillaSiteswap); ok {
-					composition := vs.Composition(slices.Collect(s.States()))
+					composition := vs.Composition()
 					if len(composition) != 1 {
 						t.Errorf("Expected single composition for %q, got %d", tc.input, len(composition))
 					}
@@ -377,7 +376,7 @@ func TestValidSiteswaps(t *testing.T) {
 					t.Errorf("Too many states for %q, expected %d, got %d", tc.input, len(tc.states), s.Period())
 					break
 				}
-				if !state.Equal(tc.states[idx]) {
+				if !siteswap.StatesEqual(state, tc.states[idx]) {
 					t.Errorf("State %d: expected %q, got %q", idx, tc.states[idx], state.String())
 				}
 				idx++
@@ -531,7 +530,7 @@ func TestLongPrimeSiteswaps(t *testing.T) {
 				t.Errorf("Expected prime for %q, got composite", tc.input)
 			}
 			if vs, ok := s.(*siteswap.VanillaSiteswap); ok {
-				composition := vs.Composition(slices.Collect(s.States()))
+				composition := vs.Composition()
 				if len(composition) != 1 {
 					t.Errorf("Expected single composition for %q, got %d", tc.input, len(composition))
 				}

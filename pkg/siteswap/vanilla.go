@@ -14,7 +14,7 @@ type VanillaSiteswap struct {
 	// we can drop any throw related information
 	heights []Height
 	props   int
-	states  []State
+	states  []vanillaState
 }
 
 // String returns a string representation of the siteswap.
@@ -54,7 +54,7 @@ func (s *VanillaSiteswap) Period() int {
 
 // Excited returns true if the siteswap is excited
 func (s *VanillaSiteswap) Excited() bool {
-	return !slices.Contains(s.states, GroundState(uint(s.props)))
+	return !slices.Contains(s.states, groundState(uint(s.props)))
 }
 
 // Prime returns true if the siteswap is prime, meaning it has no duplicate states.
@@ -118,7 +118,7 @@ func (s *VanillaSiteswap) Valid() error {
 }
 
 // initializeState initializes the state of the siteswap.
-func (s *VanillaSiteswap) initializeState() State {
+func (s *VanillaSiteswap) initializeState() vanillaState {
 	st := vanillaState(0)
 	thrown := 0
 	l := s.Len()
@@ -131,7 +131,7 @@ func (s *VanillaSiteswap) initializeState() State {
 		if t < 0 {
 			continue
 		}
-		st = st.set(t)
+		st = st.setBit(t)
 		thrown++
 		if thrown >= numProps {
 			return st
@@ -140,9 +140,9 @@ func (s *VanillaSiteswap) initializeState() State {
 	return st
 }
 
-func (s *VanillaSiteswap) iterate(initialState State) (visited []State, err error) {
-	visited = make([]State, 0, s.Len())
-	current := initialState.Clone()
+func (s *VanillaSiteswap) iterate(initialState vanillaState) (visited []vanillaState, err error) {
+	visited = make([]vanillaState, 0, s.Len())
+	current := initialState
 	if initialState.Props() != s.Props() {
 		return nil, fmt.Errorf("invalid initial state: %v", initialState)
 	}
@@ -152,10 +152,10 @@ func (s *VanillaSiteswap) iterate(initialState State) (visited []State, err erro
 		if err != nil {
 			return nil, err
 		}
-		current = newSt
-		visited = append(visited, newSt)
+		current = newSt.(vanillaState)
+		visited = append(visited, newSt.(vanillaState))
 	}
-	if !current.Equal(initialState) {
+	if !StatesEqual(current, initialState) {
 		return nil, fmt.Errorf("siteswap did not return to initial state: %v != %v", current, initialState)
 	}
 	return visited[:len(visited)-1], nil
@@ -172,14 +172,14 @@ func Vanilla(heights ...Height) *VanillaSiteswap {
 // Composition returns the composition of the siteswap with the given states.
 // For composite siteswaps, it returns the cycles of states that form the composition.
 // For a prime siteswap, it returns a single cycle containing {states}.
-func (s *VanillaSiteswap) Composition(states []State) []Siteswap {
+func (s *VanillaSiteswap) Composition() []Siteswap {
 	// TODO currently only works for vanilla siteswaps
 	// later put this into a Siteswap interface
-	stack := make([]State, 0, s.Len())
+	stack := make([]vanillaState, 0, s.Len())
 	heights := make([]Height, 0, s.Len())
-	visited := make(map[State]struct{}, s.Len())
+	visited := make(map[vanillaState]struct{}, s.Len())
 	res := make([]Siteswap, 0)
-	for i, st := range states {
+	for i, st := range s.states {
 		if _, ok := visited[st]; !ok {
 			visited[st] = struct{}{}
 		} else {
