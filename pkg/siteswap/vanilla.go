@@ -203,3 +203,38 @@ func (s *VanillaSiteswap) Composition() []Siteswap {
 		states:  cycle,
 	})
 }
+
+// normalizeRotation normalizes the siteswap by finding the rotation
+// that produces the lexicographically largest sequence of heights.
+// For example, 504 and 450 are equivalent, but we want to return 450
+// 441 and 414 are equivalent, but we want to return 441
+// It modifies the receiver's is modified in place.
+func (s *VanillaSiteswap) normalizeRotation() {
+	ok, idx := s.isRotationNormalized()
+	if ok || idx == 0 {
+		// already normalized
+		return
+	}
+	s.heights = append(s.heights[idx:], s.heights[:idx]...)
+	if s.states != nil {
+		s.states = append(s.states[idx:], s.states[:idx]...)
+	}
+}
+
+// isRotationNormalized checks if the siteswap is rotation normalized, i.e.,
+// it is the largest lexicographically sequence of heights among all rotations.
+// and returns the index of the rotation that would make it normalized.
+func (s *VanillaSiteswap) isRotationNormalized() (ok bool, idx int) {
+	rotator := newRotator(s.heights)
+	for i := 1; i < s.Len(); i++ {
+		rotated := rotator.Rotate(i)
+		if slices.Compare(rotated, s.heights) > 0 {
+			return false, i
+		}
+	}
+	return true, 0
+}
+
+func compareVanilla(a, b *VanillaSiteswap) int {
+	return slices.Compare(a.heights, b.heights)
+}
