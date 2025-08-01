@@ -106,6 +106,60 @@ An option would be to use `|` as a separator (already used in passing notation, 
 Requires a go installation.
 For convenience, you can use the scripts in the makefile (run, lint, ...).
 
+### CLI Usage
+
+A unified command-line interface is available for generating siteswaps and state diagrams:
+
+The CLI provides two main subcommands:
+
+- `generate`: Generates vanilla siteswap patterns for given constraints
+- `diagram`: Creates state transition diagrams showing how siteswap states connect
+
+```bash
+make cli
+# find all available commands and options
+./siteswap-cli help
+```
+
+```bash
+./siteswap-cli generate -props 3 -height 5
+```
+
+``` text
+Found 6 siteswap(s):
+333
+423
+441
+504
+522
+531
+```
+
+```bash
+./siteswap-cli diagram -props 3 -height 5
+```
+
+```text
+|-------------------|
+|0|0|0|0|1|1|1|1|1|1|
+|0|1|1|1|0|0|0|1|1|1|
+|1|0|1|1|0|1|1|0|0|1|
+|1|1|0|1|1|0|1|0|1|0|
+|1|1|1|0|1|1|0|1|0|0|
+|-------------------|
+|↻←2←1←0            |
+|4→·←↑←↑←2←1←0      |
+|↓ 4→·←↑←3←↑←↑←1←0  |
+|↓ ↓ 4→·←↑←3←↑←2←↑←0|
+|5→↓→↓→ →· ↑ ↑ ↑ ↑ ↑|
+|  5→↓→ →↓→· ↑ ↑ ↑ ↑|
+|    5→ →↓→↓→· ↑ ↑ ↑|
+|        5→↓→ →· ↑ ↑|
+|          5→ →↓→· ↑|
+|              5→ →·|
+|-------------------|
+```
+
 ## TODO
 
 - how to interpret a `px` or `xp` throw modifer?

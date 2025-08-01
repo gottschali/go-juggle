@@ -9,7 +9,7 @@ generate: pkg/siteswap/grammar.peg
 	go generate ./pkg/siteswap
 
 build:
-	go build ./...
+	go build -o siteswap-cli ./cmd/siteswap-cli
 
 test:
 	go test ./...
