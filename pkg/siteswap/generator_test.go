@@ -120,7 +120,7 @@ func TestGenerateVanilla(t *testing.T) {
 	}
 }
 
-func Test_generateNum(t *testing.T) {
+func TestGenerateNumPeriods(t *testing.T) {
 	tests := []struct {
 		props        uint
 		expectedNums []int
@@ -149,19 +149,87 @@ func Test_generateNum(t *testing.T) {
 			}
 		}
 	}
+}
 
-	// Now test for a fixed period, varying the number of balls (props)
-	period := uint(3)
-	// Central polygonal numbers: a(n) = n^2 - n + 1.
-	// https://oeis.org/A002061
-	expectedNumsForPeriod3 := []int{
-		3, 7, 13, 21, 31, 43, 57, 73, 91, 111,
+func TestGenerateNumMaxHeight(t *testing.T) {
+	// did not verify these, for now just regressions
+	tests := []struct {
+		period       uint
+		props        uint
+		expectedNums []int
+	}{
+		{
+			period:       3,
+			props:        3,
+			expectedNums: []int{0, 0, 1, 3, 6, 9, 11, 12, 13, 13, 13, 13},
+		},
+		{
+			period:       3,
+			props:        4,
+			expectedNums: []int{0, 0, 0, 1, 3, 7, 11, 14, 17, 19, 20, 21, 21},
+		},
+		{
+			period:       3,
+			props:        5,
+			expectedNums: []int{0, 0, 0, 0, 1, 3, 7, 12, 17, 21, 24, 27, 29, 30, 31, 31},
+		},
 	}
-	for props := uint(1); int(props) <= len(expectedNumsForPeriod3); props++ {
-		maxHeight := Height(props * period)
-		num := generateNum(props, period, maxHeight)
-		if num != expectedNumsForPeriod3[props-1] {
-			t.Errorf("generateNum(%d, %d, %d) = %d; want %d", props, period, maxHeight, num, expectedNumsForPeriod3[props-1])
+
+	for _, tt := range tests {
+		for maxHeight := 1; maxHeight <= len(tt.expectedNums); maxHeight++ {
+			num := generateNum(tt.props, tt.period, Height(maxHeight))
+			if num != tt.expectedNums[maxHeight-1] {
+				t.Errorf("generateNum(%d, %d, %d) = %d; want %d",
+					tt.props, tt.period, Height(maxHeight), num, tt.expectedNums[maxHeight-1])
+			}
+		}
+	}
+}
+
+func TestGenerateNumBall(t *testing.T) {
+	// did not verify these, for now just regressions
+	tests := []struct {
+		period       uint
+		expectedNums []int
+	}{
+		{
+			// A000027
+			// The positive integers.
+			// offset 2
+			period:       2,
+			expectedNums: []int{2, 3, 4, 5, 6, 7, 8, 9, 10},
+		},
+		{
+			// A002061
+			// Central polygonal numbers: a(n) = n^2 - n + 1.
+			// offset 2
+			period: 3,
+			expectedNums: []int{
+				3, 7, 13, 21, 31, 43, 57, 73, 91, 111,
+				133, 157, 183, 211, 241, 273, 307, 343,
+			},
+		},
+		{
+			// A081435
+			// Diagonal in array of n-gonal numbers A081422.
+			// offset 2
+			period:       4,
+			expectedNums: []int{5, 18, 46, 95, 171, 280, 428, 621},
+		},
+		{
+			// no match on OEIS
+			period:       5,
+			expectedNums: []int{7, 43, 157, 421, 931, 1807, 3193, 5257},
+		},
+	}
+
+	for _, tt := range tests {
+		for props := uint(1); props <= uint(len(tt.expectedNums)); props++ {
+			maxHeight := Height(props * tt.period)
+			num := generateNum(props, tt.period, maxHeight)
+			if num != tt.expectedNums[props-1] {
+				t.Errorf("generateNum(%d, %d, %d) = %d; want %d", props, tt.period, maxHeight, num, tt.expectedNums[props-1])
+			}
 		}
 	}
 }
