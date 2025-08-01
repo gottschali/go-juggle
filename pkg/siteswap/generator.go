@@ -1,6 +1,8 @@
 package siteswap
 
-import "fmt"
+import (
+	"fmt"
+)
 
 // - Graph based
 //   - could go BFS from ground state (or any state even)

@@ -54,13 +54,19 @@ func (s *VanillaSiteswap) Period() int {
 
 // Excited returns true if the siteswap is excited
 func (s *VanillaSiteswap) Excited() bool {
-	return !slices.Contains(s.states, groundState(uint(s.props)))
+	gs := groundState(uint(s.props))
+	for st := range s.States() {
+		if st == gs {
+			return false
+		}
+	}
+	return true
 }
 
 // Prime returns true if the siteswap is prime, meaning it has no duplicate states.
 func (s *VanillaSiteswap) Prime() bool {
 	visited := make(map[State]struct{}, s.Period())
-	for _, st := range s.states {
+	for st := range s.States() {
 		if _, ok := visited[st]; ok {
 			// found a duplicate state, not prime
 			return false
@@ -72,7 +78,7 @@ func (s *VanillaSiteswap) Prime() bool {
 
 // States returns an iterator over the states of the siteswap.
 func (s *VanillaSiteswap) States() iter.Seq[State] {
-	if s.states == nil {
+	if len(s.states) == 0 {
 		initialState := s.initializeState()
 		states, _ := s.iterate(initialState)
 		s.states = states
@@ -86,8 +92,15 @@ func (s *VanillaSiteswap) States() iter.Seq[State] {
 	}
 }
 
+// minimal common initialization
+func (s *VanillaSiteswap) init() {
+	heightsSum := int(Sum(s.heights))
+	s.props = heightsSum / s.Len()
+}
+
 // Valid checks if the siteswap is valid.
 func (s *VanillaSiteswap) Valid() error {
+	s.init()
 	covered := make([]int, s.Len())
 	for i, h := range s.heights {
 		covered[(i+int(h))%s.Len()]++
@@ -100,8 +113,6 @@ func (s *VanillaSiteswap) Valid() error {
 			return fmt.Errorf("invalid siteswap: no throw in one beat at position %d", i)
 		}
 	}
-	heightsSum := int(Sum(s.heights))
-	s.props = heightsSum / s.Len()
 	initialState := s.initializeState()
 	states, err := s.iterate(initialState)
 	if err != nil {
@@ -164,9 +175,11 @@ func (s *VanillaSiteswap) iterate(initialState vanillaState) (visited []vanillaS
 // Vanilla creates a new vanilla siteswap with the given heights.
 // The validity is not checked, so it is up to the caller to ensure that the heights are valid.
 func Vanilla(heights ...Height) *VanillaSiteswap {
-	return &VanillaSiteswap{
+	s := &VanillaSiteswap{
 		heights: heights,
 	}
+	s.init()
+	return s
 }
 
 // Composition returns the composition of the siteswap with the given states.
