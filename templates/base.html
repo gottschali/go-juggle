@@ -1,0 +1,139 @@
+{{ define "base.html" }}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{.Title}}</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 40px;
+            background-color: #f9f9f9;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { 
+            color: #333; 
+            border-bottom: 2px solid #007cba;
+            padding-bottom: 10px;
+        }
+        .form-group { 
+            margin-bottom: 15px; 
+        }
+        label { 
+            display: inline-block; 
+            width: 120px; 
+            font-weight: bold;
+        }
+        input, select { 
+            padding: 8px; 
+            margin-left: 10px; 
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button { 
+            padding: 10px 20px; 
+            background-color: #007cba; 
+            color: white; 
+            border: none; 
+            cursor: pointer; 
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button:hover { 
+            background-color: #005a87; 
+        }
+        .results { 
+            margin-top: 30px; 
+        }
+        .info { 
+            background-color: #e7f3ff; 
+            padding: 15px; 
+            border-left: 4px solid #007cba; 
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+        .error { 
+            background-color: #ffe7e7; 
+            padding: 15px; 
+            border-left: 4px solid #d63031; 
+            margin-bottom: 20px;
+            border-radius: 4px;
+            color: #d63031;
+        }
+        table { 
+            border-collapse: collapse; 
+            width: 100%; 
+            max-width: 600px;
+            margin-top: 20px;
+        }
+        th, td { 
+            border: 1px solid #ddd; 
+            padding: 12px; 
+            text-align: left; 
+        }
+        th { 
+            background-color: #f2f2f2; 
+            font-weight: bold;
+        }
+        .siteswap-list { 
+            list-style: none; 
+            padding: 0; 
+            columns: 3;
+            column-gap: 20px;
+        }
+        .siteswap-list li { 
+            margin: 5px 0; 
+            break-inside: avoid;
+        }
+        .siteswap-list a { 
+            text-decoration: none; 
+            color: #007cba; 
+            font-weight: bold; 
+            font-family: monospace;
+            font-size: 16px;
+        }
+        .siteswap-list a:hover { 
+            text-decoration: underline; 
+        }
+        .diagram { 
+            background-color: #f4f4f4; 
+            padding: 20px; 
+            border: 1px solid #ddd; 
+            font-family: "Courier New", monospace; 
+            white-space: pre-wrap; 
+            overflow-x: auto;
+            border-radius: 4px;
+        }
+        .nav {
+            margin-bottom: 20px;
+            padding: 10px 0;
+            border-bottom: 1px solid #ddd;
+        }
+        .nav a {
+            text-decoration: none;
+            color: #007cba;
+            margin-right: 20px;
+            font-weight: bold;
+        }
+        .nav a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav">
+            <a href="/generator">Generator</a>
+            <a href="/diagram">Diagram</a>
+        </div>
+        {{template "content" .}}
+    </div>
+</body>
+</html>
+{{ end }}

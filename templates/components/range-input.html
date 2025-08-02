@@ -1,0 +1,88 @@
+<!-- Range input component - expects .Label, .Name, .LowValue, .HighValue, .Placeholder -->
+<div class="form-group">
+    <label for="{{.Name}}">{{.Label}}:</label>
+    <div class="range-input">
+        <input type="number" 
+               id="{{.Name}}_low" 
+               name="{{.Name}}_low" 
+               value="{{.LowValue}}" 
+               placeholder="Min"
+               min="0">
+        <span class="range-separator">-</span>
+        <input type="number" 
+               id="{{.Name}}_high" 
+               name="{{.Name}}_high" 
+               value="{{.HighValue}}" 
+               placeholder="Max"
+               min="0">
+        <input type="hidden" 
+               id="{{.Name}}" 
+               name="{{.Name}}" 
+               value="{{.LowValue}}-{{.HighValue}}">
+    </div>
+    {{if .Placeholder}}<small class="form-help">{{.Placeholder}}</small>{{end}}
+</div>
+
+<script>
+function updateRangeInput(name) {
+    const low = document.getElementById(name + '_low').value;
+    const high = document.getElementById(name + '_high').value;
+    const hidden = document.getElementById(name);
+    
+    if (low && high) {
+        hidden.value = low + '-' + high;
+    } else if (low) {
+        hidden.value = low + '-';
+    } else if (high) {
+        hidden.value = '-' + high;
+    } else {
+        hidden.value = '';
+    }
+}
+
+// Add event listeners for range inputs
+document.addEventListener('DOMContentLoaded', function() {
+    const rangeLows = document.querySelectorAll('input[id$="_low"]');
+    const rangeHighs = document.querySelectorAll('input[id$="_high"]');
+    
+    rangeLows.forEach(input => {
+        const name = input.id.replace('_low', '');
+        input.addEventListener('input', () => updateRangeInput(name));
+    });
+    
+    rangeHighs.forEach(input => {
+        const name = input.id.replace('_high', '');
+        input.addEventListener('input', () => updateRangeInput(name));
+    });
+});
+</script>
+
+<style>
+.range-input {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 10px;
+}
+
+.range-input input[type="number"] {
+    width: 80px;
+    padding: 6px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin: 0;
+}
+
+.range-separator {
+    margin: 0 8px;
+    font-weight: bold;
+    color: #666;
+}
+
+.form-help {
+    display: block;
+    margin-left: 130px;
+    margin-top: 4px;
+    color: #666;
+    font-size: 12px;
+}
+</style>

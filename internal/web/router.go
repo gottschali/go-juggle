@@ -1,13 +1,15 @@
-// Package web sets up the web routes for the application.
-// Defines the endpoints and their handlers using Gin framework.
+// Package web sets up the web routes for the application
 package web
 
 import (
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gottschali/go-juggle/internal/params"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
 const (
@@ -15,106 +17,323 @@ const (
 	apiVersion = "v1"
 )
 
-// SetupRoutes initializes the router with the application's routes.
-func SetupRoutes(router *gin.Engine) {
-	siteswapService := service.NewSiteswapService()
-
-	// Define your routes here
-	base := router.Group(apiPrefix + "/" + apiVersion)
-	base.GET("/siteswap", getSiteswap)
-	base.POST("/siteswap", createSiteswap)
-
-	// New siteswap generation endpoints
-	base.GET("/generate", generatePatternsHandler(siteswapService))
-	base.GET("/diagram", generateDiagramHandler(siteswapService))
-
-	// Siteswap info endpoint
-	base.GET("/siteswap/:pattern", getSiteswapInfoHandler(siteswapService))
+func SetupRouter() *gin.Engine {
+	r := gin.Default()
+	setupCommonRoutes(r)
+	return r
 }
 
-// Handler logic for getting a siteswap
-func getSiteswap(c *gin.Context) {
-	c.JSON(200, gin.H{
-		"message": "TODO implement",
-	})
+// SetupRoutes configures routes for an existing Gin engine (used by cmd/server)
+func SetupRoutes(r *gin.Engine) {
+	setupCommonRoutes(r)
 }
 
-// Handler logic for creating a new siteswap
-func createSiteswap(c *gin.Context) {
-	c.JSON(400, gin.H{
-		"message": "TODO implement",
-	})
-}
+// setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes
+func setupCommonRoutes(r *gin.Engine) {
+	// Load HTML templates
+	r.LoadHTMLFiles(
+		"templates/base.html",
+		"templates/header.html",
+		"templates/nav.html",
+		"templates/footer.html",
+		"templates/index.html",
+		"templates/generator.html",
+		"templates/diagram.html",
+		"templates/error.html",
+		"templates/siteswap/info.html",
+		"templates/components/range-input.html",
+		"templates/components/filters.html",
+	)
 
-// generatePatternsHandler returns a handler for generating siteswap patterns
-func generatePatternsHandler(siteswapService *service.SiteswapService) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Parse query parameters
-		queryParams, err := params.ParseGenerateParams(c.Request.URL.Query())
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
+	// Static file serving
+	r.Static("/static", "./static")
 
-		// Generate patterns
-		result, err := siteswapService.GeneratePatterns(queryParams)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
+	// Web HTML endpoints
+	r.GET("/", getIndexPageHandler())
+	r.GET("/siteswap/:pattern", getSiteswapPageHandler())
+	r.GET("/generate", getGeneratePageHandler())
+	r.POST("/generate", generateSiteswap) // Handle HTML form submissions
+	r.GET("/diagram", getDiagramPageHandler())
+	r.POST("/diagram", diagramSiteswap) // Handle HTML form submissions
 
-		c.JSON(http.StatusOK, result)
+	// API v1 group
+	v1 := r.Group(apiPrefix + "/" + apiVersion)
+	{
+		v1.POST("/generate", generateSiteswap)
+		v1.POST("/diagram", diagramSiteswap)
+		v1.GET("/info/:pattern", infoSiteswap)
 	}
 }
 
-// generateDiagramHandler returns a handler for generating siteswap diagrams
-func generateDiagramHandler(siteswapService *service.SiteswapService) gin.HandlerFunc {
+// getIndexPageHandler returns a handler for the index/home page
+func getIndexPageHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// Parse query parameters
-		queryParams, err := params.ParseDiagramParams(c.Request.URL.Query())
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
+		data := gin.H{
+			"title": "Go Juggle - Siteswap Analysis Tools",
 		}
-
-		// Generate diagram
-		result, err := siteswapService.GenerateDiagram(queryParams)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-
-		c.JSON(http.StatusOK, result)
+		c.HTML(http.StatusOK, "index.html", data)
 	}
 }
 
-// getSiteswapInfoHandler returns a handler for analyzing siteswap patterns
-func getSiteswapInfoHandler(siteswapService *service.SiteswapService) gin.HandlerFunc {
+// getSiteswapPageHandler returns a handler for displaying siteswap information as HTML
+func getSiteswapPageHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		pattern := c.Param("pattern")
 		if pattern == "" {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "pattern parameter is required",
+			c.HTML(http.StatusBadRequest, "error.html", gin.H{
+				"title": "Error",
+				"error": "Pattern is required",
 			})
 			return
 		}
 
-		// Analyze the siteswap
+		siteswapService := service.NewSiteswapService()
 		result := siteswapService.GetSiteswapInfo(pattern)
 
-		if !result.Valid {
-			c.JSON(http.StatusBadRequest, result)
+		data := gin.H{
+			"title":     "Siteswap Info - " + pattern,
+			"Pattern":   result.Pattern,
+			"Valid":     result.Valid,
+			"Error":     result.Error,
+			"Props":     result.Props,
+			"Jugglers":  result.Jugglers,
+			"Period":    result.Period,
+			"MaxHeight": result.MaxHeight,
+			"IsPrime":   result.IsPrime,
+			"IsExcited": result.IsExcited,
+			"States":    result.States,
+		}
+		c.HTML(http.StatusOK, "info.html", data)
+	}
+}
+
+// getGeneratePageHandler returns a handler for the generate page
+func getGeneratePageHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		data := gin.H{
+			"title":         "Generate Siteswaps",
+			"Props":         3,
+			"MinPeriod":     1,
+			"MaxPeriod":     3,
+			"MinHeight":     0,
+			"MaxHeight":     5,
+			"PrimeFilter":   "include",
+			"ExcitedFilter": "include",
+		}
+		c.HTML(http.StatusOK, "generator.html", data)
+	}
+}
+
+// getDiagramPageHandler returns a handler for the diagram page
+func getDiagramPageHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Generate default diagram with 3 props and height 5
+		siteswapService := service.NewSiteswapService()
+		defaultParams := service.DiagramParams{
+			Props:  3,
+			Height: 5,
+		}
+		defaultResult, _ := siteswapService.GenerateDiagram(defaultParams)
+
+		data := gin.H{
+			"title":          "Generate Diagram",
+			"Props":          3,
+			"Height":         5,
+			"DefaultDiagram": defaultResult.Diagram,
+		}
+		c.HTML(http.StatusOK, "diagram.html", data)
+	}
+}
+
+// generateSiteswap handles POST requests to generate siteswaps
+func generateSiteswap(c *gin.Context) {
+	var requestParams service.GenerateParams
+
+	// Check if it's a form submission (HTML) or JSON (API)
+	contentType := c.GetHeader("Content-Type")
+	if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
+		strings.Contains(contentType, "multipart/form-data") {
+		// Handle form data from HTML page
+		convertGeneratorFormToAPI(c, &requestParams)
+	} else {
+		// Handle JSON data from API calls
+		if err := c.ShouldBindJSON(&requestParams); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error":   "Invalid request format",
+				"details": err.Error(),
+			})
 			return
 		}
+	}
 
+	siteswapService := service.NewSiteswapService()
+	result, err := siteswapService.GeneratePatterns(requestParams)
+	if err != nil {
+		if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
+			strings.Contains(contentType, "multipart/form-data") {
+			// Return HTML error page
+			c.HTML(http.StatusBadRequest, "error.html", gin.H{
+				"title": "Error",
+				"error": err.Error(),
+			})
+		} else {
+			// Return JSON error
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": err.Error(),
+			})
+		}
+		return
+	}
+
+	if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
+		strings.Contains(contentType, "multipart/form-data") {
+		// Return HTML page with results
+		data := gin.H{
+			"title":          "Generated Siteswaps",
+			"Props":          requestParams.Props,
+			"MinPeriod":      requestParams.MinPeriod,
+			"MaxPeriod":      requestParams.MaxPeriod,
+			"MinHeight":      int(requestParams.MinHeight),
+			"MaxHeight":      int(requestParams.MaxHeight),
+			"ExcludeHeights": c.PostForm("exclude_heights"),
+			"PrimeFilter":    c.PostForm("prime_filter"),
+			"ExcitedFilter":  c.PostForm("excited_filter"),
+			"Result":         result,
+			"HasQuery":       true,
+		}
+		c.HTML(http.StatusOK, "generator.html", data)
+	} else {
+		// Return JSON response
 		c.JSON(http.StatusOK, result)
+	}
+}
+
+// diagramSiteswap handles POST requests to generate diagrams
+func diagramSiteswap(c *gin.Context) {
+	var requestParams service.DiagramParams
+
+	// Check if it's a form submission (HTML) or JSON (API)
+	contentType := c.GetHeader("Content-Type")
+	if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
+		strings.Contains(contentType, "multipart/form-data") {
+		// Handle form data from HTML page
+		requestParams.Props, _ = strconv.Atoi(c.PostForm("props"))
+		requestParams.Height, _ = strconv.Atoi(c.PostForm("height"))
+	} else {
+		// Handle JSON data from API calls
+		if err := c.ShouldBindJSON(&requestParams); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error":   "Invalid request format",
+				"details": err.Error(),
+			})
+			return
+		}
+	}
+
+	siteswapService := service.NewSiteswapService()
+	result, err := siteswapService.GenerateDiagram(requestParams)
+	if err != nil {
+		if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
+			strings.Contains(contentType, "multipart/form-data") {
+			// Return HTML error page
+			c.HTML(http.StatusBadRequest, "error.html", gin.H{
+				"title": "Error",
+				"error": err.Error(),
+			})
+		} else {
+			// Return JSON error
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": err.Error(),
+			})
+		}
+		return
+	}
+
+	if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
+		strings.Contains(contentType, "multipart/form-data") {
+		// Return HTML page with results
+		data := gin.H{
+			"title":  "Diagram Generated",
+			"Props":  requestParams.Props,
+			"Height": requestParams.Height,
+			"Result": result,
+		}
+		c.HTML(http.StatusOK, "diagram.html", data)
+	} else {
+		// Return JSON response
+		c.JSON(http.StatusOK, result)
+	}
+}
+
+// infoSiteswap handles GET requests for siteswap information
+func infoSiteswap(c *gin.Context) {
+	pattern := c.Param("pattern")
+	if pattern == "" {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Pattern is required",
+		})
+		return
+	}
+
+	siteswapService := service.NewSiteswapService()
+	result := siteswapService.GetSiteswapInfo(pattern)
+
+	c.JSON(http.StatusOK, result)
+}
+
+// convertGeneratorFormToAPI converts HTML form data to API parameters
+func convertGeneratorFormToAPI(c *gin.Context, generateParams *service.GenerateParams) {
+	// Basic form fields
+	generateParams.Props, _ = strconv.Atoi(c.PostForm("props"))
+
+	// Handle period range
+	if periodRange := c.PostForm("period_range"); periodRange != "" {
+		minPeriod, maxPeriod, err := params.ParseRange(periodRange)
+		if err == nil {
+			generateParams.MinPeriod = minPeriod
+			generateParams.MaxPeriod = maxPeriod
+		}
+	}
+
+	// Handle height range
+	if heightRange := c.PostForm("height_range"); heightRange != "" {
+		minHeight, maxHeight, err := params.ParseRange(heightRange)
+		if err == nil {
+			if minHeight >= 0 {
+				generateParams.MinHeight = siteswap.Height(minHeight)
+			}
+			if maxHeight >= 0 {
+				generateParams.MaxHeight = siteswap.Height(maxHeight)
+			}
+		}
+	}
+
+	// Handle exclude heights
+	if excludeHeights := c.PostForm("exclude_heights"); excludeHeights != "" {
+		excludeList, err := params.ParseHeightList(excludeHeights)
+		if err == nil {
+			generateParams.ExcludeHeights = excludeList
+		}
+	}
+
+	// Handle filters - get individual filter values
+	var filterPairs []string
+
+	// Handle prime filter
+	if primeFilter := c.PostForm("prime_filter"); primeFilter != "" {
+		filterPairs = append(filterPairs, "prime="+primeFilter)
+	}
+
+	// Handle excited filter
+	if excitedFilter := c.PostForm("excited_filter"); excitedFilter != "" {
+		filterPairs = append(filterPairs, "excited="+excitedFilter)
+	}
+
+	if len(filterPairs) > 0 {
+		filterStr := strings.Join(filterPairs, ",")
+		filterSpecs, err := params.ParseFilter(filterStr)
+		if err == nil {
+			generateParams.Filters = filterSpecs
+		}
 	}
 }

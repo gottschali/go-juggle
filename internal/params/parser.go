@@ -160,7 +160,7 @@ func ParseGenerateParams(values url.Values) (service.GenerateParams, error) {
 
 	// Parse filters
 	if filterStr := values.Get("filter"); filterStr != "" {
-		filters, err := parseFilters(filterStr)
+		filters, err := ParseFilter(filterStr)
 		if err != nil {
 			return params, fmt.Errorf("invalid filter parameter: %w", err)
 		}
@@ -274,8 +274,8 @@ func ParseHeightList(listStr string) ([]siteswap.Height, error) {
 	return heights, nil
 }
 
-// parseFilters parses filter specifications in the format "criteria1=type1,criteria2=type2"
-func parseFilters(filterStr string) ([]service.FilterSpec, error) {
+// ParseFilter parses filter specifications in the format "criteria1=type1,criteria2=type2"
+func ParseFilter(filterStr string) ([]service.FilterSpec, error) {
 	if filterStr == "" {
 		return nil, nil
 	}
