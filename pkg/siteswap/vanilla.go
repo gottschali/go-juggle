@@ -94,8 +94,10 @@ func (s *VanillaSiteswap) States() iter.Seq[State] {
 
 // minimal common initialization
 func (s *VanillaSiteswap) init() {
-	heightsSum := int(Sum(s.heights))
-	s.props = heightsSum / s.Len()
+	if s.Len() > 0 {
+		heightsSum := int(Sum(s.heights))
+		s.props = heightsSum / s.Len()
+	}
 }
 
 // Valid checks if the siteswap is valid.

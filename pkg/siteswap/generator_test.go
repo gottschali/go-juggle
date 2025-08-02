@@ -9,8 +9,8 @@ import (
 
 func TestGenerateVanilla(t *testing.T) {
 	tests := []struct {
-		props     uint
-		period    uint
+		props     int
+		period    int
 		maxHeight Height
 		expected  []*VanillaSiteswap
 	}{
@@ -105,14 +105,14 @@ func TestGenerateVanilla(t *testing.T) {
 	for _, tt := range tests {
 		name := fmt.Sprintf("props=%d,period=%d,maxHeight=%d", tt.props, tt.period, tt.maxHeight)
 		t.Run(name, func(t *testing.T) {
-			res, err := Generate(tt.props, tt.period, tt.maxHeight)
+			res, err := NewGenerator(tt.props, tt.period, tt.maxHeight).Generate()
 			if err != nil {
 				t.Logf("Generate(%d, %d, %d) returned error: %v", tt.props, tt.period, tt.maxHeight, err)
 			}
 			if slices.CompareFunc(res, tt.expected, compareVanilla) != 0 {
 				t.Errorf("expected siteswaps %v generated: %v", tt.expected, res)
 			}
-			expectedCount := generateNum(tt.props, tt.period, tt.maxHeight)
+			expectedCount := generateNum(uint(tt.props), uint(tt.period), tt.maxHeight)
 			if len(res) != expectedCount {
 				t.Errorf("expected %d siteswaps, got %d", expectedCount, len(res))
 			}

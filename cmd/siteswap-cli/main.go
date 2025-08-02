@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/gottschali/go-juggle/pkg/siteswap"
@@ -13,7 +14,7 @@ import (
 
 // FilterSpec represents a filter specification with criteria name and type
 type FilterSpec struct {
-	Criteria FilterCriteria
+	Criteria filterCriteria
 	Type     FilterType
 }
 
@@ -38,16 +39,16 @@ func parseFilters(filterStr string) ([]FilterSpec, error) {
 		// Parse filter type
 		filterType, err := parseFilterType(filterTypeStr)
 		if err != nil {
-			return nil, fmt.Errorf("invalid filter type in %s: %v", pair, err)
+			return nil, fmt.Errorf("invalid filter type in %s: %w", pair, err)
 		}
 
 		// Create criteria based on name
-		var criteria FilterCriteria
+		var criteria filterCriteria
 		switch criteriaName {
 		case "prime":
-			criteria = PrimeCriteria{}
+			criteria = primeCriteria{}
 		case "excited":
-			criteria = ExcitedCriteria{}
+			criteria = excitedCriteria{}
 		default:
 			return nil, fmt.Errorf("unknown filter criteria: %s (valid: prime, excited)", criteriaName)
 		}
@@ -59,6 +60,55 @@ func parseFilters(filterStr string) ([]FilterSpec, error) {
 	}
 
 	return specs, nil
+}
+
+// parseRange parses specifications in formats "5" or "3-5"
+func parseRange(rangeStr string) (int, int, error) {
+	if rangeStr == "" {
+		return 0, 0, fmt.Errorf("empty specification")
+	}
+
+	if strings.Contains(rangeStr, "-") {
+		// Range format: "3-5"
+		parts := strings.Split(rangeStr, "-")
+		if len(parts) != 2 {
+			return 0, 0, fmt.Errorf("invalid range format: %s (expected format: min-max)", rangeStr)
+		}
+
+		minStr := strings.TrimSpace(parts[0])
+		maxStr := strings.TrimSpace(parts[1])
+
+		minRange, err := strconv.Atoi(minStr)
+		if err != nil {
+			return 0, 0, fmt.Errorf("invalid minimum value: %s", minStr)
+		}
+
+		maxRange, err := strconv.Atoi(maxStr)
+		if err != nil {
+			return 0, 0, fmt.Errorf("invalid maximum value: %s", maxStr)
+		}
+
+		if minRange <= 0 || maxRange <= 0 {
+			return 0, 0, fmt.Errorf("values must be positive")
+		}
+
+		if minRange > maxRange {
+			return 0, 0, fmt.Errorf("minimum value (%d) cannot be greater than maximum value (%d)", minRange, maxRange)
+		}
+
+		return minRange, maxRange, nil
+	}
+	// Single value format: "5"
+	value, err := strconv.Atoi(strings.TrimSpace(rangeStr))
+	if err != nil {
+		return 0, 0, fmt.Errorf("invalid value: %s", rangeStr)
+	}
+
+	if value <= 0 {
+		return 0, 0, fmt.Errorf("value must be positive")
+	}
+
+	return value, value, nil
 }
 
 // FilterType represents the type of filtering to apply to siteswaps
@@ -73,38 +123,39 @@ const (
 	FilterOnly FilterType = "only"
 )
 
-// FilterCriteria represents a criterion for filtering siteswaps
-type FilterCriteria interface {
+// filterCriteria represents a criterion for filtering siteswaps
+type filterCriteria interface {
 	// Test returns true if the siteswap matches the criteria
 	Test(s *siteswap.VanillaSiteswap) bool
 	// Name returns the name of the criteria for error messages
 	Name() string
 }
 
-// PrimeCriteria filters based on whether siteswaps are prime
-type PrimeCriteria struct{}
+// primeCriteria filters based on whether siteswaps are prime
+type primeCriteria struct{}
 
-func (pc PrimeCriteria) Test(s *siteswap.VanillaSiteswap) bool {
+func (pc primeCriteria) Test(s *siteswap.VanillaSiteswap) bool {
 	return s.Prime()
 }
 
-func (pc PrimeCriteria) Name() string {
+func (pc primeCriteria) Name() string {
 	return "prime"
 }
 
-// ExcitedCriteria filters based on whether siteswaps are excited
-type ExcitedCriteria struct{}
+// excitedCriteria filters based on whether siteswaps are excited
+type excitedCriteria struct{}
 
-func (ec ExcitedCriteria) Test(s *siteswap.VanillaSiteswap) bool {
+func (ec excitedCriteria) Test(s *siteswap.VanillaSiteswap) bool {
 	return s.Excited()
 }
 
-func (ec ExcitedCriteria) Name() string {
+func (ec excitedCriteria) Name() string {
 	return "excited"
 }
 
 // applyFilter filters siteswaps based on the given criteria and filter type
-func applyFilter(siteswaps []*siteswap.VanillaSiteswap, criteria FilterCriteria, ft FilterType) []*siteswap.VanillaSiteswap {
+func applyFilter(siteswaps []*siteswap.VanillaSiteswap,
+	criteria filterCriteria, ft FilterType) []*siteswap.VanillaSiteswap {
 	var filtered []*siteswap.VanillaSiteswap
 	for _, s := range siteswaps {
 		matches := criteria.Test(s)
@@ -159,8 +210,8 @@ Commands:
 Use "%s <command> -h" for more information about a specific command.
 
 Examples:
-  %s diagram -n 3 -h 5      # Generate state diagram for 3 props, height 5
-  %s generate -n 3 -p 4 -h 5     # Generate siteswaps for 3 props, period 4, height 5
+  %s diagram -n 3              # Generate state diagram for 3 props, height auto-calculated
+  %s generate -n 3 -p 4        # Generate siteswaps for 3 props, period 4, height auto-calculated
 `, os.Args[0], os.Args[0], os.Args[0], os.Args[0])
 }
 
@@ -185,8 +236,8 @@ func diagramCmd(args []string) {
 
 	fs.IntVar(&props, "props", 3, "Number of props (balls)")
 	fs.IntVar(&props, "n", 3, "Number of props (balls) (shorthand)")
-	fs.IntVar(&height, "height", 5, "Maximum throw height")
-	fs.IntVar(&height, "h", 5, "Maximum throw height (shorthand)")
+	fs.IntVar(&height, "height", 0, "Maximum throw height")
+	fs.IntVar(&height, "h", 0, "Maximum throw height (shorthand)")
 
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, `Usage: %s diagram [options]
@@ -198,14 +249,23 @@ Options:
 		fs.PrintDefaults()
 		fmt.Fprintf(os.Stderr, `
 Examples:
-  %s diagram                  # 3 props, height 5 (defaults)
-  %s diagram -n 4             # 4 props, height 5
+  %s diagram                  # default 3 props, height 5
   %s diagram -n 3 -h 7        # 3 props, height 7
   %s diagram -props 4 -height 6  # 4 props, height 6
-`, os.Args[0], os.Args[0], os.Args[0], os.Args[0])
+`, os.Args[0], os.Args[0], os.Args[0])
 	}
 
-	fs.Parse(args)
+	if err := fs.Parse(args); err != nil {
+		log.Fatalf("Error: %v", err)
+	}
+
+	// Calculate height if not provided
+	if height == 0 {
+		height = props + 2 // Common heuristic: props + 2 gives good coverage
+	}
+
+	// Log parameters to stderr
+	fmt.Fprintf(os.Stderr, "Generating diagram with props=%d, height=%d\n", props, height)
 
 	// Generate and print the diagram
 	diagram, err := siteswap.Diagram(props, height)
@@ -218,17 +278,18 @@ Examples:
 // generateCmd handles the generate subcommand
 func generateCmd(args []string) {
 	fs := flag.NewFlagSet("generate", flag.ExitOnError)
-	var props, period int
+	var props int
+	var period string
 	var height int
 	var filter string
 
 	fs.IntVar(&props, "props", 3, "Number of props (balls)")
 	fs.IntVar(&props, "n", 3, "Number of props (balls) (shorthand)")
-	fs.IntVar(&period, "period", 3, "Period of the siteswap")
-	fs.IntVar(&period, "p", 3, "Period of the siteswap (shorthand)")
-	fs.IntVar(&height, "height", 5, "Maximum throw height")
-	fs.IntVar(&height, "h", 5, "Maximum throw height (shorthand)")
-	fs.StringVar(&filter, "filter", "", "Filter patterns: criteria1=type1,criteria2=type2 (criteria: prime, excited; types: include, exclude, only)")
+	fs.StringVar(&period, "period", "3", "Period of the siteswap (single: 5, range: 3-5)")
+	fs.StringVar(&period, "p", "3", "Period of the siteswap (shorthand)")
+	fs.IntVar(&height, "height", 0, "Maximum throw height")
+	fs.IntVar(&height, "h", 0, "Maximum throw height (shorthand)")
+	fs.StringVar(&filter, "filter", "", "Filter patterns: criteria1=type1,criteria2=type2")
 
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, `Usage: %s generate [options]
@@ -255,20 +316,32 @@ Filter options:
     Prime patterns visit each state only once (no loops in state graph).
     Composite patterns visit some states multiple times.
     
-    Excited patterns don't visit the ground state (all balls in hand).
+    Excited patterns don't visit the ground state.
     Ground patterns visit the ground state during execution.
 
 Examples:
-  %s generate                          # 3 props, period 3, height 5 (defaults)
-  %s generate -n 4                     # 4 props, period 3, height 5
-  %s generate -n 3 -p 4 -h 7           # 3 props, period 4, height 7
-  %s generate -filter prime=only       # Only prime patterns
-  %s generate -filter excited=exclude  # Only ground patterns (exclude excited)
+  %s generate -n 3 -p 4                    # 3 props, period 4, height 5 as heuristic
+  %s generate -n 3 -p 3-5                  # 3 props, periods 3-5
+  %s generate -filter prime=only           # Only prime patterns
+  %s generate -filter excited=exclude      # Only ground patterns (exclude excited)
   %s generate -filter prime=only,excited=exclude  # Prime ground patterns
-`, os.Args[0], os.Args[0], os.Args[0], os.Args[0], os.Args[0], os.Args[0])
+`, os.Args[0], os.Args[0], os.Args[0], os.Args[0], os.Args[0])
 	}
 
-	fs.Parse(args)
+	if err := fs.Parse(args); err != nil {
+		log.Fatalf("Error: %v", err)
+	}
+
+	// Calculate height if not provided
+	if height == 0 {
+		height = props + 2 // Common heuristic: props + 2 gives good coverage
+	}
+
+	// Parse period range
+	minPeriod, maxPeriod, err := parseRange(period)
+	if err != nil {
+		log.Fatalf("Error parsing period: %v", err)
+	}
 
 	// Parse filter specifications
 	filterSpecs, err := parseFilters(filter)
@@ -276,10 +349,30 @@ Examples:
 		log.Fatalf("Error parsing filters: %v", err)
 	}
 
-	// Generate and print the siteswaps
-	siteswaps, err := siteswap.Generate(uint(props), uint(period), siteswap.Height(height))
+	// Log parameters to stderr
+	filterDesc := "none"
+	if len(filterSpecs) > 0 {
+		var parts []string
+		for _, spec := range filterSpecs {
+			parts = append(parts, fmt.Sprintf("%s=%s", spec.Criteria.Name(), spec.Type))
+		}
+		filterDesc = strings.Join(parts, ",")
+	}
+
+	var periodDesc string
+	if minPeriod == maxPeriod {
+		periodDesc = fmt.Sprintf("period=%d", minPeriod)
+	} else {
+		periodDesc = fmt.Sprintf("periods=%d-%d", minPeriod, maxPeriod)
+	}
+	fmt.Fprintf(os.Stderr, "Generating patterns with props=%d, %s, height=%d, filters=%s\n",
+		props, periodDesc, height, filterDesc)
+
+	g := siteswap.NewGenerator(props, minPeriod, siteswap.Height(height))
+	g = g.WithPeriodRange(minPeriod, maxPeriod)
+	siteswaps, err := g.Generate()
 	if err != nil {
-		log.Fatalf("Error: %v", err)
+		log.Fatalf("Error while generating: %v", err)
 	}
 
 	// Apply filters in sequence
@@ -291,9 +384,10 @@ Examples:
 		fmt.Println("No siteswaps found with the given parameters.")
 		return
 	}
-
-	fmt.Printf("Found %d siteswap(s):\n", len(siteswaps))
 	for _, s := range siteswaps {
 		fmt.Println(s.String())
+	}
+	if len(siteswaps) > 0 {
+		fmt.Fprintf(os.Stderr, "Found %d siteswaps\n", len(siteswaps))
 	}
 }
