@@ -24,6 +24,8 @@ func main() {
 		diagramCmd(os.Args[2:])
 	case "generate":
 		generateCmd(os.Args[2:])
+	case "info":
+		infoCmd(os.Args[2:])
 	case "help", "-h", "--help":
 		printUsage()
 	default:
@@ -42,6 +44,7 @@ Usage:
 Commands:
   diagram     Generate a siteswap state diagram
   generate    Generate siteswap patterns
+  info        Analyze a siteswap pattern
   help        Show this help message
 
 Use "%s <command> -h" for more information about a specific command.
@@ -49,7 +52,8 @@ Use "%s <command> -h" for more information about a specific command.
 Examples:
   %s diagram -n 3              # Generate state diagram for 3 props, height auto-calculated
   %s generate -n 3 -p 4        # Generate siteswaps for 3 props, period 4, height auto-calculated
-`, os.Args[0], os.Args[0], os.Args[0], os.Args[0])
+  %s info 531                  # Analyze the siteswap pattern "531"
+`, os.Args[0], os.Args[0], os.Args[0], os.Args[0], os.Args[0])
 }
 
 // diagramCmd handles the diagram subcommand
@@ -257,6 +261,44 @@ Examples:
 
 	if len(result.Siteswaps) > 0 {
 		fmt.Fprintf(os.Stderr, "Found %d siteswaps\n", result.Count)
+	}
+}
+
+// infoCmd handles the info subcommand
+func infoCmd(args []string) {
+	if len(args) == 0 {
+		fmt.Fprintf(os.Stderr, "Error: siteswap pattern is required\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: %s info <pattern>\n\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Examples:\n")
+		fmt.Fprintf(os.Stderr, "  %s info 531\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s info 97531\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "  %s info \"(4,4)(4,0)\"\n", os.Args[0])
+		os.Exit(1)
+	}
+
+	pattern := args[0]
+
+	siteswapService := service.NewSiteswapService()
+	result := siteswapService.GetSiteswapInfo(pattern)
+
+	fmt.Printf("%-12s %s\n", "Pattern:", result.Pattern)
+
+	if !result.Valid {
+		fmt.Printf("%-12s No\n", "Valid:")
+		fmt.Printf("%-12s %s\n", "Error:", result.Error)
+		return
+	}
+
+	fmt.Printf("%-12s Yes\n", "Valid:")
+	fmt.Printf("%-12s %d\n", "Props:", result.Props)
+	fmt.Printf("%-12s %d\n", "Period:", result.Period)
+	fmt.Printf("%-12s %d\n", "Max Height:", result.MaxHeight)
+	fmt.Printf("%-12s %t\n", "Prime:", result.IsPrime)
+	fmt.Printf("%-12s %t\n", "Excited:", result.IsExcited)
+	fmt.Printf("%-12s %d\n", "Jugglers:", result.Jugglers)
+	fmt.Printf("%-12s\n", "States:")
+	for i, state := range result.States {
+		fmt.Printf("  %2d: %s\n", i, state)
 	}
 }
 

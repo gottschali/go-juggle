@@ -51,6 +51,20 @@ type GenerateResult struct {
 	MaxHeight int      `json:"max_height"`
 }
 
+// InfoResult represents detailed information about a siteswap
+type InfoResult struct {
+	Pattern   string   `json:"pattern"`
+	Valid     bool     `json:"valid"`
+	Error     string   `json:"error,omitempty"`
+	Props     int      `json:"props,omitempty"`
+	Jugglers  int      `json:"jugglers,omitempty"`
+	Period    int      `json:"period,omitempty"`
+	MaxHeight int      `json:"max_height,omitempty"`
+	IsPrime   bool     `json:"is_prime,omitempty"`
+	IsExcited bool     `json:"is_excited,omitempty"`
+	States    []string `json:"states,omitempty"`
+}
+
 // SiteswapService provides business logic for siteswap operations
 type SiteswapService struct{}
 
@@ -150,6 +164,43 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		MinHeight: int(params.MinHeight),
 		MaxHeight: maxHeightInt,
 	}, nil
+}
+
+// GetSiteswapInfo analyzes a siteswap pattern and returns detailed information about it
+func (s *SiteswapService) GetSiteswapInfo(pattern string) *InfoResult {
+	result := &InfoResult{
+		Pattern: pattern,
+		Valid:   false,
+	}
+
+	// Try to parse the siteswap using siteswap.New()
+	ss, err := siteswap.New(pattern)
+	if err != nil {
+		result.Error = err.Error()
+		return result
+	}
+
+	// Pattern is valid
+	result.Valid = true
+
+	// Basic properties
+	result.Props = ss.Props()
+	result.Jugglers = ss.Jugglers()
+	result.Period = ss.Period()
+	result.MaxHeight = int(ss.Height())
+
+	// Pattern properties
+	result.IsPrime = ss.Prime()
+	result.IsExcited = ss.Excited()
+
+	// State information
+	stateStrings := make([]string, 0)
+	for state := range ss.States() {
+		stateStrings = append(stateStrings, state.String())
+	}
+	result.States = stateStrings
+
+	return result
 }
 
 // allowedHeights creates a list of allowed heights excluding the specified ones

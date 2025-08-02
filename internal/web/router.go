@@ -27,6 +27,9 @@ func SetupRoutes(router *gin.Engine) {
 	// New siteswap generation endpoints
 	base.GET("/generate", generatePatternsHandler(siteswapService))
 	base.GET("/diagram", generateDiagramHandler(siteswapService))
+
+	// Siteswap info endpoint
+	base.GET("/siteswap/:pattern", getSiteswapInfoHandler(siteswapService))
 }
 
 // Handler logic for getting a siteswap
@@ -86,6 +89,29 @@ func generateDiagramHandler(siteswapService *service.SiteswapService) gin.Handle
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"error": err.Error(),
 			})
+			return
+		}
+
+		c.JSON(http.StatusOK, result)
+	}
+}
+
+// getSiteswapInfoHandler returns a handler for analyzing siteswap patterns
+func getSiteswapInfoHandler(siteswapService *service.SiteswapService) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		pattern := c.Param("pattern")
+		if pattern == "" {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "pattern parameter is required",
+			})
+			return
+		}
+
+		// Analyze the siteswap
+		result := siteswapService.GetSiteswapInfo(pattern)
+
+		if !result.Valid {
+			c.JSON(http.StatusBadRequest, result)
 			return
 		}
 

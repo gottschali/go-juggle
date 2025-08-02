@@ -15,8 +15,6 @@ import (
 // It abstracts over implementations that may be specific for multihanded (async, passing) or multiplexes.
 type Siteswap interface {
 	fmt.Stringer
-	// Len returns the number of beats in the siteswap.
-	Len() int
 	// Jugglers returns the number of jugglers in the siteswap.
 	Jugglers() int
 	// Props returns the number of props in the siteswap.
@@ -70,10 +68,6 @@ type oldSiteswap struct {
 	totalHeight  int
 }
 
-func (s *oldSiteswap) Len() int {
-	return len(s.beats)
-}
-
 func (s *oldSiteswap) Jugglers() int {
 	return s.jugglers
 }
@@ -87,7 +81,8 @@ func (s *oldSiteswap) Height() Height {
 }
 
 func (s *oldSiteswap) Period() int {
-	return len(s.states)
+	// return len(s.states)
+	return len(s.beats)
 }
 
 func (s *oldSiteswap) Excited() bool {
@@ -151,8 +146,8 @@ func (s *oldSiteswap) fromParser(p parser) error {
 	}
 	// TODO(passing)
 	s.totalHeight = heightAccum
-	if heightAccum%(totalHands*s.Len()) == 0 {
-		s.props = heightAccum / (totalHands * s.Len())
+	if heightAccum%(totalHands*s.Period()) == 0 {
+		s.props = heightAccum / (totalHands * s.Period())
 	}
 	return nil
 }
@@ -281,8 +276,8 @@ func (s *oldSiteswap) Valid() error {
 		totalHands += highestHandIdx
 	}
 	// TODO(passing)
-	if s.totalHeight%(totalHands*s.Len()) != 0 {
-		avg := float64(s.totalHeight) / float64(totalHands*s.Len())
+	if s.totalHeight%(totalHands*s.Period()) != 0 {
+		avg := float64(s.totalHeight) / float64(totalHands*s.Period())
 		return fmt.Errorf("invalid siteswap: average test failed %f", avg)
 	}
 	// As a temporary workaround
@@ -351,7 +346,7 @@ func (s *oldSiteswap) iterate(st multiplexState) (visited []multiplexState, err 
 func (s *oldSiteswap) initializeState() multiplexState {
 	st := make(multiplexState, s.Height())
 	thrown := 0
-	l := s.Len()
+	l := s.Period()
 	// go backwards through thea beats until each prop is thrown
 	for i := -1; i >= -int(s.Height())-1; i-- {
 		b := s.beats[((i%l)+l)%l]

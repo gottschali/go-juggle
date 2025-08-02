@@ -296,21 +296,21 @@ func TestValidSiteswaps(t *testing.T) {
 			jugglers: 2,
 			props:    3, // TODO(passing) 6
 			height:   3,
-			// period:   1,
+			period:   1,
 		},
 		{
 			input:    "(3,3)",
 			jugglers: 1,
 			props:    3,
 			height:   3,
-			// period:   1,
+			period:   1,
 		},
 		{
 			input:    "(o,o)",
 			jugglers: 1,
 			props:    24,
 			height:   24,
-			// period:   1,
+			period:   1,
 		},
 	}
 

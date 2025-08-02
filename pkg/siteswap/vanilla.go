@@ -26,11 +26,6 @@ func (s *VanillaSiteswap) String() string {
 	return sb.String()
 }
 
-// Len returns the number of beats in the siteswap.
-func (s *VanillaSiteswap) Len() int {
-	return len(s.heights)
-}
-
 // Height returns the maximum height of the siteswap.
 func (s *VanillaSiteswap) Height() Height {
 	return slices.Max(s.heights)
@@ -49,7 +44,8 @@ func (s *VanillaSiteswap) Props() int {
 // Period returns the period of the siteswap, which is the number of unique states.
 // if normalized then Period() = Len()
 func (s *VanillaSiteswap) Period() int {
-	return len(s.states)
+	// return len(s.states)
+	return len(s.heights)
 }
 
 // Excited returns true if the siteswap is excited
@@ -94,18 +90,18 @@ func (s *VanillaSiteswap) States() iter.Seq[State] {
 
 // minimal common initialization
 func (s *VanillaSiteswap) init() {
-	if s.Len() > 0 {
+	if s.Period() > 0 {
 		heightsSum := int(Sum(s.heights))
-		s.props = heightsSum / s.Len()
+		s.props = heightsSum / s.Period()
 	}
 }
 
 // Valid checks if the siteswap is valid.
 func (s *VanillaSiteswap) Valid() error {
 	s.init()
-	covered := make([]int, s.Len())
+	covered := make([]int, s.Period())
 	for i, h := range s.heights {
-		covered[(i+int(h))%s.Len()]++
+		covered[(i+int(h))%s.Period()]++
 	}
 	for i, c := range covered {
 		if c > 1 {
@@ -124,7 +120,7 @@ func (s *VanillaSiteswap) Valid() error {
 	// Maybe Normalize
 	// 33 -> 3
 	// 531531531 -> 531
-	// if s.Period() != s.Len() {
+	// if s.Period() != s.Period() {
 	// 	s.heights = slices.Clone(s.heights[:s.Period()])
 	// }
 	return nil
@@ -134,7 +130,7 @@ func (s *VanillaSiteswap) Valid() error {
 func (s *VanillaSiteswap) initializeState() vanillaState {
 	st := vanillaState(0)
 	thrown := 0
-	l := s.Len()
+	l := s.Period()
 	lowerGuard := -int(s.Height()) - 1
 	numProps := s.Props()
 	// go backwards through thea beats until each prop is thrown
@@ -154,7 +150,7 @@ func (s *VanillaSiteswap) initializeState() vanillaState {
 }
 
 func (s *VanillaSiteswap) iterate(initialState vanillaState) (visited []vanillaState, err error) {
-	visited = make([]vanillaState, 0, s.Len())
+	visited = make([]vanillaState, 0, s.Period())
 	current := initialState
 	if initialState.Props() != s.Props() {
 		return nil, fmt.Errorf("invalid initial state: %v", initialState)
@@ -190,9 +186,9 @@ func Vanilla(heights ...Height) *VanillaSiteswap {
 func (s *VanillaSiteswap) Composition() []Siteswap {
 	// TODO currently only works for vanilla siteswaps
 	// later put this into a Siteswap interface
-	stack := make([]vanillaState, 0, s.Len())
-	heights := make([]Height, 0, s.Len())
-	visited := make(map[vanillaState]struct{}, s.Len())
+	stack := make([]vanillaState, 0, s.Period())
+	heights := make([]Height, 0, s.Period())
+	visited := make(map[vanillaState]struct{}, s.Period())
 	res := make([]Siteswap, 0)
 	for i, st := range s.states {
 		if _, ok := visited[st]; !ok {
@@ -241,7 +237,7 @@ func (s *VanillaSiteswap) normalizeRotation() {
 // and returns the index of the rotation that would make it normalized.
 func (s *VanillaSiteswap) isRotationNormalized() (ok bool, idx int) {
 	rotator := newRotator(s.heights)
-	for i := 1; i < s.Len(); i++ {
+	for i := 1; i < s.Period(); i++ {
 		rotated := rotator.Rotate(i)
 		if slices.Compare(rotated, s.heights) > 0 {
 			return false, i
