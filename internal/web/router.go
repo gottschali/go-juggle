@@ -183,8 +183,8 @@ func getGeneratePageHandler() gin.HandlerFunc {
 			"MaxPeriod":     3,
 			"MinHeight":     0,
 			"MaxHeight":     5,
-			"PrimeFilter":   "include",
-			"ExcitedFilter": "include",
+			"PrimeFilter":   service.FilterInclude,
+			"ExcitedFilter": service.FilterInclude,
 		}
 		c.HTML(http.StatusOK, "generator.html", data)
 	}
@@ -277,11 +277,11 @@ func generateSiteswap(c *gin.Context) {
 		// Return HTML page with results
 		primeFilter := c.PostForm("prime_filter")
 		if primeFilter == "" {
-			primeFilter = "include"
+			primeFilter = string(service.FilterInclude)
 		}
 		excitedFilter := c.PostForm("excited_filter")
 		if excitedFilter == "" {
-			excitedFilter = "include"
+			excitedFilter = string(service.FilterInclude)
 		}
 
 		data := gin.H{
@@ -415,17 +415,17 @@ func convertGeneratorFormToAPI(c *gin.Context, generateParams *service.GenerateP
 	// Handle filters - get individual filter values
 	var filterPairs []string
 
-	// Handle prime filter (default to "include" if empty)
+	// Handle prime filter (default to FilterInclude if empty)
 	primeFilter := c.PostForm("prime_filter")
 	if primeFilter == "" {
-		primeFilter = "include"
+		primeFilter = string(service.FilterInclude)
 	}
 	filterPairs = append(filterPairs, "prime="+primeFilter)
 
-	// Handle excited filter (default to "include" if empty)
+	// Handle excited filter (default to FilterInclude if empty)
 	excitedFilter := c.PostForm("excited_filter")
 	if excitedFilter == "" {
-		excitedFilter = "include"
+		excitedFilter = string(service.FilterInclude)
 	}
 	filterPairs = append(filterPairs, "excited="+excitedFilter)
 
