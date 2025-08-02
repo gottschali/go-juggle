@@ -25,8 +25,8 @@ const (
 type EndpointType string
 
 const (
-	GET  EndpointType = "GET"
-	POST EndpointType = "POST"
+	tGET  EndpointType = "GET"
+	tPOST EndpointType = "POST"
 )
 
 // Endpoint represents a single API or web endpoint
@@ -52,22 +52,24 @@ func NewEndpointRegistry() *EndpointRegistry {
 	return &EndpointRegistry{
 		Endpoints: []Endpoint{
 			// Web HTML endpoints
-			{GET, "/", getIndexPageHandler(), "Home page with application overview and tools", false},
-			{GET, "/siteswap/:pattern", getSiteswapPageHandler(), "Display detailed information about a siteswap pattern", false},
-			{GET, "/generate", getGeneratePageHandler(), "Siteswap pattern generator form", false},
-			{POST, "/generate", generateSiteswap, "Generate siteswap patterns based on form parameters", false},
-			{GET, "/diagram", getDiagramPageHandler(), "State diagram generator form", false},
-			{POST, "/diagram", diagramSiteswap, "Generate state diagrams based on form parameters", false},
-			{GET, "/api/v1", getAPIDocumentationHandler(), "API documentation and endpoint reference", false},
+			{tGET, "/", getIndexPageHandler(), "Home page with application overview and tools", false},
+			{tGET, "/siteswap/:pattern", getSiteswapPageHandler(),
+				"Display detailed information about a siteswap pattern", false},
+			{tGET, "/generate", getGeneratePageHandler(), "Siteswap pattern generator form", false},
+			{tPOST, "/generate", generateSiteswap, "Generate siteswap patterns based on form parameters", false},
+			{tGET, "/diagram", getDiagramPageHandler(), "State diagram generator form", false},
+			{tPOST, "/diagram", diagramSiteswap, "Generate state diagrams based on form parameters", false},
+			{tGET, "/api/v1", getAPIDocumentationHandler(), "API documentation and endpoint reference", false},
 
 			// API v1 endpoints
-			{POST, "/api/v1/generate", generateSiteswap, "Generate siteswap patterns (JSON API)", true},
-			{POST, "/api/v1/diagram", diagramSiteswap, "Generate state diagrams (JSON API)", true},
-			{GET, "/api/v1/info/:pattern", infoSiteswap, "Get detailed information about a siteswap pattern (JSON API)", true},
+			{tPOST, "/generate", generateSiteswap, "Generate siteswap patterns (JSON API)", true},
+			{tPOST, "/diagram", diagramSiteswap, "Generate state diagrams (JSON API)", true},
+			{tGET, "/info/:pattern", infoSiteswap, "Get detailed information about a siteswap pattern (JSON API)", true},
 		},
 	}
 }
 
+// SetupRouter initializes the Gin router with all routes and handlers
 func SetupRouter() *gin.Engine {
 	r := gin.Default()
 	setupCommonRoutes(r)
@@ -104,10 +106,13 @@ func setupCommonRoutes(r *gin.Engine) {
 	// Register endpoints from the registry
 	registry := NewEndpointRegistry()
 	for _, endpoint := range registry.Endpoints {
+		if endpoint.IsAPI {
+			endpoint.Path = apiPrefix + "/" + apiVersion + endpoint.Path
+		}
 		switch endpoint.Type {
-		case GET:
+		case tGET:
 			r.GET(endpoint.Path, endpoint.Handler)
-		case POST:
+		case tPOST:
 			r.POST(endpoint.Path, endpoint.Handler)
 		}
 	}
@@ -257,6 +262,15 @@ func generateSiteswap(c *gin.Context) {
 	if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
 		strings.Contains(contentType, "multipart/form-data") {
 		// Return HTML page with results
+		primeFilter := c.PostForm("prime_filter")
+		if primeFilter == "" {
+			primeFilter = "include"
+		}
+		excitedFilter := c.PostForm("excited_filter")
+		if excitedFilter == "" {
+			excitedFilter = "include"
+		}
+
 		data := gin.H{
 			"title":          "Generated Siteswaps",
 			"Props":          requestParams.Props,
@@ -265,8 +279,8 @@ func generateSiteswap(c *gin.Context) {
 			"MinHeight":      int(requestParams.MinHeight),
 			"MaxHeight":      int(requestParams.MaxHeight),
 			"ExcludeHeights": c.PostForm("exclude_heights"),
-			"PrimeFilter":    c.PostForm("prime_filter"),
-			"ExcitedFilter":  c.PostForm("excited_filter"),
+			"PrimeFilter":    primeFilter,
+			"ExcitedFilter":  excitedFilter,
 			"Result":         result,
 			"HasQuery":       true,
 		}
@@ -388,15 +402,19 @@ func convertGeneratorFormToAPI(c *gin.Context, generateParams *service.GenerateP
 	// Handle filters - get individual filter values
 	var filterPairs []string
 
-	// Handle prime filter
-	if primeFilter := c.PostForm("prime_filter"); primeFilter != "" {
-		filterPairs = append(filterPairs, "prime="+primeFilter)
+	// Handle prime filter (default to "include" if empty)
+	primeFilter := c.PostForm("prime_filter")
+	if primeFilter == "" {
+		primeFilter = "include"
 	}
+	filterPairs = append(filterPairs, "prime="+primeFilter)
 
-	// Handle excited filter
-	if excitedFilter := c.PostForm("excited_filter"); excitedFilter != "" {
-		filterPairs = append(filterPairs, "excited="+excitedFilter)
+	// Handle excited filter (default to "include" if empty)
+	excitedFilter := c.PostForm("excited_filter")
+	if excitedFilter == "" {
+		excitedFilter = "include"
 	}
+	filterPairs = append(filterPairs, "excited="+excitedFilter)
 
 	if len(filterPairs) > 0 {
 		filterStr := strings.Join(filterPairs, ",")

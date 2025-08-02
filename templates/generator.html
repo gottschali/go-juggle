@@ -71,7 +71,7 @@
             <label class="filter-label">Prime:</label>
             <div class="filter-options">
                 <label class="radio-option">
-                    <input type="radio" name="prime_filter" value="include" {{if or (eq .PrimeFilter "include") (eq .PrimeFilter "")}}checked{{end}}>
+                    <input type="radio" name="prime_filter" value="include" {{if or (not .PrimeFilter) (eq .PrimeFilter "include")}}checked{{end}}>
                     Include
                 </label>
                 <label class="radio-option">
@@ -88,7 +88,7 @@
             <label class="filter-label">Excited:</label>
             <div class="filter-options">
                 <label class="radio-option">
-                    <input type="radio" name="excited_filter" value="include" {{if or (eq .ExcitedFilter "include") (eq .ExcitedFilter "")}}checked{{end}}>
+                    <input type="radio" name="excited_filter" value="include" {{if or (not .ExcitedFilter) (eq .ExcitedFilter "include")}}checked{{end}}>
                     Include
                 </label>
                 <label class="radio-option">
