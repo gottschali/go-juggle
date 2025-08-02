@@ -51,6 +51,9 @@ type EndpointRegistry struct {
 func NewEndpointRegistry() *EndpointRegistry {
 	return &EndpointRegistry{
 		Endpoints: []Endpoint{
+			// Health check endpoint
+			{tGET, "/health", getHealthHandler(), "Health check endpoint for monitoring", false},
+
 			// Web HTML endpoints
 			{tGET, "/", getIndexPageHandler(), "Home page with application overview and tools", false},
 			{tGET, "/siteswap/:pattern", getSiteswapPageHandler(),
@@ -125,6 +128,16 @@ func getIndexPageHandler() gin.HandlerFunc {
 			"title": "Go Juggle - Siteswap Analysis Tools",
 		}
 		c.HTML(http.StatusOK, "index.html", data)
+	}
+}
+
+// getHealthHandler returns a handler for health checks
+func getHealthHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{
+			"status":  "healthy",
+			"service": "siteswap",
+		})
 	}
 }
 

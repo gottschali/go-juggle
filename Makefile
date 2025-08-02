@@ -1,4 +1,4 @@
-.PHONY: all lint build run test generate
+.PHONY: all lint build run test generate docker-build docker-run docker-push
 
 all: generate lint build test
 
@@ -18,3 +18,13 @@ test:
 
 run:
 	go run ./cmd/server
+
+# Docker targets
+docker-build:
+	docker build -t siteswap:latest .
+
+docker-run: docker-build
+	docker run -p 8080:8080 siteswap:latest
+
+docker-push:
+	docker push ghcr.io/gottschali/siteswap:latest

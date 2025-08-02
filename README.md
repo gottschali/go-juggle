@@ -106,6 +106,25 @@ An option would be to use `|` as a separator (already used in passing notation, 
 Requires a go installation.
 For convenience, you can use the scripts in the makefile (run, lint, ...).
 
+### Deploy with Docker
+
+The Docker image is also automatically built and pushed to GitHub Container Registry on every push to main:
+
+```bash
+# Pull and run from GitHub Container Registry
+docker run -p 8080:8080 ghcr.io/gottschali/siteswap:latest
+```
+
+Or manually:
+
+```bash
+# Build the image
+docker build -t siteswap:latest .
+
+# Run the container
+docker run -p 8080:8080 siteswap:latest
+```
+
 ### CLI Usage
 
 A unified command-line interface is available for generating siteswaps and state diagrams:
