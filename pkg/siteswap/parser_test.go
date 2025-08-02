@@ -27,7 +27,7 @@ func TestParseThrow(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
-			got, err := parseThrow(tt.input)
+			got, err := ParseHeight(tt.input)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ParseThrow() error = %v, wantErr %v", err, tt.wantErr)
 				return

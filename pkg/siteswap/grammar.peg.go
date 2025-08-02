@@ -374,7 +374,7 @@ func (p *parser) Execute() {
 
 		case ruleAction10:
 
-			t, err := parseThrow(text)
+			t, err := ParseHeight(text)
 			if err == nil {
 				p.throws = append(p.throws, generalThrow{
 					height: t,
@@ -1235,7 +1235,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 33 Action10 <- <{
-		    t, err := parseThrow(text)
+		    t, err := ParseHeight(text)
 		    if err == nil {
 		        p.throws = append(p.throws, generalThrow{
 		            height: t,

@@ -1,0 +1,177 @@
+package main
+
+import (
+	"math"
+	"testing"
+
+	"github.com/gottschali/go-juggle/pkg/siteswap"
+)
+
+func TestParseRange(t *testing.T) {
+	tests := []struct {
+		name        string
+		input       string
+		expectedMin int
+		expectedMax int
+		shouldError bool
+	}{
+		// Single values
+		{"single digit", "5", 5, 5, false},
+		{"single zero", "0", 0, 0, false},
+		{"single letter", "a", 10, 10, false},
+		{"single letter b", "b", 11, 11, false},
+		{"single letter o", "o", 24, 24, false},
+
+		// Regular ranges
+		{"regular range", "3-5", 3, 5, false},
+		{"zero to five", "0-5", 0, 5, false},
+		{"same min max", "7-7", 7, 7, false},
+		{"letter range", "a-c", 10, 12, false},
+		{"mixed range", "5-a", 5, 10, false},
+		{"mixed range reverse", "a-15", 10, 15, false},
+
+		// Open ranges
+		{"open end", "5-", 5, math.MaxInt, false},
+		{"open start", "-5", 0, 5, false},
+		{"open start letter", "-a", 0, 10, false},
+		{"open end letter", "a-", 10, math.MaxInt, false},
+
+		// Error cases
+		{"empty string", "", 0, 0, true},
+		{"invalid character", "z", 0, 0, true},
+		{"invalid range", "5-3", 0, 0, true},
+		{"double dash", "3--5", 0, 0, true},
+		{"multiple parts", "1-2-3", 0, 0, true},
+		{"invalid letter", "p", 0, 0, true},
+		{"invalid min in range", "z-5", 0, 0, true},
+		{"invalid max in range", "5-z", 0, 0, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mi, ma, err := parseRange(tt.input)
+
+			if tt.shouldError {
+				if err == nil {
+					t.Errorf("parseRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Errorf("parseRange(%q) unexpected error: %v", tt.input, err)
+				return
+			}
+
+			if mi != tt.expectedMin || ma != tt.expectedMax {
+				t.Errorf("parseRange(%q) = (%d, %d), expected (%d, %d)",
+					tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
+			}
+		})
+	}
+}
+
+func TestParsePeriodRange(t *testing.T) {
+	tests := []struct {
+		name        string
+		input       string
+		expectedMin int
+		expectedMax int
+		shouldError bool
+	}{
+		// Valid cases
+		{"single period", "3", 3, 3, false},
+		{"period range", "3-5", 3, 5, false},
+		{"open start becomes 1", "-5", 1, 5, false}, // "-5" becomes "1-5" for periods
+		{"open end", "3-", 3, math.MaxInt, false},
+
+		// Error cases
+		{"zero period", "0", 0, 0, true},
+		{"zero in range", "0-5", 0, 0, true}, // Explicit 0 should error
+		{"invalid range", "5-3", 0, 0, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mi, ma, err := parsePeriodRange(tt.input)
+
+			if tt.shouldError {
+				if err == nil {
+					t.Errorf("parsePeriodRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Errorf("parsePeriodRange(%q) unexpected error: %v", tt.input, err)
+				return
+			}
+
+			if mi != tt.expectedMin || ma != tt.expectedMax {
+				t.Errorf("parsePeriodRange(%q) = (%d, %d), expected (%d, %d)",
+					tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
+			}
+		})
+	}
+}
+
+func TestParseHeightList(t *testing.T) {
+	tests := []struct {
+		name        string
+		input       string
+		expected    []siteswap.Height
+		shouldError bool
+	}{
+		// Valid cases
+		{"empty string", "", []siteswap.Height{}, false},
+		{"single digit", "5", []siteswap.Height{5}, false},
+		{"single letter", "a", []siteswap.Height{10}, false},
+		{"multiple digits", "1,2,3", []siteswap.Height{1, 2, 3}, false},
+		{"multiple letters", "a,b,c", []siteswap.Height{10, 11, 12}, false},
+		{"mixed values", "1,a,3,b", []siteswap.Height{1, 10, 3, 11}, false},
+		{"with spaces", " 1 , a , 3 ", []siteswap.Height{1, 10, 3}, false},
+		{"zero included", "0,1,2", []siteswap.Height{0, 1, 2}, false},
+		{"high letter", "o", []siteswap.Height{24}, false},
+
+		// Error cases
+		{"negative number", "-1,2", nil, true},
+		{"invalid letter", "p,q", nil, true},
+		{"invalid character", "1,@,3", nil, true},
+		{"empty item", "1,,3", nil, true},
+		{"only comma", ",", nil, true},
+		{"trailing comma", "1,2,", nil, true},
+		{"leading comma", ",1,2", nil, true},
+		{"multiple characters", "10,ab", nil, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := parseHeightList(tt.input)
+
+			if tt.shouldError {
+				if err == nil {
+					t.Errorf("parseHeightList(%q) expected error, got %v", tt.input, result)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Errorf("parseHeightList(%q) unexpected error: %v", tt.input, err)
+				return
+			}
+
+			if len(result) != len(tt.expected) {
+				t.Errorf("parseHeightList(%q) length mismatch: got %v, expected %v",
+					tt.input, result, tt.expected)
+				return
+			}
+
+			for i, v := range result {
+				if v != tt.expected[i] {
+					t.Errorf("parseHeightList(%q)[%d] = %d, expected %d",
+						tt.input, i, v, tt.expected[i])
+				}
+			}
+		})
+	}
+}

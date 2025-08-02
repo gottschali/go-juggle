@@ -81,7 +81,7 @@ Multiplex <- '[' _ Throw Throw+ _ ']' {
 }
 
 Height <- <([0-9] / [a-o])> {
-    t, err := parseThrow(text)
+    t, err := ParseHeight(text)
     if err == nil {
         p.throws = append(p.throws, generalThrow{
             height: t,

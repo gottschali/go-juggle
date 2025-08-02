@@ -14,17 +14,20 @@ type VanillaGenerator struct {
 	Props          int
 	periodMin      int
 	periodMax      int
-	MaxHeight      Height
-	excludeHeights []Height
+	allowedHeights []Height
 }
 
 // NewGenerator creates a new generator for vanilla siteswaps.
 func NewGenerator(props, period int, maxHeight Height) VanillaGenerator {
+	heights := make([]Height, 0, maxHeight+1)
+	for h := Height(0); h <= maxHeight; h++ {
+		heights = append(heights, h)
+	}
 	return VanillaGenerator{
-		Props:     props,
-		periodMin: period,
-		periodMax: period,
-		MaxHeight: maxHeight,
+		Props:          props,
+		periodMin:      period,
+		periodMax:      period,
+		allowedHeights: heights,
 	}
 }
 
@@ -36,9 +39,9 @@ func (vg VanillaGenerator) WithPeriodRange(periodMin, periodMax int) VanillaGene
 	return vg
 }
 
-// WithExcludeHeights allows excluding specific heights from the generated siteswaps.
-func (vg VanillaGenerator) WithExcludeHeights(heights []Height) VanillaGenerator {
-	vg.excludeHeights = heights
+// WithHeights sets the allowed heights for the generator.
+func (vg VanillaGenerator) WithHeights(heights []Height) VanillaGenerator {
+	vg.allowedHeights = heights
 	return vg
 }
 
@@ -52,21 +55,27 @@ func (vg VanillaGenerator) Generate() (res []*VanillaSiteswap, err error) {
 	if vg.periodMin < 1 {
 		return nil, fmt.Errorf("period must be at least 1, got %d", vg.periodMin)
 	}
-	if vg.MaxHeight < Height(vg.Props) {
-		return nil, fmt.Errorf("cannot juggle with maxHeight %d less than the number of props %d", vg.MaxHeight, vg.Props)
-	}
 	if vg.periodMax < vg.periodMin {
 		return nil, fmt.Errorf("periodMax %d must be greater than or equal to periodMin %d", vg.periodMax, vg.periodMin)
 	}
+	if vg.allowedHeights == nil {
+		return nil, fmt.Errorf("no heights allowed")
+	}
+	maxHeight := vg.allowedHeights[len(vg.allowedHeights)-1]
+	if maxHeight < Height(vg.Props) {
+		return nil, fmt.Errorf("cannot juggle with maxHeight %d less than the number of props %d", maxHeight, vg.Props)
+	}
 	for period := vg.periodMin; period <= vg.periodMax; period++ {
-		res = append(res, generate(uint(vg.Props), uint(period), vg.MaxHeight)...)
+		res = append(res, generate(uint(vg.Props), uint(period), vg.allowedHeights)...)
 	}
 	return
 }
 
-// with fixed period, props, and maxHeight
-func generate(props, period uint, maxHeight Height) (res []*VanillaSiteswap) {
+// with fixed period, props, and allowedHeights
+// requires len(allowedHeights) > 0
+func generate(props, period uint, allowedHeights []Height) (res []*VanillaSiteswap) {
 	// generate (almost) permutations recursively, with constraints
+	maxHeight := allowedHeights[len(allowedHeights)-1]
 	var gen func(depth, budget uint, covered []bool, history []Height, heighLimit Height)
 	gen = func(depth, budget uint, covered []bool, history []Height, heightLimit Height) {
 		if depth >= period {
@@ -89,7 +98,12 @@ func generate(props, period uint, maxHeight Height) (res []*VanillaSiteswap) {
 		if depth == 1 {
 			heightLimit = history[0]
 		}
-		for height := startHeight; height <= min(Height(budget), heightLimit); height++ {
+
+		for i := 0; i < len(allowedHeights); i++ {
+			height := allowedHeights[i]
+			if height < startHeight || height > min(Height(budget), heightLimit) {
+				continue
+			}
 			pos := (depth + uint(height)) % period
 			if covered[pos] {
 				continue

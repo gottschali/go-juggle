@@ -8,12 +8,12 @@ import (
 
 const invalidHeight Height = 'p'
 
-// parseThrow parses a single throw character from a string.
+// ParseHeight parses a single throw character from a string.
 // It returns the corresponding Throw value or an error if the input is invalid.
 // Throws are represented as follows:
 // - '0' to '9' for throws 0 to
 // - 'a' to 'o' for throws 10 to 24
-func parseThrow(s string) (Height, error) {
+func ParseHeight(s string) (Height, error) {
 	if len(s) != 1 {
 		return invalidHeight, fmt.Errorf("invalid throw string: %s", s)
 	}
