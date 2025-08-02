@@ -17,6 +17,57 @@ const (
 	apiVersion = "v1"
 )
 
+// TODO define the handler in their respective files
+
+// TODO just put the endpoints in a top-level struct
+
+// EndpointType represents the HTTP method for an endpoint
+type EndpointType string
+
+const (
+	GET  EndpointType = "GET"
+	POST EndpointType = "POST"
+)
+
+// Endpoint represents a single API or web endpoint
+type Endpoint struct {
+	Type        EndpointType
+	Path        string
+	Handler     gin.HandlerFunc
+	Description string
+	IsAPI       bool // true for API endpoints, false for web endpoints
+}
+
+// EndpointRegistry holds all the application endpoints
+type EndpointRegistry struct {
+	Endpoints []Endpoint
+}
+
+// TODO maybe we can use a swapper style tool to avoid building this manually
+
+// TODO link to the github repo in the footer, "impressium" or about
+
+// NewEndpointRegistry creates and initializes the endpoint registry
+func NewEndpointRegistry() *EndpointRegistry {
+	return &EndpointRegistry{
+		Endpoints: []Endpoint{
+			// Web HTML endpoints
+			{GET, "/", getIndexPageHandler(), "Home page with application overview and tools", false},
+			{GET, "/siteswap/:pattern", getSiteswapPageHandler(), "Display detailed information about a siteswap pattern", false},
+			{GET, "/generate", getGeneratePageHandler(), "Siteswap pattern generator form", false},
+			{POST, "/generate", generateSiteswap, "Generate siteswap patterns based on form parameters", false},
+			{GET, "/diagram", getDiagramPageHandler(), "State diagram generator form", false},
+			{POST, "/diagram", diagramSiteswap, "Generate state diagrams based on form parameters", false},
+			{GET, "/api/v1", getAPIDocumentationHandler(), "API documentation and endpoint reference", false},
+
+			// API v1 endpoints
+			{POST, "/api/v1/generate", generateSiteswap, "Generate siteswap patterns (JSON API)", true},
+			{POST, "/api/v1/diagram", diagramSiteswap, "Generate state diagrams (JSON API)", true},
+			{GET, "/api/v1/info/:pattern", infoSiteswap, "Get detailed information about a siteswap pattern (JSON API)", true},
+		},
+	}
+}
+
 func SetupRouter() *gin.Engine {
 	r := gin.Default()
 	setupCommonRoutes(r)
@@ -31,6 +82,7 @@ func SetupRoutes(r *gin.Engine) {
 // setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes
 func setupCommonRoutes(r *gin.Engine) {
 	// Load HTML templates
+	// TODO use common css stuff
 	r.LoadHTMLFiles(
 		"templates/base.html",
 		"templates/header.html",
@@ -40,6 +92,7 @@ func setupCommonRoutes(r *gin.Engine) {
 		"templates/generator.html",
 		"templates/diagram.html",
 		"templates/error.html",
+		"templates/api-docs.html",
 		"templates/siteswap/info.html",
 		"templates/components/range-input.html",
 		"templates/components/filters.html",
@@ -48,20 +101,15 @@ func setupCommonRoutes(r *gin.Engine) {
 	// Static file serving
 	r.Static("/static", "./static")
 
-	// Web HTML endpoints
-	r.GET("/", getIndexPageHandler())
-	r.GET("/siteswap/:pattern", getSiteswapPageHandler())
-	r.GET("/generate", getGeneratePageHandler())
-	r.POST("/generate", generateSiteswap) // Handle HTML form submissions
-	r.GET("/diagram", getDiagramPageHandler())
-	r.POST("/diagram", diagramSiteswap) // Handle HTML form submissions
-
-	// API v1 group
-	v1 := r.Group(apiPrefix + "/" + apiVersion)
-	{
-		v1.POST("/generate", generateSiteswap)
-		v1.POST("/diagram", diagramSiteswap)
-		v1.GET("/info/:pattern", infoSiteswap)
+	// Register endpoints from the registry
+	registry := NewEndpointRegistry()
+	for _, endpoint := range registry.Endpoints {
+		switch endpoint.Type {
+		case GET:
+			r.GET(endpoint.Path, endpoint.Handler)
+		case POST:
+			r.POST(endpoint.Path, endpoint.Handler)
+		}
 	}
 }
 
@@ -121,6 +169,27 @@ func getGeneratePageHandler() gin.HandlerFunc {
 			"ExcitedFilter": "include",
 		}
 		c.HTML(http.StatusOK, "generator.html", data)
+	}
+}
+
+// getAPIDocumentationHandler returns a handler for the API documentation page
+func getAPIDocumentationHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		registry := NewEndpointRegistry()
+
+		// Filter only API endpoints
+		var apiEndpoints []Endpoint
+		for _, endpoint := range registry.Endpoints {
+			if endpoint.IsAPI {
+				apiEndpoints = append(apiEndpoints, endpoint)
+			}
+		}
+
+		data := gin.H{
+			"title":     "API Documentation",
+			"endpoints": apiEndpoints,
+		}
+		c.HTML(http.StatusOK, "api-docs.html", data)
 	}
 }
 

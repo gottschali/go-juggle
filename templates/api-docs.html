@@ -1,0 +1,248 @@
+{{ template "header.html" . }}
+
+<h1>API Documentation</h1>
+
+<div class="api-intro">
+    <p>Welcome to the Go Juggle API! This RESTful API provides programmatic access to siteswap analysis and generation tools.</p>
+    <p>All API endpoints return JSON responses and use standard HTTP status codes.</p>
+</div>
+
+<div class="api-endpoints">
+    <h2>Available Endpoints</h2>
+    
+    {{range .endpoints}}
+    <div class="endpoint">
+        <div class="endpoint-header">
+            <span class="method method-{{.Type}}">{{.Type}}</span>
+            <span class="path">{{.Path}}</span>
+        </div>
+        <div class="endpoint-description">
+            {{.Description}}
+        </div>
+        {{if eq .Path "/api/v1/generate"}}
+        <div class="endpoint-details">
+            <h4>Request Body (JSON):</h4>
+            <pre><code>{
+  "props": 3,
+  "min_period": 1,
+  "max_period": 3,
+  "min_height": 0,
+  "max_height": 5,
+  "exclude_heights": [1, 7],
+  "filters": [
+    {"criteria": "prime", "type": "include"},
+    {"criteria": "excited", "type": "only"}
+  ]
+}</code></pre>
+            <h4>Response:</h4>
+            <pre><code>{
+  "siteswaps": ["531", "315", "51"],
+  "count": 3,
+  "props": 3,
+  "min_period": 1,
+  "max_period": 3,
+  "min_height": 0,
+  "max_height": 5
+}</code></pre>
+        </div>
+        {{else if eq .Path "/api/v1/diagram"}}
+        <div class="endpoint-details">
+            <h4>Request Body (JSON):</h4>
+            <pre><code>{
+  "props": 3,
+  "height": 5
+}</code></pre>
+            <h4>Response:</h4>
+            <pre><code>{
+  "diagram": "...",
+  "props": 3,
+  "height": 5
+}</code></pre>
+        </div>
+        {{else if eq .Path "/api/v1/info/:pattern"}}
+        <div class="endpoint-details">
+            <h4>Example:</h4>
+            <code>GET /api/v1/info/531</code>
+            <h4>Response:</h4>
+            <pre><code>{
+  "pattern": "531",
+  "valid": true,
+  "props": 3,
+  "jugglers": 1,
+  "period": 3,
+  "max_height": 5,
+  "is_prime": true,
+  "is_excited": false,
+  "states": ["110", "101", "011"]
+}</code></pre>
+        </div>
+        {{end}}
+    </div>
+    {{end}}
+</div>
+
+<div class="try-section">
+    <h2>Try It Out</h2>
+    <p>Test the API directly from your browser or command line:</p>
+    <div class="try-examples">
+        <div class="try-example">
+            <h4>Generate patterns for 3 props:</h4>
+            <a href="/api/v1/generate" class="api-link" onclick="tryPost('/api/v1/generate', {props: 3, min_period: 3, max_period: 3, min_height: 0, max_height: 5}); return false;">
+                POST /api/v1/generate
+            </a>
+        </div>
+        <div class="try-example">
+            <h4>Get info about pattern "531":</h4>
+            <a href="/api/v1/info/531" class="api-link" target="_blank">
+                GET /api/v1/info/531
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+.api-intro {
+    background-color: #e7f3ff;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+    border-left: 4px solid #007cba;
+}
+
+.api-endpoints {
+    margin-bottom: 40px;
+}
+
+.endpoint {
+    background-color: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.endpoint-header {
+    background-color: #f8f9fa;
+    padding: 15px 20px;
+    border-bottom: 1px solid #ddd;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.method {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 12px;
+    min-width: 60px;
+    text-align: center;
+}
+
+.method-GET {
+    background-color: #28a745;
+    color: white;
+}
+
+.method-POST {
+    background-color: #007bff;
+    color: white;
+}
+
+.path {
+    font-family: monospace;
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+}
+
+.endpoint-description {
+    padding: 15px 20px;
+    color: #666;
+}
+
+.endpoint-details {
+    padding: 0 20px 20px;
+    border-top: 1px solid #eee;
+    background-color: #fafafa;
+}
+
+.endpoint-details h4 {
+    margin: 15px 0 10px 0;
+    color: #333;
+}
+
+.endpoint-details pre {
+    background-color: #f4f4f4;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
+    overflow-x: auto;
+    margin: 10px 0;
+}
+
+.endpoint-details code {
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+}
+
+.try-section {
+    background-color: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    border-left: 4px solid #6c757d;
+}
+
+.try-examples {
+    margin-top: 20px;
+}
+
+.try-example {
+    background-color: white;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+}
+
+.try-example h4 {
+    margin: 0 0 10px 0;
+    color: #333;
+}
+
+.api-link {
+    font-family: monospace;
+    background-color: #007cba;
+    color: white;
+    padding: 8px 12px;
+    text-decoration: none;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+.api-link:hover {
+    background-color: #005a87;
+}
+</style>
+
+<script>
+function tryPost(url, data) {
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        const newWindow = window.open('', '_blank');
+        newWindow.document.write('<pre>' + JSON.stringify(data, null, 2) + '</pre>');
+    })
+    .catch(error => {
+        alert('Error: ' + error.message);
+    });
+}
+</script>
+
+{{ template "footer.html" . }}

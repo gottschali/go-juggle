@@ -33,11 +33,14 @@
     <h2>API Access</h2>
     <p>All tools are also available via REST API:</p>
     <ul>
-        <li><code>GET /api/v1/generate</code> - Generate patterns</li>
-        <li><code>GET /api/v1/diagram</code> - Create state diagrams</li>
-        <li><code>GET /api/v1/siteswap/:pattern</code> - Get pattern information</li>
+        <li><code>POST /api/v1/generate</code> - Generate siteswap patterns based on criteria</li>
+        <li><code>POST /api/v1/diagram</code> - Create state diagrams for visualization</li>
+        <li><code>GET /api/v1/info/:pattern</code> - Get detailed pattern information</li>
     </ul>
-    <a href="/api/v1/generate?props=3&period=3&height=0-5" class="btn-outline">Try API</a>
+    <div class="api-actions">
+        <a href="/api/v1" class="btn-outline">View Full API Documentation</a>
+        <a href="/api/v1/info/531" class="btn-outline">Try Sample API Call</a>
+    </div>
 </div>
 
 <style>
@@ -131,6 +134,13 @@
     padding: 2px 4px;
     border-radius: 4px;
     font-family: monospace;
+}
+
+.api-actions {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
 }
 </style>
 
