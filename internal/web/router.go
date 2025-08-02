@@ -3,7 +3,11 @@
 package web
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
+	"github.com/gottschali/go-juggle/internal/params"
+	"github.com/gottschali/go-juggle/internal/service"
 )
 
 const (
@@ -13,10 +17,16 @@ const (
 
 // SetupRoutes initializes the router with the application's routes.
 func SetupRoutes(router *gin.Engine) {
+	siteswapService := service.NewSiteswapService()
+
 	// Define your routes here
 	base := router.Group(apiPrefix + "/" + apiVersion)
 	base.GET("/siteswap", getSiteswap)
 	base.POST("/siteswap", createSiteswap)
+
+	// New siteswap generation endpoints
+	base.GET("/generate", generatePatternsHandler(siteswapService))
+	base.GET("/diagram", generateDiagramHandler(siteswapService))
 }
 
 // Handler logic for getting a siteswap
@@ -31,4 +41,54 @@ func createSiteswap(c *gin.Context) {
 	c.JSON(400, gin.H{
 		"message": "TODO implement",
 	})
+}
+
+// generatePatternsHandler returns a handler for generating siteswap patterns
+func generatePatternsHandler(siteswapService *service.SiteswapService) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Parse query parameters
+		queryParams, err := params.ParseGenerateParams(c.Request.URL.Query())
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": err.Error(),
+			})
+			return
+		}
+
+		// Generate patterns
+		result, err := siteswapService.GeneratePatterns(queryParams)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": err.Error(),
+			})
+			return
+		}
+
+		c.JSON(http.StatusOK, result)
+	}
+}
+
+// generateDiagramHandler returns a handler for generating siteswap diagrams
+func generateDiagramHandler(siteswapService *service.SiteswapService) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Parse query parameters
+		queryParams, err := params.ParseDiagramParams(c.Request.URL.Query())
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": err.Error(),
+			})
+			return
+		}
+
+		// Generate diagram
+		result, err := siteswapService.GenerateDiagram(queryParams)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": err.Error(),
+			})
+			return
+		}
+
+		c.JSON(http.StatusOK, result)
+	}
 }

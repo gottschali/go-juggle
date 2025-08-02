@@ -8,6 +8,13 @@
 *.so
 *.dylib
 
+# Built binaries in root directory (avoid conflicts with folder names)
+/server
+/siteswap-cli
+
+# Binary output directory
+/bin/
+
 # Test binary, built with `go test -c`
 *.test
 

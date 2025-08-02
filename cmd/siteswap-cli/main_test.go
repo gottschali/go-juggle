@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/gottschali/go-juggle/internal/params"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -49,7 +50,7 @@ func TestParseRange(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mi, ma, err := parseRange(tt.input)
+			mi, ma, err := params.ParseRange(tt.input)
 
 			if tt.shouldError {
 				if err == nil {
@@ -93,7 +94,7 @@ func TestParsePeriodRange(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mi, ma, err := parsePeriodRange(tt.input)
+			mi, ma, err := params.ParsePeriodRange(tt.input)
 
 			if tt.shouldError {
 				if err == nil {
@@ -146,7 +147,7 @@ func TestParseHeightList(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result, err := parseHeightList(tt.input)
+			result, err := params.ParseHeightList(tt.input)
 
 			if tt.shouldError {
 				if err == nil {

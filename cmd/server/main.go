@@ -4,6 +4,7 @@ package main
 
 import (
 	"log"
+	"os"
 
 	"github.com/gottschali/go-juggle/internal/web"
 
@@ -11,7 +12,23 @@ import (
 )
 
 func main() {
+	// Set Gin to release mode for production (only if DEV is not set)
+	if os.Getenv("DEV") == "" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
 	router := gin.Default()
+
+	// Configure trusted proxies - only trust localhost for development
+	// In production, you should set this to your actual proxy IPs
+	// Only configure if not in development mode
+	if os.Getenv("DEV") == "" {
+		err := router.SetTrustedProxies([]string{"127.0.0.1"})
+		if err != nil {
+			log.Fatalf("Failed to set trusted proxies: %v", err)
+		}
+	}
+
 	web.SetupRoutes(router)
 	if err := router.Run(":8080"); err != nil {
 		log.Fatalf("Failed to start server: %v", err)
