@@ -35,34 +35,37 @@ type FilterSpec struct {
 
 // DiagramResult represents the result of generating a diagram
 type DiagramResult struct {
-	Diagram string `json:"diagram"`
-	Props   int    `json:"props"`
-	Height  int    `json:"height"`
+	Diagram string `json:"diagram" doc:"a siteswap transition diagram in string representation"`
+	Props   int    `json:"props" example:"3" doc:"Number of props"`
+	Height  int    `json:"height" example:"5" doc:"Maximum throw height"`
 }
 
 // GenerateResult represents the result of generating siteswap patterns
 type GenerateResult struct {
-	Siteswaps []string `json:"siteswaps"`
-	Count     int      `json:"count"`
-	Props     int      `json:"props"`
-	MinPeriod int      `json:"min_period"`
-	MaxPeriod int      `json:"max_period"`
-	MinHeight int      `json:"min_height"`
-	MaxHeight int      `json:"max_height"`
+	Count          int        `json:"count" example:"10" doc:"Number of generated siteswaps"`
+	Siteswaps      []string   `json:"siteswaps" example:"[\"3\", \"531\", \"(4,2x)*\"]" doc:"Generated siteswap patterns"`
+	Props          int        `json:"props" example:"3" doc:"Number of props"`
+	MinPeriod      int        `json:"min_period" example:"1" doc:"Minimum period"`
+	MaxPeriod      int        `json:"max_period" example:"3" doc:"Maximum period"`
+	MinHeight      int        `json:"min_height" example:"0" doc:"Minimum height"`
+	MaxHeight      int        `json:"max_height" example:"5" doc:"Maximum height"`
+	ExcludeHeights string     `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
+	PrimeFilter    FilterSpec `json:"prime_filter" example:'only' doc:"Prime filter setting"`
+	ExcitedFilter  FilterSpec `json:"excited_filter" example:'exclude' doc:"Excited filter setting"`
 }
 
 // InfoResult represents detailed information about a siteswap
 type InfoResult struct {
-	Pattern   string   `json:"pattern"`
-	Valid     bool     `json:"valid"`
-	Error     string   `json:"error,omitempty"`
-	Props     int      `json:"props,omitempty"`
-	Jugglers  int      `json:"jugglers,omitempty"`
-	Period    int      `json:"period,omitempty"`
-	MaxHeight int      `json:"max_height,omitempty"`
-	IsPrime   bool     `json:"is_prime,omitempty"`
-	IsExcited bool     `json:"is_excited,omitempty"`
-	States    []string `json:"states,omitempty"`
+	Pattern   string   `json:"pattern" example:"3" doc:"Siteswap pattern"`
+	Valid     bool     `json:"valid" example:"true" doc:"Is the pattern valid"`
+	Error     string   `json:"error,omitempty" example:"" doc:"Error message if invalid"`
+	Props     int      `json:"props,omitempty" example:"3" doc:"Number of props"`
+	Jugglers  int      `json:"jugglers,omitempty" example:"1" doc:"Number of jugglers"`
+	Period    int      `json:"period,omitempty" example:"3" doc:"Period of the pattern"`
+	MaxHeight int      `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws"`
+	IsPrime   bool     `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
+	IsExcited bool     `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
+	States    []string `json:"states,omitempty" example:"[\"0,0,0\",\"1,0,0\"]" doc:"List of states in the pattern"`
 }
 
 // SiteswapService provides business logic for siteswap operations

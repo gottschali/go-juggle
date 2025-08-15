@@ -22,62 +22,14 @@ const (
 
 // TODO define the handler in their respective files
 
-// TODO just put the endpoints in a top-level struct
-
-// EndpointType represents the HTTP method for an endpoint
-type EndpointType string
-
-const (
-	tGET  EndpointType = "GET"
-	tPOST EndpointType = "POST"
-)
-
 // Endpoint represents a single API or web endpoint
 type Endpoint struct {
-	Type        EndpointType
 	Path        string
 	Handler     gin.HandlerFunc
 	Description string
-	IsAPI       bool // true for API endpoints, false for web endpoints
 }
-
-// EndpointRegistry holds all the application endpoints
-type EndpointRegistry struct {
-	Endpoints []Endpoint
-}
-
-// TODO maybe we can use a swapper style tool to avoid building this manually
 
 // TODO link to the github repo in the footer, "impressium" or about
-
-// NewEndpointRegistry creates and initializes the endpoint registry
-func NewEndpointRegistry() *EndpointRegistry {
-	return &EndpointRegistry{
-		Endpoints: []Endpoint{
-			// Web HTML endpoints
-			{tGET, "/", getIndexPageHandler(), "Home page with application overview and tools", false},
-			{tGET, "/siteswap/:pattern", getSiteswapPageHandler(),
-				"Display detailed information about a siteswap pattern", false},
-			{tGET, "/generate", getGeneratePageHandler(), "Siteswap pattern generator form", false},
-			{tPOST, "/generate", generateSiteswap, "Generate siteswap patterns based on form parameters", false},
-			{tGET, "/diagram", getDiagramPageHandler(), "State diagram generator form", false},
-			{tPOST, "/diagram", diagramSiteswap, "Generate state diagrams based on form parameters", false},
-			{tGET, "/api/v1", getAPIDocumentationHandler(), "API documentation and endpoint reference", false},
-
-			// API v1 endpoints
-			{tPOST, "/generate", generateSiteswap, "Generate siteswap patterns (JSON API)", true},
-			{tPOST, "/diagram", diagramSiteswap, "Generate state diagrams (JSON API)", true},
-			{tGET, "/info/:pattern", infoSiteswap, "Get detailed information about a siteswap pattern (JSON API)", true},
-		},
-	}
-}
-
-// SetupRouter initializes the Gin router with all routes and handlers
-func SetupRouter() *gin.Engine {
-	r := gin.Default()
-	setupCommonRoutes(r)
-	return r
-}
 
 // SetupRoutes configures routes for an existing Gin engine (used by cmd/server)
 func SetupRoutes(r *gin.Engine) {
@@ -88,6 +40,17 @@ type HealthOutput struct {
 	Body struct {
 		Status string `json:"status" example:"healthy" doc:"Service status"`
 	}
+}
+
+type DiagramOutput struct {
+	Body service.DiagramResult
+}
+type GenerateOutput struct {
+	Body service.GenerateResult
+}
+
+type InfoOutput struct {
+	Body service.InfoResult
 }
 
 // setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes
@@ -103,7 +66,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		"templates/generator.html",
 		"templates/diagram.html",
 		"templates/error.html",
-		"templates/api-docs.html",
 		"templates/siteswap/info.html",
 		"templates/components/range-input.html",
 		"templates/components/filters.html",
@@ -112,27 +74,68 @@ func setupCommonRoutes(r *gin.Engine) {
 	// Static file serving
 	r.Static("/static", "./static")
 
-	api := humagin.New(r, huma.DefaultConfig("gojuggle-siteswap-api", apiVersion))
+	apiGroup := r.Group(apiPrefix + "/" + apiVersion)
 
+	// Set up Huma API
+	cfg := huma.DefaultConfig("gojuggle-siteswap-api", apiVersion)
+	cfg.OpenAPI.Servers = []*huma.Server{
+		{
+			URL: apiPrefix + "/" + apiVersion,
+		},
+	}
+	api := humagin.NewWithGroup(r, apiGroup, cfg)
+
+	sss := service.NewSiteswapService()
+
+	// API routes with prefix
 	huma.Get(api, "/health", func(ctx context.Context, _ *struct{}) (*HealthOutput, error) {
 		resp := &HealthOutput{}
 		resp.Body.Status = "healthy"
 		return resp, nil
 	})
 
-	// Register endpoints from the registry
-	registry := NewEndpointRegistry()
-	for _, endpoint := range registry.Endpoints {
-		if endpoint.IsAPI {
-			endpoint.Path = apiPrefix + "/" + apiVersion + endpoint.Path
+	huma.Post(api, "/diagram", func(ctx context.Context, _ *struct{}) (*DiagramOutput, error) {
+		resp := &DiagramOutput{}
+		res, err := sss.GenerateDiagram(service.DiagramParams{
+			Props:  3,
+			Height: 5,
+			// TODO: get the query
+		})
+		if err != nil {
+			return nil, err
 		}
-		switch endpoint.Type {
-		case tGET:
-			r.GET(endpoint.Path, endpoint.Handler)
-		case tPOST:
-			r.POST(endpoint.Path, endpoint.Handler)
+		resp.Body = *res
+		return resp, nil
+	})
+
+	huma.Post(api, "/generate", func(ctx context.Context, _ *struct{}) (*GenerateOutput, error) {
+		resp := &GenerateOutput{}
+		res, err := sss.GeneratePatterns(service.GenerateParams{
+			Props: 3,
+			// TODO: get the query
+		})
+		if err != nil {
+			return nil, err
 		}
-	}
+		resp.Body = *res
+		return resp, nil
+	})
+
+	huma.Get(api, "/info/{pattern}", func(ctx context.Context, input *struct {
+		Pattern string `path:"pattern" example:"7441" doc:"The siteswap pattern to analyze"`
+	}) (*InfoOutput, error) {
+		resp := &InfoOutput{}
+		resp.Body = *sss.GetSiteswapInfo(input.Pattern)
+		return resp, nil
+	})
+
+	// Register web HTML endpoints directly
+	r.GET("/", getIndexPageHandler())
+	r.GET("/siteswap/:pattern", getSiteswapPageHandler())
+	r.GET("/generate", getGeneratePageHandler())
+	r.POST("/generate", generateSiteswap)
+	r.GET("/diagram", getDiagramPageHandler())
+	r.POST("/diagram", diagramSiteswap)
 }
 
 // getIndexPageHandler returns a handler for the index/home page
@@ -142,16 +145,6 @@ func getIndexPageHandler() gin.HandlerFunc {
 			"title": "Go Juggle - Siteswap Analysis Tools",
 		}
 		c.HTML(http.StatusOK, "index.html", data)
-	}
-}
-
-// getHealthHandler returns a handler for health checks
-func getHealthHandler() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{
-			"status":  "healthy",
-			"service": "siteswap",
-		})
 	}
 }
 
@@ -201,27 +194,6 @@ func getGeneratePageHandler() gin.HandlerFunc {
 			"ExcitedFilter": service.FilterInclude,
 		}
 		c.HTML(http.StatusOK, "generator.html", data)
-	}
-}
-
-// getAPIDocumentationHandler returns a handler for the API documentation page
-func getAPIDocumentationHandler() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		registry := NewEndpointRegistry()
-
-		// Filter only API endpoints
-		var apiEndpoints []Endpoint
-		for _, endpoint := range registry.Endpoints {
-			if endpoint.IsAPI {
-				apiEndpoints = append(apiEndpoints, endpoint)
-			}
-		}
-
-		data := gin.H{
-			"title":     "API Documentation",
-			"endpoints": apiEndpoints,
-		}
-		c.HTML(http.StatusOK, "api-docs.html", data)
 	}
 }
 
