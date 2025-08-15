@@ -2,10 +2,13 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
 
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humagin"
 	"github.com/gin-gonic/gin"
 	"github.com/gottschali/go-juggle/internal/params"
 	"github.com/gottschali/go-juggle/internal/service"
@@ -51,9 +54,6 @@ type EndpointRegistry struct {
 func NewEndpointRegistry() *EndpointRegistry {
 	return &EndpointRegistry{
 		Endpoints: []Endpoint{
-			// Health check endpoint
-			{tGET, "/health", getHealthHandler(), "Health check endpoint for monitoring", false},
-
 			// Web HTML endpoints
 			{tGET, "/", getIndexPageHandler(), "Home page with application overview and tools", false},
 			{tGET, "/siteswap/:pattern", getSiteswapPageHandler(),
@@ -84,6 +84,12 @@ func SetupRoutes(r *gin.Engine) {
 	setupCommonRoutes(r)
 }
 
+type HealthOutput struct {
+	Body struct {
+		Status string `json:"status" example:"healthy" doc:"Service status"`
+	}
+}
+
 // setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes
 func setupCommonRoutes(r *gin.Engine) {
 	// Load HTML templates
@@ -105,6 +111,14 @@ func setupCommonRoutes(r *gin.Engine) {
 
 	// Static file serving
 	r.Static("/static", "./static")
+
+	api := humagin.New(r, huma.DefaultConfig("gojuggle-siteswap-api", apiVersion))
+
+	huma.Get(api, "/health", func(ctx context.Context, _ *struct{}) (*HealthOutput, error) {
+		resp := &HealthOutput{}
+		resp.Body.Status = "healthy"
+		return resp, nil
+	})
 
 	// Register endpoints from the registry
 	registry := NewEndpointRegistry()
