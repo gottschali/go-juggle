@@ -50,8 +50,8 @@ type GenerateResult struct {
 	MinHeight      int        `json:"min_height" example:"0" doc:"Minimum height"`
 	MaxHeight      int        `json:"max_height" example:"5" doc:"Maximum height"`
 	ExcludeHeights string     `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
-	PrimeFilter    FilterSpec `json:"prime_filter" example:'only' doc:"Prime filter setting"`
-	ExcitedFilter  FilterSpec `json:"excited_filter" example:'exclude' doc:"Excited filter setting"`
+	PrimeFilter    FilterSpec `json:"prime_filter"  doc:"Prime filter setting"`
+	ExcitedFilter  FilterSpec `json:"excited_filter" doc:"Excited filter setting"`
 }
 
 // InfoResult represents detailed information about a siteswap
@@ -143,11 +143,11 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	}
 
 	// Generate siteswaps
-	g := siteswap.NewGenerator(props, minPeriod, siteswap.Height(minHeight))
+	g := siteswap.NewGenerator(props, minPeriod, minHeight)
 	g = g.WithPeriodRange(minPeriod, maxPeriod)
 
 	// Create allowed heights list
-	allowed := s.allowedHeights(siteswap.Height(minHeight), siteswap.Height(maxHeight), excludeHeights)
+	allowed := s.allowedHeights(minHeight, maxHeight, excludeHeights)
 	g = g.WithHeights(allowed)
 
 	siteswaps, err := g.Generate()

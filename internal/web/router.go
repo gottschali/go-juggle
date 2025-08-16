@@ -19,53 +19,32 @@ const (
 	apiVersion = "v1"
 )
 
-// TODO define the handler in their respective files
-
-// Endpoint represents a single API or web endpoint
-type Endpoint struct {
-	Path        string
-	Handler     gin.HandlerFunc
-	Description string
-}
-
-// TODO link to the github repo in the footer, "impressium" or about
+// TODO refactor the handlers in their respective files
 
 // SetupRoutes configures routes for an existing Gin engine (used by cmd/server)
 func SetupRoutes(r *gin.Engine) {
 	setupCommonRoutes(r)
 }
 
-type HealthOutput struct {
+type healthOutput struct {
 	Body struct {
 		Status string `json:"status" example:"healthy" doc:"Service status"`
 	}
 }
 
-type DiagramOutput struct {
+type diagramOutput struct {
 	Body service.DiagramResult
 }
-type GenerateOutput struct {
+type generateOutput struct {
 	Body service.GenerateResult
 }
 
-type InfoOutput struct {
+type infoOutput struct {
 	Body service.InfoResult
 }
 
 // setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes
 func setupCommonRoutes(r *gin.Engine) {
-	// Load HTML templates
-	// TODO use common css stuff
-	r.LoadHTMLFiles(
-		"templates/base.html",
-		"templates/header.html",
-		"templates/nav.html",
-		"templates/footer.html",
-		"templates/error.html",
-		"templates/components/range-input.html",
-		"templates/components/filters.html",
-	)
-
 	// Static file serving
 	r.Static("/static", "./static")
 
@@ -82,18 +61,21 @@ func setupCommonRoutes(r *gin.Engine) {
 
 	sss := service.NewSiteswapService()
 
+	// TODO: there is duplication with the api routes and the web routes
+	// maybe we can just proxy to the api with the existing queries
+
 	// API routes with prefix
-	huma.Get(api, "/health", func(ctx context.Context, _ *struct{}) (*HealthOutput, error) {
-		resp := &HealthOutput{}
+	huma.Get(api, "/health", func(_ context.Context, _ *struct{}) (*healthOutput, error) {
+		resp := &healthOutput{}
 		resp.Body.Status = "healthy"
 		return resp, nil
 	})
 
-	huma.Get(api, "/diagram", func(ctx context.Context, input *struct {
-		Props  int `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props to generate patterns for"`
+	huma.Get(api, "/diagram", func(_ context.Context, input *struct {
+		Props  int `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
 		Height int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
-	}) (*DiagramOutput, error) {
-		resp := &DiagramOutput{}
+	}) (*diagramOutput, error) {
+		resp := &diagramOutput{}
 		res, err := sss.GenerateDiagram(service.DiagramParams{
 			Props:  fmt.Sprintf("%d", input.Props),
 			Height: fmt.Sprintf("%d", input.Height),
@@ -105,10 +87,32 @@ func setupCommonRoutes(r *gin.Engine) {
 		return resp, nil
 	})
 
-	huma.Get(api, "/info/{pattern}", func(ctx context.Context, input *struct {
+	huma.Get(api, "/generate", func(_ context.Context, input *struct {
+		Props          int    `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
+		Height         string `query:"height" doc:"Height range"`
+		Period         string `query:"period" doc:"Period range"`
+		ExcludeHeights string `query:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
+		Filter         string `query:"filter" example:"only" doc:"Prime filter setting"`
+	}) (*generateOutput, error) {
+		resp := &generateOutput{}
+		res, err := sss.GeneratePatterns(service.GenerateParams{
+			Props:          fmt.Sprintf("%d", input.Props),
+			Height:         input.Height,
+			Period:         input.Period,
+			ExcludeHeights: input.ExcludeHeights,
+			Filters:        input.Filter,
+		})
+		if err != nil {
+			return nil, err
+		}
+		resp.Body = *res
+		return resp, nil
+	})
+
+	huma.Get(api, "/info/{pattern}", func(_ context.Context, input *struct {
 		Pattern string `path:"pattern" example:"7441" doc:"The siteswap pattern to analyze"`
-	}) (*InfoOutput, error) {
-		resp := &InfoOutput{}
+	}) (*infoOutput, error) {
+		resp := &infoOutput{}
 		resp.Body = *sss.GetSiteswapInfo(input.Pattern)
 		return resp, nil
 	})
@@ -118,6 +122,10 @@ func setupCommonRoutes(r *gin.Engine) {
 		// TODO: define the cards here and loop over them?
 		component := templates.Index()
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
+	})
+
+	r.GET(apiPrefix+"/"+apiVersion, func(c *gin.Context) {
+		c.Redirect(302, fmt.Sprintf("%s/%s/docs", apiPrefix, apiVersion))
 	})
 
 	// Example: using a templ handler as a Gin handler
@@ -180,7 +188,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		if excitedFilter == "" {
 			excitedFilter = string(service.FilterInclude)
 		}
-
 		res, err := sss.GeneratePatterns(service.GenerateParams{
 			Props:          props,
 			Period:         fmt.Sprintf("%s-%s", minPeriod, maxPeriod),
@@ -192,7 +199,10 @@ func setupCommonRoutes(r *gin.Engine) {
 			}, ","),
 		})
 		// Example component usage
-		component := templates.Generate(res, props, minHeight, maxHeight, minPeriod, maxPeriod, excludeHeights, primeFilter, excitedFilter, err)
+		component := templates.Generate(
+			res, props, minHeight, maxHeight, minPeriod, maxPeriod, excludeHeights,
+			primeFilter, excitedFilter, err,
+		)
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
 }
