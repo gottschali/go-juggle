@@ -11,11 +11,11 @@ import templruntime "github.com/a-h/templ/runtime"
 import "github.com/gottschali/go-juggle/internal/service"
 import "strings"
 
-func boolToYesNo(b bool) string {
+func displayBool(b bool) string {
 	if b {
-		return "Yes"
+		return "✔"
 	}
-	return "No"
+	return "✘"
 }
 
 func SiteswapInfo(result *service.InfoResult) templ.Component {
@@ -113,7 +113,7 @@ func SiteswapInfo(result *service.InfoResult) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var6 string
-				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(boolToYesNo(result.Valid))
+				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(displayBool(result.Valid))
 				if templ_7745c5c3_Err != nil {
 					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/siteswap.templ`, Line: 28, Col: 65}
 				}
@@ -215,7 +215,7 @@ func SiteswapInfo(result *service.InfoResult) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var13 string
-					templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(boolToYesNo(result.IsPrime))
+					templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(displayBool(result.IsPrime))
 					if templ_7745c5c3_Err != nil {
 						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/siteswap.templ`, Line: 37, Col: 75}
 					}
@@ -228,7 +228,7 @@ func SiteswapInfo(result *service.InfoResult) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var14 string
-					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(boolToYesNo(result.IsExcited))
+					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(displayBool(result.IsExcited))
 					if templ_7745c5c3_Err != nil {
 						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/siteswap.templ`, Line: 38, Col: 79}
 					}

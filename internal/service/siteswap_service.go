@@ -75,7 +75,7 @@ type InfoResult struct {
 	MaxHeight  int      `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws"`
 	IsPrime    bool     `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
 	IsExcited  bool     `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
-	States     []string `json:"states,omitempty" example:"[\"0,0,0\",\"1,0,0\"]" doc:"List of states in the pattern"`
+	States     []string `json:"states,omitempty" example:"[\"000\",\"100\"]" doc:"List of states in the pattern"`
 	Normalized string   `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
 	Entry      string   `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
 }

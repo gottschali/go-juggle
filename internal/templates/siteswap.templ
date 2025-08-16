@@ -3,11 +3,11 @@ package templates
 import "github.com/gottschali/go-juggle/internal/service"
 import "strings"
 
-func boolToYesNo(b bool) string {
+func displayBool(b bool) string {
     if b {
-        return "Yes"
+        return "✔"
     }
-    return "No"
+    return "✘"
 }
 
 templ SiteswapInfo(result *service.InfoResult) {
@@ -25,7 +25,7 @@ templ SiteswapInfo(result *service.InfoResult) {
             <table>
                 <tr><th>Property</th><th>Value</th></tr>
                 <tr><td>Pattern</td><td><strong>{ result.Pattern }</strong></td></tr>
-                <tr><td>Valid</td><td>{ boolToYesNo(result.Valid) }</td></tr>
+                <tr><td>Valid</td><td>{ displayBool(result.Valid) }</td></tr>
                 if result.Normalized != "" {
                     <tr><td>Normalized</td><td> <a href={ result.Normalized }> { result.Normalized } </a></td></tr>
                 }
@@ -34,8 +34,8 @@ templ SiteswapInfo(result *service.InfoResult) {
                     <tr><td>Jugglers</td><td>{ result.Jugglers }</td></tr>
                     <tr><td>Period</td><td>{ result.Period }</td></tr>
                     <tr><td>Max Height</td><td>{ result.MaxHeight }</td></tr>
-                    <tr><td>Is Prime</td><td> { boolToYesNo(result.IsPrime) } </td></tr>
-                    <tr><td>Is Excited</td><td> { boolToYesNo(result.IsExcited) } </td></tr>
+                    <tr><td>Is Prime</td><td> { displayBool(result.IsPrime) } </td></tr>
+                    <tr><td>Is Excited</td><td> { displayBool(result.IsExcited) } </td></tr>
                     <tr><td>Entry</td><td> { result.Entry } </td></tr>
                     if len(result.States) > 0 {
                         <tr> <td>States</td> <td> { strings.Join(result.States, ", ") } </td> </tr>
