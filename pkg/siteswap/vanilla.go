@@ -6,6 +6,8 @@ import (
 	"iter"
 	"slices"
 	"strings"
+
+	"log"
 )
 
 // VanillaSiteswap implements the Siteswap interface
@@ -195,6 +197,9 @@ func Vanilla(heights ...Height) *VanillaSiteswap {
 // For composite siteswaps, it returns the cycles of states that form the composition.
 // For a prime siteswap, it returns a single cycle containing {states}.
 func (s *VanillaSiteswap) Composition() []Siteswap {
+	if s.Prime() {
+		return []Siteswap{s}
+	}
 	// TODO currently only works for vanilla siteswaps
 	// later put this into a Siteswap interface
 	stack := make([]vanillaState, 0, s.Period())
@@ -205,15 +210,19 @@ func (s *VanillaSiteswap) Composition() []Siteswap {
 		if _, ok := visited[st]; !ok {
 			visited[st] = struct{}{}
 		} else {
-			i := FindRightMostIndex(stack, st)
-			cycle := slices.Clone(stack[i:])
+			j := FindRightMostIndex(stack, st)
+			if j < 0 {
+				log.Printf("composition: state not found in stack index %d state %s", i, st.String())
+				j = 0
+			}
+			cycle := slices.Clone(stack[j:])
 			res = append(res, &VanillaSiteswap{
-				heights: slices.Clone(heights[i:]),
+				heights: slices.Clone(heights[j:]),
 				props:   st.Props(),
 				states:  cycle,
 			})
-			stack = stack[:i]
-			heights = heights[:i]
+			stack = stack[:j]
+			heights = heights[:j]
 		}
 		stack = append(stack, st)
 		heights = append(heights, s.heights[i])

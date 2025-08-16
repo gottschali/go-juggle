@@ -41,6 +41,7 @@ type DiagramResult struct {
 	Height  int    `json:"height" example:"5" doc:"Maximum throw height"`
 }
 
+// SiteswapEntry represents a single siteswap entry in the result
 type SiteswapEntry struct {
 	Siteswap string `json:"siteswap" example:"3" doc:"Siteswap pattern in string representation"`
 	Entry    string `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
@@ -49,7 +50,6 @@ type SiteswapEntry struct {
 
 // GenerateResult represents the result of generating siteswap patterns
 // nolint: lll
-// GenerateResult represents the result of generating siteswap patterns
 type GenerateResult struct {
 	Count          int             `json:"count" example:"10" doc:"Number of generated siteswaps"`
 	Siteswaps      []SiteswapEntry `json:"siteswaps" example:"[{\"siteswap\":\"3\",\"entry\":\"5\"}]" doc:"List of generated siteswaps with entries"`
@@ -61,23 +61,6 @@ type GenerateResult struct {
 	ExcludeHeights string          `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
 	PrimeFilter    FilterSpec      `json:"prime_filter"  doc:"Prime filter setting"`
 	ExcitedFilter  FilterSpec      `json:"excited_filter" doc:"Excited filter setting"`
-}
-
-// InfoResult represents detailed information about a siteswap
-// nolint: lll
-type InfoResult struct {
-	Pattern    string   `json:"pattern" example:"3" doc:"Siteswap pattern"`
-	Valid      bool     `json:"valid" example:"true" doc:"Is the pattern valid"`
-	Error      string   `json:"error,omitempty" example:"" doc:"Error message if invalid"`
-	Props      int      `json:"props,omitempty" example:"3" doc:"Number of props"`
-	Jugglers   int      `json:"jugglers,omitempty" example:"1" doc:"Number of jugglers"`
-	Period     int      `json:"period,omitempty" example:"3" doc:"Period of the pattern"`
-	MaxHeight  int      `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws"`
-	IsPrime    bool     `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
-	IsExcited  bool     `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
-	States     []string `json:"states,omitempty" example:"[\"000\",\"100\"]" doc:"List of states in the pattern"`
-	Normalized string   `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
-	Entry      string   `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
 }
 
 // SiteswapService provides business logic for siteswap operations
@@ -204,6 +187,24 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	}, nil
 }
 
+// InfoResult represents detailed information about a siteswap
+// nolint: lll
+type InfoResult struct {
+	Pattern     string   `json:"pattern" example:"3" doc:"Siteswap pattern"`
+	Valid       bool     `json:"valid" example:"true" doc:"Is the pattern valid"`
+	Error       string   `json:"error,omitempty" example:"" doc:"Error message if invalid"`
+	Props       int      `json:"props,omitempty" example:"3" doc:"Number of props"`
+	Jugglers    int      `json:"jugglers,omitempty" example:"1" doc:"Number of jugglers"`
+	Period      int      `json:"period,omitempty" example:"3" doc:"Period of the pattern"`
+	MaxHeight   int      `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws"`
+	IsPrime     bool     `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
+	IsExcited   bool     `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
+	States      []string `json:"states,omitempty" example:"[\"000\",\"100\"]" doc:"List of states in the pattern"`
+	Normalized  string   `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
+	Entry       string   `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
+	Composition []string `json:"composition,omitempty" doc:"Composition of the siteswap, if not prime"`
+}
+
 // GetSiteswapInfo analyzes a siteswap pattern and returns detailed information about it
 func (s *SiteswapService) GetSiteswapInfo(pattern string) *InfoResult {
 	result := &InfoResult{
@@ -246,6 +247,10 @@ func (s *SiteswapService) GetSiteswapInfo(pattern string) *InfoResult {
 	entry := siteswap.Entry(ss)
 	if entry != nil {
 		result.Entry = siteswap.JoinStringer(entry, "")
+	}
+
+	for _, comp := range siteswap.Composition(ss) {
+		result.Composition = append(result.Composition, comp.String())
 	}
 
 	return result

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 
 	"github.com/gottschali/go-juggle/internal/service"
 )
@@ -252,5 +253,9 @@ func infoCmd(args []string) {
 	}
 	if result.Entry != "" {
 		fmt.Printf("%-12s %s\n", "Entry:", result.Entry)
+	}
+
+	if len(result.Composition) > 0 {
+		fmt.Printf("%-12s %s\n", "Composition:", strings.Join(result.Composition, ", "))
 	}
 }

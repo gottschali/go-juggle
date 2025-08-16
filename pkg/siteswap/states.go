@@ -293,7 +293,7 @@ func (s vanillaState) entry() (res []Height) {
 				res = append(res, Height(n+offset))
 			}
 		} else {
-			offset += 1
+			offset++
 		}
 		if c >= n {
 			break

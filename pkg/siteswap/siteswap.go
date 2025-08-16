@@ -405,3 +405,12 @@ func Entry(s Siteswap) (r []Throw) {
 	}
 	return r
 }
+
+// Composition returns a normalized version of the siteswap.
+func Composition(s Siteswap) (r []Siteswap) {
+	switch v := s.(type) {
+	case *VanillaSiteswap:
+		return v.Composition()
+	}
+	return r
+}

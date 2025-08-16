@@ -35,6 +35,14 @@ templ SiteswapInfo(result *service.InfoResult) {
                     <tr><td>Period</td><td>{ result.Period }</td></tr>
                     <tr><td>Max Height</td><td>{ result.MaxHeight }</td></tr>
                     <tr><td>Is Prime</td><td> { displayBool(result.IsPrime) } </td></tr>
+                    <tr><td>Composition</td><td>
+                    for i, comp := range result.Composition {
+                        <a href={ comp }>{ comp }</a>
+                        if i < len(result.Composition)-1 {
+                            <span>, </span>
+                        }
+                    }
+                    </td></tr>
                     <tr><td>Is Excited</td><td> { displayBool(result.IsExcited) } </td></tr>
                     <tr><td>Entry</td><td> { result.Entry } </td></tr>
                     if len(result.States) > 0 {

@@ -58,6 +58,7 @@ func Map[T, S any](xs []T, f func(T) S) []S {
 	return result
 }
 
+// JoinStringer joins the string representations of the elements in xs with the separator sep.
 func JoinStringer[T fmt.Stringer](xs []T, sep string) string {
 	if len(xs) == 0 {
 		return ""
