@@ -65,7 +65,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		"templates/header.html",
 		"templates/nav.html",
 		"templates/footer.html",
-		"templates/index.html",
 		"templates/generator.html",
 		"templates/error.html",
 		"templates/siteswap/info.html",
@@ -138,10 +137,15 @@ func setupCommonRoutes(r *gin.Engine) {
 	})
 
 	// Register web HTML endpoints directly
-	r.GET("/", getIndexPageHandler())
 	r.GET("/siteswap/:pattern", getSiteswapPageHandler())
 	r.GET("/generate", getGeneratePageHandler())
 	r.POST("/generate", generateSiteswap)
+
+	r.GET("/", func(c *gin.Context) {
+		// TODO: define the cards here and loop over them?
+		component := templates.Index()
+		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
+	})
 
 	// Example: using a templ handler as a Gin handler
 	r.GET("/templ-example", func(c *gin.Context) {
@@ -165,16 +169,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
 	// r.POST("/diagram", diagramSiteswap)
-}
-
-// getIndexPageHandler returns a handler for the index/home page
-func getIndexPageHandler() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		data := gin.H{
-			"title": "Go Juggle - Siteswap Analysis Tools",
-		}
-		c.HTML(http.StatusOK, "index.html", data)
-	}
 }
 
 // getSiteswapPageHandler returns a handler for displaying siteswap information as HTML
