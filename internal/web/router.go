@@ -159,7 +159,13 @@ func setupCommonRoutes(r *gin.Engine) {
 
 	r.GET("/diagram", func(c *gin.Context) {
 		props := c.Query("props")
+		if props == "" {
+			props = "3" // default
+		}
 		height := c.Query("height")
+		if height == "" {
+			height = "5" // default
+		}
 		res, err := sss.GenerateDiagram(service.DiagramParams{
 			Props:  props,
 			Height: height,
