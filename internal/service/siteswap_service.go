@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
@@ -19,13 +20,11 @@ type DiagramParams struct {
 
 // GenerateParams represents parameters for generating siteswap patterns
 type GenerateParams struct {
-	Props          int               `json:"props"`
-	MinPeriod      int               `json:"min_period"`
-	MaxPeriod      int               `json:"max_period"`
-	MinHeight      siteswap.Height   `json:"min_height"`
-	MaxHeight      siteswap.Height   `json:"max_height"`
-	ExcludeHeights []siteswap.Height `json:"exclude_heights"`
-	Filters        []FilterSpec      `json:"filters"`
+	Props          string `json:"props"`
+	Period         string `json:"period"`
+	Height         string `json:"height"`
+	ExcludeHeights string `json:"exclude_heights"`
+	Filters        string `json:"filters"`
 }
 
 // FilterSpec represents a filter specification with criteria name and type
@@ -103,29 +102,52 @@ func (s *SiteswapService) GenerateDiagram(params DiagramParams) (*DiagramResult,
 
 // GeneratePatterns generates siteswap patterns based on the given parameters
 func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResult, error) {
+	filters, err := ParseFilter(params.Filters)
+	if err != nil {
+		return nil, fmt.Errorf("invalid filters: %w", err)
+	}
+
+	props, err := strconv.Atoi(params.Props)
+	if err != nil {
+		return nil, fmt.Errorf("invalid props: %s", params.Props)
+	}
+
+	minPeriod, maxPeriod, err := ParsePeriodRange(params.Period)
+	if err != nil {
+		return nil, fmt.Errorf("invalid period range: %w", err)
+	}
+
+	minHeight, maxHeight, err := parseHeightRange(params.Height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height range: %w", err)
+	}
+
+	// Parse exclude heights
+	excludeHeights := []siteswap.Height{}
+	if excludeStr := params.ExcludeHeights; excludeStr != "" {
+		excludeHeights, err = ParseHeightList(excludeStr)
+		if err != nil {
+			return nil, fmt.Errorf("invalid exclude parameter: %w", err)
+		}
+	}
+
 	// Validate parameters
-	if params.Props <= 0 {
-		return nil, fmt.Errorf("props must be positive, got %d", params.Props)
+	if props <= 0 {
+		return nil, fmt.Errorf("props must be positive, got %d", props)
 	}
-	if params.MinPeriod <= 0 {
-		return nil, fmt.Errorf("min_period must be positive, got %d", params.MinPeriod)
+	if minPeriod <= 0 {
+		return nil, fmt.Errorf("min_period must be positive, got %d", minPeriod)
 	}
-	if params.MaxPeriod <= 0 {
-		return nil, fmt.Errorf("max_period must be positive, got %d", params.MaxPeriod)
-	}
-	if params.MinPeriod > params.MaxPeriod {
-		return nil, fmt.Errorf("min_period (%d) cannot be greater than max_period (%d)", params.MinPeriod, params.MaxPeriod)
-	}
-	if params.MinHeight > params.MaxHeight {
-		return nil, fmt.Errorf("min_height (%d) cannot be greater than max_height (%d)", params.MinHeight, params.MaxHeight)
+	if maxPeriod <= 0 {
+		return nil, fmt.Errorf("max_period must be positive, got %d", maxPeriod)
 	}
 
 	// Generate siteswaps
-	g := siteswap.NewGenerator(params.Props, params.MinPeriod, params.MinHeight)
-	g = g.WithPeriodRange(params.MinPeriod, params.MaxPeriod)
+	g := siteswap.NewGenerator(props, minPeriod, siteswap.Height(minHeight))
+	g = g.WithPeriodRange(minPeriod, maxPeriod)
 
 	// Create allowed heights list
-	allowed := s.allowedHeights(params.MinHeight, params.MaxHeight, params.ExcludeHeights)
+	allowed := s.allowedHeights(siteswap.Height(minHeight), siteswap.Height(maxHeight), excludeHeights)
 	g = g.WithHeights(allowed)
 
 	siteswaps, err := g.Generate()
@@ -134,7 +156,7 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	}
 
 	// Apply filters
-	for _, filterSpec := range params.Filters {
+	for _, filterSpec := range filters {
 		criteria, err := s.createFilterCriteria(filterSpec.Criteria)
 		if err != nil {
 			return nil, fmt.Errorf("invalid filter criteria: %w", err)
@@ -154,20 +176,14 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		result[i] = ss.String()
 	}
 
-	maxHeight := params.MaxHeight
-	maxHeightInt := int(maxHeight)
-	if maxHeight == math.MaxInt {
-		maxHeightInt = -1 // Use -1 to indicate infinity in JSON
-	}
-
 	return &GenerateResult{
 		Siteswaps: result,
 		Count:     len(result),
-		Props:     params.Props,
-		MinPeriod: params.MinPeriod,
-		MaxPeriod: params.MaxPeriod,
-		MinHeight: int(params.MinHeight),
-		MaxHeight: maxHeightInt,
+		Props:     props,
+		MinPeriod: minPeriod,
+		MaxPeriod: maxPeriod,
+		MinHeight: int(minHeight),
+		MaxHeight: int(maxHeight),
 	}, nil
 }
 
@@ -309,4 +325,145 @@ func (s *SiteswapService) applyFilter(
 		filtered = append(filtered, ss)
 	}
 	return filtered
+}
+
+// ParseFilter parses filter specifications in the format "criteria1=type1,criteria2=type2"
+func ParseFilter(filterStr string) ([]FilterSpec, error) {
+	if filterStr == "" {
+		return nil, nil
+	}
+
+	var specs []FilterSpec
+	pairs := strings.Split(filterStr, ",")
+
+	for _, pair := range pairs {
+		parts := strings.Split(strings.TrimSpace(pair), "=")
+		if len(parts) != 2 {
+			return nil, fmt.Errorf("invalid filter format: %s (expected format: criteria=type)", pair)
+		}
+
+		criteriaName := strings.TrimSpace(parts[0])
+		filterTypeStr := strings.TrimSpace(parts[1])
+
+		// Validate criteria name
+		if !slices.Contains([]string{"prime", "excited"}, criteriaName) {
+			return nil, fmt.Errorf("unknown filter criteria: %s (valid: prime, excited)", criteriaName)
+		}
+
+		// Validate filter type
+		if !slices.Contains([]string{"include", "exclude", "only"}, filterTypeStr) {
+			return nil, fmt.Errorf("invalid filter type: %s (valid: include, exclude, only)", filterTypeStr)
+		}
+
+		specs = append(specs, FilterSpec{
+			Criteria: criteriaName,
+			Type:     filterTypeStr,
+		})
+	}
+
+	return specs, nil
+}
+
+// ParseRange parses specifications in formats "5", "3-5", "-5" (0-5), or "5-" (5-MaxInt)
+func ParseRange(rangeStr string) (int, int, error) {
+	if rangeStr == "" {
+		return 0, 0, fmt.Errorf("empty specification")
+	}
+
+	parseValue := func(s string) (int, error) {
+		if s == "" {
+			return 0, nil
+		}
+		if v, err := strconv.Atoi(s); err == nil {
+			return v, nil
+		}
+		h, err := siteswap.ParseHeight(strings.TrimSpace(s))
+		if err != nil {
+			return 0, fmt.Errorf("invalid height value: %w", err)
+		}
+		return int(h), nil
+	}
+
+	var low, high int
+	var errLow, errHigh error
+
+	parts := strings.SplitN(rangeStr, "-", 2)
+	switch len(parts) {
+	case 1:
+		low, errLow = parseValue(parts[0])
+		high, errHigh = low, errLow
+	case 2:
+		lowStr, highStr := strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
+		low, errLow = parseValue(lowStr)
+		high, errHigh = parseValue(highStr)
+		if lowStr == "" && errHigh == nil {
+			// "-X" format
+			low = 0
+		} else if highStr == "" && errLow == nil {
+			// "X-" format
+			high = math.MaxInt
+		}
+	default:
+		return 0, 0, fmt.Errorf("invalid range format: %s", rangeStr)
+	}
+
+	if errLow != nil {
+		return 0, 0, fmt.Errorf("invalid minimum value: %w", errLow)
+	}
+	if errHigh != nil {
+		return 0, 0, fmt.Errorf("invalid maximum value: %w", errHigh)
+	}
+	if low < 0 || high < 0 {
+		return 0, 0, fmt.Errorf("values must be non-negative")
+	}
+	if low > high {
+		return 0, 0, fmt.Errorf("minimum value (%d) cannot be greater than maximum value (%d)", low, high)
+	}
+	return low, high, nil
+}
+
+// parseHeightRange parses height specifications
+func parseHeightRange(rangeStr string) (siteswap.Height, siteswap.Height, error) {
+	low, high, err := ParseRange(rangeStr)
+	if err != nil {
+		return 0, 0, err
+	}
+	return siteswap.Height(low), siteswap.Height(high), nil
+}
+
+// ParsePeriodRange parses period specifications with validation that periods must be positive
+func ParsePeriodRange(rangeStr string) (int, int, error) {
+	low, high, err := ParseRange(rangeStr)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	// For periods, only adjust min if it's from "-X" format (implicit 0)
+	if strings.HasPrefix(rangeStr, "-") && low == 0 {
+		low = 1
+	}
+
+	// Periods must be positive (not zero)
+	if low <= 0 || high <= 0 {
+		return 0, 0, fmt.Errorf("periods must be positive")
+	}
+
+	return low, high, nil
+}
+
+// ParseHeightList parses a comma-separated list of heights
+func ParseHeightList(listStr string) ([]siteswap.Height, error) {
+	if listStr == "" {
+		return []siteswap.Height{}, nil
+	}
+	parts := strings.Split(listStr, ",")
+	heights := make([]siteswap.Height, 0, len(parts))
+	for _, part := range parts {
+		height, err := siteswap.ParseHeight(strings.TrimSpace(part))
+		if err != nil {
+			return nil, fmt.Errorf("invalid height in list: %w", err)
+		}
+		heights = append(heights, height)
+	}
+	return heights, nil
 }

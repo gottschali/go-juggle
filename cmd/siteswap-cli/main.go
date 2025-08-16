@@ -5,11 +5,8 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"math"
 	"os"
-	"strings"
 
-	"github.com/gottschali/go-juggle/internal/params"
 	"github.com/gottschali/go-juggle/internal/service"
 )
 
@@ -61,8 +58,8 @@ func diagramCmd(args []string) {
 	fs := flag.NewFlagSet("diagram", flag.ExitOnError)
 	var props, height string
 
-	fs.StringVar(&props, "props", 3, "Number of props (balls)")
-	fs.StringVar(&props, "n", 3, "Number of props (balls) (shorthand)")
+	fs.StringVar(&props, "props", "3", "Number of props (balls)")
+	fs.StringVar(&props, "n", "3", "Number of props (balls) (shorthand)")
 	fs.StringVar(&height, "height", "", "Maximum throw height (single: 7, range: 3-7, -7: 0-7, 7-: 7-∞)")
 	fs.StringVar(&height, "h", "", "Maximum throw height (shorthand)")
 
@@ -86,16 +83,14 @@ Examples:
 	if err := fs.Parse(args); err != nil {
 		log.Fatalf("Error: %v", err)
 	}
-
-	// Log parameters to stderr
-	fmt.Fprintf(os.Stderr, "Generating diagram with props=%d, height=%d\n", props, height)
-
 	// Use the service
 	sss := service.NewSiteswapService()
 	result, err := sss.GenerateDiagram(service.DiagramParams{
 		Props:  props,
 		Height: height,
 	})
+	// Log parameters to stderr
+	fmt.Fprintf(os.Stderr, "Generated diagram with props=%d, height=%d\n", result.Props, result.Height)
 	if err != nil {
 		log.Fatalf("Error: %v", err)
 	}
@@ -105,14 +100,10 @@ Examples:
 // generateCmd handles the generate subcommand
 func generateCmd(args []string) {
 	fs := flag.NewFlagSet("generate", flag.ExitOnError)
-	var props int
-	var period string
-	var height string
-	var filter string
-	var exclude string
+	var props, period, height, filter, exclude string
 
-	fs.IntVar(&props, "props", 3, "Number of props (balls)")
-	fs.IntVar(&props, "n", 3, "Number of props (balls) (shorthand)")
+	fs.StringVar(&props, "props", "3", "Number of props (balls)")
+	fs.StringVar(&props, "n", "3", "Number of props (balls) (shorthand)")
 	fs.StringVar(&period, "period", "3", "Period of the siteswap (single: 5, range: 3-5, -5: 1-5, 5-: 5-∞)")
 	fs.StringVar(&period, "p", "3", "Period of the siteswap (shorthand)")
 	fs.StringVar(&height, "height", "", "Maximum throw height (single: 7, range: 3-7, -7: 0-7, 7-: 7-∞)")
@@ -163,69 +154,45 @@ Examples:
 		log.Fatalf("Error: %v", err)
 	}
 
-	// Build query string from CLI flags
-	queryParts := []string{}
-	if props != 3 {
-		queryParts = append(queryParts, fmt.Sprintf("props=%d", props))
-	}
-	if period != "3" {
-		queryParts = append(queryParts, fmt.Sprintf("period=%s", period))
-	}
-	if height != "" {
-		queryParts = append(queryParts, fmt.Sprintf("height=%s", height))
-	}
-	if filter != "" {
-		queryParts = append(queryParts, fmt.Sprintf("filter=%s", filter))
-	}
-	if exclude != "" {
-		queryParts = append(queryParts, fmt.Sprintf("exclude=%s", exclude))
-	}
-
-	// Parse using the same logic as the API
-	queryStr := strings.Join(queryParts, "&")
-	queryVals, err := parseQueryString(queryStr)
-	if err != nil {
-		log.Fatalf("Error parsing parameters: %v", err)
-	}
-
-	generateParams, err := params.ParseGenerateParams(queryVals)
-	if err != nil {
-		log.Fatalf("Error parsing generate parameters: %v", err)
-	}
-
 	// Log parameters to stderr
-	filterDesc := "none"
-	if len(generateParams.Filters) > 0 {
-		var parts []string
-		for _, spec := range generateParams.Filters {
-			parts = append(parts, fmt.Sprintf("%s=%s", spec.Criteria, spec.Type))
-		}
-		filterDesc = strings.Join(parts, ",")
-	}
+	// filterDesc := "none"
+	// if len(generateParams.Filters) > 0 {
+	// 	var parts []string
+	// 	for _, spec := range generateParams.Filters {
+	// 		parts = append(parts, fmt.Sprintf("%s=%s", spec.Criteria, spec.Type))
+	// 	}
+	// 	filterDesc = strings.Join(parts, ",")
+	// }
 
-	var periodDesc string
-	if generateParams.MinPeriod == generateParams.MaxPeriod {
-		periodDesc = fmt.Sprintf("period=%d", generateParams.MinPeriod)
-	} else {
-		periodDesc = fmt.Sprintf("periods=%d-%d", generateParams.MinPeriod, generateParams.MaxPeriod)
-	}
+	// var periodDesc string
+	// if generateParams.MinPeriod == generateParams.MaxPeriod {
+	// 	periodDesc = fmt.Sprintf("period=%d", generateParams.MinPeriod)
+	// } else {
+	// 	periodDesc = fmt.Sprintf("periods=%d-%d", generateParams.MinPeriod, generateParams.MaxPeriod)
+	// }
 
-	var heightDesc string
-	if generateParams.MinHeight == generateParams.MaxHeight {
-		heightDesc = fmt.Sprintf("height=%d", generateParams.MinHeight)
-	} else if generateParams.MaxHeight == math.MaxInt {
-		heightDesc = fmt.Sprintf("height=%d-∞", generateParams.MinHeight)
-	} else {
-		heightDesc = fmt.Sprintf("height=%d-%d", generateParams.MinHeight, generateParams.MaxHeight)
-	}
-	heightDesc = fmt.Sprintf("%s exclude=%v", heightDesc, generateParams.ExcludeHeights)
+	// var heightDesc string
+	// if generateParams.MinHeight == generateParams.MaxHeight {
+	// 	heightDesc = fmt.Sprintf("height=%d", generateParams.MinHeight)
+	// } else if generateParams.MaxHeight == math.MaxInt {
+	// 	heightDesc = fmt.Sprintf("height=%d-∞", generateParams.MinHeight)
+	// } else {
+	// 	heightDesc = fmt.Sprintf("height=%d-%d", generateParams.MinHeight, generateParams.MaxHeight)
+	// }
+	// heightDesc = fmt.Sprintf("%s exclude=%v", heightDesc, generateParams.ExcludeHeights)
 
-	fmt.Fprintf(os.Stderr, "Generating patterns with props=%d, %s, %s, filters=%s\n",
-		generateParams.Props, periodDesc, heightDesc, filterDesc)
+	// fmt.Fprintf(os.Stderr, "Generating patterns with props=%d, %s, %s, filters=%s\n",
+	// 	generateParams.Props, periodDesc, heightDesc, filterDesc)
 
 	// Use the service
 	siteswapService := service.NewSiteswapService()
-	result, err := siteswapService.GeneratePatterns(generateParams)
+	result, err := siteswapService.GeneratePatterns(service.GenerateParams{
+		Props:          props,
+		Period:         period,
+		Height:         height,
+		ExcludeHeights: exclude,
+		Filters:        filter,
+	})
 	if err != nil {
 		log.Fatalf("Error: %v", err)
 	}
@@ -280,23 +247,4 @@ func infoCmd(args []string) {
 	for i, state := range result.States {
 		fmt.Printf("  %2d: %s\n", i, state)
 	}
-}
-
-// parseQueryString is a simple helper to convert query string to url.Values for testing
-func parseQueryString(query string) (map[string][]string, error) {
-	values := make(map[string][]string)
-	if query == "" {
-		return values, nil
-	}
-
-	pairs := strings.Split(query, "&")
-	for _, pair := range pairs {
-		parts := strings.SplitN(pair, "=", 2)
-		if len(parts) != 2 {
-			continue
-		}
-		key, value := parts[0], parts[1]
-		values[key] = append(values[key], value)
-	}
-	return values, nil
 }

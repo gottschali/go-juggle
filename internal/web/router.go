@@ -5,17 +5,14 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humagin"
 	"github.com/gin-gonic/gin"
-	"github.com/gottschali/go-juggle/internal/params"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/internal/templates"
-	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
 const (
@@ -65,7 +62,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		"templates/header.html",
 		"templates/nav.html",
 		"templates/footer.html",
-		"templates/generator.html",
 		"templates/error.html",
 		"templates/siteswap/info.html",
 		"templates/components/range-input.html",
@@ -79,7 +75,7 @@ func setupCommonRoutes(r *gin.Engine) {
 
 	// Set up Huma API
 	cfg := huma.DefaultConfig("gojuggle-siteswap-api", apiVersion)
-	cfg.OpenAPI.Servers = []*huma.Server{
+	cfg.Servers = []*huma.Server{
 		{
 			URL: apiPrefix + "/" + apiVersion,
 		},
@@ -111,23 +107,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		return resp, nil
 	})
 
-	// TODO: remove the post handlers below
-
-	// Should rather be GET
-	huma.Get(api, "/generate", func(ctx context.Context, _ *struct {
-	}) (*GenerateOutput, error) {
-		resp := &GenerateOutput{}
-		res, err := sss.GeneratePatterns(service.GenerateParams{
-			Props: 3,
-			// TODO: get the query
-		})
-		if err != nil {
-			return nil, err
-		}
-		resp.Body = *res
-		return resp, nil
-	})
-
 	huma.Get(api, "/info/{pattern}", func(ctx context.Context, input *struct {
 		Pattern string `path:"pattern" example:"7441" doc:"The siteswap pattern to analyze"`
 	}) (*InfoOutput, error) {
@@ -138,9 +117,6 @@ func setupCommonRoutes(r *gin.Engine) {
 
 	// Register web HTML endpoints directly
 	r.GET("/siteswap/:pattern", getSiteswapPageHandler())
-	r.GET("/generate", getGeneratePageHandler())
-	r.POST("/generate", generateSiteswap)
-
 	r.GET("/", func(c *gin.Context) {
 		// TODO: define the cards here and loop over them?
 		component := templates.Index()
@@ -174,7 +150,45 @@ func setupCommonRoutes(r *gin.Engine) {
 		component := templates.Diagram(res, props, height, err)
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
-	// r.POST("/diagram", diagramSiteswap)
+
+	r.GET("/generate", func(c *gin.Context) {
+		// it would be nice if the form would directly give use the range format
+		// then it would be reflected directly in the URL
+		// This applies for period, height, and filters
+
+		// Set defaults
+		props := c.Query("props")
+		if props == "" {
+			props = "3"
+		}
+		minHeight := c.Query("height_low")
+		maxHeight := c.Query("height_high")
+		minPeriod := c.Query("period_low")
+		maxPeriod := c.Query("period_high")
+		excludeHeights := c.Query("exclude_heights")
+		primeFilter := c.Query("prime_filter")
+		if primeFilter == "" {
+			primeFilter = string(service.FilterOnly)
+		}
+		excitedFilter := c.Query("excited_filter")
+		if excitedFilter == "" {
+			excitedFilter = string(service.FilterInclude)
+		}
+
+		res, err := sss.GeneratePatterns(service.GenerateParams{
+			Props:          props,
+			Period:         fmt.Sprintf("%s-%s", minPeriod, maxPeriod),
+			Height:         fmt.Sprintf("%s-%s", minHeight, maxHeight),
+			ExcludeHeights: excludeHeights,
+			Filters: strings.Join([]string{
+				fmt.Sprintf("prime=%s", primeFilter),
+				fmt.Sprintf("excited=%s", excitedFilter),
+			}, ","),
+		})
+		// Example component usage
+		component := templates.Generate(res, props, minHeight, maxHeight, minPeriod, maxPeriod, excludeHeights, primeFilter, excitedFilter, err)
+		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
+	})
 }
 
 // getSiteswapPageHandler returns a handler for displaying siteswap information as HTML
@@ -209,95 +223,6 @@ func getSiteswapPageHandler() gin.HandlerFunc {
 	}
 }
 
-// getGeneratePageHandler returns a handler for the generate page
-func getGeneratePageHandler() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		data := gin.H{
-			"title":         "Generate Siteswaps",
-			"Props":         3,
-			"MinPeriod":     1,
-			"MaxPeriod":     3,
-			"MinHeight":     0,
-			"MaxHeight":     5,
-			"PrimeFilter":   service.FilterInclude,
-			"ExcitedFilter": service.FilterInclude,
-		}
-		c.HTML(http.StatusOK, "generator.html", data)
-	}
-}
-
-// generateSiteswap handles POST requests to generate siteswaps
-func generateSiteswap(c *gin.Context) {
-	var requestParams service.GenerateParams
-
-	// Check if it's a form submission (HTML) or JSON (API)
-	contentType := c.GetHeader("Content-Type")
-	if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
-		strings.Contains(contentType, "multipart/form-data") {
-		// Handle form data from HTML page
-		convertGeneratorFormToAPI(c, &requestParams)
-	} else {
-		// Handle JSON data from API calls
-		if err := c.ShouldBindJSON(&requestParams); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error":   "Invalid request format",
-				"details": err.Error(),
-			})
-			return
-		}
-	}
-
-	siteswapService := service.NewSiteswapService()
-	result, err := siteswapService.GeneratePatterns(requestParams)
-	if err != nil {
-		if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
-			strings.Contains(contentType, "multipart/form-data") {
-			// Return HTML error page
-			c.HTML(http.StatusBadRequest, "error.html", gin.H{
-				"title": "Error",
-				"error": err.Error(),
-			})
-		} else {
-			// Return JSON error
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-		}
-		return
-	}
-
-	if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
-		strings.Contains(contentType, "multipart/form-data") {
-		// Return HTML page with results
-		primeFilter := c.PostForm("prime_filter")
-		if primeFilter == "" {
-			primeFilter = string(service.FilterInclude)
-		}
-		excitedFilter := c.PostForm("excited_filter")
-		if excitedFilter == "" {
-			excitedFilter = string(service.FilterInclude)
-		}
-
-		data := gin.H{
-			"title":          "Generated Siteswaps",
-			"Props":          requestParams.Props,
-			"MinPeriod":      requestParams.MinPeriod,
-			"MaxPeriod":      requestParams.MaxPeriod,
-			"MinHeight":      int(requestParams.MinHeight),
-			"MaxHeight":      int(requestParams.MaxHeight),
-			"ExcludeHeights": c.PostForm("exclude_heights"),
-			"PrimeFilter":    primeFilter,
-			"ExcitedFilter":  excitedFilter,
-			"Result":         result,
-			"HasQuery":       true,
-		}
-		c.HTML(http.StatusOK, "generator.html", data)
-	} else {
-		// Return JSON response
-		c.JSON(http.StatusOK, result)
-	}
-}
-
 // infoSiteswap handles GET requests for siteswap information
 func infoSiteswap(c *gin.Context) {
 	pattern := c.Param("pattern")
@@ -312,65 +237,4 @@ func infoSiteswap(c *gin.Context) {
 	result := siteswapService.GetSiteswapInfo(pattern)
 
 	c.JSON(http.StatusOK, result)
-}
-
-// convertGeneratorFormToAPI converts HTML form data to API parameters
-func convertGeneratorFormToAPI(c *gin.Context, generateParams *service.GenerateParams) {
-	// Basic form fields
-	generateParams.Props, _ = strconv.Atoi(c.PostForm("props"))
-
-	// Handle period range
-	if periodRange := c.PostForm("period_range"); periodRange != "" {
-		minPeriod, maxPeriod, err := params.ParseRange(periodRange)
-		if err == nil {
-			generateParams.MinPeriod = minPeriod
-			generateParams.MaxPeriod = maxPeriod
-		}
-	}
-
-	// Handle height range
-	if heightRange := c.PostForm("height_range"); heightRange != "" {
-		minHeight, maxHeight, err := params.ParseRange(heightRange)
-		if err == nil {
-			if minHeight >= 0 {
-				generateParams.MinHeight = siteswap.Height(minHeight)
-			}
-			if maxHeight >= 0 {
-				generateParams.MaxHeight = siteswap.Height(maxHeight)
-			}
-		}
-	}
-
-	// Handle exclude heights
-	if excludeHeights := c.PostForm("exclude_heights"); excludeHeights != "" {
-		excludeList, err := params.ParseHeightList(excludeHeights)
-		if err == nil {
-			generateParams.ExcludeHeights = excludeList
-		}
-	}
-
-	// Handle filters - get individual filter values
-	var filterPairs []string
-
-	// Handle prime filter (default to FilterInclude if empty)
-	primeFilter := c.PostForm("prime_filter")
-	if primeFilter == "" {
-		primeFilter = string(service.FilterInclude)
-	}
-	filterPairs = append(filterPairs, "prime="+primeFilter)
-
-	// Handle excited filter (default to FilterInclude if empty)
-	excitedFilter := c.PostForm("excited_filter")
-	if excitedFilter == "" {
-		excitedFilter = string(service.FilterInclude)
-	}
-	filterPairs = append(filterPairs, "excited="+excitedFilter)
-
-	if len(filterPairs) > 0 {
-		filterStr := strings.Join(filterPairs, ",")
-		filterSpecs, err := params.ParseFilter(filterStr)
-		if err == nil {
-			generateParams.Filters = filterSpecs
-		}
-	}
 }
