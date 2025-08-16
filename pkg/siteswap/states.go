@@ -281,6 +281,27 @@ func EnumerateStates(props int, height Height) iter.Seq[vanillaState] {
 	}
 }
 
+func (s vanillaState) entry() (res []Height) {
+	n := s.Props()
+	c := 0
+	offset := 0
+	for i := 0; i < 64; i++ {
+		isSet := s.isBitSet(i)
+		if isSet {
+			c++
+			if offset > 0 {
+				res = append(res, Height(n+offset))
+			}
+		} else {
+			offset += 1
+		}
+		if c >= n {
+			break
+		}
+	}
+	return
+}
+
 type multiplexState []int
 
 // NewMultiplexState creates a new vanillaState from a string representation.

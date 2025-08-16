@@ -394,3 +394,14 @@ func Normalize(s Siteswap) Siteswap {
 
 	return s
 }
+
+// Entry returns a normalized version of the siteswap.
+func Entry(s Siteswap) (r []Throw) {
+	switch v := s.(type) {
+	case *VanillaSiteswap:
+		for _, h := range v.Entry() {
+			r = append(r, Throw(h))
+		}
+	}
+	return r
+}

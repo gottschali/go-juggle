@@ -249,42 +249,41 @@ func (s *VanillaSiteswap) normalizeRotation() (n *VanillaSiteswap) {
 // and returns the index of the rotation that would make it normalized.
 func (s *VanillaSiteswap) isRotationNormalized() (ok bool, idx int) {
 	states := slices.Collect(s.vanillaStates())
-	rotator := newRotator(states)
-	hRotator := newRotator(s.heights)
-	minRotation := slices.Clone(states)
+	rotator := newRotator(s.heights)
+	minState := states[0]
 	minIndex := 0
 	for i := 1; i < s.Period(); i++ {
 		rotated := rotator.Rotate(i)
-		switch cmp.Compare(states[i], minRotation[0]) {
+		switch cmp.Compare(states[i], minState) {
 		case 0:
 			// found a rotation that is equal to the current minimum
 			// prefer the one with larger height
-			if slices.Compare(hRotator.Rotate(i), hRotator.Rotate(minIndex)) > 0 {
-				minRotation = slices.Clone(rotated)
+			if slices.Compare(rotated, rotator.Rotate(minIndex)) > 0 {
+				minState = states[i]
 				minIndex = i
 			}
 		case -1:
 			// found a rotation that is smaller than the current minimum
-			minRotation = slices.Clone(rotated)
+			minState = states[i]
 			minIndex = i
 		}
 	}
-	// minIndex, i := 0, 0
-	// minState := vanillaState(^uint(0) >> 1)
-	// for st := range s.vanillaStates() {
-	// 	if st < minState {
-	// 		minState = st
-	// 		minIndex = i
-	// 	}
-	// 	if st == minState && s.heights[i] > s.heights[minIndex] {
-	// 		minState = st
-	// 		minIndex = i
-	// 	}
-	// 	i++
-	// }
 	return minIndex == 0, minIndex
 }
 
 func compareVanilla(a, b *VanillaSiteswap) int {
 	return slices.Compare(a.heights, b.heights)
+}
+
+// Entry returns an entry sequence for the siteswap.
+// From the ground state, this sequence leads to the first state in the siteswap.
+func (s *VanillaSiteswap) Entry() []Height {
+	es := make([]Height, 0)
+	if !s.Excited() {
+		return es
+	}
+	// 1101
+	// Iterate over the bits of the
+	st := s.states[0]
+	return st.entry()
 }

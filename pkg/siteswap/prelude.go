@@ -1,6 +1,10 @@
 package siteswap
 
-import "golang.org/x/exp/constraints"
+import (
+	"fmt"
+
+	"golang.org/x/exp/constraints"
+)
 
 // things i would have wanted from the stanard libarary
 // maybe refactor this into its own package later if needed in other placed
@@ -50,6 +54,17 @@ func Map[T, S any](xs []T, f func(T) S) []S {
 	result := make([]S, len(xs))
 	for i, v := range xs {
 		result[i] = f(v)
+	}
+	return result
+}
+
+func JoinStringer[T fmt.Stringer](xs []T, sep string) string {
+	if len(xs) == 0 {
+		return ""
+	}
+	result := xs[0].String()
+	for _, x := range xs[1:] {
+		result += sep + x.String()
 	}
 	return result
 }

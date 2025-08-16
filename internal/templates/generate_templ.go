@@ -212,14 +212,19 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 					return templ_7745c5c3_Err
 				}
 				for _, pattern := range result.Siteswaps {
+
+					entry := pattern.Entry
+					if entry != "" {
+						entry = " (" + entry + ")"
+					}
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<li><a href=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var7 templ.SafeURL
-					templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinURLErrs("/siteswap/" + pattern)
+					templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinURLErrs("/siteswap/" + pattern.Siteswap)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 128, Col: 54}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 134, Col: 64}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 					if templ_7745c5c3_Err != nil {
@@ -230,9 +235,9 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var8 string
-					templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(pattern)
+					templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(entry + pattern.Siteswap)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 128, Col: 66}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 134, Col: 93}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 					if templ_7745c5c3_Err != nil {

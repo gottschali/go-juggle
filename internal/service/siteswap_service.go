@@ -25,6 +25,7 @@ type GenerateParams struct {
 	Height         string `json:"height"`
 	ExcludeHeights string `json:"exclude_heights"`
 	Filters        string `json:"filters"`
+	DisableEntries bool   `json:"disable_entries"`
 }
 
 // FilterSpec represents a filter specification with criteria name and type
@@ -40,18 +41,26 @@ type DiagramResult struct {
 	Height  int    `json:"height" example:"5" doc:"Maximum throw height"`
 }
 
+type SiteswapEntry struct {
+	Siteswap string `json:"siteswap" example:"3" doc:"Siteswap pattern in string representation"`
+	Entry    string `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
+	// Exit    string `json:"exit,omitempty" example:"5" doc:"Exit for an excited siteswap, e.g., 4 for 51"`
+}
+
+// GenerateResult represents the result of generating siteswap patterns
+// nolint: lll
 // GenerateResult represents the result of generating siteswap patterns
 type GenerateResult struct {
-	Count          int        `json:"count" example:"10" doc:"Number of generated siteswaps"`
-	Siteswaps      []string   `json:"siteswaps" example:"[\"3\", \"531\", \"(4,2x)*\"]" doc:"Generated siteswap patterns"`
-	Props          int        `json:"props" example:"3" doc:"Number of props"`
-	MinPeriod      int        `json:"min_period" example:"1" doc:"Minimum period"`
-	MaxPeriod      int        `json:"max_period" example:"3" doc:"Maximum period"`
-	MinHeight      int        `json:"min_height" example:"0" doc:"Minimum height"`
-	MaxHeight      int        `json:"max_height" example:"5" doc:"Maximum height"`
-	ExcludeHeights string     `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
-	PrimeFilter    FilterSpec `json:"prime_filter"  doc:"Prime filter setting"`
-	ExcitedFilter  FilterSpec `json:"excited_filter" doc:"Excited filter setting"`
+	Count          int             `json:"count" example:"10" doc:"Number of generated siteswaps"`
+	Siteswaps      []SiteswapEntry `json:"siteswaps" example:"[{\"siteswap\":\"3\",\"entry\":\"5\"}]" doc:"List of generated siteswaps with entries"`
+	Props          int             `json:"props" example:"3" doc:"Number of props"`
+	MinPeriod      int             `json:"min_period" example:"1" doc:"Minimum period"`
+	MaxPeriod      int             `json:"max_period" example:"3" doc:"Maximum period"`
+	MinHeight      int             `json:"min_height" example:"0" doc:"Minimum height"`
+	MaxHeight      int             `json:"max_height" example:"5" doc:"Maximum height"`
+	ExcludeHeights string          `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
+	PrimeFilter    FilterSpec      `json:"prime_filter"  doc:"Prime filter setting"`
+	ExcitedFilter  FilterSpec      `json:"excited_filter" doc:"Excited filter setting"`
 }
 
 // InfoResult represents detailed information about a siteswap
@@ -67,7 +76,8 @@ type InfoResult struct {
 	IsPrime    bool     `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
 	IsExcited  bool     `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
 	States     []string `json:"states,omitempty" example:"[\"0,0,0\",\"1,0,0\"]" doc:"List of states in the pattern"`
-	Normalized *string  `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
+	Normalized string   `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
+	Entry      string   `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
 }
 
 // SiteswapService provides business logic for siteswap operations
@@ -173,9 +183,14 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	}
 
 	// Convert to strings
-	result := make([]string, len(siteswaps))
+	result := make([]SiteswapEntry, len(siteswaps))
 	for i, ss := range siteswaps {
-		result[i] = ss.String()
+		result[i] = SiteswapEntry{
+			Siteswap: ss.String(),
+		}
+		if !params.DisableEntries && ss.Excited() {
+			result[i].Entry = siteswap.JoinStringer(ss.Entry(), "")
+		}
 	}
 
 	return &GenerateResult{
@@ -225,7 +240,12 @@ func (s *SiteswapService) GetSiteswapInfo(pattern string) *InfoResult {
 
 	normalized := siteswap.Normalize(ss)
 	if normalized != ss {
-		result.Normalized = siteswap.Ptr(normalized.String())
+		result.Normalized = normalized.String()
+	}
+
+	entry := siteswap.Entry(ss)
+	if entry != nil {
+		result.Entry = siteswap.JoinStringer(entry, "")
 	}
 
 	return result

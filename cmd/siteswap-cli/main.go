@@ -247,7 +247,10 @@ func infoCmd(args []string) {
 	for i, state := range result.States {
 		fmt.Printf("  %2d: %s\n", i, state)
 	}
-	if result.Normalized != nil {
-		fmt.Printf("%-12s %s\n", "Normalized:", *result.Normalized)
+	if result.Normalized != "" {
+		fmt.Printf("%-12s %s\n", "Normalized:", result.Normalized)
+	}
+	if result.Entry != "" {
+		fmt.Printf("%-12s %s\n", "Entry:", result.Entry)
 	}
 }

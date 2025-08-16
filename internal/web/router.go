@@ -177,8 +177,15 @@ func setupCommonRoutes(r *gin.Engine) {
 		}
 		minHeight := c.Query("height_low")
 		maxHeight := c.Query("height_high")
+		if minHeight == "" && maxHeight == "" {
+			maxHeight = "5"
+		}
 		minPeriod := c.Query("period_low")
 		maxPeriod := c.Query("period_high")
+		if minPeriod == "" && maxPeriod == "" {
+			minPeriod = "3"
+			maxPeriod = "5"
+		}
 		excludeHeights := c.Query("exclude_heights")
 		primeFilter := c.Query("prime_filter")
 		if primeFilter == "" {

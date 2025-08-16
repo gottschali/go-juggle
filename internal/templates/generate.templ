@@ -125,7 +125,13 @@ templ Generate(result *service.GenerateResult, props, minHeight, maxHeight strin
                 </div>
                 <ul class="siteswap-list">
                 for _, pattern := range result.Siteswaps {
-                    <li><a href={"/siteswap/" +pattern }>{ pattern }</a></li>
+                    {{
+                    entry := pattern.Entry
+                    if entry != "" {
+                        entry = " (" + entry + ")"
+                    }
+                    }}
+                    <li><a href={"/siteswap/" + pattern.Siteswap }>{ entry + pattern.Siteswap }</a></li>
                 }
                 </ul>
             </div>
