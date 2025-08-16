@@ -59,11 +59,10 @@ Examples:
 // diagramCmd handles the diagram subcommand
 func diagramCmd(args []string) {
 	fs := flag.NewFlagSet("diagram", flag.ExitOnError)
-	var props int
-	var height string
+	var props, height string
 
-	fs.IntVar(&props, "props", 3, "Number of props (balls)")
-	fs.IntVar(&props, "n", 3, "Number of props (balls) (shorthand)")
+	fs.StringVar(&props, "props", 3, "Number of props (balls)")
+	fs.StringVar(&props, "n", 3, "Number of props (balls) (shorthand)")
 	fs.StringVar(&height, "height", "", "Maximum throw height (single: 7, range: 3-7, -7: 0-7, 7-: 7-∞)")
 	fs.StringVar(&height, "h", "", "Maximum throw height (shorthand)")
 
@@ -88,37 +87,18 @@ Examples:
 		log.Fatalf("Error: %v", err)
 	}
 
-	// Build query string from CLI flags
-	queryParts := []string{}
-	if props != 3 {
-		queryParts = append(queryParts, fmt.Sprintf("props=%d", props))
-	}
-	if height != "" {
-		queryParts = append(queryParts, fmt.Sprintf("height=%s", height))
-	}
-
-	// Parse using the same logic as the API
-	queryStr := strings.Join(queryParts, "&")
-	queryVals, err := parseQueryString(queryStr)
-	if err != nil {
-		log.Fatalf("Error parsing parameters: %v", err)
-	}
-
-	diagramParams, err := params.ParseDiagramParams(queryVals)
-	if err != nil {
-		log.Fatalf("Error parsing diagram parameters: %v", err)
-	}
-
 	// Log parameters to stderr
-	fmt.Fprintf(os.Stderr, "Generating diagram with props=%d, height=%d\n", diagramParams.Props, diagramParams.Height)
+	fmt.Fprintf(os.Stderr, "Generating diagram with props=%d, height=%d\n", props, height)
 
 	// Use the service
-	siteswapService := service.NewSiteswapService()
-	result, err := siteswapService.GenerateDiagram(diagramParams)
+	sss := service.NewSiteswapService()
+	result, err := sss.GenerateDiagram(service.DiagramParams{
+		Props:  props,
+		Height: height,
+	})
 	if err != nil {
 		log.Fatalf("Error: %v", err)
 	}
-
 	fmt.Print(result.Diagram)
 }
 

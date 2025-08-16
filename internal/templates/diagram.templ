@@ -1,0 +1,41 @@
+package templates
+
+import "github.com/gottschali/go-juggle/internal/service"
+
+templ Diagram(result *service.DiagramResult, props, height string, err error) {
+    @Base(){
+        <style>
+            .diagram { 
+                background-color: #f4f4f4; 
+                padding: 20px; 
+                border: 1px solid #ddd; 
+                font-family: monospace; 
+                white-space: pre-wrap; 
+                overflow-x: auto;
+                border-radius: 4px;
+            }
+        </style>
+        <h1>Siteswap State Transition Diagram</h1>
+        <form method="GET">
+            <div class="form-group">
+                <label for="props">Number of Props:</label>
+                <input type="number" id="props" name="props" value={ props } min="1" max="20" required>
+            </div>
+            <div class="form-group">
+                <label for="height">Maximum Height:</label>
+                <input type="number" id="height" name="height" value={ height } min="0" max="20" required>
+            </div>
+            <button type="submit">Generate Diagram</button>
+        </form>
+        if err != nil {
+            @Error("Error generating diagram", err)
+        }
+
+        if result != nil {
+            <div class="results">
+                <h2>State Diagram ({ result.Props } props, max height { result.Height }):</h2>
+                <pre class="diagram">{ result.Diagram }</pre>
+            </div>
+        }
+    }
+}

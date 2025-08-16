@@ -14,69 +14,6 @@ import (
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
-// ParseDiagramParams parses URL query parameters for diagram generation
-func ParseDiagramParams(values url.Values) (service.DiagramParams, error) {
-	params := service.DiagramParams{
-		Props:  3, // default
-		Height: 0, // will be calculated if not provided
-	}
-
-	// Parse props
-	if propsStr := values.Get("props"); propsStr != "" {
-		props, err := strconv.Atoi(propsStr)
-		if err != nil {
-			return params, fmt.Errorf("invalid props parameter: %w", err)
-		}
-		if props <= 0 {
-			return params, fmt.Errorf("props must be positive, got %d", props)
-		}
-		params.Props = props
-	}
-
-	// Handle shorthand 'n' for props
-	if nStr := values.Get("n"); nStr != "" {
-		props, err := strconv.Atoi(nStr)
-		if err != nil {
-			return params, fmt.Errorf("invalid n parameter: %w", err)
-		}
-		if props <= 0 {
-			return params, fmt.Errorf("n must be positive, got %d", props)
-		}
-		params.Props = props
-	}
-
-	// Parse height
-	if heightStr := values.Get("height"); heightStr != "" {
-		minHeight, maxHeight, err := parseHeightRange(heightStr)
-		if err != nil {
-			return params, fmt.Errorf("invalid height parameter: %w", err)
-		}
-		if minHeight != maxHeight {
-			return params, fmt.Errorf("diagram requires a single height, got range %d-%d", minHeight, maxHeight)
-		}
-		params.Height = int(maxHeight)
-	}
-
-	// Handle shorthand 'h' for height
-	if hStr := values.Get("h"); hStr != "" {
-		minHeight, maxHeight, err := parseHeightRange(hStr)
-		if err != nil {
-			return params, fmt.Errorf("invalid h parameter: %w", err)
-		}
-		if minHeight != maxHeight {
-			return params, fmt.Errorf("diagram requires a single height, got range %d-%d", minHeight, maxHeight)
-		}
-		params.Height = int(maxHeight)
-	}
-
-	// Calculate height if not provided
-	if params.Height == 0 {
-		params.Height = params.Props + 2
-	}
-
-	return params, nil
-}
-
 // ParseGenerateParams parses URL query parameters for pattern generation
 func ParseGenerateParams(values url.Values) (service.GenerateParams, error) {
 	params := service.GenerateParams{

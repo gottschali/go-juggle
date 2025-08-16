@@ -17,6 +17,7 @@ test:
 	go test ./...
 
 run:
+	go tool templ generate
 	go run ./cmd/server
 
 # Docker targets

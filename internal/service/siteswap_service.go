@@ -6,14 +6,15 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
 // DiagramParams represents parameters for generating a siteswap diagram
 type DiagramParams struct {
-	Props  int `json:"props"`
-	Height int `json:"height"`
+	Props  string `json:"props"`
+	Height string `json:"height"`
 }
 
 // GenerateParams represents parameters for generating siteswap patterns
@@ -79,23 +80,24 @@ func NewSiteswapService() *SiteswapService {
 // GenerateDiagram generates a siteswap state diagram
 func (s *SiteswapService) GenerateDiagram(params DiagramParams) (*DiagramResult, error) {
 	// Validate parameters
-	if params.Props <= 0 {
-		return nil, fmt.Errorf("props must be positive, got %d", params.Props)
+	props, err := strconv.Atoi(params.Props)
+	if err != nil {
+		return nil, fmt.Errorf("invalid props: %s", params.Props)
 	}
-	if params.Height <= 0 {
-		return nil, fmt.Errorf("height must be positive, got %d", params.Height)
+	height, err := strconv.Atoi(params.Height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height: %s", params.Height)
 	}
-
 	// Generate the diagram
-	diagram, err := siteswap.Diagram(params.Props, params.Height)
+	diagram, err := siteswap.Diagram(props, height)
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate diagram: %w", err)
 	}
 
 	return &DiagramResult{
 		Diagram: diagram,
-		Props:   params.Props,
-		Height:  params.Height,
+		Props:   props,
+		Height:  height,
 	}, nil
 }
 

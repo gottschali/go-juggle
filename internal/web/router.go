@@ -3,15 +3,18 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
+	"github.com/a-h/templ"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humagin"
 	"github.com/gin-gonic/gin"
 	"github.com/gottschali/go-juggle/internal/params"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/internal/templates"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -64,7 +67,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		"templates/footer.html",
 		"templates/index.html",
 		"templates/generator.html",
-		"templates/diagram.html",
 		"templates/error.html",
 		"templates/siteswap/info.html",
 		"templates/components/range-input.html",
@@ -94,12 +96,14 @@ func setupCommonRoutes(r *gin.Engine) {
 		return resp, nil
 	})
 
-	huma.Post(api, "/diagram", func(ctx context.Context, _ *struct{}) (*DiagramOutput, error) {
+	huma.Get(api, "/diagram", func(ctx context.Context, input *struct {
+		Props  int `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props to generate patterns for"`
+		Height int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
+	}) (*DiagramOutput, error) {
 		resp := &DiagramOutput{}
 		res, err := sss.GenerateDiagram(service.DiagramParams{
-			Props:  3,
-			Height: 5,
-			// TODO: get the query
+			Props:  fmt.Sprintf("%d", input.Props),
+			Height: fmt.Sprintf("%d", input.Height),
 		})
 		if err != nil {
 			return nil, err
@@ -108,7 +112,11 @@ func setupCommonRoutes(r *gin.Engine) {
 		return resp, nil
 	})
 
-	huma.Post(api, "/generate", func(ctx context.Context, _ *struct{}) (*GenerateOutput, error) {
+	// TODO: remove the post handlers below
+
+	// Should rather be GET
+	huma.Get(api, "/generate", func(ctx context.Context, _ *struct {
+	}) (*GenerateOutput, error) {
 		resp := &GenerateOutput{}
 		res, err := sss.GeneratePatterns(service.GenerateParams{
 			Props: 3,
@@ -134,8 +142,29 @@ func setupCommonRoutes(r *gin.Engine) {
 	r.GET("/siteswap/:pattern", getSiteswapPageHandler())
 	r.GET("/generate", getGeneratePageHandler())
 	r.POST("/generate", generateSiteswap)
-	r.GET("/diagram", getDiagramPageHandler())
-	r.POST("/diagram", diagramSiteswap)
+
+	// Example: using a templ handler as a Gin handler
+	r.GET("/templ-example", func(c *gin.Context) {
+		name := c.Query("name")
+		if name == "" {
+			name = "World"
+		}
+		component := templates.Hello(name)
+		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
+	})
+
+	r.GET("/diagram", func(c *gin.Context) {
+		props := c.Query("props")
+		height := c.Query("height")
+		res, err := sss.GenerateDiagram(service.DiagramParams{
+			Props:  props,
+			Height: height,
+		})
+		// Example component usage
+		component := templates.Diagram(res, props, height, err)
+		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
+	})
+	// r.POST("/diagram", diagramSiteswap)
 }
 
 // getIndexPageHandler returns a handler for the index/home page
@@ -194,27 +223,6 @@ func getGeneratePageHandler() gin.HandlerFunc {
 			"ExcitedFilter": service.FilterInclude,
 		}
 		c.HTML(http.StatusOK, "generator.html", data)
-	}
-}
-
-// getDiagramPageHandler returns a handler for the diagram page
-func getDiagramPageHandler() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Generate default diagram with 3 props and height 5
-		siteswapService := service.NewSiteswapService()
-		defaultParams := service.DiagramParams{
-			Props:  3,
-			Height: 5,
-		}
-		defaultResult, _ := siteswapService.GenerateDiagram(defaultParams)
-
-		data := gin.H{
-			"title":          "Generate Diagram",
-			"Props":          3,
-			"Height":         5,
-			"DefaultDiagram": defaultResult.Diagram,
-		}
-		c.HTML(http.StatusOK, "diagram.html", data)
 	}
 }
 
@@ -284,63 +292,6 @@ func generateSiteswap(c *gin.Context) {
 			"HasQuery":       true,
 		}
 		c.HTML(http.StatusOK, "generator.html", data)
-	} else {
-		// Return JSON response
-		c.JSON(http.StatusOK, result)
-	}
-}
-
-// diagramSiteswap handles POST requests to generate diagrams
-func diagramSiteswap(c *gin.Context) {
-	var requestParams service.DiagramParams
-
-	// Check if it's a form submission (HTML) or JSON (API)
-	contentType := c.GetHeader("Content-Type")
-	if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
-		strings.Contains(contentType, "multipart/form-data") {
-		// Handle form data from HTML page
-		requestParams.Props, _ = strconv.Atoi(c.PostForm("props"))
-		requestParams.Height, _ = strconv.Atoi(c.PostForm("height"))
-	} else {
-		// Handle JSON data from API calls
-		if err := c.ShouldBindJSON(&requestParams); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error":   "Invalid request format",
-				"details": err.Error(),
-			})
-			return
-		}
-	}
-
-	siteswapService := service.NewSiteswapService()
-	result, err := siteswapService.GenerateDiagram(requestParams)
-	if err != nil {
-		if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
-			strings.Contains(contentType, "multipart/form-data") {
-			// Return HTML error page
-			c.HTML(http.StatusBadRequest, "error.html", gin.H{
-				"title": "Error",
-				"error": err.Error(),
-			})
-		} else {
-			// Return JSON error
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-		}
-		return
-	}
-
-	if strings.Contains(contentType, "application/x-www-form-urlencoded") ||
-		strings.Contains(contentType, "multipart/form-data") {
-		// Return HTML page with results
-		data := gin.H{
-			"title":  "Diagram Generated",
-			"Props":  requestParams.Props,
-			"Height": requestParams.Height,
-			"Result": result,
-		}
-		c.HTML(http.StatusOK, "diagram.html", data)
 	} else {
 		// Return JSON response
 		c.JSON(http.StatusOK, result)
