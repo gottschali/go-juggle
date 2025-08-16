@@ -4,7 +4,6 @@ package web
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -63,7 +62,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		"templates/nav.html",
 		"templates/footer.html",
 		"templates/error.html",
-		"templates/siteswap/info.html",
 		"templates/components/range-input.html",
 		"templates/components/filters.html",
 	)
@@ -116,7 +114,6 @@ func setupCommonRoutes(r *gin.Engine) {
 	})
 
 	// Register web HTML endpoints directly
-	r.GET("/siteswap/:pattern", getSiteswapPageHandler())
 	r.GET("/", func(c *gin.Context) {
 		// TODO: define the cards here and loop over them?
 		component := templates.Index()
@@ -133,20 +130,29 @@ func setupCommonRoutes(r *gin.Engine) {
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
 
+	r.GET("/siteswap/:pattern", func(c *gin.Context) {
+		pattern := c.Param("pattern")
+		if pattern == "" {
+			pattern = "531"
+		}
+		res := sss.GetSiteswapInfo(pattern)
+		component := templates.SiteswapInfo(res)
+		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
+	})
+
 	r.GET("/diagram", func(c *gin.Context) {
 		props := c.Query("props")
 		if props == "" {
-			props = "3" // default
+			props = "3"
 		}
 		height := c.Query("height")
 		if height == "" {
-			height = "5" // default
+			height = "5"
 		}
 		res, err := sss.GenerateDiagram(service.DiagramParams{
 			Props:  props,
 			Height: height,
 		})
-		// Example component usage
 		component := templates.Diagram(res, props, height, err)
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
@@ -189,52 +195,4 @@ func setupCommonRoutes(r *gin.Engine) {
 		component := templates.Generate(res, props, minHeight, maxHeight, minPeriod, maxPeriod, excludeHeights, primeFilter, excitedFilter, err)
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
-}
-
-// getSiteswapPageHandler returns a handler for displaying siteswap information as HTML
-func getSiteswapPageHandler() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		pattern := c.Param("pattern")
-		if pattern == "" {
-			c.HTML(http.StatusBadRequest, "error.html", gin.H{
-				"title": "Error",
-				"error": "Pattern is required",
-			})
-			return
-		}
-
-		siteswapService := service.NewSiteswapService()
-		result := siteswapService.GetSiteswapInfo(pattern)
-
-		data := gin.H{
-			"title":     "Siteswap Info - " + pattern,
-			"Pattern":   result.Pattern,
-			"Valid":     result.Valid,
-			"Error":     result.Error,
-			"Props":     result.Props,
-			"Jugglers":  result.Jugglers,
-			"Period":    result.Period,
-			"MaxHeight": result.MaxHeight,
-			"IsPrime":   result.IsPrime,
-			"IsExcited": result.IsExcited,
-			"States":    result.States,
-		}
-		c.HTML(http.StatusOK, "info.html", data)
-	}
-}
-
-// infoSiteswap handles GET requests for siteswap information
-func infoSiteswap(c *gin.Context) {
-	pattern := c.Param("pattern")
-	if pattern == "" {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "Pattern is required",
-		})
-		return
-	}
-
-	siteswapService := service.NewSiteswapService()
-	result := siteswapService.GetSiteswapInfo(pattern)
-
-	c.JSON(http.StatusOK, result)
 }

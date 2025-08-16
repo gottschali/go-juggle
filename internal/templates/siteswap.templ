@@ -1,0 +1,53 @@
+package templates 
+
+import "github.com/gottschali/go-juggle/internal/service"
+
+func boolToYesNo(b bool) string {
+    if b {
+        return "Yes"
+    }
+    return "No"
+}
+
+templ SiteswapInfo(result *service.InfoResult) {
+    @Base() {
+        <h1>Siteswap Info: { result.Pattern } </h1>
+        
+        @SiteswapInput(result.Pattern)
+
+        if result.Error != "" {
+            <div class="error">
+            There is an error with this siteswap (or it is not yet supported):
+            { result.Error }
+            </div>
+        } else {
+            <table>
+                <tr><th>Property</th><th>Value</th></tr>
+                <tr><td>Pattern</td><td><strong>{ result.Pattern }</strong></td></tr>
+                <tr><td>Valid</td><td>{ boolToYesNo(result.Valid) }</td></tr>
+
+                if result.Valid {
+                    <tr><td>Props</td><td>{ result.Props }</td></tr>
+                    <tr><td>Jugglers</td><td>{ result.Jugglers }</td></tr>
+                    <tr><td>Period</td><td>{ result.Period }</td></tr>
+                    <tr><td>Max Height</td><td>{ result.MaxHeight }</td></tr>
+                    <tr><td>Is Prime</td><td> { boolToYesNo(result.IsPrime) } </td></tr>
+                    <tr><td>Is Excited</td><td> { boolToYesNo(result.IsExcited) } </td></tr>
+
+                    if len(result.States) > 0 {
+                        <tr> <td>States</td> <td>
+                        for i, state := range result.States {
+                            if i == 0 {
+                                <span>{ state }</span>
+                            } else {
+                                <span>{ ", " + state }</span>
+                            }
+                        }
+                        </td></tr>
+                    }
+
+                }
+            </table>
+        }
+    }
+}
