@@ -1,6 +1,7 @@
 package siteswap
 
 import (
+	"cmp"
 	"fmt"
 	"iter"
 	"slices"
@@ -74,12 +75,22 @@ func (s *VanillaSiteswap) Prime() bool {
 
 // States returns an iterator over the states of the siteswap.
 func (s *VanillaSiteswap) States() iter.Seq[State] {
+	return func(yield func(State) bool) {
+		for _, st := range s.states {
+			if !yield(st) {
+				return
+			}
+		}
+	}
+}
+
+func (s *VanillaSiteswap) vanillaStates() iter.Seq[vanillaState] {
 	if len(s.states) == 0 {
 		initialState := s.initializeState()
 		states, _ := s.iterate(initialState)
 		s.states = states
 	}
-	return func(yield func(State) bool) {
+	return func(yield func(vanillaState) bool) {
 		for _, st := range s.states {
 			if !yield(st) {
 				return
@@ -216,34 +227,62 @@ func (s *VanillaSiteswap) Composition() []Siteswap {
 }
 
 // normalizeRotation normalizes the siteswap by finding the rotation
-// that produces the lexicographically largest sequence of heights.
+// that starts with the smallest state.
 // For example, 504 and 450 are equivalent, but we want to return 450
 // 441 and 414 are equivalent, but we want to return 441
 // It modifies the receiver's is modified in place.
-func (s *VanillaSiteswap) normalizeRotation() {
+func (s *VanillaSiteswap) normalizeRotation() (n *VanillaSiteswap) {
 	ok, idx := s.isRotationNormalized()
 	if ok || idx == 0 {
 		// already normalized
-		return
+		return s
 	}
-	s.heights = append(s.heights[idx:], s.heights[:idx]...)
-	if s.states != nil {
-		s.states = append(s.states[idx:], s.states[:idx]...)
+	n = &VanillaSiteswap{
+		heights: append(s.heights[idx:], s.heights[:idx]...),
+		states:  append(s.states[idx:], s.states[:idx]...),
 	}
+	n.init()
+	return n
 }
 
 // isRotationNormalized checks if the siteswap is rotation normalized, i.e.,
-// it is the largest lexicographically sequence of heights among all rotations.
 // and returns the index of the rotation that would make it normalized.
 func (s *VanillaSiteswap) isRotationNormalized() (ok bool, idx int) {
-	rotator := newRotator(s.heights)
+	states := slices.Collect(s.vanillaStates())
+	rotator := newRotator(states)
+	hRotator := newRotator(s.heights)
+	minRotation := slices.Clone(states)
+	minIndex := 0
 	for i := 1; i < s.Period(); i++ {
 		rotated := rotator.Rotate(i)
-		if slices.Compare(rotated, s.heights) > 0 {
-			return false, i
+		switch cmp.Compare(states[i], minRotation[0]) {
+		case 0:
+			// found a rotation that is equal to the current minimum
+			// prefer the one with larger height
+			if slices.Compare(hRotator.Rotate(i), hRotator.Rotate(minIndex)) > 0 {
+				minRotation = slices.Clone(rotated)
+				minIndex = i
+			}
+		case -1:
+			// found a rotation that is smaller than the current minimum
+			minRotation = slices.Clone(rotated)
+			minIndex = i
 		}
 	}
-	return true, 0
+	// minIndex, i := 0, 0
+	// minState := vanillaState(^uint(0) >> 1)
+	// for st := range s.vanillaStates() {
+	// 	if st < minState {
+	// 		minState = st
+	// 		minIndex = i
+	// 	}
+	// 	if st == minState && s.heights[i] > s.heights[minIndex] {
+	// 		minState = st
+	// 		minIndex = i
+	// 	}
+	// 	i++
+	// }
+	return minIndex == 0, minIndex
 }
 
 func compareVanilla(a, b *VanillaSiteswap) int {

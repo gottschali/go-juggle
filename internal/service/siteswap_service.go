@@ -55,17 +55,19 @@ type GenerateResult struct {
 }
 
 // InfoResult represents detailed information about a siteswap
+// nolint: lll
 type InfoResult struct {
-	Pattern   string   `json:"pattern" example:"3" doc:"Siteswap pattern"`
-	Valid     bool     `json:"valid" example:"true" doc:"Is the pattern valid"`
-	Error     string   `json:"error,omitempty" example:"" doc:"Error message if invalid"`
-	Props     int      `json:"props,omitempty" example:"3" doc:"Number of props"`
-	Jugglers  int      `json:"jugglers,omitempty" example:"1" doc:"Number of jugglers"`
-	Period    int      `json:"period,omitempty" example:"3" doc:"Period of the pattern"`
-	MaxHeight int      `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws"`
-	IsPrime   bool     `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
-	IsExcited bool     `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
-	States    []string `json:"states,omitempty" example:"[\"0,0,0\",\"1,0,0\"]" doc:"List of states in the pattern"`
+	Pattern    string   `json:"pattern" example:"3" doc:"Siteswap pattern"`
+	Valid      bool     `json:"valid" example:"true" doc:"Is the pattern valid"`
+	Error      string   `json:"error,omitempty" example:"" doc:"Error message if invalid"`
+	Props      int      `json:"props,omitempty" example:"3" doc:"Number of props"`
+	Jugglers   int      `json:"jugglers,omitempty" example:"1" doc:"Number of jugglers"`
+	Period     int      `json:"period,omitempty" example:"3" doc:"Period of the pattern"`
+	MaxHeight  int      `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws"`
+	IsPrime    bool     `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
+	IsExcited  bool     `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
+	States     []string `json:"states,omitempty" example:"[\"0,0,0\",\"1,0,0\"]" doc:"List of states in the pattern"`
+	Normalized *string  `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
 }
 
 // SiteswapService provides business logic for siteswap operations
@@ -220,6 +222,11 @@ func (s *SiteswapService) GetSiteswapInfo(pattern string) *InfoResult {
 		stateStrings = append(stateStrings, state.String())
 	}
 	result.States = stateStrings
+
+	normalized := siteswap.Normalize(ss)
+	if normalized != ss {
+		result.Normalized = siteswap.Ptr(normalized.String())
+	}
 
 	return result
 }

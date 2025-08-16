@@ -384,3 +384,13 @@ func (s *oldSiteswap) States() iter.Seq[State] {
 		}
 	}
 }
+
+// Normalize returns a normalized version of the siteswap.
+func Normalize(s Siteswap) Siteswap {
+	switch v := s.(type) {
+	case *VanillaSiteswap:
+		return v.normalizeRotation()
+	}
+
+	return s
+}

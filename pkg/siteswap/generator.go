@@ -94,11 +94,6 @@ func generate(props, period uint, allowedHeights []Height) (res []*VanillaSitesw
 		if depth == 0 {
 			startHeight = Height(props)
 		}
-		// this can avoid generating 450 and only find the rotation 504
-		if depth == 1 {
-			heightLimit = history[0]
-		}
-
 		for i := 0; i < len(allowedHeights); i++ {
 			height := allowedHeights[i]
 			if height < startHeight || height > min(Height(budget), heightLimit) {
@@ -139,6 +134,7 @@ func generateNum(props, period uint, maxHeight Height) (num int) {
 		return 0
 	}
 	covered := make([]bool, period)
+	history := make([]Height, period)
 	budget := period * props
 	s := Vanilla(make([]Height, period)...)
 	var gen func(depth, budget uint, heighLimit Height)
@@ -148,6 +144,7 @@ func generateNum(props, period uint, maxHeight Height) (num int) {
 			if budget != 0 {
 				return
 			}
+			s := Vanilla(history...)
 			if ok, _ := s.isRotationNormalized(); !ok {
 				return
 			}
@@ -159,11 +156,11 @@ func generateNum(props, period uint, maxHeight Height) (num int) {
 		if depth == 0 {
 			startHeight = Height(props)
 		}
-		// this can avoid generating 450 and only find the rotation 504
-		if depth == 1 {
-			heightLimit = s.heights[0]
-		}
-		for height := startHeight; height <= min(Height(budget), heightLimit); height++ {
+		for i := 0; i <= int(maxHeight); i++ {
+			height := Height(i)
+			if height < startHeight || height > min(Height(budget), heightLimit) {
+				continue
+			}
 			pos := (depth + uint(height)) % period
 			if covered[pos] {
 				continue
@@ -171,6 +168,7 @@ func generateNum(props, period uint, maxHeight Height) (num int) {
 			covered[pos] = true
 			prev := s.heights[depth]
 			s.heights[depth] = height
+			history[depth] = height
 			gen(depth+1, budget-uint(height), heightLimit)
 			covered[pos] = false
 			s.heights[depth] = prev

@@ -53,3 +53,8 @@ func Map[T, S any](xs []T, f func(T) S) []S {
 	}
 	return result
 }
+
+// Ptr returns a pointer to the value v.
+func Ptr[T any](v T) *T {
+	return &v
+}

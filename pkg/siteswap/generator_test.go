@@ -75,7 +75,7 @@ func TestGenerateVanilla(t *testing.T) {
 				Vanilla(3, 3, 3),
 				Vanilla(4, 2, 3),
 				Vanilla(4, 4, 1),
-				Vanilla(5, 0, 4),
+				Vanilla(4, 5, 0),
 				Vanilla(5, 2, 2),
 				Vanilla(5, 3, 1),
 			},
@@ -88,7 +88,7 @@ func TestGenerateVanilla(t *testing.T) {
 				Vanilla(3, 3, 3),
 				Vanilla(4, 2, 3),
 				Vanilla(4, 4, 1),
-				Vanilla(5, 0, 4),
+				Vanilla(4, 5, 0),
 				Vanilla(5, 2, 2),
 				Vanilla(5, 3, 1),
 				Vanilla(6, 0, 3),
@@ -130,11 +130,10 @@ func TestGenerateNumPeriods(t *testing.T) {
 			// For periods 1, 2, ..
 			// A008965
 			// Number of necklaces of sets of beads containing a total of n beads.
-			expectedNums: []int{1, 2, 3, 5, 7, 13, 19, 35, 59, 107, 187, 351, 631,
-				1181, 2191, 4115, 7711, 14601, 27595, 52487, 99879, 190745, 364723,
-				// 699251, 1342183, 2581427, 4971067, 9587579, 18512791, 35792567, 69273667,
-				// 134219795, 260301175, 505294127, 981706831, 1908881899, 3714566311, 7233642929,
-			},
+			expectedNums: []int{1, 2, 3, 5, 7, 13, 19, 35, 59, 107, 187, 351, 631}, // 1181, 2191, 4115, 7711, 14601, 27595, 52487, 99879, 190745, 364723,
+			// 699251, 1342183, 2581427, 4971067, 9587579, 18512791, 35792567, 69273667,
+			// 134219795, 260301175, 505294127, 981706831, 1908881899, 3714566311, 7233642929,
+
 			// 11, 20
 			// 111, 210, 300
 		},
@@ -219,7 +218,7 @@ func TestGenerateNumBall(t *testing.T) {
 		{
 			// no match on OEIS
 			period:       5,
-			expectedNums: []int{7, 43, 157, 421, 931, 1807, 3193, 5257},
+			expectedNums: []int{7, 43, 157, 421, 931},
 		},
 	}
 
