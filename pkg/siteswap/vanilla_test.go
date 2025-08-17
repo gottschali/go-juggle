@@ -82,3 +82,36 @@ func TestVanillaSiteswap_normalizeRotation(t *testing.T) {
 		})
 	}
 }
+
+func TestVanillaProperties(t *testing.T) {
+	g := NewGenerator(3, 5, 7)
+	gen, err := g.Generate()
+	if err != nil {
+		t.Fatalf("Generate() returned error: %v", err)
+	}
+	for _, s := range gen {
+		// period == |states|
+		if s.Period() != len(s.states) {
+			t.Errorf("expected period %d to match number of states %d for %s", s.Period(), len(s.states), s)
+		}
+		// prime <=> composition is itself
+		if len(s.Composition()) == 1 != s.Prime() {
+			t.Errorf("expected prime property to match composition length for %s", s)
+		}
+		if len(s.Composition()) == 0 {
+			t.Errorf("expected composition to not be empty for %s", s)
+		}
+		// excited <=> entry is not empty
+		if (len(s.Entry()) != 0) == !s.Excited() {
+			t.Errorf("expected excited property to match entry length for %s", s)
+		}
+		// |orbits| == props
+		s1, s2 := s.Orbits()
+		if len(s1) != len(s2) {
+			t.Errorf("expected compressed and full orbits to have the same length for %s", s)
+		}
+		if len(s1) != s.Props() {
+			t.Errorf("expected orbits property to match props length for %s", s)
+		}
+	}
+}

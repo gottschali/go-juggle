@@ -18,16 +18,6 @@ type DiagramParams struct {
 	Height string `json:"height"`
 }
 
-// GenerateParams represents parameters for generating siteswap patterns
-type GenerateParams struct {
-	Props          string `json:"props"`
-	Period         string `json:"period"`
-	Height         string `json:"height"`
-	ExcludeHeights string `json:"exclude_heights"`
-	Filters        string `json:"filters"`
-	DisableEntries bool   `json:"disable_entries"`
-}
-
 // FilterSpec represents a filter specification with criteria name and type
 type FilterSpec struct {
 	Criteria string `json:"criteria"`
@@ -48,20 +38,7 @@ type SiteswapEntry struct {
 	// Exit    string `json:"exit,omitempty" example:"5" doc:"Exit for an excited siteswap, e.g., 4 for 51"`
 }
 
-// GenerateResult represents the result of generating siteswap patterns
-// nolint: lll
-type GenerateResult struct {
-	Count          int             `json:"count" example:"10" doc:"Number of generated siteswaps"`
-	Siteswaps      []SiteswapEntry `json:"siteswaps" example:"[{\"siteswap\":\"3\",\"entry\":\"5\"}]" doc:"List of generated siteswaps with entries"`
-	Props          int             `json:"props" example:"3" doc:"Number of props"`
-	MinPeriod      int             `json:"min_period" example:"1" doc:"Minimum period"`
-	MaxPeriod      int             `json:"max_period" example:"3" doc:"Maximum period"`
-	MinHeight      int             `json:"min_height" example:"0" doc:"Minimum height"`
-	MaxHeight      int             `json:"max_height" example:"5" doc:"Maximum height"`
-	ExcludeHeights string          `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
-	PrimeFilter    FilterSpec      `json:"prime_filter"  doc:"Prime filter setting"`
-	ExcitedFilter  FilterSpec      `json:"excited_filter" doc:"Excited filter setting"`
-}
+// not really needed, could remove and just call the functions directly?
 
 // SiteswapService provides business logic for siteswap operations
 type SiteswapService struct{}
@@ -93,6 +70,31 @@ func (s *SiteswapService) GenerateDiagram(params DiagramParams) (*DiagramResult,
 		Props:   props,
 		Height:  height,
 	}, nil
+}
+
+// GenerateParams represents parameters for generating siteswap patterns
+type GenerateParams struct {
+	Props          string `json:"props"`
+	Period         string `json:"period"`
+	Height         string `json:"height"`
+	ExcludeHeights string `json:"exclude_heights"`
+	Filters        string `json:"filters"`
+	DisableEntries bool   `json:"disable_entries"`
+}
+
+// GenerateResult represents the result of generating siteswap patterns
+// nolint: lll
+type GenerateResult struct {
+	Count          int             `json:"count" example:"10" doc:"Number of generated siteswaps"`
+	Siteswaps      []SiteswapEntry `json:"siteswaps" example:"[{\"siteswap\":\"3\",\"entry\":\"5\"}]" doc:"List of generated siteswaps with entries"`
+	Props          int             `json:"props" example:"3" doc:"Number of props"`
+	MinPeriod      int             `json:"min_period" example:"1" doc:"Minimum period"`
+	MaxPeriod      int             `json:"max_period" example:"3" doc:"Maximum period"`
+	MinHeight      int             `json:"min_height" example:"0" doc:"Minimum height"`
+	MaxHeight      int             `json:"max_height" example:"5" doc:"Maximum height"`
+	ExcludeHeights string          `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
+	PrimeFilter    FilterSpec      `json:"prime_filter"  doc:"Prime filter setting"`
+	ExcitedFilter  FilterSpec      `json:"excited_filter" doc:"Excited filter setting"`
 }
 
 // GeneratePatterns generates siteswap patterns based on the given parameters

@@ -92,6 +92,7 @@ func TestValidSiteswaps(t *testing.T) {
 		str         string
 		states      []siteswap.State
 		composition []siteswap.Siteswap
+		entry       string
 	}{
 		{
 			input:       "3",
@@ -146,6 +147,7 @@ func TestValidSiteswaps(t *testing.T) {
 			height:      5,
 			period:      2,
 			excited:     true,
+			entry:       "4",
 			prime:       true,
 			states:      vanillaStates("1101", "10101"),
 		},
@@ -178,6 +180,7 @@ func TestValidSiteswaps(t *testing.T) {
 			height:   7,
 			period:   2,
 			excited:  true,
+			entry:    "6",
 			prime:    true,
 			states:   vanillaStates("111101", "1110101"),
 		},
@@ -188,6 +191,7 @@ func TestValidSiteswaps(t *testing.T) {
 			height:   6,
 			period:   3,
 			excited:  true,
+			entry:    "5",
 			prime:    true,
 			states:   vanillaStates("11101", "11011", "101101"),
 		},
@@ -198,6 +202,7 @@ func TestValidSiteswaps(t *testing.T) {
 			height:   7,
 			period:   3,
 			excited:  true,
+			entry:    "5",
 			prime:    true,
 			states:   vanillaStates("11101", "1101001", "101101"),
 		},
@@ -208,6 +213,7 @@ func TestValidSiteswaps(t *testing.T) {
 			height:   7,
 			period:   3,
 			excited:  true,
+			entry:    "66",
 			prime:    true,
 			states:   vanillaStates("111011", "1101101", "1011011"),
 		},
@@ -228,6 +234,7 @@ func TestValidSiteswaps(t *testing.T) {
 			height:   7,
 			period:   3,
 			excited:  true,
+			entry:    "5",
 			prime:    true,
 			states:   vanillaStates("11101", "1101001", "111001"),
 		},
@@ -335,6 +342,10 @@ func TestValidSiteswaps(t *testing.T) {
 			}
 			if s.Excited() != tc.excited {
 				t.Errorf("Excited: expected %v, got %v", tc.excited, s.Excited())
+			}
+			entry := siteswap.JoinStringer(siteswap.Entry(s), "")
+			if entry != tc.entry {
+				t.Errorf("Entry: expected %q, got %q", tc.entry, entry)
 			}
 			if tc.composition != nil {
 				vs, ok := s.(*siteswap.VanillaSiteswap)
