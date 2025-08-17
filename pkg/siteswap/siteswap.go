@@ -414,3 +414,23 @@ func Composition(s Siteswap) (r []Siteswap) {
 	}
 	return r
 }
+
+// Orbits returns a slice of siteswaps that are orbits of the given siteswap.
+func Orbits(s Siteswap) (r [][]Throw, ss []Siteswap) {
+	switch v := s.(type) {
+	case *VanillaSiteswap:
+		orbits, siteswaps := v.Orbits()
+		for i := 0; i < len(orbits); i++ {
+			orbit := orbits[i]
+			siteswap := siteswaps[i]
+			ss = append(ss, siteswap)
+			t := []Throw{}
+			for _, h := range orbit {
+				t = append(t, Throw(h))
+			}
+			r = append(r, t)
+		}
+		return
+	}
+	return
+}

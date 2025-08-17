@@ -296,3 +296,60 @@ func (s *VanillaSiteswap) Entry() []Height {
 	st := s.states[0]
 	return st.entry()
 }
+
+// Orbits returns the orbits of the siteswap, that is, the sequence of throws
+// for each prop in the siteswap.
+func (s *VanillaSiteswap) Orbits() (orbits [][]Height, siteswaps []*VanillaSiteswap) {
+	// is wrong if not normalized, e.g., 12345 does not reacht the 5 orbit, only 3x 1234
+	s = s.normalizeRotation()
+	entries := s.Entry()
+	l := len(entries)
+	for i := range s.Props() {
+		var h Height
+		var start int
+		if i < l {
+			h = entries[i]
+			start = (i - l + int(h)) % s.Period()
+		} else {
+			h = s.heights[(i-l)%s.Period()]
+			start = (i - l) % s.Period()
+		}
+		orbit := []Height{h}
+		for j := (start + int(s.heights[start])) % s.Period(); j != start; j = (j + int(s.heights[j])) % s.Period() {
+			if s.heights[j] == 0 {
+				panic(fmt.Sprintf("orbit: height is zero at index %d", j))
+			}
+			orbit = append(orbit, s.heights[j])
+		}
+		orbits = append(orbits, orbit)
+	}
+
+	siteswaps = make([]*VanillaSiteswap, 0, len(orbits))
+	for _, orbit := range orbits {
+		co := decompressOrbit(orbit)
+		siteswaps = append(siteswaps, co.normalizeRotation())
+	}
+	for i, s := range siteswaps {
+		orbits[i] = compressOrbit(s)
+	}
+	return
+}
+
+func decompressOrbit(orbit []Height) *VanillaSiteswap {
+	// Create a new VanillaSiteswap instance
+	heights := make([]Height, Sum(orbit))
+	a := 0
+	for _, h := range orbit {
+		heights[a] = h
+		a += int(h)
+	}
+	v := Vanilla(heights...)
+	return v
+}
+
+func compressOrbit(s *VanillaSiteswap) []Height {
+	h := slices.Clone(s.heights)
+	return slices.DeleteFunc(h, func(height Height) bool {
+		return height == 0
+	})
+}

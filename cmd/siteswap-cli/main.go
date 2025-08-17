@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
 func main() {
@@ -259,7 +260,11 @@ func infoCmd(args []string) {
 		fmt.Printf("%-12s %s\n", "Entry:", result.Entry)
 	}
 
-	if len(result.Composition) > 0 {
-		fmt.Printf("%-12s %s\n", "Composition:", strings.Join(result.Composition, ", "))
-	}
+	fmt.Printf("%-12s %s\n", "Composition:", strings.Join(result.Composition, ", "))
+
+	orbits := siteswap.Map(result.Orbits, func(s []siteswap.Throw) string {
+		return siteswap.JoinStringer(s, "")
+	})
+	fmt.Printf("%-12s %s\n", "Orbits:", strings.Join(orbits, ", "))
+	fmt.Printf("%-12s %s\n", "Full Orbits:", strings.Join(result.FullOrbits, ", "))
 }

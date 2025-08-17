@@ -2,6 +2,7 @@ package templates
 
 import "github.com/gottschali/go-juggle/internal/service"
 import "strings"
+import "github.com/gottschali/go-juggle/pkg/siteswap"
 
 func displayBool(b bool) string {
     if b {
@@ -48,6 +49,14 @@ templ SiteswapInfo(result *service.InfoResult) {
                     if len(result.States) > 0 {
                         <tr> <td>States</td> <td> { strings.Join(result.States, ", ") } </td> </tr>
                     }
+                    <tr><td>Orbits</td><td>
+                    for i, orbit := range result.Orbits {
+                        <a href={ result.FullOrbits[i] }> { siteswap.JoinStringer(orbit, "") } </a>
+                        if i < len(result.Orbits)-1 {
+                            <span>, </span>
+                        }
+                    }
+                    </td></tr>
                 }
             </table>
         }
