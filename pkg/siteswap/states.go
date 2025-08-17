@@ -27,6 +27,53 @@ type State interface {
 	// Props returns the number of props in the state.
 	Props() int
 	Normalize() State
+	Clone() State
+
+	Sequence[int]
+}
+
+// Sequence is a generic interface for a sequence of elements.
+type Sequence[T any] interface {
+	// Len returns the number of elements in the sequence.
+	Len() int
+	// Get returns the element at index i.
+	Get(i int) T
+	// Set sets the element at index i.
+	Set(i int, v T) Sequence[T]
+}
+
+// TransitionBetween returns the throws needed to transition from one state to another.
+// to, _ == from.Transition(TransitionBetween(from, to)...)
+// Precondition: from.Props() == to.Props()
+func TransitionBetween(from, to State) []Throw {
+	ts := make([]Throw, 0)
+	c := Sequence[int](to.Clone().Normalize())
+	l1, l2 := from.Len(), to.Len()
+	// find the longest common suffix of from and prefix of to
+	j := 0
+	for j < l2 && j < l1 && from.Get(l1-j-1) == to.Get(j) {
+		j++
+	}
+	// we must make k throws to align the two states
+	overlap := j
+	k := from.Len() - overlap
+	for i := 0; i < k; i++ {
+		toThrow := from.Get(i)
+		if toThrow == 0 {
+			ts = append(ts, Height(0))
+		} else {
+			for toThrow > 0 {
+				for c.Get(j) == 0 {
+					j++
+				}
+				// for a multiplex they have to be grouped together though
+				ts = append(ts, Height((l1-i)+(j-overlap)))
+				c = c.Set(j, c.Get(j)-1)
+				toThrow--
+			}
+		}
+	}
+	return ts
 }
 
 // StatesEqual compares two State instances for equality.
@@ -82,6 +129,11 @@ func (s vanillaState) setBit(i int) vanillaState {
 	return s | (1 << i)
 }
 
+// clearBit sets the prop bit (occupied bit) at position i to 0
+func (s vanillaState) clearBit(i int) vanillaState {
+	return s & ^(1 << i)
+}
+
 // isBitSet checks if the throw bit at position i is set
 func (s vanillaState) isBitSet(i int) bool {
 	return (s & (1 << i)) != 0
@@ -92,9 +144,33 @@ func (s vanillaState) shiftRight() vanillaState {
 	return s >> 1
 }
 
+func (s vanillaState) Get(i int) int {
+	if s.isBitSet(i) {
+		return 1
+	}
+	return 0
+}
+
+func (s vanillaState) Set(i int, v int) Sequence[int] {
+	if v == 0 {
+		return s.clearBit(i)
+	}
+	return s.setBit(i)
+}
+
+func (s vanillaState) Len() int {
+	// find the index of the most significant bit
+	return bits.Len(uint(s))
+}
+
 // No normalization is needed since trailing zeros are not significant in vanilla states.
 // They are the most significant bits and do not affect the value of the state.
 func (s vanillaState) Normalize() State {
+	return s
+}
+
+// Clone returns a copy of the vanilla state.
+func (s vanillaState) Clone() State {
 	return s
 }
 
@@ -207,7 +283,7 @@ func (s vanillaState) RandomWalk(maxHeight Height) iter.Seq[stateEdge[vanillaSta
 // brute force enumeration of all vanilla states with a given number of props
 func enumerateStatesBruteForce(props int) iter.Seq[vanillaState] {
 	return func(yield func(vanillaState) bool) {
-		for v := vanillaState((1 << props) - 1); v < math.MaxUint; v++ {
+		for v := vanillaState((1 << props) - 1); v < math.MaxUint32; v++ {
 			if v.Props() == props {
 				if !yield(v) {
 					break
@@ -285,7 +361,7 @@ func (s vanillaState) entry() (res []Height) {
 	n := s.Props()
 	c := 0
 	offset := 0
-	for i := 0; i < 64; i++ {
+	for i := 0; i < s.Len(); i++ {
 		isSet := s.isBitSet(i)
 		if isSet {
 			c++
@@ -297,6 +373,26 @@ func (s vanillaState) entry() (res []Height) {
 		}
 		if c >= n {
 			break
+		}
+	}
+	return
+}
+
+// use the "zero-filling" strategy to get the shortest exit sequence
+// this leads to small throws
+func (s vanillaState) exit() (res []Height) {
+	l := s.Len()
+	for i := 0; i < l; i++ {
+		if s.isBitSet(i) {
+			for j := i + 1; j < l; j++ {
+				if !s.isBitSet(j) {
+					res = append(res, Height(j-i))
+					i = j
+					break
+				}
+			}
+		} else {
+			res = append(res, Height(0))
 		}
 	}
 	return
@@ -329,8 +425,21 @@ func (st multiplexState) IsGroundState() bool {
 	return counted == p
 }
 
-func (st multiplexState) Clone() multiplexState {
+func (st multiplexState) Clone() State {
 	return slices.Clone(st)
+}
+
+func (st multiplexState) Get(i int) int {
+	return st[i]
+}
+
+func (st multiplexState) Set(i int, v int) Sequence[int] {
+	st[i] = v
+	return st
+}
+
+func (st multiplexState) Len() int {
+	return len(st)
 }
 
 func (st multiplexState) Normalize() State {
@@ -383,83 +492,4 @@ func (st multiplexState) TrimRight() multiplexState {
 		st = st[:len(st)-1]
 	}
 	return st
-}
-
-// try to reproduce https://github.com/oisincar/siteswap-diagram
-
-// Diagram generates a visual diagram showing all states and transitions
-// for a given number of props and maximum throw height.
-func Diagram(props, height int) (string, error) {
-	// Validate inputs
-	if props <= 0 {
-		return "", fmt.Errorf("props must be positive, got %d", props)
-	}
-	if height <= 0 {
-		return "", fmt.Errorf("height must be positive, got %d", height)
-	}
-	if height < props {
-		return "", fmt.Errorf("height (%d) must be at least as large as props (%d)", height, props)
-	}
-
-	states := slices.Collect(EnumerateStates(props, Height(height)))
-	var sb strings.Builder
-	width := len(states)*2 - 1
-	sb.WriteString("|" + strings.Repeat("-", width) + "|\n")
-	for i := height - 1; i >= 0; i-- {
-		sb.WriteString("|")
-		for _, state := range states {
-			if state.isBitSet(i) {
-				sb.WriteString("1|")
-			} else {
-				sb.WriteString("0|")
-			}
-		}
-		sb.WriteString("\n")
-	}
-	sb.WriteString("|" + strings.Repeat("-", width) + "|\n")
-	stopDown := make([]bool, len(states))
-	startUp := make([]bool, len(states))
-	for i, s := range states {
-		prevs := s.PreviousStates(Height(height))
-		slices.Reverse(prevs)
-		j := 0
-		sb.WriteRune('|')
-		for k, s2 := range states {
-			if i == 0 && k == 0 {
-				// sb.WriteRune('\u2460' + rune(props-1))
-				sb.WriteRune('↻')
-				j++
-			} else if j < len(prevs) && StatesEqual(prevs[j].state, s2) {
-				h := prevs[j].height
-				sb.WriteString(h.String())
-				j++
-				if h == Height(height) {
-					stopDown[k] = true
-				} else if h == 0 {
-					stopDown[k] = true
-				}
-				startUp[k] = true
-			} else if i == k {
-				sb.WriteRune('·')
-			} else if i < k && startUp[k] {
-				sb.WriteRune('↑')
-			} else if i > k && !stopDown[k] {
-				sb.WriteRune('↓')
-			} else {
-				sb.WriteRune(' ')
-			}
-			if 0 < j && j < len(prevs) && i <= k {
-				sb.WriteRune('←')
-			} else if 0 < j && j <= len(prevs) && k < i {
-				sb.WriteRune('→')
-			} else if k == len(states)-1 {
-				sb.WriteRune('|')
-			} else {
-				sb.WriteRune(' ')
-			}
-		}
-		sb.WriteRune('\n')
-	}
-	sb.WriteString("|" + strings.Repeat("-", width) + "|\n")
-	return sb.String(), nil
 }

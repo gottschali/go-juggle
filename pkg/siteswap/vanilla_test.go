@@ -101,9 +101,17 @@ func TestVanillaProperties(t *testing.T) {
 		if len(s.Composition()) == 0 {
 			t.Errorf("expected composition to not be empty for %s", s)
 		}
-		// excited <=> entry is not empty
+		// excited <=> entry is not empty <=> exit is not empty
 		if (len(s.Entry()) != 0) == !s.Excited() {
 			t.Errorf("expected excited property to match entry length for %s", s)
+		}
+		entry := s.Entry()
+		exit := s.Exit()
+		if (len(entry) != 0) == !s.Excited() {
+			t.Errorf("expected excited iff entry is not empty for %s", s)
+		}
+		if (len(exit) != 0) == !s.Excited() {
+			t.Errorf("expected excited iff exit is not empty for %s", s)
 		}
 		// |orbits| == props
 		s1, s2 := s.Orbits()
@@ -113,5 +121,21 @@ func TestVanillaProperties(t *testing.T) {
 		if len(s1) != s.Props() {
 			t.Errorf("expected orbits property to match props length for %s", s)
 		}
+
+		ground := groundState(uint(s.props))
+		ts := TransitionBetween(ground, s.states[0])
+		if len(ts) != len(entry) {
+			t.Errorf("expected entry length %d to match transition length %d for %s", len(entry), len(ts), s)
+		}
+		for i, throw := range ts {
+			if throw != entry[i] {
+				t.Errorf("expected entry[%d] = %d to match transition[%d] = %d for %s", i, entry[i], i, throw, s)
+			}
+		}
+		// the general transition algorithm does not necessarily return the same exit as the one in the siteswap
+		// ts = TransitionBetween(s.states[0], ground)
+		// if len(ts) != len(exit) {
+		// 	t.Errorf("expected exit length %d to match transition length %d for %s", len(exit), len(ts), s)
+		// }
 	}
 }

@@ -31,13 +31,6 @@ type DiagramResult struct {
 	Height  int    `json:"height" example:"5" doc:"Maximum throw height"`
 }
 
-// SiteswapEntry represents a single siteswap entry in the result
-type SiteswapEntry struct {
-	Siteswap string `json:"siteswap" example:"3" doc:"Siteswap pattern in string representation"`
-	Entry    string `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
-	// Exit    string `json:"exit,omitempty" example:"5" doc:"Exit for an excited siteswap, e.g., 4 for 51"`
-}
-
 // not really needed, could remove and just call the functions directly?
 
 // SiteswapService provides business logic for siteswap operations
@@ -48,8 +41,8 @@ func NewSiteswapService() *SiteswapService {
 	return &SiteswapService{}
 }
 
-// GenerateDiagram generates a siteswap state diagram
-func (s *SiteswapService) GenerateDiagram(params DiagramParams) (*DiagramResult, error) {
+// MakeDiagram generates a siteswap state diagram
+func (s *SiteswapService) MakeDiagram(params DiagramParams) (*DiagramResult, error) {
 	// Validate parameters
 	props, err := strconv.Atoi(params.Props)
 	if err != nil {
@@ -59,7 +52,6 @@ func (s *SiteswapService) GenerateDiagram(params DiagramParams) (*DiagramResult,
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %s", params.Height)
 	}
-	// Generate the diagram
 	diagram, err := siteswap.Diagram(props, height)
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate diagram: %w", err)
@@ -80,6 +72,13 @@ type GenerateParams struct {
 	ExcludeHeights string `json:"exclude_heights"`
 	Filters        string `json:"filters"`
 	DisableEntries bool   `json:"disable_entries"`
+}
+
+// SiteswapEntry represents a single siteswap entry in the result
+type SiteswapEntry struct {
+	Siteswap string `json:"siteswap" example:"3" doc:"Siteswap pattern in string representation"`
+	Entry    string `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 5 for 561"`
+	Exit     string `json:"exit,omitempty" example:"3" doc:"Exit for an excited siteswap, e.g., 3 for 561"`
 }
 
 // GenerateResult represents the result of generating siteswap patterns
@@ -175,6 +174,7 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		}
 		if !params.DisableEntries && ss.Excited() {
 			result[i].Entry = siteswap.JoinStringer(ss.Entry(), "")
+			result[i].Exit = siteswap.JoinStringer(ss.Exit(), "")
 		}
 	}
 
@@ -204,6 +204,7 @@ type InfoResult struct {
 	States      []string           `json:"states,omitempty" example:"[\"000\",\"100\"]" doc:"List of states in the pattern"`
 	Normalized  string             `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
 	Entry       string             `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
+	Exit        string             `json:"exit,omitempty" example:"5" doc:"Exit for an excited siteswap, e.g., 4 for 51"`
 	Composition []string           `json:"composition,omitempty" doc:"Composition of the siteswap, if not prime"`
 	Orbits      [][]siteswap.Throw `json:"orbits,omitempty" doc:"Orbits of the siteswap, if applicable"`
 	FullOrbits  []string           `json:"full_orbits,omitempty" doc:"Full orbits of the siteswap, if applicable"`
@@ -251,6 +252,10 @@ func (s *SiteswapService) GetSiteswapInfo(pattern string) *InfoResult {
 	entry := siteswap.Entry(ss)
 	if entry != nil {
 		result.Entry = siteswap.JoinStringer(entry, "")
+	}
+	exit := siteswap.Exit(ss)
+	if exit != nil {
+		result.Exit = siteswap.JoinStringer(exit, "")
 	}
 
 	for _, comp := range siteswap.Composition(ss) {

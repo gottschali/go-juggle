@@ -87,7 +87,7 @@ Examples:
 	}
 	// Use the service
 	sss := service.NewSiteswapService()
-	result, err := sss.GenerateDiagram(service.DiagramParams{
+	result, err := sss.MakeDiagram(service.DiagramParams{
 		Props:  props,
 		Height: height,
 	})
@@ -258,6 +258,9 @@ func infoCmd(args []string) {
 	}
 	if result.Entry != "" {
 		fmt.Printf("%-12s %s\n", "Entry:", result.Entry)
+	}
+	if result.Exit != "" {
+		fmt.Printf("%-12s %s\n", "Exit:", result.Exit)
 	}
 
 	fmt.Printf("%-12s %s\n", "Composition:", strings.Join(result.Composition, ", "))

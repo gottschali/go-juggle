@@ -297,6 +297,17 @@ func (s *VanillaSiteswap) Entry() []Height {
 	return st.entry()
 }
 
+// Exit returns an exit sequence for the siteswap.
+// This sequence leads from the first state in the siteswap to the ground state.
+func (s *VanillaSiteswap) Exit() []Height {
+	es := make([]Height, 0)
+	if !s.Excited() {
+		return es
+	}
+	st := s.states[0]
+	return st.exit()
+}
+
 // Orbits returns the orbits of the siteswap, that is, the sequence of throws
 // for each prop in the siteswap.
 func (s *VanillaSiteswap) Orbits() (orbits [][]Height, siteswaps []*VanillaSiteswap) {

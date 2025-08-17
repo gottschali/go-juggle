@@ -407,6 +407,46 @@ func TestPrevious(t *testing.T) {
 	}
 }
 
+func TestTransitionBetween(t *testing.T) {
+	tests := []struct {
+		from     string
+		to       string
+		expected []Throw
+	}{
+		{"111", "1011", SimpleThrows(4, 4)},
+		{"111", "1101", SimpleThrows(4)},
+		{"111", "0111", SimpleThrows(4, 4, 4)},
+		{"111", "111", SimpleThrows()},
+		{"10011", "111", SimpleThrows(5, 0, 0)},
+		{"111", "00111", SimpleThrows(5, 5, 5)},
+	}
+
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("%s_to_%s", tt.from, tt.to), func(t *testing.T) {
+			from, err := NewVanillaState(tt.from)
+			if err != nil {
+				t.Fatalf("NewVanillaState(%q) error: %v", tt.from, err)
+			}
+			to, err := NewVanillaState(tt.to)
+			if err != nil {
+				t.Fatalf("NewVanillaState(%q) error: %v", tt.to, err)
+			}
+			got := TransitionBetween(from, to)
+			if len(got) != len(tt.expected) {
+				t.Errorf("Expected %d throws, got %d", len(tt.expected), len(got))
+			}
+			for i, throw := range got {
+				if i >= len(tt.expected) {
+					break
+				}
+				if throw != tt.expected[i] {
+					t.Errorf("Expected throw %d to be %d, got %d", i, tt.expected[i], throw)
+				}
+			}
+		})
+	}
+}
+
 func Test_siteswapdiagram(_ *testing.T) {
 	diagram, _ := Diagram(3, 5)
 	fmt.Println(diagram)

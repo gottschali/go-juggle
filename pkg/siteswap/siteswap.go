@@ -311,7 +311,7 @@ const maxPeriod = 10_000
 
 func (s *oldSiteswap) iterate(st multiplexState) (visited []multiplexState, err error) {
 	visited = make([]multiplexState, 0, 100)
-	initialState := st.Clone()
+	initialState := slices.Clone(st)
 	current := initialState.Clone()
 	if initialState.Props() != s.Props() {
 		return nil, fmt.Errorf("invalid initial state: %v", initialState)
@@ -395,11 +395,22 @@ func Normalize(s Siteswap) Siteswap {
 	return s
 }
 
-// Entry returns a normalized version of the siteswap.
+// Entry returns an entry sequence for the siteswap.
 func Entry(s Siteswap) (r []Throw) {
 	switch v := s.(type) {
 	case *VanillaSiteswap:
 		for _, h := range v.Entry() {
+			r = append(r, Throw(h))
+		}
+	}
+	return r
+}
+
+// Exit returns an exit sequence for the siteswap.
+func Exit(s Siteswap) (r []Throw) {
+	switch v := s.(type) {
+	case *VanillaSiteswap:
+		for _, h := range v.Exit() {
 			r = append(r, Throw(h))
 		}
 	}

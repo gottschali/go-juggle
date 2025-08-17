@@ -76,7 +76,7 @@ func setupCommonRoutes(r *gin.Engine) {
 		Height int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
 	}) (*diagramOutput, error) {
 		resp := &diagramOutput{}
-		res, err := sss.GenerateDiagram(service.DiagramParams{
+		res, err := sss.MakeDiagram(service.DiagramParams{
 			Props:  fmt.Sprintf("%d", input.Props),
 			Height: fmt.Sprintf("%d", input.Height),
 		})
@@ -157,7 +157,7 @@ func setupCommonRoutes(r *gin.Engine) {
 		if height == "" {
 			height = "5"
 		}
-		res, err := sss.GenerateDiagram(service.DiagramParams{
+		res, err := sss.MakeDiagram(service.DiagramParams{
 			Props:  props,
 			Height: height,
 		})

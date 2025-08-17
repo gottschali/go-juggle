@@ -46,6 +46,7 @@ templ SiteswapInfo(result *service.InfoResult) {
                     </td></tr>
                     <tr><td>Is Excited</td><td> { displayBool(result.IsExcited) } </td></tr>
                     <tr><td>Entry</td><td> { result.Entry } </td></tr>
+                    <tr><td>Exit</td><td> { result.Exit } </td></tr>
                     if len(result.States) > 0 {
                         <tr> <td>States</td> <td> { strings.Join(result.States, ", ") } </td> </tr>
                     }
