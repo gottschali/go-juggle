@@ -204,7 +204,11 @@ Examples:
 	}
 
 	for _, s := range result.Siteswaps {
-		fmt.Println(s)
+		if s.Entry != "" {
+			fmt.Printf("(%s)%s\n", s.Entry, s.Siteswap)
+		} else {
+			fmt.Println(s.Siteswap)
+		}
 	}
 
 	if len(result.Siteswaps) > 0 {
