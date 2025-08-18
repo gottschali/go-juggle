@@ -106,6 +106,26 @@ An option would be to use `|` as a separator (already used in passing notation, 
 Requires a go installation.
 For convenience, you can use the scripts in the makefile (run, lint, ...).
 
+### Development
+
+For development with live reload:
+
+```bash
+make dev
+```
+
+This starts the server using [Air](https://github.com/air-verse/air) which automatically:
+- Watches for changes in Go and template files
+- Regenerates templates when `.templ` files change  
+- Rebuilds and restarts the server when Go files change
+- Runs the server on port 8080
+
+For a simple one-time run without live reload:
+
+```bash
+make run
+```
+
 ### Deploy with Docker
 
 The Docker image is also automatically built and pushed to GitHub Container Registry on every push to main:
