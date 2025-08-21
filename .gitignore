@@ -39,4 +39,4 @@ go.work.sum
 # .vscode/
 
 # Air live reload temp directory
-./tmp/
+tmp/
