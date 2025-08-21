@@ -1,4 +1,4 @@
-.PHONY: all lint build run test generate docker-build docker-run docker-push
+.PHONY: all lint build run dev test generate docker-build docker-run docker-push
 
 all: generate lint build test
 
@@ -19,6 +19,10 @@ test:
 run:
 	go tool templ generate
 	go run ./cmd/server
+
+dev:
+	go tool templ generate
+	go run github.com/air-verse/air@latest
 
 # Docker targets
 docker-build:

@@ -106,6 +106,14 @@ An option would be to use `|` as a separator (already used in passing notation, 
 Requires a go installation.
 For convenience, you can use the scripts in the makefile (run, lint, ...).
 
+```bash
+# Development with live reload
+make dev
+
+# Simple one-time run  
+make run
+```
+
 ### Deploy with Docker
 
 The Docker image is also automatically built and pushed to GitHub Container Registry on every push to main:
