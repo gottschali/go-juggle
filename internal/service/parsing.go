@@ -163,32 +163,22 @@ func ParseRange(rangeStr string) (int, int, error) {
 		return 0, 0, fmt.Errorf("empty specification")
 	}
 
-	parseValue := func(s string) (int, error) {
-		if s == "" {
-			return 0, nil
-		}
-		if v, err := strconv.Atoi(s); err == nil {
-			return v, nil
-		}
-		h, err := siteswap.ParseHeight(strings.TrimSpace(s))
-		if err != nil {
-			return 0, fmt.Errorf("invalid height value: %w", err)
-		}
-		return int(h), nil
-	}
-
 	var low, high int
 	var errLow, errHigh error
 
 	parts := strings.SplitN(rangeStr, "-", 2)
 	switch len(parts) {
 	case 1:
-		low, errLow = parseValue(parts[0])
+		low, errLow = parseNonNegative(parts[0])
 		high, errHigh = low, errLow
 	case 2:
 		lowStr, highStr := strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
-		low, errLow = parseValue(lowStr)
-		high, errHigh = parseValue(highStr)
+		if lowStr != "" {
+			low, errLow = parseNonNegative(lowStr)
+		}
+		if highStr != "" {
+			high, errHigh = parseNonNegative(highStr)
+		}
 		if lowStr == "" && errHigh == nil {
 			// "-X" format
 			low = 0
@@ -252,11 +242,11 @@ func ParseHeightList(listStr string) ([]siteswap.Height, error) {
 	parts := strings.Split(listStr, ",")
 	heights := make([]siteswap.Height, 0, len(parts))
 	for _, part := range parts {
-		height, err := siteswap.ParseHeight(strings.TrimSpace(part))
+		height, err := parseNonNegative(part)
 		if err != nil {
-			return nil, fmt.Errorf("invalid height in list: %w", err)
+			return nil, err
 		}
-		heights = append(heights, height)
+		heights = append(heights, siteswap.Height(height))
 	}
 	return heights, nil
 }
@@ -278,4 +268,17 @@ func ParseEntryExit(notation string) (entry, siteswap, exit string, err error) {
 		exit = matches[3]
 	}
 	return
+}
+
+func parseNonNegative(s string) (int, error) {
+	s = strings.TrimSpace(s)
+	h, err := siteswap.ParseHeight(s)
+	if err == nil {
+		return int(h), nil
+	}
+	props, err := strconv.Atoi(s)
+	if err != nil || props < 0 {
+		return 0, fmt.Errorf("invalid non-negative value: %s", s)
+	}
+	return props, nil
 }

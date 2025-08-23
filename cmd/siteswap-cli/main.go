@@ -91,13 +91,22 @@ var transitionCmd = &cobra.Command{
 	Run:   runTransition,
 }
 
+var statesCmd = &cobra.Command{
+	Use:   "states [options]",
+	Short: "State enumeration and graph generation.",
+	Long:  ` `,
+	Args:  cobra.ArbitraryArgs,
+	Run:   runStates,
+}
+
 var (
-	props     string
-	height    string
-	period    string
-	filter    string
-	exclude   string
-	showEntry bool
+	props       string
+	maxHeight   string
+	heightRange string
+	period      string
+	filter      string
+	exclude     string
+	showEntry   bool
 )
 
 func init() {
@@ -105,12 +114,17 @@ func init() {
 
 	diagramCmd.Flags().StringVarP(&props, "props", "n", "3",
 		"Number of props (balls)")
-	diagramCmd.Flags().StringVarP(&height, "height", "H", "5",
-		"Maximum throw height (single: 7, range: 3-7, -7: 0-7, 7-: 7-∞)")
+	diagramCmd.Flags().StringVarP(&maxHeight, "height", "H", "5",
+		"Maximum throw height, e.g., 5 or a")
+
+	statesCmd.Flags().StringVarP(&props, "props", "n", "3",
+		"Number of props (balls)")
+	statesCmd.Flags().StringVarP(&maxHeight, "height", "H", "5",
+		"Maximum throw height, e.g., 5 or a")
 
 	generateCmd.Flags().StringVarP(&props, "props", "n", "3",
 		"Number of props (balls)")
-	generateCmd.Flags().StringVarP(&height, "height", "H", "-5",
+	generateCmd.Flags().StringVarP(&heightRange, "height", "H", "-5",
 		"Maximum throw height (single: 7, range: 3-7, -7: 0-7, 7-: 7-∞)")
 	generateCmd.Flags().StringVarP(&period, "period", "p", "-3",
 		"Period of the siteswap (single: 5, range: 3-5, -5: 1-5, 5-: 5-∞)")
@@ -121,14 +135,14 @@ func init() {
 	generateCmd.Flags().BoolVar(&showEntry, "entry", false,
 		"Show a minimal entry throw for the siteswap, e.g., 561 -> (5)561")
 
-	rootCmd.AddCommand(diagramCmd, infoCmd, generateCmd, transitionCmd)
+	rootCmd.AddCommand(diagramCmd, infoCmd, generateCmd, transitionCmd, statesCmd)
 }
 
 func runDiagram(_ *cobra.Command, _ []string) {
 	sss := service.NewSiteswapService()
 	result, err := sss.MakeDiagram(service.DiagramParams{
 		Props:  props,
-		Height: height,
+		Height: maxHeight,
 	})
 	fmt.Fprintf(os.Stderr, "Generated diagram with props=%d, height=%d\n", result.Props, result.Height)
 	if err != nil {
@@ -184,9 +198,10 @@ func runGenerate(_ *cobra.Command, _ []string) {
 	result, err := siteswapService.GeneratePatterns(service.GenerateParams{
 		Props:          props,
 		Period:         period,
-		Height:         height,
+		Height:         heightRange,
 		ExcludeHeights: exclude,
 		Filters:        filter,
+		DisableEntries: !showEntry,
 	})
 	if err != nil {
 		log.Fatalf("Error: %v", err)
@@ -198,7 +213,7 @@ func runGenerate(_ *cobra.Command, _ []string) {
 	}
 
 	for _, s := range result.Siteswaps {
-		if s.Entry != "" && showEntry {
+		if s.Entry != "" {
 			fmt.Printf("(%s)%s\n", s.Entry, s.Siteswap)
 		} else {
 			fmt.Println(s.Siteswap)
@@ -262,6 +277,15 @@ func runTransition(_ *cobra.Command, args []string) {
 		fmt.Println("  Joined Pattern:", joined)
 	}
 	fmt.Println("the states we have to cover are: ", startingStates)
+}
+
+func runStates(_ *cobra.Command, _ []string) {
+	sss := service.NewSiteswapService()
+	result, err := sss.MakeGraph(props, maxHeight)
+	if err != nil {
+		log.Fatalf("Error: %v", err)
+	}
+	fmt.Print(result)
 }
 
 func sortedKeys[K cmp.Ordered, V any](m map[K]V) []K {

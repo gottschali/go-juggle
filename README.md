@@ -135,21 +135,22 @@ docker run -p 8080:8080 siteswap:latest
 
 ### CLI Usage
 
-A unified command-line interface is available for generating siteswaps and state diagrams:
-
-The CLI provides two main subcommands:
-
-- `generate`: Generates vanilla siteswap patterns for given constraints
-- `diagram`: Creates state transition diagrams showing how siteswap states connect
+A unified command-line interface is available for generating siteswaps and state diagrams which are available as subcommands.
+It integrates nicely in the shell, e.g., you can pipe in patterns, compose the cli itself, e.g., by passing generated output to the `info` command, or filtering the output with standard tools (`grep`, `sort`, ...).
 
 ```bash
-make cli
-# find all available commands and options
-./siteswap-cli help
+make install
+# or make build to get it at ./bin/siteswap-cli
+siteswap-cli help
+# shows all commands
 ```
 
+We give a few examples:
+
+#### Generation
+
 ```bash
-./siteswap-cli generate -props 3 -height 5
+siteswap-cli generate -props 3 -height 5
 ```
 
 ``` text
@@ -162,8 +163,10 @@ Found 6 siteswap(s):
 531
 ```
 
+#### Diagrams
+
 ```bash
-./siteswap-cli diagram -props 3 -height 5
+siteswap-cli diagram -props 3 -height 5
 ```
 
 ```text
@@ -187,6 +190,20 @@ Found 6 siteswap(s):
 |-------------------|
 ```
 
+#### State Diagrams
+
+Requires the graphviz installed.
+
+```bash
+siteswap-cli states -props 3 -height 5 | dot -Tsvg -o graph_3p5h.svg
+```
+
+By replacing `dot` with `circo`, `sfdp` you get different layouts:
+
+- ![dot](./assets/dot_3p5h.svg)
+- ![circo](./assets/circo_3p5h.svg)
+- ![sfdp](./assets/sfdp_3p5h.svg)
+
 ## TODO
 
 - how to interpret a `px` or `xp` throw modifer?
@@ -197,7 +214,7 @@ Found 6 siteswap(s):
 I am thankful for all the contributors to the juggling software and theory world.
 Especially for
 
-- The grammar is based on _Christian Helbling_'s [https://github.com/helbling/passist/blob/symmetric/src/lib/extended_siteswap.mjs](extended siteswap grammar)
+- The grammar is based on _Christian Helbling_'s [siteswap grammar](https://github.com/helbling/passist/blob/symmetric/src/lib/extended_siteswap.mjs).
 
 - [_Matt Hall_'s siteswap list](https://jugglesensei.net/SiteswapFun1.htm) including _Sean Gandini_'s Siteswap Cards, as test suits for the parser
 

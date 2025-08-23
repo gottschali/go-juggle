@@ -69,18 +69,41 @@ make lint      # Takes ~15 seconds. NEVER CANCEL. Set timeout to 60+ seconds.
 
 ## Repository Structure
 
-### Core Library (`pkg/siteswap/`)
-- **Parser**: `parser.go`, `grammar.peg` - Parses siteswap notation strings
-- **Generator**: `generator.go` - Generates valid siteswap patterns 
-- **States**: `states.go` - State transition logic and validation
-- **Types**: `siteswap.go`, `vanilla.go`, `throw.go` - Core data structures
-- **Diagrams**: `diagram.go` - ASCII state diagram generation
-- **Tests**: `*_test.go` - Comprehensive test suite
+### Architecture Overview
+The repository is organized into several key components:
+- **Core Library**: The main logic for parsing, generating, and validating siteswap patterns.
+- **Service Layer** `internal/services/`: Handles parsing and calls into the core library. Common entry point for the following applications.
+- **CLI Tool**: A command-line interface for interacting with the library.
+- **Web Server**: A REST API and web interface for the library.
 
-### Applications
-- **CLI**: `cmd/siteswap-cli/main.go` - Command-line interface
-- **Server**: `cmd/server/main.go` - Web server and REST API
-- **Web Interface**: `internal/` - HTML templates and web handlers
+### Core Library (`pkg/siteswap/`)
+- **Types**: `siteswap.go`, `vanilla.go`, `throw.go` - Core data structures
+- **States**: `states.go` - State transition logic and validation
+- **Generator**: `generator.go` - Generates valid siteswap patterns 
+- **Diagrams**: `diagram.go` - ASCII state diagram generation
+- **Graphs**: `graph.go` - Graph representation and traversal
+- **Tests**: `*_test.go` - Most files have an associated test.
+- **Parser**: `parser.go`, `grammar.peg` - Parses siteswap notation strings
+    - Uses peg (parsing expression grammar) for robust parsing
+    - those should rarely need changes
+
+Whenever you extend the core library, **always** add tests to the relevant `*_test.go` files.
+
+### Web Server
+
+- use gin-gonic framework for the web server.
+- tempel is used for HTML templating, the templates are in `internal/templates/`
+    - base is the main layout and page components must extend it. This contains the master css.
+    - Do not add css to a component, unless specifically needed. Add to base.css instead.
+    - Do not hard-code values, use variables instead.
+- huma for the api and OpenAPI spec generation
+- Later we will include htmx and alpine.js for interactivity
+
+Making changes to UI requires user confirmation.
+
+### CLI
+- Cobra framework for command structure
+- calls services commands
 
 ### Build Configuration
 - **Makefile**: Main build commands (generate, build, test, lint, run)
@@ -104,18 +127,18 @@ make lint      # Takes ~15 seconds. NEVER CANCEL. Set timeout to 60+ seconds.
 4. **Test thoroughly**: Verify parsing of various siteswap patterns
 
 ### Making Changes to Templates  
-1. Edit files in `internal/templates/`
+1. Edit files in `internal/templates/`. Make sure you add no duplicated codes. Whenever possible, reuse existing components.
 2. **Test web interface**: Start server with `make run` and verify UI changes
 
 ## Key Commands Reference
 
 ```bash
 # Essential build commands
-make generate                    # Generate parser (15s, NEVER CANCEL)
 make build                      # Build binaries (30s, NEVER CANCEL)  
 make test                       # Run tests (10s, NEVER CANCEL)
 make lint                       # Lint code (15s, NEVER CANCEL)
 make run                        # Start web server (NEVER CANCEL)
+make generate                    # Generate parser (15s, NEVER CANCEL)
 
 # CLI examples
 ./bin/siteswap-cli help         # Show all commands
@@ -123,9 +146,4 @@ make run                        # Start web server (NEVER CANCEL)
 ./bin/siteswap-cli info 531     # Analyze pattern
 ./bin/siteswap-cli diagram -n 3 -h 5 # Create diagram
 
-# Development tools
-go test ./pkg/siteswap/         # Test core library only
-go build ./...                  # Build all packages
 ```
-
-This toolkit enables developers to work with juggling patterns programmatically and provides both technical and user-friendly interfaces for exploring the mathematical beauty of siteswap notation.

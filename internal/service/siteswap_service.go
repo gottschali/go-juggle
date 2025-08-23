@@ -55,6 +55,21 @@ func (s *SiteswapService) MakeDiagram(params DiagramParams) (*DiagramResult, err
 	}, nil
 }
 
+// MakeGraph generates a siteswap state graph
+func (s *SiteswapService) MakeGraph(props, height string) (string, error) {
+	// Validate parameters
+	p, err := parseNonNegative(props)
+	if err != nil {
+		return "", err
+	}
+	h, err := parseNonNegative(height)
+	if err != nil {
+		return "", fmt.Errorf("invalid height: %w", err)
+	}
+	diagram := siteswap.NewVanillaGraph(p, siteswap.Height(h))
+	return diagram.Digraph(), nil
+}
+
 // GenerateParams represents parameters for generating siteswap patterns
 type GenerateParams struct {
 	Props          string `json:"props"`
@@ -93,10 +108,9 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	if err != nil {
 		return nil, fmt.Errorf("invalid filters: %w", err)
 	}
-
-	props, err := strconv.Atoi(params.Props)
+	props, err := parseNonNegative(params.Props)
 	if err != nil {
-		return nil, fmt.Errorf("invalid props: %s", params.Props)
+		return nil, err
 	}
 
 	minPeriod, maxPeriod, err := ParsePeriodRange(params.Period)
@@ -116,17 +130,6 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		if err != nil {
 			return nil, fmt.Errorf("invalid exclude parameter: %w", err)
 		}
-	}
-
-	// Validate parameters
-	if props <= 0 {
-		return nil, fmt.Errorf("props must be positive, got %d", props)
-	}
-	if minPeriod <= 0 {
-		return nil, fmt.Errorf("min_period must be positive, got %d", minPeriod)
-	}
-	if maxPeriod <= 0 {
-		return nil, fmt.Errorf("max_period must be positive, got %d", maxPeriod)
 	}
 
 	// Generate siteswaps

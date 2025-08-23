@@ -1,17 +1,27 @@
-.PHONY: all lint build run dev test generate docker-build docker-run docker-push
+.PHONY: all lint build run dev test generate docker-build docker-run docker-push install examples
 
 all: generate lint build test
 
-lint:
-	golangci-lint run ./... --fix
 
 generate: pkg/siteswap/grammar.peg
 	go generate ./pkg/siteswap
+
+lint:
+	golangci-lint run ./... --fix
 
 build:
 	mkdir -p bin
 	go build -o bin/siteswap-cli ./cmd/siteswap-cli
 	go build -o bin/server ./cmd/server
+
+install:
+	go install ./cmd/siteswap-cli
+
+examples:
+	go run ./cmd/postleitzahlen
+	go run ./cmd/siteswap-cli states -H 5 -n 3 | dot -Tsvg -o assets/dot_3p5h.svg
+	go run ./cmd/siteswap-cli states -H 5 -n 3 | circo -Tsvg -o assets/circo_3p5h.svg
+	go run ./cmd/siteswap-cli states -H 5 -n 3 | sfdp -Tsvg -o assets/sfdp_3p5h.svg
 
 test:
 	go test ./...
