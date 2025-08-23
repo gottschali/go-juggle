@@ -42,10 +42,15 @@ type Sequence[T any] interface {
 // Side effect: the state `to` is modified. Pass a copy if you want to keep it unchanged.
 // to, _ == from.Transition(TransitionBetween(from, to)...)
 // Precondition: from.Props() == to.Props()
+// Note: does not necessarily return the minimal set of throws.
 func TransitionBetween(from, to State) []Throw {
 	ts := make([]Throw, 0)
 	c := Sequence[int](to.Normalize())
 	l1, l2 := from.Len(), to.Len()
+	if l1 == l2 && StatesEqual(from, to) {
+		// no throws needed
+		return ts
+	}
 	// find the longest common suffix of from and prefix of to
 	j := 0
 	for j < l2 && j < l1 && from.Get(l1-j-1) == to.Get(j) {
@@ -219,6 +224,24 @@ type StateEdge[S State] struct {
 	state  S
 	// if true, the edge is a reverse edge (previous state)
 	// reverse bool
+}
+
+// Adjacent checks if there is a direct transition from state s to other.
+func (s VanillaState) Adjacent(other VanillaState) (Height, bool) {
+	//  101010...
+	//  010110...
+	// 101010  shift
+	//  01011
+	//^ 00001
+	// highest bit at position 5
+	n := s.shiftRight()
+	if s.isBitSet(0) {
+		return Height((n ^ other).Len()), true
+	}
+	if n == other {
+		return 0, true
+	}
+	return 0, false
 }
 
 // FollowingStates returns the next states that can be reached from the current state

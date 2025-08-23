@@ -2,6 +2,7 @@ package siteswap
 
 import (
 	"cmp"
+	"container/list"
 	"fmt"
 	"slices"
 )
@@ -31,6 +32,11 @@ func NewMultiGraphFromPattern(s *VanillaSiteswap) *VanillaGraph {
 		})
 	}
 	return g
+}
+
+// Nodes returns the nodes of the graph in sorted order
+func (g *VanillaGraph) Nodes() []VanillaState {
+	return SortedKeys(g.adj)
 }
 
 // CompressEdges turns a multi-graph into a simple graph by merging multiple edges between the same nodes
@@ -74,7 +80,7 @@ func (g *VanillaGraph) Digraph() string {
 	s += "  rankdir=LR;\n"
 	s += "  splines=true;\n"
 	s += fmt.Sprintf("  node [shape=circle, width=%.1f, height=%.1f, fixedsize=true];\n", width, width)
-	for _, from := range SortedKeys(g.adj) {
+	for _, from := range g.Nodes() {
 		edges := g.adj[from]
 		for _, edge := range edges {
 			s += fmt.Sprintf("  \"%s\" -> \"%s\" [label=\"%d\"];\n", from, edge.state, edge.height)
@@ -82,4 +88,77 @@ func (g *VanillaGraph) Digraph() string {
 	}
 	s += "}\n"
 	return s
+}
+
+type shortestPathKey struct {
+	node VanillaState
+	mask int
+}
+
+type shortestPathState struct {
+	shortestPathKey
+	dist   int
+	parent *shortestPathState
+	// for only shortest path we don't need more
+	start VanillaState
+}
+
+// ShortestCycleVisiting finds the shortest path that visits all the given nodes at least once
+// and returns to the starting node
+func (g *VanillaGraph) ShortestCycleVisiting(toVisit []VanillaState) (path []VanillaState, err error) {
+	targetMask := 0
+	queue := list.New()
+	visited := make(map[shortestPathKey]struct{})
+	label := make(map[VanillaState]int)
+	for i, n := range g.Nodes() {
+		label[n] = i
+	}
+	for _, n := range toVisit {
+		l, ok := label[n]
+		if !ok {
+			continue
+		}
+		targetMask |= (1 << l)
+		sk := shortestPathKey{n, 1 << l}
+		initialState := &shortestPathState{
+			shortestPathKey: sk,
+			start:           n,
+		}
+		queue.PushBack(initialState)
+		visited[sk] = struct{}{}
+	}
+	for queue.Len() > 0 {
+		elem := queue.Front()
+		queue.Remove(elem)
+		currentState := elem.Value.(*shortestPathState)
+		done := currentState.mask&targetMask == targetMask && currentState.node == currentState.start
+		if done {
+			// reconstruct path
+			for s := currentState; s != nil; s = s.parent {
+				path = append(path, s.node)
+			}
+			slices.Reverse(path)
+			return
+		}
+		edges := g.adj[currentState.node]
+		for _, edge := range edges {
+			sk := shortestPathKey{
+				node: edge.state,
+				mask: currentState.mask | (1 << label[edge.state]),
+			}
+			if _, ok := visited[sk]; ok {
+				continue
+			}
+			bfsState := &shortestPathState{
+				shortestPathKey: sk,
+				dist:            currentState.dist + 1,
+				parent:          currentState,
+				start:           currentState.start,
+			}
+			visited[sk] = struct{}{}
+			queue.PushBack(bfsState)
+		}
+	}
+
+	return
 }

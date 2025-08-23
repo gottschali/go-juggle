@@ -399,6 +399,10 @@ func TestTransitionBetween(t *testing.T) {
 		to       string
 		expected []Throw
 	}{
+		{"111", "111", SimpleThrows()},
+		{"1101", "1101", SimpleThrows()},
+		{"1010", "1010", SimpleThrows()},
+		// {"1101", "111", SimpleThrows(2)},
 		{"111", "1011", SimpleThrows(4, 4)},
 		{"111", "1101", SimpleThrows(4)},
 		{"111", "0111", SimpleThrows(4, 4, 4)},
