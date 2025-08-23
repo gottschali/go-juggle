@@ -150,7 +150,7 @@ We give a few examples:
 #### Generation
 
 ```bash
-siteswap-cli generate -props 3 -height 5
+siteswap-cli generate --props 3 --height 5
 ```
 
 ``` text
@@ -166,7 +166,7 @@ Found 6 siteswap(s):
 #### Diagrams
 
 ```bash
-siteswap-cli diagram -props 3 -height 5
+siteswap-cli diagram --props 3 --height 5
 ```
 
 ```text
@@ -195,7 +195,7 @@ siteswap-cli diagram -props 3 -height 5
 Requires the graphviz installed.
 
 ```bash
-siteswap-cli states -props 3 -height 5 | dot -Tsvg -o graph_3p5h.svg
+siteswap-cli states --props 3 --height 5 | dot -Tsvg -o graph_3p5h.svg
 ```
 
 By replacing `dot` with `circo`, `sfdp` you get different layouts:
@@ -203,6 +203,15 @@ By replacing `dot` with `circo`, `sfdp` you get different layouts:
 - ![dot](./assets/dot_3p5h.svg)
 - ![circo](./assets/circo_3p5h.svg)
 - ![sfdp](./assets/sfdp_3p5h.svg)
+
+The graphs can get complicated for large heights.
+It's possible to show the state graph of a single pattern:
+
+```bash
+siteswap-cli states 741 | dot -Tsvg -o graph_741.svg
+```
+
+![741](./assets/graph_741.svg)
 
 ## TODO
 

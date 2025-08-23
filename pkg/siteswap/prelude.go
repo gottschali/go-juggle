@@ -1,7 +1,9 @@
 package siteswap
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 
 	"golang.org/x/exp/constraints"
 )
@@ -73,4 +75,14 @@ func JoinStringer[T fmt.Stringer](xs []T, sep string) string {
 // Ptr returns a pointer to the value v.
 func Ptr[T any](v T) *T {
 	return &v
+}
+
+// SortedKeys returns the keys of the map m sorted in order.
+func SortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
+	keys := make([]K, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
 }

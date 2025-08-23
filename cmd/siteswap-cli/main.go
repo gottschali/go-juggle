@@ -3,11 +3,9 @@ package main
 
 import (
 	"bufio"
-	"cmp"
 	"fmt"
 	"log"
 	"os"
-	"slices"
 	"strings"
 
 	"github.com/gottschali/go-juggle/internal/service"
@@ -16,7 +14,7 @@ import (
 )
 
 var rootCmd = &cobra.Command{
-	Use:   "siteswap-cli [text]",
+	Use:   "siteswap-cli",
 	Short: "siteswap analysis and generation tool",
 	Long: `siteswap-cli is a command-line tool for analyzing and generating siteswap juggling patterns.
 
@@ -26,7 +24,7 @@ Some commands allow you to pipe in patterns for processing.`,
 }
 
 var diagramCmd = &cobra.Command{
-	Use:   "diagram [options]",
+	Use:   "diagram",
 	Short: "Generate a text based siteswap state table.",
 	Long: `Generate a text based siteswap state table for given number of props and max height.
 	The top left is the gorund state. You can transition by picking any number in a column,
@@ -38,7 +36,7 @@ var diagramCmd = &cobra.Command{
 }
 
 var infoCmd = &cobra.Command{
-	Use:   "info <pattern>",
+	Use:   "info pattern",
 	Short: "Get detailed information about a specific siteswap pattern.",
 	Long: `Get detailed information about a specific siteswap pattern.
 Examples:
@@ -50,7 +48,7 @@ Examples:
 }
 
 var generateCmd = &cobra.Command{
-	Use:   "generate [options]",
+	Use:   "generate",
 	Short: "Generate vanilla siteswap patterns.",
 	Long: `Generate vanilla siteswap patterns with the specified options.
 Filter options:
@@ -84,7 +82,7 @@ Examples:
 }
 
 var transitionCmd = &cobra.Command{
-	Use:   "transition <pattern>",
+	Use:   "transition pattern [...]",
 	Short: "Get detailed information about a specific siteswap pattern.",
 	Long:  `Get detailed information about a specific siteswap pattern.`,
 	Args:  cobra.ArbitraryArgs,
@@ -92,21 +90,29 @@ var transitionCmd = &cobra.Command{
 }
 
 var statesCmd = &cobra.Command{
-	Use:   "states [options]",
+	Use:   "states",
 	Short: "State enumeration and graph generation.",
 	Long:  ` `,
 	Args:  cobra.ArbitraryArgs,
-	Run:   runStates,
+}
+
+var graphCmd = &cobra.Command{
+	Use:   "graph [pattern]",
+	Short: "State enumeration and graph generation.",
+	Long:  ` `,
+	Args:  cobra.ArbitraryArgs,
+	Run:   runGraph,
 }
 
 var (
-	props       string
-	maxHeight   string
-	heightRange string
-	period      string
-	filter      string
-	exclude     string
-	showEntry   bool
+	props         string
+	maxHeight     string
+	heightRange   string
+	period        string
+	filter        string
+	exclude       string
+	showEntry     bool
+	compressEdges bool
 )
 
 func init() {
@@ -117,10 +123,12 @@ func init() {
 	diagramCmd.Flags().StringVarP(&maxHeight, "height", "H", "5",
 		"Maximum throw height, e.g., 5 or a")
 
-	statesCmd.Flags().StringVarP(&props, "props", "n", "3",
+	graphCmd.Flags().StringVarP(&props, "props", "n", "3",
 		"Number of props (balls)")
-	statesCmd.Flags().StringVarP(&maxHeight, "height", "H", "5",
+	graphCmd.Flags().StringVarP(&maxHeight, "height", "H", "5",
 		"Maximum throw height, e.g., 5 or a")
+	graphCmd.Flags().BoolVar(&compressEdges, "compress", false,
+		"Compress edges in the graph")
 
 	generateCmd.Flags().StringVarP(&props, "props", "n", "3",
 		"Number of props (balls)")
@@ -135,6 +143,7 @@ func init() {
 	generateCmd.Flags().BoolVar(&showEntry, "entry", false,
 		"Show a minimal entry throw for the siteswap, e.g., 561 -> (5)561")
 
+	statesCmd.AddCommand(graphCmd)
 	rootCmd.AddCommand(diagramCmd, infoCmd, generateCmd, transitionCmd, statesCmd)
 }
 
@@ -265,7 +274,7 @@ func runTransition(_ *cobra.Command, args []string) {
 			}
 		}
 	}
-	startingStates := sortedKeys(byStartState)
+	startingStates := siteswap.SortedKeys(byStartState)
 	for _, k := range startingStates {
 		startState := k
 		sss := byStartState[startState]
@@ -279,22 +288,21 @@ func runTransition(_ *cobra.Command, args []string) {
 	fmt.Println("the states we have to cover are: ", startingStates)
 }
 
-func runStates(_ *cobra.Command, _ []string) {
+func runGraph(_ *cobra.Command, args []string) {
 	sss := service.NewSiteswapService()
-	result, err := sss.MakeGraph(props, maxHeight)
+	var result string
+	var err error
+	if len(args) > 0 {
+		// if a pattern is given, we generate the graph for that pattern only
+		pattern := args[0]
+		result, err = sss.MakeGraphForPattern(pattern, compressEdges)
+	} else {
+		result, err = sss.MakeGraph(props, maxHeight)
+	}
 	if err != nil {
 		log.Fatalf("Error: %v", err)
 	}
 	fmt.Print(result)
-}
-
-func sortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
-	keys := make([]K, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
 }
 
 func main() {

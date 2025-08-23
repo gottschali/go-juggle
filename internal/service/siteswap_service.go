@@ -70,6 +70,24 @@ func (s *SiteswapService) MakeGraph(props, height string) (string, error) {
 	return diagram.Digraph(), nil
 }
 
+// MakeGraphForPattern generates a siteswap state graph for a specific pattern.
+// The nodes are the states in the pattern connected by the height of the throws.
+func (s *SiteswapService) MakeGraphForPattern(pattern string, compress bool) (string, error) {
+	ss, err := siteswap.New(pattern)
+	if err != nil {
+		return "", fmt.Errorf("invalid pattern: %w", err)
+	}
+	vs, ok := ss.(*siteswap.VanillaSiteswap)
+	if !ok {
+		return "", fmt.Errorf("only vanilla siteswaps are supported")
+	}
+	diagram := siteswap.NewMultiGraphFromPattern(vs)
+	if compress {
+		diagram.CompressEdges()
+	}
+	return diagram.Digraph(), nil
+}
+
 // GenerateParams represents parameters for generating siteswap patterns
 type GenerateParams struct {
 	Props          string `json:"props"`

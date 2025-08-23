@@ -19,9 +19,10 @@ install:
 
 examples:
 	go run ./cmd/postleitzahlen
-	go run ./cmd/siteswap-cli states -H 5 -n 3 | dot -Tsvg -o assets/dot_3p5h.svg
-	go run ./cmd/siteswap-cli states -H 5 -n 3 | circo -Tsvg -o assets/circo_3p5h.svg
-	go run ./cmd/siteswap-cli states -H 5 -n 3 | sfdp -Tsvg -o assets/sfdp_3p5h.svg
+	go run ./cmd/siteswap-cli states graph -H 5 -n 3 | dot -Tsvg -o assets/dot_3p5h.svg
+	go run ./cmd/siteswap-cli states graph -H 5 -n 3 | circo -Tsvg -o assets/circo_3p5h.svg
+	go run ./cmd/siteswap-cli states graph -H 5 -n 3 | sfdp -Tsvg -o assets/sfdp_3p5h.svg
+	go run ./cmd/siteswap-cli states graph 741 | dot -Tsvg -o assets/graph_741.svg
 
 test:
 	go test ./...
