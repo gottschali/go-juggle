@@ -1,3 +1,4 @@
+// experiment: find swiss postleitzahlen (postal codes) that are valid siteswaps
 package main
 
 import (
@@ -114,6 +115,10 @@ func main() {
 	fmt.Println(strings.Repeat("=", 80))
 	f, err := os.Create("./data/Siteswap-Postleitzahlen.csv")
 	check(err)
+	defer func() {
+		check(f.Close())
+	}()
+
 	w := csv.NewWriter(f)
 	for _, s := range siteswaps {
 		if zip, ok := postleizahlen[s]; ok {
@@ -129,7 +134,6 @@ func main() {
 		}
 	}
 	w.Flush()
-	f.Close()
 	fmt.Println(strings.Repeat("=", 80))
 	for s, zips := range bySiteswap {
 		fmt.Printf("%s: ", s)
