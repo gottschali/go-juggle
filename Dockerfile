@@ -22,8 +22,8 @@ RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/server ./cmd/
 # Final stage
 FROM alpine:latest
 
-# Install ca-certificates for HTTPS requests
-RUN apk --no-cache add ca-certificates
+# Install ca-certificates for HTTPS requests and graphviz for dot command
+RUN apk --no-cache add ca-certificates graphviz
 
 # Create non-root user
 RUN addgroup -g 1001 -S appgroup && \

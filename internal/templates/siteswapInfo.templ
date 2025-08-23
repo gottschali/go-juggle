@@ -2,6 +2,7 @@ package templates
 
 import "github.com/gottschali/go-juggle/internal/service"
 import "strings"
+import "fmt"
 import "github.com/gottschali/go-juggle/pkg/siteswap"
 
 func displayBool(b bool) string {
@@ -11,12 +12,10 @@ func displayBool(b bool) string {
     return "✘"
 }
 
-templ SiteswapInfo(result *service.InfoResult) {
-    @Base() {
-        <h1>Siteswap Info: { result.Pattern } </h1>
+templ SiteswapInfoContent(result *service.InfoResult) {
+    <div id="siteswap-content">
+        <h1 id="page-title">Siteswap Info: { result.Pattern }</h1>
         
-        @SiteswapInput(result.Pattern)
-
         if result.Error != "" {
             <div class="error">
             There is an error with this siteswap (or it is not yet supported):
@@ -28,7 +27,7 @@ templ SiteswapInfo(result *service.InfoResult) {
                 <tr><td>Pattern</td><td><strong>{ result.Pattern }</strong></td></tr>
                 <tr><td>Valid</td><td>{ displayBool(result.Valid) }</td></tr>
                 if result.Normalized != "" {
-                    <tr><td>Normalized</td><td> <a href={ result.Normalized }> { result.Normalized } </a></td></tr>
+                    <tr><td>Normalized</td><td> <a hx-get={ templ.URL(fmt.Sprintf("/siteswap/%s/partial", result.Normalized)) } hx-target="#siteswap-content" hx-push-url={ templ.URL(fmt.Sprintf("/siteswap/%s", result.Normalized)) }> { result.Normalized } </a></td></tr>
                 }
                 if result.Valid {
                     <tr><td>Props</td><td>{ result.Props }</td></tr>
@@ -38,7 +37,7 @@ templ SiteswapInfo(result *service.InfoResult) {
                     <tr><td>Is Prime</td><td> { displayBool(result.IsPrime) } </td></tr>
                     <tr><td>Composition</td><td>
                     for i, comp := range result.Composition {
-                        <a href={ comp }>{ comp }</a>
+                        <a hx-get={ templ.URL(fmt.Sprintf("/siteswap/%s/partial", comp)) } hx-target="#siteswap-content" hx-push-url={ templ.URL(fmt.Sprintf("/siteswap/%s", comp)) }>{ comp }</a>
                         if i < len(result.Composition)-1 {
                             <span>, </span>
                         }
@@ -52,7 +51,7 @@ templ SiteswapInfo(result *service.InfoResult) {
                     }
                     <tr><td>Orbits</td><td>
                     for i, orbit := range result.Orbits {
-                        <a href={ result.FullOrbits[i] }> { siteswap.JoinStringer(orbit, "") } </a>
+                        <a hx-get={ templ.URL(fmt.Sprintf("/siteswap/%s/partial", result.FullOrbits[i])) } hx-target="#siteswap-content" hx-push-url={ templ.URL(fmt.Sprintf("/siteswap/%s", result.FullOrbits[i])) }> { siteswap.JoinStringer(orbit, "") } </a>
                         if i < len(result.Orbits)-1 {
                             <span>, </span>
                         }
@@ -60,6 +59,24 @@ templ SiteswapInfo(result *service.InfoResult) {
                     </td></tr>
                 }
             </table>
+            if result.Valid {
+                <h2>State Diagram</h2>
+                <div hx-get={ templ.URL(fmt.Sprintf("/graph/svg/%s", result.Pattern)) } hx-trigger="load" style="max-width: 100%; height: 400px; overflow: auto; border: 1px solid #ddd; border-radius: 4px; background-color: #fff;">
+                    @InlineLoader("Loading diagram...")
+                </div>
+                // <a class="btn" href={ templ.URL(fmt.Sprintf("/graph/svg/%s", result.Pattern)) } download={fmt.Sprintf("siteswap-%s-graph.svg", result.Pattern)}>Download SVG</a>
+                <a class="btn" href={ templ.URL(fmt.Sprintf("/diagram?props=%d&height=%d", result.Props, result.MaxHeight)) }>View full state graph</a>
+            }
         }
+    </div>
+}
+
+templ SiteswapInfo(pattern string) {
+    @Base() {
+        @SiteswapInputReactive(pattern)
+        
+        <div id="siteswap-content" hx-get={ templ.URL(fmt.Sprintf("/siteswap/%s/partial", pattern)) } hx-trigger="load">
+            @LoadingMessage(fmt.Sprintf("Analyzing siteswap pattern %s", pattern), "Please wait while we process the juggling pattern...")
+        </div>
     }
 }

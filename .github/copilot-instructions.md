@@ -52,7 +52,7 @@ make build
 make run       # NEVER CANCEL. Server runs indefinitely. Set timeout to 300+ seconds for startup.
 
 # Or run manually
-go run ./cmd/server     # Server starts on port 8080
+DEV=1 go run ./cmd/server     # Server starts on port 8080
 
 # Test the server (in another terminal)
 curl http://localhost:8080/api/v1/health

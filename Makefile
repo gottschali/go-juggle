@@ -32,8 +32,7 @@ run:
 	go run ./cmd/server
 
 dev:
-	go tool templ generate
-	go run github.com/air-verse/air@latest
+	go tool air -c .air.toml
 
 # Docker targets
 docker-build:

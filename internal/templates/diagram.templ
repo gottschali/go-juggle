@@ -1,10 +1,10 @@
 package templates
 
-import "github.com/gottschali/go-juggle/internal/service"
+import "fmt"
 
-templ Diagram(result *service.DiagramResult, props, height string, err error) {
-    @Base(){
-        <style>
+templ Diagram(props, height string) {
+	@Base() {
+		<style>
             .diagram { 
                 background-color: #f4f4f4; 
                 padding: 20px; 
@@ -13,23 +13,40 @@ templ Diagram(result *service.DiagramResult, props, height string, err error) {
                 white-space: pre-wrap; 
                 overflow-x: auto;
                 border-radius: 4px;
+                max-width: 100%;
+            }
+            .svg-container {
+                max-width: 100%; 
+                height: 400px; 
+                overflow: auto; 
+                border: 1px solid #ddd; 
+                border-radius: 4px; 
+                background-color: #fff;
+                margin-bottom: 20px;
+            }
+            .svg-container svg {
+                max-width: 100%;
+                height: auto;
+            }
+            .ascii-container {
+                margin-bottom: 20px;
             }
         </style>
-        <h1>Siteswap State Transition Diagram</h1>
-        <form method="GET">
-            @NumberPropsInput(props)
-            @MaxHeightInput(height)
-            <button type="submit">Generate Diagram</button>
-        </form>
-        if err != nil {
-            @Error("Error generating diagram", err)
-        }
-
-        if result != nil {
-            <div class="results">
-                <h2>State Diagram ({ result.Props } props, max height { result.Height }):</h2>
-                <pre class="diagram">{ result.Diagram }</pre>
-            </div>
-        }
-    }
+		<h1>Siteswap State Transition Diagram</h1>
+		<form method="GET">
+			@NumberPropsInput(props)
+			@MaxHeightInput(height)
+			<button type="submit">Generate Diagram</button>
+		</form>
+		<div class="results">
+			<h2>State Graph</h2>
+			<div class="svg-container" hx-get={ templ.URL(fmt.Sprintf("/graph/svg?props=%s&height=%s", props, height)) } hx-trigger="load">
+				@InlineLoader("Loading visual diagram...")
+			</div>
+			<h2>State Transition Diagram</h2>
+			<div class="ascii-container">
+				<pre class="diagram" hx-get={ templ.URL(fmt.Sprintf("/graph/text?props=%s&height=%s", props, height)) } hx-trigger="load">@SmallJugglingLoader("Loading ASCII diagram...")</pre>
+			</div>
+		</div>
+	}
 }

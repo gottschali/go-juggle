@@ -69,7 +69,7 @@ func (g *VanillaGraph) Digraph() string {
 			maxLen = l
 		}
 	}
-	width := float64(maxLen) * 0.11
+	width := float64(maxLen) * 0.13
 	s := "digraph VanillaGraph {\n"
 	s += "  rankdir=LR;\n"
 	s += "  splines=true;\n"

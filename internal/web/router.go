@@ -143,8 +143,36 @@ func setupCommonRoutes(r *gin.Engine) {
 		if pattern == "" {
 			pattern = "531"
 		}
+		component := templates.SiteswapInfo(pattern)
+		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
+	})
+
+	// Partial endpoint for htmx updates
+	r.GET("/siteswap/:pattern/partial", func(c *gin.Context) {
+		pattern := c.Param("pattern")
+		if pattern == "" {
+			pattern = "531"
+		}
 		res := sss.GetSiteswapInfo(pattern)
-		component := templates.SiteswapInfo(res)
+		component := templates.SiteswapInfoContent(res)
+
+		c.Header("HX-Push-Url", fmt.Sprintf("/siteswap/%s", pattern))
+
+		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
+	})
+
+	// Search endpoint for reactive input
+	r.GET("/siteswap/search", func(c *gin.Context) {
+		pattern := c.Query("pattern")
+		if pattern == "" {
+			pattern = "531"
+		}
+		res := sss.GetSiteswapInfo(pattern)
+		component := templates.SiteswapInfoContent(res)
+
+		// Update URL in browser using htmx
+		c.Header("HX-Push-Url", fmt.Sprintf("/siteswap/%s", pattern))
+
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
 
@@ -157,12 +185,46 @@ func setupCommonRoutes(r *gin.Engine) {
 		if height == "" {
 			height = "5"
 		}
+		component := templates.Diagram(props, height)
+		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
+	})
+
+	r.GET("/graph/svg", func(c *gin.Context) {
+		props := c.DefaultQuery("props", "3")
+		height := c.DefaultQuery("height", "5")
+		svg, err := sss.MakeGraphSVG("", props, height, false)
+		if err != nil {
+			c.JSON(500, gin.H{"error": err.Error()})
+			return
+		}
+		c.Header("Content-Type", "image/svg+xml")
+		c.String(200, svg)
+	})
+	r.GET("/graph/svg/:pattern", func(c *gin.Context) {
+		pattern := c.Param("pattern")
+		compress := c.DefaultQuery("compress", "")
+		svg, err := sss.MakeGraphSVG(pattern, "", "", compress != "")
+		if err != nil {
+			c.JSON(500, gin.H{"error": err.Error()})
+			return
+		}
+		c.Header("Content-Type", "image/svg+xml")
+		c.String(200, svg)
+	})
+
+	r.GET("/graph/text", func(c *gin.Context) {
+		props := c.DefaultQuery("props", "3")
+		height := c.DefaultQuery("height", "5")
 		res, err := sss.MakeDiagram(service.DiagramParams{
 			Props:  props,
 			Height: height,
 		})
-		component := templates.Diagram(res, props, height, err)
-		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
+		if err != nil {
+			c.JSON(500, gin.H{"error": err.Error()})
+			return
+		}
+		c.Header("Content-Type", "text/plain")
+		c.String(200, res.Diagram)
 	})
 
 	r.GET("/generate", func(c *gin.Context) {

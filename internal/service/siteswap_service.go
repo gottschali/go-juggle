@@ -4,7 +4,9 @@ package service
 
 import (
 	"fmt"
+	"os/exec"
 	"strconv"
+	"strings"
 
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
@@ -53,6 +55,32 @@ func (s *SiteswapService) MakeDiagram(params DiagramParams) (*DiagramResult, err
 		Props:   props,
 		Height:  height,
 	}, nil
+}
+
+// MakeGraphSVG generates a siteswap state diagram as SVG
+func (s *SiteswapService) MakeGraphSVG(pattern, props, height string, compress bool) (string, error) {
+	var dotString string
+	var err error
+	if pattern != "" {
+		dotString, err = s.MakeGraphForPattern(pattern, compress)
+		if err != nil {
+			return "", err
+		}
+	} else {
+		dotString, err = s.MakeGraph(props, height)
+		if err != nil {
+			return "", err
+		}
+	}
+	cmd := exec.Command("dot", "-Tsvg")
+	cmd.Stdin = strings.NewReader(dotString)
+
+	output, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("failed to convert DOT to SVG: %w", err)
+	}
+
+	return string(output), nil
 }
 
 // MakeGraph generates a siteswap state graph
