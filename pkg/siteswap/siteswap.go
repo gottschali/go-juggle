@@ -4,7 +4,6 @@ package siteswap
 
 import (
 	"fmt"
-	"iter"
 	"slices"
 	"strings"
 
@@ -45,7 +44,7 @@ type Siteswap interface {
 	Prime() bool
 	// maybe add a method that returns the composite siteswaps
 
-	States() iter.Seq[State]
+	States() []State
 	Valid() error
 }
 
@@ -370,19 +369,21 @@ func (s *oldSiteswap) initializeState() multiplexState {
 	return st
 }
 
-// States returns an iterator for all states visited by the siteswap
-func (s *oldSiteswap) States() iter.Seq[State] {
+// States returns an all states visited by the siteswap
+func (s *oldSiteswap) MStates() (sts []multiplexState) {
 	if s.states == nil {
 		states, _ := s.getStates()
 		s.states = states
 	}
-	return func(yield func(State) bool) {
-		for _, st := range s.states {
-			if !yield(st) {
-				return
-			}
-		}
+	return append(sts, s.states...)
+}
+
+// States returns an all states visited by the siteswap
+func (s *oldSiteswap) States() (sts []State) {
+	for _, st := range s.MStates() {
+		sts = append(sts, State(st))
 	}
+	return sts
 }
 
 // Normalize returns a normalized version of the siteswap.

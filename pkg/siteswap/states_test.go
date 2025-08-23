@@ -9,7 +9,7 @@ import (
 
 func TestVanillaStates(t *testing.T) {
 	tt := []struct {
-		state    vanillaState
+		state    VanillaState
 		expected string
 	}{
 		{0, "0"},
@@ -55,7 +55,7 @@ func TestVanillaStates(t *testing.T) {
 	t.Run("NewVanillaState valid inputs", func(t *testing.T) {
 		validCases := []struct {
 			input    string
-			expected vanillaState
+			expected VanillaState
 		}{
 			{"", 0},
 			{"0", 0},
@@ -79,28 +79,22 @@ func TestVanillaStates(t *testing.T) {
 func TestVanillaSiteswapTransition(t *testing.T) {
 	type testCase struct {
 		start    string
-		throws   []Throw
+		throw    Throw
 		expected string
 	}
 
 	validCases := []testCase{
-		// No throws, head 0
-		{"0", SimpleThrows(), "0"},
-		{"01", SimpleThrows(), "1"},
-		{"011", SimpleThrows(), "11"},
-		{"0101", SimpleThrows(), "101"},
-		{"", SimpleThrows(), "0"},
 		// Single valid throw
-		{"1", SimpleThrows(1), "1"},
-		{"1", SimpleThrows(2), "01"},
-		{"1", SimpleThrows(4), "0001"},
-		{"11", SimpleThrows(2), "11"},
-		{"11", SimpleThrows(3), "101"},
-		{"101", SimpleThrows(1), "11"},
-		{"101", SimpleThrows(3), "011"},
+		{"1", simpleThrow(1), "1"},
+		{"1", simpleThrow(2), "01"},
+		{"1", simpleThrow(4), "0001"},
+		{"11", simpleThrow(2), "11"},
+		{"11", simpleThrow(3), "101"},
+		{"101", simpleThrow(1), "11"},
+		{"101", simpleThrow(3), "011"},
 		// Throw with height 0, head is 0
-		{"0", SimpleThrows(0), "0"},
-		{"01", SimpleThrows(0), "1"},
+		{"0", simpleThrow(0), "0"},
+		{"01", simpleThrow(0), "1"},
 	}
 
 	for _, tc := range validCases {
@@ -109,36 +103,28 @@ func TestVanillaSiteswapTransition(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewVanillaState(%q) error: %v", tc.start, err)
 			}
-			gotState, err := startState.Transition(tc.throws...)
+			gotState, err := startState.Transition(tc.throw)
 			if err != nil {
-				t.Fatalf("Transition(%q, %v) error: %v", tc.start, tc.throws, err)
+				t.Fatalf("Transition(%q, %v) error: %v", tc.start, tc.throw, err)
 			}
 			if gotState.String() != tc.expected {
-				t.Errorf("Transition(%q, %v) = %q, want %q", tc.start, tc.throws, gotState.String(), tc.expected)
+				t.Errorf("Transition(%q, %v) = %q, want %q", tc.start, tc.throw, gotState.String(), tc.expected)
 			}
 		})
 	}
 
 	invalidCases := []testCase{
-		// No throws, head 0
-		{"1", SimpleThrows(), "0"},
-		{"11", SimpleThrows(), "1"},
-		{"101", SimpleThrows(), "01"},
-		// Multiple throws not allowed
-		{"1", SimpleThrows(1, 2), ""},
-		{"1", SimpleThrows(0, 0), ""},
-		{"1", SimpleThrows(1, 0), ""},
 		// Throw with height 0, head is 1
-		{"1", SimpleThrows(0), ""},
+		{"1", simpleThrow(0), ""},
 		// Throw with height > 0, head is 0
-		{"0", SimpleThrows(1), ""},
-		{"", SimpleThrows(1), ""},
-		{"01111", SimpleThrows(10), ""},
+		{"0", simpleThrow(1), ""},
+		{"", simpleThrow(1), ""},
+		{"01111", simpleThrow(10), ""},
 		// Landing site is occupied
-		{"11", SimpleThrows(1), ""},
-		{"11", SimpleThrows(1), ""},
-		{"101", SimpleThrows(2), ""},
-		{"101010", SimpleThrows(4), ""},
+		{"11", simpleThrow(1), ""},
+		{"11", simpleThrow(1), ""},
+		{"101", simpleThrow(2), ""},
+		{"101010", simpleThrow(4), ""},
 	}
 
 	for _, tc := range invalidCases {
@@ -147,9 +133,9 @@ func TestVanillaSiteswapTransition(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewVanillaState(%q) error: %v", tc.start, err)
 			}
-			_, err = startState.Transition(tc.throws...)
+			_, err = startState.Transition(tc.throw)
 			if err == nil {
-				t.Errorf("Transition(%q, %v) should fail, but got no error", tc.start, tc.throws)
+				t.Errorf("Transition(%q, %v) should fail, but got no error", tc.start, tc.throw)
 			}
 		})
 	}
@@ -314,7 +300,7 @@ func BenchmarkEnumerateStatesComparison(b *testing.B) {
 		for _, prop := range props {
 			for _, method := range []struct {
 				name string
-				fn   func(int) iter.Seq[vanillaState]
+				fn   func(int) iter.Seq[VanillaState]
 			}{
 				{"brute_force", enumerateStatesBruteForce},
 				{"bitwise", enumerateStatesBitwise},
@@ -354,32 +340,32 @@ func BenchmarkEnumerateStatesComparison(b *testing.B) {
 
 func TestPrevious(t *testing.T) {
 	tests := []struct {
-		state            vanillaState
+		state            VanillaState
 		maxHeight        int
 		expectedPrevious []string
 	}{
 		{
-			state:            vanillaState(0b111),
+			state:            VanillaState(0b111),
 			maxHeight:        5,
 			expectedPrevious: []string{"0111", "1011", "1101", "111"},
 		},
 		{
-			state:            vanillaState(0b10011),
+			state:            VanillaState(0b10011),
 			maxHeight:        5,
 			expectedPrevious: []string{"111"},
 		},
 		{
-			state:            vanillaState(0b1110),
+			state:            VanillaState(0b1110),
 			maxHeight:        5,
 			expectedPrevious: []string{"00111", "10011", "10101", "1011"},
 		},
 		{
-			state:            vanillaState(0b11100),
+			state:            VanillaState(0b11100),
 			maxHeight:        5,
 			expectedPrevious: []string{"10011"},
 		},
 		{
-			state:            vanillaState(0b11001),
+			state:            VanillaState(0b11001),
 			maxHeight:        5,
 			expectedPrevious: []string{"11001"},
 		},

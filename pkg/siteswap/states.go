@@ -21,13 +21,9 @@ type State interface {
 	// In two beats, two props will land and in four beats another prop lands.
 	// Note the trailing zeros are not significant.
 	fmt.Stringer
-	// Transition applies all throws to the current state and returns the new state.
-	// The throws all happen at the same time.
-	Transition(ts ...Throw) (State, error)
 	// Props returns the number of props in the state.
 	Props() int
 	Normalize() State
-	Clone() State
 
 	Sequence[int]
 }
@@ -43,11 +39,12 @@ type Sequence[T any] interface {
 }
 
 // TransitionBetween returns the throws needed to transition from one state to another.
+// Side effect: the state `to` is modified. Pass a copy if you want to keep it unchanged.
 // to, _ == from.Transition(TransitionBetween(from, to)...)
 // Precondition: from.Props() == to.Props()
 func TransitionBetween(from, to State) []Throw {
 	ts := make([]Throw, 0)
-	c := Sequence[int](to.Clone().Normalize())
+	c := Sequence[int](to.Normalize())
 	l1, l2 := from.Len(), to.Len()
 	// find the longest common suffix of from and prefix of to
 	j := 0
@@ -80,8 +77,8 @@ func TransitionBetween(from, to State) []Throw {
 func StatesEqual(a, b State) bool {
 	// Fast path: same concrete types
 	switch va := a.(type) {
-	case vanillaState:
-		if vb, ok := b.(vanillaState); ok {
+	case VanillaState:
+		if vb, ok := b.(VanillaState); ok {
 			return va == vb
 		}
 	case multiplexState:
@@ -96,21 +93,23 @@ func StatesEqual(a, b State) bool {
 
 // groundState returns the ground state for a given number of props.
 // For example, for 3 props, the ground state is "111".
-func groundState(props uint) vanillaState {
+func groundState(props uint) VanillaState {
 	if props == 0 {
-		return vanillaState(0)
+		return VanillaState(0)
 	}
-	return vanillaState(1<<props - 1)
+	return VanillaState(1<<props - 1)
 }
 
+// VanillaState is a state representation for vanilla siteswaps.
+// We use the binary interpretation of an integer to represent the state.
 // implements State interface
-type vanillaState uint
+type VanillaState uint
 
-// NewVanillaState creates a new vanillaState from a string representation.
+// NewVanillaState creates a new VanillaState from a string representation.
 // '1' represents valid occupied positions in a vanilla state,
 // '0' represents empty positions.
-func NewVanillaState(s string) (State, error) {
-	var st vanillaState
+func NewVanillaState(s string) (VanillaState, error) {
+	var st VanillaState
 	for i, r := range s {
 		switch r {
 		case '1':
@@ -118,59 +117,58 @@ func NewVanillaState(s string) (State, error) {
 		case '0':
 			// do nothing
 		default:
-			return nil, fmt.Errorf("invalid character %q in vanilla state string %q", r, s)
+			return 0, fmt.Errorf("invalid character %q in vanilla state string %q", r, s)
 		}
 	}
-	return st.Normalize(), nil
+	return st, nil
 }
 
 // setBit sets the prop bit (occupied bit) at position i to 1
-func (s vanillaState) setBit(i int) vanillaState {
+func (s VanillaState) setBit(i int) VanillaState {
 	return s | (1 << i)
 }
 
 // clearBit sets the prop bit (occupied bit) at position i to 0
-func (s vanillaState) clearBit(i int) vanillaState {
+func (s VanillaState) clearBit(i int) VanillaState {
 	return s & ^(1 << i)
 }
 
 // isBitSet checks if the throw bit at position i is set
-func (s vanillaState) isBitSet(i int) bool {
+func (s VanillaState) isBitSet(i int) bool {
 	return (s & (1 << i)) != 0
 }
 
 // shifts the state to the right by one position
-func (s vanillaState) shiftRight() vanillaState {
+func (s VanillaState) shiftRight() VanillaState {
 	return s >> 1
 }
 
-func (s vanillaState) Get(i int) int {
+// Get returns the value at index i (0 or 1)
+func (s VanillaState) Get(i int) int {
 	if s.isBitSet(i) {
 		return 1
 	}
 	return 0
 }
 
-func (s vanillaState) Set(i int, v int) Sequence[int] {
+// Set sets the value at index i (0 or 1)
+func (s VanillaState) Set(i int, v int) Sequence[int] {
 	if v == 0 {
 		return s.clearBit(i)
 	}
 	return s.setBit(i)
 }
 
-func (s vanillaState) Len() int {
+// Len returns the length of the vanilla state.
+func (s VanillaState) Len() int {
 	// find the index of the most significant bit
 	return bits.Len(uint(s))
 }
 
-// No normalization is needed since trailing zeros are not significant in vanilla states.
+// Normalize returns the normalized vanilla state, which is a nop,
+// since trailing zeros are not significant in vanilla states.
 // They are the most significant bits and do not affect the value of the state.
-func (s vanillaState) Normalize() State {
-	return s
-}
-
-// Clone returns a copy of the vanilla state.
-func (s vanillaState) Clone() State {
+func (s VanillaState) Normalize() State {
 	return s
 }
 
@@ -178,23 +176,21 @@ func (s vanillaState) Clone() State {
 // It is the reverse of the binary representation of the state.
 // for example state with string "011" is the vanilla state 0b110 (6 in decimal).
 // This is because we can extend the string to the right with zeros "011000" and the number is still the same.
-func (s vanillaState) String() string {
+func (s VanillaState) String() string {
 	bin := fmt.Sprintf("%b", s)
 	runes := []rune(bin)
 	slices.Reverse(runes)
 	return string(runes)
 }
 
-func (s vanillaState) Transition(ts ...Throw) (State, error) {
-	if len(ts) > 1 {
-		return nil, fmt.Errorf("cannot transition vanilla state with multiple throws: %v", ts)
-	}
+// Transition applies all throws to the current vanilla state and returns the new state.
+func (s VanillaState) Transition(throw Throw) (State, error) {
 	// treat no throws as a 0 height throw
 	var height int
-	if len(ts) == 0 {
+	if throw == nil {
 		height = 0
 	} else {
-		height = int(ts[0].Height())
+		height = int(throw.Height())
 	}
 	if height == 0 {
 		if s.isBitSet(0) {
@@ -211,11 +207,14 @@ func (s vanillaState) Transition(ts ...Throw) (State, error) {
 	return s.setBit(height).shiftRight(), nil
 }
 
-func (s vanillaState) Props() int {
+// Props returns the number of props in the state
+func (s VanillaState) Props() int {
 	return bits.OnesCount(uint(s))
 }
 
-type stateEdge[S State] struct {
+// StateEdge represents a transition from one state to another with a given throw height.
+// state is the current state and height is the throw height of an outgoing edge.
+type StateEdge[S State] struct {
 	height Height
 	state  S
 	// if true, the edge is a reverse edge (previous state)
@@ -224,8 +223,8 @@ type stateEdge[S State] struct {
 
 // FollowingStates returns the next states that can be reached from the current state
 // and the height of the throw that leads to that state.
-func (s vanillaState) FollowingStates(maxHeight Height) []stateEdge[vanillaState] {
-	following := make([]stateEdge[vanillaState], 0, maxHeight)
+func (s VanillaState) FollowingStates(maxHeight Height) []StateEdge[VanillaState] {
+	following := make([]StateEdge[VanillaState], 0, maxHeight)
 	if s.isBitSet(0) {
 		for i := 1; i <= int(maxHeight); i++ {
 			if s.isBitSet(i) {
@@ -233,39 +232,40 @@ func (s vanillaState) FollowingStates(maxHeight Height) []stateEdge[vanillaState
 			}
 			// mini optimization: no error checking here
 			newState := s.setBit(i).shiftRight()
-			following = append(following, stateEdge[vanillaState]{Height(i), newState})
+			following = append(following, StateEdge[VanillaState]{Height(i), newState})
 		}
 	} else {
-		return []stateEdge[vanillaState]{{Height(0), s.shiftRight()}}
+		return []StateEdge[VanillaState]{{Height(0), s.shiftRight()}}
 	}
 	if !s.isBitSet(0) {
-		following = append(following, stateEdge[vanillaState]{Height(0), s.shiftRight()})
+		following = append(following, StateEdge[VanillaState]{Height(0), s.shiftRight()})
 	}
 	return following
 }
 
 // PreviousStates returns the previous states that can be reached from the current state
 // and the height of the throw that leads to the current state.
-func (s vanillaState) PreviousStates(maxHeight Height) []stateEdge[vanillaState] {
-	following := make([]stateEdge[vanillaState], 0, maxHeight)
+func (s VanillaState) PreviousStates(maxHeight Height) []StateEdge[VanillaState] {
+	following := make([]StateEdge[VanillaState], 0, maxHeight)
 	if !s.isBitSet(int(maxHeight - 1)) {
-		following = append(following, stateEdge[vanillaState]{Height(0), s << 1})
+		following = append(following, StateEdge[VanillaState]{Height(0), s << 1})
 	} else {
-		return []stateEdge[vanillaState]{{maxHeight, ((s ^ (1 << (int(maxHeight) - 1))) << 1) | 1}}
+		return []StateEdge[VanillaState]{{maxHeight, ((s ^ (1 << (int(maxHeight) - 1))) << 1) | 1}}
 	}
 	for i := 0; i < int(maxHeight); i++ {
 		if !s.isBitSet(i) {
 			continue
 		}
 		newState := ((s << 1) ^ (1 << (i + 1))) | 1
-		following = append(following, stateEdge[vanillaState]{Height(i + 1), newState})
+		following = append(following, StateEdge[VanillaState]{Height(i + 1), newState})
 	}
 	return following
 }
 
-func (s vanillaState) RandomWalk(maxHeight Height) iter.Seq[stateEdge[vanillaState]] {
+// RandomWalk returns a random walk iterator over the states reachable from the current state.
+func (s VanillaState) RandomWalk(maxHeight Height) iter.Seq[StateEdge[VanillaState]] {
 	v := s
-	return func(yield func(stateEdge[vanillaState]) bool) {
+	return func(yield func(StateEdge[VanillaState]) bool) {
 		for {
 			next := v.FollowingStates(maxHeight)
 			if len(next) == 0 {
@@ -281,9 +281,9 @@ func (s vanillaState) RandomWalk(maxHeight Height) iter.Seq[stateEdge[vanillaSta
 }
 
 // brute force enumeration of all vanilla states with a given number of props
-func enumerateStatesBruteForce(props int) iter.Seq[vanillaState] {
-	return func(yield func(vanillaState) bool) {
-		for v := vanillaState((1 << props) - 1); v < math.MaxUint32; v++ {
+func enumerateStatesBruteForce(props int) iter.Seq[VanillaState] {
+	return func(yield func(VanillaState) bool) {
+		for v := VanillaState((1 << props) - 1); v < math.MaxUint32; v++ {
 			if v.Props() == props {
 				if !yield(v) {
 					break
@@ -295,8 +295,8 @@ func enumerateStatesBruteForce(props int) iter.Seq[vanillaState] {
 
 // enumerateStatesBitwise returns an iterator that yields all numbers with exactly n bits set,
 // in ascending order. This is more efficient than the brute force approach.
-func enumerateStatesBitwise(n int) iter.Seq[vanillaState] {
-	return func(yield func(vanillaState) bool) {
+func enumerateStatesBitwise(n int) iter.Seq[VanillaState] {
+	return func(yield func(VanillaState) bool) {
 		if n == 0 {
 			yield(0)
 			return
@@ -304,7 +304,7 @@ func enumerateStatesBitwise(n int) iter.Seq[vanillaState] {
 		// Start with the smallest number with n bits set: 2^n - 1
 		// 2^n     10000..
 		// 2^n-1   01111..
-		x := vanillaState((1 << n) - 1)
+		x := VanillaState((1 << n) - 1)
 		current := x
 		for {
 			if !yield(current) {
@@ -321,7 +321,7 @@ func enumerateStatesBitwise(n int) iter.Seq[vanillaState] {
 }
 
 // Finds the next higher state with the same number of bits set using Gosper's hack.
-func (s vanillaState) nextHigherState() vanillaState {
+func (s VanillaState) nextHigherState() VanillaState {
 	rightOne := s & -s
 	nextHigherOne := s + rightOne
 	rightOnesPattern := s ^ nextHigherOne
@@ -341,11 +341,11 @@ func (s vanillaState) nextHigherState() vanillaState {
 
 // EnumerateStates returns an iterator that yields all vanilla states with the given number of props
 // and that can be reached with a throws of maximum height `height`.
-func EnumerateStates(props int, height Height) iter.Seq[vanillaState] {
+func EnumerateStates(props int, height Height) iter.Seq[VanillaState] {
 	if int(height) < props {
-		return func(_ func(vanillaState) bool) {}
+		return func(_ func(VanillaState) bool) {}
 	}
-	return func(yield func(vanillaState) bool) {
+	return func(yield func(VanillaState) bool) {
 		for state := range enumerateStatesBitwise(props) {
 			if state.isBitSet(int(height)) {
 				return
@@ -357,7 +357,7 @@ func EnumerateStates(props int, height Height) iter.Seq[vanillaState] {
 	}
 }
 
-func (s vanillaState) entry() (res []Height) {
+func (s VanillaState) entry() (res []Height) {
 	n := s.Props()
 	c := 0
 	offset := 0
@@ -380,7 +380,7 @@ func (s vanillaState) entry() (res []Height) {
 
 // use the "zero-filling" strategy to get the shortest exit sequence
 // this leads to small throws
-func (s vanillaState) exit() (res []Height) {
+func (s VanillaState) exit() (res []Height) {
 	l := s.Len()
 	for i := 0; i < l; i++ {
 		if s.isBitSet(i) {
@@ -425,7 +425,7 @@ func (st multiplexState) IsGroundState() bool {
 	return counted == p
 }
 
-func (st multiplexState) Clone() State {
+func (st multiplexState) Clone() multiplexState {
 	return slices.Clone(st)
 }
 

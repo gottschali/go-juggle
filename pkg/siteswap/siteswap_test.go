@@ -382,7 +382,7 @@ func TestValidSiteswaps(t *testing.T) {
 				t.Errorf("String: expected %q, got %q", expectedStr, s.String())
 			}
 			idx := 0
-			for state := range s.States() {
+			for _, state := range s.States() {
 				if idx >= len(tc.states) {
 					t.Errorf("Too many states for %q, expected %d, got %d", tc.input, len(tc.states), s.Period())
 					break

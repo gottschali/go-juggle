@@ -2,9 +2,12 @@
 package main
 
 import (
+	"bufio"
+	"cmp"
 	"fmt"
 	"log"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/gottschali/go-juggle/internal/service"
@@ -80,12 +83,21 @@ Examples:
 	Run: runGenerate,
 }
 
+var transitionCmd = &cobra.Command{
+	Use:   "transition <pattern>",
+	Short: "Get detailed information about a specific siteswap pattern.",
+	Long:  `Get detailed information about a specific siteswap pattern.`,
+	Args:  cobra.ArbitraryArgs,
+	Run:   runTransition,
+}
+
 var (
-	props   string
-	height  string
-	period  string
-	filter  string
-	exclude string
+	props     string
+	height    string
+	period    string
+	filter    string
+	exclude   string
+	showEntry bool
 )
 
 func init() {
@@ -106,8 +118,10 @@ func init() {
 		"Filter patterns: criteria1=type1,criteria2=type2")
 	generateCmd.Flags().StringVarP(&exclude, "exclude", "e", "",
 		"Exclude specific heights (comma-separated): 1,2,a,b")
+	generateCmd.Flags().BoolVar(&showEntry, "entry", false,
+		"Show a minimal entry throw for the siteswap, e.g., 561 -> (5)561")
 
-	rootCmd.AddCommand(diagramCmd, infoCmd, generateCmd)
+	rootCmd.AddCommand(diagramCmd, infoCmd, generateCmd, transitionCmd)
 }
 
 func runDiagram(_ *cobra.Command, _ []string) {
@@ -184,7 +198,7 @@ func runGenerate(_ *cobra.Command, _ []string) {
 	}
 
 	for _, s := range result.Siteswaps {
-		if s.Entry != "" {
+		if s.Entry != "" && showEntry {
 			fmt.Printf("(%s)%s\n", s.Entry, s.Siteswap)
 		} else {
 			fmt.Println(s.Siteswap)
@@ -194,6 +208,69 @@ func runGenerate(_ *cobra.Command, _ []string) {
 	if len(result.Siteswaps) > 0 {
 		fmt.Fprintf(os.Stderr, "Found %d siteswaps\n", result.Count)
 	}
+}
+
+func runTransition(_ *cobra.Command, args []string) {
+	if len(args) == 0 {
+		// read patterns from stdin
+		scanner := bufio.NewScanner(os.Stdin)
+		var lines []string
+		for scanner.Scan() {
+			if t := strings.TrimSpace(scanner.Text()); t != "" {
+				lines = append(lines, t)
+			}
+		}
+		args = lines
+	}
+	if len(args) == 0 {
+		fmt.Println("No input patterns provided.")
+		return
+	}
+	siteswaps := []*siteswap.VanillaSiteswap{}
+	byStartState := make(map[siteswap.VanillaState][]*siteswap.VanillaSiteswap)
+	for i, pattern := range args {
+		fmt.Println("Processing pattern:", pattern)
+		ss, err := siteswap.New(pattern)
+		if err != nil {
+			fmt.Printf("Invalid input: %v\n", err)
+			continue
+		}
+		if vss, ok := ss.(*siteswap.VanillaSiteswap); ok {
+			siteswaps = append(siteswaps, vss)
+			startState := vss.VStates()[0]
+			byStartState[startState] = append(byStartState[startState], vss)
+		} else {
+			fmt.Printf("Only vanilla siteswap are supported, got %s", pattern)
+			return
+		}
+		if i > 1 {
+			if ss.Props() != siteswaps[0].Props() {
+				fmt.Println("All patterns must have the same number of props.")
+				return
+			}
+		}
+	}
+	startingStates := sortedKeys(byStartState)
+	for _, k := range startingStates {
+		startState := k
+		sss := byStartState[startState]
+		fmt.Printf("Start State: %s\n", startState)
+		for _, ss := range sss {
+			fmt.Printf("  Pattern: %s\n", ss.String())
+		}
+		joined := siteswap.JoinStringer(sss, "")
+		fmt.Println("  Joined Pattern:", joined)
+	}
+	fmt.Println("the states we have to cover are: ", startingStates)
+}
+
+func sortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
+	keys := make([]K, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
 }
 
 func main() {

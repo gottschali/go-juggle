@@ -230,7 +230,7 @@ func (s *SiteswapService) GetSiteswapInfo(pattern string) *InfoResult {
 
 	// State information
 	stateStrings := make([]string, 0)
-	for state := range ss.States() {
+	for _, state := range ss.States() {
 		stateStrings = append(stateStrings, state.String())
 	}
 	result.States = stateStrings
