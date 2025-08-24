@@ -217,15 +217,6 @@ func (s VanillaState) Props() int {
 	return bits.OnesCount(uint(s))
 }
 
-// StateEdge represents a transition from one state to another with a given throw height.
-// state is the current state and height is the throw height of an outgoing edge.
-type StateEdge[S State] struct {
-	height Height
-	state  S
-	// if true, the edge is a reverse edge (previous state)
-	// reverse bool
-}
-
 // Adjacent checks if there is a direct transition from state s to other.
 func (s VanillaState) Adjacent(other VanillaState) (Height, bool) {
 	//  101010...
@@ -246,8 +237,9 @@ func (s VanillaState) Adjacent(other VanillaState) (Height, bool) {
 
 // FollowingStates returns the next states that can be reached from the current state
 // and the height of the throw that leads to that state.
-func (s VanillaState) FollowingStates(maxHeight Height) []StateEdge[VanillaState] {
-	following := make([]StateEdge[VanillaState], 0, maxHeight)
+func (s VanillaState) FollowingStates(maxHeight Height) ([]VanillaState, []Height) {
+	following := make([]VanillaState, 0, maxHeight)
+	heights := make([]Height, 0, maxHeight)
 	if s.isBitSet(0) {
 		for i := 1; i <= int(maxHeight); i++ {
 			if s.isBitSet(i) {
@@ -255,50 +247,63 @@ func (s VanillaState) FollowingStates(maxHeight Height) []StateEdge[VanillaState
 			}
 			// mini optimization: no error checking here
 			newState := s.setBit(i).shiftRight()
-			following = append(following, StateEdge[VanillaState]{Height(i), newState})
+			following = append(following, newState)
+			heights = append(heights, Height(i))
 		}
 	} else {
-		return []StateEdge[VanillaState]{{Height(0), s.shiftRight()}}
+		// zero throw
+		return []VanillaState{s.shiftRight()}, []Height{0}
 	}
 	if !s.isBitSet(0) {
-		following = append(following, StateEdge[VanillaState]{Height(0), s.shiftRight()})
+		following = append(following, s.shiftRight())
+		heights = append(heights, 0)
 	}
-	return following
+	return following, heights
 }
 
 // PreviousStates returns the previous states that can be reached from the current state
 // and the height of the throw that leads to the current state.
-func (s VanillaState) PreviousStates(maxHeight Height) []StateEdge[VanillaState] {
-	following := make([]StateEdge[VanillaState], 0, maxHeight)
+func (s VanillaState) PreviousStates(maxHeight Height) ([]VanillaState, []Height) {
+	following := make([]VanillaState, 0, maxHeight)
+	heights := make([]Height, 0, maxHeight)
 	if !s.isBitSet(int(maxHeight - 1)) {
-		following = append(following, StateEdge[VanillaState]{Height(0), s << 1})
+		following = append(following, s<<1)
+		heights = append(heights, 0)
 	} else {
-		return []StateEdge[VanillaState]{{maxHeight, ((s ^ (1 << (int(maxHeight) - 1))) << 1) | 1}}
+		return []VanillaState{((s ^ (1 << (int(maxHeight) - 1))) << 1) | 1}, []Height{maxHeight}
 	}
 	for i := 0; i < int(maxHeight); i++ {
 		if !s.isBitSet(i) {
 			continue
 		}
 		newState := ((s << 1) ^ (1 << (i + 1))) | 1
-		following = append(following, StateEdge[VanillaState]{Height(i + 1), newState})
+		following = append(following, newState)
+		heights = append(heights, Height(i+1))
 	}
-	return following
+	return following, heights
+}
+
+// VanillaTuple combines a throw height and the resulting/outgoing state depending on context.
+type VanillaTuple struct {
+	Height Height
+	State  VanillaState
 }
 
 // RandomWalk returns a random walk iterator over the states reachable from the current state.
-func (s VanillaState) RandomWalk(maxHeight Height) iter.Seq[StateEdge[VanillaState]] {
+func (s VanillaState) RandomWalk(maxHeight Height) iter.Seq[VanillaTuple] {
 	v := s
-	return func(yield func(StateEdge[VanillaState]) bool) {
+	return func(yield func(VanillaTuple) bool) {
 		for {
-			next := v.FollowingStates(maxHeight)
-			if len(next) == 0 {
+			states, heights := v.FollowingStates(maxHeight)
+			if len(states) == 0 {
 				break
 			}
-			choice := next[rand.Intn(len(next))]
-			if !yield(choice) {
+			i := rand.Intn(len(states))
+			state := states[i]
+			if !yield(VanillaTuple{heights[i], state}) {
 				break
 			}
-			v = choice.state
+			v = state
 		}
 	}
 }

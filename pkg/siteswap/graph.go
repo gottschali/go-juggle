@@ -1,7 +1,6 @@
 package siteswap
 
 import (
-	"cmp"
 	"container/list"
 	"fmt"
 	"slices"
@@ -12,24 +11,20 @@ import (
 // the edges are transitions between states with a given throw height
 type VanillaGraph struct {
 	// Adjacency list
-	adj map[VanillaState][]StateEdge[VanillaState]
+	adj map[VanillaState][]VanillaState
 }
 
 // NewMultiGraphFromPattern creates a VanillaGraph from a given VanillaSiteswap pattern
 // The nodes are the states in the pattern connected by the height of the throws
 func NewMultiGraphFromPattern(s *VanillaSiteswap) *VanillaGraph {
 	g := &VanillaGraph{
-		adj: make(map[VanillaState][]StateEdge[VanillaState]),
+		adj: make(map[VanillaState][]VanillaState),
 	}
 	states := s.VStates()
 	period := len(states)
 	for i, state := range states {
 		nextState := states[(i+1)%period]
-		throwHeight := s.heights[i]
-		g.adj[state] = append(g.adj[state], StateEdge[VanillaState]{
-			state:  nextState,
-			height: throwHeight,
-		})
+		g.adj[state] = append(g.adj[state], nextState)
 	}
 	return g
 }
@@ -42,9 +37,8 @@ func (g *VanillaGraph) Nodes() []VanillaState {
 // CompressEdges turns a multi-graph into a simple graph by merging multiple edges between the same nodes
 func (g *VanillaGraph) CompressEdges() {
 	for n, edges := range g.adj {
-		slices.SortFunc(edges, func(a, b StateEdge[VanillaState]) int {
-			return cmp.Compare(a.state, b.state)
-		})
+		slices.Sort(edges)
+
 		g.adj[n] = slices.Compact(edges)
 	}
 }
@@ -55,13 +49,14 @@ func NewVanillaGraph(props int, maxHeight Height) *VanillaGraph {
 	// there are many options to construct this graph
 	// there would also be many options to filter it
 	g := &VanillaGraph{
-		adj: make(map[VanillaState][]StateEdge[VanillaState]),
+		adj: make(map[VanillaState][]VanillaState),
 	}
 
 	// for all the possible states, find all possible transitions
 
 	for state := range EnumerateStates(props, maxHeight) {
-		g.adj[state] = append(g.adj[state], state.FollowingStates(maxHeight)...)
+		states, _ := state.FollowingStates(maxHeight)
+		g.adj[state] = append(g.adj[state], states...)
 	}
 
 	return g
@@ -82,8 +77,9 @@ func (g *VanillaGraph) Digraph() string {
 	s += fmt.Sprintf("  node [shape=circle, width=%.1f, height=%.1f, fixedsize=true];\n", width, width)
 	for _, from := range g.Nodes() {
 		edges := g.adj[from]
-		for _, edge := range edges {
-			s += fmt.Sprintf("  \"%s\" -> \"%s\" [label=\"%d\"];\n", from, edge.state, edge.height)
+		for _, neighbor := range edges {
+			height, _ := from.Adjacent(neighbor)
+			s += fmt.Sprintf("  \"%s\" -> \"%s\" [label=\"%d\"];\n", from, neighbor, height)
 		}
 	}
 	s += "}\n"
@@ -141,10 +137,10 @@ func (g *VanillaGraph) ShortestCycleVisiting(toVisit []VanillaState) (path []Van
 			return
 		}
 		edges := g.adj[currentState.node]
-		for _, edge := range edges {
+		for _, neighbor := range edges {
 			sk := shortestPathKey{
-				node: edge.state,
-				mask: currentState.mask | (1 << label[edge.state]),
+				node: neighbor,
+				mask: currentState.mask | (1 << label[neighbor]),
 			}
 			if _, ok := visited[sk]; ok {
 				continue

@@ -263,9 +263,9 @@ func Test_randomWalk(t *testing.T) {
 		if i > 100 {
 			break
 		}
-		t.Logf("%-4d %v\n", v.height, v.state)
-		heights = append(heights, v.height)
-		if StatesEqual(ground, v.state) {
+		t.Logf("%-4d %v\n", v.Height, v.State)
+		heights = append(heights, v.Height)
+		if StatesEqual(ground, v.State) {
 			s := Vanilla(heights[lastStart:]...)
 			t.Logf("%-4s %v\n", "", s)
 			lastStart = i + 1
@@ -373,20 +373,20 @@ func TestPrevious(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(fmt.Sprintf("state_%s", tc.state.String()), func(t *testing.T) {
-			previousStates := tc.state.PreviousStates(Height(tc.maxHeight))
+			previousStates, _ := tc.state.PreviousStates(Height(tc.maxHeight))
 			if len(previousStates) != len(tc.expectedPrevious) {
 				t.Errorf("Expected %d previous states, got %d for state %s",
 					len(tc.expectedPrevious), len(previousStates), tc.state.String())
 				for i, prev := range previousStates {
-					t.Logf("Previous state %d: %s", i, prev.state.String())
+					t.Logf("Previous state %d: %s", i, prev.String())
 				}
 			}
 			for i, prev := range previousStates {
 				if i >= len(tc.expectedPrevious) {
 					break
 				}
-				if prev.state.String() != tc.expectedPrevious[i] {
-					t.Errorf("Expected previous state %d to be %s, got %s", i, tc.expectedPrevious[i], prev.state.String())
+				if prev.String() != tc.expectedPrevious[i] {
+					t.Errorf("Expected previous state %d to be %s, got %s", i, tc.expectedPrevious[i], prev.String())
 				}
 			}
 		})

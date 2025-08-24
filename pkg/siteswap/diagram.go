@@ -41,8 +41,9 @@ func Diagram(props, height int) (string, error) {
 	stopDown := make([]bool, len(states))
 	startUp := make([]bool, len(states))
 	for i, s := range states {
-		prevs := s.PreviousStates(Height(height))
+		prevs, heights := s.PreviousStates(Height(height))
 		slices.Reverse(prevs)
+		slices.Reverse(heights)
 		j := 0
 		sb.WriteRune('|')
 		for k, s2 := range states {
@@ -50,8 +51,8 @@ func Diagram(props, height int) (string, error) {
 				// sb.WriteRune('\u2460' + rune(props-1))
 				sb.WriteRune('↻')
 				j++
-			} else if j < len(prevs) && StatesEqual(prevs[j].state, s2) {
-				h := prevs[j].height
+			} else if j < len(prevs) && StatesEqual(prevs[j], s2) {
+				h := heights[j]
 				sb.WriteString(h.String())
 				j++
 				if h == Height(height) {
