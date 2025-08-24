@@ -343,14 +343,14 @@ func runTransition(_ *cobra.Command, args []string) {
 		if !printed[p] {
 			printed[p] = true
 			sss, ok := byStartState[p]
-			for _, ss := range sss {
-				fmt.Printf("  Pattern: %s\n", ss.String())
-			}
+			// for _, ss := range sss {
+			// 	fmt.Printf("  Pattern: %s\n", ss.String())
+			// }
 			if !ok {
 				continue
 			}
+			fmt.Println("  Joined Pattern:", siteswap.JoinStringer(sss, "  "))
 			joined := siteswap.JoinStringer(sss, "")
-			fmt.Println("  Joined Pattern:", joined)
 			totalPattern += joined
 		}
 	}

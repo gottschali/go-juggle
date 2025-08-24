@@ -14,7 +14,6 @@ plz_transition() {
             sum = 0; 
             for(i=1; i<=length($0); i++) sum += substr($0,i,1); 
             if(int(sum/length($0)) == target) print
-        }' | go run ./cmd/siteswap-cli transition
+        }' | time go run ./cmd/siteswap-cli transition
     done
-    cat transitions.txt
 }

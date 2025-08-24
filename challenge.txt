@@ -1,0 +1,293 @@
+=== Average 1 ===
+the states we have to cover are:  [1]
+Generated graph with 4 nodes
+Found cycle:  1
+At state:  1
+  Joined Pattern: 1201  4000
+Number of input patterns:  2
+Transition throws:  0
+Total Length:  8
+Final Pattern:  12014000
+=== Average 2 ===
+the states we have to cover are:  [11 101 1001 10001]
+Generated graph with 28 nodes
+Found cycle:  10001 -> 1001 -> 101 -> 11 -> 10001
+At state:  10001
+  Joined Pattern: 1115  1205  1700  2015  3005  8000
+Transition: 1
+At state:  1001
+  Joined Pattern: 1124  1304  2024
+Transition: 1
+At state:  101
+  Joined Pattern: 1223  1241  1313  6020
+Transition: 1
+At state:  11
+  Joined Pattern: 3122  3302  4112  4202  5300
+Transition: 5
+At state:  10001
+Number of input patterns:  18
+Transition throws:  4
+Total Length:  76
+Final Pattern:  1115120517002015300580001112413042024112231241131360201312233024112420253005
+=== Average 3 ===
+the states we have to cover are:  [111 1101 1011 11001 10101 10011 110001 1010001 10010001 100010001]
+Generated graph with 84 nodes
+Found cycle:  1010001 -> 110001 -> 10101 -> 1101 -> 111 -> 11001 -> 10011 -> 1011 -> 111 -> 110001 -> 100010001 -> 10010001 -> 1010001
+At state:  1010001
+  Joined Pattern: 1227  1281  1317  1911  1920  3027
+Transition: 1
+At state:  110001
+  Joined Pattern: 2316  3126  3306  3801  4116  4206  4800  9300
+Transition: 3
+At state:  10101
+  Joined Pattern: 1245  1263  1515  1713  1740  3045  3063  6015  6060
+Transition: 1
+At state:  1101
+  Joined Pattern: 5304  7122  7302
+Transition: 2
+At state:  111
+  Joined Pattern: 3423  3531  4233  4242  4413  4512  5223  5313  6222  6231  6312  6330
+Transition: 5
+At state:  11001
+  Joined Pattern: 2712  3702  8112  8400
+Transition: 5
+At state:  10011
+  Joined Pattern: 1164  8004
+Transition: 1
+At state:  1011
+  Joined Pattern: 1344  1353  1524  1551  1623  4053  6024  7023
+Transition: 1
+At state:  111
+Transition: 6
+At state:  110001
+Transition: 9
+At state:  100010001
+  Joined Pattern: 1209  2019
+Transition: 1
+At state:  10010001
+  Joined Pattern: 1128  1308  2028
+Transition: 1
+At state:  1010001
+Number of input patterns:  57
+Transition throws:  12
+Total Length:  240
+Final Pattern:  122712811317191119203027123163126330638014116420648009300312451263151517131740304530636015606015304712273022342335314233424244134512522353136222623163126330527123702811284005116480041134413531524155116234053602470231691209201911128130820281
+=== Average 4 ===
+the states we have to cover are:  [1111 11101 11011 10111 111001 110101 110011 1110001 1011001 1010101 11010001 10110001 10011001 101010001 100110001]
+Generated graph with 126 nodes
+Found cycle:  111001 -> 11011 -> 10111 -> 1111 -> 11101 -> 11010001 -> 1010101 -> 110101 -> 101010001 -> 11010001 -> 1110001 -> 110011 -> 100110001 -> 10110001 -> 1110001 -> 110011 -> 10011001 -> 1011001 -> 111001
+At state:  111001
+  Joined Pattern: 3373  3823  4246  4813  6370  9223  9313
+Transition: 4
+At state:  11011
+  Joined Pattern: 5605  5704  7162  7405  8134  8152  8404  8602
+Transition: 5
+At state:  10111
+  Joined Pattern: 1555  1564  1645  1663  1744  1753  6055  6064  7063  8044  8053
+Transition: 1
+At state:  1111
+  Joined Pattern: 4444  4453  4534  4552  4633  5524  5623  6424  6622  6631  7423  7522
+Transition: 5
+At state:  11101
+  Joined Pattern: 3463  3535  5245  6235  6262  6415  6460  8233  8242  8413  8512
+Transition: 8
+At state:  11010001
+  Joined Pattern: 2338
+Transition: 5
+At state:  1010101
+  Joined Pattern: 1267  1285  1717  3067
+Transition: 1
+At state:  110101
+  Joined Pattern: 2824  7126  7306  9304  9601
+Transition: 9
+At state:  101010001
+  Joined Pattern: 3049  6019
+Transition: 1
+At state:  11010001
+Transition: 2
+At state:  1110001
+  Joined Pattern: 3427  3922  3931  4417  4912  5317
+Transition: 5
+At state:  110011
+  Joined Pattern: 2716  3175  3706  3805  8800  9115  9205
+Transition: 9
+At state:  100110001
+  Joined Pattern: 1609
+Transition: 1
+At state:  10110001
+  Joined Pattern: 1348  1528  6028
+Transition: 1
+At state:  1110001
+Transition: 5
+At state:  110011
+Transition: 8
+At state:  10011001
+  Joined Pattern: 1168  1195  1708  2068  8008
+Transition: 1
+At state:  1011001
+  Joined Pattern: 1357  1627  1681  4057  7027
+Transition: 1
+At state:  111001
+Number of input patterns:  88
+Transition throws:  18
+Total Length:  370
+Final Pattern:  3373382342464813637092239313456055704716274058134815284048602515551564164516631744175360556064706380448053144444453453445524633552456236424662266317423752253463353552456235626264156460823382428413851282338512671285171730671282471267306930496019304960191234273922393144174912531752716317537063805880091159205916091134815286028158116811951708206880081135716271681405770271
+=== Average 5 ===
+the states we have to cover are:  [11111 111101 111011 110111 1111001 1110101 1011101 1110011 11110001 11011001 10111001 11010101 10110011 101110001 110011001 101010101]
+Generated graph with 126 nodes
+Found cycle:  11010101 -> 1011101 -> 111101 -> 11111 -> 11110001 -> 1110011 -> 110011001 -> 10111001 -> 1111001 -> 111011 -> 11011001 -> 10110011 -> 1110011 -> 110111 -> 101110001 -> 11110001 -> 1110101 -> 11010101 -> 101010101 -> 11010101
+At state:  11010101
+  Joined Pattern: 2828  9308
+Transition: 4
+At state:  1011101
+  Joined Pattern: 1667  1685  1757  1784  1955  1964  8057
+Transition: 1
+At state:  111101
+  Joined Pattern: 4556  4574  4853  6356  6374  7526  9524
+Transition: 4
+At state:  11111
+  Joined Pattern: 5645  6464  6635  6662  7445  7463  7535  7562  7742  8444  8453  8552  8633
+Transition: 8
+At state:  11110001
+  Joined Pattern: 4448  4493  4538  6491
+Transition: 6
+At state:  1110011
+  Joined Pattern: 3377  3926  3971  4916
+Transition: 9
+At state:  110011001
+  Joined Pattern: 3179
+Transition: 3
+At state:  10111001
+  Joined Pattern: 1568  1595  1748  1793  6068  8048
+Transition: 1
+At state:  1111001
+  Joined Pattern: 4457  4934  4952  5627  7427
+Transition: 5
+At state:  111011
+  Joined Pattern: 3773  3863  6275  6716  6815  8246  8273  8570  8840  9245  9515
+Transition: 8
+At state:  11011001
+  Joined Pattern: 2738  5708  8192  8408
+Transition: 8
+At state:  10110011
+  Joined Pattern: 1928  1991
+Transition: 1
+At state:  1110011
+Transition: 4
+At state:  110111
+  Joined Pattern: 2855  2864  7166  7175  8156  8174  8606  8804
+Transition: 9
+At state:  101110001
+  Joined Pattern: 1649
+Transition: 1
+At state:  11110001
+Transition: 5
+At state:  1110101
+  Joined Pattern: 3782  3935  8912
+Transition: 8
+At state:  11010101
+Transition: 9
+At state:  101010101
+  Joined Pattern: 3089
+Transition: 1
+At state:  11010101
+Number of input patterns:  79
+Transition throws:  19
+Total Length:  335
+Final Pattern:  28289308416671685175717841955196480571455645744853635663747526952445645646466356662744574637535756277428444845385528633844484493453864916337739263971491693179315681595174817936068804814457493449525627742753773386362756716681582468273857088409245951582738570881928408819281991142855286471667175815681748606880491649153782393589128930891
+=== Average 6 ===
+the states we have to cover are:  [111111 1111101 1110111 11111001 11110101 11011101 11110011 10111011 111011001 111010101 101110101]
+Generated graph with 84 nodes
+Found cycle:  111111 -> 1111101 -> 1111011 -> 111011001 -> 11111001 -> 11110011 -> 1110111 -> 11011101 -> 101110101 -> 11110101 -> 111010101 -> 11011101 -> 10111011 -> 1111011 -> 111111
+At state:  111111
+  Joined Pattern: 6675  6774  6855  6864  7746  8556  8574  8646  8844  8853  9555
+Transition: 7
+At state:  1111101
+  Joined Pattern: 8457  8484  8637  8934  8952
+Transition: 7
+At state:  1111011
+Transition: 9
+At state:  111011001
+  Joined Pattern: 9249
+Transition: 3
+At state:  11111001
+  Joined Pattern: 6468  8493  8592
+Transition: 8
+At state:  11110011
+  Joined Pattern: 4497  4938
+Transition: 5
+At state:  1110111
+  Joined Pattern: 3777  3966  3975  8880  8916
+Transition: 8
+At state:  11011101
+  Joined Pattern: 8196  8808
+Transition: 9
+At state:  101110101
+  Joined Pattern: 1689
+Transition: 1
+At state:  11110101
+  Joined Pattern: 4578  6828
+Transition: 9
+At state:  111010101
+  Joined Pattern: 3939
+Transition: 5
+At state:  11011101
+Transition: 8
+At state:  10111011
+  Joined Pattern: 1788  1797  1968
+Transition: 1
+At state:  1111011
+Transition: 4
+At state:  111111
+Number of input patterns:  36
+Transition throws:  14
+Total Length:  158
+Final Pattern:  66756774685568647746855685748646884488539555784578484863789348952799249364688493859284497493853777396639758880891688196880891689145786828939395817881797196814
+=== Average 7 ===
+the states we have to cover are:  [1111111 11111101 11111011 111011101]
+Generated graph with 36 nodes
+Found cycle:  11111011 -> 11110111 -> 111011101 -> 11111101 -> 1111111 -> 11111101 -> 11111011
+At state:  11111011
+  Joined Pattern: 8488  8497
+Transition: 8
+At state:  11110111
+Transition: 9
+At state:  111011101
+  Joined Pattern: 3979
+Transition: 3
+At state:  11111101
+  Joined Pattern: 8596  8893
+Transition: 6
+At state:  1111111
+  Joined Pattern: 8857  8884  8956
+Transition: 8
+At state:  11111101
+Transition: 8
+At state:  11111011
+Number of input patterns:  8
+Transition throws:  6
+Total Length:  38
+Final Pattern:  84888497893979385968893688578884895688
+=== Average 8 ===
+the states we have to cover are:  [11111111]
+Generated graph with 9 nodes
+Found cycle:  11111111
+At state:  11111111
+  Joined Pattern: 8888  8897
+Number of input patterns:  2
+Transition throws:  0
+Total Length:  8
+Final Pattern:  88888897
+=== Average 9 ===
+No input patterns provided.
+
+
+1: 0.12s user 0.03s system 346% cpu 0.041 total
+2: 0.09s user 0.04s system 392% cpu 0.035 total
+3: 0.12s user 0.05s system 268% cpu 0.062 total
+4: 10.33s user 0.15s system 113% cpu 9.223 total
+5: 27.33s user 0.22s system 109% cpu 25.263 total
+6: 0.21s user 0.04s system 204% cpu 0.120 total
+7: 0.08s user 0.04s system 372% cpu 0.034 total
+8: 0.08s user 0.04s system 375% cpu 0.033 total
+9: 0.11s user 0.02s system 377% cpu 0.034 total
