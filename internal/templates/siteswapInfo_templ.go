@@ -413,7 +413,7 @@ func SiteswapInfoContent(result *service.InfoResult) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "\" hx-trigger=\"load\" style=\"max-width: 100%; height: 400px; overflow: auto; border: 1px solid #ddd; border-radius: 4px; background-color: #fff;\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "\" hx-trigger=\"load\" class=\"svg-container\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

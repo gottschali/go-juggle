@@ -7,18 +7,6 @@ templ Generate(result *service.GenerateResult, props, minHeight, maxHeight strin
                excludeHeights string, primeFilter, excitedFilter string,
                err error) {
     @Base(){
-        <style>
-            .siteswap-list { 
-                list-style: none; 
-                padding: 0; 
-                columns: 3;
-                column-gap: 20px;
-            }
-            .siteswap-list li { 
-                margin: 5px 0; 
-                break-inside: avoid;
-            }
-        </style>
         <h1>Siteswap Generator</h1>
 
         <form method="GET" id="generator-form">
@@ -64,7 +52,8 @@ templ Generate(result *service.GenerateResult, props, minHeight, maxHeight strin
                     name="exclude_heights" 
                     value={ excludeHeights }
                     placeholder="e.g., 0,1,7"
-                    style="margin-left: 10px; padding: 6px; border: 1px solid #ddd; border-radius: 4px; width: 200px;">
+                    class="form-input"
+                    style="width: 200px;">
                 <small class="form-help">Comma-separated list of heights to exclude (e.g., 0,1,7)</small>
             </div>
             

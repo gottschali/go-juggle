@@ -2,56 +2,31 @@ package templates
 
 templ Index() {
     @Base(){
-    <style>
-    .intro {
-        background-color: #e7f3ff;
-        padding: 20px;
-        border-radius: 8px;
-        margin-bottom: 30px;
-        border-left: 4px solid #007cba;
-    }
-
-    .tools-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 20px;
-        margin-bottom: 40px;
-    }
-
-    .tool-card {
-        background-color: white;
-        border: 1px solid #ddd;
-        border-radius: 8px;
-        padding: 20px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-
-    </style>
         <h1>Welcome to Go Juggle!</h1>
-    <div class="intro">
+    <div class="info-box">
         <p>Go Juggle is a comprehensive toolkit for analyzing and generating siteswap juggling patterns. Explore the mathematical beauty of juggling notation with our interactive tools.</p>
     </div>
 
     <div class="tools-grid">
-        <div class="tool-card">
+        <div class="card">
             <h2>Pattern Generator</h2>
             <p>Generate siteswap patterns based on props, period, height, and filtering criteria. Discover new juggling patterns that match your specifications.</p>
-            <a href="/generate" class="btn"> Start Generating</a>
+            <a href="/generate" class="btn btn-secondary">Start Generating</a>
         </div>
         
-        <div class="tool-card">
+        <div class="card">
             <h2>State Diagrams & Graphs</h2>
             <p>Visualize the state transitions of siteswap patterns for different number of props and heights.</p>
-            <a href="/diagram" class="btn">Show Me</a>
+            <a href="/diagram" class="btn btn-secondary">Show Me</a>
         </div>
         
-        <div class="tool-card">
+        <div class="card">
             <h2>Pattern Info</h2>
             <p>Get detailed information about any siteswap pattern including props, period, height, and other properties.</p>
             @SiteswapInput("97531")
         </div>
 
-        <div class="tool-card">
+        <div class="card">
             <h2>API Access</h2>
             <p>All tools are also available via REST API:</p>
             <ul>
@@ -60,7 +35,7 @@ templ Index() {
                 <li><code>GET /api/v1/info/:pattern</code> - Get detailed pattern information</li>
                 <li>...</li>
             </ul>
-            <a href="/api/v1/docs" class="btn outline">View API Docs</a>
+            <a href="/api/v1/docs" class="btn btn-outline">View API Docs</a>
         </div>
     </div>
     }

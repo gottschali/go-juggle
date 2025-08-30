@@ -29,7 +29,7 @@ func SiteswapInput(siteswap string) templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div style=\"display: inline-block; margin-top: 10px;\"><input type=\"text\" id=\"siteswap\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"inline-form\"><input type=\"text\" id=\"siteswap\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -42,7 +42,7 @@ func SiteswapInput(siteswap string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" placeholder=\"e.g., 531, 97531\" required style=\"margin: 0;\" onkeyup=\"if(event.key==='Enter') navigateToPattern(this.value)\"> <button type=\"button\" onclick=\"navigateToPattern(document.getElementById('siteswap').value)\" class=\"small\">Analyze</button><script>\n        function navigateToPattern(pattern) {\n            if (pattern && pattern.trim()) {\n                window.location.href = '/siteswap/' + encodeURIComponent(pattern.trim());\n            }\n        }\n        </script></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\" placeholder=\"e.g., 531, 97531\" required class=\"inline-input\" onkeyup=\"if(event.key==='Enter') navigateToPattern(this.value)\"> <button type=\"button\" onclick=\"navigateToPattern(document.getElementById('siteswap').value)\" class=\"btn-small\">Analyze</button><script>\n        function navigateToPattern(pattern) {\n            if (pattern && pattern.trim()) {\n                window.location.href = '/siteswap/' + encodeURIComponent(pattern.trim());\n            }\n        }\n        </script></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -71,7 +71,7 @@ func SiteswapInputReactive(siteswap string) templ.Component {
 			templ_7745c5c3_Var3 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<form style=\"display: inline-block; margin-top: 10px;\"><input type=\"text\" id=\"siteswap\" name=\"pattern\" value=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<form class=\"inline-form\"><input type=\"text\" id=\"siteswap\" name=\"pattern\" value=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -84,7 +84,7 @@ func SiteswapInputReactive(siteswap string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" placeholder=\"e.g., 531, 97531\" hx-get=\"/siteswap/search\" hx-target=\"#siteswap-content\" hx-trigger=\"input changed delay:500ms, keyup[key=='Enter']\" hx-include=\"this\" hx-indicator=\"#loading-indicator\" style=\"margin: 0;\"> <button type=\"button\" hx-get=\"/siteswap/search\" hx-target=\"#siteswap-content\" hx-include=\"#siteswap\" hx-indicator=\"#loading-indicator\" class=\"small\">Analyze</button> <span id=\"loading-indicator\" class=\"htmx-indicator\">🔄</span></form>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" placeholder=\"e.g., 531, 97531\" hx-get=\"/siteswap/search\" hx-target=\"#siteswap-content\" hx-trigger=\"input changed delay:500ms, keyup[key=='Enter']\" hx-include=\"this\" hx-indicator=\"#loading-indicator\" class=\"inline-input\"> <button type=\"button\" hx-get=\"/siteswap/search\" hx-target=\"#siteswap-content\" hx-include=\"#siteswap\" hx-indicator=\"#loading-indicator\" class=\"btn-small\">Analyze</button> <span id=\"loading-indicator\" class=\"htmx-indicator\">🔄</span></form>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

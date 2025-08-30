@@ -1,40 +1,33 @@
 package templates
 
 templ JugglingSpinner(size string) {
-    if size == "" {
-        // Default size
-        <div class="juggling-spinner" style="width: 100px; height: 100px; margin: 0 auto;">
-            <svg viewBox="0,0 10,10" width="100%" height="100%">
-                <path class="juggling-track"></path>
-                <circle r="0.5" class="juggling-ball" style="animation-delay: -1s" fill="orange"></circle>
-                <circle r="0.5" class="juggling-ball" style="animation-delay: -2s" fill="red"></circle>
-                <circle r="0.5" class="juggling-ball" style="animation-delay: -3s" fill="blue"></circle>
-            </svg>
-        </div>
-    } else {
-        // Custom size
-        <div class="juggling-spinner" style={ "width: " + size + "; height: " + size + "; margin: 0 auto;" }>
-            <svg viewBox="0,0 10,10" width="100%" height="100%">
-                <path class="juggling-track"></path>
-                <circle r="0.5" class="juggling-ball" style="animation-delay: -1s" fill="orange"></circle>
-                <circle r="0.5" class="juggling-ball" style="animation-delay: -2s" fill="red"></circle>
-                <circle r="0.5" class="juggling-ball" style="animation-delay: -3s" fill="blue"></circle>
-            </svg>
-        </div>
+    {{
+    style := "width: 100px; height: 100px; margin: 0 auto;"
+    if size != "" {
+        style = "width: " + size + "; height: " + size + "; margin: 0 auto;"
     }
+    }}
+    <div class="juggling-spinner" style={ style }>
+        <svg viewBox="0,0 10,10" width="100%" height="100%">
+            <path class="juggling-track"></path>
+            <circle r="0.5" class="juggling-ball" style="animation-delay: -1s" fill="var(--color-primary)"></circle>
+            <circle r="0.5" class="juggling-ball" style="animation-delay: -2s" fill="var(--color-secondary)"></circle>
+            <circle r="0.5" class="juggling-ball" style="animation-delay: -3s" fill="var(--color-info)"></circle>
+        </svg>
+    </div>
     <style>
         :root {
             --juggling-path: path("M 4 7 q 2,-8 4,0 a 1 1 0 1 1 -2 0 q -2,-8 -4,0 a 1 1 0 1 0 2 0 z");
         }
         .juggling-track {
-            stroke: #ccc;
+            stroke: var(--color-text-muted);
             stroke-width: 0.25;
             fill: none;
             d: var(--juggling-path);
         }
         .juggling-ball {
             stroke-width: 0.1px;
-            stroke: black;
+            stroke: var(--color-black);
             offset-path: var(--juggling-path);
             animation-name: juggle;
             animation-duration: 3s;
@@ -54,18 +47,18 @@ templ LoadingMessage(title, subtitle string) {
         <div style="display: inline-block; margin-bottom: 1rem;">
             @JugglingSpinner("")
         </div>
-        <h2 style="color: #666; margin: 0;">{ title }</h2>
+        <h2 style="color: var(--color-text-dark); margin: 0;">{ title }</h2>
         if subtitle != "" {
-            <p style="color: #888; margin-top: 0.5rem;">{ subtitle }</p>
+            <p style="color: var(--color-text-muted); margin-top: 0.5rem;">{ subtitle }</p>
         }
     </div>
 }
 
 templ InlineLoader(message string) {
     <div style="text-align: center; padding: 1rem;">
-        @JugglingSpinner("80px")
+        @JugglingSpinner("100px")
         if message != "" {
-            <div style="margin-top: 0.5rem; color: #888;">{ message }</div>
+            <div style="margin-top: 0.5rem; color: var(--color-text-muted);">{ message }</div>
         }
     </div>
 }
@@ -74,7 +67,7 @@ templ SmallJugglingLoader(message string) {
     <div style="text-align: center; padding: 0.5rem;">
         @JugglingSpinner("50px")
         if message != "" {
-            <div style="margin-top: 0.25rem; color: #888; font-size: 0.9em;">{ message }</div>
+            <div style="margin-top: 0.25rem; color: var(--color-text-muted); font-size: 0.9em;">{ message }</div>
         }
     </div>
 }

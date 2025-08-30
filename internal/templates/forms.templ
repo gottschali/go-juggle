@@ -1,18 +1,18 @@
 package templates
 
 templ SiteswapInput(siteswap string) {
-    <div style="display: inline-block; margin-top: 10px;">
+    <div class="inline-form">
         <input type="text" 
                id="siteswap" 
                value={ siteswap }
                placeholder="e.g., 531, 97531" 
                required 
-               style="margin: 0;"
+               class="inline-input"
                onkeyup="if(event.key==='Enter') navigateToPattern(this.value)"
                >
         <button type="button" 
                 onclick="navigateToPattern(document.getElementById('siteswap').value)"
-                class="small">Analyze</button>
+                class="btn-small">Analyze</button>
         <script>
         function navigateToPattern(pattern) {
             if (pattern && pattern.trim()) {
@@ -24,7 +24,7 @@ templ SiteswapInput(siteswap string) {
 }
 
 templ SiteswapInputReactive(siteswap string) {
-    <form style="display: inline-block; margin-top: 10px;">
+    <form class="inline-form">
         <input type="text" 
                id="siteswap" 
                name="pattern"
@@ -35,13 +35,13 @@ templ SiteswapInputReactive(siteswap string) {
                hx-trigger="input changed delay:500ms, keyup[key=='Enter']"
                hx-include="this"
                hx-indicator="#loading-indicator"
-               style="margin: 0;">
+               class="inline-input">
         <button type="button" 
                 hx-get="/siteswap/search"
                 hx-target="#siteswap-content"
                 hx-include="#siteswap"
                 hx-indicator="#loading-indicator"
-                class="small">Analyze</button>
+                class="btn-small">Analyze</button>
         <span id="loading-indicator" class="htmx-indicator">🔄</span>
     </form>
 }
