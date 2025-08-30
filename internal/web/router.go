@@ -47,6 +47,7 @@ type infoOutput struct {
 func setupCommonRoutes(r *gin.Engine) {
 	// Static file serving
 	r.Static("/static", "./static")
+	r.StaticFile("/favicon.svg", "./static/logo01.svg")
 
 	apiGroup := r.Group(apiPrefix + "/" + apiVersion)
 
