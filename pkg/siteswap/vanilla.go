@@ -10,7 +10,7 @@ import (
 	"log"
 )
 
-// VanillaSiteswap implements the Siteswap interface
+// VanillaSiteswap is a simple siteswap (single-handed, no multiplex, no passing).
 type VanillaSiteswap struct {
 	// there is exactly one throw per beat
 	// everything could be done by a single hand
@@ -18,6 +18,46 @@ type VanillaSiteswap struct {
 	heights []Height
 	props   int
 	states  []VanillaState
+}
+
+// Dump implements [dumper]
+func (s *VanillaSiteswap) Dump() *Siteswap {
+	var entry []Throw
+	for _, t := range s.Entry() {
+		entry = append(entry, Throw(t))
+	}
+	var exit []Throw
+	for _, t := range s.Exit() {
+		exit = append(exit, Throw(t))
+	}
+	var composition []string
+	for _, c := range s.Composition() {
+		composition = append(composition, c.String())
+	}
+	var orbits []string
+	orbitThrows, fullOrbits := s.Orbits()
+	for _, t := range orbitThrows {
+		orbits = append(orbits, JoinStringer(t, ""))
+	}
+
+	return &Siteswap{
+		Notation:    s.String(),
+		Valid:       s.Validate() == nil,
+		Error:       "",
+		Props:       s.Props(),
+		Jugglers:    s.Jugglers(),
+		Period:      s.Period(),
+		MaxHeight:   s.Height(),
+		IsPrime:     s.Prime(),
+		IsExcited:   s.Excited(),
+		States:      s.States(),
+		Normalized:  s.String(),
+		Entry:       entry,
+		Exit:        exit,
+		Composition: composition,
+		Orbits:      orbits,
+		FullOrbits:  fullOrbits,
+	}
 }
 
 // String returns a string representation of the siteswap.
@@ -112,8 +152,8 @@ func (s *VanillaSiteswap) init() {
 	}
 }
 
-// Valid checks if the siteswap is valid.
-func (s *VanillaSiteswap) Valid() error {
+// Validate checks if the siteswap is valid.
+func (s *VanillaSiteswap) Validate() error {
 	s.init()
 	covered := make([]int, s.Period())
 	for i, h := range s.heights {
@@ -199,16 +239,16 @@ func Vanilla(heights ...Height) *VanillaSiteswap {
 // Composition returns the composition of the siteswap with the given states.
 // For composite siteswaps, it returns the cycles of states that form the composition.
 // For a prime siteswap, it returns a single cycle containing {states}.
-func (s *VanillaSiteswap) Composition() []Siteswap {
+func (s *VanillaSiteswap) Composition() []*VanillaSiteswap {
 	if s.Prime() {
-		return []Siteswap{s}
+		return []*VanillaSiteswap{s}
 	}
 	// TODO currently only works for vanilla siteswaps
 	// later put this into a Siteswap interface
 	stack := make([]VanillaState, 0, s.Period())
 	heights := make([]Height, 0, s.Period())
 	visited := make(map[VanillaState]struct{}, s.Period())
-	res := make([]Siteswap, 0)
+	res := make([]*VanillaSiteswap, 0)
 	for i, st := range s.states {
 		if _, ok := visited[st]; !ok {
 			visited[st] = struct{}{}
@@ -281,6 +321,11 @@ func (s *VanillaSiteswap) isRotationNormalized() (ok bool, idx int) {
 		}
 	}
 	return minIndex == 0, minIndex
+}
+
+// Normalize returns a normalized version of the siteswap.
+func (s *VanillaSiteswap) Normalize() *VanillaSiteswap {
+	return s.normalizeRotation()
 }
 
 func compareVanilla(a, b *VanillaSiteswap) int {

@@ -3,7 +3,6 @@ package templates
 import "github.com/gottschali/go-juggle/internal/service"
 import "strings"
 import "fmt"
-import "github.com/gottschali/go-juggle/pkg/siteswap"
 
 func displayBool(b bool) string {
     if b {
@@ -51,7 +50,7 @@ templ SiteswapInfoContent(result *service.InfoResult) {
                     }
                     <tr><td>Orbits</td><td>
                     for i, orbit := range result.Orbits {
-                        <a hx-get={ templ.URL(fmt.Sprintf("/siteswap/%s/partial", result.FullOrbits[i])) } hx-target="#siteswap-content" hx-push-url={ templ.URL(fmt.Sprintf("/siteswap/%s", result.FullOrbits[i])) }> { siteswap.JoinStringer(orbit, "") } </a>
+                        <a hx-get={ templ.URL(fmt.Sprintf("/siteswap/%s/partial", result.FullOrbits[i])) } hx-target="#siteswap-content" hx-push-url={ templ.URL(fmt.Sprintf("/siteswap/%s", result.FullOrbits[i])) }> { orbit } </a>
                         if i < len(result.Orbits)-1 {
                             <span>, </span>
                         }

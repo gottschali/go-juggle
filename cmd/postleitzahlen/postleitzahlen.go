@@ -122,9 +122,10 @@ func main() {
 	w := csv.NewWriter(f)
 	for _, s := range siteswaps {
 		if zip, ok := postleizahlen[s]; ok {
-			n, err := siteswap.New(s)
+			n, err := siteswap.NewVanilla(s)
 			check(err)
-			s2 := siteswap.Normalize(n).String()
+			n.Normalize()
+			s2 := n.String()
 			fmt.Printf("%s; %s; %s; %s\n", s, zip.Ort, zip.Kanton, s2)
 			err = w.Write([]string{s, zip.Ort, zip.Kanton, s2})
 			check(err)

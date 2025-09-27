@@ -30,22 +30,28 @@ func ParseHeight(s string) (Height, error) {
 
 var vanillaFlags = siteswapFlags{}
 
-// parse parses a siteswap string and returns a Simple instance.
-func parse(notation string) (Siteswap, error) {
+// NewVanilla parses vanilla siteswap notation
+func NewVanilla(notation string) (*VanillaSiteswap, error) {
+	w, err := parse(notation)
+	return w.v, err
+}
+
+// parse parses a siteswap string and returns
+func parse(notation string) (parseWrapper, error) {
 	p := parser{
 		Buffer: notation,
 		hands:  []int{1},
 	}
 	err := p.Init()
 	if err != nil {
-		return nil, fmt.Errorf("failed to initialize parser: %w", err)
+		return parseWrapper{}, fmt.Errorf("failed to initialize parser: %w", err)
 	}
 	if err := p.Parse(1); err != nil {
-		return nil, fmt.Errorf("failed to parse siteswap: %w", err)
+		return parseWrapper{}, fmt.Errorf("failed to parse siteswap: %w", err)
 	}
 	p.Execute()
 	if len(p.errs) > 0 {
-		return nil, fmt.Errorf("parsing failed with errors %v", p.errs)
+		return parseWrapper{}, fmt.Errorf("parsing failed with errors %v", p.errs)
 	}
 	// ugly hack: remove last hand
 	p.hands = p.hands[:len(p.hands)-1]
@@ -53,21 +59,19 @@ func parse(notation string) (Siteswap, error) {
 	// if flags.XY ...
 	// <- throwBuffer
 	// Reproduce the old behavior:
-	var s Siteswap
 	if p.flags == vanillaFlags {
-		s = Vanilla(Map(p.throws, func(t generalThrow) Height {
+		v := Vanilla(Map(p.throws, func(t generalThrow) Height {
 			return t.Height()
 		})...)
-	} else {
-		t := &oldSiteswap{}
-		if err := t.fromParser(p); err != nil {
-			return nil, fmt.Errorf("failed to initialize siteswap: %w", err)
-		}
-		s = t
+		return parseWrapper{common: v, v: v}, nil
+	}
+	t := &MultiHandedSiteswap{}
+	if err := t.fromParser(p); err != nil {
+		return parseWrapper{}, fmt.Errorf("failed to initialize siteswap: %w", err)
 	}
 	// TODO: throws need post processing for handling targets
 	// and number of jugglers
-	return s, nil
+	return parseWrapper{common: t, m: t}, nil
 }
 
 // flags can be set during parsing.

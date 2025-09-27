@@ -194,13 +194,8 @@ func runInfo(_ *cobra.Command, args []string) {
 	if result.Exit != "" {
 		fmt.Printf("%-12s %s\n", "Exit:", result.Exit)
 	}
-
 	fmt.Printf("%-12s %s\n", "Composition:", strings.Join(result.Composition, ", "))
-
-	orbits := siteswap.Map(result.Orbits, func(s []siteswap.Throw) string {
-		return siteswap.JoinStringer(s, "")
-	})
-	fmt.Printf("%-12s %s\n", "Orbits:", strings.Join(orbits, ", "))
+	fmt.Printf("%-12s %s\n", "Orbits:", strings.Join(result.Orbits, ", "))
 	fmt.Printf("%-12s %s\n", "Full Orbits:", strings.Join(result.FullOrbits, ", "))
 }
 
@@ -259,29 +254,24 @@ func runTransition(_ *cobra.Command, args []string) {
 	props := 0
 	maxHeight := siteswap.Height(0)
 	for i, pattern := range args {
-		ss, err := siteswap.New(pattern)
+		ss, err := siteswap.NewVanilla(pattern)
 		if err != nil {
 			fmt.Printf("Invalid input: %v\n", err)
 			continue
 		}
-		vss, ok := ss.(*siteswap.VanillaSiteswap)
-		if !ok {
-			fmt.Printf("Only vanilla siteswap are supported, got %s", pattern)
-			return
-		}
-		startState := vss.VStates()[0]
-		byStartState[startState] = append(byStartState[startState], vss)
+		startState := ss.VStates()[0]
+		byStartState[startState] = append(byStartState[startState], ss)
 		if i > 1 {
 			if ss.Props() != props {
 				fmt.Println("All patterns must have the same number of props.")
 				return
 			}
-			if maxHeight < vss.Height() {
-				maxHeight = vss.Height()
+			if maxHeight < ss.Height() {
+				maxHeight = ss.Height()
 			}
 		} else {
 			props = ss.Props()
-			maxHeight = vss.Height()
+			maxHeight = ss.Height()
 		}
 	}
 	startingStates := siteswap.SortedKeys(byStartState)
