@@ -94,7 +94,7 @@ func generate(props, period uint, allowedHeights []Height) (res []*VanillaSitesw
 		if depth == 0 {
 			startHeight = Height(props)
 		}
-		for i := 0; i < len(allowedHeights); i++ {
+		for i := range allowedHeights {
 			height := allowedHeights[i]
 			if height < startHeight || height > min(Height(budget), heightLimit) {
 				continue

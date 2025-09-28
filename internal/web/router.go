@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/internal/templates"
+	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
 const (
@@ -40,7 +41,7 @@ type generateOutput struct {
 }
 
 type infoOutput struct {
-	Body service.InfoResult
+	Body siteswap.Siteswap
 }
 
 // setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes

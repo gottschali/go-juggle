@@ -33,6 +33,9 @@ var vanillaFlags = siteswapFlags{}
 // NewVanilla parses vanilla siteswap notation
 func NewVanilla(notation string) (*VanillaSiteswap, error) {
 	w, err := parse(notation)
+	if err := w.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid siteswap: %w", err)
+	}
 	return w.v, err
 }
 

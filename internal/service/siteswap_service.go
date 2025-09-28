@@ -132,16 +132,16 @@ type SiteswapEntry struct {
 // GenerateResult represents the result of generating siteswap patterns
 // nolint: lll
 type GenerateResult struct {
-	Count          int             `json:"count" example:"10" doc:"Number of generated siteswaps"`
-	Siteswaps      []SiteswapEntry `json:"siteswaps" example:"[{\"siteswap\":\"3\",\"entry\":\"5\"}]" doc:"List of generated siteswaps with entries"`
-	Props          int             `json:"props" example:"3" doc:"Number of props"`
-	MinPeriod      int             `json:"min_period" example:"1" doc:"Minimum period"`
-	MaxPeriod      int             `json:"max_period" example:"3" doc:"Maximum period"`
-	MinHeight      int             `json:"min_height" example:"0" doc:"Minimum height"`
-	MaxHeight      int             `json:"max_height" example:"5" doc:"Maximum height"`
-	ExcludeHeights string          `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
-	PrimeFilter    FilterSpec      `json:"prime_filter"  doc:"Prime filter setting"`
-	ExcitedFilter  FilterSpec      `json:"excited_filter" doc:"Excited filter setting"`
+	Count          int                  `json:"count" example:"10" doc:"Number of generated siteswaps"`
+	Siteswaps      []*siteswap.Siteswap `json:"siteswaps" doc:"List of generated siteswaps with entries"`
+	Props          int                  `json:"props" example:"3" doc:"Number of props"`
+	MinPeriod      int                  `json:"min_period" example:"1" doc:"Minimum period"`
+	MaxPeriod      int                  `json:"max_period" example:"3" doc:"Maximum period"`
+	MinHeight      int                  `json:"min_height" example:"0" doc:"Minimum height"`
+	MaxHeight      int                  `json:"max_height" example:"5" doc:"Maximum height"`
+	ExcludeHeights string               `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
+	PrimeFilter    FilterSpec           `json:"prime_filter"  doc:"Prime filter setting"`
+	ExcitedFilter  FilterSpec           `json:"excited_filter" doc:"Excited filter setting"`
 }
 
 // GeneratePatterns generates siteswap patterns based on the given parameters
@@ -202,21 +202,14 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		siteswaps = s.applyFilter(siteswaps, criteria, filterType)
 	}
 
-	// Convert to strings
-	result := make([]SiteswapEntry, len(siteswaps))
-	for i, ss := range siteswaps {
-		result[i] = SiteswapEntry{
-			Siteswap: ss.String(),
-		}
-		if !params.DisableEntries && ss.Excited() {
-			result[i].Entry = siteswap.JoinStringer(ss.Entry(), "")
-			result[i].Exit = siteswap.JoinStringer(ss.Exit(), "")
-		}
+	res := make([]*siteswap.Siteswap, 0, len(siteswaps))
+	for _, v := range siteswaps {
+		res = append(res, v.Dump())
 	}
 
 	return &GenerateResult{
-		Siteswaps: result,
-		Count:     len(result),
+		Siteswaps: res,
+		Count:     len(res),
 		Props:     props,
 		MinPeriod: minPeriod,
 		MaxPeriod: maxPeriod,
@@ -225,80 +218,13 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	}, nil
 }
 
-// InfoResult represents detailed information about a siteswap
-// nolint: lll
-type InfoResult struct {
-	Pattern     string   `json:"pattern" example:"3" doc:"Siteswap pattern"`
-	Valid       bool     `json:"valid" example:"true" doc:"Is the pattern valid"`
-	Error       string   `json:"error,omitempty" example:"" doc:"Error message if invalid"`
-	Props       int      `json:"props,omitempty" example:"3" doc:"Number of props"`
-	Jugglers    int      `json:"jugglers,omitempty" example:"1" doc:"Number of jugglers"`
-	Period      int      `json:"period,omitempty" example:"3" doc:"Period of the pattern"`
-	MaxHeight   int      `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws"`
-	IsPrime     bool     `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
-	IsExcited   bool     `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
-	States      []string `json:"states,omitempty" example:"[\"000\",\"100\"]" doc:"List of states in the pattern"`
-	Normalized  string   `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
-	Entry       string   `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
-	Exit        string   `json:"exit,omitempty" example:"5" doc:"Exit for an excited siteswap, e.g., 4 for 51"`
-	Composition []string `json:"composition,omitempty" doc:"Composition of the siteswap, if not prime"`
-	Orbits      []string `json:"orbits,omitempty" doc:"Orbits of the siteswap, if applicable"`
-	FullOrbits  []string `json:"full_orbits,omitempty" doc:"Full orbits of the siteswap, if applicable"`
-}
-
 // GetSiteswapInfo analyzes a siteswap pattern and returns detailed information about it
-func (s *SiteswapService) GetSiteswapInfo(pattern string) *InfoResult {
-	result := &InfoResult{
-		Pattern: pattern,
-		Valid:   false,
-	}
-
+func (s *SiteswapService) GetSiteswapInfo(pattern string) *siteswap.Siteswap {
 	// Try to parse the siteswap using siteswap.New()
 	ss, err := siteswap.New(pattern)
 	if err != nil {
-		result.Error = err.Error()
-		return result
+		ss.Error = err.Error()
+		return ss
 	}
-
-	// Pattern is valid
-	result.Valid = true
-
-	// Basic properties
-	result.Props = ss.Props
-	result.Jugglers = ss.Jugglers
-	result.Period = ss.Period
-	result.MaxHeight = int(ss.MaxHeight)
-
-	// Pattern properties
-	result.IsPrime = ss.IsPrime
-	result.IsExcited = ss.IsExcited
-
-	// State information
-	stateStrings := make([]string, 0)
-	for _, state := range ss.States {
-		stateStrings = append(stateStrings, state.String())
-	}
-	result.States = stateStrings
-
-	normalized := ss.Normalized
-	if normalized != ss.Notation {
-		result.Normalized = normalized
-	}
-
-	entry := ss.Entry
-	if entry != nil {
-		result.Entry = siteswap.JoinStringer(entry, "")
-	}
-	exit := ss.Exit
-	if exit != nil {
-		result.Exit = siteswap.JoinStringer(exit, "")
-	}
-
-	result.Composition = ss.Composition
-	result.Orbits = ss.Orbits
-	for _, s := range ss.FullOrbits {
-		result.FullOrbits = append(result.FullOrbits, s.String())
-	}
-
-	return result
+	return ss
 }

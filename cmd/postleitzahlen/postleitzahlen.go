@@ -81,10 +81,10 @@ func genPostleitzahlSiteswaps() []string {
 			})
 		check(err)
 		for _, s := range res.Siteswaps {
-			rots := uniqueRotations(s.Siteswap)
+			rots := uniqueRotations(s.Notation)
 			siteswaps = append(siteswaps, rots...)
 			if verbose {
-				fmt.Println(s.Siteswap, "with rotations", rots[1:])
+				fmt.Println(s.Notation, "with rotations", rots[1:])
 			}
 		}
 	}

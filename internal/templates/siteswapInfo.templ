@@ -1,8 +1,7 @@
 package templates 
 
-import "github.com/gottschali/go-juggle/internal/service"
-import "strings"
 import "fmt"
+import "github.com/gottschali/go-juggle/pkg/siteswap"
 
 func displayBool(b bool) string {
     if b {
@@ -11,9 +10,9 @@ func displayBool(b bool) string {
     return "✘"
 }
 
-templ SiteswapInfoContent(result *service.InfoResult) {
+templ SiteswapInfoContent(result *siteswap.Siteswap) {
     <div id="siteswap-content">
-        <h1 id="page-title">Siteswap Info: { result.Pattern }</h1>
+        <h1 id="page-title">Siteswap Info: { result.Notation }</h1>
         
         if result.Error != "" {
             <div class="error">
@@ -23,7 +22,7 @@ templ SiteswapInfoContent(result *service.InfoResult) {
         } else {
             <table>
                 <tr><th>Property</th><th>Value</th></tr>
-                <tr><td>Pattern</td><td><strong>{ result.Pattern }</strong></td></tr>
+                <tr><td>Pattern</td><td><strong>{ result.Notation }</strong></td></tr>
                 <tr><td>Valid</td><td>{ displayBool(result.Valid) }</td></tr>
                 if result.Normalized != "" {
                     <tr><td>Normalized</td><td> <a hx-get={ templ.URL(fmt.Sprintf("/siteswap/%s/partial", result.Normalized)) } hx-target="#siteswap-content" hx-push-url={ templ.URL(fmt.Sprintf("/siteswap/%s", result.Normalized)) }> { result.Normalized } </a></td></tr>
@@ -43,10 +42,10 @@ templ SiteswapInfoContent(result *service.InfoResult) {
                     }
                     </td></tr>
                     <tr><td>Is Excited</td><td> { displayBool(result.IsExcited) } </td></tr>
-                    <tr><td>Entry</td><td> { result.Entry } </td></tr>
-                    <tr><td>Exit</td><td> { result.Exit } </td></tr>
+                    <tr><td>Entry</td><td> { siteswap.JoinStringer(result.Entry, "") } </td></tr>
+                    <tr><td>Exit</td><td> { siteswap.JoinStringer(result.Exit, "") } </td></tr>
                     if len(result.States) > 0 {
-                        <tr> <td>States</td> <td> { strings.Join(result.States, ", ") } </td> </tr>
+                        <tr> <td>States</td> <td> { siteswap.JoinStringer(result.States, ", ") } </td> </tr>
                     }
                     <tr><td>Orbits</td><td>
                     for i, orbit := range result.Orbits {
@@ -60,10 +59,10 @@ templ SiteswapInfoContent(result *service.InfoResult) {
             </table>
             if result.Valid {
                 <h2>State Diagram</h2>
-                <div hx-get={ templ.URL(fmt.Sprintf("/graph/svg/%s", result.Pattern)) } hx-trigger="load" class="svg-container">
+                <div hx-get={ templ.URL(fmt.Sprintf("/graph/svg/%s", result.Notation)) } hx-trigger="load" class="svg-container">
                     @InlineLoader("Loading diagram...")
                 </div>
-                <a class="btn" href={ templ.URL(fmt.Sprintf("/graph/svg/%s", result.Pattern)) } download={fmt.Sprintf("siteswap-%s-graph.svg", result.Pattern)}>Download SVG</a>
+                <a class="btn" href={ templ.URL(fmt.Sprintf("/graph/svg/%s", result.Notation)) } download={fmt.Sprintf("siteswap-%s-graph.svg", result.Notation)}>Download SVG</a>
                 <a class="btn" href={ templ.URL(fmt.Sprintf("/diagram?props=%d&height=%d", result.Props, result.MaxHeight)) }>View full state graph</a>
             }
         }

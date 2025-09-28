@@ -1,133 +1,141 @@
 package templates
 
 import "github.com/gottschali/go-juggle/internal/service"
+import "github.com/gottschali/go-juggle/pkg/siteswap"
 
 templ Generate(result *service.GenerateResult, props, minHeight, maxHeight string,
-               minPeriod, maxPeriod string,
-               excludeHeights string, primeFilter, excitedFilter string,
-               err error) {
-    @Base(){
-        <h1>Siteswap Generator</h1>
+	minPeriod, maxPeriod string,
+	excludeHeights string, primeFilter, excitedFilter string,
+	err error) {
+	@Base() {
+		<h1>Siteswap Generator</h1>
+		<form method="GET" id="generator-form">
+			@NumberPropsInput(props)
+			<!-- Period Range -->
+			<div class="form-group">
+				<label for="period">Period:</label>
+				@RangeInput(
+					PeriodInput(minPeriod, "low"),
+					PeriodInput(maxPeriod, "high"),
+				)
+				<small class="form-help">Pattern length range (e.g., 1-3)</small>
+			</div>
+			<!-- Height Range -->
+			<div class="form-group">
+				<label for="height">Height:</label>
+				<div class="range-input">
+					<input
+						type="number"
+						id="height_low"
+						name="height_low"
+						value={ minHeight }
+						placeholder="Min"
+						min="0"
+					/>
+					<span class="range-separator">-</span>
+					<input
+						type="number"
+						id="height_high"
+						name="height_high"
+						value={ maxHeight }
+						placeholder="Max"
+						min="0"
+					/>
+					<input type="hidden" id="height_range" name="height_range" value="1-5"/>
+				</div>
+				<small class="form-help">Maximum throw height range (e.g., 1-5)</small>
+			</div>
+			<!-- Exclude Heights -->
+			<div class="form-group">
+				<label for="exclude_heights">Exclude Heights:</label>
+				<input
+					type="text"
+					id="exclude_heights"
+					name="exclude_heights"
+					value={ excludeHeights }
+					placeholder="e.g., 0,1,7"
+					class="form-input"
+					style="width: 200px;"
+				/>
+				<small class="form-help">Comma-separated list of heights to exclude (e.g., 0,1,7)</small>
+			</div>
+			<!-- Filters -->
+			<div class="filters-section">
+				<h3>Filters</h3>
+				<div class="filter-group">
+					<label class="filter-label">Prime:</label>
+					<div class="filter-options">
+						<label class="radio-option">
+							<input type="radio" name="prime_filter" value="include" checked?={ primeFilter == "include" }/>
+							Include
+						</label>
+						<label class="radio-option">
+							<input type="radio" name="prime_filter" value="only" checked?={ primeFilter == "only" }/>
+							Only
+						</label>
+						<label class="radio-option">
+							<input type="radio" name="prime_filter" value="exclude" checked?={ primeFilter == "exclude" }/>
+							Exclude
+						</label>
+					</div>
+				</div>
+				<div class="filter-group">
+					<label class="filter-label">Excited:</label>
+					<div class="filter-options">
+						<label class="radio-option">
+							<input type="radio" name="excited_filter" value="include" checked?={ excitedFilter == "include" }/>
+							Include
+						</label>
+						<label class="radio-option">
+							<input type="radio" name="excited_filter" value="only" checked?={ excitedFilter == "only" }/>
+							Only
+						</label>
+						<label class="radio-option">
+							<input type="radio" name="excited_filter" value="exclude" checked?={ excitedFilter == "exclude" }/>
+							Exclude
+						</label>
+					</div>
+				</div>
+			</div>
+			<button type="submit">Generate Patterns</button>
+		</form>
+		if err != nil {
+			@Error("Error generating siteswaps:", err)
+		}
+		if result != nil {
+			<style>
 
-        <form method="GET" id="generator-form">
-            @NumberPropsInput(props)
-            
-            <!-- Period Range -->
-            <div class="form-group">
-                <label for="period">Period:</label>
-                @RangeInput(
-                    PeriodInput(minPeriod, "low"),
-                    PeriodInput(maxPeriod, "high"),
-                )
-                <small class="form-help">Pattern length range (e.g., 1-3)</small>
-            </div>
-            
-            <!-- Height Range -->
-            <div class="form-group">
-                <label for="height">Height:</label>
-                <div class="range-input">
-                    <input type="number" 
-                        id="height_low" 
-                        name="height_low" 
-                        value={ minHeight }
-                        placeholder="Min"
-                        min="0">
-                    <span class="range-separator">-</span>
-                    <input type="number" 
-                        id="height_high" 
-                        name="height_high" 
-                        value={ maxHeight } 
-                        placeholder="Max"
-                        min="0">
-                    <input type="hidden" id="height_range" name="height_range" value="1-5">
-                </div>
-                <small class="form-help">Maximum throw height range (e.g., 1-5)</small>
-            </div>
-            
-            <!-- Exclude Heights -->
-            <div class="form-group">
-                <label for="exclude_heights">Exclude Heights:</label>
-                <input type="text" 
-                    id="exclude_heights" 
-                    name="exclude_heights" 
-                    value={ excludeHeights }
-                    placeholder="e.g., 0,1,7"
-                    class="form-input"
-                    style="width: 200px;">
-                <small class="form-help">Comma-separated list of heights to exclude (e.g., 0,1,7)</small>
-            </div>
-            
-            <!-- Filters -->
-            <div class="filters-section">
-                <h3>Filters</h3>
-                <div class="filter-group">
-                    <label class="filter-label">Prime:</label>
-                    <div class="filter-options">
-                        <label class="radio-option">
-                            <input type="radio" name="prime_filter" value="include" checked?={ primeFilter == "include" }>
-                            Include
-                        </label>
-                        <label class="radio-option">
-                            <input type="radio" name="prime_filter" value="only" checked?={ primeFilter == "only" }>
-                            Only
-                        </label>
-                        <label class="radio-option">
-                            <input type="radio" name="prime_filter" value="exclude" checked?={ primeFilter == "exclude" }>
-                            Exclude
-                        </label>
-                    </div>
-                </div>
-                <div class="filter-group">
-                    <label class="filter-label">Excited:</label>
-                    <div class="filter-options">
-                        <label class="radio-option">
-                            <input type="radio" name="excited_filter" value="include" checked?={ excitedFilter == "include" }>
-                            Include
-                        </label>
-                        <label class="radio-option">
-                            <input type="radio" name="excited_filter" value="only" checked?={ excitedFilter == "only" }>
-                            Only
-                        </label>
-                        <label class="radio-option">
-                            <input type="radio" name="excited_filter" value="exclude" checked?={ excitedFilter == "exclude" }>
-                            Exclude
-                        </label>
-                    </div>
-                </div>
-            </div>
-            
-            <button type="submit">Generate Patterns</button>
-        </form>
-
-        if err != nil {
-            @Error("Error generating siteswaps:", err)
+        .siteswap-list > li {
+            position: relative;
+            margin: 5px 0;
         }
-
-        if result != nil {
-            <div class="results">
-                <div class="info">
-                if result.Count > 0 {
-                    <p>Found { result.Count } siteswaps</p>
-                } else {
-                    <p>No siteswaps found matching the criteria.</p>
-                }
-                </div>
-                <ul class="siteswap-list">
-                for _, pattern := range result.Siteswaps {
-                    {{
-                    entry := pattern.Entry
-                    exit := pattern.Exit
-                    if entry != "" {
-                        entry = "(" + entry + ")"
-                    }
-                    if exit != "" {
-                        exit = "(" + exit + ")"
-                    }
-                    }}
-                    <li><a href={"/siteswap/" + pattern.Siteswap }>{ entry + pattern.Siteswap + exit}</a></li>
-                }
-                </ul>
-            </div>
+        .siteswap-list > li::before {
+            content: attr(data-prefix);
+            position: absolute;
+            right: 100%;
+            margin-right: 5px;
+            white-space: nowrap;
         }
-    }
+            </style>
+			<div class="results">
+				<div class="info">
+					if result.Count > 0 {
+						<p>Found { result.Count } siteswaps</p>
+					} else {
+						<p>No siteswaps found matching the criteria.</p>
+					}
+				</div>
+				<ul class="siteswap-list">
+					for _, pattern := range result.Siteswaps {
+						<li data-prefix={ siteswap.JoinStringer(pattern.Entry, "") }>
+							<a href={ "/siteswap/" + pattern.Notation }>{ pattern.Notation }</a>
+							if len(pattern.Exit) > 0 {
+								<span>{ siteswap.JoinStringer(pattern.Exit, "") }</span>
+							}
+						</li>
+					}
+				</ul>
+			</div>
+		}
+	}
 }

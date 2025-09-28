@@ -167,7 +167,7 @@ func runInfo(_ *cobra.Command, args []string) {
 	siteswapService := service.NewSiteswapService()
 	result := siteswapService.GetSiteswapInfo(pattern)
 
-	fmt.Printf("%-12s %s\n", "Pattern:", result.Pattern)
+	fmt.Printf("%-12s %s\n", "Pattern:", result.Notation)
 	if !result.Valid {
 		fmt.Printf("%-12s No\n", "Valid:")
 		fmt.Printf("%-12s %s\n", "Error:", result.Error)
@@ -188,15 +188,15 @@ func runInfo(_ *cobra.Command, args []string) {
 	if result.Normalized != "" {
 		fmt.Printf("%-12s %s\n", "Normalized:", result.Normalized)
 	}
-	if result.Entry != "" {
+	if len(result.Entry) > 0 {
 		fmt.Printf("%-12s %s\n", "Entry:", result.Entry)
 	}
-	if result.Exit != "" {
+	if len(result.Exit) > 0 {
 		fmt.Printf("%-12s %s\n", "Exit:", result.Exit)
 	}
 	fmt.Printf("%-12s %s\n", "Composition:", strings.Join(result.Composition, ", "))
 	fmt.Printf("%-12s %s\n", "Orbits:", strings.Join(result.Orbits, ", "))
-	fmt.Printf("%-12s %s\n", "Full Orbits:", strings.Join(result.FullOrbits, ", "))
+	fmt.Printf("%-12s %s\n", "Full Orbits:", siteswap.JoinStringer(result.FullOrbits, ", "))
 }
 
 func runGenerate(_ *cobra.Command, _ []string) {
@@ -219,11 +219,10 @@ func runGenerate(_ *cobra.Command, _ []string) {
 	}
 
 	for _, s := range result.Siteswaps {
-		if s.Entry != "" {
-			fmt.Printf("(%s)%s\n", s.Entry, s.Siteswap)
-		} else {
-			fmt.Println(s.Siteswap)
+		if len(s.Entry) > 0 {
+			fmt.Printf("(%s)", siteswap.JoinStringer(s.Entry, ""))
 		}
+		fmt.Println(s.Notation)
 	}
 
 	if len(result.Siteswaps) > 0 {
