@@ -60,3 +60,7 @@ func sortByExcited(s1, s2 *siteswap.Siteswap) int {
 func sortByNotation(s1, s2 *siteswap.Siteswap) int {
 	return cmp.Compare(s1.Notation, s2.Notation)
 }
+
+func sortByDifficulty(s1, s2 *siteswap.Siteswap) int {
+	return cmp.Compare(s1.Difficulty, s2.Difficulty)
+}

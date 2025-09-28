@@ -44,6 +44,7 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 		Composition: nil,
 		Orbits:      nil,
 		FullOrbits:  nil,
+		Difficulty:  420.0, // TODO
 	}
 }
 

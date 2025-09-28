@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"iter"
+	"math"
 	"slices"
 	"strings"
 
@@ -57,6 +58,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		Composition: composition,
 		Orbits:      orbits,
 		FullOrbits:  fullOrbits,
+		Difficulty:  s.Difficulty(),
 	}
 }
 
@@ -411,4 +413,29 @@ func compressOrbit(s *VanillaSiteswap) []Height {
 	return slices.DeleteFunc(h, func(height Height) bool {
 		return height == 0
 	})
+}
+
+// Difficulty computes a heuristic difficulty for the siteswap based on the heights.
+func (s *VanillaSiteswap) Difficulty() float64 {
+	xs := Map(s.heights, func(h Height) Height {
+		if h == 0 || h == 2 {
+			return Height(s.Props())
+		}
+		return h
+	})
+	deviations := 0.0
+	i := 0
+	for _, h := range xs {
+		d := float64(h) - float64(s.Props())
+		if d > 0 {
+			deviations += d * d
+			i++
+		}
+	}
+	differences := 0.0
+	for i := range xs {
+		j := (i + 1) % len(xs)
+		differences += math.Abs(float64(xs[i]) - float64(xs[j]))
+	}
+	return math.Sqrt(deviations) / float64(i)
 }

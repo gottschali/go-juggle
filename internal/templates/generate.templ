@@ -103,7 +103,7 @@ templ Generate(result *service.GenerateResult, props, minHeight, maxHeight strin
 				class="sorting-section"
 				x-data="{
 		preset: 'default',
-        sortOptions: ['props', 'height', 'period', 'prime', 'excited', 'notation'],
+        sortOptions: ['props', 'height', 'period', 'prime', 'excited', 'notation', 'difficulty'],
         defaultConfig: {
             kind: 'notation',
             asc: true
@@ -149,7 +149,7 @@ templ Generate(result *service.GenerateResult, props, minHeight, maxHeight strin
 									<option x-text="sort"></option>
 								</template>
 							</select>
-							<button type="button" @click="cfg.asc=!cfg.asc" x-text="cfg.asc ? '↑' : '↓'" style="border-left-width: 0;"></button>
+							<button type="button" @click="cfg.asc=!cfg.asc" x-text="cfg.asc ? '↓' : '↑'" style="border-left-width: 0;"></button>
 						</div>
 					</template>
 					<button type="button" class="btn-add" @click="sortConfig=[...sortConfig, {...defaultConfig}]">+</button>

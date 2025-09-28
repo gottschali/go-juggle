@@ -47,6 +47,8 @@ func parseSortSpec(sortSpec string) ([]compare, error) {
 			c = sortByPrime
 		case "notation":
 			c = sortByNotation
+		case "difficulty":
+			c = sortByDifficulty
 		default:
 			return nil, fmt.Errorf("unknown sort kind: %s", kind)
 		}

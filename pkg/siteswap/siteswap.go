@@ -34,6 +34,7 @@ type Siteswap struct {
 	Composition []string           `json:"composition,omitempty" doc:"Composition of the siteswap, if not prime"`
 	Orbits      []string           `json:"orbits,omitempty" doc:"Orbits of the siteswap, if applicable"`
 	FullOrbits  []*VanillaSiteswap `json:"full_orbits,omitempty" doc:"Full orbits of the siteswap, if applicable"`
+	Difficulty  float64            `json:"difficulty,omitempty" example:"3.5" doc:"Difficulty heuristic of the pattern"`
 }
 
 func (s *Siteswap) String() string {
