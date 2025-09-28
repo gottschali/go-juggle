@@ -6,6 +6,7 @@ import "github.com/gottschali/go-juggle/pkg/siteswap"
 templ Generate(result *service.GenerateResult, props, minHeight, maxHeight string,
 	minPeriod, maxPeriod string,
 	excludeHeights string, primeFilter, excitedFilter string,
+	sortConfig string,
 	err error) {
 	@Base() {
 		<h1>Siteswap Generator</h1>
@@ -95,6 +96,64 @@ templ Generate(result *service.GenerateResult, props, minHeight, maxHeight strin
 							Exclude
 						</label>
 					</div>
+				</div>
+			</div>
+			<!-- Sorting Options -->
+			<div
+				class="sorting-section"
+				x-data="{
+		preset: 'default',
+        sortOptions: ['props', 'height', 'period', 'prime', 'excited', 'notation'],
+        defaultConfig: {
+            kind: 'notation',
+            asc: true
+        },
+        sortConfig: [
+            {
+                kind: 'notation',
+                asc: true
+            }
+        ]
+    }"
+			>
+				<style>
+        .sorting-section > button, select {
+            border-width: 2px;
+            border-style: solid;
+            border-color: var(--color-border);
+        }
+        .btn-add, .btn-del {
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+				<input type="hidden" name="sort" :value="sortConfig.map(cfg => `${cfg.kind}=${cfg.asc ? 'asc' : 'desc'}`).join(',')"/>
+				<select x-model="preset" @change="
+		if (preset === 'default') {
+			sortConfig = [{...defaultConfig}];
+		} else if (preset === 'custom') {
+			sortConfig = [{kind: 'prime', asc: false}, {...defaultConfig}];
+		}">
+					<option>default</option>
+					<option>custom</option>
+				</select>
+				<div x-show="preset === 'custom'" style="display: flex; flex-wrap: wrap; gap: 5px;">
+					<template x-for="(cfg, i) in sortConfig" :key="i">
+						<div style="display: flex; align-items: center; gap: 0;">
+							<select x-model="cfg.kind">
+								<template x-for="sort in sortOptions" :key="sort">
+									<option x-text="sort"></option>
+								</template>
+							</select>
+							<button type="button" @click="cfg.asc=!cfg.asc" x-text="cfg.asc ? '↑' : '↓'" style="border-left-width: 0;"></button>
+						</div>
+					</template>
+					<button type="button" class="btn-add" @click="sortConfig=[...sortConfig, {...defaultConfig}]">+</button>
+					<button type="button" class="btn-del" x-show="sortConfig.length > 1" @click="sortConfig=sortConfig.slice(0, -1)">-</button>
 				</div>
 			</div>
 			<button type="submit">Generate Patterns</button>

@@ -11,9 +11,9 @@ import (
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
-// ParseSortSpec parses sorting specifications in the format "kind:direction,kind2:direction2"
+// parseSortSpec parses sorting specifications in the format "kind:direction,kind2:direction2"
 // For the direction part, "asc" or "desc" can be used. Defaults to ascending if omitted.
-func ParseSortSpec(sortSpec string) ([]compare, error) {
+func parseSortSpec(sortSpec string) ([]compare, error) {
 	if sortSpec == "" {
 		return nil, nil
 	}

@@ -29,8 +29,8 @@ type Siteswap struct {
 	IsExcited   bool               `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
 	States      []State            `json:"states,omitempty" example:"[\"000\",\"100\"]" doc:"List of states in the pattern"`
 	Normalized  string             `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
-	Entry       []Throw            `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
-	Exit        []Throw            `json:"exit,omitempty" example:"5" doc:"Exit for an excited siteswap, e.g., 4 for 51"`
+	Entry       []Throw            `json:"entry,omitempty" doc:"Entry for an excited siteswap, e.g., 4 for 51"`
+	Exit        []Throw            `json:"exit,omitempty" doc:"Exit for an excited siteswap, e.g., 4 for 51"`
 	Composition []string           `json:"composition,omitempty" doc:"Composition of the siteswap, if not prime"`
 	Orbits      []string           `json:"orbits,omitempty" doc:"Orbits of the siteswap, if applicable"`
 	FullOrbits  []*VanillaSiteswap `json:"full_orbits,omitempty" doc:"Full orbits of the siteswap, if applicable"`

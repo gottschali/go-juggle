@@ -259,6 +259,10 @@ func setupCommonRoutes(r *gin.Engine) {
 		if excitedFilter == "" {
 			excitedFilter = string(service.FilterInclude)
 		}
+		sortConfig := c.Query("sort")
+		if sortConfig == "" {
+			sortConfig = "notation=ASC"
+		}
 		res, err := sss.GeneratePatterns(service.GenerateParams{
 			Props:          props,
 			Period:         fmt.Sprintf("%s-%s", minPeriod, maxPeriod),
@@ -268,11 +272,12 @@ func setupCommonRoutes(r *gin.Engine) {
 				fmt.Sprintf("prime=%s", primeFilter),
 				fmt.Sprintf("excited=%s", excitedFilter),
 			}, ","),
+			Sorters: sortConfig,
 		})
 		// Example component usage
 		component := templates.Generate(
 			res, props, minHeight, maxHeight, minPeriod, maxPeriod, excludeHeights,
-			primeFilter, excitedFilter, err,
+			primeFilter, excitedFilter, sortConfig, err,
 		)
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})

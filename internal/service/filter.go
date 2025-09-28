@@ -15,7 +15,6 @@ type FilterSpec struct {
 // FilterCriteria interface for filtering siteswaps
 type FilterCriteria interface {
 	Test(s *siteswap.VanillaSiteswap) bool
-	Name() string
 }
 
 // FilterType represents the type of filtering to apply
@@ -37,19 +36,11 @@ func (pc filterPrime) Test(s *siteswap.VanillaSiteswap) bool {
 	return s.Prime()
 }
 
-func (pc filterPrime) Name() string {
-	return "prime"
-}
-
 // filterExcited filters based on excited property
 type filterExcited struct{}
 
 func (ec filterExcited) Test(s *siteswap.VanillaSiteswap) bool {
 	return s.Excited()
-}
-
-func (ec filterExcited) Name() string {
-	return "excited"
 }
 
 // createFilterCriteria creates a filter criteria from a string name

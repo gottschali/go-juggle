@@ -152,7 +152,7 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	if err != nil {
 		return nil, fmt.Errorf("invalid filters: %w", err)
 	}
-	sorters, err := ParseSortSpec(params.Sorters)
+	sorters, err := parseSortSpec(params.Sorters)
 	if err != nil {
 		return nil, fmt.Errorf("invalid sorting spec: %w", err)
 	}

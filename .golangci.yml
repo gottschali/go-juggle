@@ -23,6 +23,10 @@ linters:
   exclusions:
     warn-unused: true
     generated: lax
+    rules:
+      - source: "`.*`"
+        linters:
+          - lll
 
 formatters:
   enable:

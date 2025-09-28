@@ -14,6 +14,7 @@ import "github.com/gottschali/go-juggle/pkg/siteswap"
 func Generate(result *service.GenerateResult, props, minHeight, maxHeight string,
 	minPeriod, maxPeriod string,
 	excludeHeights string, primeFilter, excitedFilter string,
+	sortConfig string,
 	err error) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -73,7 +74,7 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(minHeight)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 31, Col: 23}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 32, Col: 23}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -86,7 +87,7 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(maxHeight)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 40, Col: 23}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 41, Col: 23}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
@@ -99,7 +100,7 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(excludeHeights)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 55, Col: 27}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 56, Col: 27}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -165,7 +166,7 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "> Exclude</label></div></div></div><button type=\"submit\">Generate Patterns</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "> Exclude</label></div></div></div><!-- Sorting Options --><div class=\"sorting-section\" x-data=\"{\n\t\tpreset: 'default',\n        sortOptions: ['props', 'height', 'period', 'prime', 'excited', 'notation'],\n        defaultConfig: {\n            kind: 'notation',\n            asc: true\n        },\n        sortConfig: [\n            {\n                kind: 'notation',\n                asc: true\n            }\n        ]\n    }\"><style>\n        .sorting-section > button, select {\n            border-width: 2px;\n            border-style: solid;\n            border-color: var(--color-border);\n        }\n        .btn-add, .btn-del {\n            border-radius: 50%;\n            width: 20px;\n            height: 20px;\n            display: inline-flex;\n            align-items: center;\n            justify-content: center;\n        }\n    </style><input type=\"hidden\" name=\"sort\" :value=\"sortConfig.map(cfg => `${cfg.kind}=${cfg.asc ? 'asc' : 'desc'}`).join(',')\"> <select x-model=\"preset\" @change=\"\n\t\tif (preset === 'default') {\n\t\t\tsortConfig = [{...defaultConfig}];\n\t\t} else if (preset === 'custom') {\n\t\t\tsortConfig = [{kind: 'prime', asc: false}, {...defaultConfig}];\n\t\t}\"><option>default</option> <option>custom</option></select><div x-show=\"preset === 'custom'\" style=\"display: flex; flex-wrap: wrap; gap: 5px;\"><template x-for=\"(cfg, i) in sortConfig\" :key=\"i\"><div style=\"display: flex; align-items: center; gap: 0;\"><select x-model=\"cfg.kind\"><template x-for=\"sort in sortOptions\" :key=\"sort\"><option x-text=\"sort\"></option></template></select> <button type=\"button\" @click=\"cfg.asc=!cfg.asc\" x-text=\"cfg.asc ? '↑' : '↓'\" style=\"border-left-width: 0;\"></button></div></template><button type=\"button\" class=\"btn-add\" @click=\"sortConfig=[...sortConfig, {...defaultConfig}]\">+</button> <button type=\"button\" class=\"btn-del\" x-show=\"sortConfig.length > 1\" @click=\"sortConfig=sortConfig.slice(0, -1)\">-</button></div></div><button type=\"submit\">Generate Patterns</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -192,7 +193,7 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 					var templ_7745c5c3_Var6 string
 					templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(result.Count)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 123, Col: 29}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 182, Col: 29}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 					if templ_7745c5c3_Err != nil {
@@ -220,7 +221,7 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 					var templ_7745c5c3_Var7 string
 					templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(siteswap.JoinStringer(pattern.Entry, ""))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 130, Col: 64}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 189, Col: 64}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 					if templ_7745c5c3_Err != nil {
@@ -233,7 +234,7 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 					var templ_7745c5c3_Var8 templ.SafeURL
 					templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinURLErrs("/siteswap/" + pattern.Notation)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 131, Col: 48}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 190, Col: 48}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 					if templ_7745c5c3_Err != nil {
@@ -246,7 +247,7 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 					var templ_7745c5c3_Var9 string
 					templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(pattern.Notation)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 131, Col: 69}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 190, Col: 69}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 					if templ_7745c5c3_Err != nil {
@@ -264,7 +265,7 @@ func Generate(result *service.GenerateResult, props, minHeight, maxHeight string
 						var templ_7745c5c3_Var10 string
 						templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(siteswap.JoinStringer(pattern.Exit, ""))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 133, Col: 55}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/templates/generate.templ`, Line: 192, Col: 55}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 						if templ_7745c5c3_Err != nil {
