@@ -11,75 +11,51 @@ import (
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
-// allowedHeights creates a list of allowed heights excluding the specified ones
-func (s *SiteswapService) allowedHeights(
-	minHeight, maxHeight siteswap.Height, exclude []siteswap.Height,
-) []siteswap.Height {
-	heights := make([]siteswap.Height, 0, maxHeight-minHeight+1)
-	for h := minHeight; h <= maxHeight; h++ {
-		if !slices.Contains(exclude, h) {
-			heights = append(heights, h)
+// ParseSortSpec parses sorting specifications in the format "kind:direction,kind2:direction2"
+// For the direction part, "asc" or "desc" can be used. Defaults to ascending if omitted.
+func ParseSortSpec(sortSpec string) ([]compare, error) {
+	if sortSpec == "" {
+		return nil, nil
+	}
+	var specs []compare
+	for pair := range strings.SplitSeq(sortSpec, ",") {
+		parts := strings.Split(strings.TrimSpace(pair), "=")
+		kind := strings.TrimSpace(parts[0])
+		desc := false
+		if len(parts) > 2 {
+			return nil, fmt.Errorf("invalid filter format: %s (expected format: criteria=type)", pair)
+		} else if len(parts) == 2 {
+			descS := strings.ToLower(strings.TrimSpace(parts[1]))
+			if descS == "desc" {
+				desc = true
+			} else if descS != "asc" {
+				return nil, fmt.Errorf("invalid sort direction: %s (valid: ASC, DESC)", descS)
+			}
 		}
+		// check if kind can be mapped to SortKind
+		var c compare
+		switch kind {
+		case "props":
+			c = sortByProps
+		case "period":
+			c = sortByPeriod
+		case "height":
+			c = sortByHeight
+		case "excited":
+			c = sortByExcited
+		case "prime":
+			c = sortByPrime
+		case "notation":
+			c = sortByNotation
+		default:
+			return nil, fmt.Errorf("unknown sort kind: %s", kind)
+		}
+		if desc {
+			c = reverse(c)
+		}
+		specs = append(specs, c)
 	}
-	return heights
-}
-
-// FilterSpec represents a filter specification with criteria name and type
-type FilterSpec struct {
-	Criteria string `json:"criteria"`
-	Type     string `json:"type"`
-}
-
-// FilterCriteria interface for filtering siteswaps
-type FilterCriteria interface {
-	Test(s *siteswap.VanillaSiteswap) bool
-	Name() string
-}
-
-// FilterType represents the type of filtering to apply
-type FilterType string
-
-const (
-	// FilterInclude includes siteswaps that match the criteria
-	FilterInclude FilterType = "include"
-	// FilterExclude excludes siteswaps that match the criteria
-	FilterExclude FilterType = "exclude"
-	// FilterOnly only includes siteswaps that match the criteria
-	FilterOnly FilterType = "only"
-)
-
-// primeCriteria filters based on prime property
-type primeCriteria struct{}
-
-func (pc primeCriteria) Test(s *siteswap.VanillaSiteswap) bool {
-	return s.Prime()
-}
-
-func (pc primeCriteria) Name() string {
-	return "prime"
-}
-
-// excitedCriteria filters based on excited property
-type excitedCriteria struct{}
-
-func (ec excitedCriteria) Test(s *siteswap.VanillaSiteswap) bool {
-	return s.Excited()
-}
-
-func (ec excitedCriteria) Name() string {
-	return "excited"
-}
-
-// createFilterCriteria creates a filter criteria from a string name
-func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, error) {
-	switch name {
-	case "prime":
-		return primeCriteria{}, nil
-	case "excited":
-		return excitedCriteria{}, nil
-	default:
-		return nil, fmt.Errorf("unknown filter criteria: %s (valid: prime, excited)", name)
-	}
+	return specs, nil
 }
 
 // parseFilterType converts a string to FilterType
@@ -96,40 +72,13 @@ func (s *SiteswapService) parseFilterType(typeStr string) (FilterType, error) {
 	}
 }
 
-// applyFilter applies a filter to a list of siteswaps
-func (s *SiteswapService) applyFilter(
-	siteswaps []*siteswap.VanillaSiteswap, criteria FilterCriteria, ft FilterType,
-) []*siteswap.VanillaSiteswap {
-	var filtered []*siteswap.VanillaSiteswap
-	for _, ss := range siteswaps {
-		matches := criteria.Test(ss)
-		switch ft {
-		case FilterInclude:
-			// Include all patterns
-		case FilterExclude:
-			if matches {
-				continue
-			}
-		case FilterOnly:
-			if !matches {
-				continue
-			}
-		}
-		filtered = append(filtered, ss)
-	}
-	return filtered
-}
-
 // ParseFilter parses filter specifications in the format "criteria1=type1,criteria2=type2"
 func ParseFilter(filterStr string) ([]FilterSpec, error) {
 	if filterStr == "" {
 		return nil, nil
 	}
-
 	var specs []FilterSpec
-	pairs := strings.Split(filterStr, ",")
-
-	for _, pair := range pairs {
+	for pair := range strings.SplitSeq(filterStr, ",") {
 		parts := strings.Split(strings.TrimSpace(pair), "=")
 		if len(parts) != 2 {
 			return nil, fmt.Errorf("invalid filter format: %s (expected format: criteria=type)", pair)

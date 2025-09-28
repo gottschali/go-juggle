@@ -5,6 +5,7 @@ package service
 import (
 	"fmt"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -119,6 +120,7 @@ type GenerateParams struct {
 	Height         string `json:"height"`
 	ExcludeHeights string `json:"exclude_heights"`
 	Filters        string `json:"filters"`
+	Sorters        string `json:"sorters"`
 	DisableEntries bool   `json:"disable_entries"`
 }
 
@@ -149,6 +151,10 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	filters, err := ParseFilter(params.Filters)
 	if err != nil {
 		return nil, fmt.Errorf("invalid filters: %w", err)
+	}
+	sorters, err := ParseSortSpec(params.Sorters)
+	if err != nil {
+		return nil, fmt.Errorf("invalid sorting spec: %w", err)
 	}
 	props, err := parseNonNegative(params.Props)
 	if err != nil {
@@ -207,6 +213,11 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		res = append(res, v.Dump())
 	}
 
+	// Sort the result
+	// always add a tiebreaker
+	sorters = append(sorters, sortByNotation)
+	sort(res, sorters...)
+
 	return &GenerateResult{
 		Siteswaps: res,
 		Count:     len(res),
@@ -227,4 +238,17 @@ func (s *SiteswapService) GetSiteswapInfo(pattern string) *siteswap.Siteswap {
 		return ss
 	}
 	return ss
+}
+
+// allowedHeights creates a list of allowed heights excluding the specified ones
+func (s *SiteswapService) allowedHeights(
+	minHeight, maxHeight siteswap.Height, exclude []siteswap.Height,
+) []siteswap.Height {
+	heights := make([]siteswap.Height, 0, maxHeight-minHeight+1)
+	for h := minHeight; h <= maxHeight; h++ {
+		if !slices.Contains(exclude, h) {
+			heights = append(heights, h)
+		}
+	}
+	return heights
 }

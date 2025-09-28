@@ -54,7 +54,7 @@ var generateCmd = &cobra.Command{
 	Short: "Generate vanilla siteswap patterns.",
 	Long: `Generate vanilla siteswap patterns with the specified options.
 Filter options:
-  -filter format: criteria1=type1,criteria2=type2
+  --filter format: criteria1=type1,criteria2=type2
   
   Available criteria:
     prime    - Filter by prime/composite property
@@ -64,6 +64,19 @@ Filter options:
     include  - Include all patterns (default if not specified)
     exclude  - Exclude matching patterns
     only     - Include only matching patterns
+
+Sorting options:
+  --sort format: criteria1=direction1,criteria2=direction2
+
+  Direction can be "asc" (ascending, the default) or "desc" (descending).
+  
+  Available criteria:
+	props    - Number of props (balls)
+	period   - Period of the pattern
+	height   - Maximum height of throws
+	excited  - Excited before ground patterns
+	prime    - Prime before composite patterns
+	notation - Lexicographical order of the notation
     
   Definitions:
     Prime patterns visit each state only once (no loops in state graph).
@@ -77,9 +90,9 @@ Examples:
   generate -n 3 -p 3-5                  # 3 props, periods 3-5
   generate -n 3 -h -7 -exclude 1,2      # 3 props, heights 0,3,4,5,6,7 (excludes 1 and 2)
   generate -n 10 -h b-                  # 10 props, heights 11 and up
-  generate -filter prime=only           # Only prime patterns
-  generate -filter excited=exclude      # Only ground patterns (exclude excited)
-  generate -filter prime=only,excited=exclude  # Prime ground patterns`,
+  generate --filter prime=only           # Only prime patterns
+  generate --filter excited=exclude      # Only ground patterns (exclude excited)
+  generate --filter prime=only,excited=exclude  # Prime ground patterns`,
 	Run: runGenerate,
 }
 
@@ -112,6 +125,7 @@ var (
 	heightRange   string
 	period        string
 	filter        string
+	sort          string
 	exclude       string
 	showEntry     bool
 	compressEdges bool
@@ -140,6 +154,8 @@ func init() {
 		"Period of the siteswap (single: 5, range: 3-5, -5: 1-5, 5-: 5-∞)")
 	generateCmd.Flags().StringVarP(&filter, "filter", "f", "",
 		"Filter patterns: criteria1=type1,criteria2=type2")
+	generateCmd.Flags().StringVarP(&sort, "sort", "s", "",
+		"Sort patterns: criteria1=direction1,criteria2=direction2")
 	generateCmd.Flags().StringVarP(&exclude, "exclude", "e", "",
 		"Exclude specific heights (comma-separated): 1,2,a,b")
 	generateCmd.Flags().BoolVar(&showEntry, "entry", false,
@@ -207,6 +223,7 @@ func runGenerate(_ *cobra.Command, _ []string) {
 		Height:         heightRange,
 		ExcludeHeights: exclude,
 		Filters:        filter,
+		Sorters:        sort,
 		DisableEntries: !showEntry,
 	})
 	if err != nil {
