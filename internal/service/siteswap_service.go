@@ -120,8 +120,8 @@ type GenerateParams struct {
 	Height         string `json:"height"`
 	ExcludeHeights string `json:"exclude_heights"`
 	Filters        string `json:"filters"`
-	Sorters        string `json:"sorters"`
 	DisableEntries bool   `json:"disable_entries"`
+	Sorters        string `json:"sorters"`
 }
 
 // SiteswapEntry represents a single siteswap entry in the result
@@ -136,14 +136,7 @@ type SiteswapEntry struct {
 type GenerateResult struct {
 	Count          int                  `json:"count" example:"10" doc:"Number of generated siteswaps"`
 	Siteswaps      []*siteswap.Siteswap `json:"siteswaps" doc:"List of generated siteswaps with entries"`
-	Props          int                  `json:"props" example:"3" doc:"Number of props"`
-	MinPeriod      int                  `json:"min_period" example:"1" doc:"Minimum period"`
-	MaxPeriod      int                  `json:"max_period" example:"3" doc:"Maximum period"`
-	MinHeight      int                  `json:"min_height" example:"0" doc:"Minimum height"`
-	MaxHeight      int                  `json:"max_height" example:"5" doc:"Maximum height"`
 	ExcludeHeights string               `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
-	PrimeFilter    FilterSpec           `json:"prime_filter"  doc:"Prime filter setting"`
-	ExcitedFilter  FilterSpec           `json:"excited_filter" doc:"Excited filter setting"`
 }
 
 // GeneratePatterns generates siteswap patterns based on the given parameters
@@ -221,11 +214,6 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	return &GenerateResult{
 		Siteswaps: res,
 		Count:     len(res),
-		Props:     props,
-		MinPeriod: minPeriod,
-		MaxPeriod: maxPeriod,
-		MinHeight: int(minHeight),
-		MaxHeight: int(maxHeight),
 	}, nil
 }
 
