@@ -33,6 +33,8 @@ WORKDIR /app
 
 # Copy the binary from builder stage
 COPY --from=builder /app/bin/server .
+# Copy the static files
+COPY --from=builder /app/static ./static
 
 # Change ownership to non-root user
 RUN chown -R appuser:appgroup /app
