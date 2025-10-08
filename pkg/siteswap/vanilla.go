@@ -245,8 +245,6 @@ func (s *VanillaSiteswap) Composition() []*VanillaSiteswap {
 	if s.Prime() {
 		return []*VanillaSiteswap{s}
 	}
-	// TODO currently only works for vanilla siteswaps
-	// later put this into a Siteswap interface
 	stack := make([]VanillaState, 0, s.Period())
 	heights := make([]Height, 0, s.Period())
 	visited := make(map[VanillaState]struct{}, s.Period())
@@ -257,10 +255,12 @@ func (s *VanillaSiteswap) Composition() []*VanillaSiteswap {
 		} else {
 			j := FindRightMostIndex(stack, st)
 			if j < 0 {
-				log.Printf("composition: state not found in stack index %d state %s", i, st.String())
-				j = 0
+				log.Fatalf("composition: state not found in stack index %d state %s", i, st.String())
 			}
 			cycle := slices.Clone(stack[j:])
+			for _, s := range cycle[1:] {
+				delete(visited, s)
+			}
 			res = append(res, &VanillaSiteswap{
 				heights: slices.Clone(heights[j:]),
 				props:   st.Props(),
