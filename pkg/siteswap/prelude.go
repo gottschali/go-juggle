@@ -86,3 +86,12 @@ func SortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
 	slices.Sort(keys)
 	return keys
 }
+
+// Counter counts how many times each element of xs appears
+func Counter[T comparable](xs []T) map[T]int {
+	counter := make(map[T]int)
+	for _, x := range xs {
+		counter[x] += 1
+	}
+	return counter
+}

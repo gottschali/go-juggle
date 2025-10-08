@@ -3,9 +3,11 @@ package siteswap
 import (
 	"slices"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
-func TestVanillaSiteswap_normalizeRotation(t *testing.T) {
+func TestVanillaSiteswapNormalizeRotation(t *testing.T) {
 	tests := []struct {
 		name     string
 		heights  []Height
@@ -137,5 +139,57 @@ func TestVanillaProperties(t *testing.T) {
 		// if len(ts) != len(exit) {
 		// 	t.Errorf("expected exit length %d to match transition length %d for %s", len(exit), len(ts), s)
 		// }
+	}
+}
+
+func assertEqualOrbits(t *testing.T, a, b [][]Height) {
+	t.Helper()
+	if len(a) != len(b) {
+		t.Errorf("expected %d orbits, got %d", len(a), len(b))
+		return
+	}
+	slices.SortFunc(a, func(x, y []Height) int {
+		return slices.Compare(x, y)
+	})
+	slices.SortFunc(b, func(x, y []Height) int {
+		return slices.Compare(x, y)
+	})
+	if diff := cmp.Diff(a, b); diff != "" {
+		t.Errorf("orbits mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestOrbits(t *testing.T) {
+	tests := []struct {
+		name string
+		// compressed orbit form
+		expected [][]Height
+	}{
+		{
+			name:     "3",
+			expected: [][]Height{{3}, {3}, {3}},
+		},
+		{
+			name:     "531",
+			expected: [][]Height{{5, 1}, {3}, {5, 1}},
+		},
+		{
+			name:     "80",
+			expected: [][]Height{{8}, {8}, {8}, {8}},
+		},
+		{
+			name:     "61616",
+			expected: [][]Height{{6, 6, 1, 6, 1}, {6, 6, 1, 6, 1}, {6, 6, 1, 6, 1}, {6, 6, 1, 6, 1}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, err := NewVanilla(tt.name)
+			if err != nil {
+				t.Errorf("unexpected parsing err: %v", err)
+			}
+			orbs, _ := s.Orbits()
+			assertEqualOrbits(t, orbs, tt.expected)
+		})
 	}
 }

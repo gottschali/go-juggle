@@ -5,6 +5,8 @@ go 1.24.3
 require (
 	github.com/a-h/templ v0.3.943
 	github.com/gin-gonic/gin v1.10.1
+	github.com/google/go-cmp v0.7.0
+	github.com/spf13/cobra v1.9.1
 )
 
 require (
@@ -27,7 +29,6 @@ require (
 	github.com/pelletier/go-toml v1.9.5 // indirect
 	github.com/spf13/afero v1.14.0 // indirect
 	github.com/spf13/cast v1.8.0 // indirect
-	github.com/spf13/cobra v1.9.1 // indirect
 	github.com/spf13/pflag v1.0.7 // indirect
 	github.com/tdewolff/parse/v2 v2.8.1 // indirect
 	golang.org/x/mod v0.26.0 // indirect
