@@ -222,8 +222,11 @@ func (s *SiteswapService) GetSiteswapInfo(pattern string) *siteswap.Siteswap {
 	// Try to parse the siteswap using siteswap.New()
 	ss, err := siteswap.New(pattern)
 	if err != nil {
-		ss.Error = err.Error()
-		return ss
+		return &siteswap.Siteswap{
+			Notation: pattern,
+			Valid:    false,
+			Error:    err.Error(),
+		}
 	}
 	return ss
 }

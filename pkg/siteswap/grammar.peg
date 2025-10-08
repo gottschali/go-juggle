@@ -9,7 +9,7 @@ type parser Peg {
     hands []int
     currentHand int
     juggler int
-    flags siteswapFlags
+    flags Flags
     errs []error
 }
 
@@ -67,7 +67,9 @@ AsyncThrows <- Throws {
 
 Throw <- Height Modifier?
 
-Modifier <- <('x' / 'p' / 'xp' / 'px')> {
+// I guess rather make it Modifier* and handle them separetely
+
+Modifier <- <('x' / 'p' / 'xp' / 'px' / 'T')> {
     if strings.Contains(text, "p") {
         p.throws[len(p.throws)-1].P()
     }

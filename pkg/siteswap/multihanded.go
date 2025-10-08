@@ -17,7 +17,7 @@ type MultiHandedSiteswap struct {
 	// Add fields as necessary to represent a siteswap
 	beats [][][]generalThrow
 	// true iff the siteswap contains multiplex throws
-	flags siteswapFlags
+	flags Flags
 	// number of jugglers in the siteswap
 	jugglers     int
 	states       []multiplexState
@@ -28,6 +28,7 @@ type MultiHandedSiteswap struct {
 // Dump implements [dumper]
 func (s *MultiHandedSiteswap) Dump() *Siteswap {
 	return &Siteswap{
+		Flags:       s.flags,
 		Notation:    s.String(),
 		Valid:       true,
 		Error:       "",
@@ -45,7 +46,18 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 		Orbits:      nil,
 		FullOrbits:  nil,
 		Difficulty:  420.0, // TODO
+		Multiplex:   s.multiplex(),
 	}
+}
+
+// find the multiplex number
+func (s *MultiHandedSiteswap) multiplex() (m int) {
+	for _, b := range s.beats {
+		for _, handThrows := range b {
+			m = max(len(handThrows), m)
+		}
+	}
+	return m
 }
 
 // Period returns the period of the siteswap

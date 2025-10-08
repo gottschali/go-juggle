@@ -18,6 +18,7 @@ import (
 // Siteswap is the general siteswap representation.
 // It should be suitable for all kind of siteswaps (simple, async, multiplex, multi-handed, passing).
 type Siteswap struct {
+	Flags       Flags              `json:"flags" doc:"Flags indicating the type of siteswap (multiplex, sync, passing, etc.)"`
 	Notation    string             `json:"notation" example:"3" doc:"Siteswap notation"`
 	Valid       bool               `json:"valid" example:"true" doc:"Is the pattern valid"`
 	Error       string             `json:"error,omitempty" example:"" doc:"Error message if invalid"`
@@ -35,6 +36,7 @@ type Siteswap struct {
 	Orbits      []string           `json:"orbits,omitempty" doc:"Orbits of the siteswap, if applicable"`
 	FullOrbits  []*VanillaSiteswap `json:"full_orbits,omitempty" doc:"Full orbits of the siteswap, if applicable"`
 	Difficulty  float64            `json:"difficulty,omitempty" example:"3.5" doc:"Difficulty heuristic of the pattern"`
+	Multiplex   int                `json:"multiplex,omitempty" example:"0" doc:"Highest number of props thrown or caught at the same time (0 for none)"`
 }
 
 func (s *Siteswap) String() string {

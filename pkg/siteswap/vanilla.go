@@ -42,6 +42,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 	}
 
 	return &Siteswap{
+		Flags:       vanillaFlags,
 		Notation:    s.String(),
 		Valid:       s.Validate() == nil,
 		Error:       "",
@@ -59,6 +60,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		Orbits:      orbits,
 		FullOrbits:  fullOrbits,
 		Difficulty:  s.Difficulty(),
+		Multiplex:   1,
 	}
 }
 

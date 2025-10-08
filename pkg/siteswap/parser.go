@@ -28,11 +28,14 @@ func ParseHeight(s string) (Height, error) {
 	}
 }
 
-var vanillaFlags = siteswapFlags{}
+var vanillaFlags = Flags{}
 
 // NewVanilla parses vanilla siteswap notation
 func NewVanilla(notation string) (*VanillaSiteswap, error) {
 	w, err := parse(notation)
+	if w.v == nil {
+		return nil, fmt.Errorf("not a vanilla siteswap")
+	}
 	if err := w.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid siteswap: %w", err)
 	}
@@ -79,7 +82,7 @@ func parse(notation string) (parseWrapper, error) {
 
 // flags can be set during parsing.
 // at the end, select the concrete type to be used
-type siteswapFlags struct {
+type Flags struct {
 	multiplex bool
 	sync      bool
 	passing   bool
@@ -87,6 +90,6 @@ type siteswapFlags struct {
 }
 
 // MultiHanded return true if multiple hands are used in the siteswap.
-func (s *siteswapFlags) MultiHanded() bool {
+func (s *Flags) MultiHanded() bool {
 	return s.sync || s.passing
 }
