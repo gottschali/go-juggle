@@ -23,26 +23,25 @@ templ SiteswapInput(siteswap string) {
     </div>
 }
 
-templ SiteswapInputReactive(siteswap string) {
-    <form class="inline-form">
+templ SiteswapInputReactive() {
+    <form class="inline-form" x-data="{ pattern: '' }">
         <input type="text" 
                id="siteswap" 
                name="pattern"
-               value={ siteswap }
+               x-model="pattern"
                placeholder="e.g., 531, 97531" 
                hx-get="/siteswap/search"
                hx-target="#siteswap-content"
                hx-trigger="input changed delay:500ms, keyup[key=='Enter']"
                hx-include="this"
-               hx-indicator="#loading-indicator"
                class="inline-input">
         <button type="button" 
+                class="btn-small"
                 hx-get="/siteswap/search"
                 hx-target="#siteswap-content"
                 hx-include="#siteswap"
-                hx-indicator="#loading-indicator"
-                class="btn-small">Analyze</button>
-        <span id="loading-indicator" class="htmx-indicator">🔄</span>
+                >🔍</button>
+        <button type="button" @click="pattern = ''" class="btn-small">clear</button>
     </form>
 }
 

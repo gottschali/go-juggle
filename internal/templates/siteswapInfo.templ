@@ -71,7 +71,7 @@ templ SiteswapInfoContent(result *siteswap.Siteswap) {
 
 templ SiteswapInfo(pattern string) {
     @Base() {
-        @SiteswapInputReactive(pattern)
+        @SiteswapInputReactive()
         
         <div id="siteswap-content" hx-get={ templ.URL(fmt.Sprintf("/siteswap/%s/partial", pattern)) } hx-trigger="load">
             @LoadingMessage(fmt.Sprintf("Analyzing siteswap pattern %s", pattern), "Please wait while we process the juggling pattern...")
