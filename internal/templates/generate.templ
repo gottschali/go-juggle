@@ -201,7 +201,7 @@ templ Generate(result *service.GenerateResult, err error) {
 						<button type="button" x-show="form.sort.length > 1" @click="form.sort=form.sort.slice(0, -1)">-</button>
 					</div>
 				</div>
-				<button type="submit">Generate Patterns</button>
+				<button class="btn btn-secondary" type="submit">Generate Patterns</button>
 			</form>
 			<div id="results-container">
 				@GenerateResults(result, err)
@@ -216,7 +216,6 @@ templ GenerateResults(result *service.GenerateResult, err error) {
 	}
 	if result != nil {
 		<style>
-
         .siteswap-list > li {
             position: relative;
             margin: 5px 0;
@@ -228,11 +227,52 @@ templ GenerateResults(result *service.GenerateResult, err error) {
             margin-right: 5px;
             white-space: nowrap;
         }
-            </style>
+        
+        /* Print styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            
+            .results, .results * {
+                visibility: visible;
+            }
+            
+            .results {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+
+			button {
+				visibility: hidden;
+			}
+
+            .siteswap-list { 
+                list-style: none; 
+                padding: 0; 
+                columns: 3;
+                column-gap: var(--spacing-lg);
+            }
+            
+            .siteswap-list > li {
+                break-inside: avoid;
+                margin: 3px 0;
+            }
+            
+            h1, h2, h3 {
+                break-after: avoid;
+            }
+        }
+        </style>
 		<div class="results">
 			<div class="info">
 				if result.Count > 0 {
-					<p>Found { result.Count } siteswaps</p>
+					<p>
+						Found { result.Count } siteswaps
+						<button class="btn btn-secondary" onclick="window.print()" aria-label="Print Results" title="Print">⎙</button>
+					</p>
 				} else {
 					<p>No siteswaps found matching the criteria.</p>
 				}
