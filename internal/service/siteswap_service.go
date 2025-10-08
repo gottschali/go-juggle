@@ -95,18 +95,18 @@ func (s *SiteswapService) MakeGraph(props, height string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("invalid height: %w", err)
 	}
-	diagram := siteswap.NewVanillaGraph(p, siteswap.Height(h))
+	diagram := siteswap.NewFullGraph(p, siteswap.Height(h))
 	return diagram.Digraph(), nil
 }
 
 // MakeGraphForPattern generates a siteswap state graph for a specific pattern.
 // The nodes are the states in the pattern connected by the height of the throws.
 func (s *SiteswapService) MakeGraphForPattern(pattern string, compress bool) (string, error) {
-	vs, err := siteswap.NewVanilla(pattern)
+	ss, err := siteswap.New(pattern)
 	if err != nil {
 		return "", fmt.Errorf("invalid pattern: %w", err)
 	}
-	diagram := siteswap.NewMultiGraphFromPattern(vs)
+	diagram := siteswap.NewStateGraph(ss)
 	if compress {
 		diagram.CompressEdges()
 	}

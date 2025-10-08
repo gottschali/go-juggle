@@ -45,7 +45,6 @@ func TestMultiplex(t *testing.T) {
 			if s.Multiplex != tt.number {
 				t.Errorf("expected multiplex %d, got %d", tt.number, s.Multiplex)
 			}
-
 		})
 	}
 }

@@ -38,11 +38,40 @@ type Sequence[T any] interface {
 	Set(i int, v T) Sequence[T]
 }
 
+// Adjacent checks if there is a direct transition from state s to other.
+func Adjacent(s, o State) (ts []Throw, ok bool) {
+	if s.Props() != o.Props() {
+		return nil, false
+	}
+	throwNow := s.Get(0)
+	for i := range o.Len() {
+		var diff int
+		if i < s.Len()-1 {
+			diff = o.Get(i) - s.Get(i+1)
+		} else {
+			diff = o.Get(i)
+		}
+		if diff > 0 {
+			for range diff {
+				ts = append(ts, Height(i+1))
+			}
+			throwNow -= diff
+		} else if diff < 0 {
+			return nil, false
+		}
+	}
+	if throwNow != 0 {
+		return nil, false
+	}
+	return ts, true
+}
+
 // TransitionBetween returns the throws needed to transition from one state to another.
 // Side effect: the state `to` is modified. Pass a copy if you want to keep it unchanged.
 // to, _ == from.Transition(TransitionBetween(from, to)...)
 // Precondition: from.Props() == to.Props()
 // Note: does not necessarily return the minimal set of throws.
+// TODO: broken for multiplex
 func TransitionBetween(from, to State) []Throw {
 	ts := make([]Throw, 0)
 	c := Sequence[int](to.Normalize())
@@ -59,7 +88,7 @@ func TransitionBetween(from, to State) []Throw {
 	// we must make k throws to align the two states
 	overlap := j
 	k := from.Len() - overlap
-	for i := 0; i < k; i++ {
+	for i := range k {
 		toThrow := from.Get(i)
 		if toThrow == 0 {
 			ts = append(ts, Height(0))

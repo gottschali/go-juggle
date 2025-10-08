@@ -68,7 +68,7 @@ func (s *MultiHandedSiteswap) Period() int {
 // IsExcited returns true if the siteswap is excited (not visiting ground state)
 func (s *MultiHandedSiteswap) IsExcited() bool {
 	// i'm not sure if the concept of excited applies to multiplex siteswaps
-	if s.flags.multiplex {
+	if s.flags.Multiplex {
 		return false
 	}
 	// TODO: implement for multi-handed siteswaps
@@ -159,13 +159,13 @@ func (s *MultiHandedSiteswap) byJuggler() [][][][]generalThrow {
 // using standard notation: <...> for passing, (...) for synchronous, [...] for multiplex
 func (s MultiHandedSiteswap) String() string {
 	var sb strings.Builder
-	if s.flags.passing {
+	if s.flags.Passing {
 		sb.WriteString("<")
 	}
 	byJugglers := s.byJuggler()
 	for juggler, beats := range byJugglers {
 		for _, beat := range beats {
-			if s.flags.sync {
+			if s.flags.Sync {
 				sb.WriteString("(")
 			}
 			for hand, handThrows := range beat {
@@ -185,15 +185,15 @@ func (s MultiHandedSiteswap) String() string {
 					sb.WriteString("]")
 				}
 			}
-			if s.flags.sync {
+			if s.flags.Sync {
 				sb.WriteString(")")
 			}
 		}
-		if s.flags.passing && juggler < len(byJugglers)-1 {
+		if s.flags.Passing && juggler < len(byJugglers)-1 {
 			sb.WriteString("|")
 		}
 	}
-	if s.flags.passing {
+	if s.flags.Passing {
 		sb.WriteString(">")
 	}
 	if s.flags.asterisk {
@@ -221,16 +221,16 @@ func (s *MultiHandedSiteswap) Validate() error {
 				if throw.height > MaxThrowHeight {
 					return fmt.Errorf("exceeds maximum throw height: %d", throw.height)
 				}
-				if throw.passed && !s.flags.passing {
+				if throw.passed && !s.flags.Passing {
 					return fmt.Errorf("throw is passed but siteswap is not passing: %s", throw)
 				}
 			}
 		}
 	}
-	if s.flags.passing && s.jugglers < 2 {
+	if s.flags.Passing && s.jugglers < 2 {
 		return fmt.Errorf("passing siteswap requires at least 2 jugglers, got %d", s.jugglers)
 	}
-	if !s.flags.passing && s.jugglers > 1 {
+	if !s.flags.Passing && s.jugglers > 1 {
 		return fmt.Errorf("non-passing siteswap cannot have more than 1 juggler, got %d", s.jugglers)
 	}
 	totalHands := 0

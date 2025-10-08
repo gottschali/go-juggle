@@ -80,16 +80,15 @@ func parse(notation string) (parseWrapper, error) {
 	return parseWrapper{common: t, m: t}, nil
 }
 
-// flags can be set during parsing.
-// at the end, select the concrete type to be used
+// Flags determine the flavour of the siteswap.
 type Flags struct {
-	multiplex bool
-	sync      bool
-	passing   bool
+	Multiplex bool
+	Sync      bool
+	Passing   bool
 	asterisk  bool
 }
 
 // MultiHanded return true if multiple hands are used in the siteswap.
 func (s *Flags) MultiHanded() bool {
-	return s.sync || s.passing
+	return s.Sync || s.Passing
 }

@@ -356,62 +356,61 @@ func (g *Graph[T]) ShortestCycleVisiting(toVisit []T) ([]T, error) {
 	return fullPath, nil
 }
 
-// VanillaGraph is a directed graph
-// the nodes are vanilla states
-// the edges are transitions between states with a given throw height
-type VanillaGraph struct {
-	g *Graph[VanillaState]
+// NewFullGraph creates a new state graph
+// with states that have exactly the given number of props and maximum throw height
+func NewFullGraph(props int, maxHeight Height) *StateGraph {
+	// there are many options to construct this graph
+	// there would also be many options to filter it
+	g := &StateGraph{
+		g: NewGraph[string](),
+	}
+	// for all the possible states, find all possible transitions
+	for state := range EnumerateStates(props, maxHeight) {
+		states, _ := state.FollowingStates(maxHeight)
+		g.g.AddEdge(state.String(), Map(states, func(s VanillaState) string {
+			return s.String()
+		})...)
+	}
+	return g
 }
 
-// NewMultiGraphFromPattern creates a VanillaGraph from a given VanillaSiteswap pattern
-// The nodes are the states in the pattern connected by the height of the throws
-func NewMultiGraphFromPattern(s *VanillaSiteswap) *VanillaGraph {
-	g := NewGraph[VanillaState]()
-	vg := &VanillaGraph{
+// StateGraph represents a directed graph of states
+type StateGraph struct {
+	g *Graph[string]
+}
+
+// NewStateGraph creates a new state graph from the given siteswap
+// by connecting each state to the next state in the siteswap
+// this is a multi-graph, as there may be multiple edges between the same states
+func NewStateGraph(s *Siteswap) *StateGraph {
+	g := NewGraph[string]()
+	vg := &StateGraph{
 		g: g,
 	}
-	states := s.VStates()
+	states := s.States
 	period := len(states)
 	for i, state := range states {
 		nextState := states[(i+1)%period]
-		g.AddEdge(state, nextState)
+		g.AddEdge(state.String(), nextState.String())
 	}
 	return vg
 }
 
 // Nodes returns the nodes of the graph in sorted order
-func (g *VanillaGraph) Nodes() []VanillaState {
+func (g *StateGraph) Nodes() []string {
 	return g.g.Nodes()
 }
 
 // CompressEdges turns a multi-graph into a simple graph by merging multiple edges between the same nodes
-func (g *VanillaGraph) CompressEdges() {
+func (g *StateGraph) CompressEdges() {
 	g.g = g.g.Compact()
 }
 
-// NewVanillaGraph creates a new VanillaGraph
-// with states that have exactly the given number of props and maximum throw height
-func NewVanillaGraph(props int, maxHeight Height) *VanillaGraph {
-	// there are many options to construct this graph
-	// there would also be many options to filter it
-	vg := &VanillaGraph{
-		g: NewGraph[VanillaState](),
-	}
-
-	// for all the possible states, find all possible transitions
-	for state := range EnumerateStates(props, maxHeight) {
-		states, _ := state.FollowingStates(maxHeight)
-		vg.g.AddEdge(state, states...)
-	}
-
-	return vg
-}
-
-// Digraph returns the graph in grpahviz format
-func (g *VanillaGraph) Digraph() string {
+// Digraph returns a Graphviz digraph representation of the state graph
+func (g *StateGraph) Digraph() string {
 	maxLen := 0
 	for _, n := range g.Nodes() {
-		if l := n.Len(); l > maxLen {
+		if l := len(n); l > maxLen {
 			maxLen = l
 		}
 	}
@@ -423,8 +422,14 @@ func (g *VanillaGraph) Digraph() string {
 	for _, from := range g.Nodes() {
 		edges := g.g.Neighbors(from)
 		for _, neighbor := range edges {
-			height, _ := from.Adjacent(neighbor)
-			s += fmt.Sprintf("  \"%s\" -> \"%s\" [label=\"%d\"];\n", from, neighbor, height)
+			a, _ := NewMultiplexState(from)
+			b, _ := NewMultiplexState(neighbor)
+			ts, _ := Adjacent(a, b)
+			tss := JoinStringer(ts, "")
+			if len(ts) > 1 {
+				tss = "[" + tss + "]"
+			}
+			s += fmt.Sprintf("  \"%s\" -> \"%s\" [label=\"%s\"];\n", from, neighbor, tss)
 		}
 	}
 	s += "}\n"
@@ -432,7 +437,6 @@ func (g *VanillaGraph) Digraph() string {
 }
 
 // ShortestCycleVisiting finds the shortest path that visits all the given nodes at least once
-// and returns to the starting node
-func (g *VanillaGraph) ShortestCycleVisiting(toVisit []VanillaState) (path []VanillaState, err error) {
+func (g *StateGraph) ShortestCycleVisiting(toVisit []string) ([]string, error) {
 	return g.g.ShortestCycleVisiting(toVisit)
 }

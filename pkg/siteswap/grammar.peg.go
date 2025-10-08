@@ -329,7 +329,7 @@ func (p *parser) Execute() {
 
 		case ruleAction2:
 
-			p.flags.passing = true
+			p.flags.Passing = true
 
 		case ruleAction3:
 
@@ -345,7 +345,7 @@ func (p *parser) Execute() {
 
 		case ruleAction5:
 
-			p.flags.sync = true
+			p.flags.Sync = true
 			p.hands[p.juggler] = 2
 
 		case ruleAction6:
@@ -370,7 +370,7 @@ func (p *parser) Execute() {
 
 		case ruleAction9:
 
-			p.flags.multiplex = true
+			p.flags.Multiplex = true
 
 		case ruleAction10:
 
@@ -1157,7 +1157,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 25 Action2 <- <{
-		    p.flags.passing = true
+		    p.flags.Passing = true
 		}> */
 		func() bool {
 			{
@@ -1188,7 +1188,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 28 Action5 <- <{
-		    p.flags.sync = true
+		    p.flags.Sync = true
 		    p.hands[p.juggler] = 2
 		}> */
 		func() bool {
@@ -1233,7 +1233,7 @@ func (p *parser) Init(options ...func(*parser) error) error {
 			return true
 		},
 		/* 32 Action9 <- <{
-		    p.flags.multiplex = true
+		    p.flags.Multiplex = true
 		}> */
 		func() bool {
 			{

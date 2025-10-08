@@ -267,7 +267,7 @@ func runTransition(_ *cobra.Command, args []string) {
 		fmt.Println("No input patterns provided.")
 		return
 	}
-	byStartState := make(map[siteswap.VanillaState][]*siteswap.VanillaSiteswap)
+	byStartState := make(map[string][]*siteswap.VanillaSiteswap)
 	props := 0
 	maxHeight := siteswap.Height(0)
 	for i, pattern := range args {
@@ -276,7 +276,7 @@ func runTransition(_ *cobra.Command, args []string) {
 			fmt.Printf("Invalid input: %v\n", err)
 			continue
 		}
-		startState := ss.VStates()[0]
+		startState := ss.States()[0].String()
 		byStartState[startState] = append(byStartState[startState], ss)
 		if i > 1 {
 			if ss.Props() != props {
@@ -293,7 +293,7 @@ func runTransition(_ *cobra.Command, args []string) {
 	}
 	startingStates := siteswap.SortedKeys(byStartState)
 	fmt.Println("the states we have to cover are: ", startingStates)
-	g := siteswap.NewVanillaGraph(props, maxHeight)
+	g := siteswap.NewFullGraph(props, maxHeight)
 	fmt.Println("Generated graph with", len(g.Nodes()), "nodes")
 
 	timeout := 120 * time.Second
@@ -301,7 +301,7 @@ func runTransition(_ *cobra.Command, args []string) {
 	defer cancel()
 
 	type result struct {
-		path []siteswap.VanillaState
+		path []string
 		err  error
 	}
 	resultCh := make(chan result, 1)
@@ -318,7 +318,7 @@ func runTransition(_ *cobra.Command, args []string) {
 		}
 	}()
 
-	var path []siteswap.VanillaState
+	var path []string
 	select {
 	case res := <-resultCh:
 		if res.err != nil {
@@ -326,7 +326,7 @@ func runTransition(_ *cobra.Command, args []string) {
 			return
 		}
 		path = res.path
-		fmt.Println("Found cycle: ", siteswap.JoinStringer(path, " -> "))
+		fmt.Println("Found cycle: ", strings.Join(path, " -> "))
 	case <-ctx.Done():
 		fmt.Printf("Timeout: could not find a path within %v\n", timeout)
 		return
@@ -334,16 +334,18 @@ func runTransition(_ *cobra.Command, args []string) {
 
 	prev := path[0]
 	totalPattern := ""
-	printed := make(map[siteswap.VanillaState]bool)
+	printed := make(map[string]bool)
 	for i, p := range path {
 		if i > 0 {
-			h, ok := prev.Adjacent(p)
+			a, _ := siteswap.NewMultiplexState(prev)
+			b, _ := siteswap.NewMultiplexState(p)
+			h, ok := siteswap.Adjacent(a, b)
 			if !ok {
 				fmt.Printf("Unexpected error: no transition from %s to %s\n", prev, p)
 				continue
 			}
 			fmt.Printf("Transition: %s\n", h)
-			totalPattern += h.String()
+			totalPattern += siteswap.JoinStringer(h, "")
 		}
 		prev = p
 		fmt.Println("At state: ", p)

@@ -30,7 +30,7 @@ Solo <- (Async / Sync) {
 }
 
 Passing <- Pass+ {
-    p.flags.passing = true
+    p.flags.Passing = true
 }
 
 Pass <- '<' _ Passer _ ('|' _ Passer)+ _ '>' _
@@ -48,7 +48,7 @@ SyncBeat <- '(' _ SyncThrows _ ',' _ SyncThrows _ ')' {
     p.currentHand = 0
 }
 Sync <- SyncBeat+ {
-    p.flags.sync = true
+    p.flags.Sync = true
     p.hands[p.juggler] = 2
 }
 Throws <- Throw / Multiplex
@@ -79,7 +79,7 @@ Modifier <- <('x' / 'p' / 'xp' / 'px' / 'T')> {
 }
 
 Multiplex <- '[' _ Throw Throw+ _ ']' {
-    p.flags.multiplex = true
+    p.flags.Multiplex = true
 }
 
 Height <- <([0-9] / [a-o])> {
