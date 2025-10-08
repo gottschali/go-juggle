@@ -9,6 +9,11 @@ import (
 
 type compare func(p1, p2 *siteswap.Siteswap) int
 
+// Sort sorts the given in siteswaps in place using a default ordering
+func Sort(siteswaps []*siteswap.Siteswap) {
+	sort(siteswaps, sortByProps, sortByNotation)
+}
+
 func sort(siteswaps []*siteswap.Siteswap, comparisons ...compare) {
 	// stable?
 	slices.SortFunc(siteswaps, func(a, b *siteswap.Siteswap) int {

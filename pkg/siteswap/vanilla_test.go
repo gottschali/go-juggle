@@ -197,3 +197,50 @@ func TestOrbits(t *testing.T) {
 		})
 	}
 }
+
+func TestComposition(t *testing.T) {
+	tests := []struct {
+		name string
+		// compressed orbit form
+		expected []string
+	}{
+		{
+			name:     "3",
+			expected: []string{"3"},
+		},
+		{
+			name:     "33",
+			expected: []string{"3", "3"},
+		},
+		{
+			name:     "12345",
+			expected: []string{"3", "24", "15"},
+		},
+		{
+			name:     "9111912092019300",
+			expected: []string{"9111", "9120", "9201", "9300"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, err := NewVanilla(tt.name)
+			if err != nil {
+				t.Errorf("unexpected parsing err: %v", err)
+			}
+			swaps := s.Composition()
+			if len(swaps) != len(tt.expected) {
+				t.Errorf("expected %d components, got %d", len(tt.expected), len(swaps))
+				return
+			}
+			slices.SortFunc(swaps, func(a, b *VanillaSiteswap) int {
+				return slices.Compare(a.heights, b.heights)
+			})
+			slices.Sort(tt.expected)
+			for i, comp := range swaps {
+				if comp.String() != tt.expected[i] {
+					t.Errorf("expected component %d to be %s, got %s", i, tt.expected[i], comp)
+				}
+			}
+		})
+	}
+}
