@@ -181,6 +181,10 @@ func TestOrbits(t *testing.T) {
 			name:     "61616",
 			expected: [][]Height{{6, 6, 1, 6, 1}, {6, 6, 1, 6, 1}, {6, 6, 1, 6, 1}, {6, 6, 1, 6, 1}},
 		},
+		{
+			name:     "12345",
+			expected: [][]Height{{4, 3, 1, 2}, {5}, {4, 3, 1, 2}},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
