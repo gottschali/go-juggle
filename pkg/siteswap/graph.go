@@ -358,18 +358,27 @@ func (g *Graph[T]) ShortestCycleVisiting(toVisit []T) ([]T, error) {
 
 // NewFullGraph creates a new state graph
 // with states that have exactly the given number of props and maximum throw height
-func NewFullGraph(props int, maxHeight Height) *StateGraph {
+func NewFullGraph(props int, maxHeight Height, multiplex int) *StateGraph {
 	// there are many options to construct this graph
 	// there would also be many options to filter it
 	g := &StateGraph{
 		g: NewGraph[string](),
 	}
 	// for all the possible states, find all possible transitions
-	for state := range EnumerateStates(props, maxHeight) {
-		states, _ := state.FollowingStates(maxHeight)
-		g.g.AddEdge(state.String(), Map(states, func(s VanillaState) string {
-			return s.String()
-		})...)
+	if multiplex <= 1 {
+		for state := range EnumerateStates(props, maxHeight) {
+			states, _ := state.FollowingStates(maxHeight)
+			g.g.AddEdge(state.String(), Map(states, func(s VanillaState) string {
+				return s.String()
+			})...)
+		}
+	} else {
+		for _, state := range enumerateMultiplexStates(uint(props), maxHeight, multiplex) {
+			states := state.FollowingStates(maxHeight, uint(multiplex))
+			g.g.AddEdge(state.String(), Map(states, func(s multiplexState) string {
+				return s.String()
+			})...)
+		}
 	}
 	return g
 }

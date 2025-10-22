@@ -1,6 +1,7 @@
 package siteswap
 
 import (
+	"cmp"
 	"fmt"
 	"log"
 	"slices"
@@ -48,6 +49,62 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 		Difficulty:  420.0, // TODO
 		Multiplex:   s.multiplex(),
 	}
+}
+
+// minimal common initialization
+func (s *MultiHandedSiteswap) init() {
+	heightAccum := 0
+	for _, beat := range s.beats {
+		for _, handThrows := range beat {
+			for _, t := range handThrows {
+				if t.height > s.maxHeight {
+					s.maxHeight = t.height
+				}
+				heightAccum += int(t.height)
+			}
+		}
+	}
+	// TODO(passing)
+	s.totalHeight = heightAccum
+}
+
+// Multiplex creates a multiplex siteswap from the given heights
+func Multiplex(heights ...[]Height) *MultiHandedSiteswap {
+	// normalize heights within [ ] by sorting descending
+	// No 0 can be contained in [ ]
+	normalized := make([][]Height, len(heights))
+	for i, hs := range heights {
+		if len(hs) > 1 {
+			hs = slices.DeleteFunc(hs, func(h Height) bool {
+				return h == 0
+			})
+		}
+		if len(hs) == 0 {
+			hs = []Height{0}
+		}
+		slices.SortFunc(hs, func(x, y Height) int {
+			return -cmp.Compare(x, y)
+		})
+		normalized[i] = hs
+	}
+	s := &MultiHandedSiteswap{
+		beats:       make([][][]generalThrow, len(normalized)),
+		flags:       Flags{Multiplex: true},
+		jugglers:    1,
+		totalHeight: 0,
+	}
+	for i, hs := range normalized {
+		s.beats[i] = make([][]generalThrow, 1)
+		for _, h := range hs {
+			if h > s.maxHeight {
+				s.maxHeight = h
+			}
+			s.beats[i][0] = append(s.beats[i][0], generalThrow{height: h})
+			s.totalHeight += int(h)
+		}
+	}
+	s.props = s.totalHeight / s.Period()
+	return s
 }
 
 // find the multiplex number
@@ -115,9 +172,6 @@ func (s *MultiHandedSiteswap) fromParser(p parser) error {
 		fromHand := ps[t.source.juggler] + t.source.hand
 		t.target.juggler = (t.target.juggler % numJugglers)
 		s.beats[t.beat][fromHand] = append(s.beats[t.beat][fromHand], t)
-		if t.height > s.maxHeight {
-			s.maxHeight = t.height
-		}
 		heightAccum += int(t.height)
 	}
 	// TODO(passing)
@@ -125,6 +179,7 @@ func (s *MultiHandedSiteswap) fromParser(p parser) error {
 	if heightAccum%(totalHands*s.Period()) == 0 {
 		s.props = heightAccum / (totalHands * s.Period())
 	}
+	s.init()
 	return nil
 }
 

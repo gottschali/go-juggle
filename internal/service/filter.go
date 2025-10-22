@@ -14,7 +14,7 @@ type FilterSpec struct {
 
 // FilterCriteria interface for filtering siteswaps
 type FilterCriteria interface {
-	Test(s *siteswap.VanillaSiteswap) bool
+	Test(s *siteswap.Siteswap) bool
 }
 
 // FilterType represents the type of filtering to apply
@@ -32,15 +32,15 @@ const (
 // filterPrime filters based on prime property
 type filterPrime struct{}
 
-func (pc filterPrime) Test(s *siteswap.VanillaSiteswap) bool {
-	return s.Prime()
+func (pc filterPrime) Test(s *siteswap.Siteswap) bool {
+	return s.IsPrime
 }
 
 // filterExcited filters based on excited property
 type filterExcited struct{}
 
-func (ec filterExcited) Test(s *siteswap.VanillaSiteswap) bool {
-	return s.Excited()
+func (ec filterExcited) Test(s *siteswap.Siteswap) bool {
+	return s.IsExcited
 }
 
 // createFilterCriteria creates a filter criteria from a string name
@@ -57,9 +57,9 @@ func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, err
 
 // applyFilter applies a filter to a list of siteswaps
 func (s *SiteswapService) applyFilter(
-	siteswaps []*siteswap.VanillaSiteswap, criteria FilterCriteria, ft FilterType,
-) []*siteswap.VanillaSiteswap {
-	var filtered []*siteswap.VanillaSiteswap
+	siteswaps []*siteswap.Siteswap, criteria FilterCriteria, ft FilterType,
+) []*siteswap.Siteswap {
+	var filtered []*siteswap.Siteswap
 	for _, ss := range siteswaps {
 		matches := criteria.Test(ss)
 		switch ft {

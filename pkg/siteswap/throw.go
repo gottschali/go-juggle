@@ -26,6 +26,25 @@ func (t Height) String() string {
 	}
 }
 
+// Heights is a slice of Height, e.g., for multiplex throws.
+type Heights []Height
+
+func (ts Heights) String() string {
+	var sb strings.Builder
+	if len(ts) == 0 {
+		return "0"
+	}
+	if len(ts) == 1 {
+		return ts[0].String()
+	}
+	sb.WriteString("[")
+	for _, t := range ts {
+		sb.WriteString(t.String())
+	}
+	sb.WriteString("]")
+	return sb.String()
+}
+
 // Throw represents a single throw in a siteswap pattern.
 type Throw interface {
 	fmt.Stringer

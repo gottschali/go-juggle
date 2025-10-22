@@ -120,9 +120,12 @@ var graphCmd = &cobra.Command{
 }
 
 var (
-	props         string
-	maxHeight     string
-	heightRange   string
+	props       string
+	maxHeight   string
+	heightRange string
+	multiplex   string
+	startState  string
+	// endState      string
 	period        string
 	filter        string
 	sort          string
@@ -145,6 +148,8 @@ func init() {
 		"Maximum throw height, e.g., 5 or a")
 	graphCmd.Flags().BoolVar(&compressEdges, "compress", false,
 		"Compress edges in the graph")
+	graphCmd.Flags().StringVarP(&multiplex, "multiplex", "m", "1",
+		"Multiplexing number (maximum capacity of throws, e.g., 2 to allow for [33], 3 for [321] or 1 for standard patterns)")
 
 	generateCmd.Flags().StringVarP(&props, "props", "n", "3",
 		"Number of props (balls)")
@@ -152,6 +157,13 @@ func init() {
 		"Maximum throw height (single: 7, range: 3-7, -7: 0-7, 7-: 7-∞)")
 	generateCmd.Flags().StringVarP(&period, "period", "p", "-3",
 		"Period of the siteswap (single: 5, range: 3-5, -5: 1-5, 5-: 5-∞)")
+	generateCmd.Flags().StringVarP(&multiplex, "multiplex", "m", "1",
+		"Multiplexing number (maximum capacity of throws, e.g., 2 to allow for [33], 3 for [321] or 1 for standard patterns)")
+	generateCmd.Flags().StringVar(&startState, "start", "",
+		"start state, e.g., 21 for 2 balls in hand 0, 1 ball in hand 1")
+	// When generating sequences (walks?) and not patterns (closed walks)
+	// generateCmd.Flags().StringVar(&endState, "end", "",
+	// 	"end state, e.g., 21 for 2 balls in hand 0, 1 ball in hand 1")
 	generateCmd.Flags().StringVarP(&filter, "filter", "f", "",
 		"Filter patterns: criteria1=type1,criteria2=type2")
 	generateCmd.Flags().StringVarP(&sort, "sort", "s", "",
@@ -222,6 +234,8 @@ func runGenerate(_ *cobra.Command, _ []string) {
 		Props:          props,
 		Period:         period,
 		Height:         heightRange,
+		Multiplex:      multiplex,
+		StartState:     startState,
 		ExcludeHeights: exclude,
 		Filters:        filter,
 		Sorters:        sort,
@@ -293,7 +307,7 @@ func runTransition(_ *cobra.Command, args []string) {
 	}
 	startingStates := siteswap.SortedKeys(byStartState)
 	fmt.Println("the states we have to cover are: ", startingStates)
-	g := siteswap.NewFullGraph(props, maxHeight)
+	g := siteswap.NewFullGraph(props, maxHeight, 1)
 	fmt.Println("Generated graph with", len(g.Nodes()), "nodes")
 
 	timeout := 120 * time.Second
@@ -378,7 +392,7 @@ func runGraph(_ *cobra.Command, args []string) {
 		pattern := args[0]
 		result, err = sss.MakeGraphForPattern(pattern, compressEdges)
 	} else {
-		result, err = sss.MakeGraph(props, maxHeight)
+		result, err = sss.MakeGraph(props, maxHeight, multiplex)
 	}
 	if err != nil {
 		log.Fatalf("Error: %v", err)

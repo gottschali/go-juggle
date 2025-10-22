@@ -40,7 +40,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 	for _, t := range orbitThrows {
 		orbits = append(orbits, JoinStringer(t, ""))
 	}
-
+	sn := s.Normalize()
 	return &Siteswap{
 		Flags:       vanillaFlags,
 		Notation:    s.String(),
@@ -53,7 +53,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		IsPrime:     s.Prime(),
 		IsExcited:   s.Excited(),
 		States:      s.States(),
-		Normalized:  s.String(),
+		Normalized:  sn.String(),
 		Entry:       entry,
 		Exit:        exit,
 		Composition: composition,

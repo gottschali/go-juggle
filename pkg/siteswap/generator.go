@@ -1,7 +1,9 @@
 package siteswap
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 )
 
 // - Graph based
@@ -177,4 +179,164 @@ func generateNum(props, period uint, maxHeight Height) (num int) {
 	gen(0, budget, maxHeight)
 
 	return
+}
+
+func enumerateMultiplexStates(props uint, maxHeight Height, multiplex int) (states []multiplexState) {
+	// could make it an iterator
+	// just enumerating all
+	bins := make([]int, int(maxHeight))
+	var gen func(props uint)
+	gen = func(props uint) {
+		if props == 0 {
+			m := append(multiplexState{}, bins...)
+			states = append(states, m.TrimRight())
+			return
+		}
+		for i := range maxHeight {
+			bins[i]++
+			if bins[i] <= multiplex {
+				gen(props - 1)
+			}
+			bins[i]--
+		}
+	}
+	gen(props)
+	return states
+}
+
+// GenerateMultiplex generates all multiplex siteswaps
+// Currently it reports multiple rotations of the same siteswap.
+func GenerateMultiplex(props, period uint, maxHeight Height, multiplex uint, startState *State) []*Siteswap {
+	res := make([]*MultiHandedSiteswap, 0)
+	// TODO: there are a lot of different starting states
+	// should have a way to prune them early
+	if startState != nil {
+		res = GenerateMultiplexSequence(*startState, *startState, period, multiplex)
+	} else {
+		for _, state := range enumerateMultiplexStates(props, maxHeight, int(multiplex)) {
+			res = append(res, GenerateMultiplexSequence(state, state, period, multiplex)...)
+		}
+	}
+	swaps := make([]*Siteswap, len(res))
+	for i, s := range res {
+		swaps[i] = s.Dump()
+	}
+	// TODO: goal is to avoid generating duplicates in the first place
+	slices.SortFunc(swaps, func(a, b *Siteswap) int {
+		return cmp.Compare(a.Notation, b.Notation)
+	})
+	swaps = slices.CompactFunc(swaps, func(a, b *Siteswap) bool {
+		return a.Notation == b.Notation
+	})
+	for _, s := range swaps {
+		fmt.Println(s)
+	}
+	return swaps
+}
+
+// GenerateMultiplexSequence implements the matrix picking algorithm from the paper
+// Enumerating (multiplex) juggling sequences by Steve Butler and Ron Graham
+// This can be used as a brute-force method to count all multiplex siteswaps
+// of period n, between states start and end, with at most multiplex m
+// This can be used to bootstrap a more efficient recursion to count siteswaps.
+// The benefit of this method is that it can also generate the actual siteswaps.
+//
+// @ requires start.Props() == end.Props()
+func GenerateMultiplexSequence(start, end State, period uint, multiplex uint) (res []*MultiHandedSiteswap) {
+	props := start.Props()
+	if props != end.Props() {
+		return nil
+	}
+	if period == 0 {
+		return nil
+	}
+	n := int(period)
+	m := int(multiplex)
+	width := m * n
+	h := max(start.Len()-n, end.Len())
+	height := n + h
+	// the matrix A is of size (width x height)
+	// we do not explicitly build the matrix, but can instead track which columns have been picked
+	// and how many more picks are needed in each row
+	// For each period, there is a block of m columns representing all possible throws at that beat
+	// A one means this prop is thrown on that beat (row)
+	picked := make([]bool, width)
+	capacities := make([]int, height)
+	// init capacities: how many throws still have to be picked for beat i
+	for i := range capacities {
+		if i < n {
+			capacities[i] = m - start.Get(i)
+		} else {
+			capacities[i] = end.Get(i-n) - start.Get(i)
+		}
+	}
+	// backtracking approach
+	choices := make([][]Height, period)
+	var gen func(depth, startWidth int)
+	rollingState := make(multiplexState, start.Len())
+	for i := range start.Len() {
+		rollingState[i] = start.Get(i)
+	}
+	// startM := rollingState.Clone()
+	gen = func(depth, startWidth int) {
+		if depth >= height {
+			m := Multiplex(choices...)
+			res = append(res, m)
+			return
+		}
+		if capacities[depth] <= 0 {
+			// advance to next row
+			// IDEA stop if we reached at a stricly smaller state
+			// collect the state from the back because i'm too stupid to figure out the nice way
+			// PROBLEM: the order we pick matters here
+			// Currently we can get for 60
+			// [ [ ] [ 0 ] ] ->  [ [ 6 ] [ 0 ] ]
+			// this would stop but the state is not correct because the first throw is missed
+			// I guess we rather have to pick column by column instead of row by row?
+			a := 0
+			var currentState multiplexState
+			for i := len(rollingState) - 1; i >= 0; i-- {
+				a += rollingState[i]
+				if a >= props {
+					currentState = rollingState[i:]
+					break
+				}
+			}
+			if CmpState(currentState, start) < 0 {
+				// return
+			}
+			gen(depth+1, 0)
+			return
+		}
+
+		for i := startWidth; i < width; i++ {
+			// in a block of m columns, the heights must be weakly decreasing
+			// we only pick a column if it is the first in its block, or if the previous column in its block has been picked
+			// for example for m=3 we do not allow | 0 1 1 | as this is already covered by | 1 1 0 |
+			// the startWidth ensures that we do not pick the same matrix again in a different order
+			// e.g., not the sequence 0|1 -> 1|1 and 1|0 -> 1|1
+			block := i / m
+			// in the top-right triangle of the matrix, we cannot pick
+			if block > depth {
+				break
+			}
+			if !picked[i] && (i%m == 0 || picked[i-1]) {
+				picked[i] = true
+				choices[block] = append(choices[block], Height(uint(depth-block)))
+				rollingState = rollingState.SafeSet(depth, rollingState.Get(depth)+1)
+				capacities[depth]--
+				// note we must stay in the same row until its capacity is full
+				// recurse
+				gen(depth, i+1)
+				// backtrack, undo the above
+				capacities[depth]++
+				rollingState = rollingState.SafeSet(depth, rollingState.Get(depth)-1)
+				choices[block] = choices[block][:len(choices[block])-1]
+				picked[i] = false
+			}
+		}
+	}
+	// start the recursion at the top-left corner of the matrix
+	gen(0, 0)
+	return res
 }

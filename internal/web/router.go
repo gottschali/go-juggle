@@ -95,6 +95,7 @@ func setupCommonRoutes(r *gin.Engine) {
 		Props          int    `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
 		Height         string `query:"height" doc:"Height range"`
 		Period         string `query:"period" doc:"Period range"`
+		Multiplex      string `query:"multiplex" doc:"Multiplex number"`
 		ExcludeHeights string `query:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
 		Filter         string `query:"filter" example:"only" doc:"Prime filter setting"`
 	}) (*generateOutput, error) {
@@ -103,6 +104,7 @@ func setupCommonRoutes(r *gin.Engine) {
 			Props:          fmt.Sprintf("%d", input.Props),
 			Height:         input.Height,
 			Period:         input.Period,
+			Multiplex:      input.Multiplex,
 			ExcludeHeights: input.ExcludeHeights,
 			Filters:        input.Filter,
 		})
@@ -189,14 +191,19 @@ func setupCommonRoutes(r *gin.Engine) {
 		if height == "" {
 			height = "5"
 		}
-		component := templates.Diagram(props, height)
+		multiplex := c.Query("multiplex")
+		if multiplex == "" {
+			multiplex = "1"
+		}
+		component := templates.Diagram(props, height, multiplex)
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
 
 	r.GET("/graph/svg", func(c *gin.Context) {
 		props := c.DefaultQuery("props", "3")
 		height := c.DefaultQuery("height", "5")
-		svg, err := sss.MakeGraphSVG("", props, height, false)
+		multiplex := c.DefaultQuery("multiplex", "1")
+		svg, err := sss.MakeGraphSVG("", props, height, multiplex, false)
 		if err != nil {
 			c.JSON(500, gin.H{"error": err.Error()})
 			return
@@ -207,7 +214,8 @@ func setupCommonRoutes(r *gin.Engine) {
 	r.GET("/graph/svg/:pattern", func(c *gin.Context) {
 		pattern := c.Param("pattern")
 		compress := c.DefaultQuery("compress", "")
-		svg, err := sss.MakeGraphSVG(pattern, "", "", compress != "")
+		multiplex := c.DefaultQuery("multiplex", "1")
+		svg, err := sss.MakeGraphSVG(pattern, "", "", multiplex, compress != "")
 		if err != nil {
 			c.JSON(500, gin.H{"error": err.Error()})
 			return
@@ -234,6 +242,7 @@ func setupCommonRoutes(r *gin.Engine) {
 	// Form data structure for form-encoded requests
 	type GenerateFormData struct {
 		Props          string `form:"props" json:"props"`
+		Multiplex      string `form:"multiplex" json:"multiplex"`
 		HeightLow      string `form:"height_low" json:"height_low"`
 		HeightHigh     string `form:"height_high" json:"height_high"`
 		PeriodLow      string `form:"period_low" json:"period_low"`
@@ -272,6 +281,7 @@ func setupCommonRoutes(r *gin.Engine) {
 		}
 		return sss.GeneratePatterns(service.GenerateParams{
 			Props:          formData.Props,
+			Multiplex:      formData.Multiplex,
 			Period:         fmt.Sprintf("%s-%s", formData.PeriodLow, formData.PeriodHigh),
 			Height:         fmt.Sprintf("%s-%s", formData.HeightLow, formData.HeightHigh),
 			ExcludeHeights: formData.ExcludeHeights,
@@ -288,6 +298,7 @@ func setupCommonRoutes(r *gin.Engine) {
 		formData := GenerateFormData{
 			Props:          c.DefaultQuery("props", "3"),
 			HeightLow:      c.Query("height_low"),
+			Multiplex:      c.DefaultQuery("multiplex", "1"),
 			HeightHigh:     c.DefaultQuery("height_high", "5"),
 			PeriodLow:      c.DefaultQuery("period_low", "3"),
 			PeriodHigh:     c.DefaultQuery("period_high", "5"),

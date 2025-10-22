@@ -66,6 +66,21 @@ func Adjacent(s, o State) (ts []Throw, ok bool) {
 	return ts, true
 }
 
+func CmpState(a, b State) int {
+	a = a.Normalize()
+	b = b.Normalize()
+	l1, l2 := a.Len(), b.Len()
+	if l1 != l2 {
+		return l1 - l2
+	}
+	for i := 0; i < l1; i++ {
+		if a.Get(i) != b.Get(i) {
+			return a.Get(i) - b.Get(i)
+		}
+	}
+	return 0
+}
+
 // TransitionBetween returns the throws needed to transition from one state to another.
 // Side effect: the state `to` is modified. Pass a copy if you want to keep it unchanged.
 // to, _ == from.Transition(TransitionBetween(from, to)...)
@@ -482,11 +497,23 @@ func (st multiplexState) IsGroundState() bool {
 	return counted == p
 }
 
+func (st multiplexState) InBase(base int) (n int) {
+	multiplier := 1
+	for i := range st.TrimRight() {
+		n += st[len(st)-1-i] * multiplier
+		multiplier *= base
+	}
+	return n
+}
+
 func (st multiplexState) Clone() multiplexState {
 	return slices.Clone(st)
 }
 
 func (st multiplexState) Get(i int) int {
+	if i >= len(st) {
+		return 0
+	}
 	return st[i]
 }
 
@@ -495,8 +522,25 @@ func (st multiplexState) Set(i int, v int) Sequence[int] {
 	return st
 }
 
+func (st multiplexState) SafeSet(i int, v int) multiplexState {
+	if i >= len(st) {
+		newSt := make(multiplexState, i+1)
+		copy(newSt, st)
+		st = newSt
+	}
+	st[i] = v
+	return st
+}
+
 func (st multiplexState) Len() int {
 	return len(st)
+}
+
+func (st multiplexState) Shift() multiplexState {
+	if len(st) > 0 {
+		return st[1:]
+	}
+	return st
 }
 
 func (st multiplexState) Normalize() State {
@@ -549,4 +593,58 @@ func (st multiplexState) TrimRight() multiplexState {
 		st = st[:len(st)-1]
 	}
 	return st
+}
+
+// FollowingStates returns the next states that can be reached from the current state
+// and the height of the throw that leads to that state.
+func (st multiplexState) FollowingStates(maxHeight Height, multiplex uint) []multiplexState {
+	following := make([]multiplexState, 0, maxHeight)
+	head := st.Get(0)
+	newState := st.Shift()
+	if head == 0 {
+		// zero throw
+		following = append(following, newState)
+		return following
+	}
+	// distribute the throws among all possible heights
+	// because there is no restriction on how many throws can land at the same time
+	// we can use all combinations with repetition
+	// TODO: well we must not exceed the multiplex limit at any height
+	// for example for 3 and maxHeight 3
+	//  3 | | | |
+	//  2 |1| | |
+	//  2 | |1| |
+	//  2 | | |1|
+	//  1 |2| | |
+	//  1 |1|1| |
+	//  1 |1| |1|
+	//  1 |1|1| |
+	//  1 | |2| |
+	//  1 | |1|1|
+	//  1 |1| |1|
+	//  1 | |1|1|
+	//  1 | | |2|
+	//  0 |3| | |
+	//  0 |2|1| |
+	//  0 |2| |1|
+	// ...
+	h := int(maxHeight)
+	var gen func(idx, remain int)
+	gen = func(idx, remain int) {
+		if remain <= 0 {
+			following = append(following, newState.Clone())
+		}
+		// iterate possible assignment for this height
+		for j := idx; j < h; j++ {
+			v := newState.Get(j)
+			if multiplex > 0 && v+1 > int(multiplex) {
+				continue
+			}
+			newState = newState.SafeSet(j, v+1)
+			gen(idx+j, remain-1)
+			newState = newState.SafeSet(j, v)
+		}
+	}
+	gen(0, head)
+	return following
 }

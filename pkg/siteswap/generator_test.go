@@ -233,3 +233,109 @@ func TestGenerateNumBall(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerateMultiplexSequence(t *testing.T) {
+	// most of Table 1 from Enumerating (multiplex) juggling sequences
+	tt := []struct {
+		start, end   multiplexState
+		multiplex    uint
+		expectedLens []int
+	}{
+		{
+			start:        multiplexState{2},
+			end:          multiplexState{2},
+			multiplex:    2,
+			expectedLens: []int{0, 1, 3, 10, 35},
+		},
+		{
+			start:        multiplexState{1, 1},
+			end:          multiplexState{1, 1},
+			multiplex:    2,
+			expectedLens: []int{0, 1, 3, 11, 40},
+		},
+		{
+			start:        multiplexState{2, 1},
+			end:          multiplexState{2, 1},
+			multiplex:    2,
+			expectedLens: []int{0, 1, 4, 22, 124},
+		},
+		{
+			start:        multiplexState{1, 1, 1},
+			end:          multiplexState{1, 1, 1},
+			multiplex:    2,
+			expectedLens: []int{0, 1, 3, 18, 105},
+		},
+		{
+			start:        multiplexState{2, 2},
+			end:          multiplexState{2, 2},
+			multiplex:    2,
+			expectedLens: []int{0, 1, 3, 21, 162},
+		},
+		{
+			start:        multiplexState{3},
+			end:          multiplexState{3},
+			multiplex:    3,
+			expectedLens: []int{0, 1, 4, 20},
+		},
+		{
+			start:        multiplexState{2, 1},
+			end:          multiplexState{2, 1},
+			multiplex:    3,
+			expectedLens: []int{0, 1, 5, 30},
+		},
+	}
+	for _, tc := range tt {
+		t.Run(fmt.Sprintf("start=%v,end=%v,multiplex=%d", tc.start, tc.end, tc.multiplex), func(t *testing.T) {
+			for period, expectedLen := range tc.expectedLens {
+				t.Run(fmt.Sprintf("period=%d", period), func(t *testing.T) {
+					res := GenerateMultiplexSequence(tc.start, tc.end, uint(period), tc.multiplex)
+					if len(res) != expectedLen {
+						t.Errorf("expected %d multiplex siteswaps, got %d", expectedLen, len(res))
+					}
+				})
+			}
+		})
+	}
+}
+
+// TODO
+func TestGenerateMultiplex(t *testing.T) {
+	// most of Table 1 from Enumerating (multiplex) juggling sequences
+	tt := []struct {
+		multiplex    uint
+		props        uint
+		maxHeight    Height
+		expectedLens []int
+	}{
+		{
+			multiplex:    1,
+			props:        3,
+			maxHeight:    9,
+			expectedLens: []int{0, 1, 4, 13},
+		},
+		{
+			multiplex:    2,
+			props:        2,
+			maxHeight:    4,
+			expectedLens: []int{0, 1, 3, 10, 35},
+		},
+		{
+			multiplex:    3,
+			props:        3,
+			maxHeight:    9,
+			expectedLens: []int{0, 1, 4, 66},
+		},
+	}
+	for _, tc := range tt {
+		t.Run(fmt.Sprintf("multiplex=%d,maxheight=%v", tc.multiplex, tc.maxHeight), func(t *testing.T) {
+			for period, expectedLen := range tc.expectedLens {
+				t.Run(fmt.Sprintf("period=%d", period), func(t *testing.T) {
+					res := GenerateMultiplex(tc.props, uint(period), tc.maxHeight, tc.multiplex, nil)
+					if len(res) != expectedLen {
+						t.Errorf("expected %d multiplex siteswaps, got %d", expectedLen, len(res))
+					}
+				})
+			}
+		})
+	}
+}

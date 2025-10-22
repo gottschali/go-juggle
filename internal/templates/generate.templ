@@ -15,6 +15,7 @@ templ Generate(result *service.GenerateResult, err error) {
 				height_high: '8',
 				period_low: '1',
 				period_high: '5',
+				multiplex: '1',
 				exclude_heights: '0,2',
 				prime_filter: 'include',
 				excited_filter: 'include',
@@ -58,6 +59,17 @@ templ Generate(result *service.GenerateResult, err error) {
 						x-model="form.props"
 						min="1"
 						max="20"
+						required
+					/>
+				</div>
+				<div class="form-group">
+					<label for="multiplex">Multiplex:</label>
+					<input
+						type="number"
+						id="multiplex"
+						x-model="form.multiplex"
+						min="1"
+						max="10"
 						required
 					/>
 				</div>
@@ -160,6 +172,7 @@ templ Generate(result *service.GenerateResult, err error) {
 				</div>
 				<!-- Hidden inputs for form data -->
 				<input type="hidden" name="props" x-model="form.props"/>
+				<input type="hidden" name="multiplex" x-model="form.multiplex"/>
 				<input type="hidden" name="height_low" x-model="form.height_low"/>
 				<input type="hidden" name="height_high" x-model="form.height_high"/>
 				<input type="hidden" name="period_low" x-model="form.period_low"/>

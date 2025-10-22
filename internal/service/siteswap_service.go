@@ -59,7 +59,7 @@ func (s *SiteswapService) MakeDiagram(params DiagramParams) (*DiagramResult, err
 }
 
 // MakeGraphSVG generates a siteswap state diagram as SVG
-func (s *SiteswapService) MakeGraphSVG(pattern, props, height string, compress bool) (string, error) {
+func (s *SiteswapService) MakeGraphSVG(pattern, props, height, multiplex string, compress bool) (string, error) {
 	var dotString string
 	var err error
 	if pattern != "" {
@@ -68,7 +68,7 @@ func (s *SiteswapService) MakeGraphSVG(pattern, props, height string, compress b
 			return "", err
 		}
 	} else {
-		dotString, err = s.MakeGraph(props, height)
+		dotString, err = s.MakeGraph(props, height, multiplex)
 		if err != nil {
 			return "", err
 		}
@@ -85,7 +85,7 @@ func (s *SiteswapService) MakeGraphSVG(pattern, props, height string, compress b
 }
 
 // MakeGraph generates a siteswap state graph
-func (s *SiteswapService) MakeGraph(props, height string) (string, error) {
+func (s *SiteswapService) MakeGraph(props, height, multiplex string) (string, error) {
 	// Validate parameters
 	p, err := parseNonNegative(props)
 	if err != nil {
@@ -95,7 +95,11 @@ func (s *SiteswapService) MakeGraph(props, height string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("invalid height: %w", err)
 	}
-	diagram := siteswap.NewFullGraph(p, siteswap.Height(h))
+	m, err := parseNonNegative(multiplex)
+	if err != nil {
+		return "", fmt.Errorf("invalid multiplex: %w", err)
+	}
+	diagram := siteswap.NewFullGraph(p, siteswap.Height(h), m)
 	return diagram.Digraph(), nil
 }
 
@@ -118,6 +122,8 @@ type GenerateParams struct {
 	Props          string `json:"props"`
 	Period         string `json:"period"`
 	Height         string `json:"height"`
+	Multiplex      string `json:"multiplex"`
+	StartState     string `json:"start_state"`
 	ExcludeHeights string `json:"exclude_heights"`
 	Filters        string `json:"filters"`
 	DisableEntries bool   `json:"disable_entries"`
@@ -153,6 +159,18 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	if err != nil {
 		return nil, err
 	}
+	multiplex, err := parseNonNegative(params.Multiplex)
+	if err != nil {
+		return nil, err
+	}
+	var startState *siteswap.State
+	if params.StartState != "" {
+		s, err := siteswap.NewMultiplexState(params.StartState)
+		if err != nil {
+			return nil, fmt.Errorf("invalid start state: %w", err)
+		}
+		startState = &s
+	}
 
 	minPeriod, maxPeriod, err := ParsePeriodRange(params.Period)
 	if err != nil {
@@ -181,10 +199,26 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	allowed := s.allowedHeights(minHeight, maxHeight, excludeHeights)
 	g = g.WithHeights(allowed)
 
-	siteswaps, err := g.Generate()
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate siteswaps: %w", err)
+	siteswaps := make([]*siteswap.Siteswap, 0)
+
+	for p := minPeriod; p <= maxPeriod; p++ {
+		gp := siteswap.GenerateMultiplex(uint(props), uint(p), maxHeight, uint(multiplex), startState)
+		siteswaps = append(siteswaps, gp...)
 	}
+	// if multiplex > 1 {
+	// 	for p := minPeriod; p <= maxPeriod; p++ {
+	// 		gp := siteswap.GenerateMultiplex(uint(props), uint(p), maxHeight, uint(multiplex), startState)
+	// 		siteswaps = append(siteswaps, gp...)
+	// 	}
+	// } else {
+	// 	vs, err := g.Generate()
+	// 	if err != nil {
+	// 		return nil, fmt.Errorf("failed to generate siteswaps: %w", err)
+	// 	}
+	// 	for _, v := range vs {
+	// 		siteswaps = append(siteswaps, v.Dump())
+	// 	}
+	// }
 
 	// Apply filters
 	for _, filterSpec := range filters {
@@ -201,19 +235,14 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		siteswaps = s.applyFilter(siteswaps, criteria, filterType)
 	}
 
-	res := make([]*siteswap.Siteswap, 0, len(siteswaps))
-	for _, v := range siteswaps {
-		res = append(res, v.Dump())
-	}
-
 	// Sort the result
 	// always add a tiebreaker
 	sorters = append(sorters, sortByNotation)
-	sort(res, sorters...)
+	sort(siteswaps, sorters...)
 
 	return &GenerateResult{
-		Siteswaps: res,
-		Count:     len(res),
+		Siteswaps: siteswaps,
+		Count:     len(siteswaps),
 	}, nil
 }
 

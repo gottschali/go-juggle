@@ -7,6 +7,7 @@ Go Juggle is a comprehensive Go library and toolkit for analyzing, generating, a
 ## Working Effectively
 
 ### Bootstrap and Build the Repository
+
 Execute these commands in order. **NEVER CANCEL** any long-running commands.
 
 ```bash
@@ -26,6 +27,7 @@ make test      # Takes ~10 seconds. NEVER CANCEL. Set timeout to 30+ seconds.
 ### Run Applications
 
 #### CLI Tool
+
 ```bash
 # Build if not already done
 make build
@@ -47,6 +49,7 @@ make build
 ```
 
 #### Web Server
+
 ```bash
 # Start the web server
 make run       # NEVER CANCEL. Server runs indefinitely. Set timeout to 300+ seconds for startup.
@@ -62,6 +65,7 @@ curl http://localhost:8080/                     # Web interface
 ## Validation
 
 ### Lint and Format Code
+
 ```bash
 # IMPORTANT: Lint before committing - all code must pass linting
 make lint      # Takes ~15 seconds. NEVER CANCEL. Set timeout to 60+ seconds.
@@ -70,42 +74,47 @@ make lint      # Takes ~15 seconds. NEVER CANCEL. Set timeout to 60+ seconds.
 ## Repository Structure
 
 ### Architecture Overview
+
 The repository is organized into several key components:
+
 - **Core Library**: The main logic for parsing, generating, and validating siteswap patterns.
 - **Service Layer** `internal/services/`: Handles parsing and calls into the core library. Common entry point for the following applications.
 - **CLI Tool**: A command-line interface for interacting with the library.
 - **Web Server**: A REST API and web interface for the library.
 
 ### Core Library (`pkg/siteswap/`)
+
 - **Types**: `siteswap.go`, `vanilla.go`, `throw.go` - Core data structures
 - **States**: `states.go` - State transition logic and validation
-- **Generator**: `generator.go` - Generates valid siteswap patterns 
+- **Generator**: `generator.go` - Generates valid siteswap patterns
 - **Diagrams**: `diagram.go` - ASCII state diagram generation
 - **Graphs**: `graph.go` - Graph representation and traversal
 - **Tests**: `*_test.go` - Most files have an associated test.
 - **Parser**: `parser.go`, `grammar.peg` - Parses siteswap notation strings
-    - Uses peg (parsing expression grammar) for robust parsing
-    - those should rarely need changes
+  - Uses peg (parsing expression grammar) for robust parsing
+  - those should rarely need changes
 
 Whenever you extend the core library, **always** add tests to the relevant `*_test.go` files.
 
-### Web Server
+### Web Services
 
 - use gin-gonic framework for the web server.
 - tempel is used for HTML templating, the templates are in `internal/templates/`
-    - base is the main layout and page components must extend it. This contains the master css.
-    - Do not add css to a component, unless specifically needed. Add to base.css instead.
-    - Do not hard-code values, use variables instead.
+  - base is the main layout and page components must extend it. This contains the master css.
+  - Do not add css to a component, unless specifically needed. Add to base.css instead.
+  - Do not hard-code values, use variables instead.
 - huma for the api and OpenAPI spec generation
 - Later we will include htmx and alpine.js for interactivity
 
 Making changes to UI requires user confirmation.
 
 ### CLI
+
 - Cobra framework for command structure
 - calls services commands
 
 ### Build Configuration
+
 - **Makefile**: Main build commands (generate, build, test, lint, run)
 - **go.mod**: Go 1.24.3, dependencies for web framework, parser generator
 - **Dockerfile**: Multi-stage build for containerized deployment
@@ -114,19 +123,22 @@ Making changes to UI requires user confirmation.
 ## Development Workflow
 
 ### Making Changes to Core Library
+
 1. Edit files in `pkg/siteswap/`
-2. **Always run tests**: `make test` 
+2. **Always run tests**: `make test`
 3. **Always run linting**: `make lint`
 4. **Test CLI functionality**: Run validation scenarios
 5. **Test web server**: Start server and test API endpoints
 
 ### Making Changes to Grammar
+
 1. Edit `pkg/siteswap/grammar.peg`
 2. **Regenerate parser**: `make generate` (Takes ~15 seconds, NEVER CANCEL)
 3. **Rebuild**: `make build`
 4. **Test thoroughly**: Verify parsing of various siteswap patterns
 
 ### Making Changes to Templates  
+
 1. Edit files in `internal/templates/`. Make sure you add no duplicated codes. Whenever possible, reuse existing components.
 2. **Test web interface**: Start server with `make run` and verify UI changes
 
