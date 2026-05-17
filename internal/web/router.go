@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"os"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -18,8 +19,9 @@ import (
 )
 
 const (
-	apiPrefix  = "/api"
-	apiVersion = "v1"
+	apiPrefix      = "/api"
+	apiVersion     = "v1"
+	reactIndexPath = "./static/app/index.html"
 )
 
 // TODO refactor the handlers in their respective files
@@ -50,6 +52,7 @@ type infoOutput struct {
 func setupCommonRoutes(r *gin.Engine) {
 	// Static file serving
 	r.Static("/static", "./static")
+	r.Static("/assets", "./static/app/assets")
 	r.StaticFile("/favicon.svg", "./static/logo01.svg")
 
 	apiGroup := r.Group(apiPrefix + "/" + apiVersion)
@@ -125,7 +128,9 @@ func setupCommonRoutes(r *gin.Engine) {
 
 	// Register web HTML endpoints directly
 	r.GET("/", func(c *gin.Context) {
-		// TODO: define the cards here and loop over them?
+		if serveReactIndex(c) {
+			return
+		}
 		component := templates.Index()
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
@@ -328,4 +333,29 @@ func setupCommonRoutes(r *gin.Engine) {
 		component := templates.GenerateResults(res, err)
 		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
+
+	r.NoRoute(func(c *gin.Context) {
+		path := c.Request.URL.Path
+		if strings.HasPrefix(path, apiPrefix) ||
+			strings.HasPrefix(path, "/static") ||
+			strings.HasPrefix(path, "/assets") ||
+			strings.HasPrefix(path, "/graph") ||
+			path == "/favicon.svg" {
+			c.Status(404)
+			return
+		}
+
+		if serveReactIndex(c) {
+			return
+		}
+		c.Status(404)
+	})
+}
+
+func serveReactIndex(c *gin.Context) bool {
+	if _, err := os.Stat(reactIndexPath); err == nil {
+		c.File(reactIndexPath)
+		return true
+	}
+	return false
 }

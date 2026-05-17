@@ -61,6 +61,8 @@ As lofty goals, not everything will be implemented :)
     - Standard siteswaps (either view as one hand or "sincify")
     - Passing probably gets messy
       - for 2 passers, just give each one ladder line
+  - Frontend dashboard (React + Vite + Mantine) for mini apps
+  - Generate TypeScript client from Huma OpenAPI spec (planned, track via issue)
 
 ## Design
 
@@ -131,6 +133,21 @@ docker build -t siteswap:latest .
 
 # Run the container
 docker run -p 8080:8080 siteswap:latest
+```
+
+### Frontend (React + Vite)
+
+The new frontend lives in `frontend/` and builds into `static/app` for the Go server to serve.
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+```bash
+# Build the production assets (outputs to static/app)
+npm run build
 ```
 
 ### CLI Usage

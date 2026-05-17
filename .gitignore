@@ -40,3 +40,8 @@ go.work.sum
 
 # Air live reload temp directory
 tmp/
+
+# Frontend
+/frontend/node_modules/
+/frontend/dist/
+/static/app/
