@@ -1,4 +1,15 @@
-# Build stage
+# Build stage - frontend
+FROM node:20-alpine AS frontend-builder
+
+WORKDIR /app/frontend
+
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend .
+RUN npm run build
+
+# Build stage - backend
 FROM golang:1.24-alpine AS builder
 
 # Install build dependencies
@@ -18,6 +29,9 @@ COPY . .
 
 # Build the application
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/server ./cmd/server
+
+# Copy the frontend build output
+COPY --from=frontend-builder /app/static/app ./static/app
 
 # Final stage
 FROM alpine:latest
