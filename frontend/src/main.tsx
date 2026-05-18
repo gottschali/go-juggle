@@ -21,92 +21,98 @@ const queryClient = new QueryClient({
   },
 })
 
-const router = createBrowserRouter([
-  {
-    path: '/',
-    element: <App />,
-    children: [
-      { index: true, element: <Dashboard /> },
-      {
-        path: 'apps/info',
-        element: (
-          <MiniAppPage
-            title="Siteswap Info"
-            description="Analyze patterns and surface the most important metadata."
-          >
-            <SiteswapInfoPanel />
-          </MiniAppPage>
-        ),
-      },
-      {
-        path: 'apps/graph',
-        element: (
-          <MiniAppPage
-            title="Siteswap Graph"
-            description="Render the full state graph for a props/height configuration."
-          >
-            <SiteswapGraphPanel />
-          </MiniAppPage>
-        ),
-      },
-      {
-        path: 'apps/diagram',
-        element: (
-          <MiniAppPage
-            title="Siteswap Diagram"
-            description="Generate ASCII diagrams with the existing /api/v1/diagram endpoint."
-          >
-            <SiteswapDiagramPanel />
-          </MiniAppPage>
-        ),
-      },
-      {
-        path: 'apps/matrix',
-        element: (
-          <MiniAppPage
-            title="Siteswap Matrix"
-            description="Migration placeholder for the matrix tooling."
-          >
-            <PlaceholderPanel status="Matrix migration not started." />
-          </MiniAppPage>
-        ),
-      },
-      {
-        path: 'apps/ladder',
-        element: (
-          <MiniAppPage
-            title="Siteswap Ladder Diagram"
-            description="Migration placeholder for the ladder diagram component."
-          >
-            <PlaceholderPanel status="Ladder diagram migration not started." />
-          </MiniAppPage>
-        ),
-      },
-      {
-        path: 'apps/audio',
-        element: (
-          <MiniAppPage
-            title="Audio Counter"
-            description="Integration placeholder for the audio counter project."
-          >
-            <PlaceholderPanel status="Audio counter integration pending." />
-          </MiniAppPage>
-        ),
-      },
-      {
-        path: 'apps/cards',
-        element: (
-          <MiniAppPage
-            title="Juggling Cards"
-            description="Demo placeholder for the cards view."
-          >
-            <PlaceholderPanel status="Juggling cards demo coming soon." />
-          </MiniAppPage>
-        ),
-      },
-    ],
-  },
-])
+const baseUrl = import.meta.env.BASE_URL
+const routerBasename = baseUrl === '/' ? '/' : baseUrl.replace(/\/$/, '')
+
+const router = createBrowserRouter(
+  [
+    {
+      path: '/',
+      element: <App />,
+      children: [
+        { index: true, element: <Dashboard /> },
+        {
+          path: 'apps/info',
+          element: (
+            <MiniAppPage
+              title="Siteswap Info"
+              description="Analyze patterns and surface the most important metadata."
+            >
+              <SiteswapInfoPanel />
+            </MiniAppPage>
+          ),
+        },
+        {
+          path: 'apps/graph',
+          element: (
+            <MiniAppPage
+              title="Siteswap Graph"
+              description="Render the full state graph for a props/height configuration."
+            >
+              <SiteswapGraphPanel />
+            </MiniAppPage>
+          ),
+        },
+        {
+          path: 'apps/diagram',
+          element: (
+            <MiniAppPage
+              title="Siteswap Diagram"
+              description="Generate ASCII diagrams with the existing /api/v1/diagram endpoint."
+            >
+              <SiteswapDiagramPanel />
+            </MiniAppPage>
+          ),
+        },
+        {
+          path: 'apps/matrix',
+          element: (
+            <MiniAppPage
+              title="Siteswap Matrix"
+              description="Migration placeholder for the matrix tooling."
+            >
+              <PlaceholderPanel status="Matrix migration not started." />
+            </MiniAppPage>
+          ),
+        },
+        {
+          path: 'apps/ladder',
+          element: (
+            <MiniAppPage
+              title="Siteswap Ladder Diagram"
+              description="Migration placeholder for the ladder diagram component."
+            >
+              <PlaceholderPanel status="Ladder diagram migration not started." />
+            </MiniAppPage>
+          ),
+        },
+        {
+          path: 'apps/audio',
+          element: (
+            <MiniAppPage
+              title="Audio Counter"
+              description="Integration placeholder for the audio counter project."
+            >
+              <PlaceholderPanel status="Audio counter integration pending." />
+            </MiniAppPage>
+          ),
+        },
+        {
+          path: 'apps/cards',
+          element: (
+            <MiniAppPage
+              title="Juggling Cards"
+              description="Demo placeholder for the cards view."
+            >
+              <PlaceholderPanel status="Juggling cards demo coming soon." />
+            </MiniAppPage>
+          ),
+        },
+      ],
+    },
+  ],
+  { basename: routerBasename },
+)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

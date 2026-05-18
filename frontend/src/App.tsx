@@ -9,6 +9,7 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { apiBase } from './api/client'
 
 const navItems = [
   { label: 'Dashboard', to: '/' },
@@ -21,9 +22,14 @@ const navItems = [
   { label: 'Juggling Cards', to: '/apps/cards' },
 ]
 
+const apiOrigin = apiBase.replace(/\/api\/v1$/, '')
+const apiDocsUrl = `${apiBase}/docs`
+const legacyGeneratorUrl = `${apiOrigin}/generate`
+const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
+
 const externalLinks = [
-  { label: 'API Docs', href: '/api/v1/docs' },
-  { label: 'Legacy Generator', href: '/generate' },
+  { label: 'API Docs', href: apiDocsUrl },
+  { label: 'Legacy Generator', href: legacyGeneratorUrl },
 ]
 
 function App() {
@@ -41,7 +47,7 @@ function App() {
           <Group>
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
             <Group gap="xs">
-              <img src="/favicon.svg" alt="Go Juggle" width={24} height={24} />
+              <img src={faviconUrl} alt="Go Juggle" width={24} height={24} />
               <Title order={3}>Go Juggle</Title>
             </Group>
           </Group>
