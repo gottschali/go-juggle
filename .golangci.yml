@@ -2,9 +2,6 @@ version: "2"
 
 run:
   timeout: 5m
-  skip-dirs:
-    - frontend/node_modules
-    - frontend/dist
 
 linters:
   enable:
@@ -26,6 +23,9 @@ linters:
   exclusions:
     warn-unused: true
     generated: lax
+    paths:
+      - frontend/node_modules
+      - frontend/dist
     rules:
       - source: "`.*`"
         linters:
@@ -35,3 +35,7 @@ formatters:
   enable:
     - goimports
     - gofmt
+  exclusions:
+    paths:
+      - frontend/node_modules
+      - frontend/dist
