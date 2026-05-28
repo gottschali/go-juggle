@@ -1,36 +1,47 @@
-import { Alert, Badge, Group, Loader, SimpleGrid, Stack, Text, TextInput } from '@mantine/core'
-import { useDebouncedValue } from '@mantine/hooks'
-import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
-import { fetchSiteswapInfo } from '../api/siteswap'
-import type { SiteswapInfo } from '../api/types'
+import {
+  Alert,
+  Badge,
+  Group,
+  Loader,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+} from "@mantine/core";
+import { useDebouncedValue } from "@mantine/hooks";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { fetchSiteswapInfo } from "../api/siteswap";
+import type { SiteswapInfo } from "../api/types";
 
-const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
+const formatBoolean = (value?: boolean) => (value ? "Yes" : "No");
 
-const getInfoItems = (info: SiteswapInfo) =>
-  [
-    { label: 'Valid', value: formatBoolean(info.valid) },
-    { label: 'Props', value: info.props ?? '—' },
-    { label: 'Jugglers', value: info.jugglers ?? '—' },
-    { label: 'Period', value: info.period ?? '—' },
-    { label: 'Max height', value: info.max_height ?? '—' },
-    { label: 'Prime', value: formatBoolean(info.is_prime) },
-    { label: 'Excited', value: formatBoolean(info.is_excited) },
-    { label: 'Difficulty', value: info.difficulty ?? '—' },
-    { label: 'Multiplex', value: info.multiplex ?? '—' },
-  ]
+const getInfoItems = (info: SiteswapInfo) => [
+  { label: "Valid", value: formatBoolean(info.valid) },
+  { label: "Props", value: info.props ?? "—" },
+  { label: "Jugglers", value: info.jugglers ?? "—" },
+  { label: "Period", value: info.period ?? "—" },
+  { label: "Max height", value: info.max_height ?? "—" },
+  { label: "Prime", value: formatBoolean(info.is_prime) },
+  { label: "Excited", value: formatBoolean(info.is_excited) },
+  // ALPHA { label: 'Difficulty', value: info.difficulty ?? '—' },
+  { label: "Multiplex", value: info.multiplex ?? "—" },
+];
 
 export function SiteswapInfoPanel() {
-  const [pattern, setPattern] = useState('531')
-  const [debouncedPattern] = useDebouncedValue(pattern, 350)
+  const [pattern, setPattern] = useState("531");
+  const [debouncedPattern] = useDebouncedValue(pattern, 350);
 
   const query = useQuery({
-    queryKey: ['siteswap-info', debouncedPattern],
+    queryKey: ["siteswap-info", debouncedPattern],
     queryFn: () => fetchSiteswapInfo(debouncedPattern.trim()),
     enabled: debouncedPattern.trim().length > 0,
-  })
+  });
 
-  const infoItems = useMemo(() => (query.data ? getInfoItems(query.data) : []), [query.data])
+  const infoItems = useMemo(
+    () => (query.data ? getInfoItems(query.data) : []),
+    [query.data],
+  );
 
   return (
     <Stack gap="sm">
@@ -58,10 +69,12 @@ export function SiteswapInfoPanel() {
         <Stack gap="xs">
           <Group gap="xs">
             <Text fw={600}>{query.data.notation}</Text>
-            <Badge color={query.data.valid ? 'green' : 'red'} variant="light">
-              {query.data.valid ? 'Valid' : 'Invalid'}
+            <Badge color={query.data.valid ? "green" : "red"} variant="light">
+              {query.data.valid ? "Valid" : "Invalid"}
             </Badge>
-            {query.data.normalized ? <Badge variant="outline">Normalized</Badge> : null}
+            {query.data.normalized ? (
+              <Badge variant="outline">Normalized</Badge>
+            ) : null}
           </Group>
 
           {!query.data.valid && query.data.error ? (
@@ -85,5 +98,5 @@ export function SiteswapInfoPanel() {
         </Stack>
       ) : null}
     </Stack>
-  )
+  );
 }

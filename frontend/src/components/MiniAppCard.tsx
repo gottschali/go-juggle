@@ -1,18 +1,19 @@
-import { Badge, Button, Card, Group, Stack, Text, Title } from '@mantine/core'
-import { useId, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Badge, Button, Card, Group, Stack, Text, Title } from "@mantine/core";
+import { useId, useState } from "react";
+import { Link } from "react-router-dom";
 
 interface MiniAppCardProps {
-  title: string
-  description: string
-  children: React.ReactNode
-  actionLabel?: string
-  actionTo?: string
-  status?: string
-  defaultCollapsed?: boolean
-  headerActions?: React.ReactNode
+  title: string;
+  description: string;
+  children?: React.ReactNode;
+  actionLabel?: string;
+  actionTo?: string;
+  status?: string;
+  defaultCollapsed?: boolean;
+  headerActions?: React.ReactNode;
 }
 
+// TODO: make collapsible
 export function MiniAppCard({
   title,
   description,
@@ -23,8 +24,8 @@ export function MiniAppCard({
   defaultCollapsed = false,
   headerActions,
 }: MiniAppCardProps) {
-  const [collapsed, setCollapsed] = useState(defaultCollapsed)
-  const contentId = useId()
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  const contentId = useId();
 
   return (
     <Card withBorder radius="md" padding="lg">
@@ -45,9 +46,9 @@ export function MiniAppCard({
               onClick={() => setCollapsed((value) => !value)}
               aria-expanded={!collapsed}
               aria-controls={contentId}
-              aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${title}`}
+              aria-label={`${collapsed ? "Expand" : "Collapse"} ${title}`}
             >
-              {collapsed ? 'Expand' : 'Collapse'}
+              {collapsed ? "Expand" : "Collapse"}
             </Button>
           </Group>
         </Group>
@@ -56,8 +57,13 @@ export function MiniAppCard({
             {children}
             {actionTo ? (
               <Group justify="flex-end">
-                <Button component={Link} to={actionTo} variant="light" size="sm">
-                  {actionLabel ?? 'Open'}
+                <Button
+                  component={Link}
+                  to={actionTo}
+                  variant="light"
+                  size="sm"
+                >
+                  {actionLabel ?? "Open"}
                 </Button>
               </Group>
             ) : null}
@@ -65,5 +71,5 @@ export function MiniAppCard({
         ) : null}
       </Stack>
     </Card>
-  )
+  );
 }
