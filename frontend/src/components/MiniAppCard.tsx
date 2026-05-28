@@ -1,5 +1,5 @@
 import { Badge, Button, Card, Group, Stack, Text, Title } from '@mantine/core'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 interface MiniAppCardProps {
@@ -24,6 +24,7 @@ export function MiniAppCard({
   headerActions,
 }: MiniAppCardProps) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
+  const contentId = useId()
 
   return (
     <Card withBorder radius="md" padding="lg">
@@ -38,13 +39,20 @@ export function MiniAppCard({
           <Group gap="xs">
             {status ? <Badge variant="light">{status}</Badge> : null}
             {headerActions}
-            <Button variant="subtle" size="compact-sm" onClick={() => setCollapsed((value) => !value)}>
+            <Button
+              variant="subtle"
+              size="compact-sm"
+              onClick={() => setCollapsed((value) => !value)}
+              aria-expanded={!collapsed}
+              aria-controls={contentId}
+              aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${title}`}
+            >
               {collapsed ? 'Expand' : 'Collapse'}
             </Button>
           </Group>
         </Group>
         {!collapsed ? (
-          <Stack gap="sm">
+          <Stack gap="sm" id={contentId}>
             {children}
             {actionTo ? (
               <Group justify="flex-end">

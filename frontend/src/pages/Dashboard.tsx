@@ -1,4 +1,4 @@
-import { ActionIcon, Container, Group, Stack, Text, Title } from '@mantine/core'
+import { ActionIcon, Container, Group, Stack, Text, Title, VisuallyHidden } from '@mantine/core'
 import { useMemo, useState } from 'react'
 import { MiniAppCard } from '../components/MiniAppCard'
 import { PlaceholderPanel } from '../components/PlaceholderPanel'
@@ -133,7 +133,8 @@ export function Dashboard() {
                     disabled={index === 0}
                     onClick={() => moveCard(index, -1)}
                   >
-                    ↑
+                    <span aria-hidden="true">↑</span>
+                    <VisuallyHidden>Move up</VisuallyHidden>
                   </ActionIcon>
                   <ActionIcon
                     size="sm"
@@ -142,7 +143,8 @@ export function Dashboard() {
                     disabled={index === cardOrder.length - 1}
                     onClick={() => moveCard(index, 1)}
                   >
-                    ↓
+                    <span aria-hidden="true">↓</span>
+                    <VisuallyHidden>Move down</VisuallyHidden>
                   </ActionIcon>
                 </Group>
               )}

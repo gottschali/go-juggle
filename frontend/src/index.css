@@ -11,7 +11,7 @@ pre {
   margin: 0;
 }
 
-a[target="_blank"]::after {
+.external-link-indicator::after {
   content: '↗';
   display: inline-block;
   margin-left: 0.3em;
