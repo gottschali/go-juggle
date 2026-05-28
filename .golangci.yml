@@ -24,8 +24,7 @@ linters:
     warn-unused: true
     generated: lax
     paths:
-      - frontend/node_modules
-      - frontend/dist
+      - frontend
     rules:
       - source: "`.*`"
         linters:
@@ -37,5 +36,4 @@ formatters:
     - gofmt
   exclusions:
     paths:
-      - frontend/node_modules
-      - frontend/dist
+      - frontend

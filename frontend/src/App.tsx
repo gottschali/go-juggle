@@ -1,19 +1,21 @@
 import {
   AppShell,
+  Anchor,
   Burger,
   Group,
   NavLink,
   ScrollArea,
   Text,
+  TextInput,
   Title,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
+import { useMemo, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { apiBase } from './api/client'
 
 const navItems = [
   { label: 'Dashboard', to: '/' },
-  { label: 'Siteswap Info', to: '/apps/info' },
   { label: 'Siteswap Graph', to: '/apps/graph' },
   { label: 'Siteswap Diagram', to: '/apps/diagram' },
   { label: 'Siteswap Matrix', to: '/apps/matrix' },
@@ -33,8 +35,17 @@ const externalLinks = [
 ]
 
 function App() {
-  const [opened, { toggle }] = useDisclosure()
+  const [opened, { toggle, close }] = useDisclosure()
+  const [searchTerm, setSearchTerm] = useState('')
   const location = useLocation()
+  const normalizedSearch = searchTerm.trim().toLowerCase()
+  const filteredNavItems = useMemo(
+    () =>
+      navItems.filter((item) =>
+        item.label.toLowerCase().includes(normalizedSearch),
+      ),
+    [normalizedSearch],
+  )
 
   return (
     <AppShell
@@ -47,8 +58,12 @@ function App() {
           <Group>
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
             <Group gap="xs">
-              <img src={faviconUrl} alt="Go Juggle" width={24} height={24} />
-              <Title order={3}>Go Juggle</Title>
+              <Anchor component={Link} to="/" c="inherit" underline="never">
+                <Group gap="xs">
+                  <img src={faviconUrl} alt="Go Juggle" width={24} height={24} />
+                  <Title order={3}>Go Juggle</Title>
+                </Group>
+              </Anchor>
             </Group>
           </Group>
           <Text size="sm" c="dimmed">
@@ -58,13 +73,22 @@ function App() {
       </AppShell.Header>
 
       <AppShell.Navbar p="md">
+        <AppShell.Section mb="sm">
+          <TextInput
+            size="sm"
+            placeholder="Search navigation"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.currentTarget.value)}
+          />
+        </AppShell.Section>
         <AppShell.Section component={ScrollArea} grow>
-          {navItems.map((item) => (
+          {filteredNavItems.map((item) => (
             <NavLink
               key={item.to}
               component={Link}
               to={item.to}
               label={item.label}
+              onClick={close}
               active={
                 location.pathname === item.to ||
                 (item.to !== '/' && location.pathname.startsWith(item.to))
@@ -79,6 +103,7 @@ function App() {
               label={item.label}
               target="_blank"
               rel="noreferrer"
+              onClick={close}
             />
           ))}
         </AppShell.Section>

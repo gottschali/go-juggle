@@ -1,4 +1,5 @@
 import { Badge, Button, Card, Group, Stack, Text, Title } from '@mantine/core'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 interface MiniAppCardProps {
@@ -8,6 +9,8 @@ interface MiniAppCardProps {
   actionLabel?: string
   actionTo?: string
   status?: string
+  defaultCollapsed?: boolean
+  headerActions?: React.ReactNode
 }
 
 export function MiniAppCard({
@@ -17,7 +20,11 @@ export function MiniAppCard({
   actionLabel,
   actionTo,
   status,
+  defaultCollapsed = false,
+  headerActions,
 }: MiniAppCardProps) {
+  const [collapsed, setCollapsed] = useState(defaultCollapsed)
+
   return (
     <Card withBorder radius="md" padding="lg">
       <Stack gap="sm">
@@ -28,15 +35,25 @@ export function MiniAppCard({
               {description}
             </Text>
           </div>
-          {status ? <Badge variant="light">{status}</Badge> : null}
-        </Group>
-        {children}
-        {actionTo ? (
-          <Group justify="flex-end">
-            <Button component={Link} to={actionTo} variant="light" size="sm">
-              {actionLabel ?? 'Open'}
+          <Group gap="xs">
+            {status ? <Badge variant="light">{status}</Badge> : null}
+            {headerActions}
+            <Button variant="subtle" size="compact-sm" onClick={() => setCollapsed((value) => !value)}>
+              {collapsed ? 'Expand' : 'Collapse'}
             </Button>
           </Group>
+        </Group>
+        {!collapsed ? (
+          <Stack gap="sm">
+            {children}
+            {actionTo ? (
+              <Group justify="flex-end">
+                <Button component={Link} to={actionTo} variant="light" size="sm">
+                  {actionLabel ?? 'Open'}
+                </Button>
+              </Group>
+            ) : null}
+          </Stack>
         ) : null}
       </Stack>
     </Card>
