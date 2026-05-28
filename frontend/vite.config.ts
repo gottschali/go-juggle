@@ -24,14 +24,6 @@ export default defineConfig(({ mode }) => {
           target: 'http://localhost:8080',
           changeOrigin: true,
         },
-        '/graph': {
-          target: 'http://localhost:8080',
-          changeOrigin: true,
-        },
-        '/favicon.svg': {
-          target: 'http://localhost:8080',
-          changeOrigin: true,
-        },
       },
     },
     build: {

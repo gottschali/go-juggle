@@ -1,8 +1,10 @@
-import { Alert, Group, Loader, NumberInput, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Paper, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { fetchDiagram } from '../api/siteswap'
+import { JugglingLoader } from './JugglingLoader'
+import { PropsHeightInputs } from './PropsHeightInputs'
 
 export function SiteswapDiagramPanel() {
   const [propsValue, setPropsValue] = useState<number | string>(3)
@@ -23,28 +25,15 @@ export function SiteswapDiagramPanel() {
 
   return (
     <Stack gap="sm">
-      <Group grow>
-        <NumberInput
-          label="Props"
-          min={1}
-          max={20}
-          value={propsValue}
-          onChange={setPropsValue}
-        />
-        <NumberInput
-          label="Max height"
-          min={0}
-          max={20}
-          value={heightValue}
-          onChange={setHeightValue}
-        />
-      </Group>
+      <PropsHeightInputs
+        propsValue={propsValue}
+        heightValue={heightValue}
+        onPropsChange={setPropsValue}
+        onHeightChange={setHeightValue}
+      />
 
       {query.isLoading ? (
-        <Group gap="xs">
-          <Loader size="sm" />
-          <Text size="sm">Generating diagram…</Text>
-        </Group>
+        <JugglingLoader message="Generating diagram…" />
       ) : null}
 
       {query.error instanceof Error ? (

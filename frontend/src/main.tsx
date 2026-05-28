@@ -7,7 +7,6 @@ import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 import App from './App'
 import { SiteswapDiagramPanel } from './components/SiteswapDiagramPanel'
 import { SiteswapGraphPanel } from './components/SiteswapGraphPanel'
-import { SiteswapInfoPanel } from './components/SiteswapInfoPanel'
 import './index.css'
 import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
@@ -31,17 +30,6 @@ const router = createBrowserRouter(
       element: <App />,
       children: [
         { index: true, element: <Dashboard /> },
-        {
-          path: 'apps/info',
-          element: (
-            <MiniAppPage
-              title="Siteswap Info"
-              description="Analyze patterns and surface the most important metadata."
-            >
-              <SiteswapInfoPanel />
-            </MiniAppPage>
-          ),
-        },
         {
           path: 'apps/graph',
           element: (

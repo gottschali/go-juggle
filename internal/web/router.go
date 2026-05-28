@@ -128,83 +128,16 @@ func setupCommonRoutes(r *gin.Engine) {
 
 	// Register web HTML endpoints directly
 	r.GET("/", func(c *gin.Context) {
-		if serveReactIndex(c) {
-			return
+		if !serveReactIndex(c) {
+			c.Status(404)
 		}
-		component := templates.Index()
-		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
 
 	r.GET(apiPrefix+"/"+apiVersion, func(c *gin.Context) {
 		c.Redirect(302, fmt.Sprintf("%s/%s/docs", apiPrefix, apiVersion))
 	})
 
-	// Example: using a templ handler as a Gin handler
-	r.GET("/templ-example", func(c *gin.Context) {
-		name := c.Query("name")
-		if name == "" {
-			name = "World"
-		}
-		component := templates.Hello(name)
-		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
-	})
-
-	r.GET("/siteswap/:pattern", func(c *gin.Context) {
-		pattern := c.Param("pattern")
-		if pattern == "" {
-			pattern = "531"
-		}
-		component := templates.SiteswapInfo(pattern)
-		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
-	})
-
-	// Partial endpoint for htmx updates
-	r.GET("/siteswap/:pattern/partial", func(c *gin.Context) {
-		pattern := c.Param("pattern")
-		if pattern == "" {
-			pattern = "531"
-		}
-		res := sss.GetSiteswapInfo(pattern)
-		component := templates.SiteswapInfoContent(res)
-
-		c.Header("HX-Push-Url", fmt.Sprintf("/siteswap/%s", pattern))
-
-		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
-	})
-
-	// Search endpoint for reactive input
-	r.GET("/siteswap/search", func(c *gin.Context) {
-		pattern := c.Query("pattern")
-		if pattern == "" {
-			pattern = "531"
-		}
-		res := sss.GetSiteswapInfo(pattern)
-		component := templates.SiteswapInfoContent(res)
-
-		// Update URL in browser using htmx
-		c.Header("HX-Push-Url", fmt.Sprintf("/siteswap/%s", pattern))
-
-		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
-	})
-
-	r.GET("/diagram", func(c *gin.Context) {
-		props := c.Query("props")
-		if props == "" {
-			props = "3"
-		}
-		height := c.Query("height")
-		if height == "" {
-			height = "5"
-		}
-		multiplex := c.Query("multiplex")
-		if multiplex == "" {
-			multiplex = "1"
-		}
-		component := templates.Diagram(props, height, multiplex)
-		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
-	})
-
-	r.GET("/graph/svg", func(c *gin.Context) {
+	r.GET(apiPrefix+"/"+apiVersion+"/graph/svg", func(c *gin.Context) {
 		props := c.DefaultQuery("props", "3")
 		height := c.DefaultQuery("height", "5")
 		multiplex := c.DefaultQuery("multiplex", "1")
@@ -215,33 +148,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		}
 		c.Header("Content-Type", "image/svg+xml")
 		c.String(200, svg)
-	})
-	r.GET("/graph/svg/:pattern", func(c *gin.Context) {
-		pattern := c.Param("pattern")
-		compress := c.DefaultQuery("compress", "")
-		multiplex := c.DefaultQuery("multiplex", "1")
-		svg, err := sss.MakeGraphSVG(pattern, "", "", multiplex, compress != "")
-		if err != nil {
-			c.JSON(500, gin.H{"error": err.Error()})
-			return
-		}
-		c.Header("Content-Type", "image/svg+xml")
-		c.String(200, svg)
-	})
-
-	r.GET("/graph/text", func(c *gin.Context) {
-		props := c.DefaultQuery("props", "3")
-		height := c.DefaultQuery("height", "5")
-		res, err := sss.MakeDiagram(service.DiagramParams{
-			Props:  props,
-			Height: height,
-		})
-		if err != nil {
-			c.JSON(500, gin.H{"error": err.Error()})
-			return
-		}
-		c.Header("Content-Type", "text/plain")
-		c.String(200, res.Diagram)
 	})
 
 	// Form data structure for form-encoded requests
@@ -339,7 +245,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		if strings.HasPrefix(path, apiPrefix) ||
 			strings.HasPrefix(path, "/static") ||
 			strings.HasPrefix(path, "/assets") ||
-			strings.HasPrefix(path, "/graph") ||
 			path == "/favicon.svg" {
 			c.Status(404)
 			return

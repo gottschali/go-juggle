@@ -1,7 +1,8 @@
-import { Group, Image, NumberInput, Paper, Stack, Text } from '@mantine/core'
+import { Image, Paper, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMemo, useState } from 'react'
-import { graphBase } from '../api/client'
+import { apiUrl } from '../api/client'
+import { PropsHeightInputs } from './PropsHeightInputs'
 
 export function SiteswapGraphPanel() {
   const [propsValue, setPropsValue] = useState<number | string>(3)
@@ -19,27 +20,17 @@ export function SiteswapGraphPanel() {
       props: propsNumber.toString(),
       height: heightNumber.toString(),
     })
-    return `${graphBase}/svg?${params.toString()}`
+    return `${apiUrl('graph/svg')}?${params.toString()}`
   }, [debouncedProps, debouncedHeight])
 
   return (
     <Stack gap="sm">
-      <Group grow>
-        <NumberInput
-          label="Props"
-          min={1}
-          max={20}
-          value={propsValue}
-          onChange={setPropsValue}
-        />
-        <NumberInput
-          label="Max height"
-          min={0}
-          max={20}
-          value={heightValue}
-          onChange={setHeightValue}
-        />
-      </Group>
+      <PropsHeightInputs
+        propsValue={propsValue}
+        heightValue={heightValue}
+        onPropsChange={setPropsValue}
+        onHeightChange={setHeightValue}
+      />
 
       {graphUrl ? (
         <Paper withBorder radius="md" p="sm">

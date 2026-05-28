@@ -1,11 +1,106 @@
-import { Container, Stack, Text, Title } from '@mantine/core'
+import { ActionIcon, Container, Group, Stack, Text, Title } from '@mantine/core'
+import { useMemo, useState } from 'react'
 import { MiniAppCard } from '../components/MiniAppCard'
 import { PlaceholderPanel } from '../components/PlaceholderPanel'
 import { SiteswapDiagramPanel } from '../components/SiteswapDiagramPanel'
 import { SiteswapGraphPanel } from '../components/SiteswapGraphPanel'
-import { SiteswapInfoPanel } from '../components/SiteswapInfoPanel'
+
+interface DashboardCard {
+  id: string
+  title: string
+  description: string
+  status?: string
+  actionTo?: string
+  panel: React.ReactNode
+}
+
+const dashboardCards: DashboardCard[] = [
+  {
+    id: 'graph',
+    title: 'Siteswap Graph',
+    description: 'Render a state graph for a props/height configuration.',
+    actionTo: '/apps/graph',
+    panel: <SiteswapGraphPanel />,
+  },
+  {
+    id: 'diagram',
+    title: 'Siteswap Diagram',
+    description: 'Generate the ASCII transition diagram from the API.',
+    actionTo: '/apps/diagram',
+    panel: <SiteswapDiagramPanel />,
+  },
+  {
+    id: 'matrix',
+    title: 'Siteswap Matrix',
+    description: 'Migrate the current matrix tooling into React.',
+    status: 'Migration',
+    panel: (
+      <PlaceholderPanel
+        status="Placeholder for the matrix renderer."
+        details="Will consume /api/v1 endpoints once migrated."
+      />
+    ),
+  },
+  {
+    id: 'ladder',
+    title: 'Siteswap Ladder Diagram',
+    description: 'Bring the ladder diagram component into the new UI.',
+    status: 'Migration',
+    panel: (
+      <PlaceholderPanel
+        status="Placeholder for ladder diagram work."
+        details="Plan to reuse the existing Go graph data."
+      />
+    ),
+  },
+  {
+    id: 'audio',
+    title: 'Audio Counter',
+    description: 'Integrate the separate audio counter project.',
+    status: 'Migration',
+    panel: (
+      <PlaceholderPanel
+        status="Audio counter integration pending."
+        details="Will link to the legacy project in the interim."
+      />
+    ),
+  },
+  {
+    id: 'cards',
+    title: 'Juggling Cards',
+    description: 'Demo-style cards for showcasing sequences.',
+    status: 'Demo',
+    panel: <PlaceholderPanel status="Demo placeholder for juggling cards." />,
+  },
+  {
+    id: 'more',
+    title: 'More coming',
+    description: 'Drop new mini apps here as they land.',
+    panel: <PlaceholderPanel status="Space reserved for future modules." />,
+  },
+]
 
 export function Dashboard() {
+  const [cardOrder, setCardOrder] = useState(dashboardCards.map((card) => card.id))
+  const cardsById = useMemo(
+    () => new Map(dashboardCards.map((card) => [card.id, card])),
+    [],
+  )
+
+  const moveCard = (index: number, direction: -1 | 1) => {
+    const nextIndex = index + direction
+    if (nextIndex < 0 || nextIndex >= cardOrder.length) {
+      return
+    }
+
+    setCardOrder((current) => {
+      const next = [...current]
+      const [moved] = next.splice(index, 1)
+      next.splice(nextIndex, 0, moved)
+      return next
+    })
+  }
+
   return (
     <Container size="lg">
       <Stack gap="lg">
@@ -16,68 +111,46 @@ export function Dashboard() {
           </Text>
         </div>
 
-        <MiniAppCard
-          title="Siteswap Info"
-          description="Analyze a pattern and inspect its core properties."
-          actionTo="/apps/info"
-        >
-          <SiteswapInfoPanel />
-        </MiniAppCard>
+        {cardOrder.map((cardId, index) => {
+          const card = cardsById.get(cardId)
+          if (!card) {
+            return null
+          }
 
-        <MiniAppCard
-          title="Siteswap Graph"
-          description="Render a state graph for a props/height configuration."
-          actionTo="/apps/graph"
-        >
-          <SiteswapGraphPanel />
-        </MiniAppCard>
-
-        <MiniAppCard
-          title="Siteswap Diagram"
-          description="Generate the ASCII transition diagram from the API."
-          actionTo="/apps/diagram"
-        >
-          <SiteswapDiagramPanel />
-        </MiniAppCard>
-
-        <MiniAppCard
-          title="Siteswap Matrix"
-          description="Migrate the current matrix tooling into React."
-          status="Migration"
-        >
-          <PlaceholderPanel status="Placeholder for the matrix renderer." details="Will consume /api/v1 endpoints once migrated." />
-        </MiniAppCard>
-
-        <MiniAppCard
-          title="Siteswap Ladder Diagram"
-          description="Bring the ladder diagram component into the new UI."
-          status="Migration"
-        >
-          <PlaceholderPanel status="Placeholder for ladder diagram work." details="Plan to reuse the existing Go graph data." />
-        </MiniAppCard>
-
-        <MiniAppCard
-          title="Audio Counter"
-          description="Integrate the separate audio counter project." 
-          status="Migration"
-        >
-          <PlaceholderPanel status="Audio counter integration pending." details="Will link to the legacy project in the interim." />
-        </MiniAppCard>
-
-        <MiniAppCard
-          title="Juggling Cards"
-          description="Demo-style cards for showcasing sequences."
-          status="Demo"
-        >
-          <PlaceholderPanel status="Demo placeholder for juggling cards." />
-        </MiniAppCard>
-
-        <MiniAppCard
-          title="More coming"
-          description="Drop new mini apps here as they land."
-        >
-          <PlaceholderPanel status="Space reserved for future modules." />
-        </MiniAppCard>
+          return (
+            <MiniAppCard
+              key={card.id}
+              title={card.title}
+              description={card.description}
+              actionTo={card.actionTo}
+              status={card.status}
+              headerActions={(
+                <Group gap={4}>
+                  <ActionIcon
+                    size="sm"
+                    variant="light"
+                    aria-label={`Move ${card.title} up`}
+                    disabled={index === 0}
+                    onClick={() => moveCard(index, -1)}
+                  >
+                    ↑
+                  </ActionIcon>
+                  <ActionIcon
+                    size="sm"
+                    variant="light"
+                    aria-label={`Move ${card.title} down`}
+                    disabled={index === cardOrder.length - 1}
+                    onClick={() => moveCard(index, 1)}
+                  >
+                    ↓
+                  </ActionIcon>
+                </Group>
+              )}
+            >
+              {card.panel}
+            </MiniAppCard>
+          )
+        })}
       </Stack>
     </Container>
   )
