@@ -1,7 +1,8 @@
-import { Image, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Image, Paper, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { apiUrl } from '../api/client'
+import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
 
 export function SiteswapGraphPanel() {
@@ -9,6 +10,7 @@ export function SiteswapGraphPanel() {
   const [heightValue, setHeightValue] = useState<number | string>(5)
   const [debouncedProps] = useDebouncedValue(propsValue, 350)
   const [debouncedHeight] = useDebouncedValue(heightValue, 350)
+  const [loadState, setLoadState] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle')
 
   const graphUrl = useMemo(() => {
     const propsNumber = Number(debouncedProps)
@@ -23,6 +25,14 @@ export function SiteswapGraphPanel() {
     return `${apiUrl('graph/svg')}?${params.toString()}`
   }, [debouncedProps, debouncedHeight])
 
+  useEffect(() => {
+    if (!graphUrl) {
+      setLoadState('idle')
+      return
+    }
+    setLoadState('loading')
+  }, [graphUrl])
+
   return (
     <Stack gap="sm">
       <PropsHeightInputs
@@ -32,9 +42,24 @@ export function SiteswapGraphPanel() {
         onHeightChange={setHeightValue}
       />
 
+      {loadState === 'loading' ? <JugglingLoader message="Generating graph…" /> : null}
+
+      {loadState === 'error' ? (
+        <Alert color="red" title="Unable to generate graph">
+          Please double-check the props and height values.
+        </Alert>
+      ) : null}
+
       {graphUrl ? (
         <Paper withBorder radius="md" p="sm">
-          <Image src={graphUrl} alt="Siteswap state graph" fit="contain" />
+          <Image
+            key={graphUrl}
+            src={graphUrl}
+            alt="Siteswap state graph"
+            fit="contain"
+            onLoad={() => setLoadState('loaded')}
+            onError={() => setLoadState('error')}
+          />
         </Paper>
       ) : (
         <Text size="sm" c="dimmed">

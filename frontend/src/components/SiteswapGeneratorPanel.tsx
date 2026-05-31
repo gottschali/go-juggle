@@ -1,20 +1,240 @@
-import { Anchor, Stack, Text } from '@mantine/core'
+import {
+  Alert,
+  Anchor,
+  Button,
+  Group,
+  NumberInput,
+  Paper,
+  Radio,
+  ScrollArea,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
+import type { FormEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { legacyGeneratorUrl } from '../api/client'
-import { PlaceholderPanel } from './PlaceholderPanel'
+import { fetchGeneratedSiteswaps } from '../api/siteswap'
+import type { GeneratedSiteswap } from '../api/types'
+import { JugglingLoader } from './JugglingLoader'
+import { PropsHeightInputs } from './PropsHeightInputs'
+
+const defaultSorters = 'props=asc,excited=asc,notation=asc'
+
+type FilterMode = 'include' | 'exclude' | 'only'
+
+type ThrowValue = number | string | { height?: number }
+
+const formatThrowValue = (value: ThrowValue) => {
+  if (typeof value === 'string') {
+    return value
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    if (value < 10) {
+      return value.toString()
+    }
+    return String.fromCharCode('a'.charCodeAt(0) + value - 10)
+  }
+  if (typeof value === 'object' && value && typeof value.height === 'number') {
+    return formatThrowValue(value.height)
+  }
+  return ''
+}
+
+const formatThrows = (throws?: ThrowValue[]) => {
+  if (!throws?.length) {
+    return ''
+  }
+  return throws.map(formatThrowValue).join('')
+}
 
 export function SiteswapGeneratorPanel() {
+  const [propsValue, setPropsValue] = useState<number | string>(3)
+  const [heightLow, setHeightLow] = useState<number | string>(0)
+  const [heightHigh, setHeightHigh] = useState<number | string>(8)
+  const [periodLow, setPeriodLow] = useState<number | string>(1)
+  const [periodHigh, setPeriodHigh] = useState<number | string>(5)
+  const [excludeHeights, setExcludeHeights] = useState('0,2')
+  const [primeFilter, setPrimeFilter] = useState<FilterMode>('include')
+  const [excitedFilter, setExcitedFilter] = useState<FilterMode>('include')
+
+  const parsedProps = Number(propsValue)
+  const parsedHeightLow = Number(heightLow)
+  const parsedHeightHigh = Number(heightHigh)
+  const parsedPeriodLow = Number(periodLow)
+  const parsedPeriodHigh = Number(periodHigh)
+  const hasValidInputs =
+    Number.isFinite(parsedProps) &&
+    Number.isFinite(parsedHeightLow) &&
+    Number.isFinite(parsedHeightHigh) &&
+    Number.isFinite(parsedPeriodLow) &&
+    Number.isFinite(parsedPeriodHigh) &&
+    parsedProps >= 1 &&
+    parsedHeightLow >= 0 &&
+    parsedHeightHigh >= parsedHeightLow &&
+    parsedPeriodLow >= 1 &&
+    parsedPeriodHigh >= parsedPeriodLow
+
+  const currentParams = useMemo(() => {
+    if (!hasValidInputs) {
+      return null
+    }
+
+    return {
+      props: parsedProps,
+      height: `${parsedHeightLow}-${parsedHeightHigh}`,
+      period: `${parsedPeriodLow}-${parsedPeriodHigh}`,
+      excludeHeights: excludeHeights.trim(),
+      filter: `prime=${primeFilter},excited=${excitedFilter}`,
+      sorters: defaultSorters,
+    }
+  }, [
+    excludeHeights,
+    excitedFilter,
+    hasValidInputs,
+    parsedHeightHigh,
+    parsedHeightLow,
+    parsedPeriodHigh,
+    parsedPeriodLow,
+    parsedProps,
+    primeFilter,
+  ])
+
+  const [submittedParams, setSubmittedParams] = useState(currentParams)
+
+  const query = useQuery({
+    queryKey: ['siteswap-generator', submittedParams],
+    queryFn: () => fetchGeneratedSiteswaps(submittedParams!),
+    enabled: Boolean(submittedParams),
+  })
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!currentParams) {
+      return
+    }
+    setSubmittedParams(currentParams)
+  }
+
+  const renderRow = (siteswap: GeneratedSiteswap) => {
+    const entry = formatThrows(siteswap.entry as ThrowValue[])
+    const exit = formatThrows(siteswap.exit as ThrowValue[])
+
+    return (
+      <Group key={siteswap.notation} gap="xs" align="baseline" wrap="nowrap">
+        {entry ? (
+          <Text size="sm" c="dimmed">
+            {entry}
+          </Text>
+        ) : null}
+        <Text fw={600}>{siteswap.notation}</Text>
+        {exit ? (
+          <Text size="sm" c="dimmed">
+            {exit}
+          </Text>
+        ) : null}
+      </Group>
+    )
+  }
+
   return (
-    <Stack gap="sm">
-      <PlaceholderPanel
-        status="Generator migration is in progress."
-        details="We'll bring the current generator into the React app."
+    <Stack gap="md" component="form" onSubmit={handleSubmit}>
+      <PropsHeightInputs
+        propsValue={propsValue}
+        heightValue={heightHigh}
+        onPropsChange={setPropsValue}
+        onHeightChange={setHeightHigh}
       />
-      <Text size="sm">
-        Use the{' '}
+
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+        <NumberInput
+          label="Min height"
+          min={0}
+          max={20}
+          value={heightLow}
+          onChange={setHeightLow}
+        />
+        <NumberInput
+          label="Period min"
+          min={1}
+          max={20}
+          value={periodLow}
+          onChange={setPeriodLow}
+        />
+        <NumberInput
+          label="Period max"
+          min={1}
+          max={20}
+          value={periodHigh}
+          onChange={setPeriodHigh}
+        />
+        <TextInput
+          label="Exclude heights"
+          placeholder="e.g. 0,2"
+          value={excludeHeights}
+          onChange={(event) => setExcludeHeights(event.currentTarget.value)}
+        />
+      </SimpleGrid>
+
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+        <Radio.Group label="Prime filter" value={primeFilter} onChange={setPrimeFilter}>
+          <Group gap="sm" mt="xs">
+            <Radio value="include" label="Include" />
+            <Radio value="only" label="Only" />
+            <Radio value="exclude" label="Exclude" />
+          </Group>
+        </Radio.Group>
+        <Radio.Group label="Excited filter" value={excitedFilter} onChange={setExcitedFilter}>
+          <Group gap="sm" mt="xs">
+            <Radio value="include" label="Include" />
+            <Radio value="only" label="Only" />
+            <Radio value="exclude" label="Exclude" />
+          </Group>
+        </Radio.Group>
+      </SimpleGrid>
+
+      <Group justify="space-between" align="flex-end">
+        <Text size="xs" c="dimmed">
+          Sort order: props → excited → notation
+        </Text>
+        <Button type="submit" disabled={!currentParams}>
+          Generate patterns
+        </Button>
+      </Group>
+
+      {query.isFetching ? <JugglingLoader message="Generating patterns…" /> : null}
+
+      {query.error instanceof Error ? (
+        <Alert color="red" title="Unable to generate patterns">
+          {query.error.message}
+        </Alert>
+      ) : null}
+
+      {query.data ? (
+        <Paper withBorder radius="md" p="sm">
+          <Stack gap="xs">
+            <Text size="sm" c="dimmed">
+              Found {query.data.count} siteswaps
+            </Text>
+            {query.data.count > 0 ? (
+              <ScrollArea h={260} type="hover">
+                <Stack gap="xs">{query.data.siteswaps.map(renderRow)}</Stack>
+              </ScrollArea>
+            ) : (
+              <Text size="sm">No siteswaps found matching the criteria.</Text>
+            )}
+          </Stack>
+        </Paper>
+      ) : null}
+
+      <Text size="xs" c="dimmed">
+        Prefer the previous UI?{' '}
         <Anchor href={legacyGeneratorUrl} target="_blank" rel="noreferrer">
-          legacy generator
-        </Anchor>{' '}
-        until the migration lands.
+          Open the legacy generator
+        </Anchor>
+        .
       </Text>
     </Stack>
   )

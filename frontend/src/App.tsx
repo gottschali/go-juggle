@@ -12,12 +12,13 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { apiDocsUrl } from "./api/client";
+import { apiDocsUrl, legacyGeneratorUrl } from "./api/client";
 
 const navItems = [
   { label: "Dashboard", to: "/" },
   { label: "Siteswap Graph", to: "/apps/graph" },
   { label: "Siteswap Diagram", to: "/apps/diagram" },
+  { label: "Siteswap Info", to: "/apps/info" },
   { label: "Siteswap Generator", to: "/apps/generator" },
   { label: "Siteswap Matrix", to: "/apps/matrix" },
   { label: "Ladder Diagram", to: "/apps/ladder" },
@@ -27,7 +28,10 @@ const navItems = [
 
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 
-const externalLinks = [{ label: "API Docs", href: apiDocsUrl }];
+const externalLinks = [
+  { label: "API Docs", href: apiDocsUrl },
+  { label: "Legacy Generator", href: legacyGeneratorUrl },
+];
 
 function App() {
   const [opened, { toggle, close }] = useDisclosure();
@@ -73,7 +77,7 @@ function App() {
           </Group>
 
           <Text size="sm" c="dimmed">
-            Siteswaps & More
+            React + Vite + Mantine
           </Text>
         </Group>
       </AppShell.Header>

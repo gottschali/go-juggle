@@ -101,6 +101,7 @@ func setupCommonRoutes(r *gin.Engine) {
 		Multiplex      string `query:"multiplex" doc:"Multiplex number"`
 		ExcludeHeights string `query:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
 		Filter         string `query:"filter" example:"only" doc:"Prime filter setting"`
+		Sorters        string `query:"sorters" example:"props=asc,excited=asc,notation=asc" doc:"Sorting specification"`
 	}) (*generateOutput, error) {
 		resp := &generateOutput{}
 		res, err := sss.GeneratePatterns(service.GenerateParams{
@@ -110,6 +111,7 @@ func setupCommonRoutes(r *gin.Engine) {
 			Multiplex:      input.Multiplex,
 			ExcludeHeights: input.ExcludeHeights,
 			Filters:        input.Filter,
+			Sorters:        input.Sorters,
 		})
 		if err != nil {
 			return nil, err
