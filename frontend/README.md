@@ -2,6 +2,14 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## API client
+
+The frontend uses [ky](https://github.com/sindresorhus/ky) as a lightweight wrapper around `fetch` to keep API calls small and consistent (prefix URLs, retries, and JSON helpers). Reasonable alternatives would be the native `fetch` API directly, `axios`, or a generated OpenAPI client depending on how much functionality we want to add.
+
+## API types
+
+Types in `src/api/types.ts` are currently maintained by hand. The backend exposes an OpenAPI spec at `/api/v1/openapi.yaml`, so we should consider generating these types (for example with `openapi-typescript`) once the API surface stabilizes.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
