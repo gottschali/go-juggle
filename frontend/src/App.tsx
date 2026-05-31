@@ -12,26 +12,23 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import { useMemo, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { apiBase } from './api/client'
+import { apiDocsUrl } from './api/client'
 
 const navItems = [
   { label: 'Dashboard', to: '/' },
   { label: 'Siteswap Graph', to: '/apps/graph' },
   { label: 'Siteswap Diagram', to: '/apps/diagram' },
+  { label: 'Siteswap Generator', to: '/apps/generator' },
   { label: 'Siteswap Matrix', to: '/apps/matrix' },
   { label: 'Ladder Diagram', to: '/apps/ladder' },
   { label: 'Audio Counter', to: '/apps/audio' },
   { label: 'Juggling Cards', to: '/apps/cards' },
 ]
 
-const apiOrigin = apiBase.replace(/\/api\/v1$/, '')
-const apiDocsUrl = `${apiBase}/docs`
-const legacyGeneratorUrl = `${apiOrigin}/generate`
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
 
 const externalLinks = [
   { label: 'API Docs', href: apiDocsUrl },
-  { label: 'Legacy Generator', href: legacyGeneratorUrl },
 ]
 
 function App() {

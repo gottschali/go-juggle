@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 import App from './App'
 import { SiteswapDiagramPanel } from './components/SiteswapDiagramPanel'
+import { SiteswapGeneratorPanel } from './components/SiteswapGeneratorPanel'
 import { SiteswapGraphPanel } from './components/SiteswapGraphPanel'
 import './index.css'
 import { Dashboard } from './pages/Dashboard'
@@ -49,6 +50,17 @@ const router = createBrowserRouter(
               description="Generate ASCII diagrams with the existing /api/v1/diagram endpoint."
             >
               <SiteswapDiagramPanel />
+            </MiniAppPage>
+          ),
+        },
+        {
+          path: 'apps/generator',
+          element: (
+            <MiniAppPage
+              title="Siteswap Generator"
+              description="Build a generator interface for the existing /generate endpoint."
+            >
+              <SiteswapGeneratorPanel />
             </MiniAppPage>
           ),
         },

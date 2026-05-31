@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { MiniAppCard } from '../components/MiniAppCard'
 import { PlaceholderPanel } from '../components/PlaceholderPanel'
 import { SiteswapDiagramPanel } from '../components/SiteswapDiagramPanel'
+import { SiteswapGeneratorPanel } from '../components/SiteswapGeneratorPanel'
 import { SiteswapGraphPanel } from '../components/SiteswapGraphPanel'
 
 interface DashboardCard {
@@ -28,6 +29,14 @@ const dashboardCards: DashboardCard[] = [
     description: 'Generate the ASCII transition diagram from the API.',
     actionTo: '/apps/diagram',
     panel: <SiteswapDiagramPanel />,
+  },
+  {
+    id: 'generator',
+    title: 'Siteswap Generator',
+    description: 'Generate siteswap patterns from constraints.',
+    status: 'Migration',
+    actionTo: '/apps/generator',
+    panel: <SiteswapGeneratorPanel />,
   },
   {
     id: 'matrix',
