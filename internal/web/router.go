@@ -44,6 +44,10 @@ type infoOutput struct {
 	Body siteswap.Siteswap
 }
 
+type graphOutput struct {
+	Body siteswap.GraphJSON
+}
+
 // setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes
 func setupCommonRoutes(r *gin.Engine) {
 	// Static file serving
@@ -122,6 +126,37 @@ func setupCommonRoutes(r *gin.Engine) {
 		resp := &infoOutput{}
 		resp.Body = *sss.GetSiteswapInfo(input.Pattern)
 		return resp, nil
+	})
+
+	// Structured JSON representation of the full state graph. Returns nodes
+	// (states) and labeled edges (transitions) so clients can render the graph
+	// interactively instead of consuming the pre-rendered SVG from /graph/svg.
+	huma.Get(api, "/graph", func(_ context.Context, input *struct {
+		Props     int `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
+		Height    int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
+		Multiplex int `query:"multiplex" minimum:"1" maximum:"10" default:"1" example:"1" doc:"Multiplex number"`
+	}) (*graphOutput, error) {
+		res, err := sss.MakeGraphJSON(
+			fmt.Sprintf("%d", input.Props),
+			fmt.Sprintf("%d", input.Height),
+			fmt.Sprintf("%d", input.Multiplex),
+		)
+		if err != nil {
+			return nil, err
+		}
+		return &graphOutput{Body: *res}, nil
+	})
+
+	// Structured JSON representation of the state graph for a specific pattern.
+	huma.Get(api, "/graph/{pattern}", func(_ context.Context, input *struct {
+		Pattern  string `path:"pattern" example:"531" doc:"The siteswap pattern"`
+		Compress bool   `query:"compress" example:"false" doc:"Merge parallel edges between the same pair of states"`
+	}) (*graphOutput, error) {
+		res, err := sss.MakeGraphForPatternJSON(input.Pattern, input.Compress)
+		if err != nil {
+			return nil, err
+		}
+		return &graphOutput{Body: *res}, nil
 	})
 
 	// Register web HTML endpoints directly

@@ -1,6 +1,7 @@
 package siteswap
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -174,6 +175,105 @@ func TestDijkstraWithSelfLoop(t *testing.T) {
 	// Check that we don't use the self-loop
 	if prev["A"] != "" {
 		t.Errorf("Predecessor of start node: expected empty, got %v", prev["A"])
+	}
+}
+
+// JSON representation tests
+
+func TestStateGraphJSONForPattern(t *testing.T) {
+	ss, err := New("531")
+	if err != nil {
+		t.Fatalf("failed to parse pattern: %v", err)
+	}
+	g := NewStateGraph(ss)
+	jg := g.JSON()
+
+	// The 531 pattern visits 3 distinct states with 3 transitions between them.
+	if len(jg.Nodes) != 3 {
+		t.Fatalf("expected 3 nodes for 531, got %d: %+v", len(jg.Nodes), jg.Nodes)
+	}
+	if len(jg.Edges) != 3 {
+		t.Fatalf("expected 3 edges for 531, got %d: %+v", len(jg.Edges), jg.Edges)
+	}
+
+	for _, n := range jg.Nodes {
+		if n.ID == "" {
+			t.Errorf("node has empty ID: %+v", n)
+		}
+		if n.Label != n.ID {
+			t.Errorf("node label should default to ID: %+v", n)
+		}
+		if n.Props != 3 {
+			t.Errorf("expected 3 props per state for 531, got %d on %s", n.Props, n.ID)
+		}
+	}
+
+	wantLabels := []string{"5", "3", "1"}
+	gotLabels := make([]string, 0, len(jg.Edges))
+	for _, e := range jg.Edges {
+		if e.From == "" || e.To == "" {
+			t.Errorf("edge has empty endpoint: %+v", e)
+		}
+		if len(e.Throws) == 0 {
+			t.Errorf("edge has no throws: %+v", e)
+		}
+		gotLabels = append(gotLabels, e.Label)
+	}
+	slices.Sort(wantLabels)
+	slices.Sort(gotLabels)
+	if !slices.Equal(wantLabels, gotLabels) {
+		t.Errorf("edge labels mismatch: want %v, got %v", wantLabels, gotLabels)
+	}
+}
+
+func TestStateGraphJSONFullGraph(t *testing.T) {
+	g := NewFullGraph(3, Height(5), 1)
+	jg := g.JSON()
+
+	if len(jg.Nodes) == 0 {
+		t.Fatal("expected non-empty nodes for full graph 3 props, height 5")
+	}
+	if len(jg.Edges) == 0 {
+		t.Fatal("expected non-empty edges for full graph 3 props, height 5")
+	}
+
+	nodeIDs := map[string]bool{}
+	for _, n := range jg.Nodes {
+		nodeIDs[n.ID] = true
+		if n.Props != 3 {
+			t.Errorf("expected 3 props per state, got %d on %s", n.Props, n.ID)
+		}
+	}
+	for _, e := range jg.Edges {
+		if !nodeIDs[e.From] {
+			t.Errorf("edge references unknown source: %s", e.From)
+		}
+		if !nodeIDs[e.To] {
+			t.Errorf("edge references unknown target: %s", e.To)
+		}
+		if e.Label == "" {
+			t.Errorf("edge has empty label: %+v", e)
+		}
+	}
+}
+
+func TestStateGraphJSONCompressed(t *testing.T) {
+	ss, err := New("441")
+	if err != nil {
+		t.Fatalf("failed to parse pattern: %v", err)
+	}
+	g := NewStateGraph(ss)
+	uncompressed := g.JSON()
+	g.CompressEdges()
+	compressed := g.JSON()
+
+	if len(compressed.Edges) > len(uncompressed.Edges) {
+		t.Errorf("compressed graph should not have more edges than uncompressed: %d vs %d",
+			len(compressed.Edges), len(uncompressed.Edges))
+	}
+	if len(compressed.Nodes) != len(uncompressed.Nodes) {
+		t.Errorf("compression should not change node count: %d vs %d",
+			len(compressed.Nodes), len(uncompressed.Nodes))
 	}
 }
 

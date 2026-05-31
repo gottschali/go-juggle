@@ -84,6 +84,41 @@ func (s *SiteswapService) MakeGraphSVG(pattern, props, height, multiplex string,
 	return string(output), nil
 }
 
+// MakeGraphJSON generates a structured siteswap state graph (nodes + edges)
+// for the given props/height/multiplex parameters.
+func (s *SiteswapService) MakeGraphJSON(props, height, multiplex string) (*siteswap.GraphJSON, error) {
+	p, err := parseNonNegative(props)
+	if err != nil {
+		return nil, err
+	}
+	h, err := parseNonNegative(height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height: %w", err)
+	}
+	m, err := parseNonNegative(multiplex)
+	if err != nil {
+		return nil, fmt.Errorf("invalid multiplex: %w", err)
+	}
+	graph := siteswap.NewFullGraph(p, siteswap.Height(h), m)
+	result := graph.JSON()
+	return &result, nil
+}
+
+// MakeGraphForPatternJSON generates a structured state graph (nodes + edges)
+// for the given siteswap pattern.
+func (s *SiteswapService) MakeGraphForPatternJSON(pattern string, compress bool) (*siteswap.GraphJSON, error) {
+	ss, err := siteswap.New(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("invalid pattern: %w", err)
+	}
+	graph := siteswap.NewStateGraph(ss)
+	if compress {
+		graph.CompressEdges()
+	}
+	result := graph.JSON()
+	return &result, nil
+}
+
 // MakeGraph generates a siteswap state graph
 func (s *SiteswapService) MakeGraph(props, height, multiplex string) (string, error) {
 	// Validate parameters
