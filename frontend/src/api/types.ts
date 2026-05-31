@@ -21,3 +21,18 @@ export interface DiagramResult {
   props: number
   height: number
 }
+
+export interface GeneratedSiteswap {
+  notation: string
+  entry?: Array<number | string>
+  exit?: Array<number | string>
+  props?: number
+  is_prime?: boolean
+  is_excited?: boolean
+}
+
+export interface GenerateResult {
+  count: number
+  siteswaps: GeneratedSiteswap[]
+  exclude_heights?: string
+}

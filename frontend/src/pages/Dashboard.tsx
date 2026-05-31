@@ -7,12 +7,13 @@ import {
   Title,
   VisuallyHidden,
 } from "@mantine/core";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MiniAppCard } from "../components/MiniAppCard";
 import { PlaceholderPanel } from "../components/PlaceholderPanel";
 import { SiteswapDiagramPanel } from "../components/SiteswapDiagramPanel";
 import { SiteswapGeneratorPanel } from "../components/SiteswapGeneratorPanel";
 import { SiteswapGraphPanel } from "../components/SiteswapGraphPanel";
+import { SiteswapInfoPanel } from "../components/SiteswapInfoPanel";
 
 interface DashboardCard {
   id: string;
@@ -39,10 +40,17 @@ const dashboardCards: DashboardCard[] = [
     panel: <SiteswapDiagramPanel />,
   },
   {
+    id: "info",
+    title: "Siteswap Info",
+    description: "Inspect siteswap properties and validation details.",
+    status: "Alpha",
+    actionTo: "/apps/info",
+    panel: <SiteswapInfoPanel />,
+  },
+  {
     id: "generator",
     title: "Siteswap Generator",
     description: "Generate siteswap patterns from constraints.",
-    status: "Migration",
     actionTo: "/apps/generator",
     panel: <SiteswapGeneratorPanel />,
   },
@@ -97,17 +105,50 @@ const dashboardCards: DashboardCard[] = [
   },
 ];
 
+const dashboardOrderStorageKey = "go-juggle-dashboard-order";
+const defaultDashboardOrder = dashboardCards.map((card) => card.id);
+
+const loadDashboardOrder = () => {
+  if (typeof window === "undefined") {
+    return defaultDashboardOrder;
+  }
+
+  const stored = window.localStorage.getItem(dashboardOrderStorageKey);
+  if (!stored) {
+    return defaultDashboardOrder;
+  }
+
+  try {
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) {
+      return defaultDashboardOrder;
+    }
+    const filtered = parsed.filter((id) => defaultDashboardOrder.includes(id));
+    const missing = defaultDashboardOrder.filter((id) => !filtered.includes(id));
+    return [...filtered, ...missing];
+  } catch {
+    return defaultDashboardOrder;
+  }
+};
+
 // TODO: ideally is in sync with the Navigation in the main app
 //  so could be driven by config data
-// TODO: ideally the user can arrange the order (not a priority)
 export function Dashboard() {
-  const [cardOrder, setCardOrder] = useState(
-    dashboardCards.map((card) => card.id),
-  );
+  const [cardOrder, setCardOrder] = useState(loadDashboardOrder);
   const cardsById = useMemo(
     () => new Map(dashboardCards.map((card) => [card.id, card])),
     [],
   );
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    window.localStorage.setItem(
+      dashboardOrderStorageKey,
+      JSON.stringify(cardOrder),
+    );
+  }, [cardOrder]);
 
   const moveCard = (index: number, direction: -1 | 1) => {
     const nextIndex = index + direction;
@@ -129,8 +170,7 @@ export function Dashboard() {
         <div>
           <Title order={2}>Go Juggle Playground</Title>
           <Text c="dimmed" size="sm">
-            This is a collection of Juggling mini apps I have been building,
-            mostly exploring{" "}
+            A React-powered dashboard of mini apps, mostly exploring{" "}
             <a href="https://en.wikipedia.org/wiki/Siteswap">Siteswaps</a> and
             the mathematics of juggling. 🚧 Work In Progress 🚧
           </Text>

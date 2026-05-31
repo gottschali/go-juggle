@@ -8,6 +8,7 @@ import App from './App'
 import { SiteswapDiagramPanel } from './components/SiteswapDiagramPanel'
 import { SiteswapGeneratorPanel } from './components/SiteswapGeneratorPanel'
 import { SiteswapGraphPanel } from './components/SiteswapGraphPanel'
+import { SiteswapInfoPanel } from './components/SiteswapInfoPanel'
 import './index.css'
 import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
@@ -50,6 +51,17 @@ const router = createBrowserRouter(
               description="Generate ASCII diagrams with the existing /api/v1/diagram endpoint."
             >
               <SiteswapDiagramPanel />
+            </MiniAppPage>
+          ),
+        },
+        {
+          path: 'apps/info',
+          element: (
+            <MiniAppPage
+              title="Siteswap Info"
+              description="Analyze siteswap patterns with the /api/v1/info endpoint."
+            >
+              <SiteswapInfoPanel />
             </MiniAppPage>
           ),
         },

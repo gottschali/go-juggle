@@ -13,7 +13,6 @@ interface MiniAppCardProps {
   headerActions?: React.ReactNode;
 }
 
-// TODO: make collapsible
 export function MiniAppCard({
   title,
   description,
