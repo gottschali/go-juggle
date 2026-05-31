@@ -426,6 +426,79 @@ func (g *StateGraph) CompressEdges() {
 	g.g = g.g.Compact()
 }
 
+// GraphNode is a node in the structured JSON representation of a state graph.
+type GraphNode struct {
+	ID    string `json:"id" example:"111" doc:"State notation used as the node identifier"`
+	Label string `json:"label" example:"111" doc:"Display label for the node"`
+	Props int    `json:"props" example:"3" doc:"Number of props in this state"`
+}
+
+// GraphEdge is a directed edge in the structured JSON representation of a state graph.
+type GraphEdge struct {
+	From   string   `json:"from" example:"111" doc:"Source state"`
+	To     string   `json:"to" example:"111" doc:"Target state"`
+	Throws []string `json:"throws" example:"[\"3\"]" doc:"Throws performed during this transition"`
+	Label  string   `json:"label" example:"3" doc:"Concatenated throw label (multiplex throws are wrapped in brackets)"`
+}
+
+// GraphJSON is a structured, JSON-friendly representation of a state graph.
+// It is intended to be consumed by clients that want to render the graph
+// interactively, in contrast to the pre-rendered SVG output.
+type GraphJSON struct {
+	Nodes []GraphNode `json:"nodes" doc:"States of the graph"`
+	Edges []GraphEdge `json:"edges" doc:"Directed state transitions"`
+}
+
+// JSON returns a structured representation of the state graph suitable for
+// JSON serialization. Multiple transitions between the same pair of states are
+// represented as separate edges, mirroring the multi-graph semantics also used
+// by Digraph.
+func (g *StateGraph) JSON() GraphJSON {
+	nodeIDs := g.Nodes()
+	nodes := make([]GraphNode, 0, len(nodeIDs))
+	for _, id := range nodeIDs {
+		props := 0
+		if s, err := NewMultiplexState(id); err == nil {
+			props = s.Props()
+		}
+		nodes = append(nodes, GraphNode{
+			ID:    id,
+			Label: id,
+			Props: props,
+		})
+	}
+
+	edges := make([]GraphEdge, 0)
+	for _, from := range nodeIDs {
+		a, errA := NewMultiplexState(from)
+		for _, neighbor := range g.g.Neighbors(from) {
+			throws := []string{}
+			label := ""
+			if errA == nil {
+				if b, errB := NewMultiplexState(neighbor); errB == nil {
+					if ts, ok := Adjacent(a, b); ok {
+						throws = make([]string, len(ts))
+						for i, t := range ts {
+							throws[i] = t.String()
+						}
+						label = JoinStringer(ts, "")
+						if len(ts) > 1 {
+							label = "[" + label + "]"
+						}
+					}
+				}
+			}
+			edges = append(edges, GraphEdge{
+				From:   from,
+				To:     neighbor,
+				Throws: throws,
+				Label:  label,
+			})
+		}
+	}
+	return GraphJSON{Nodes: nodes, Edges: edges}
+}
+
 // Digraph returns a Graphviz digraph representation of the state graph
 func (g *StateGraph) Digraph() string {
 	maxLen := 0
