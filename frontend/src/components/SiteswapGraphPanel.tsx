@@ -1,6 +1,6 @@
 import { Alert, Image, Paper, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { apiUrl } from '../api/client'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
@@ -10,7 +10,9 @@ export function SiteswapGraphPanel() {
   const [heightValue, setHeightValue] = useState<number | string>(5)
   const [debouncedProps] = useDebouncedValue(propsValue, 350)
   const [debouncedHeight] = useDebouncedValue(heightValue, 350)
-  const [loadState, setLoadState] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle')
+  const [imageStatus, setImageStatus] = useState<
+    Partial<Record<string, 'loaded' | 'error'>>
+  >({})
 
   const graphUrl = useMemo(() => {
     const propsNumber = Number(debouncedProps)
@@ -25,13 +27,12 @@ export function SiteswapGraphPanel() {
     return `${apiUrl('graph/svg')}?${params.toString()}`
   }, [debouncedProps, debouncedHeight])
 
-  useEffect(() => {
+  const loadState = useMemo(() => {
     if (!graphUrl) {
-      setLoadState('idle')
-      return
+      return 'idle'
     }
-    setLoadState('loading')
-  }, [graphUrl])
+    return imageStatus[graphUrl] ?? 'loading'
+  }, [graphUrl, imageStatus])
 
   return (
     <Stack gap="sm">
@@ -57,8 +58,12 @@ export function SiteswapGraphPanel() {
             src={graphUrl}
             alt="Siteswap state graph"
             fit="contain"
-            onLoad={() => setLoadState('loaded')}
-            onError={() => setLoadState('error')}
+            onLoad={() =>
+              setImageStatus((current) => ({ ...current, [graphUrl]: 'loaded' }))
+            }
+            onError={() =>
+              setImageStatus((current) => ({ ...current, [graphUrl]: 'error' }))
+            }
           />
         </Paper>
       ) : (
