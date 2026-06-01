@@ -140,102 +140,108 @@ export function SiteswapGeneratorPanel() {
   }
 
   return (
-    <Stack gap="md" component="form" onSubmit={handleSubmit}>
-      <PropsHeightInputs
-        propsValue={propsValue}
-        heightValue={heightHigh}
-        onPropsChange={setPropsValue}
-        onHeightChange={setHeightHigh}
-      />
+    <form onSubmit={handleSubmit}>
+      <Stack gap="md">
+        <PropsHeightInputs
+          propsValue={propsValue}
+          heightValue={heightHigh}
+          onPropsChange={setPropsValue}
+          onHeightChange={setHeightHigh}
+        />
 
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-        <NumberInput
-          label="Min height"
-          min={0}
-          max={20}
-          value={heightLow}
-          onChange={setHeightLow}
-        />
-        <NumberInput
-          label="Period min"
-          min={1}
-          max={20}
-          value={periodLow}
-          onChange={setPeriodLow}
-        />
-        <NumberInput
-          label="Period max"
-          min={1}
-          max={20}
-          value={periodHigh}
-          onChange={setPeriodHigh}
-        />
-        <TextInput
-          label="Exclude heights"
-          placeholder="e.g. 0,2"
-          value={excludeHeights}
-          onChange={(event) => setExcludeHeights(event.currentTarget.value)}
-        />
-      </SimpleGrid>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+          <NumberInput
+            label="Min height"
+            min={0}
+            max={20}
+            value={heightLow}
+            onChange={setHeightLow}
+          />
+          <NumberInput
+            label="Period min"
+            min={1}
+            max={20}
+            value={periodLow}
+            onChange={setPeriodLow}
+          />
+          <NumberInput
+            label="Period max"
+            min={1}
+            max={20}
+            value={periodHigh}
+            onChange={setPeriodHigh}
+          />
+          <TextInput
+            label="Exclude heights"
+            placeholder="e.g. 0,2"
+            value={excludeHeights}
+            onChange={(event) => setExcludeHeights(event.currentTarget.value)}
+          />
+        </SimpleGrid>
 
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-        <Radio.Group label="Prime filter" value={primeFilter} onChange={setPrimeFilter}>
-          <Group gap="sm" mt="xs">
-            <Radio value="include" label="Include" />
-            <Radio value="only" label="Only" />
-            <Radio value="exclude" label="Exclude" />
-          </Group>
-        </Radio.Group>
-        <Radio.Group label="Excited filter" value={excitedFilter} onChange={setExcitedFilter}>
-          <Group gap="sm" mt="xs">
-            <Radio value="include" label="Include" />
-            <Radio value="only" label="Only" />
-            <Radio value="exclude" label="Exclude" />
-          </Group>
-        </Radio.Group>
-      </SimpleGrid>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+          <Radio.Group label="Prime filter" value={primeFilter} onChange={setPrimeFilter}>
+            <Group gap="sm" mt="xs">
+              <Radio value="include" label="Include" />
+              <Radio value="only" label="Only" />
+              <Radio value="exclude" label="Exclude" />
+            </Group>
+          </Radio.Group>
+          <Radio.Group
+            label="Excited filter"
+            value={excitedFilter}
+            onChange={setExcitedFilter}
+          >
+            <Group gap="sm" mt="xs">
+              <Radio value="include" label="Include" />
+              <Radio value="only" label="Only" />
+              <Radio value="exclude" label="Exclude" />
+            </Group>
+          </Radio.Group>
+        </SimpleGrid>
 
-      <Group justify="space-between" align="flex-end">
+        <Group justify="space-between" align="flex-end">
+          <Text size="xs" c="dimmed">
+            Sort order: props → excited → notation
+          </Text>
+          <Button type="submit" disabled={!currentParams}>
+            Generate patterns
+          </Button>
+        </Group>
+
+        {query.isFetching ? <JugglingLoader message="Generating patterns…" /> : null}
+
+        {query.error instanceof Error ? (
+          <Alert color="red" title="Unable to generate patterns">
+            {query.error.message}
+          </Alert>
+        ) : null}
+
+        {query.data ? (
+          <Paper withBorder radius="md" p="sm">
+            <Stack gap="xs">
+              <Text size="sm" c="dimmed">
+                Found {query.data.count} siteswaps
+              </Text>
+              {query.data.count > 0 ? (
+                <ScrollArea h={260} type="hover">
+                  <Stack gap="xs">{query.data.siteswaps.map(renderRow)}</Stack>
+                </ScrollArea>
+              ) : (
+                <Text size="sm">No siteswaps found matching the criteria.</Text>
+              )}
+            </Stack>
+          </Paper>
+        ) : null}
+
         <Text size="xs" c="dimmed">
-          Sort order: props → excited → notation
+          Prefer the previous UI?{' '}
+          <Anchor href={legacyGeneratorUrl} target="_blank" rel="noreferrer">
+            Open the legacy generator
+          </Anchor>
+          .
         </Text>
-        <Button type="submit" disabled={!currentParams}>
-          Generate patterns
-        </Button>
-      </Group>
-
-      {query.isFetching ? <JugglingLoader message="Generating patterns…" /> : null}
-
-      {query.error instanceof Error ? (
-        <Alert color="red" title="Unable to generate patterns">
-          {query.error.message}
-        </Alert>
-      ) : null}
-
-      {query.data ? (
-        <Paper withBorder radius="md" p="sm">
-          <Stack gap="xs">
-            <Text size="sm" c="dimmed">
-              Found {query.data.count} siteswaps
-            </Text>
-            {query.data.count > 0 ? (
-              <ScrollArea h={260} type="hover">
-                <Stack gap="xs">{query.data.siteswaps.map(renderRow)}</Stack>
-              </ScrollArea>
-            ) : (
-              <Text size="sm">No siteswaps found matching the criteria.</Text>
-            )}
-          </Stack>
-        </Paper>
-      ) : null}
-
-      <Text size="xs" c="dimmed">
-        Prefer the previous UI?{' '}
-        <Anchor href={legacyGeneratorUrl} target="_blank" rel="noreferrer">
-          Open the legacy generator
-        </Anchor>
-        .
-      </Text>
-    </Stack>
+      </Stack>
+    </form>
   )
 }
