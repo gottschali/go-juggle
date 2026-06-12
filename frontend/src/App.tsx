@@ -12,7 +12,7 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { apiDocsUrl, legacyGeneratorUrl } from "./api/client";
+import { apiDocsUrl } from "./api/client";
 
 const navItems = [
   { label: "Dashboard", to: "/" },
@@ -28,10 +28,7 @@ const navItems = [
 
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 
-const externalLinks = [
-  { label: "API Docs", href: apiDocsUrl },
-  { label: "Legacy Generator", href: legacyGeneratorUrl },
-];
+const externalLinks = [{ label: "API Docs", href: apiDocsUrl }];
 
 function App() {
   const [opened, { toggle, close }] = useDisclosure();

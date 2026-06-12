@@ -70,7 +70,7 @@ const router = createBrowserRouter(
           element: (
             <MiniAppPage
               title="Siteswap Generator"
-              description="Build a generator interface for the existing /generate endpoint."
+              description="Generate siteswap patterns with the /api/v1/generate endpoint."
             >
               <SiteswapGeneratorPanel />
             </MiniAppPage>
