@@ -41,6 +41,21 @@ test('info panel updates when the pattern changes', async ({ page }) => {
   await expect(page.getByText('97531', { exact: true })).toBeVisible()
 })
 
+test('generator does not query the API before submit', async ({ page }) => {
+  const generateRequests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/v1/generate')) {
+      generateRequests.push(request.url())
+    }
+  })
+
+  await page.goto('/apps/generator')
+
+  await expect(page.getByRole('button', { name: /generate/i })).toBeVisible()
+  await expect(page.getByText('Generating patterns…')).toBeHidden()
+  expect(generateRequests).toHaveLength(0)
+})
+
 test('generator returns patterns from the API', async ({ page }) => {
   await page.goto('/apps/generator')
 
