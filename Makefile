@@ -1,18 +1,33 @@
-.PHONY: all lint build run dev test generate docker-build docker-run docker-push install examples
+.PHONY: all generate lint build test e2e run dev frontend install examples docker-build docker-run docker-push
 
 all: generate lint build test
-
 
 generate: pkg/siteswap/grammar.peg
 	go generate ./pkg/siteswap
 
 lint:
 	golangci-lint run ./... --fix
+	cd frontend && npm run lint
 
 build:
 	mkdir -p bin
 	go build -o bin/siteswap-cli ./cmd/siteswap-cli
 	go build -o bin/server ./cmd/server
+
+test:
+	go test ./...
+
+e2e:
+	cd frontend && npm run test:e2e
+
+run:
+	go run ./cmd/server
+
+dev:
+	go tool air -c .air.toml
+
+frontend:
+	cd frontend && npm install && npm run build
 
 install:
 	go install ./cmd/siteswap-cli
@@ -23,16 +38,6 @@ examples:
 	go run ./cmd/siteswap-cli states graph -H 5 -n 3 | circo -Tsvg -o assets/circo_3p5h.svg
 	go run ./cmd/siteswap-cli states graph -H 5 -n 3 | sfdp -Tsvg -o assets/sfdp_3p5h.svg
 	go run ./cmd/siteswap-cli states graph 741 | dot -Tsvg -o assets/graph_741.svg
-
-test:
-	go test ./...
-
-run:
-	go tool templ generate
-	go run ./cmd/server
-
-dev:
-	go tool air -c .air.toml
 
 # Docker targets
 docker-build:
