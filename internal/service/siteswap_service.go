@@ -196,34 +196,30 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		}
 	}
 
-	// Generate siteswaps
-	g := siteswap.NewGenerator(props, minPeriod, minHeight)
-	g = g.WithPeriodRange(minPeriod, maxPeriod)
-
 	// Create allowed heights list
 	allowed := s.allowedHeights(minHeight, maxHeight, excludeHeights)
-	g = g.WithHeights(allowed)
 
 	siteswaps := make([]*siteswap.Siteswap, 0)
-
-	for p := minPeriod; p <= maxPeriod; p++ {
-		gp := siteswap.GenerateMultiplex(uint(props), uint(p), maxHeight, uint(multiplex), startState)
-		siteswaps = append(siteswaps, gp...)
+	if multiplex > 1 {
+		// Multiplex generation honors only the max height; restrict the
+		// remaining height constraints afterwards.
+		for p := minPeriod; p <= maxPeriod; p++ {
+			gp := siteswap.GenerateMultiplexPatterns(uint(props), uint(p), maxHeight, uint(multiplex), startState)
+			siteswaps = append(siteswaps, gp...)
+		}
+		siteswaps = filterAllowedHeights(siteswaps, allowed)
+	} else {
+		g := siteswap.NewGenerator(props, minPeriod, minHeight)
+		g = g.WithPeriodRange(minPeriod, maxPeriod)
+		g = g.WithHeights(allowed)
+		vs, err := g.Generate()
+		if err != nil {
+			return nil, fmt.Errorf("failed to generate siteswaps: %w", err)
+		}
+		for _, v := range vs {
+			siteswaps = append(siteswaps, v.Dump())
+		}
 	}
-	// if multiplex > 1 {
-	// 	for p := minPeriod; p <= maxPeriod; p++ {
-	// 		gp := siteswap.GenerateMultiplex(uint(props), uint(p), maxHeight, uint(multiplex), startState)
-	// 		siteswaps = append(siteswaps, gp...)
-	// 	}
-	// } else {
-	// 	vs, err := g.Generate()
-	// 	if err != nil {
-	// 		return nil, fmt.Errorf("failed to generate siteswaps: %w", err)
-	// 	}
-	// 	for _, v := range vs {
-	// 		siteswaps = append(siteswaps, v.Dump())
-	// 	}
-	// }
 
 	// Apply filters
 	for _, filterSpec := range filters {
@@ -249,6 +245,34 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		Siteswaps: siteswaps,
 		Count:     len(siteswaps),
 	}, nil
+}
+
+// filterAllowedHeights keeps only patterns whose throws (with empty beats
+// counting as height 0) all lie in the allowed set. The generator only
+// bounds the maximum height, so exclusions and minimums are applied here.
+func filterAllowedHeights(siteswaps []*siteswap.Siteswap, allowed []siteswap.Height) []*siteswap.Siteswap {
+	allowedSet := make(map[siteswap.Height]struct{}, len(allowed))
+	for _, h := range allowed {
+		allowedSet[h] = struct{}{}
+	}
+	res := make([]*siteswap.Siteswap, 0, len(siteswaps))
+outer:
+	for _, ss := range siteswaps {
+		for _, r := range ss.Notation {
+			if r == '[' || r == ']' {
+				continue
+			}
+			h, err := siteswap.ParseHeight(string(r))
+			if err != nil {
+				continue outer
+			}
+			if _, ok := allowedSet[h]; !ok {
+				continue outer
+			}
+		}
+		res = append(res, ss)
+	}
+	return res
 }
 
 // GetSiteswapInfo analyzes a siteswap pattern and returns detailed information about it
