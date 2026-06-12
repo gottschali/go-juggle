@@ -1,11 +1,14 @@
-.PHONY: all generate lint build test e2e run dev frontend install examples docker-build docker-run docker-push
+.PHONY: all generate fmt lint build test e2e run dev frontend install examples docker-build docker-run docker-push
 
 all: generate lint build test
 
 generate: pkg/siteswap/grammar.peg
 	go generate ./pkg/siteswap
 
-lint:
+fmt:
+	golangci-lint fmt
+
+lint: fmt
 	golangci-lint run ./... --fix
 	cd frontend && npm run lint
 
