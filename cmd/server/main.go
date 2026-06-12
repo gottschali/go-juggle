@@ -30,7 +30,12 @@ func main() {
 	}
 
 	web.SetupRoutes(router)
-	if err := router.Run(":8080"); err != nil {
+	// PORT allows running multiple instances side by side
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	if err := router.Run(":" + port); err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
 }

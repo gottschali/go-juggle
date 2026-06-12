@@ -45,3 +45,6 @@ tmp/
 /frontend/node_modules/
 /frontend/dist/
 /static/app/
+
+# Local literature/reference material (papers, notes) - not source controlled
+references/

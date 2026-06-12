@@ -8,7 +8,8 @@ Go library and toolkit for analyzing, generating, and visualizing siteswap juggl
 make generate   # regenerate the peg parser (after editing grammar.peg)
 make build      # build bin/siteswap-cli and bin/server
 make test       # go test ./...
-make lint       # golangci-lint (Go) + eslint (frontend)
+make fmt        # golangci-lint fmt (Go formatters)
+make lint       # fmt + golangci-lint --fix (Go) + eslint (frontend)
 make run        # start the server on :8080 (serves API + built frontend)
 make dev        # backend with live reload (air)
 make frontend   # install deps and build the frontend into static/app
