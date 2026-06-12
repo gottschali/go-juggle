@@ -1,6 +1,5 @@
 import {
   Alert,
-  Anchor,
   Button,
   Group,
   NumberInput,
@@ -15,7 +14,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { useMemo, useState } from 'react'
-import { legacyGeneratorUrl } from '../api/client'
+import type { GenerateParams } from '../api/siteswap'
 import { fetchGeneratedSiteswaps } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
 import { JugglingLoader } from './JugglingLoader'
@@ -102,7 +101,9 @@ export function SiteswapGeneratorPanel() {
     primeFilter,
   ])
 
-  const [submittedParams, setSubmittedParams] = useState(currentParams)
+  // Only query after an explicit submit; starting from the current params
+  // would fire the request on mount.
+  const [submittedParams, setSubmittedParams] = useState<GenerateParams | null>(null)
 
   const query = useQuery({
     queryKey: ['siteswap-generator', submittedParams],
@@ -233,14 +234,6 @@ export function SiteswapGeneratorPanel() {
             </Stack>
           </Paper>
         ) : null}
-
-        <Text size="xs" c="dimmed">
-          Prefer the previous UI?{' '}
-          <Anchor href={legacyGeneratorUrl} target="_blank" rel="noreferrer">
-            Open the legacy generator
-          </Anchor>
-          .
-        </Text>
       </Stack>
     </form>
   )

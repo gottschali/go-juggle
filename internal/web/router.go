@@ -3,18 +3,14 @@ package web
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"log"
 	"os"
 	"strings"
 
-	"github.com/a-h/templ"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humagin"
 	"github.com/gin-gonic/gin"
 	"github.com/gottschali/go-juggle/internal/service"
-	"github.com/gottschali/go-juggle/internal/templates"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -150,96 +146,6 @@ func setupCommonRoutes(r *gin.Engine) {
 		}
 		c.Header("Content-Type", "image/svg+xml")
 		c.String(200, svg)
-	})
-
-	// Form data structure for form-encoded requests
-	type GenerateFormData struct {
-		Props          string `form:"props" json:"props"`
-		Multiplex      string `form:"multiplex" json:"multiplex"`
-		HeightLow      string `form:"height_low" json:"height_low"`
-		HeightHigh     string `form:"height_high" json:"height_high"`
-		PeriodLow      string `form:"period_low" json:"period_low"`
-		PeriodHigh     string `form:"period_high" json:"period_high"`
-		ExcludeHeights string `form:"exclude_heights" json:"exclude_heights"`
-		PrimeFilter    string `form:"prime_filter" json:"prime_filter"`
-		ExcitedFilter  string `form:"excited_filter" json:"excited_filter"`
-		Sort           string `form:"sort" json:"sort"`       // JSON string of sort array
-		SortSpec       string `form:"sorters" json:"sorters"` // comma-separated sort specification
-	}
-
-	// Helper function to generate patterns from form data
-	generateFromFormData := func(formData GenerateFormData) (*service.GenerateResult, error) {
-		// Generate patterns
-		sortSpec := ""
-		if formData.SortSpec != "" {
-			sortSpec = formData.SortSpec
-		} else if formData.Sort != "" {
-			// Parse JSON sort string
-			var sortArray []struct {
-				Kind string `json:"kind"`
-				Asc  bool   `json:"asc"`
-			}
-			if err := json.Unmarshal([]byte(formData.Sort), &sortArray); err == nil {
-				for i, s := range sortArray {
-					if i > 0 {
-						sortSpec += ","
-					}
-					order := "asc"
-					if !s.Asc {
-						order = "desc"
-					}
-					sortSpec += fmt.Sprintf("%s=%s", s.Kind, order)
-				}
-			}
-		}
-		return sss.GeneratePatterns(service.GenerateParams{
-			Props:          formData.Props,
-			Multiplex:      formData.Multiplex,
-			Period:         fmt.Sprintf("%s-%s", formData.PeriodLow, formData.PeriodHigh),
-			Height:         fmt.Sprintf("%s-%s", formData.HeightLow, formData.HeightHigh),
-			ExcludeHeights: formData.ExcludeHeights,
-			Filters: strings.Join([]string{
-				fmt.Sprintf("prime=%s", formData.PrimeFilter),
-				fmt.Sprintf("excited=%s", formData.ExcitedFilter),
-			}, ","),
-			Sorters: sortSpec,
-		})
-	}
-
-	r.GET("/generate", func(c *gin.Context) {
-		// Parse query parameters for initial page load
-		formData := GenerateFormData{
-			Props:          c.DefaultQuery("props", "3"),
-			HeightLow:      c.Query("height_low"),
-			Multiplex:      c.DefaultQuery("multiplex", "1"),
-			HeightHigh:     c.DefaultQuery("height_high", "5"),
-			PeriodLow:      c.DefaultQuery("period_low", "3"),
-			PeriodHigh:     c.DefaultQuery("period_high", "5"),
-			ExcludeHeights: c.Query("exclude_heights"),
-			PrimeFilter:    c.DefaultQuery("prime_filter", string(service.FilterOnly)),
-			ExcitedFilter:  c.DefaultQuery("excited_filter", string(service.FilterInclude)),
-			SortSpec:       "props=asc,excited=asc,notation=asc",
-		}
-		res, err := generateFromFormData(formData)
-		component := templates.Generate(res, err)
-		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
-	})
-
-	// Partial endpoint for HTMX form requests
-	r.POST("/generate/partial", func(c *gin.Context) {
-		var formData GenerateFormData
-
-		if err := c.ShouldBind(&formData); err != nil {
-			c.JSON(400, gin.H{"error": "Invalid form data"})
-			log.Println("Error parsing form data:", err)
-			return
-		}
-
-		res, err := generateFromFormData(formData)
-
-		// Render only results partial
-		component := templates.GenerateResults(res, err)
-		templ.Handler(component).ServeHTTP(c.Writer, c.Request)
 	})
 
 	r.NoRoute(func(c *gin.Context) {
