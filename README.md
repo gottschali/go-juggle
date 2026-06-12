@@ -54,14 +54,12 @@ As lofty goals, not everything will be implemented :)
 - Passing
 - UI
   - State transition table
-  - State graph (already had something for juggle.gschall.ch)
   - UI: Ladder diagram
     - or just embed from passist?
     - Sync (two hands)
     - Standard siteswaps (either view as one hand or "sincify")
     - Passing probably gets messy
       - for 2 passers, just give each one ladder line
-  - Frontend dashboard (React + Vite + Mantine) for mini apps
   - Generate TypeScript client from Huma OpenAPI spec (planned, track via issue)
 
 ## Design
@@ -71,8 +69,8 @@ The project is structured to clearly separate the core library from the web API:
 - The core library (`pkg/siteswap`) contains all parsing, validation, and utility logic.  
   This package can be imported and used independently by other Go projects, without any web dependencies.
 - The web API (using [gin-gonic](https://github.com/gin-gonic/gin)) is implemented in a separate package (`internal/web`) and entrypoint (`cmd/server`).  
-  This exposes the library functionality via REST endpoints.
-- Later, we may add a frontend.
+  This exposes the library functionality via REST endpoints under `/api/v1` (OpenAPI spec at `/api/v1/openapi.yaml`).
+- The frontend (`frontend/`) is a React + Vite + Mantine SPA that consumes the API. It builds into `static/app`, which the Go server serves.
 
 This separation ensures that users of the library are not required to install any web-related dependencies.
 
@@ -105,15 +103,22 @@ An option would be to use `|` as a separator (already used in passing notation, 
 
 ## Setup
 
-Requires a go installation.
-For convenience, you can use the scripts in the makefile (run, lint, ...).
+Requires Go (and Node.js for the frontend).
+The Makefile has the few commands you need:
 
 ```bash
-# Development with live reload
-make dev
+make run        # start the server on :8080
+make dev        # backend with live reload (air)
+make frontend   # build the frontend into static/app
+make test       # Go tests
+make e2e        # Playwright end-to-end tests
+make lint       # golangci-lint + eslint
+```
 
-# Simple one-time run  
-make run
+For frontend development with hot reload, run the Vite dev server next to the backend (it proxies `/api` to :8080):
+
+```bash
+cd frontend && npm run dev   # http://localhost:5173
 ```
 
 ### Deploy with Docker
@@ -133,21 +138,6 @@ docker build -t siteswap:latest .
 
 # Run the container
 docker run -p 8080:8080 siteswap:latest
-```
-
-### Frontend (React + Vite)
-
-The new frontend lives in `frontend/` and builds into `static/app` for the Go server to serve.
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-```bash
-# Build the production assets (outputs to static/app)
-npm run build
 ```
 
 ### CLI Usage
