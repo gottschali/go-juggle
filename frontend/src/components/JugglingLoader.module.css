@@ -1,47 +1,27 @@
-.loader {
-  --loader-width: 64px;
-  --loader-height: 44px;
-  --ball-size: 9px;
-  position: relative;
-  width: var(--loader-width);
-  height: var(--loader-height);
+.spinner {
+  --juggling-path: path(
+    'M 4 7 q 2,-8 4,0 a 1 1 0 1 1 -2 0 q -2,-8 -4,0 a 1 1 0 1 0 2 0 z'
+  );
+  width: 72px;
+  height: 72px;
+}
+
+.track {
+  stroke: var(--color-text-muted);
+  stroke-width: 0.25;
+  fill: none;
+  d: var(--juggling-path);
 }
 
 .ball {
-  position: absolute;
-  width: var(--ball-size);
-  height: var(--ball-size);
-  border-radius: 999px;
-  offset-path: path(
-    'M 6 30 C 16 6, 28 6, 32 22 C 36 38, 48 38, 58 22 C 48 6, 36 6, 32 22 C 28 38, 16 38, 6 22'
-  );
-  offset-rotate: 0deg;
-  animation: juggle-path 1.6s ease-in-out infinite;
+  stroke-width: 0.1px;
+  stroke: var(--color-black);
+  offset-path: var(--juggling-path);
+  animation: juggle 3s linear infinite;
 }
 
-.ballOne {
-  animation-delay: -1.07s;
-}
-
-.ballTwo {
-  animation-delay: -0.53s;
-}
-
-.ballThree {
-  animation-delay: 0s;
-}
-
-@keyframes juggle-path {
-  0% {
-    offset-distance: 0%;
-    transform: scale(0.9);
-  }
-  50% {
-    offset-distance: 50%;
-    transform: scale(1);
-  }
+@keyframes juggle {
   100% {
     offset-distance: 100%;
-    transform: scale(0.9);
   }
 }
