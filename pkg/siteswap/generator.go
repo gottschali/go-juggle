@@ -204,34 +204,74 @@ func enumerateMultiplexStates(props uint, maxHeight Height, multiplex int) (stat
 	return states
 }
 
-// GenerateMultiplex generates all multiplex siteswaps
-// Currently it reports multiple rotations of the same siteswap.
-func GenerateMultiplex(props, period uint, maxHeight Height, multiplex uint, startState *State) []*Siteswap {
-	res := make([]*MultiHandedSiteswap, 0)
+// generateMultiplexWalks collects the closed state-graph walks of the given
+// period, either for a fixed start state or over all start states.
+func generateMultiplexWalks(
+	props, period uint, maxHeight Height, multiplex uint, startState *State,
+) []*MultiHandedSiteswap {
 	// TODO: there are a lot of different starting states
 	// should have a way to prune them early
 	if startState != nil {
-		res = GenerateMultiplexSequence(*startState, *startState, period, multiplex)
-	} else {
-		for _, state := range enumerateMultiplexStates(props, maxHeight, int(multiplex)) {
-			res = append(res, GenerateMultiplexSequence(state, state, period, multiplex)...)
-		}
+		return GenerateMultiplexSequence(*startState, *startState, period, multiplex)
 	}
+	res := make([]*MultiHandedSiteswap, 0)
+	for _, state := range enumerateMultiplexStates(props, maxHeight, int(multiplex)) {
+		res = append(res, GenerateMultiplexSequence(state, state, period, multiplex)...)
+	}
+	return res
+}
+
+func sortAndCompact(swaps []*Siteswap) []*Siteswap {
+	slices.SortFunc(swaps, func(a, b *Siteswap) int {
+		return cmp.Compare(a.Notation, b.Notation)
+	})
+	return slices.CompactFunc(swaps, func(a, b *Siteswap) bool {
+		return a.Notation == b.Notation
+	})
+}
+
+// GenerateMultiplex generates all multiplex juggling sequences:
+// every rotation of a pattern is reported separately.
+// Use GenerateMultiplexPatterns to deduplicate rotations.
+func GenerateMultiplex(props, period uint, maxHeight Height, multiplex uint, startState *State) []*Siteswap {
+	res := generateMultiplexWalks(props, period, maxHeight, multiplex, startState)
 	swaps := make([]*Siteswap, len(res))
 	for i, s := range res {
 		swaps[i] = s.Dump()
 	}
-	// TODO: goal is to avoid generating duplicates in the first place
-	slices.SortFunc(swaps, func(a, b *Siteswap) int {
-		return cmp.Compare(a.Notation, b.Notation)
-	})
-	swaps = slices.CompactFunc(swaps, func(a, b *Siteswap) bool {
-		return a.Notation == b.Notation
-	})
-	for _, s := range swaps {
-		fmt.Println(s)
+	return sortAndCompact(swaps)
+}
+
+// canonicalMultiplexRotation returns the lexicographically smallest rotation
+// of the walk's beats, as a rebuilt siteswap.
+func canonicalMultiplexRotation(s *MultiHandedSiteswap) *MultiHandedSiteswap {
+	heights := s.BeatHeights()
+	best := s
+	bestNotation := s.String()
+	for r := 1; r < len(heights); r++ {
+		rotated := append(slices.Clone(heights[r:]), heights[:r]...)
+		candidate := Multiplex(rotated...)
+		if notation := candidate.String(); notation < bestNotation {
+			best = candidate
+			bestNotation = notation
+		}
 	}
-	return swaps
+	return best
+}
+
+// GenerateMultiplexPatterns generates all multiplex juggling patterns:
+// rotations of the same pattern are deduplicated, each pattern is reported
+// in its canonical (lexicographically smallest) rotation.
+//
+// TODO(#50): deduplicating after the fact is wasteful; generate each pattern
+// only once (e.g. only emit walks that are already in canonical rotation).
+func GenerateMultiplexPatterns(props, period uint, maxHeight Height, multiplex uint, startState *State) []*Siteswap {
+	res := generateMultiplexWalks(props, period, maxHeight, multiplex, startState)
+	swaps := make([]*Siteswap, len(res))
+	for i, s := range res {
+		swaps[i] = canonicalMultiplexRotation(s).Dump()
+	}
+	return sortAndCompact(swaps)
 }
 
 // GenerateMultiplexSequence implements the matrix picking algorithm from the paper
@@ -269,15 +309,16 @@ func GenerateMultiplexSequence(start, end State, period uint, multiplex uint) (r
 		} else {
 			capacities[i] = end.Get(i-n) - start.Get(i)
 		}
+		// Remark 1 in the paper: a negative row sum means no walks exist
+		if capacities[i] < 0 {
+			return nil
+		}
 	}
 	// backtracking approach
+	// TODO: prune branches early once the partial picks can no longer reach
+	// the end state (would need column-by-column instead of row-by-row picking)
 	choices := make([][]Height, period)
 	var gen func(depth, startWidth int)
-	rollingState := make(multiplexState, start.Len())
-	for i := range start.Len() {
-		rollingState[i] = start.Get(i)
-	}
-	// startM := rollingState.Clone()
 	gen = func(depth, startWidth int) {
 		if depth >= height {
 			m := Multiplex(choices...)
@@ -285,26 +326,6 @@ func GenerateMultiplexSequence(start, end State, period uint, multiplex uint) (r
 			return
 		}
 		if capacities[depth] <= 0 {
-			// advance to next row
-			// IDEA stop if we reached at a stricly smaller state
-			// collect the state from the back because i'm too stupid to figure out the nice way
-			// PROBLEM: the order we pick matters here
-			// Currently we can get for 60
-			// [ [ ] [ 0 ] ] ->  [ [ 6 ] [ 0 ] ]
-			// this would stop but the state is not correct because the first throw is missed
-			// I guess we rather have to pick column by column instead of row by row?
-			a := 0
-			var currentState multiplexState
-			for i := len(rollingState) - 1; i >= 0; i-- {
-				a += rollingState[i]
-				if a >= props {
-					currentState = rollingState[i:]
-					break
-				}
-			}
-			if CmpState(currentState, start) < 0 {
-				// return
-			}
 			gen(depth+1, 0)
 			return
 		}
@@ -323,14 +344,12 @@ func GenerateMultiplexSequence(start, end State, period uint, multiplex uint) (r
 			if !picked[i] && (i%m == 0 || picked[i-1]) {
 				picked[i] = true
 				choices[block] = append(choices[block], Height(uint(depth-block)))
-				rollingState = rollingState.SafeSet(depth, rollingState.Get(depth)+1)
 				capacities[depth]--
 				// note we must stay in the same row until its capacity is full
 				// recurse
 				gen(depth, i+1)
 				// backtrack, undo the above
 				capacities[depth]++
-				rollingState = rollingState.SafeSet(depth, rollingState.Get(depth)-1)
 				choices[block] = choices[block][:len(choices[block])-1]
 				picked[i] = false
 			}

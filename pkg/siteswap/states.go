@@ -66,6 +66,9 @@ func Adjacent(s, o State) (ts []Throw, ok bool) {
 	return ts, true
 }
 
+// CmpState compares two states for ordering: first by normalized length,
+// then position by position. It returns a negative number if a < b,
+// zero if they are equal, and a positive number if a > b.
 func CmpState(a, b State) int {
 	a = a.Normalize()
 	b = b.Normalize()

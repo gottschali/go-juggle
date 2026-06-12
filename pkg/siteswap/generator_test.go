@@ -298,39 +298,46 @@ func TestGenerateMultiplexSequence(t *testing.T) {
 	}
 }
 
-// TODO
+// TestGenerateMultiplex checks the number of multiplex juggling sequences
+// (rotations counted separately, as GenerateMultiplex currently reports them).
+// Expected values are js_{b,m}(n) in the sense of Butler/Choi/Kim/Seo,
+// "Enumerating multiplex juggling patterns" (J. Integer Seq. 22 (2019),
+// references/butler12.pdf, Theorem 12), computed via the transfer matrices
+// A_{b,m} given there. For multiplex=1 this is the classic 4^n - 3^n.
+// maxHeight = props*period, so the height bound never excludes patterns.
 func TestGenerateMultiplex(t *testing.T) {
-	// most of Table 1 from Enumerating (multiplex) juggling sequences
 	tt := []struct {
 		multiplex    uint
 		props        uint
-		maxHeight    Height
 		expectedLens []int
 	}{
 		{
 			multiplex:    1,
 			props:        3,
-			maxHeight:    9,
-			expectedLens: []int{0, 1, 4, 13},
+			expectedLens: []int{0, 1, 7, 37},
 		},
 		{
 			multiplex:    2,
 			props:        2,
-			maxHeight:    4,
-			expectedLens: []int{0, 1, 3, 10, 35},
+			expectedLens: []int{0, 2, 10, 41, 158},
+		},
+		{
+			multiplex:    2,
+			props:        3,
+			expectedLens: []int{0, 2, 20, 143},
 		},
 		{
 			multiplex:    3,
 			props:        3,
-			maxHeight:    9,
-			expectedLens: []int{0, 1, 4, 66},
+			expectedLens: []int{0, 3, 27, 192},
 		},
 	}
 	for _, tc := range tt {
-		t.Run(fmt.Sprintf("multiplex=%d,maxheight=%v", tc.multiplex, tc.maxHeight), func(t *testing.T) {
+		t.Run(fmt.Sprintf("multiplex=%d,props=%d", tc.multiplex, tc.props), func(t *testing.T) {
 			for period, expectedLen := range tc.expectedLens {
 				t.Run(fmt.Sprintf("period=%d", period), func(t *testing.T) {
-					res := GenerateMultiplex(tc.props, uint(period), tc.maxHeight, tc.multiplex, nil)
+					maxHeight := Height(tc.props * uint(period))
+					res := GenerateMultiplex(tc.props, uint(period), maxHeight, tc.multiplex, nil)
 					if len(res) != expectedLen {
 						t.Errorf("expected %d multiplex siteswaps, got %d", expectedLen, len(res))
 					}

@@ -74,6 +74,9 @@ func Multiplex(heights ...[]Height) *MultiHandedSiteswap {
 	// No 0 can be contained in [ ]
 	normalized := make([][]Height, len(heights))
 	for i, hs := range heights {
+		// clone: the caller may reuse its slices, and DeleteFunc/SortFunc
+		// below would otherwise mutate the caller's backing arrays
+		hs = slices.Clone(hs)
 		if len(hs) > 1 {
 			hs = slices.DeleteFunc(hs, func(h Height) bool {
 				return h == 0
@@ -105,6 +108,19 @@ func Multiplex(heights ...[]Height) *MultiHandedSiteswap {
 	}
 	s.props = s.totalHeight / s.Period()
 	return s
+}
+
+// BeatHeights returns the throw heights per beat (single juggler).
+func (s *MultiHandedSiteswap) BeatHeights() [][]Height {
+	heights := make([][]Height, len(s.beats))
+	for i, beat := range s.beats {
+		for _, handThrows := range beat {
+			for _, t := range handThrows {
+				heights[i] = append(heights[i], t.height)
+			}
+		}
+	}
+	return heights
 }
 
 // find the multiplex number
