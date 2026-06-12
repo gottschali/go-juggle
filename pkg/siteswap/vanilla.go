@@ -438,5 +438,10 @@ func (s *VanillaSiteswap) Difficulty() float64 {
 		j := (i + 1) % len(xs)
 		differences += math.Abs(float64(xs[i]) - float64(xs[j]))
 	}
+	// No throws above the base height: avoid 0/0 producing NaN,
+	// which encoding/json cannot marshal.
+	if i == 0 {
+		return 0
+	}
 	return math.Sqrt(deviations) / float64(i)
 }
