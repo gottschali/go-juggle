@@ -159,7 +159,12 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	if err != nil {
 		return nil, err
 	}
-	multiplex, err := parseNonNegative(params.Multiplex)
+	// An omitted multiplex parameter means plain (non-multiplex) throws.
+	multiplexStr := params.Multiplex
+	if multiplexStr == "" {
+		multiplexStr = "1"
+	}
+	multiplex, err := parseNonNegative(multiplexStr)
 	if err != nil {
 		return nil, err
 	}
