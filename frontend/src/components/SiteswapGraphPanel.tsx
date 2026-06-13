@@ -1,15 +1,18 @@
-import { Alert, Image, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Image, NumberInput, Paper, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMemo, useState } from 'react'
 import { apiUrl } from '../api/client'
+import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
 
 export function SiteswapGraphPanel() {
   const [propsValue, setPropsValue] = useState<number | string>(3)
   const [heightValue, setHeightValue] = useState<number | string>(5)
+  const [multiplex, setMultiplex] = useState<number | string>(1)
   const [debouncedProps] = useDebouncedValue(propsValue, 350)
   const [debouncedHeight] = useDebouncedValue(heightValue, 350)
+  const [debouncedMultiplex] = useDebouncedValue(multiplex, 350)
   const [imageStatus, setImageStatus] = useState<
     Partial<Record<string, 'loaded' | 'error'>>
   >({})
@@ -17,15 +20,24 @@ export function SiteswapGraphPanel() {
   const graphUrl = useMemo(() => {
     const propsNumber = Number(debouncedProps)
     const heightNumber = Number(debouncedHeight)
-    if (!Number.isFinite(propsNumber) || !Number.isFinite(heightNumber) || propsNumber < 1 || heightNumber < 0) {
+    const multiplexNumber = Number(debouncedMultiplex)
+    if (
+      !Number.isFinite(propsNumber) ||
+      !Number.isFinite(heightNumber) ||
+      !Number.isFinite(multiplexNumber) ||
+      propsNumber < 1 ||
+      heightNumber < 0 ||
+      multiplexNumber < 1
+    ) {
       return ''
     }
     const params = new URLSearchParams({
       props: propsNumber.toString(),
       height: heightNumber.toString(),
+      multiplex: multiplexNumber.toString(),
     })
     return `${apiUrl('graph/svg')}?${params.toString()}`
-  }, [debouncedProps, debouncedHeight])
+  }, [debouncedProps, debouncedHeight, debouncedMultiplex])
 
   const loadState = useMemo(() => {
     if (!graphUrl) {
@@ -42,6 +54,17 @@ export function SiteswapGraphPanel() {
         onPropsChange={setPropsValue}
         onHeightChange={setHeightValue}
       />
+
+      <ExperimentalRibbon>
+        <NumberInput
+          label="Multiplex"
+          description="Max balls thrown at once"
+          min={1}
+          max={10}
+          value={multiplex}
+          onChange={setMultiplex}
+        />
+      </ExperimentalRibbon>
 
       {loadState === 'loading' ? <JugglingLoader message="Generating graph…" /> : null}
 

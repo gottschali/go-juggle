@@ -19,6 +19,7 @@ import { useMemo, useState } from 'react'
 import type { GenerateParams } from '../api/siteswap'
 import { fetchGeneratedSiteswaps } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
+import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import classes from './SiteswapGeneratorPanel.module.css'
@@ -59,6 +60,7 @@ export function SiteswapGeneratorPanel() {
   const [periodLow, setPeriodLow] = useState<number | string>(1)
   const [periodHigh, setPeriodHigh] = useState<number | string>(5)
   const [excludeHeights, setExcludeHeights] = useState('0,2')
+  const [multiplex, setMultiplex] = useState<number | string>(1)
   const [primeFilter, setPrimeFilter] = useState<FilterMode>('include')
   const [excitedFilter, setExcitedFilter] = useState<FilterMode>('include')
 
@@ -67,17 +69,20 @@ export function SiteswapGeneratorPanel() {
   const parsedHeightHigh = Number(heightHigh)
   const parsedPeriodLow = Number(periodLow)
   const parsedPeriodHigh = Number(periodHigh)
+  const parsedMultiplex = Number(multiplex)
   const hasValidInputs =
     Number.isFinite(parsedProps) &&
     Number.isFinite(parsedHeightLow) &&
     Number.isFinite(parsedHeightHigh) &&
     Number.isFinite(parsedPeriodLow) &&
     Number.isFinite(parsedPeriodHigh) &&
+    Number.isFinite(parsedMultiplex) &&
     parsedProps >= 1 &&
     parsedHeightLow >= 0 &&
     parsedHeightHigh >= parsedHeightLow &&
     parsedPeriodLow >= 1 &&
-    parsedPeriodHigh >= parsedPeriodLow
+    parsedPeriodHigh >= parsedPeriodLow &&
+    parsedMultiplex >= 1
 
   const currentParams = useMemo(() => {
     if (!hasValidInputs) {
@@ -91,6 +96,7 @@ export function SiteswapGeneratorPanel() {
       excludeHeights: excludeHeights.trim(),
       filter: `prime=${primeFilter},excited=${excitedFilter}`,
       sorters: defaultSorters,
+      multiplex: parsedMultiplex,
     }
   }, [
     excludeHeights,
@@ -98,6 +104,7 @@ export function SiteswapGeneratorPanel() {
     hasValidInputs,
     parsedHeightHigh,
     parsedHeightLow,
+    parsedMultiplex,
     parsedPeriodHigh,
     parsedPeriodLow,
     parsedProps,
@@ -181,6 +188,16 @@ export function SiteswapGeneratorPanel() {
             value={excludeHeights}
             onChange={(event) => setExcludeHeights(event.currentTarget.value)}
           />
+          <ExperimentalRibbon>
+            <NumberInput
+              label="Multiplex"
+              description="Max balls thrown at once"
+              min={1}
+              max={10}
+              value={multiplex}
+              onChange={setMultiplex}
+            />
+          </ExperimentalRibbon>
         </SimpleGrid>
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
