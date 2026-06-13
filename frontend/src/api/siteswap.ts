@@ -21,6 +21,7 @@ export interface GenerateParams {
   excludeHeights?: string
   filter?: string
   sorters?: string
+  multiplex?: number
 }
 
 export const fetchGeneratedSiteswaps = async (params: GenerateParams): Promise<GenerateResult> =>
@@ -33,6 +34,7 @@ export const fetchGeneratedSiteswaps = async (params: GenerateParams): Promise<G
         exclude_heights: params.excludeHeights ?? '',
         filter: params.filter ?? '',
         sorters: params.sorters ?? '',
+        multiplex: (params.multiplex ?? 1).toString(),
       },
     })
     .json<GenerateResult>()
