@@ -183,24 +183,33 @@ func generateNum(props, period uint, maxHeight Height) (num int) {
 
 func enumerateMultiplexStates(props uint, maxHeight Height, multiplex int) (states []multiplexState) {
 	// could make it an iterator
-	// just enumerating all
+	// Distribute `props` over the bins 0..maxHeight-1, assigning each bin in
+	// order so every distinct multiset (state) is produced exactly once.
+	// Recursing over all bins at every level (the previous approach) emitted
+	// each state once per permutation of its props, flooding the caller with
+	// duplicates and, in the graph, duplicate parallel edges.
 	bins := make([]int, int(maxHeight))
-	var gen func(props uint)
-	gen = func(props uint) {
-		if props == 0 {
+	var gen func(pos int, remaining uint)
+	gen = func(pos int, remaining uint) {
+		if remaining == 0 {
 			m := append(multiplexState{}, bins...)
 			states = append(states, m.TrimRight())
 			return
 		}
-		for i := range maxHeight {
-			bins[i]++
-			if bins[i] <= multiplex {
-				gen(props - 1)
-			}
-			bins[i]--
+		if pos >= len(bins) {
+			return
 		}
+		max := int(remaining)
+		if max > multiplex {
+			max = multiplex
+		}
+		for k := 0; k <= max; k++ {
+			bins[pos] = k
+			gen(pos+1, remaining-uint(k))
+		}
+		bins[pos] = 0
 	}
-	gen(props)
+	gen(0, props)
 	return states
 }
 
