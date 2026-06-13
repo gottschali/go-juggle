@@ -1,0 +1,48 @@
+/* All colors come from the global Mantine theme so the matrix follows the
+   active light/dark color scheme — no hardcoded palette. */
+.matrix {
+  display: inline-grid;
+  gap: 1px;
+  width: fit-content;
+  background-color: var(--mantine-color-default-border);
+  border: 1px solid var(--mantine-color-default-border);
+}
+
+.cell {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--mantine-color-text);
+  background-color: var(--mantine-color-body);
+  cursor: pointer;
+}
+
+.cell:disabled {
+  cursor: default;
+}
+
+.cell[data-state="selected"] {
+  background-color: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+}
+
+.cell[data-state="selected"]:hover {
+  background-color: var(--mantine-primary-color-filled-hover);
+}
+
+.cell[data-state="empty"]:hover {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.cell[data-state="blocked"] {
+  background-color: var(--mantine-color-default);
+  color: var(--mantine-color-dimmed);
+}
+
+.cell[data-state="invalid"] {
+  color: var(--mantine-color-dimmed);
+}

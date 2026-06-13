@@ -14,6 +14,7 @@ import { SiteswapDiagramPanel } from "../components/SiteswapDiagramPanel";
 import { SiteswapGeneratorPanel } from "../components/SiteswapGeneratorPanel";
 import { SiteswapGraphPanel } from "../components/SiteswapGraphPanel";
 import { SiteswapInfoPanel } from "../components/SiteswapInfoPanel";
+import { SiteswapMatrixPanel } from "../components/SiteswapMatrixPanel";
 
 interface DashboardCard {
   id: string;
@@ -57,14 +58,9 @@ const dashboardCards: DashboardCard[] = [
   {
     id: "matrix",
     title: "Siteswap Matrix",
-    description: "Migrate the current matrix tooling into React.",
-    status: "Migration",
-    panel: (
-      <PlaceholderPanel
-        status="Placeholder for the matrix renderer."
-        details="Will consume /api/v1 endpoints once migrated."
-      />
-    ),
+    description: "Pick a pattern by highlighting one cell per column.",
+    actionTo: "/apps/matrix",
+    panel: <SiteswapMatrixPanel />,
   },
   {
     id: "ladder",

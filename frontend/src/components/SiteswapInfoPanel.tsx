@@ -11,6 +11,7 @@ import {
 import { useDebouncedValue } from "@mantine/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { fetchSiteswapInfo } from "../api/siteswap";
 import type { SiteswapInfo } from "../api/types";
 
@@ -29,7 +30,10 @@ const getInfoItems = (info: SiteswapInfo) => [
 ];
 
 export function SiteswapInfoPanel() {
-  const [pattern, setPattern] = useState("531");
+  const [searchParams] = useSearchParams();
+  const [pattern, setPattern] = useState(
+    () => searchParams.get("pattern") ?? "531",
+  );
   const [debouncedPattern] = useDebouncedValue(pattern, 350);
 
   const query = useQuery({

@@ -19,6 +19,7 @@ import { useMemo, useState } from 'react'
 import type { GenerateParams } from '../api/siteswap'
 import { fetchGeneratedSiteswaps } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
+import { throwToChar } from '../lib/siteswapMatrix'
 import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
@@ -35,10 +36,7 @@ const formatThrowValue = (value: ThrowValue) => {
     return value
   }
   if (typeof value === 'number' && Number.isFinite(value)) {
-    if (value < 10) {
-      return value.toString()
-    }
-    return String.fromCharCode('a'.charCodeAt(0) + value - 10)
+    return throwToChar(value)
   }
   if (typeof value === 'object' && value && typeof value.height === 'number') {
     return formatThrowValue(value.height)

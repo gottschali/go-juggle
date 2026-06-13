@@ -9,6 +9,7 @@ import { SiteswapDiagramPanel } from './components/SiteswapDiagramPanel'
 import { SiteswapGeneratorPanel } from './components/SiteswapGeneratorPanel'
 import { SiteswapGraphPanel } from './components/SiteswapGraphPanel'
 import { SiteswapInfoPanel } from './components/SiteswapInfoPanel'
+import { SiteswapMatrixPanel } from './components/SiteswapMatrixPanel'
 import './index.css'
 import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
@@ -81,9 +82,9 @@ const router = createBrowserRouter(
           element: (
             <MiniAppPage
               title="Siteswap Matrix"
-              description="Migration placeholder for the matrix tooling."
+              description="Pick a pattern by highlighting one cell per column (Probert's matrix)."
             >
-              <PlaceholderPanel status="Matrix migration not started." />
+              <SiteswapMatrixPanel />
             </MiniAppPage>
           ),
         },
