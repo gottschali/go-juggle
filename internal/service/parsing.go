@@ -41,9 +41,9 @@ func parseSortSpec(sortSpec string) ([]compare, error) {
 			c = sortByPeriod
 		case "height":
 			c = sortByHeight
-		case "excited":
+		case criteriaExcited:
 			c = sortByExcited
-		case "prime":
+		case criteriaPrime:
 			c = sortByPrime
 		case "notation":
 			c = sortByNotation
@@ -90,7 +90,7 @@ func ParseFilter(filterStr string) ([]FilterSpec, error) {
 		filterTypeStr := strings.TrimSpace(parts[1])
 
 		// Validate criteria name
-		if !slices.Contains([]string{"prime", "excited"}, criteriaName) {
+		if !slices.Contains([]string{criteriaPrime, criteriaExcited}, criteriaName) {
 			return nil, fmt.Errorf("unknown filter criteria: %s (valid: prime, excited)", criteriaName)
 		}
 

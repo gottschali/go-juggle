@@ -29,6 +29,13 @@ const (
 	FilterOnly FilterType = "only"
 )
 
+const (
+	// criteriaPrime is the name of the prime filter/sort criteria
+	criteriaPrime = "prime"
+	// criteriaExcited is the name of the excited filter/sort criteria
+	criteriaExcited = "excited"
+)
+
 // filterPrime filters based on prime property
 type filterPrime struct{}
 
@@ -46,9 +53,9 @@ func (ec filterExcited) Test(s *siteswap.Siteswap) bool {
 // createFilterCriteria creates a filter criteria from a string name
 func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, error) {
 	switch name {
-	case "prime":
+	case criteriaPrime:
 		return filterPrime{}, nil
-	case "excited":
+	case criteriaExcited:
 		return filterExcited{}, nil
 	default:
 		return nil, fmt.Errorf("unknown filter criteria: %s (valid: prime, excited)", name)

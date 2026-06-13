@@ -2,9 +2,8 @@ package siteswap
 
 import (
 	"fmt"
+	"slices"
 	"testing"
-
-	"golang.org/x/exp/slices"
 )
 
 func TestGenerateVanilla(t *testing.T) {

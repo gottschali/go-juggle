@@ -199,11 +199,11 @@ func enumerateMultiplexStates(props uint, maxHeight Height, multiplex int) (stat
 		if pos >= len(bins) {
 			return
 		}
-		max := int(remaining)
-		if max > multiplex {
-			max = multiplex
+		limit := int(remaining)
+		if limit > multiplex {
+			limit = multiplex
 		}
-		for k := 0; k <= max; k++ {
+		for k := 0; k <= limit; k++ {
 			bins[pos] = k
 			gen(pos+1, remaining-uint(k))
 		}
