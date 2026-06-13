@@ -606,45 +606,33 @@ func (st multiplexState) FollowingStates(maxHeight Height, multiplex uint) []mul
 	newState := st.Shift()
 	if head == 0 {
 		// zero throw
-		following = append(following, newState)
+		following = append(following, newState.TrimRight())
 		return following
 	}
-	// distribute the throws among all possible heights
-	// because there is no restriction on how many throws can land at the same time
-	// we can use all combinations with repetition
-	// TODO: well we must not exceed the multiplex limit at any height
-	// for example for 3 and maxHeight 3
-	//  3 | | | |
-	//  2 |1| | |
-	//  2 | |1| |
-	//  2 | | |1|
-	//  1 |2| | |
-	//  1 |1|1| |
-	//  1 |1| |1|
-	//  1 |1|1| |
-	//  1 | |2| |
-	//  1 | |1|1|
-	//  1 |1| |1|
-	//  1 | |1|1|
-	//  1 | | |2|
-	//  0 |3| | |
-	//  0 |2|1| |
-	//  0 |2| |1|
-	// ...
+	// Distribute the `head` throws over the heights 1..maxHeight. The throws
+	// are indistinguishable, so we enumerate combinations with repetition
+	// (each multiset of throw heights exactly once), never exceeding the
+	// multiplex limit at any height. Treating throws as indistinguishable is
+	// what collapses the many prop-identity variants down to a single
+	// canonical transition between two states.
 	h := int(maxHeight)
-	var gen func(idx, remain int)
-	gen = func(idx, remain int) {
+	var gen func(start, remain int)
+	gen = func(start, remain int) {
 		if remain <= 0 {
-			following = append(following, newState.Clone())
+			// Trim so states differing only by trailing zeros (introduced
+			// when SafeSet grows the slice) are treated as the same node.
+			following = append(following, newState.Clone().TrimRight())
+			return
 		}
-		// iterate possible assignment for this height
-		for j := idx; j < h; j++ {
+		// Assign the next throw to height start..h, allowing repeats by
+		// recursing on the same index rather than skipping ahead.
+		for j := start; j < h; j++ {
 			v := newState.Get(j)
 			if multiplex > 0 && v+1 > int(multiplex) {
 				continue
 			}
 			newState = newState.SafeSet(j, v+1)
-			gen(idx+j, remain-1)
+			gen(j, remain-1)
 			newState = newState.SafeSet(j, v)
 		}
 	}

@@ -374,10 +374,21 @@ func NewFullGraph(props int, maxHeight Height, multiplex int) *StateGraph {
 		}
 	} else {
 		for _, state := range enumerateMultiplexStates(uint(props), maxHeight, multiplex) {
-			states := state.FollowingStates(maxHeight, uint(multiplex))
-			g.g.AddEdge(state.String(), Map(states, func(s multiplexState) string {
-				return s.String()
-			})...)
+			// Collapse to a simple graph: at most one edge per distinct target
+			// state, so the rendered diagram shows a single canonical
+			// transition (with its throw label) between two nodes rather than
+			// one edge per prop-identity permutation.
+			seen := make(map[string]struct{})
+			targets := make([]string, 0)
+			for _, s := range state.FollowingStates(maxHeight, uint(multiplex)) {
+				str := s.String()
+				if _, ok := seen[str]; ok {
+					continue
+				}
+				seen[str] = struct{}{}
+				targets = append(targets, str)
+			}
+			g.g.AddEdge(state.String(), targets...)
 		}
 	}
 	return g
