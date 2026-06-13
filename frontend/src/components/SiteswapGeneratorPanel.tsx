@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Alert,
   Button,
   Group,
@@ -10,6 +11,7 @@ import {
   Stack,
   Text,
   TextInput,
+  Tooltip,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
@@ -19,6 +21,7 @@ import { fetchGeneratedSiteswaps } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
+import classes from './SiteswapGeneratorPanel.module.css'
 
 const defaultSorters = 'props=asc,excited=asc,notation=asc'
 
@@ -219,14 +222,30 @@ export function SiteswapGeneratorPanel() {
         ) : null}
 
         {query.data ? (
-          <Paper withBorder radius="md" p="sm">
+          <Paper withBorder radius="md" p="sm" className={classes.results}>
             <Stack gap="xs">
-              <Text size="sm" c="dimmed">
-                Found {query.data.count} siteswaps
-              </Text>
+              <Group justify="space-between" align="center" wrap="nowrap">
+                <Text size="sm" c="dimmed">
+                  Found {query.data.count} siteswaps
+                </Text>
+                {query.data.count > 0 ? (
+                  <Tooltip label="Print results">
+                    <ActionIcon
+                      className={classes.printButton}
+                      variant="subtle"
+                      aria-label="Print results"
+                      onClick={() => window.print()}
+                    >
+                      ⎙
+                    </ActionIcon>
+                  </Tooltip>
+                ) : null}
+              </Group>
               {query.data.count > 0 ? (
                 <ScrollArea h={260} type="hover">
-                  <Stack gap="xs">{query.data.siteswaps.map(renderRow)}</Stack>
+                  <Stack gap="xs" className={classes.resultList}>
+                    {query.data.siteswaps.map(renderRow)}
+                  </Stack>
                 </ScrollArea>
               ) : (
                 <Text size="sm">No siteswaps found matching the criteria.</Text>

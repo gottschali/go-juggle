@@ -1,0 +1,44 @@
+/* Print support for generated results.
+ *
+ * When printing, hide the whole app and show only the results block, laid out
+ * in multiple columns so long lists fit on fewer pages. Mirrors the behaviour
+ * the templ frontend used to provide via window.print(). */
+@media print {
+  :global(body *) {
+    visibility: hidden;
+  }
+
+  .results,
+  .results * {
+    visibility: visible;
+  }
+
+  .results {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+
+  /* The print button itself should never end up on paper. */
+  .printButton {
+    display: none !important;
+  }
+
+  /* Un-clip the scrollable list so every result is printed. */
+  .results :global(.mantine-ScrollArea-root),
+  .results :global(.mantine-ScrollArea-viewport) {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .resultList {
+    columns: 3;
+    column-gap: 1.5rem;
+  }
+
+  .resultList > * {
+    break-inside: avoid;
+  }
+}
