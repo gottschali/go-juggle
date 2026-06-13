@@ -603,7 +603,10 @@ func (st multiplexState) TrimRight() multiplexState {
 func (st multiplexState) FollowingStates(maxHeight Height, multiplex uint) []multiplexState {
 	following := make([]multiplexState, 0, maxHeight)
 	head := st.Get(0)
-	newState := st.Shift()
+	// Shift() returns st[1:], which aliases the receiver's backing array.
+	// gen() mutates newState in place via SafeSet, so we must work on a
+	// private copy or we corrupt the source state (e.g. "21" -> "22").
+	newState := st.Shift().Clone()
 	if head == 0 {
 		// zero throw
 		following = append(following, newState.TrimRight())

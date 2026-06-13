@@ -446,7 +446,12 @@ func (g *StateGraph) Digraph() string {
 			b, _ := NewMultiplexState(neighbor)
 			ts, _ := Adjacent(a, b)
 			tss := JoinStringer(ts, "")
-			if len(ts) > 1 {
+			switch {
+			case len(ts) == 0:
+				// empty head: a "0" beat (nothing thrown)
+				tss = "0"
+			case len(ts) > 1:
+				// multiplex throw: group heights in brackets, e.g. [33]
 				tss = "[" + tss + "]"
 			}
 			s += fmt.Sprintf("  \"%s\" -> \"%s\" [label=\"%s\"];\n", from, neighbor, tss)
