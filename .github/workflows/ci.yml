@@ -1,4 +1,4 @@
-name: Go CI
+name: CI
 
 on:
   push:
@@ -38,7 +38,7 @@ jobs:
       - name: Install golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
-          version: v2.1.4
+          version: v2.12.2
 
       - name: Run golangci-lint
         run: golangci-lint run ./...
