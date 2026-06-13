@@ -98,8 +98,8 @@ Examples:
 
 var transitionCmd = &cobra.Command{
 	Use:   "transition pattern [...]",
-	Short: "Get detailed information about a specific siteswap pattern.",
-	Long:  `Get detailed information about a specific siteswap pattern.`,
+	Short: "Find the throws needed to transition between patterns.",
+	Long:  `Find the throws needed to transition between the given siteswap patterns.`,
 	Args:  cobra.ArbitraryArgs,
 	Run:   runTransition,
 }
