@@ -85,9 +85,14 @@ func (g *WeightedGraph[T]) Neighbors(node T) ([]T, []int) {
 // Compact returns a compact representation of the graph, merging multiple edges between the same nodes
 func (g *Graph[T]) Compact() *Graph[T] {
 	compactGraph := NewGraph[T]()
-	for node, neighbors := range g.edges {
-		slices.Sort(neighbors)
-		compactGraph.edges[node] = slices.Compact(neighbors)
+	// Preserve all nodes (including isolated ones) and their identity.
+	for _, node := range g.Nodes() {
+		compactGraph.label(node)
+	}
+	for from, neighbors := range g.edges {
+		sorted := slices.Clone(neighbors)
+		slices.Sort(sorted)
+		compactGraph.AddEdge(g.inverseLabels[from], slices.Compact(sorted)...)
 	}
 	return compactGraph
 }
@@ -472,11 +477,12 @@ func (g *StateGraph) JSON() GraphJSON {
 	for _, from := range nodeIDs {
 		a, errA := NewMultiplexState(from)
 		for _, neighbor := range g.g.Neighbors(from) {
-			throws := []string{}
-			label := ""
+			// Default to a "0" beat (nothing thrown), matching Digraph's labeling.
+			throws := []string{"0"}
+			label := "0"
 			if errA == nil {
 				if b, errB := NewMultiplexState(neighbor); errB == nil {
-					if ts, ok := Adjacent(a, b); ok {
+					if ts, ok := Adjacent(a, b); ok && len(ts) > 0 {
 						throws = make([]string, len(ts))
 						for i, t := range ts {
 							throws[i] = t.String()
