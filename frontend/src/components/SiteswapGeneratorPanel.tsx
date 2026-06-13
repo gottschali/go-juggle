@@ -259,11 +259,11 @@ export function SiteswapGeneratorPanel() {
                 ) : null}
               </Group>
               {query.data.count > 0 ? (
-                <ScrollArea h={260} type="hover">
+                <ScrollArea.Autosize mah="60vh" type="hover">
                   <Stack gap="xs" className={classes.resultList}>
                     {query.data.siteswaps.map(renderRow)}
                   </Stack>
-                </ScrollArea>
+                </ScrollArea.Autosize>
               ) : (
                 <Text size="sm">No siteswaps found matching the criteria.</Text>
               )}
