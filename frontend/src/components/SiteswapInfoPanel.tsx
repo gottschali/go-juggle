@@ -14,6 +14,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { fetchSiteswapInfo } from "../api/siteswap";
 import type { SiteswapInfo } from "../api/types";
+import { SiteswapLadderDiagram } from "./SiteswapLadderDiagram";
 
 const formatBoolean = (value?: boolean) => (value ? "Yes" : "No");
 
@@ -99,6 +100,10 @@ export function SiteswapInfoPanel() {
               </Group>
             ))}
           </SimpleGrid>
+
+          {query.data.valid ? (
+            <SiteswapLadderDiagram sequence={debouncedPattern.trim()} />
+          ) : null}
         </Stack>
       ) : null}
     </Stack>
