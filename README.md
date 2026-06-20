@@ -103,7 +103,7 @@ An option would be to use `|` as a separator (already used in passing notation, 
 
 ## Setup
 
-Requires Go (and Node.js for the frontend).
+Requires Go (and Node.js + pnpm for the frontend).
 The Makefile has the few commands you need:
 
 ```bash
@@ -118,7 +118,7 @@ make lint       # golangci-lint + eslint
 For frontend development with hot reload, run the Vite dev server next to the backend (it proxies `/api` to :8080):
 
 ```bash
-cd frontend && npm run dev   # http://localhost:5173
+cd frontend && pnpm run dev   # http://localhost:5173
 ```
 
 ### Deploy with Docker

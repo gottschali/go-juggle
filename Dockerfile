@@ -1,13 +1,17 @@
 # Build stage - frontend
 FROM node:20-alpine AS frontend-builder
 
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+
 WORKDIR /app/frontend
 
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+COPY frontend/package.json frontend/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
 COPY frontend .
-RUN npm run build
+RUN pnpm run build
 
 # Build stage - backend
 FROM golang:1.25-alpine AS builder
