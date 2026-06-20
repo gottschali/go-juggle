@@ -16,6 +16,7 @@
         "@emotion/react": "^11.14.0",
         "@mantine/core": "^9.2.1",
         "@mantine/hooks": "^9.2.1",
+        "@phosphor-icons/react": "^2.1.10",
         "@tanstack/react-query": "^5.100.10",
         "d3": "^7.9.0",
         "ky": "^1.14.3",

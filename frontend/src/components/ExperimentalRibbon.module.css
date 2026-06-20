@@ -4,10 +4,8 @@
 
 .ribbon {
   position: absolute;
-  top: -0.5rem;
-  right: -0.35rem;
+  right: 0rem;
   z-index: 2;
   pointer-events: none;
-  text-transform: uppercase;
   letter-spacing: 0.04em;
 }
