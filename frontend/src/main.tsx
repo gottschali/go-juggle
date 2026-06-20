@@ -14,6 +14,7 @@ import './index.css'
 import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
 import { PlaceholderPanel } from './components/PlaceholderPanel'
+import { SiteswapLadderDiagram } from './components/SiteswapLadderDiagram'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -93,9 +94,9 @@ const router = createBrowserRouter(
           element: (
             <MiniAppPage
               title="Siteswap Ladder Diagram"
-              description="Migration placeholder for the ladder diagram component."
+              description="Interactive ladder diagram for vanilla siteswap patterns."
             >
-              <PlaceholderPanel status="Ladder diagram migration not started." />
+              <SiteswapLadderDiagram sequence="531" />
             </MiniAppPage>
           ),
         },
