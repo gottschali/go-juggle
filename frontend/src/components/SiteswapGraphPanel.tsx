@@ -1,9 +1,10 @@
-import { Alert, Image, NumberInput, Paper, SegmentedControl, Stack, Text } from '@mantine/core'
+import { Alert, Code, Image, Paper, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { lazy, Suspense, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api/client'
-import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { JugglingLoader } from './JugglingLoader'
+import { MultiplexInput } from './MultiplexInput'
 import { PropsHeightInputs } from './PropsHeightInputs'
 
 const SiteswapStateGraph = lazy(() =>
@@ -13,9 +14,16 @@ const SiteswapStateGraph = lazy(() =>
 type Mode = 'static' | 'interactive'
 
 export function SiteswapGraphPanel() {
+  const [searchParams] = useSearchParams()
   const [mode, setMode] = useState<Mode>('interactive')
-  const [propsValue, setPropsValue] = useState<number | string>(3)
-  const [heightValue, setHeightValue] = useState<number | string>(5)
+  const [propsValue, setPropsValue] = useState<number | string>(() => {
+    const p = Number(searchParams.get('props'))
+    return Number.isInteger(p) && p >= 1 ? p : 3
+  })
+  const [heightValue, setHeightValue] = useState<number | string>(() => {
+    const h = Number(searchParams.get('height'))
+    return Number.isInteger(h) && h >= 1 ? h : 5
+  })
   const [multiplex, setMultiplex] = useState<number | string>(1)
   const [debouncedProps] = useDebouncedValue(propsValue, 350)
   const [debouncedHeight] = useDebouncedValue(heightValue, 350)
@@ -72,22 +80,14 @@ export function SiteswapGraphPanel() {
 
       {mode === 'static' ? (
         <>
-          <ExperimentalRibbon>
-            <NumberInput
-              label="Multiplex"
-              description="Max balls thrown at once"
-              min={1}
-              max={10}
-              value={multiplex}
-              onChange={setMultiplex}
-            />
-          </ExperimentalRibbon>
+          <MultiplexInput value={multiplex} onChange={setMultiplex} />
 
           {loadState === 'loading' ? <JugglingLoader message="Generating graph…" /> : null}
 
           {loadState === 'error' ? (
-            <Alert color="red" title="Unable to generate graph">
-              Please double-check the props and height values.
+            <Alert color="red" title="Could not load graph from server">
+              Make sure the backend is running. Attempted URL:{' '}
+              <Code>{graphUrl}</Code>
             </Alert>
           ) : null}
 

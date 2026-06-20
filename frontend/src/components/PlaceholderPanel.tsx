@@ -8,7 +8,6 @@ interface PlaceholderPanelProps {
 export function PlaceholderPanel({ status, details }: PlaceholderPanelProps) {
   return (
     <Stack gap="xs">
-      <Badge variant="outline">Placeholder</Badge>
       <Text size="sm">{status}</Text>
       {details ? (
         <Text size="sm" c="dimmed">

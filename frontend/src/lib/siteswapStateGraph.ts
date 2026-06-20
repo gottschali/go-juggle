@@ -27,6 +27,11 @@ export type StateGraphResult =
   | { ok: true; data: StateGraphData }
   | { ok: false; error: string }
 
+/** Stable string key identifying a directed edge. */
+export function makeEdgeKey(e: StateEdge): string {
+  return `${e.source}:${e.target}:${e.label}`
+}
+
 /**
  * Validate inputs and compute the full siteswap state graph for
  * `balls` props with a maximum throw height of `height`.
@@ -150,4 +155,92 @@ export function derivePattern(selectedEdges: ReadonlySet<StateEdge>): string | n
 function labelToChar(label: number): string {
   if (label < 10) return String(label)
   return String.fromCharCode('a'.charCodeAt(0) + label - 10)
+}
+
+// ---------------------------------------------------------------------------
+// Pattern tracing helpers (operate on pre-computed StateGraphData)
+// ---------------------------------------------------------------------------
+
+function parseThrows(notation: string): number[] | null {
+  const result: number[] = []
+  for (const c of notation) {
+    const n = parseInt(c, 36)
+    if (!Number.isFinite(n)) return null
+    result.push(n)
+  }
+  return result.length > 0 ? result : null
+}
+
+interface TraceResult {
+  states: string[]
+  keys: Set<string>
+}
+
+function traceFromNode(
+  startId: string,
+  throws: number[],
+  edgeMap: Map<string, StateEdge>,
+): TraceResult | null {
+  const states: string[] = []
+  const keys = new Set<string>()
+  let current = startId
+
+  for (const h of throws) {
+    const edge = edgeMap.get(`${current}:${h}`)
+    if (!edge) return null
+    states.push(current)
+    keys.add(makeEdgeKey(edge))
+    current = edge.target
+  }
+
+  return current === startId ? { states, keys } : null
+}
+
+/**
+ * Trace a siteswap notation through a pre-computed state graph and return
+ * the set of edge keys that form the pattern cycle.
+ * Returns null if the pattern cannot be traced in the given graph.
+ */
+export function findPatternEdgeKeys(
+  notation: string,
+  data: StateGraphData,
+): Set<string> | null {
+  const throws = parseThrows(notation)
+  if (!throws) return null
+
+  // Build source:label → edge map
+  const edgeMap = new Map<string, StateEdge>()
+  for (const e of data.edges) {
+    edgeMap.set(`${e.source}:${e.label}`, e)
+  }
+
+  for (const node of data.nodes) {
+    const result = traceFromNode(node.id, throws, edgeMap)
+    if (result) return result.keys
+  }
+  return null
+}
+
+/**
+ * Trace a siteswap notation through a pre-computed state graph and return
+ * the list of state IDs visited (in order).
+ * Returns null if the pattern cannot be traced in the given graph.
+ */
+export function findPatternStates(
+  notation: string,
+  data: StateGraphData,
+): string[] | null {
+  const throws = parseThrows(notation)
+  if (!throws) return null
+
+  const edgeMap = new Map<string, StateEdge>()
+  for (const e of data.edges) {
+    edgeMap.set(`${e.source}:${e.label}`, e)
+  }
+
+  for (const node of data.nodes) {
+    const result = traceFromNode(node.id, throws, edgeMap)
+    if (result) return result.states
+  }
+  return null
 }

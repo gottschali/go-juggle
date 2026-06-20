@@ -33,9 +33,8 @@ const dashboardCards: DashboardCard[] = [
     id: "info",
     title: "Siteswap Info",
     description: "Inspect siteswap properties and validation details.",
-    status: "Alpha",
     actionTo: "/apps/info",
-    panel: <SiteswapInfoPanel />,
+    panel: <SiteswapInfoPanel compact />,
   },
   {
     id: "graph",
@@ -91,7 +90,7 @@ const dashboardCards: DashboardCard[] = [
     id: "cards",
     title: "Juggling Cards",
     description: "Demo-style cards for showcasing sequences.",
-    status: "Demo",
+    status: "Migration",
     panel: <PlaceholderPanel status="Demo placeholder for juggling cards." />,
   },
   {
@@ -169,7 +168,7 @@ export function Dashboard() {
         <div>
           <Title order={2}>Go Juggle Playground</Title>
           <Text c="dimmed" size="sm">
-            This is a collection of mini apps for exploring{" "}
+            A collection of mini apps for exploring{" "}
             <a href="https://en.wikipedia.org/wiki/Siteswap">Siteswaps</a> and
             the mathematics of juggling. Work In Progress.
           </Text>

@@ -23,6 +23,7 @@ import {
   toggleCell,
 } from "../lib/siteswapMatrix";
 import classes from "./SiteswapMatrixPanel.module.css";
+import { TrashIcon } from "@phosphor-icons/react";
 
 const cellDataState = (
   selectable: boolean,
@@ -103,6 +104,7 @@ export function SiteswapMatrixPanel() {
         />
         <Button
           variant="default"
+          leftSection={<TrashIcon size={16} />}
           onClick={() => setSelection(createSelection(safePeriod))}
         >
           Clear

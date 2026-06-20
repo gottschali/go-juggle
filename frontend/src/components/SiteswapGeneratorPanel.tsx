@@ -20,7 +20,7 @@ import type { GenerateParams } from '../api/siteswap'
 import { fetchGeneratedSiteswaps } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
 import { throwToChar } from '../lib/siteswapMatrix'
-import { ExperimentalRibbon } from './ExperimentalRibbon'
+import { MultiplexInput } from './MultiplexInput'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import classes from './SiteswapGeneratorPanel.module.css'
@@ -186,16 +186,7 @@ export function SiteswapGeneratorPanel() {
             value={excludeHeights}
             onChange={(event) => setExcludeHeights(event.currentTarget.value)}
           />
-          <ExperimentalRibbon>
-            <NumberInput
-              label="Multiplex"
-              description="Max balls thrown at once"
-              min={1}
-              max={10}
-              value={multiplex}
-              onChange={setMultiplex}
-            />
-          </ExperimentalRibbon>
+          <MultiplexInput value={multiplex} onChange={setMultiplex} />
         </SimpleGrid>
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
