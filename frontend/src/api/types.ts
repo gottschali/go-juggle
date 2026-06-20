@@ -36,3 +36,22 @@ export interface GenerateResult {
   siteswaps: GeneratedSiteswap[]
   exclude_heights?: string
 }
+
+// Mirrors pkg/siteswap/graph.go — used when consuming the /api/v1/graph JSON endpoint.
+export interface GraphNode {
+  id: string
+  label: string
+  props: number
+}
+
+export interface GraphEdge {
+  from: string
+  to: string
+  throws: string[]
+  label: string
+}
+
+export interface GraphJSON {
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+}
