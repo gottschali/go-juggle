@@ -1,115 +1,154 @@
-import { useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import { ActionIcon, Group, SegmentedControl, Stack } from "@mantine/core";
+import { GearIcon } from "@phosphor-icons/react/dist/icons/Gear";
 import * as d3 from "d3";
-import type { DiagramDataset, DiagramNode, DiagramLink } from "../lib/jugglingGraph";
+import type { DiagramDataset, DiagramNode, DiagramLink, DiagramMode } from "../lib/jugglingGraph";
 import { buildJugglingGraph } from "../lib/jugglingGraph";
 
+// TODO: a zoom option, or configuring how many beats to show.
+// also really long patterns could not be fully shown now (so maybe at least warn)
 type NodeSelection = d3.Selection<SVGCircleElement, DiagramNode, SVGSVGElement, unknown>;
 type LinkSelection = d3.Selection<SVGPathElement, DiagramLink, SVGSVGElement, unknown>;
 
-const JugglerDiff = 90;
-const nodeRadius = 5;
-const heightOffset = 30;
-const WIDTH = 600;
-const CUT = 200;
-const MARGIN = { top: 0, right: 30, bottom: 50, left: 60 };
+// Orbit colours sourced from the Mantine theme so they follow light/dark mode.
+const ORBIT_COLORS = [
+  'var(--mantine-color-blue-5)',
+  'var(--mantine-color-red-5)',
+  'var(--mantine-color-green-6)',
+  'var(--mantine-color-orange-5)',
+  'var(--mantine-color-grape-5)',
+  'var(--mantine-color-teal-5)',
+  'var(--mantine-color-yellow-5)',
+  'var(--mantine-color-pink-5)',
+  'var(--mantine-color-cyan-5)',
+  'var(--mantine-color-lime-6)',
+  'var(--mantine-color-indigo-5)',
+  'var(--mantine-color-violet-5)',
+];
+
+const STROKE_DEFAULT = 'var(--mantine-color-gray-5)';
+const STROKE_DIMMED  = 'var(--mantine-color-gray-3)';
+const TEXT_COLOR     = 'var(--mantine-color-text)';
+
+const LINE_DIFF     = 90;
+const NODE_RADIUS   = 5;
+const HEIGHT_OFFSET = 30;
+const WIDTH         = 600;
+const CUT           = 200;
+const MARGIN        = { top: 0, right: 30, bottom: 50, left: 60 };
 
 function D3Graph({
   dataset,
   numJuggler,
   beats,
+  mode,
 }: {
   dataset: DiagramDataset;
   numJuggler: number;
   beats: number;
+  mode: DiagramMode;
 }) {
   const ref = useRef<SVGSVGElement | null>(null);
-  const width = WIDTH - MARGIN.left - MARGIN.right;
-  const height =
-    JugglerDiff * (numJuggler + 1) + heightOffset - MARGIN.top - MARGIN.bottom;
+  const width  = WIDTH - MARGIN.left - MARGIN.right;
+  const height = LINE_DIFF * (numJuggler + 1) + HEIGHT_OFFSET - MARGIN.top - MARGIN.bottom;
 
   useEffect(() => {
     const svg = d3.select(ref.current!);
     svg
       .html("")
-      .attr("width", width + MARGIN.left + MARGIN.right)
-      .attr("height", height + MARGIN.top + MARGIN.bottom);
-    svg
-      .append("g")
-      .attr("transform", `translate(${MARGIN.left},${MARGIN.top})`);
+      .attr("width",  width  + MARGIN.left + MARGIN.right)
+      .attr("height", height + MARGIN.top  + MARGIN.bottom);
+
+    const allGroups = Array.from(new Set(dataset.nodes.map((d) => d.color)));
+    const colorScale = d3
+      .scaleOrdinal<number, string>()
+      .domain(allGroups)
+      .range(ORBIT_COLORS);
+
+    // X scale keyed on beat index (0..beats-1). Node IDs encode
+    // (line * beats + beat), so we use id % beats for x lookup.
+    const beatDomain = Array.from({ length: beats }, (_, i) => i);
+    const x = d3.scalePoint<number>().range([-CUT, width + CUT]).domain(beatDomain);
 
     const jugglers: DiagramNode[][] = [];
     for (let i = 0; i < numJuggler; i++) {
       jugglers.push(dataset.nodes.filter((d) => d.juggler === i));
     }
 
-    const allNodes = dataset.nodes.map((d) => d.id);
-    const allGroups = Array.from(new Set(dataset.nodes.map((d) => d.color)));
-    const color = d3.scaleOrdinal<number, string>().domain(allGroups).range(d3.schemeSet3);
-    const x = d3.scalePoint<number>().range([-CUT, width + CUT]).domain(allNodes);
+    function rowY(line: number) {
+      return height - HEIGHT_OFFSET - LINE_DIFF * line;
+    }
 
-    function nodeLine(nodes: DiagramNode[], lineHeightOffset: number): NodeSelection {
+    function nodeLine(nodes: DiagramNode[], line: number): NodeSelection {
       return svg
-        .selectAll<SVGCircleElement, DiagramNode>(".ladder-node")
+        .selectAll<SVGCircleElement, DiagramNode>(".ladder-node-" + line)
         .data(nodes)
         .enter()
         .append("circle")
-        .attr("cx", (d) => x(d.id) ?? 0)
-        .attr("cy", height - lineHeightOffset)
-        .attr("r", nodeRadius);
+        .attr("cx", (d) => x(d.id % beats) ?? 0)
+        .attr("cy", rowY(line))
+        .attr("r", NODE_RADIUS);
     }
 
     function resetNodes(nodes: NodeSelection) {
       nodes
-        .style("fill", (d) => color(d.color))
+        .style("fill",    (d) => colorScale(d.color))
         .style("opacity", 1)
-        .attr("stroke", (d) => color(d.color));
+        .attr("stroke",   (d) => colorScale(d.color));
     }
 
-    function arcs(links: DiagramLink[], lineHeightOffset: number): LinkSelection {
+    function arcs(links: DiagramLink[]): LinkSelection {
       return svg
         .selectAll<SVGPathElement, DiagramLink>(".ladder-link")
         .data(links)
         .enter()
         .append("path")
         .attr("d", (d) => {
-          const start = x(d.source % beats) ?? 0;
-          const end = x(d.target % beats) ?? 0;
-          const sourceJuggler = Math.floor(d.source / beats);
-          const targetJuggler = Math.floor(d.target / beats);
-          const inflexion = sourceJuggler === targetJuggler ? (start - end) / 2 : 0;
+          const start   = x(d.source % beats) ?? 0;
+          const end     = x(d.target % beats) ?? 0;
+          const srcLine = Math.floor(d.source / beats);
+          const tgtLine = Math.floor(d.target / beats);
+          const srcY    = rowY(srcLine);
+          const tgtY    = rowY(tgtLine);
+          // Same-row throws arc above/below the row; cross-row draws straight.
+          const inflexion = srcLine === tgtLine ? (start - end) / 2 : 0;
           return [
-            "M", start, height - lineHeightOffset - JugglerDiff * sourceJuggler,
+            "M", start, srcY,
             "A", inflexion, ",", inflexion, 0, 0, ",",
             start < end ? 1 : 0,
-            end, ",", height - lineHeightOffset - JugglerDiff * targetJuggler,
+            end, ",", tgtY,
           ].join(" ");
         });
     }
 
-    function label(nodes: DiagramNode[], lineHeightOffset: number) {
-      svg
-        .selectAll<SVGTextElement, DiagramNode>(".ladder-label")
-        .data(nodes)
-        .enter()
-        .append("text")
-        .attr("x", 0)
-        .attr("y", 0)
-        .text((d) => d.name)
-        .style("text-anchor", "end")
-        .style("font-size", 5)
-        .attr(
-          "transform",
-          (d) => `translate(${(x(d.id) ?? 0) + 5},${height - lineHeightOffset})`,
-        );
-    }
-
     function resetLinks(links: LinkSelection) {
       links
-        .style("stroke", "grey")
-        .style("fill", "none")
-        .style("opacity", 1)
+        .style("stroke",         STROKE_DEFAULT)
+        .style("fill",           "none")
+        .style("opacity",        1)
         .style("stroke-opacity", 0.8)
-        .style("stroke-width", 2);
+        .style("stroke-width",   2);
+    }
+
+    function showOrbitLabels(orbitColor: number) {
+      links
+        .filter((ld) => ld.color === orbitColor)
+        .each(function () {
+          const el = this as SVGPathElement;
+          const pt = el.getPointAtLength(el.getTotalLength() / 2);
+          const ld = d3.select<SVGPathElement, DiagramLink>(el).datum();
+          svg
+            .append("text")
+            .attr("class", "arc-label")
+            .attr("x", pt.x)
+            .attr("y", pt.y - 6)
+            .attr("text-anchor", "middle")
+            .style("font-size", "11px")
+            .style("font-weight", "600")
+            .style("fill", TEXT_COLOR)
+            .style("pointer-events", "none")
+            .text(ld.value);
+        });
     }
 
     function hoverNodes(nodes: NodeSelection, links: LinkSelection) {
@@ -119,19 +158,15 @@ function D3Graph({
           nodes.style("opacity", 0.2);
           d3.select(this).style("opacity", 1);
           links
-            .style("stroke", (link_d) =>
-              link_d.source === hovered.id || link_d.target === hovered.id
-                ? color(hovered.color)
-                : "#b8b8b8",
+            .style("stroke", (ld) =>
+              ld.color === hovered.color ? colorScale(hovered.color) : STROKE_DIMMED,
             )
-            .style("stroke-opacity", (link_d) =>
-              link_d.source === hovered.id || link_d.target === hovered.id ? 1 : 0.2,
-            )
-            .style("stroke-width", (link_d) =>
-              link_d.source === hovered.id || link_d.target === hovered.id ? 4 : 1,
-            );
+            .style("stroke-opacity", (ld) => (ld.color === hovered.color ? 1 : 0.2))
+            .style("stroke-width",   (ld) => (ld.color === hovered.color ? 4 : 1));
+          showOrbitLabels(hovered.color);
         })
         .on("mouseout", () => {
+          svg.selectAll(".arc-label").remove();
           resetNodes(nodes);
           resetLinks(links);
         });
@@ -144,40 +179,52 @@ function D3Graph({
           links.style("stroke-opacity", 0.2);
           d3.select(this).style("opacity", 1);
           links
-            .style("stroke", (link_d) =>
-              link_d.color === hovered.color ? color(hovered.color) : "grey",
+            .style("stroke", (ld) =>
+              ld.color === hovered.color ? colorScale(hovered.color) : STROKE_DEFAULT,
             )
-            .style("stroke-opacity", (link_d) =>
-              link_d.color === hovered.color ? 1 : 0.2,
-            )
-            .style("stroke-width", (link_d) =>
-              link_d.color === hovered.color ? 4 : 1,
-            );
+            .style("stroke-opacity", (ld) => (ld.color === hovered.color ? 1 : 0.2))
+            .style("stroke-width",   (ld) => (ld.color === hovered.color ? 4 : 1));
+          showOrbitLabels(hovered.color);
         })
-        .on("mouseout", () => resetLinks(links));
+        .on("mouseout", () => {
+          svg.selectAll(".arc-label").remove();
+          resetLinks(links);
+        });
     }
 
-    const links = arcs(dataset.links, heightOffset);
+    // Hand labels ("R" / "L") pinned to the left edge in ladder mode.
+    if (mode === 'ladder') {
+      ['R', 'L'].forEach((label, i) => {
+        svg
+          .append("text")
+          .attr("x", 10)
+          .attr("y", rowY(i) + 4)
+          .attr("text-anchor", "start")
+          .style("font-size", "11px")
+          .style("font-weight", "600")
+          .style("fill", TEXT_COLOR)
+          .text(label);
+      });
+    }
+
+    const links = arcs(dataset.links);
     resetLinks(links);
 
     const lines: NodeSelection[] = [];
     jugglers.forEach((juggler, i) => {
-      const nodes = nodeLine(juggler, heightOffset + i * JugglerDiff);
+      const nodes = nodeLine(juggler, i);
       resetNodes(nodes);
       lines.push(nodes);
     });
-    jugglers.forEach((juggler, i) => {
-      label(juggler, 10 + i * JugglerDiff);
-    });
     lines.forEach((line) => hoverNodes(line, links));
     hoverLinks(links);
-  }, [dataset, height, width, numJuggler, beats]);
+  }, [dataset, height, width, numJuggler, beats, mode]);
 
   return (
     <svg
-      width={width + MARGIN.left + MARGIN.right}
-      height={height + MARGIN.top + MARGIN.bottom}
-      viewBox={`0 0 ${width} ${height}`}
+      width={width  + MARGIN.left + MARGIN.right}
+      height={height + MARGIN.top  + MARGIN.bottom}
+      viewBox={`0 0 ${width + MARGIN.left + MARGIN.right} ${height + MARGIN.top + MARGIN.bottom}`}
       ref={ref}
     />
   );
@@ -185,9 +232,51 @@ function D3Graph({
 
 /**
  * Standalone ladder diagram for a vanilla siteswap sequence.
- * Computes the beat graph client-side; no server round-trip required.
+ *
+ * `defaultSettingsOpen` controls whether the mode toggle starts visible.
+ * Pass `true` on the dedicated mini-app page; omit (false) when embedded
+ * inside another panel that already owns the pattern input.
  */
-export function SiteswapLadderDiagram({ sequence }: { sequence: string }) {
-  const { dataset, numJuggler, beats } = buildJugglingGraph(sequence);
-  return <D3Graph dataset={dataset} numJuggler={numJuggler} beats={beats} />;
+export function SiteswapLadderDiagram({
+  sequence,
+  defaultSettingsOpen = false,
+}: {
+  sequence: string;
+  defaultSettingsOpen?: boolean;
+}) {
+  const [mode, setMode] = useState<DiagramMode>('ladder');
+  const [settingsOpen, setSettingsOpen] = useState(defaultSettingsOpen);
+  const { dataset, numJuggler, beats } = buildJugglingGraph(sequence, mode);
+
+  return (
+    <Stack gap="xs">
+      <Group gap="xs" align="center">
+        <ActionIcon
+          variant="subtle"
+          size="md"
+          onClick={() => setSettingsOpen((v) => !v)}
+          aria-label="Toggle diagram settings"
+        >
+          <GearIcon size={32} />
+        </ActionIcon>
+        {settingsOpen && (
+          <SegmentedControl
+            value={mode}
+            onChange={(v) => setMode(v as DiagramMode)}
+            data={[
+              { value: 'ladder', label: 'Ladder (two axes)' },
+              { value: 'single', label: 'Single axis' },
+            ]}
+            size="xs"
+          />
+        )}
+      </Group>
+      <D3Graph
+        dataset={dataset}
+        numJuggler={numJuggler}
+        beats={beats}
+        mode={mode}
+      />
+    </Stack>
+  );
 }

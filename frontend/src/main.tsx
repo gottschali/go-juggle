@@ -14,7 +14,7 @@ import './index.css'
 import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
 import { PlaceholderPanel } from './components/PlaceholderPanel'
-import { SiteswapLadderDiagram } from './components/SiteswapLadderDiagram'
+import { SiteswapLadderPanel } from './components/SiteswapLadderPanel'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -96,7 +96,7 @@ const router = createBrowserRouter(
               title="Siteswap Ladder Diagram"
               description="Interactive ladder diagram for vanilla siteswap patterns."
             >
-              <SiteswapLadderDiagram sequence="531" />
+              <SiteswapLadderPanel />
             </MiniAppPage>
           ),
         },

@@ -6,7 +6,6 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  TextInput,
 } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useQuery } from "@tanstack/react-query";
@@ -15,6 +14,7 @@ import { useSearchParams } from "react-router-dom";
 import { fetchSiteswapInfo } from "../api/siteswap";
 import type { SiteswapInfo } from "../api/types";
 import { SiteswapLadderDiagram } from "./SiteswapLadderDiagram";
+import { SiteswapPatternInput } from "./SiteswapPatternInput";
 
 const formatBoolean = (value?: boolean) => (value ? "Yes" : "No");
 
@@ -50,12 +50,7 @@ export function SiteswapInfoPanel() {
 
   return (
     <Stack gap="sm">
-      <TextInput
-        label="Siteswap pattern"
-        placeholder="e.g. 531, 97531"
-        value={pattern}
-        onChange={(event) => setPattern(event.currentTarget.value)}
-      />
+      <SiteswapPatternInput value={pattern} onChange={setPattern} />
 
       {query.isLoading ? (
         <Group gap="xs">

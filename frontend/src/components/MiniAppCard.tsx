@@ -1,4 +1,15 @@
-import { Badge, Button, Card, Group, Stack, Text, Title } from "@mantine/core";
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Stack,
+  Text,
+  Title,
+  VisuallyHidden,
+} from "@mantine/core";
+import { ArrowsInLineVerticalIcon } from "@phosphor-icons/react/dist/icons/ArrowsInLineVertical";
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -39,16 +50,15 @@ export function MiniAppCard({
           <Group gap="xs">
             {status ? <Badge variant="light">{status}</Badge> : null}
             {headerActions}
-            <Button
+            <ActionIcon
               variant="subtle"
-              size="compact-sm"
               onClick={() => setCollapsed((value) => !value)}
-              aria-expanded={!collapsed}
-              aria-controls={contentId}
-              aria-label={`${collapsed ? "Expand" : "Collapse"} ${title}`}
             >
-              {collapsed ? "Expand" : "Collapse"}
-            </Button>
+              <VisuallyHidden>
+                `${collapsed ? "Expand" : "Collapse"}`
+              </VisuallyHidden>
+              <ArrowsInLineVerticalIcon size={8} />
+            </ActionIcon>
           </Group>
         </Group>
         {!collapsed ? (
