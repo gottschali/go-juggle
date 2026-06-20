@@ -74,7 +74,7 @@ function App() {
           </Group>
 
           <Text size="sm" c="dimmed">
-            React + Vite + Mantine
+            Juggling, Algorithms, and Math.
           </Text>
         </Group>
       </AppShell.Header>

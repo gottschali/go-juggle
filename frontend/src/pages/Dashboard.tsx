@@ -15,6 +15,9 @@ import { SiteswapGeneratorPanel } from "../components/SiteswapGeneratorPanel";
 import { SiteswapGraphPanel } from "../components/SiteswapGraphPanel";
 import { SiteswapInfoPanel } from "../components/SiteswapInfoPanel";
 import { SiteswapMatrixPanel } from "../components/SiteswapMatrixPanel";
+import { ArrowUpIcon } from "@phosphor-icons/react/dist/icons/ArrowUp";
+import { ArrowDownIcon } from "@phosphor-icons/react/dist/icons/ArrowDown";
+import { SiteswapLadderPanel } from "../components/SiteswapLadderPanel";
 
 interface DashboardCard {
   id: string;
@@ -26,6 +29,14 @@ interface DashboardCard {
 }
 
 const dashboardCards: DashboardCard[] = [
+   {
+    id: "info",
+    title: "Siteswap Info",
+    description: "Inspect siteswap properties and validation details.",
+    status: "Alpha",
+    actionTo: "/apps/info",
+    panel: <SiteswapInfoPanel />,
+  },
   {
     id: "graph",
     title: "Siteswap Graph",
@@ -36,18 +47,11 @@ const dashboardCards: DashboardCard[] = [
   {
     id: "diagram",
     title: "Siteswap Diagram",
-    description: "Generate the ASCII transition diagram from the API.",
+    description: "Generate transition tables.",
     actionTo: "/apps/diagram",
     panel: <SiteswapDiagramPanel />,
   },
-  {
-    id: "info",
-    title: "Siteswap Info",
-    description: "Inspect siteswap properties and validation details.",
-    status: "Alpha",
-    actionTo: "/apps/info",
-    panel: <SiteswapInfoPanel />,
-  },
+
   {
     id: "generator",
     title: "Siteswap Generator",
@@ -58,20 +62,17 @@ const dashboardCards: DashboardCard[] = [
   {
     id: "matrix",
     title: "Siteswap Matrix",
-    description: "Pick a pattern by highlighting one cell per column.",
+    description: "Pick a pattern from a matrix.",
     actionTo: "/apps/matrix",
     panel: <SiteswapMatrixPanel />,
   },
   {
     id: "ladder",
     title: "Siteswap Ladder Diagram",
-    description: "Bring the ladder diagram component into the new UI.",
+    description: "Ladder diagram visualizing the orbits.",
     status: "Migration",
     panel: (
-      <PlaceholderPanel
-        status="Placeholder for ladder diagram work."
-        details="Plan to reuse the existing Go graph data."
-      />
+      <SiteswapLadderPanel />
     ),
   },
   {
@@ -96,8 +97,8 @@ const dashboardCards: DashboardCard[] = [
   {
     id: "more",
     title: "More coming",
-    description: "Drop new mini apps here as they land.",
-    panel: <PlaceholderPanel status="Space reserved for future modules." />,
+    description: "More mini apps are in the works...",
+    panel: <PlaceholderPanel status="Stay tuned." />,
   },
 ];
 
@@ -120,7 +121,9 @@ const loadDashboardOrder = () => {
       return defaultDashboardOrder;
     }
     const filtered = parsed.filter((id) => defaultDashboardOrder.includes(id));
-    const missing = defaultDashboardOrder.filter((id) => !filtered.includes(id));
+    const missing = defaultDashboardOrder.filter(
+      (id) => !filtered.includes(id),
+    );
     return [...filtered, ...missing];
   } catch {
     return defaultDashboardOrder;
@@ -166,9 +169,9 @@ export function Dashboard() {
         <div>
           <Title order={2}>Go Juggle Playground</Title>
           <Text c="dimmed" size="sm">
-            A React-powered dashboard of mini apps, mostly exploring{" "}
+            This is a collection of mini apps for exploring{" "}
             <a href="https://en.wikipedia.org/wiki/Siteswap">Siteswaps</a> and
-            the mathematics of juggling. 🚧 Work In Progress 🚧
+            the mathematics of juggling. Work In Progress.
           </Text>
         </div>
 
@@ -187,26 +190,28 @@ export function Dashboard() {
               status={card.status}
               headerActions={
                 <Group gap={4}>
-                  <ActionIcon
-                    size="sm"
-                    variant="light"
-                    aria-label={`Move ${card.title} up`}
-                    disabled={index === 0}
-                    onClick={() => moveCard(index, -1)}
-                  >
-                    <span aria-hidden="true">↑</span>
-                    <VisuallyHidden>Move up</VisuallyHidden>
-                  </ActionIcon>
-                  <ActionIcon
-                    size="sm"
-                    variant="light"
-                    aria-label={`Move ${card.title} down`}
-                    disabled={index === cardOrder.length - 1}
-                    onClick={() => moveCard(index, 1)}
-                  >
-                    <span aria-hidden="true">↓</span>
-                    <VisuallyHidden>Move down</VisuallyHidden>
-                  </ActionIcon>
+                  {index > 0 && (
+                    <ActionIcon
+                      size="sm"
+                      variant="subtle"
+                      aria-label={`Move ${card.title} up`}
+                      onClick={() => moveCard(index, -1)}
+                    >
+                      <ArrowUpIcon size={8} />
+                      <VisuallyHidden>Move up</VisuallyHidden>
+                    </ActionIcon>
+                  )}
+                  {index < cardOrder.length - 1 && (
+                    <ActionIcon
+                      size="sm"
+                      variant="subtle"
+                      aria-label={`Move ${card.title} down`}
+                      onClick={() => moveCard(index, 1)}
+                    >
+                      <ArrowDownIcon size={8} />
+                      <VisuallyHidden>Move down</VisuallyHidden>
+                    </ActionIcon>
+                  )}
                 </Group>
               }
             >
