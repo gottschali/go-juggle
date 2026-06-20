@@ -1,0 +1,11 @@
+{
+  "projectId": "14dbf6ce-b7ff-4489-91e5-49076a52464c",
+  "pkg": "@mantine/core",
+  "globalName": "MantineCore",
+  "shape": "package",
+  "cssEntry": "./frontend/node_modules/@mantine/core/styles.css",
+  "provider": {
+    "component": "MantineProvider",
+    "props": {}
+  }
+}
