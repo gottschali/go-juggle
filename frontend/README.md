@@ -5,13 +5,13 @@ React 19 + Vite + [Mantine](https://mantine.dev) + [TanStack Query](https://tans
 ## Commands
 
 ```bash
-npm run dev        # Vite dev server on :5173, proxies /api to the Go backend on :8080
-npm run build      # typecheck and build into ../static/app (served by the Go server)
-npm run lint       # eslint
-npm run test:e2e   # Playwright end-to-end tests (starts both servers if not running)
+pnpm run dev        # Vite dev server on :5173, proxies /api to the Go backend on :8080
+pnpm run build      # typecheck and build into ../static/app (served by the Go server)
+pnpm run lint       # eslint
+pnpm run test:e2e   # Playwright end-to-end tests (starts both servers if not running)
 ```
 
-First-time e2e setup: `npx playwright install chromium`.
+First-time e2e setup: `pnpm exec playwright install chromium`.
 
 ## API client
 

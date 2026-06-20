@@ -10,7 +10,7 @@ fmt:
 
 lint: fmt
 	golangci-lint run ./... --fix
-	cd frontend && npm run lint
+	cd frontend && pnpm run lint
 
 build:
 	mkdir -p bin
@@ -21,7 +21,7 @@ test:
 	go test ./...
 
 e2e:
-	cd frontend && npm run test:e2e
+	cd frontend && pnpm run test:e2e
 
 run:
 	go run ./cmd/server
@@ -30,7 +30,7 @@ dev:
 	go tool air -c .air.toml
 
 frontend:
-	cd frontend && npm install && npm run build
+	cd frontend && pnpm install && pnpm run build
 
 install:
 	go install ./cmd/siteswap-cli
