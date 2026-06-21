@@ -98,7 +98,6 @@ export function buildJugglingGraph(
       dataset.nodes.push({
         id: NUM_NODES * line + beat,
         juggler: line,
-        name: ((beat + 1) % period) + 1,
         color: color[beat] ?? 0,
       });
     }

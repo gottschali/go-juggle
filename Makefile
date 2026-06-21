@@ -16,6 +16,7 @@ build:
 	mkdir -p bin
 	go build -o bin/siteswap-cli ./cmd/siteswap-cli
 	go build -o bin/server ./cmd/server
+	cd frontend && pnpm tsc -b
 
 test:
 	go test ./...
