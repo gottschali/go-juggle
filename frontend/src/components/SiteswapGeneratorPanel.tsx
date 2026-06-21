@@ -3,114 +3,88 @@ import {
   Alert,
   Button,
   Group,
-  NumberInput,
   Paper,
   Radio,
+  RangeSlider,
   ScrollArea,
   SimpleGrid,
   Stack,
   Text,
-  TextInput,
   Tooltip,
 } from '@mantine/core'
+import { PrinterIcon } from '@phosphor-icons/react/dist/icons/Printer'
 import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { useMemo, useState } from 'react'
 import type { GenerateParams } from '../api/siteswap'
 import { fetchGeneratedSiteswaps } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
-import { throwToChar } from '../lib/siteswapMatrix'
+import { formatThrows, throwToChar } from '../lib/siteswapMatrix'
+import type { ThrowValue } from '../lib/siteswapMatrix'
+import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
+import { SiteswapLink } from './SiteswapLink'
+import type { HeightState } from './HeightFilter'
 import { MultiplexInput } from './MultiplexInput'
 import { JugglingLoader } from './JugglingLoader'
-import { PropsHeightInputs } from './PropsHeightInputs'
+import { PropsBallPicker } from './PropsBallPicker'
 import classes from './SiteswapGeneratorPanel.module.css'
 
 const defaultSorters = 'props=asc,excited=asc,notation=asc'
 
 type FilterMode = 'include' | 'exclude' | 'only'
 
-type ThrowValue = number | string | { height?: number }
-
-const formatThrowValue = (value: ThrowValue) => {
-  if (typeof value === 'string') {
-    return value
-  }
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return throwToChar(value)
-  }
-  if (typeof value === 'object' && value && typeof value.height === 'number') {
-    return formatThrowValue(value.height)
-  }
-  return ''
-}
-
-const formatThrows = (throws?: ThrowValue[]) => {
-  if (!throws?.length) {
-    return ''
-  }
-  return throws.map(formatThrowValue).join('')
-}
-
 export function SiteswapGeneratorPanel() {
-  const [propsValue, setPropsValue] = useState<number | string>(3)
-  const [heightLow, setHeightLow] = useState<number | string>(0)
-  const [heightHigh, setHeightHigh] = useState<number | string>(8)
-  const [periodLow, setPeriodLow] = useState<number | string>(1)
-  const [periodHigh, setPeriodHigh] = useState<number | string>(5)
-  const [excludeHeights, setExcludeHeights] = useState('0,2')
+  const [propsValue, setPropsValue] = useState(3)
+  const [heightRange, setHeightRange] = useState<[number, number]>([0, 8])
+  const [periodRange, setPeriodRange] = useState<[number, number]>([1, 5])
+  const [heightStates, setHeightStates] = useState<Record<number, HeightState>>({ 0: HEIGHT_EXCLUDE, 2: HEIGHT_EXCLUDE })
   const [multiplex, setMultiplex] = useState<number | string>(1)
   const [primeFilter, setPrimeFilter] = useState<FilterMode>('include')
   const [excitedFilter, setExcitedFilter] = useState<FilterMode>('include')
 
-  const parsedProps = Number(propsValue)
-  const parsedHeightLow = Number(heightLow)
-  const parsedHeightHigh = Number(heightHigh)
-  const parsedPeriodLow = Number(periodLow)
-  const parsedPeriodHigh = Number(periodHigh)
+  const [heightLow, heightHigh] = heightRange
+  const [periodLow, periodHigh] = periodRange
   const parsedMultiplex = Number(multiplex)
+
   const hasValidInputs =
-    Number.isFinite(parsedProps) &&
-    Number.isFinite(parsedHeightLow) &&
-    Number.isFinite(parsedHeightHigh) &&
-    Number.isFinite(parsedPeriodLow) &&
-    Number.isFinite(parsedPeriodHigh) &&
     Number.isFinite(parsedMultiplex) &&
-    parsedProps >= 1 &&
-    parsedHeightLow >= 0 &&
-    parsedHeightHigh >= parsedHeightLow &&
-    parsedPeriodLow >= 1 &&
-    parsedPeriodHigh >= parsedPeriodLow &&
+    propsValue >= 1 &&
+    heightLow >= 0 &&
+    heightHigh >= heightLow &&
+    periodLow >= 1 &&
+    periodHigh >= periodLow &&
     parsedMultiplex >= 1
 
   const currentParams = useMemo(() => {
-    if (!hasValidInputs) {
-      return null
-    }
+    if (!hasValidInputs) return null
+
+    const excludeHeights = Object.entries(heightStates)
+      .filter(([, s]) => s === HEIGHT_EXCLUDE)
+      .map(([h]) => h)
+      .join(',')
 
     return {
-      props: parsedProps,
-      height: `${parsedHeightLow}-${parsedHeightHigh}`,
-      period: `${parsedPeriodLow}-${parsedPeriodHigh}`,
-      excludeHeights: excludeHeights.trim(),
+      props: propsValue,
+      height: `${heightLow}-${heightHigh}`,
+      period: `${periodLow}-${periodHigh}`,
+      excludeHeights,
       filter: `prime=${primeFilter},excited=${excitedFilter}`,
       sorters: defaultSorters,
       multiplex: parsedMultiplex,
-    }
+    } satisfies GenerateParams
   }, [
-    excludeHeights,
-    excitedFilter,
     hasValidInputs,
-    parsedHeightHigh,
-    parsedHeightLow,
+    heightStates,
+    excitedFilter,
+    heightHigh,
+    heightLow,
     parsedMultiplex,
-    parsedPeriodHigh,
-    parsedPeriodLow,
-    parsedProps,
+    periodHigh,
+    periodLow,
+    propsValue,
     primeFilter,
   ])
 
-  // Only query after an explicit submit; starting from the current params
-  // would fire the request on mount.
   const [submittedParams, setSubmittedParams] = useState<GenerateParams | null>(null)
 
   const query = useQuery({
@@ -121,9 +95,7 @@ export function SiteswapGeneratorPanel() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!currentParams) {
-      return
-    }
+    if (!currentParams) return
     setSubmittedParams(currentParams)
   }
 
@@ -133,17 +105,9 @@ export function SiteswapGeneratorPanel() {
 
     return (
       <Group key={siteswap.notation} gap="xs" align="baseline" wrap="nowrap">
-        {entry ? (
-          <Text size="sm" c="dimmed">
-            {entry}
-          </Text>
-        ) : null}
-        <Text fw={600}>{siteswap.notation}</Text>
-        {exit ? (
-          <Text size="sm" c="dimmed">
-            {exit}
-          </Text>
-        ) : null}
+        {entry ? <Text size="sm" c="dimmed">{entry}</Text> : null}
+        <SiteswapLink pattern={siteswap.notation} />
+        {exit ? <Text size="sm" c="dimmed">{exit}</Text> : null}
       </Group>
     )
   }
@@ -151,43 +115,48 @@ export function SiteswapGeneratorPanel() {
   return (
     <form onSubmit={handleSubmit}>
       <Stack gap="md">
-        <PropsHeightInputs
-          propsValue={propsValue}
-          heightValue={heightHigh}
-          onPropsChange={setPropsValue}
-          onHeightChange={setHeightHigh}
-        />
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          <PropsBallPicker value={propsValue} onChange={setPropsValue} />
+          <div>
+            <Group justify="space-between" mb={4}>
+              <Text size="sm" fw={600} style={{ lineHeight: 1.3 }}>Height range</Text>
+              <Text size="sm" fw={600} c="blue" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {throwToChar(heightLow)} – {throwToChar(heightHigh)}
+              </Text>
+            </Group>
+            <RangeSlider
+              min={0}
+              max={20}
+              value={heightRange}
+              onChange={setHeightRange}
+              label={null}
+            />
+          </div>
 
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-          <NumberInput
-            label="Min height"
-            min={0}
-            max={20}
-            value={heightLow}
-            onChange={setHeightLow}
-          />
-          <NumberInput
-            label="Period min"
-            min={1}
-            max={20}
-            value={periodLow}
-            onChange={setPeriodLow}
-          />
-          <NumberInput
-            label="Period max"
-            min={1}
-            max={20}
-            value={periodHigh}
-            onChange={setPeriodHigh}
-          />
-          <TextInput
-            label="Exclude heights"
-            placeholder="e.g. 0,2"
-            value={excludeHeights}
-            onChange={(event) => setExcludeHeights(event.currentTarget.value)}
-          />
+          <div>
+            <Group justify="space-between" mb={4}>
+              <Text size="sm" fw={600} style={{ lineHeight: 1.3 }}>Period</Text>
+              <Text size="sm" fw={600} c="blue" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {periodLow} – {periodHigh}
+              </Text>
+            </Group>
+            <RangeSlider
+              min={1}
+              max={20}
+              value={periodRange}
+              onChange={setPeriodRange}
+              label={null}
+            />
+          </div>
           <MultiplexInput value={multiplex} onChange={setMultiplex} />
         </SimpleGrid>
+
+        <HeightFilter
+          min={heightLow}
+          max={heightHigh}
+          states={heightStates}
+          onSetState={(h, s) => setHeightStates((prev) => ({ ...prev, [h]: s }))}
+        />
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           <Radio.Group label="Prime filter" value={primeFilter} onChange={setPrimeFilter}>
@@ -197,11 +166,7 @@ export function SiteswapGeneratorPanel() {
               <Radio value="exclude" label="Exclude" />
             </Group>
           </Radio.Group>
-          <Radio.Group
-            label="Excited filter"
-            value={excitedFilter}
-            onChange={setExcitedFilter}
-          >
+          <Radio.Group label="Excited filter" value={excitedFilter} onChange={setExcitedFilter}>
             <Group gap="sm" mt="xs">
               <Radio value="include" label="Include" />
               <Radio value="only" label="Only" />
@@ -211,12 +176,8 @@ export function SiteswapGeneratorPanel() {
         </SimpleGrid>
 
         <Group justify="space-between" align="flex-end">
-          <Text size="xs" c="dimmed">
-            Sort order: props → excited → notation
-          </Text>
-          <Button type="submit" disabled={!currentParams}>
-            Generate patterns
-          </Button>
+          <Text size="xs" c="dimmed">Sort order: props → excited → notation</Text>
+          <Button type="submit" disabled={!currentParams}>Generate patterns</Button>
         </Group>
 
         {query.isFetching ? <JugglingLoader message="Generating patterns…" /> : null}
@@ -231,9 +192,7 @@ export function SiteswapGeneratorPanel() {
           <Paper withBorder radius="md" p="sm" className={classes.results}>
             <Stack gap="xs">
               <Group justify="space-between" align="center" wrap="nowrap">
-                <Text size="sm" c="dimmed">
-                  Found {query.data.count} siteswaps
-                </Text>
+                <Text size="sm" c="dimmed">Found {query.data.count} siteswaps</Text>
                 {query.data.count > 0 ? (
                   <Tooltip label="Print results">
                     <ActionIcon
@@ -242,7 +201,7 @@ export function SiteswapGeneratorPanel() {
                       aria-label="Print results"
                       onClick={() => window.print()}
                     >
-                      ⎙
+                      <PrinterIcon size={32} />
                     </ActionIcon>
                   </Tooltip>
                 ) : null}

@@ -11,8 +11,10 @@ export interface StateNode {
 export interface StateEdge {
   source: string
   target: string
-  /** Throw height (0 = zap/pass, 1–height) */
+  /** Throw height (0 = zap/pass, 1–height). For multiplex, encodes the first throw only. */
   label: number
+  /** Full display label, e.g. "[42]" for multiplex. When absent, derived from `label`. */
+  displayLabel?: string
   /** 0.5 for self-loops, 0.1 for regular arcs */
   curvature: number
   isSelfLoop: boolean
@@ -27,9 +29,16 @@ export type StateGraphResult =
   | { ok: true; data: StateGraphData }
   | { ok: false; error: string }
 
+/** Render a throw height as a siteswap character (0-9, then a, b, … for ≥10). */
+export function throwToChar(value: number): string {
+  if (!Number.isFinite(value) || value < 0) return ''
+  if (value < 10) return String(value)
+  return String.fromCharCode('a'.charCodeAt(0) + value - 10)
+}
+
 /** Stable string key identifying a directed edge. */
 export function makeEdgeKey(e: StateEdge): string {
-  return `${e.source}:${e.target}:${e.label}`
+  return `${e.source}:${e.target}:${e.displayLabel ?? e.label}`
 }
 
 /**
@@ -117,7 +126,6 @@ function computeEdges(nodes: StateNode[], height: number): StateEdge[] {
 export function derivePattern(selectedEdges: ReadonlySet<StateEdge>): string | null {
   if (selectedEdges.size === 0) return null
 
-  // Build source→edge and target→edge maps
   const bySource = new Map<string, StateEdge>()
   const byTarget = new Map<string, StateEdge>()
   let maxEdge: StateEdge | null = null
@@ -134,27 +142,20 @@ export function derivePattern(selectedEdges: ReadonlySet<StateEdge>): string | n
 
   if (!maxEdge) return null
 
-  const pattern: number[] = []
+  const pattern: string[] = []
   let current: StateEdge = maxEdge
 
   for (let i = 0; i < byTarget.size - 1; i++) {
     const next = bySource.get(current.target)
     if (!next) return null
-    pattern.push(current.label)
+    pattern.push(current.displayLabel ?? throwToChar(current.label))
     current = next
   }
 
-  // Verify the cycle closes
   if (current.target !== maxEdge.source) return null
-  pattern.push(current.label)
+  pattern.push(current.displayLabel ?? throwToChar(current.label))
 
-  return pattern.map(labelToChar).join('')
-}
-
-/** Convert a throw height to its siteswap character (0-9, a-z for 10+). */
-function labelToChar(label: number): string {
-  if (label < 10) return String(label)
-  return String.fromCharCode('a'.charCodeAt(0) + label - 10)
+  return pattern.join('')
 }
 
 // ---------------------------------------------------------------------------
@@ -208,7 +209,6 @@ export function findPatternEdgeKeys(
   const throws = parseThrows(notation)
   if (!throws) return null
 
-  // Build source:label → edge map
   const edgeMap = new Map<string, StateEdge>()
   for (const e of data.edges) {
     edgeMap.set(`${e.source}:${e.label}`, e)

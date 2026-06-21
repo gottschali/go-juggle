@@ -1,4 +1,5 @@
 import { Group, NumberInput } from '@mantine/core'
+import { PropsBallPicker } from './PropsBallPicker'
 
 interface PropsHeightInputsProps {
   propsValue: number | string
@@ -15,7 +16,7 @@ export function PropsHeightInputs({
 }: PropsHeightInputsProps) {
   return (
     <Group grow>
-      <NumberInput label="Props" min={1} max={20} value={propsValue} onChange={onPropsChange} />
+      <PropsBallPicker mode="input" min={1} max={20} value={propsValue} onChange={onPropsChange} />
       <NumberInput label="Max height" min={0} max={20} value={heightValue} onChange={onHeightChange} />
     </Group>
   )

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import {
   ActionIcon,
@@ -21,7 +21,9 @@ import {
   makeEdgeKey,
   type StateEdge,
   type StateGraphData,
+  type StateGraphResult,
 } from '../lib/siteswapStateGraph'
+import { throwToChar } from '../lib/siteswapStateGraph'
 import { SiteswapLink } from './SiteswapLink'
 import classes from './SiteswapStateGraph.module.css'
 
@@ -37,6 +39,13 @@ export interface SiteswapStateGraphProps {
    * Only show the states visited by `patternView`. Requires `patternView`.
    */
   condensed?: boolean
+  /** Throw heights to hide from the graph (client-side filter). */
+  excludeHeights?: number[]
+  /**
+   * Pre-computed graph data from the API. When provided, skips client-side
+   * enumeration (needed for multiplex graphs).
+   */
+  data?: StateGraphData
   onPatternSelect?: (pattern: string) => void
 }
 
@@ -133,6 +142,7 @@ interface SimLink {
   source: SimNode | string
   target: SimNode | string
   label: number
+  displayLabel: string
   isSelfLoop: boolean
   perpOffset: number
   edge: StateEdge
@@ -159,14 +169,15 @@ export function SiteswapStateGraph({
   height,
   patternView,
   condensed,
+  excludeHeights,
+  data: externalData,
   onPatternSelect,
 }: SiteswapStateGraphProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [derivedPattern, setDerivedPattern] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [segments, setSegments] = useState<SelectionSegment[]>([])
   const [activeSegIdx, setActiveSegIdx] = useState(-1)
-  const [stats, setStats] = useState<Stats | null>(null)
+  const [hasInteracted, setHasInteracted] = useState(false)
 
   // Refs for stable access inside D3 handlers (avoid stale closures)
   const segmentsRef = useRef<SelectionSegment[]>([])
@@ -183,6 +194,31 @@ export function SiteswapStateGraph({
     applyInteractiveStyles(edgePathsRef.current, nodeElsRef.current, segments, activeSegIdx)
   }, [segments, activeSegIdx, patternView])
 
+  const graphResult = useMemo((): StateGraphResult => {
+    if (externalData) return { ok: true, data: externalData }
+    return computeStateGraph(balls, height)
+  }, [balls, height, externalData])
+
+  const graphError = graphResult.ok ? null : graphResult.error
+
+  const stats = useMemo((): Stats | null => {
+    if (!graphResult.ok) return null
+    const data = graphResult.data
+    let filterSet: Set<string> | null = null
+    if (patternView && condensed) {
+      const states = findPatternStates(patternView, data)
+      if (states) filterSet = new Set(states)
+    }
+    const nodeCount = filterSet
+      ? data.nodes.filter((n) => filterSet!.has(n.id)).length
+      : data.nodes.length
+    const edgeCount = (filterSet
+      ? data.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target))
+      : data.edges
+    ).filter((e) => !excludeHeights?.includes(e.label)).length
+    return { nodes: nodeCount, edges: edgeCount }
+  }, [graphResult, patternView, condensed, excludeHeights])
+
   // ── Main D3 setup ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (!svgRef.current) return
@@ -195,17 +231,12 @@ export function SiteswapStateGraph({
     setSegments([])
     setActiveSegIdx(-1)
     setDerivedPattern(null)
-    setError(null)
-    setStats(null)
 
-    const result = computeStateGraph(balls, height)
-    if (!result.ok) {
-      setError(result.error)
+    if (!graphResult.ok) {
       d3.select(svgRef.current).selectAll('*').remove()
       return
     }
-
-    const graphData: StateGraphData = result.data
+    const graphData: StateGraphData = graphResult.data
 
     // Determine which nodes/edges to render
     let filterSet: Set<string> | null = null
@@ -222,11 +253,10 @@ export function SiteswapStateGraph({
     const rawNodes = filterSet
       ? graphData.nodes.filter((n) => filterSet!.has(n.id))
       : graphData.nodes
-    const rawEdges = filterSet
+    const rawEdges = (filterSet
       ? graphData.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target))
       : graphData.edges
-
-    setStats({ nodes: rawNodes.length, edges: rawEdges.length })
+    ).filter((e) => !excludeHeights?.includes(e.label))
 
     // Pre-compute perpendicular offsets for bidirectional pairs.
     // Both directions of a pair use the SAME positive perpOffset value.
@@ -235,10 +265,11 @@ export function SiteswapStateGraph({
     // places the two arcs on opposite physical sides of the line.
     const pairSet = new Set(rawEdges.map((e) => `${e.source}>${e.target}`))
     const links: SimLink[] = rawEdges.map((e) => {
-      if (e.isSelfLoop) return { source: e.source, target: e.target, label: e.label, isSelfLoop: true, perpOffset: 0, edge: e }
+      const dl = e.displayLabel ?? throwToChar(e.label)
+      if (e.isSelfLoop) return { source: e.source, target: e.target, label: e.label, displayLabel: dl, isSelfLoop: true, perpOffset: 0, edge: e }
       const isBidi = pairSet.has(`${e.target}>${e.source}`)
       const perpOffset = isBidi ? BIDIRECTIONAL_CURVE : 0
-      return { source: e.source, target: e.target, label: e.label, isSelfLoop: false, perpOffset, edge: e }
+      return { source: e.source, target: e.target, label: e.label, displayLabel: dl, isSelfLoop: false, perpOffset, edge: e }
     })
     linksRef.current = links
 
@@ -290,7 +321,7 @@ export function SiteswapStateGraph({
     edgeEls.append('text')
       .attr('class', classes.edgeLabel)
       .attr('fill', (d) => edgeColor(d.label))
-      .text((d) => d.label)
+      .text((d) => d.displayLabel)
 
     // Apply initial pattern-view highlighting if needed
     if (patternView && highlightKeys) {
@@ -330,18 +361,17 @@ export function SiteswapStateGraph({
           const segs = segmentsRef.current
 
           // Is this the last step of an existing segment? → remove it
-          let updated: SelectionSegment[] | null = null
           for (let i = segs.length - 1; i >= 0; i--) {
             const seg = segs[i]
             if (seg.keys[seg.keys.length - 1] === key) {
               const newKeys = seg.keys.slice(0, -1)
-              if (newKeys.length === 0) {
-                updated = segs.filter((_, j) => j !== i)
-              } else {
-                const prev = linksRef.current.find((l) => makeEdgeKey(l.edge) === newKeys[newKeys.length - 1])
-                const newTgt = prev ? nodeId(prev.target) : segs[i].startSource
-                updated = segs.map((s, j) => j === i ? { ...s, keys: newKeys, currentTarget: newTgt } : s)
-              }
+              const prev = newKeys.length > 0
+                ? linksRef.current.find((l) => makeEdgeKey(l.edge) === newKeys[newKeys.length - 1])
+                : undefined
+              const newTgt = prev ? nodeId(prev.target) : segs[i].startSource
+              const updated = newKeys.length === 0
+                ? segs.filter((_, j) => j !== i)
+                : segs.map((s, j) => j === i ? { ...s, keys: newKeys, currentTarget: newTgt } : s)
               commitSegments(updated, Math.min(i, updated.length - 1))
               return
             }
@@ -366,8 +396,28 @@ export function SiteswapStateGraph({
         const activeSeg = activeIdx >= 0 ? segs[activeIdx] : null
         const currentPos = activeSeg?.currentTarget ?? null
 
+        // Clicking the current position: deselect last step (or remove pending start)
+        if (currentPos === d.id && activeSeg) {
+          if (activeSeg.keys.length > 0) {
+            const newKeys = activeSeg.keys.slice(0, -1)
+            const updated = newKeys.length === 0
+              ? segs.filter((_, j) => j !== activeIdx)
+              : segs.map((s, j) => {
+                  if (j !== activeIdx) return s
+                  const prev = linksRef.current.find((l) => makeEdgeKey(l.edge) === newKeys[newKeys.length - 1])
+                  return { ...s, keys: newKeys, currentTarget: prev ? nodeId(prev.target) : s.startSource }
+                })
+            commitSegments(updated, Math.min(activeIdx, updated.length - 1))
+          } else {
+            // Pending start: remove it
+            const updated = segs.filter((_, j) => j !== activeIdx)
+            commitSegments(updated, Math.min(activeIdx, updated.length - 1))
+          }
+          return
+        }
+
         if (currentPos) {
-          // Find all edges from currentPos to d.id (or self-loops when d.id === currentPos)
+          // Find edges from currentPos to d.id; pick lowest label
           const candidates = linksRef.current.filter(
             (l) => nodeId(l.source) === currentPos && nodeId(l.target) === d.id,
           )
@@ -409,7 +459,7 @@ export function SiteswapStateGraph({
     })
 
     return () => { simulation.stop(); svg.on('.zoom', null) }
-  }, [balls, height, patternView, condensed])
+  }, [graphResult, patternView, condensed, excludeHeights])
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -418,6 +468,7 @@ export function SiteswapStateGraph({
     activeSegIdxRef.current = activeIdx
     setSegments([...segs])
     setActiveSegIdx(activeIdx)
+    if (segs.length > 0) setHasInteracted(true)
 
     // Derive pattern from any segment that closes a cycle
     for (const seg of segs) {
@@ -471,8 +522,8 @@ export function SiteswapStateGraph({
 
   return (
     <Stack gap="xs">
-      {error ? (
-        <Alert color="red" title="Cannot compute state graph">{error}</Alert>
+      {graphError ? (
+        <Alert color="red" title="Cannot compute state graph">{graphError}</Alert>
       ) : null}
 
       <Box style={{
@@ -493,11 +544,11 @@ export function SiteswapStateGraph({
       {/* Interactive selection UI (hidden in patternView mode) */}
       {!isPatternView ? (
         <>
-          {segments.length === 0 ? (
+          {!hasInteracted ? (
             <Text size="sm" c="dimmed">
               Click edges to build a siteswap cycle. Drag nodes to rearrange.
             </Text>
-          ) : (
+          ) : segments.length === 0 ? null : (
             <Stack gap="xs">
               {segments.map((seg, segIdx) => {
                 // Pending segment: no edges yet, just a chosen starting node
@@ -527,7 +578,7 @@ export function SiteswapStateGraph({
                   const src = nodeId(link.source)
                   const tgt = nodeId(link.target)
                   if (i === 0) items.push({ type: 'state', value: src })
-                  items.push({ type: 'throw', value: String(link.label), keyIdx: i })
+                  items.push({ type: 'throw', value: link.displayLabel, keyIdx: i })
                   const isClosed = tgt === seg.startSource && i === seg.keys.length - 1
                   items.push({ type: 'state', value: isClosed ? `${tgt} ↩` : tgt })
                 }

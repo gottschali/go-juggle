@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { ActionIcon, Group, SegmentedControl, Stack } from "@mantine/core";
+import { ActionIcon, Box, Popover, SegmentedControl, Stack, Tooltip } from "@mantine/core";
 import { GearIcon } from "@phosphor-icons/react/dist/icons/Gear";
+import classes from "./SiteswapLadderDiagram.module.css";
 import * as d3 from "d3";
 import type { DiagramDataset, DiagramNode, DiagramLink, DiagramMode } from "../lib/jugglingGraph";
 import { buildJugglingGraph } from "../lib/jugglingGraph";
@@ -230,53 +231,56 @@ function D3Graph({
   );
 }
 
-/**
- * Standalone ladder diagram for a vanilla siteswap sequence.
- *
- * `defaultSettingsOpen` controls whether the mode toggle starts visible.
- * Pass `true` on the dedicated mini-app page; omit (false) when embedded
- * inside another panel that already owns the pattern input.
- */
-export function SiteswapLadderDiagram({
-  sequence,
-  defaultSettingsOpen = false,
-}: {
-  sequence: string;
-  defaultSettingsOpen?: boolean;
-}) {
+export function SiteswapLadderDiagram({ sequence }: { sequence: string }) {
   const [mode, setMode] = useState<DiagramMode>('ladder');
-  const [settingsOpen, setSettingsOpen] = useState(defaultSettingsOpen);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const { dataset, numJuggler, beats } = buildJugglingGraph(sequence, mode);
 
   return (
     <Stack gap="xs">
-      <Group gap="xs" align="center">
-        <ActionIcon
-          variant="subtle"
-          size="md"
-          onClick={() => setSettingsOpen((v) => !v)}
-          aria-label="Toggle diagram settings"
+      <Box className={classes.wrapper}>
+        <D3Graph
+          dataset={dataset}
+          numJuggler={numJuggler}
+          beats={beats}
+          mode={mode}
+        />
+
+        <Popover
+          opened={settingsOpen}
+          onChange={setSettingsOpen}
+          position="bottom-end"
+          withArrow
+          shadow="md"
         >
-          <GearIcon size={32} />
-        </ActionIcon>
-        {settingsOpen && (
-          <SegmentedControl
-            value={mode}
-            onChange={(v) => setMode(v as DiagramMode)}
-            data={[
-              { value: 'ladder', label: 'Ladder (two axes)' },
-              { value: 'single', label: 'Single axis' },
-            ]}
-            size="xs"
-          />
-        )}
-      </Group>
-      <D3Graph
-        dataset={dataset}
-        numJuggler={numJuggler}
-        beats={beats}
-        mode={mode}
-      />
+          <Popover.Target>
+            <Tooltip label="Diagram settings" disabled={settingsOpen}>
+              <ActionIcon
+                className={classes.settingsBtn}
+                style={settingsOpen ? { opacity: 1 } : undefined}
+                size="sm"
+                variant="subtle"
+                color="gray"
+                aria-label="Diagram settings"
+                onClick={() => setSettingsOpen((o) => !o)}
+              >
+                <GearIcon size={15} />
+              </ActionIcon>
+            </Tooltip>
+          </Popover.Target>
+          <Popover.Dropdown>
+            <SegmentedControl
+              value={mode}
+              onChange={(v) => setMode(v as DiagramMode)}
+              data={[
+                { value: 'ladder', label: 'Ladder' },
+                { value: 'single', label: 'Single axis' },
+              ]}
+              size="xs"
+            />
+          </Popover.Dropdown>
+        </Popover>
+      </Box>
     </Stack>
   );
 }
