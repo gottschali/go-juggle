@@ -28,7 +28,7 @@ test('info panel fetches data for the default pattern from the API', async ({
   await page.goto('/apps/info')
 
   // The panel auto-queries /api/v1/info for the default pattern "531".
-  await expect(page.getByText('531', { exact: true })).toBeVisible()
+  await expect(page.getByText('531', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('Props', { exact: true })).toBeVisible()
 })
 
@@ -38,7 +38,7 @@ test('info panel updates when the pattern changes', async ({ page }) => {
   const input = page.getByLabel('Siteswap pattern')
   await input.fill('97531')
 
-  await expect(page.getByText('97531', { exact: true })).toBeVisible()
+  await expect(page.getByText('97531', { exact: true }).first()).toBeVisible()
 })
 
 test('generator does not query the API before submit', async ({ page }) => {
