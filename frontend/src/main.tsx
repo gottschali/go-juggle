@@ -5,6 +5,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 import App from './App'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { RouterErrorPage } from './components/RouterErrorPage'
 import { SiteswapDiagramPanel } from './components/SiteswapDiagramPanel'
 import { SiteswapGeneratorPanel } from './components/SiteswapGeneratorPanel'
 import { SiteswapGraphPanel } from './components/SiteswapGraphPanel'
@@ -32,6 +34,7 @@ const router = createBrowserRouter(
     {
       path: '/',
       element: <App />,
+      errorElement: <RouterErrorPage />,
       children: [
         { index: true, element: <Dashboard /> },
         {
@@ -132,7 +135,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <MantineProvider defaultColorScheme="auto">
-        <RouterProvider router={router} />
+        <ErrorBoundary>
+          <RouterProvider router={router} />
+        </ErrorBoundary>
       </MantineProvider>
     </QueryClientProvider>
   </StrictMode>,
