@@ -224,6 +224,13 @@ func (s VanillaState) Normalize() State {
 	return s
 }
 
+// MarshalJSON encodes the vanilla state as its binary string representation
+// (e.g. 6 -> "\"110\"") so the JSON API returns human-readable state strings
+// instead of raw integers.
+func (s VanillaState) MarshalJSON() ([]byte, error) {
+	return []byte(`"` + s.String() + `"`), nil
+}
+
 // String returns the string representation of the vanilla state.
 // It is the reverse of the binary representation of the state.
 // for example state with string "011" is the vanilla state 0b110 (6 in decimal).

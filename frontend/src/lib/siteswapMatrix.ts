@@ -6,6 +6,9 @@
 // one cell per row AND per column (a permutation); reading the highlighted cells
 // across the columns yields a b-ball juggling sequence of period p.
 
+import { throwToChar } from './siteswapStateGraph'
+export { throwToChar }
+
 export type MatrixMode = "pattern" | "permutation";
 
 /** Display/interaction state of a single cell. */
@@ -101,13 +104,6 @@ export function selectedThrows(
   return selection.map((row, col) => (row === null ? null : matrix[row][col]));
 }
 
-/** Render a throw height as a siteswap character (0-9 then a, b, … for ≥10). */
-export function throwToChar(value: number): string {
-  if (!Number.isFinite(value) || value < 0) return "";
-  if (value < 10) return String(value);
-  return String.fromCharCode("a".charCodeAt(0) + value - 10);
-}
-
 /**
  * Assemble the selected cells into a siteswap string, or `null` while the
  * selection is incomplete or contains an invalid (negative) throw.
@@ -120,4 +116,26 @@ export function formatSiteswap(
   const throws = selectedThrows(selection, matrix);
   if (throws.some((value) => value === null || value < 0)) return null;
   return throws.map((value) => throwToChar(value as number)).join("");
+}
+
+/**
+ * A throw value as it may appear in API responses: a plain height number,
+ * a pre-formatted string, or a structured object carrying the height.
+ */
+export type ThrowValue = number | string | { height?: number }
+
+/** Convert a single ThrowValue to its siteswap character representation. */
+export function formatThrowValue(value: ThrowValue): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return throwToChar(value);
+  if (typeof value === "object" && value && typeof value.height === "number") {
+    return formatThrowValue(value.height);
+  }
+  return "";
+}
+
+/** Convert an array of ThrowValues to a concatenated siteswap string. */
+export function formatThrows(throws?: ThrowValue[]): string {
+  if (!throws?.length) return "";
+  return throws.map(formatThrowValue).join("");
 }

@@ -89,7 +89,7 @@ const dashboardCards: DashboardCard[] = [
   {
     id: "cards",
     title: "Juggling Cards",
-    description: "Demo-style cards for showcasing sequences.",
+    description: "Create juggling patterns using cards.",
     status: "Migration",
     panel: <PlaceholderPanel status="Demo placeholder for juggling cards." />,
   },

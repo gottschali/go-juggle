@@ -1,5 +1,6 @@
 import { apiClient } from './client'
 import type { DiagramResult, GenerateResult, SiteswapInfo } from './types'
+import type { StateGraphData } from '../lib/siteswapStateGraph'
 
 export const fetchSiteswapInfo = async (pattern: string): Promise<SiteswapInfo> =>
   apiClient.get(`info/${encodeURIComponent(pattern)}`).json<SiteswapInfo>()
@@ -38,3 +39,44 @@ export const fetchGeneratedSiteswaps = async (params: GenerateParams): Promise<G
       },
     })
     .json<GenerateResult>()
+
+// ── Graph JSON ────────────────────────────────────────────────────────────────
+
+interface ApiGraphNode { id: string; label: string; props: number }
+interface ApiGraphEdge { from: string; to: string; throws: string[]; label: string }
+interface ApiGraphData { nodes: ApiGraphNode[]; edges: ApiGraphEdge[] }
+
+function adaptApiGraph(data: ApiGraphData): StateGraphData {
+  return {
+    nodes: data.nodes.map((n) => ({ id: n.id })),
+    edges: data.edges.map((e) => {
+      const isSelfLoop = e.from === e.to
+      const firstThrow = parseInt(e.throws[0] ?? '0', 36)
+      return {
+        source: e.from,
+        target: e.to,
+        label: Number.isFinite(firstThrow) ? firstThrow : 0,
+        displayLabel: e.label,
+        curvature: isSelfLoop ? 0.5 : 0.1,
+        isSelfLoop,
+      }
+    }),
+  }
+}
+
+export const fetchGraphJSON = async (
+  props: number,
+  height: number,
+  multiplex: number,
+): Promise<StateGraphData> => {
+  const data = await apiClient
+    .get('graph', {
+      searchParams: {
+        props: props.toString(),
+        height: height.toString(),
+        multiplex: multiplex.toString(),
+      },
+    })
+    .json<ApiGraphData>()
+  return adaptApiGraph(data)
+}

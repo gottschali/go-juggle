@@ -8,6 +8,7 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
+import { PropsBallPicker } from './PropsBallPicker'
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { MatrixMode } from "../lib/siteswapMatrix";
@@ -36,9 +37,9 @@ const cellDataState = (
 };
 
 const modeHelp: Record<MatrixMode, string> = {
-  pattern: "Cells show throw heights — pick one per column to build a siteswap.",
+  pattern: "Cells show throw heights. Pick one per row and column to build a siteswap.",
   permutation:
-    "Cells show the values reduced modulo the period (Probert's validity check). The selected siteswap is unchanged.",
+    "Cells show the values reduced modulo the period (Probert's validity check).",
 };
 
 export function SiteswapMatrixPanel() {
@@ -78,7 +79,8 @@ export function SiteswapMatrixPanel() {
   return (
     <Stack gap="md">
       <Group align="flex-end" gap="sm">
-        <NumberInput
+        <PropsBallPicker
+          mode="input"
           label="Balls"
           min={0}
           max={35}
@@ -148,7 +150,7 @@ export function SiteswapMatrixPanel() {
         )}
       </div>
 
-      {siteswap ? (
+      {siteswap && (
         <Group gap="xs">
           <Text size="sm" c="dimmed">
             Selected siteswap:
@@ -161,10 +163,6 @@ export function SiteswapMatrixPanel() {
             {siteswap}
           </Anchor>
         </Group>
-      ) : (
-        <Text size="sm" c="dimmed">
-          Highlight one cell in each column (and row) to build a siteswap.
-        </Text>
       )}
     </Stack>
   );

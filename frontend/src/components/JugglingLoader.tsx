@@ -1,4 +1,5 @@
 import { Stack, Text } from '@mantine/core'
+import { Suspense, type ReactNode } from 'react'
 import classes from './JugglingLoader.module.css'
 
 interface JugglingLoaderProps {
@@ -30,5 +31,18 @@ export function JugglingLoader({ message }: JugglingLoaderProps) {
       </div>
       <Text size="sm">{message}</Text>
     </Stack>
+  )
+}
+
+interface JugglingLoaderSuspenseProps {
+  message: string
+  children: ReactNode
+}
+
+export function JugglingLoaderSuspense({ message, children }: JugglingLoaderSuspenseProps) {
+  return (
+    <Suspense fallback={<JugglingLoader message={message} />}>
+      {children}
+    </Suspense>
   )
 }

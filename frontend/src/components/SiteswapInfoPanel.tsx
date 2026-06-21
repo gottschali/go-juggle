@@ -13,13 +13,15 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
-import { JugglingLoader } from './JugglingLoader'
+import { JugglingLoaderSuspense } from './JugglingLoader'
 import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
+import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { SiteswapStatesSequence } from './SiteswapStatesSequence'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -77,7 +79,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
       {query.isLoading ? (
         <Group gap="xs">
           <Loader size="sm" />
-          <Text size="sm">Loading siteswap info…</Text>
+          <Text size="sm">Loading siteswap info...</Text>
         </Group>
       ) : null}
 
@@ -112,6 +114,40 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             ))}
           </SimpleGrid>
 
+          {/* States, decomposition, orbits (full view only) */}
+          {!compact && info.valid ? (
+            <>
+              {info.states && info.states.length > 0 ? (
+                <Group justify="space-between" align="flex-start">
+                  <Text size="sm" c="dimmed">States</Text>
+                  <SiteswapStatesSequence states={info.states} />
+                </Group>
+              ) : null}
+
+              {info.composition && info.composition.length > 0 ? (
+                <Group justify="space-between" align="flex-start">
+                  <Text size="sm" c="dimmed">Decomposition</Text>
+                  <Group gap="xs" wrap="wrap" justify="flex-end">
+                    {info.composition.map((p, i) => (
+                      <SiteswapLink key={i} pattern={p} />
+                    ))}
+                  </Group>
+                </Group>
+              ) : null}
+
+              {info.orbits && info.orbits.length > 0 ? (
+                <Group justify="space-between" align="flex-start">
+                  <Text size="sm" c="dimmed">Orbits</Text>
+                  <Group gap="xs" wrap="wrap" justify="flex-end">
+                    {info.orbits.map((p, i) => (
+                      <SiteswapLink key={i} pattern={p} />
+                    ))}
+                  </Group>
+                </Group>
+              ) : null}
+            </>
+          ) : null}
+
           {/* Full-page extras: ladder diagram */}
           {!compact && info.valid ? (
             <>
@@ -138,19 +174,19 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                       ]}
                     />
                     <Anchor component={Link} to={explorerUrl} size="xs" c="dimmed">
-                      Open graph explorer →
+                      Open graph
                     </Anchor>
                   </Group>
                 </Group>
 
-                <Suspense fallback={<JugglingLoader message="Loading state graph…" />}>
+                <JugglingLoaderSuspense message="Loading state graph...">
                   <SiteswapStateGraph
                     balls={info.props!}
                     height={info.max_height!}
                     patternView={patternTrimmed}
                     condensed={graphMode === 'condensed'}
                   />
-                </Suspense>
+                </JugglingLoaderSuspense>
               </Stack>
             </>
           ) : null}

@@ -21,7 +21,7 @@ export function SiteswapLadderPanel() {
     <Stack gap="sm">
       <SiteswapPatternInput value={pattern} onChange={setPattern} />
       {data?.valid ? (
-        <SiteswapLadderDiagram sequence={trimmed} defaultSettingsOpen />
+        <SiteswapLadderDiagram sequence={trimmed} />
       ) : null}
     </Stack>
   );
