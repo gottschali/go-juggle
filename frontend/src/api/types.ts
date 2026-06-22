@@ -22,6 +22,45 @@ export interface DiagramResult {
   height: number
 }
 
+export type DiagramSymbol = 'loop' | 'throw' | 'up' | 'down' | 'dot' | 'empty'
+export type DiagramLink = 'none' | 'left' | 'right'
+
+export interface DiagramCell {
+  row: number
+  col: number
+  symbol: DiagramSymbol
+  throw?: string
+  link: DiagramLink
+}
+
+export interface DiagramState {
+  id: string
+  label: string
+  props: number
+  bits: boolean[]
+}
+
+export interface DiagramGrid {
+  props: number
+  height: number
+  states: DiagramState[]
+  cells: DiagramCell[][]
+}
+
+export interface CellRef {
+  row: number
+  col: number
+}
+
+export interface DiagramPath {
+  notation: string
+  props: number
+  prime: boolean
+  cells: CellRef[]
+  throws: string[]
+  states: string[]
+}
+
 export interface GeneratedSiteswap {
   notation: string
   entry?: Array<number | string>

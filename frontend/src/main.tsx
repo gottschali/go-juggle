@@ -53,7 +53,7 @@ const router = createBrowserRouter(
           element: (
             <MiniAppPage
               title="Siteswap Diagram"
-              description="Generate ASCII diagrams with the existing /api/v1/diagram endpoint."
+              description="Explore the state-transition diagram: highlight a siteswap's path or walk the corridors to discover patterns."
             >
               <SiteswapDiagramPanel />
             </MiniAppPage>

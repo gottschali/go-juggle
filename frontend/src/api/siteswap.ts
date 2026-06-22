@@ -1,5 +1,11 @@
 import { apiClient } from './client'
-import type { DiagramResult, GenerateResult, SiteswapInfo } from './types'
+import type {
+  DiagramGrid,
+  DiagramPath,
+  DiagramResult,
+  GenerateResult,
+  SiteswapInfo,
+} from './types'
 import type { StateGraphData } from '../lib/siteswapStateGraph'
 
 export const fetchSiteswapInfo = async (pattern: string): Promise<SiteswapInfo> =>
@@ -14,6 +20,25 @@ export const fetchDiagram = async (props: number, height: number): Promise<Diagr
       },
     })
     .json<DiagramResult>()
+
+export const fetchDiagramGrid = async (props: number, height: number): Promise<DiagramGrid> =>
+  apiClient
+    .get('diagram/grid', {
+      searchParams: {
+        props: props.toString(),
+        height: height.toString(),
+      },
+    })
+    .json<DiagramGrid>()
+
+export const fetchDiagramPath = async (pattern: string, height: number): Promise<DiagramPath> =>
+  apiClient
+    .get(`diagram/path/${encodeURIComponent(pattern)}`, {
+      searchParams: {
+        height: height.toString(),
+      },
+    })
+    .json<DiagramPath>()
 
 export interface GenerateParams {
   props: number

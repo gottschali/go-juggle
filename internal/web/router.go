@@ -48,6 +48,14 @@ type graphOutput struct {
 	Body siteswap.GraphJSON
 }
 
+type diagramGridOutput struct {
+	Body siteswap.DiagramGrid
+}
+
+type diagramPathOutput struct {
+	Body siteswap.DiagramPath
+}
+
 // setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes
 func setupCommonRoutes(r *gin.Engine) {
 	// Static file serving
@@ -92,6 +100,36 @@ func setupCommonRoutes(r *gin.Engine) {
 		}
 		resp.Body = *res
 		return resp, nil
+	})
+
+	// Structured JSON form of the transition diagram: typed cells (throws,
+	// corridors, diagonals) plus state headers, so clients can render it as a
+	// table and walk it interactively instead of parsing the ASCII /diagram.
+	huma.Get(api, "/diagram/grid", func(_ context.Context, input *struct {
+		Props  int `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
+		Height int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
+	}) (*diagramGridOutput, error) {
+		res, err := sss.MakeDiagramGrid(
+			fmt.Sprintf("%d", input.Props),
+			fmt.Sprintf("%d", input.Height),
+		)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return &diagramGridOutput{Body: *res}, nil
+	})
+
+	// Cells that a siteswap pattern traces through the transition diagram, used
+	// to highlight the pattern. The diagram is sized from the pattern's props.
+	huma.Get(api, "/diagram/path/{pattern}", func(_ context.Context, input *struct {
+		Pattern string `path:"pattern" example:"531" doc:"The siteswap pattern"`
+		Height  int    `query:"height" minimum:"1" maximum:"20" example:"5" doc:"Maximum height of throws"`
+	}) (*diagramPathOutput, error) {
+		res, err := sss.MakeDiagramPath(input.Pattern, fmt.Sprintf("%d", input.Height))
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return &diagramPathOutput{Body: *res}, nil
 	})
 
 	huma.Get(api, "/generate", func(_ context.Context, input *struct {
