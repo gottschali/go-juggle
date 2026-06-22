@@ -58,6 +58,47 @@ func (s *SiteswapService) MakeDiagram(params DiagramParams) (*DiagramResult, err
 	}, nil
 }
 
+// MakeDiagramGrid generates the structured (JSON-friendly) transition diagram
+// for the given props/height parameters.
+func (s *SiteswapService) MakeDiagramGrid(props, height string) (*siteswap.DiagramGrid, error) {
+	p, err := strconv.Atoi(props)
+	if err != nil {
+		return nil, fmt.Errorf("invalid props: %s", props)
+	}
+	h, err := strconv.Atoi(height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height: %s", height)
+	}
+	grid, err := siteswap.BuildDiagramGrid(p, h)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build diagram: %w", err)
+	}
+	return grid, nil
+}
+
+// MakeDiagramPath returns the cells a siteswap pattern traces through the
+// transition diagram so a client can highlight it. The diagram is sized from the
+// pattern's prop count and the given maximum throw height.
+func (s *SiteswapService) MakeDiagramPath(pattern, height string) (*siteswap.DiagramPath, error) {
+	ss, err := siteswap.New(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("invalid pattern: %w", err)
+	}
+	h, err := strconv.Atoi(height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height: %s", height)
+	}
+	grid, err := siteswap.BuildDiagramGrid(ss.Props, h)
+	if err != nil {
+		return nil, fmt.Errorf("failed to build diagram: %w", err)
+	}
+	path, err := grid.PathFor(ss)
+	if err != nil {
+		return nil, fmt.Errorf("failed to compute path: %w", err)
+	}
+	return path, nil
+}
+
 // MakeGraphSVG generates a siteswap state diagram as SVG
 func (s *SiteswapService) MakeGraphSVG(pattern, props, height, multiplex string, compress bool) (string, error) {
 	var dotString string
