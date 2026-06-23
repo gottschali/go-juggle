@@ -17,6 +17,7 @@ import { useDisclosure, useHotkeys, useMediaQuery } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CellRef, DiagramCell, DiagramGrid, DiagramPath, SiteswapInfo } from '../api/types'
+import { SiteswapLink } from './SiteswapLink'
 import styles from './StateDiagramVisualizer.module.css'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
@@ -52,7 +53,6 @@ const linkGlyph = (cell: DiagramCell): string => {
 
 const isHome = (cell: DiagramCell) => cell.symbol === 'loop' || cell.symbol === 'dot'
 const isThrow = (cell: DiagramCell) => cell.symbol === 'throw'
-const hasSymbol = (cell: DiagramCell) => cell.symbol !== 'empty'
 
 const opposite: Record<Direction, Direction> = {
   up: 'down',
@@ -76,32 +76,66 @@ const neighbour = (c: CellRef, dir: Direction): CellRef => {
   }
 }
 
-// canMove follows the diagram's corridors one cell at a time: vertical moves run
-// along the symbol channel (a column of non-empty cells), horizontal moves run
-// along the link channel (the ←/→ connectors).
-const canMove = (grid: DiagramGrid, from: CellRef, dir: Direction): boolean => {
+// slideTo follows a corridor from one junction to the next in a single move.
+// From a home (·/↻) a vertical move slides down/up the column to the next throw;
+// from a throw a horizontal move slides along the row to the state's home (·).
+// It returns every cell crossed (including the destination), or null if the move
+// is not possible — so the walk can never stop mid-corridor.
+const slideTo = (grid: DiagramGrid, from: CellRef, dir: Direction): CellRef[] | null => {
   const n = grid.states.length
-  const cell = grid.cells[from.row][from.col]
-  switch (dir) {
-    case 'up':
-      return from.row > 0 && hasSymbol(cell) && hasSymbol(grid.cells[from.row - 1][from.col])
-    case 'down':
-      return from.row < n - 1 && hasSymbol(cell) && hasSymbol(grid.cells[from.row + 1][from.col])
-    case 'right':
-      return from.col < n - 1 && cell.link !== 'none'
-    case 'left':
-      return from.col > 0 && grid.cells[from.row][from.col - 1].link !== 'none'
+  const inBounds = (c: CellRef) => c.row >= 0 && c.row < n && c.col >= 0 && c.col < n
+  const start = grid.cells[from.row][from.col]
+  const cells: CellRef[] = []
+  let pos = neighbour(from, dir)
+
+  if (isVertical(dir)) {
+    // Throws are made from a state's home (or by continuing past a throw to a
+    // higher one); the stop is always the next throw in the column.
+    if (!isHome(start) && !isThrow(start)) return null
+    while (inBounds(pos)) {
+      const cell = grid.cells[pos.row][pos.col]
+      cells.push(pos)
+      if (isThrow(cell) || isHome(cell)) return cells
+      if (cell.symbol === 'up' || cell.symbol === 'down') {
+        pos = neighbour(pos, dir)
+        continue
+      }
+      return null
+    }
+    return null
   }
+
+  // Horizontal moves travel from a throw to the destination state's home; they
+  // are only valid in the direction of the diagonal.
+  if (!isThrow(start)) return null
+  const needRight = from.col < from.row
+  if ((dir === 'right') !== needRight) return null
+  while (inBounds(pos)) {
+    const cell = grid.cells[pos.row][pos.col]
+    cells.push(pos)
+    if (isHome(cell)) return cells
+    if (cell.link !== 'none' || cell.symbol === 'up' || cell.symbol === 'down' || isThrow(cell)) {
+      pos = neighbour(pos, dir)
+      continue
+    }
+    return null
+  }
+  return null
+}
+
+interface Leg {
+  dir: Direction
+  cells: CellRef[]
 }
 
 interface Walk {
-  trail: CellRef[]
-  current: CellRef | null
   start: CellRef | null
+  current: CellRef | null
   trailSet: Set<string>
   throws: string[]
   discovered: string | null
   available: Record<Direction, boolean>
+  canReset: boolean
   shaking: boolean
   startAt: (c: CellRef) => void
   move: (dir: Direction) => void
@@ -109,9 +143,9 @@ interface Walk {
   reset: () => void
 }
 
-function useDiagramWalk(grid: DiagramGrid | undefined): Walk {
-  const [trail, setTrail] = useState<CellRef[]>([])
-  const [moves, setMoves] = useState<Direction[]>([])
+function useDiagramWalk(grid: DiagramGrid): Walk {
+  const [start, setStart] = useState<CellRef | null>(null)
+  const [legs, setLegs] = useState<Leg[]>([])
   const [shaking, setShaking] = useState(false)
   const shakeTimeout = useRef<number | undefined>(undefined)
 
@@ -124,89 +158,89 @@ function useDiagramWalk(grid: DiagramGrid | undefined): Walk {
     shakeTimeout.current = window.setTimeout(() => setShaking(false), 400)
   }, [])
 
+  const trail = useMemo<CellRef[]>(() => {
+    if (!start) return []
+    return [start, ...legs.flatMap((leg) => leg.cells)]
+  }, [start, legs])
+
   const current = trail.length > 0 ? trail[trail.length - 1] : null
-  const start = trail.length > 0 ? trail[0] : null
 
   const startAt = useCallback((c: CellRef) => {
-    setTrail([c])
-    setMoves([])
+    setStart(c)
+    setLegs([])
   }, [])
 
   const reset = useCallback(() => {
-    setTrail([])
-    setMoves([])
+    setStart(null)
+    setLegs([])
   }, [])
 
   const undo = useCallback(() => {
-    setMoves((m) => (m.length ? m.slice(0, -1) : m))
-    setTrail((t) => (t.length > 1 ? t.slice(0, -1) : t))
+    setLegs((l) => (l.length ? l.slice(0, -1) : l))
   }, [])
 
   const move = useCallback(
     (dir: Direction) => {
-      if (!grid || !current) return
-      // Reversing the previous move cancels it (→ then ← collapses to nothing).
-      if (moves.length > 0 && dir === opposite[moves[moves.length - 1]]) {
-        setMoves((m) => m.slice(0, -1))
-        setTrail((t) => t.slice(0, -1))
+      if (!current) return
+      // Reversing the previous slide cancels it.
+      if (legs.length > 0 && dir === opposite[legs[legs.length - 1].dir]) {
+        setLegs((l) => l.slice(0, -1))
         return
       }
-      if (!canMove(grid, current, dir)) {
+      const cells = slideTo(grid, current, dir)
+      if (!cells) {
         triggerShake()
         return
       }
-      const next = neighbour(current, dir)
-      setMoves((m) => [...m, dir])
-      setTrail((t) => [...t, next])
+      setLegs((l) => [...l, { dir, cells }])
     },
-    [grid, current, moves, triggerShake],
+    [grid, current, legs, triggerShake],
   )
 
   const trailSet = useMemo(() => new Set(trail.map(key)), [trail])
 
-  // A throw is "used" only where the walk turns an L between a vertical and a
-  // horizontal corridor at a throw cell; sliding straight through a throw cell
-  // (e.g. down a column past a lower throw) does not count.
+  // A throw is used whenever the walk commits a horizontal leg, departing from
+  // the throw cell it currently sits on.
   const throws = useMemo(() => {
-    if (!grid) return []
+    if (!start) return []
     const result: string[] = []
-    for (let i = 1; i < trail.length - 1; i++) {
-      const cell = grid.cells[trail[i].row][trail[i].col]
-      if (!isThrow(cell)) continue
-      if (isVertical(moves[i - 1]) !== isVertical(moves[i])) {
-        result.push(cell.throw ?? '')
+    let prev = start
+    for (const leg of legs) {
+      if (!isVertical(leg.dir)) {
+        const cell = grid.cells[prev.row][prev.col]
+        if (isThrow(cell)) result.push(cell.throw ?? '')
       }
+      prev = leg.cells[leg.cells.length - 1]
     }
     return result
-  }, [grid, trail, moves])
+  }, [grid, start, legs])
 
-  // A cycle closes when we return to the home we started from; the collected
-  // throws then spell out the discovered siteswap.
+  // The pattern closes when the walk returns to the home it started from.
   const discovered = useMemo(() => {
-    if (!grid || !current || !start || trail.length <= 1) return null
+    if (!start || !current || legs.length === 0) return null
     if (current.row !== start.row || current.col !== start.col) return null
     if (!isHome(grid.cells[current.row][current.col])) return null
     return throws.join('')
-  }, [grid, current, start, trail, throws])
+  }, [grid, start, current, legs, throws])
 
   const available = useMemo<Record<Direction, boolean>>(() => {
     const base: Record<Direction, boolean> = { up: false, down: false, left: false, right: false }
-    if (!grid || !current) return base
-    const last = moves.length > 0 ? moves[moves.length - 1] : null
+    if (!current) return base
+    const last = legs.length > 0 ? legs[legs.length - 1].dir : null
     for (const dir of ['up', 'down', 'left', 'right'] as Direction[]) {
-      base[dir] = (last !== null && dir === opposite[last]) || canMove(grid, current, dir)
+      base[dir] = (last !== null && dir === opposite[last]) || slideTo(grid, current, dir) !== null
     }
     return base
-  }, [grid, current, moves])
+  }, [grid, current, legs])
 
   return {
-    trail,
-    current,
     start,
+    current,
     trailSet,
     throws,
     discovered,
     available,
+    canReset: start !== null,
     shaking,
     startAt,
     move,
@@ -223,21 +257,18 @@ function HowToUse({ showKeyHints }: { showKeyHints: boolean }) {
         states is the throw that takes you from the column state to the row state.
       </Text>
       <List size="sm" spacing={4}>
-        <List.Item>
-          Type a vanilla siteswap above to trace its path through the diagram.
-        </List.Item>
+        <List.Item>Type a vanilla siteswap above to trace its path through the diagram.</List.Item>
         <List.Item>
           Click a <span className={styles.glyph}>↻</span> or <span className={styles.glyph}>·</span>{' '}
           to start walking from that state.
         </List.Item>
         <List.Item>
-          Move along the corridors with the on-screen pad
-          {showKeyHints ? ' or the arrow keys' : ''}. Vertical moves pick up a throw; horizontal
-          moves slide you to the next state.
+          Each move jumps to the next junction{showKeyHints ? ' (arrow keys or the pad)' : ''}: go
+          up/down to pick a throw, then left/right to travel to the next state.
         </List.Item>
         <List.Item>
-          Reverse a move to undo it{showKeyHints ? ' (or press Backspace)' : ''}. Return to where
-          you started to complete a pattern — the first loop is a prime siteswap, longer loops are
+          Reverse a move to undo it{showKeyHints ? ' (or press Backspace)' : ''}. Return to where you
+          started to complete a pattern — the first loop is a prime siteswap, longer loops are
           composite.
         </List.Item>
       </List>
@@ -322,10 +353,11 @@ function DiagramTable({ grid, pathSet, walk }: DiagramTableProps) {
 
 interface WalkControlsProps {
   walk: Walk
+  onReset: () => void
   discoveredInfo?: SiteswapInfo
 }
 
-function WalkControls({ walk, discoveredInfo }: WalkControlsProps) {
+function WalkControls({ walk, onReset, discoveredInfo }: WalkControlsProps) {
   const dirButton = (dir: Direction, label: string) => (
     <ActionIcon
       variant="default"
@@ -355,10 +387,10 @@ function WalkControls({ walk, discoveredInfo }: WalkControlsProps) {
           <span />
         </Box>
         <Group gap="xs">
-          <Button variant="default" size="xs" onClick={walk.undo} disabled={walk.trail.length <= 1}>
+          <Button variant="default" size="xs" onClick={walk.undo} disabled={!walk.canReset}>
             Undo
           </Button>
-          <Button variant="default" size="xs" onClick={walk.reset} disabled={walk.trail.length === 0}>
+          <Button variant="default" size="xs" onClick={onReset} disabled={!walk.canReset}>
             Reset
           </Button>
         </Group>
@@ -368,7 +400,7 @@ function WalkControls({ walk, discoveredInfo }: WalkControlsProps) {
         <Alert color={discoveredInfo?.is_prime ? 'teal' : 'grape'} title="Pattern found">
           <Group gap="xs">
             <Text fw={700} className={styles.glyph}>
-              {walk.discovered || '(empty)'}
+              {walk.discovered ? <SiteswapLink pattern={walk.discovered} /> : '(empty)'}
             </Text>
             {discoveredInfo ? (
               <Badge variant="light" color={discoveredInfo.is_prime ? 'teal' : 'grape'}>
@@ -421,6 +453,12 @@ export function StateDiagramVisualizer({
     ['Backspace', () => walk.undo()],
     ['Escape', () => walk.reset()],
   ])
+
+  // Reset clears both the walk and the highlighted siteswap input.
+  const handleReset = useCallback(() => {
+    walk.reset()
+    onPatternChange('')
+  }, [walk, onPatternChange])
 
   // Look up prime/composite for the pattern discovered while walking.
   const discoveredQuery = useQuery({
@@ -513,11 +551,8 @@ export function StateDiagramVisualizer({
         <>
           {propsMatch && heightFits && path && pattern.trim() ? (
             <Text size="sm">
-              Showing the path for{' '}
-              <Text span fw={700} className={styles.glyph}>
-                {path.notation}
-              </Text>{' '}
-              ({path.throws.join(' → ')}).
+              Showing the path for <SiteswapLink pattern={path.notation} /> ({path.throws.join(' → ')}
+              ).
             </Text>
           ) : null}
 
@@ -525,7 +560,7 @@ export function StateDiagramVisualizer({
             <DiagramTable grid={grid} pathSet={pathSet} walk={walk} />
           </Box>
 
-          <WalkControls walk={walk} discoveredInfo={discoveredInfo} />
+          <WalkControls walk={walk} onReset={handleReset} discoveredInfo={discoveredInfo} />
         </>
       )}
     </Stack>
