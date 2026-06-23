@@ -19,17 +19,11 @@ test('walking the corridors discovers a prime siteswap', async ({ page }) => {
   // Start from the ground state, then walk the 531 loop with the arrow keys.
   await page.getByRole('button', { name: 'Start at state 111' }).click()
 
-  const press = async (key: string, times: number) => {
-    for (let i = 0; i < times; i += 1) {
-      await page.keyboard.press(key)
-    }
+  // Each press slides to the next junction: down to throw 4, down to throw 5,
+  // right to its home, up to throw 3, left home, up to throw 1, left back to ↻.
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowUp', 'ArrowLeft']) {
+    await page.keyboard.press(key)
   }
-  await press('ArrowDown', 4)
-  await press('ArrowRight', 4)
-  await press('ArrowUp', 2)
-  await press('ArrowLeft', 2)
-  await press('ArrowUp', 2)
-  await press('ArrowLeft', 2)
 
   const found = page.getByRole('alert').filter({ hasText: 'Pattern found' })
   await expect(found).toBeVisible()
