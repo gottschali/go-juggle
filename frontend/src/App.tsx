@@ -22,6 +22,7 @@ const navItems = [
   { label: "Siteswap Generator", to: "/apps/generator" },
   { label: "Siteswap Matrix", to: "/apps/matrix" },
   { label: "Ladder Diagram", to: "/apps/ladder" },
+  { label: "Siteswap Trainer", to: "/apps/trainer" },
   { label: "Audio Counter", to: "/apps/audio" },
   { label: "Juggling Cards", to: "/apps/cards" },
 ];

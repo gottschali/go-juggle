@@ -17,6 +17,7 @@ import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
 import { PlaceholderPanel } from './components/PlaceholderPanel'
 import { SiteswapLadderPanel } from './components/SiteswapLadderPanel'
+import { SiteswapTrainerPanel } from './components/SiteswapTrainerPanel'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -100,6 +101,17 @@ const router = createBrowserRouter(
               description="Interactive ladder diagram for vanilla siteswap patterns."
             >
               <SiteswapLadderPanel />
+            </MiniAppPage>
+          ),
+        },
+        {
+          path: 'apps/trainer',
+          element: (
+            <MiniAppPage
+              title="Siteswap Trainer"
+              description="Practise a pattern as a sliding reel of throws with adjustable tempo and an optional metronome."
+            >
+              <SiteswapTrainerPanel />
             </MiniAppPage>
           ),
         },
