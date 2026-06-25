@@ -1,6 +1,28 @@
 .reelWrap {
   width: 100%;
-  max-width: 220px;
+}
+
+.maximized {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow: auto;
+  padding: var(--mantine-spacing-md);
+  background: var(--mantine-color-body);
+}
+
+.inner {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.controls {
+  transition: opacity 250ms ease;
+}
+
+.controlsHidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .speed {
@@ -11,20 +33,16 @@
 .strip {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
-  overflow-x: auto;
   padding: 4px;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
-  scrollbar-width: thin;
 }
 
 .stripLabel {
-  position: sticky;
-  left: 0;
   padding-right: 6px;
   flex: 0 0 auto;
-  background: var(--mantine-color-body);
 }
 
 .chip {

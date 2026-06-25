@@ -5,19 +5,19 @@ import classes from "./SiteswapReel.module.css";
 
 interface SiteswapReelProps {
   tokens: BeatToken[];
-  /** Index of the beat shown in the centre (large) slot. */
+  /** Index of the beat shown in the focused (large) slot. */
   currentIndex: number;
-  /** Upcoming beats shown above the centre. */
+  /** Upcoming beats shown above the focus (teleprompter lookahead). */
   rowsAbove?: number;
-  /** Past beats shown below the centre. */
+  /** Past beats shown below the focus. */
   rowsBelow?: number;
+  /** Height of each row in px; the focused throw scales with it. */
+  rowHeight?: number;
   /** Slide-down animation length, ms (capped so it never outlasts a beat). */
   slideMs?: number;
   /** Optional caption, e.g. a juggler label for passing patterns. */
   label?: string;
 }
-
-const ROW_H = 56; // px — uniform row height keeps the one-row slide exact.
 
 function mod(n: number, m: number): number {
   return ((n % m) + m) % m;
@@ -26,22 +26,22 @@ function mod(n: number, m: number): number {
 export function SiteswapReel({
   tokens,
   currentIndex,
-  rowsAbove = 2,
-  rowsBelow = 2,
+  rowsAbove = 4,
+  rowsBelow = 1,
+  rowHeight = 72,
   slideMs = 140,
   label,
 }: SiteswapReelProps) {
   const period = tokens.length;
-  if (period === 0) {
-    return null;
-  }
 
   const visibleRows = rowsAbove + rowsBelow + 1;
   // One buffer row each side so nothing gaps in during the slide.
   const top = -(rowsAbove + 1);
   const bottom = rowsBelow + 1;
-  // Centre the column so the p=0 row sits in the middle of the window.
-  const columnTop = ((rowsBelow - rowsAbove) / 2 - 1) * ROW_H;
+  // The focus row sits `rowsAbove` rows down (low for teleprompter lookahead);
+  // the column's single top buffer row hangs just above the window.
+  const columnTop = -rowHeight;
+  const focusTop = rowsAbove * rowHeight;
 
   const positions: number[] = [];
   for (let p = top; p <= bottom; p++) {
@@ -49,9 +49,9 @@ export function SiteswapReel({
   }
 
   const rootStyle: CSSProperties = {
-    height: visibleRows * ROW_H,
+    height: visibleRows * rowHeight,
     ["--reel-slide-ms" as string]: `${Math.min(slideMs, 240)}ms`,
-    ["--reel-row-h" as string]: `${ROW_H}px`,
+    ["--reel-row-h" as string]: `${rowHeight}px`,
   };
 
   return (
@@ -64,13 +64,13 @@ export function SiteswapReel({
         style={{ top: columnTop }}
       >
         {positions.map((p) => {
-          const token = tokens[mod(currentIndex - p, period)];
+          const token = period > 0 ? tokens[mod(currentIndex - p, period)] : undefined;
           const distance = Math.abs(p);
           const isCurrent = p === 0;
           const rowStyle: CSSProperties = {
-            height: ROW_H,
-            fontSize: `${3 / (1 + distance * 0.6)}rem`,
-            opacity: Math.max(0.2, 1 - distance * 0.28),
+            height: rowHeight,
+            fontSize: `${(rowHeight * 0.82) / (1 + distance * 0.5)}px`,
+            opacity: Math.max(0.3, 1 - distance * 0.16),
           };
           return (
             <div
@@ -78,16 +78,19 @@ export function SiteswapReel({
               className={`${classes.row} ${isCurrent ? classes.current : ""}`}
               style={rowStyle}
             >
-              {token.isRest ? (
+              {token && token.isRest ? (
                 <span className={classes.rest}>·</span>
               ) : (
-                token.text
+                (token?.text ?? "")
               )}
             </div>
           );
         })}
       </div>
-      <div className={classes.center} style={{ height: ROW_H }} />
+      <div
+        className={classes.center}
+        style={{ height: rowHeight, top: focusTop }}
+      />
       {label ? (
         <Text className={classes.label} size="xs" c="dimmed">
           {label}

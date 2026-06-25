@@ -53,6 +53,22 @@ test('clicking a throw in the strip jumps to that beat', async ({ page }) => {
   await expect(page.locator(currentChip)).toHaveText('5')
 })
 
+test('fullscreen zen mode hides the chrome and Escape exits', async ({
+  page,
+}) => {
+  await page.goto('/apps/trainer')
+
+  await expect(page.getByLabel('Siteswap pattern')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Maximize' }).click()
+  // The input and jump strip are hidden for an immersive view.
+  await expect(page.getByLabel('Siteswap pattern')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Jump to beat 1' })).toBeHidden()
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByLabel('Siteswap pattern')).toBeVisible()
+})
+
 test('the speed slider updates the beat duration and BPM label', async ({
   page,
 }) => {
@@ -67,7 +83,7 @@ test('the speed slider updates the beat duration and BPM label', async ({
   await expect(page.getByText('1.00 s/beat · 60 BPM')).toBeVisible()
 })
 
-test('an invalid pattern shows a warning and hides the reel', async ({
+test('an invalid pattern warns and empties the reel without disabling it', async ({
   page,
 }) => {
   await page.goto('/apps/trainer')
@@ -75,12 +91,12 @@ test('an invalid pattern shows a warning and hides the reel', async ({
   const input = page.getByLabel('Siteswap pattern')
   await input.fill('32') // average 2.5 — not a valid siteswap
 
-  await expect(
-    page.getByText('Enter a valid siteswap pattern to start practising.'),
-  ).toBeVisible()
   await expect(page.getByLabel('Invalid siteswap')).toBeVisible()
+  // The reel stays on screen but holds no throws (no highlighted beat).
+  await expect(page.locator(currentChip)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Play' })).toBeDisabled()
 
-  // Fixing the pattern brings the reel back.
+  // Fixing the pattern brings the throws back.
   await input.fill('531')
   await expect(page.locator(currentChip)).toHaveText('5')
 })
