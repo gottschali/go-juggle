@@ -1,0 +1,60 @@
+.reelWrap {
+  width: 100%;
+  max-width: 220px;
+}
+
+.speed {
+  flex: 1;
+  min-width: 220px;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  scrollbar-width: thin;
+}
+
+.stripLabel {
+  position: sticky;
+  left: 0;
+  padding-right: 6px;
+  flex: 0 0 auto;
+  background: var(--mantine-color-body);
+}
+
+.chip {
+  flex: 0 0 auto;
+  min-width: 1.75rem;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+  background: transparent;
+  color: var(--mantine-color-text);
+  font-family: var(--mantine-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--mantine-font-size-sm);
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.chipCurrent {
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.chipCurrent:hover {
+  background: var(--mantine-primary-color-filled-hover);
+}
+
+.chipRest {
+  color: var(--mantine-color-dimmed);
+}

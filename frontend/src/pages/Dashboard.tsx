@@ -18,6 +18,7 @@ import { SiteswapMatrixPanel } from "../components/SiteswapMatrixPanel";
 import { ArrowUpIcon } from "@phosphor-icons/react/dist/icons/ArrowUp";
 import { ArrowDownIcon } from "@phosphor-icons/react/dist/icons/ArrowDown";
 import { SiteswapLadderPanel } from "../components/SiteswapLadderPanel";
+import { SiteswapTrainerPanel } from "../components/SiteswapTrainerPanel";
 
 interface DashboardCard {
   id: string;
@@ -73,6 +74,13 @@ const dashboardCards: DashboardCard[] = [
     panel: (
       <SiteswapLadderPanel />
     ),
+  },
+  {
+    id: "trainer",
+    title: "Siteswap Trainer",
+    description: "Practise a pattern as a sliding reel of throws.",
+    actionTo: "/apps/trainer",
+    panel: <SiteswapTrainerPanel />,
   },
   {
     id: "audio",

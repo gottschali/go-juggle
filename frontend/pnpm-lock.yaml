@@ -38,6 +38,9 @@ importers:
       react-router-dom:
         specifier: ^7.15.1
         version: 7.15.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      universal-siteswap:
+        specifier: 0.0.2
+        version: 0.0.2
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -1504,6 +1507,9 @@ packages:
 
   undici-types@7.16.0:
     resolution: {integrity: sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw==}
+
+  universal-siteswap@0.0.2:
+    resolution: {integrity: sha512-5XcIFpFlTN6OII0QPY1J6xZmYA0N0UuZX26uRpgrWthfbr5mXpHFoY120zw0Fx/aeLL5WHatTJu2FEbarFVIKQ==}
 
   update-browserslist-db@1.2.3:
     resolution: {integrity: sha512-Js0m9cx+qOgDxo0eMiFGEueWztz+d4+M3rGlmKPT+T4IS/jP4ylw3Nwpu6cpTTP8R1MAC1kF4VbdLt3ARf209w==}
@@ -3062,6 +3068,8 @@ snapshots:
   typescript@6.0.3: {}
 
   undici-types@7.16.0: {}
+
+  universal-siteswap@0.0.2: {}
 
   update-browserslist-db@1.2.3(browserslist@4.28.2):
     dependencies:

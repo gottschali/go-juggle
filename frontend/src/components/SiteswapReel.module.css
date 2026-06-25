@@ -1,0 +1,95 @@
+.reel {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default);
+  user-select: none;
+}
+
+.column {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 1;
+  animation: slide-down var(--reel-slide-ms) ease-out;
+}
+
+@keyframes slide-down {
+  from {
+    transform: translateY(calc(-1 * var(--reel-row-h)));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column {
+    animation: none;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  line-height: 1;
+  font-weight: 500;
+  font-family: var(--mantine-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-text);
+}
+
+.current {
+  font-weight: 800;
+  color: var(--mantine-primary-color-filled);
+}
+
+.rest {
+  color: var(--mantine-color-dimmed);
+}
+
+/* The framed "window" highlighting the current throw. */
+.center {
+  position: absolute;
+  top: 50%;
+  left: var(--mantine-spacing-md);
+  right: var(--mantine-spacing-md);
+  transform: translateY(-50%);
+  z-index: 0;
+  border-top: 2px solid var(--mantine-primary-color-light);
+  border-bottom: 2px solid var(--mantine-primary-color-light);
+  background: var(--mantine-primary-color-light);
+  border-radius: var(--mantine-radius-sm);
+  pointer-events: none;
+}
+
+/* Fade the upcoming/past rows out toward the top and bottom edges. */
+.fade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    var(--mantine-color-default) 0%,
+    transparent 28%,
+    transparent 72%,
+    var(--mantine-color-default) 100%
+  );
+}
+
+.label {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  text-align: center;
+  pointer-events: none;
+}
