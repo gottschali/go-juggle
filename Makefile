@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test e2e run dev frontend install examples docker-build docker-run docker-push
+.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend install examples docker-build docker-run docker-push
 
 all: generate lint build test
 
@@ -20,6 +20,14 @@ build:
 
 test:
 	go test ./...
+
+cover:
+	go test -covermode=atomic -coverprofile=cover.out ./pkg/siteswap/...
+	go tool cover -func=cover.out | tail -n 1
+
+cover-html: cover
+	go tool cover -html=cover.out -o coverage.html
+	@echo "Wrote coverage.html"
 
 e2e:
 	cd frontend && pnpm run test:e2e

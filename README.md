@@ -1,5 +1,7 @@
 # Go Juggle
 
+[![Go Coverage](https://github.com/gottschali/go-juggle/wiki/coverage.svg)](https://raw.githack.com/wiki/gottschali/go-juggle/coverage.html)
+
 Yet another siteswap library - this time in Go
 
 ## Roadmap
@@ -111,6 +113,7 @@ make run        # start the server on :8080
 make dev        # backend with live reload (air)
 make frontend   # build the frontend into static/app
 make test       # Go tests
+make cover      # Go test coverage for pkg/siteswap
 make e2e        # Playwright end-to-end tests
 make lint       # golangci-lint + eslint
 ```
