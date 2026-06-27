@@ -201,6 +201,7 @@ type GenerateParams struct {
 	Multiplex      string `json:"multiplex"`
 	StartState     string `json:"start_state"`
 	ExcludeHeights string `json:"exclude_heights"`
+	MustHeights    string `json:"must_heights"`
 	Filters        string `json:"filters"`
 	DisableEntries bool   `json:"disable_entries"`
 	Sorters        string `json:"sorters"`
@@ -219,6 +220,7 @@ type GenerateResult struct {
 	Count          int                  `json:"count" example:"10" doc:"Number of generated siteswaps"`
 	Siteswaps      []*siteswap.Siteswap `json:"siteswaps" doc:"List of generated siteswaps with entries"`
 	ExcludeHeights string               `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
+	Reason         string               `json:"reason,omitempty" example:"must-include heights sum to 9 but 3 props over period 2 sum to 6" doc:"Why no siteswaps were generated, when provably infeasible"`
 }
 
 // GeneratePatterns generates siteswap patterns based on the given parameters
@@ -275,6 +277,21 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	// Create allowed heights list
 	allowed := s.allowedHeights(minHeight, maxHeight, excludeHeights)
 
+	// Parse must-include heights (a multiset; repeats mean required counts)
+	mustHeights := []siteswap.Height{}
+	if mustStr := params.MustHeights; mustStr != "" {
+		mustHeights, err = ParseHeightList(mustStr)
+		if err != nil {
+			return nil, fmt.Errorf("invalid must parameter: %w", err)
+		}
+	}
+
+	// Detect provably-unsatisfiable must combinations early and return an empty
+	// result carrying the reason, instead of searching and finding nothing.
+	if reason := mustInfeasibilityReason(props, maxPeriod, multiplex, allowed, mustHeights); reason != "" {
+		return &GenerateResult{Siteswaps: []*siteswap.Siteswap{}, Count: 0, Reason: reason}, nil
+	}
+
 	siteswaps := make([]*siteswap.Siteswap, 0)
 	if multiplex > 1 {
 		// Multiplex generation honors only the max height; restrict the
@@ -284,10 +301,12 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 			siteswaps = append(siteswaps, gp...)
 		}
 		siteswaps = filterAllowedHeights(siteswaps, allowed)
+		siteswaps = filterMustHeights(siteswaps, mustHeights)
 	} else {
 		g := siteswap.NewGenerator(props, minPeriod, minHeight)
 		g = g.WithPeriodRange(minPeriod, maxPeriod)
 		g = g.WithHeights(allowed)
+		g = g.WithMustHeights(mustHeights)
 		// When only single-orbit patterns are wanted, generate them directly
 		// instead of generating everything and discarding the rest. The
 		// post-filter below then passes them through unchanged.
@@ -355,6 +374,84 @@ outer:
 		res = append(res, ss)
 	}
 	return res
+}
+
+// filterMustHeights keeps only patterns whose per-height throw counts cover the
+// must-multiset (a height required k times must appear at least k times). Empty
+// must leaves the input unchanged. Used for the multiplex path, whose matrix
+// generation is not instrumented for the constraint; the vanilla generator
+// honors it during generation instead.
+func filterMustHeights(siteswaps []*siteswap.Siteswap, must []siteswap.Height) []*siteswap.Siteswap {
+	if len(must) == 0 {
+		return siteswaps
+	}
+	need := make(map[siteswap.Height]int, len(must))
+	for _, m := range must {
+		need[m]++
+	}
+	res := make([]*siteswap.Siteswap, 0, len(siteswaps))
+	for _, ss := range siteswaps {
+		counts := make(map[siteswap.Height]int)
+		ok := true
+		for _, r := range ss.Notation {
+			if r == '[' || r == ']' {
+				continue
+			}
+			h, err := siteswap.ParseHeight(string(r))
+			if err != nil {
+				ok = false
+				break
+			}
+			counts[h]++
+		}
+		if !ok {
+			continue
+		}
+		hasAll := true
+		for m, c := range need {
+			if counts[m] < c {
+				hasAll = false
+				break
+			}
+		}
+		if hasAll {
+			res = append(res, ss)
+		}
+	}
+	return res
+}
+
+// mustInfeasibilityReason returns a human-readable explanation when the
+// must-multiset cannot be satisfied for any requested period, or "" otherwise.
+// The three necessary conditions loosen monotonically with period, so it is
+// enough to evaluate them at the largest requested period (maxPeriod). A
+// pattern of period p has at most p*multiplex throws summing to props*p.
+func mustInfeasibilityReason(
+	props, maxPeriod, multiplex int, allowed, must []siteswap.Height,
+) string {
+	if len(must) == 0 {
+		return ""
+	}
+	allowedSet := make(map[siteswap.Height]bool, len(allowed))
+	for _, h := range allowed {
+		allowedSet[h] = true
+	}
+	for _, h := range must {
+		if !allowedSet[h] {
+			return fmt.Sprintf("must-include height %d is excluded or outside the height range", h)
+		}
+	}
+	if maxThrows := maxPeriod * multiplex; len(must) > maxThrows {
+		return fmt.Sprintf("must-include needs %d throws but period %d allows at most %d", len(must), maxPeriod, maxThrows)
+	}
+	sum := 0
+	for _, h := range must {
+		sum += int(h)
+	}
+	if budget := props * maxPeriod; sum > budget {
+		return fmt.Sprintf("must-include heights sum to %d but %d props over period %d sum to %d", sum, props, maxPeriod, budget)
+	}
+	return ""
 }
 
 // GetSiteswapInfo analyzes a siteswap pattern and returns detailed information about it
