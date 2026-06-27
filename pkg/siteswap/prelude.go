@@ -86,3 +86,27 @@ func SortedKeys[K cmp.Ordered, V any](m map[K]V) []K {
 	slices.Sort(keys)
 	return keys
 }
+
+// HasDuplicate reports whether xs contains any repeated element.
+func HasDuplicate[T comparable](xs []T) bool {
+	seen := make(map[T]struct{})
+	for _, x := range xs {
+		if _, ok := seen[x]; ok {
+			return true
+		}
+		seen[x] = struct{}{}
+	}
+	return false
+}
+
+// HasDuplicateSlices reports whether xs contains two equal slices.
+func hasDuplicateSlices[E cmp.Ordered](xs [][]E) bool {
+	xs = slices.Clone(xs) // don't disturb the caller's ordering
+	slices.SortFunc(xs, slices.Compare)
+	for i := 1; i < len(xs); i++ {
+		if slices.Equal(xs[i-1], xs[i]) {
+			return true
+		}
+	}
+	return false
+}

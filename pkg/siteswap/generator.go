@@ -17,6 +17,7 @@ type VanillaGenerator struct {
 	periodMin      int
 	periodMax      int
 	allowedHeights []Height
+	singleOrbit    bool
 }
 
 // NewGenerator creates a new generator for vanilla siteswaps.
@@ -47,6 +48,14 @@ func (vg VanillaGenerator) WithHeights(heights []Height) VanillaGenerator {
 	return vg
 }
 
+// WithSingleOrbit restricts generation to single-orbit (monorb) siteswaps:
+// those whose landing permutation is a single cycle. It uses the permutation
+// based generator so the non-monorb patterns are never built.
+func (vg VanillaGenerator) WithSingleOrbit() VanillaGenerator {
+	vg.singleOrbit = true
+	return vg
+}
+
 // Generate generates vanilla siteswaps for the given number of props, period, and maximum height.
 // For siteswaps that are equal up to rotation, it will only return one representative.
 // The siteswaps are returned in ascending order of their string representation.
@@ -67,8 +76,12 @@ func (vg VanillaGenerator) Generate() (res []*VanillaSiteswap, err error) {
 	if maxHeight < Height(vg.Props) {
 		return nil, fmt.Errorf("cannot juggle with maxHeight %d less than the number of props %d", maxHeight, vg.Props)
 	}
+	gen := generate
+	if vg.singleOrbit {
+		gen = generateMonorbs
+	}
 	for period := vg.periodMin; period <= vg.periodMax; period++ {
-		res = append(res, generate(uint(vg.Props), uint(period), vg.allowedHeights)...)
+		res = append(res, gen(uint(vg.Props), uint(period), vg.allowedHeights)...)
 	}
 	return
 }
@@ -117,6 +130,98 @@ func generate(props, period uint, allowedHeights []Height) (res []*VanillaSitesw
 	history := make([]Height, 0, period)
 	budget := period * props
 	gen(0, budget, covered, history, maxHeight)
+	return res
+}
+
+// generateLift is an alternative to generate that builds vanilla siteswaps from
+// landing permutations rather than by recursive search. For a permutation P,
+// the base throws are r[i] = (P[i] - i) mod period; keeping only bases that are
+// already their own greatest rotation picks one permutation per rotation class,
+// and lifting each base to props (adding multiples of the period,
+// quotiented by the base's rotational symmetry) yields every pattern of that
+// class exactly once. Results are filtered to allowedHeights, canonicalised to
+// the greatest rotation, and sorted by notation.
+//
+// It produces the same set of patterns (up to rotation) as generate; the two
+// can be benchmarked against each other to pick the faster path per parameters.
+func generateLift(props, period uint, allowedHeights []Height) []*VanillaSiteswap {
+	return generateLiftFiltered(props, period, allowedHeights, nil)
+}
+
+// isSingleCycle reports whether the permutation p is a single n-cycle.
+func isSingleCycle(p []int) bool {
+	n := len(p)
+	if n == 0 {
+		return false
+	}
+	steps := 0
+	for i := p[0]; ; i = p[i] {
+		steps++
+		if i == 0 {
+			break
+		}
+	}
+	return steps == n
+}
+
+// generateMonorbs generates the single-orbit (monorb) vanilla siteswaps: those
+// whose landing permutation is a single period-cycle, so every beat lies on one
+// orbit. It is generateLiftFiltered restricted to single-cycle permutations,
+// which targets only monorbs and skips generating the patterns that would
+// otherwise be discarded — cheaper than generating everything and filtering.
+func generateMonorbs(props, period uint, allowedHeights []Height) []*VanillaSiteswap {
+	return generateLiftFiltered(props, period, allowedHeights, isSingleCycle)
+}
+
+// generateLiftFiltered is the shared core: it walks landing permutations, keeps
+// one per base rotation class, and lifts each base to props props. If keepPerm
+// is non-nil only the permutations it accepts contribute, which lets callers
+// restrict the output (e.g. to a given cycle structure) without a post-filter.
+func generateLiftFiltered(
+	props, period uint, allowedHeights []Height, keepPerm func(p []int) bool,
+) (res []*VanillaSiteswap) {
+	n := int(period)
+	if n == 0 || props == 0 {
+		return nil
+	}
+	allowed := make(map[Height]bool, len(allowedHeights))
+	for _, h := range allowedHeights {
+		allowed[h] = true
+	}
+	balls := int(props)
+	for p := range permuteN(n, false) {
+		if keepPerm != nil && !keepPerm(p) {
+			continue
+		}
+		r := make([]int, n)
+		for i := range r {
+			r[i] = ((p[i]-i)%n + n) % n
+		}
+		if !slices.Equal(r, maxRotation(r)) {
+			// not the canonical base of its rotation class; skip to avoid
+			// generating the same patterns from a rotated permutation
+			continue
+		}
+		for pat := range lift(r, balls) {
+			heights := make([]Height, n)
+			ok := true
+			for i, h := range pat {
+				heights[i] = Height(h)
+				if !allowed[heights[i]] {
+					ok = false
+					break
+				}
+			}
+			if ok {
+				// canonicalise with the same convention as generate so the two
+				// produce identical representatives, not just the same classes
+				res = append(res, Vanilla(heights...).normalizeRotation())
+			}
+		}
+	}
+	slices.SortFunc(res, func(a, b *VanillaSiteswap) int {
+		return cmp.Compare(a.String(), b.String())
+	})
 	return res
 }
 

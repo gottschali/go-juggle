@@ -288,6 +288,12 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		g := siteswap.NewGenerator(props, minPeriod, minHeight)
 		g = g.WithPeriodRange(minPeriod, maxPeriod)
 		g = g.WithHeights(allowed)
+		// When only single-orbit patterns are wanted, generate them directly
+		// instead of generating everything and discarding the rest. The
+		// post-filter below then passes them through unchanged.
+		if hasFilter(filters, criteriaSingleOrbit, FilterOnly) {
+			g = g.WithSingleOrbit()
+		}
 		vs, err := g.Generate()
 		if err != nil {
 			return nil, fmt.Errorf("failed to generate siteswaps: %w", err)
