@@ -13,19 +13,9 @@ import { useDisclosure } from "@mantine/hooks";
 import { useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { apiDocsUrl } from "./api/client";
+import { apps, dashboardLink } from "./appRegistry";
 
-const navItems = [
-  { label: "Dashboard", to: "/" },
-  { label: "Siteswap Graph", to: "/apps/graph" },
-  { label: "Siteswap Diagram", to: "/apps/diagram" },
-  { label: "Siteswap Info", to: "/apps/info" },
-  { label: "Siteswap Generator", to: "/apps/generator" },
-  { label: "Siteswap Matrix", to: "/apps/matrix" },
-  { label: "Ladder Diagram", to: "/apps/ladder" },
-  { label: "Siteswap Trainer", to: "/apps/trainer" },
-  { label: "Audio Counter", to: "/apps/audio" },
-  { label: "Juggling Cards", to: "/apps/cards" },
-];
+const navItems = [dashboardLink, ...apps];
 
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 
@@ -96,6 +86,7 @@ function App() {
               component={Link}
               to={item.to}
               label={item.label}
+              leftSection={<item.Icon size={18} />}
               onClick={close}
               active={
                 location.pathname === item.to ||

@@ -16,6 +16,7 @@ import { Link } from "react-router-dom";
 interface MiniAppCardProps {
   title: string;
   description: string;
+  icon?: React.ReactNode;
   children?: React.ReactNode;
   actionLabel?: string;
   actionTo?: string;
@@ -27,6 +28,7 @@ interface MiniAppCardProps {
 export function MiniAppCard({
   title,
   description,
+  icon,
   children,
   actionLabel,
   actionTo,
@@ -40,13 +42,16 @@ export function MiniAppCard({
   return (
     <Card withBorder radius="md" padding="lg">
       <Stack gap="sm">
-        <Group justify="space-between" align="flex-start">
-          <div>
-            <Title order={3}>{title}</Title>
-            <Text c="dimmed" size="sm">
-              {description}
-            </Text>
-          </div>
+        <Group justify="space-between" align="flex-start" wrap="nowrap">
+          <Group gap="sm" align="flex-start" wrap="nowrap">
+            {icon ? <span aria-hidden>{icon}</span> : null}
+            <div>
+              <Title order={3}>{title}</Title>
+              <Text c="dimmed" size="sm">
+                {description}
+              </Text>
+            </div>
+          </Group>
           <Group gap="xs">
             {status ? <Badge variant="light">{status}</Badge> : null}
             {headerActions}
