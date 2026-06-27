@@ -162,6 +162,40 @@ func TestGenerateMustHeightsInfeasibleReason(t *testing.T) {
 	}
 }
 
+// TestGenerateMustHeightsInfeasibleReasonBranches covers the other two provable
+// infeasibility branches: a must-height outside the allowed set, and more
+// required throws than the period can hold. (The sum branch is covered by
+// TestGenerateMustHeightsInfeasibleReason.)
+func TestGenerateMustHeightsInfeasibleReasonBranches(t *testing.T) {
+	s := NewSiteswapService()
+
+	// Must-height 9 is outside the requested range 0-7, so it can never appear.
+	notAllowed := GenerateParams{Props: "3", Period: "3", Height: "0-7", MustHeights: "9"}
+	res, err := s.GeneratePatterns(notAllowed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Count != 0 {
+		t.Errorf("must-height outside range: expected 0 results, got %d", res.Count)
+	}
+	if res.Reason == "" {
+		t.Error("must-height outside range: expected a non-empty reason")
+	}
+
+	// Three required throws but only period 2 (×multiplex 1) beats available.
+	tooMany := GenerateParams{Props: "3", Period: "2", Height: "0-6", MustHeights: "1,1,1"}
+	res, err = s.GeneratePatterns(tooMany)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Count != 0 {
+		t.Errorf("too many required throws: expected 0 results, got %d", res.Count)
+	}
+	if res.Reason == "" {
+		t.Error("too many required throws: expected a non-empty reason")
+	}
+}
+
 func TestGenerateMustHeightsInvalid(t *testing.T) {
 	s := NewSiteswapService()
 	p := GenerateParams{Props: "3", Period: "3", Height: "0-7", MustHeights: "x"}
