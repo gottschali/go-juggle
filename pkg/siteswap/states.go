@@ -565,6 +565,13 @@ func (st multiplexState) String() string {
 	return sb.String()
 }
 
+// MarshalJSON encodes the multiplex state as its string representation
+// (e.g. [3,3] -> "\"33\"") so the JSON API returns human-readable state strings
+// like VanillaState, instead of a raw int array.
+func (st multiplexState) MarshalJSON() ([]byte, error) {
+	return []byte(`"` + st.String() + `"`), nil
+}
+
 // Transition applies all throws to the current multiplex state and returns the new state.
 // Note: This implementation does not handle crossing, passing, or multiplex throws.
 // For each hand (degree), a separate state would be needed to fully support these features.
