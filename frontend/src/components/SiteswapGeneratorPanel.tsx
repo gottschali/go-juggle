@@ -148,6 +148,7 @@ export function SiteswapGeneratorPanel() {
             <RangeSlider
               min={0}
               max={20}
+              minRange={0}
               value={heightRange}
               onChange={setHeightRange}
               label={null}
@@ -164,6 +165,7 @@ export function SiteswapGeneratorPanel() {
             <RangeSlider
               min={1}
               max={20}
+              minRange={1}
               value={periodRange}
               onChange={setPeriodRange}
               label={null}
