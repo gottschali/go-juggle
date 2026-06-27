@@ -24,8 +24,9 @@ import type { GeneratedSiteswap } from '../api/types'
 import { formatThrows, throwToChar } from '../lib/siteswapMatrix'
 import type { ThrowValue } from '../lib/siteswapMatrix'
 import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
-import { SiteswapLink } from './SiteswapLink'
 import type { HeightState } from './HeightFilter'
+import { heightStatesToParams } from '../lib/heightStates'
+import { SiteswapLink } from './SiteswapLink'
 import { MultiplexInput } from './MultiplexInput'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsBallPicker } from './PropsBallPicker'
@@ -62,16 +63,14 @@ export function SiteswapGeneratorPanel() {
   const currentParams = useMemo(() => {
     if (!hasValidInputs) return null
 
-    const excludeHeights = Object.entries(heightStates)
-      .filter(([, s]) => s === HEIGHT_EXCLUDE)
-      .map(([h]) => h)
-      .join(',')
+    const { excludeHeights, mustHeights } = heightStatesToParams(heightStates)
 
     return {
       props: propsValue,
       height: `${heightLow}-${heightHigh}`,
       period: `${periodLow}-${periodHigh}`,
       excludeHeights,
+      mustHeights,
       filter: `prime=${primeFilter},excited=${excitedFilter},single_orbit=${orbitFilter},separated=${separatedFilter}`,
       sorters: defaultSorters,
       multiplex: parsedMultiplex,
@@ -263,7 +262,9 @@ export function SiteswapGeneratorPanel() {
                   </Stack>
                 </ScrollArea.Autosize>
               ) : (
-                <Text size="sm">No siteswaps found matching the criteria.</Text>
+                <Text size="sm">
+                  {query.data.reason || 'No siteswaps found matching the criteria.'}
+                </Text>
               )}
             </Stack>
           </Paper>

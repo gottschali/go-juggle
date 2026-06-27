@@ -78,6 +78,7 @@ export interface GenerateResult {
   count: number
   siteswaps: GeneratedSiteswap[]
   exclude_heights?: string
+  reason?: string
 }
 
 // Mirrors pkg/siteswap/graph.go — used when consuming the /api/v1/graph JSON endpoint.

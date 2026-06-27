@@ -3,15 +3,15 @@ import { Anchor, Group, Text, UnstyledButton } from "@mantine/core";
 import { CheckIcon } from "@phosphor-icons/react/dist/icons/Check";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/icons/ArrowCounterClockwise";
 import { throwToChar } from "../lib/siteswapMatrix";
+import {
+  HEIGHT_EXCLUDE,
+  HEIGHT_INCLUDE,
+  HEIGHT_MUST,
+  type HeightState,
+} from "../lib/heightStates";
 
-export const HEIGHT_INCLUDE = "include" as const;
-export const HEIGHT_EXCLUDE = "exclude" as const;
-export const HEIGHT_MUST = "must" as const;
-
-export type HeightState =
-  | typeof HEIGHT_INCLUDE
-  | typeof HEIGHT_EXCLUDE
-  | typeof HEIGHT_MUST;
+export { HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST };
+export type { HeightState };
 
 const FULL_CYCLE: HeightState[] = [HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST];
 const BINARY_CYCLE: HeightState[] = [HEIGHT_INCLUDE, HEIGHT_EXCLUDE];
