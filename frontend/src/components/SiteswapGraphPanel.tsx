@@ -230,6 +230,7 @@ export function SiteswapGraphPanel() {
           max={heightNumber}
           states={heightStates}
           onSetState={(h, s) => setHeightStates((prev) => ({ ...prev, [h]: s }))}
+          onReset={() => setHeightStates({})}
         />
       ) : null}
     </Stack>

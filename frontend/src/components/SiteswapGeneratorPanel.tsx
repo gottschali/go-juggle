@@ -177,6 +177,7 @@ export function SiteswapGeneratorPanel() {
           max={heightHigh}
           states={heightStates}
           onSetState={(h, s) => setHeightStates((prev) => ({ ...prev, [h]: s }))}
+          onReset={() => setHeightStates({})}
         />
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
