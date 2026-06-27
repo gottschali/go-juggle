@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
-import { Group, Text, UnstyledButton } from "@mantine/core";
+import { Anchor, Group, Text, UnstyledButton } from "@mantine/core";
 import { CheckIcon } from "@phosphor-icons/react/dist/icons/Check";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/icons/ArrowCounterClockwise";
 import { throwToChar } from "../lib/siteswapMatrix";
 
 export const HEIGHT_INCLUDE = "include" as const;
@@ -40,6 +41,8 @@ interface HeightFilterProps {
   onSetState: (height: number, state: HeightState) => void;
   /** When false, chips only cycle include↔exclude (no "must" state). Default true. */
   withMust?: boolean;
+  /** When provided, shows a reset button that returns every height to "include". */
+  onReset?: () => void;
 }
 
 export function HeightFilter({
@@ -48,8 +51,10 @@ export function HeightFilter({
   states,
   onSetState,
   withMust = true,
+  onReset,
 }: HeightFilterProps) {
   const cycle = withMust ? FULL_CYCLE : BINARY_CYCLE;
+  const canReset = Object.values(states).some((s) => s !== HEIGHT_INCLUDE);
 
   const heights: number[] = [];
   for (let h = min; h <= max; h++) heights.push(h);
@@ -97,13 +102,35 @@ export function HeightFilter({
           );
         })}
       </div>
-      <Group gap={18} mt={12}>
-        <Text size="xs" c="dimmed" mb={8}>
+      <Group gap={18} mt={12} wrap="nowrap">
+        <Text size="xs" c="dimmed">
           Click to cycle
         </Text>
         <LegendItem styleKey={HEIGHT_INCLUDE} label="Include" />
         <LegendItem styleKey={HEIGHT_EXCLUDE} label="Exclude" />
         {withMust && <LegendItem styleKey={HEIGHT_MUST} label="Must include" />}
+        {onReset && (
+          <Anchor
+            component="button"
+            type="button"
+            size="xs"
+            c="dimmed"
+            onClick={onReset}
+            disabled={!canReset}
+            ml="auto"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              flexShrink: 0,
+              cursor: canReset ? "pointer" : "default",
+              opacity: canReset ? 1 : 0.5,
+            }}
+          >
+            <ArrowCounterClockwiseIcon size={12} />
+            Reset
+          </Anchor>
+        )}
       </Group>
     </div>
   );
