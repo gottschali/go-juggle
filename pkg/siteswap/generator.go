@@ -17,6 +17,7 @@ type VanillaGenerator struct {
 	periodMin      int
 	periodMax      int
 	allowedHeights []Height
+	mustHeights    []Height
 	singleOrbit    bool
 }
 
@@ -45,6 +46,15 @@ func (vg VanillaGenerator) WithPeriodRange(periodMin, periodMax int) VanillaGene
 // WithHeights sets the allowed heights for the generator.
 func (vg VanillaGenerator) WithHeights(heights []Height) VanillaGenerator {
 	vg.allowedHeights = heights
+	return vg
+}
+
+// WithMustHeights requires the given heights to appear in each generated pattern.
+// The slice is a multiset: a height listed k times must appear at least k times
+// (so passing each height once means "at least one"). Heights absent from the
+// allowed set can never be satisfied, yielding an empty result.
+func (vg VanillaGenerator) WithMustHeights(heights []Height) VanillaGenerator {
+	vg.mustHeights = heights
 	return vg
 }
 
@@ -81,18 +91,78 @@ func (vg VanillaGenerator) Generate() (res []*VanillaSiteswap, err error) {
 		gen = generateMonorbs
 	}
 	for period := vg.periodMin; period <= vg.periodMax; period++ {
-		res = append(res, gen(uint(vg.Props), uint(period), vg.allowedHeights)...)
+		res = append(res, gen(uint(vg.Props), uint(period), vg.allowedHeights, vg.mustHeights)...)
 	}
 	return
 }
 
-// with fixed period, props, and allowedHeights
+// requiredCounts collapses a must-multiset into distinct heights and how many
+// times each is still required.
+func requiredCounts(must []Height) (heights []Height, counts []int) {
+	idx := make(map[Height]int, len(must))
+	for _, h := range must {
+		if i, ok := idx[h]; ok {
+			counts[i]++
+			continue
+		}
+		idx[h] = len(heights)
+		heights = append(heights, h)
+		counts = append(counts, 1)
+	}
+	return heights, counts
+}
+
+// containsMultiset reports whether heights contains every must-height at least
+// its required number of times.
+func containsMultiset(heights, must []Height) bool {
+	if len(must) == 0 {
+		return true
+	}
+	need := make(map[Height]int, len(must))
+	for _, m := range must {
+		need[m]++
+	}
+	for _, h := range heights {
+		if need[h] > 0 {
+			need[h]--
+		}
+	}
+	for _, c := range need {
+		if c > 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// with fixed period, props, and allowedHeights; must is a multiset of heights
+// that have to appear (a height listed k times must appear at least k times).
 // requires len(allowedHeights) > 0
-func generate(props, period uint, allowedHeights []Height) (res []*VanillaSiteswap) {
-	// generate (almost) permutations recursively, with constraints
+func generate(props, period uint, allowedHeights, must []Height) (res []*VanillaSiteswap) {
 	maxHeight := allowedHeights[len(allowedHeights)-1]
-	var gen func(depth, budget uint, covered []bool, history []Height, heighLimit Height)
+	mustList, mustNeed := requiredCounts(must)
+	uncovered := len(must) // total remaining required throws (with multiplicity)
+
+	// markMust consumes one still-required occurrence of h and returns its index,
+	// or -1 if h is not currently required. Callers undo on backtrack.
+	markMust := func(h Height) int {
+		for i, m := range mustList {
+			if m == h && mustNeed[i] > 0 {
+				mustNeed[i]--
+				uncovered--
+				return i
+			}
+		}
+		return -1
+	}
+
+	var gen func(depth, budget uint, covered []bool, history []Height, heightLimit Height)
 	gen = func(depth, budget uint, covered []bool, history []Height, heightLimit Height) {
+		// Not enough beats remain to supply every still-required throw. At the
+		// leaf (depth==period) this also rejects patterns short of the multiset.
+		if int(period)-int(depth) < uncovered {
+			return
+		}
 		if depth >= period {
 			if budget != 0 {
 				return
@@ -119,9 +189,14 @@ func generate(props, period uint, allowedHeights []Height) (res []*VanillaSitesw
 				continue
 			}
 			covered[pos] = true
+			mi := markMust(height)
 			newHistory := append([]Height{}, history...)
 			newHistory = append(newHistory, height)
 			gen(depth+1, budget-uint(height), covered, newHistory, heightLimit)
+			if mi >= 0 {
+				mustNeed[mi]++
+				uncovered++
+			}
 			covered[pos] = false
 		}
 	}
@@ -145,7 +220,7 @@ func generate(props, period uint, allowedHeights []Height) (res []*VanillaSitesw
 // It produces the same set of patterns (up to rotation) as generate; the two
 // can be benchmarked against each other to pick the faster path per parameters.
 func generateLift(props, period uint, allowedHeights []Height) []*VanillaSiteswap {
-	return generateLiftFiltered(props, period, allowedHeights, nil)
+	return generateLiftFiltered(props, period, allowedHeights, nil, nil)
 }
 
 // isSingleCycle reports whether the permutation p is a single n-cycle.
@@ -169,8 +244,8 @@ func isSingleCycle(p []int) bool {
 // orbit. It is generateLiftFiltered restricted to single-cycle permutations,
 // which targets only monorbs and skips generating the patterns that would
 // otherwise be discarded — cheaper than generating everything and filtering.
-func generateMonorbs(props, period uint, allowedHeights []Height) []*VanillaSiteswap {
-	return generateLiftFiltered(props, period, allowedHeights, isSingleCycle)
+func generateMonorbs(props, period uint, allowedHeights, must []Height) []*VanillaSiteswap {
+	return generateLiftFiltered(props, period, allowedHeights, isSingleCycle, must)
 }
 
 // generateLiftFiltered is the shared core: it walks landing permutations, keeps
@@ -178,7 +253,7 @@ func generateMonorbs(props, period uint, allowedHeights []Height) []*VanillaSite
 // is non-nil only the permutations it accepts contribute, which lets callers
 // restrict the output (e.g. to a given cycle structure) without a post-filter.
 func generateLiftFiltered(
-	props, period uint, allowedHeights []Height, keepPerm func(p []int) bool,
+	props, period uint, allowedHeights []Height, keepPerm func(p []int) bool, must []Height,
 ) (res []*VanillaSiteswap) {
 	n := int(period)
 	if n == 0 || props == 0 {
@@ -212,7 +287,7 @@ func generateLiftFiltered(
 					break
 				}
 			}
-			if ok {
+			if ok && containsMultiset(heights, must) {
 				// canonicalise with the same convention as generate so the two
 				// produce identical representatives, not just the same classes
 				res = append(res, Vanilla(heights...).normalizeRotation())
