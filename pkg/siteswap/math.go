@@ -1,5 +1,43 @@
 package siteswap
 
+import (
+	"cmp"
+	"iter"
+	"slices"
+)
+
+// maxRotation returns the lexicographically greatest rotation of a, as a new
+// slice. It runs in O(n) using the two-pointer (Booth-style) scan over the
+// doubled sequence: the inner loop extends a candidate run while it stays >=
+// the incumbent and, on a mismatch, skips every start it has already proven
+// inferior instead of re-testing them.
+func maxRotation[T cmp.Ordered](a []T) []T {
+	n := len(a)
+	if n == 0 {
+		return []T{}
+	}
+	s := make([]T, 2*n)
+	copy(s, a)
+	copy(s[n:], a)
+	best := 0
+	for i := 0; i < n; {
+		best = i
+		j, k := i+1, i
+		for j < 2*n && s[k] >= s[j] {
+			if s[k] > s[j] {
+				k = i // tie broken: restart the run from the better start i
+			} else {
+				k++
+			}
+			j++
+		}
+		for i <= k {
+			i += j - k
+		}
+	}
+	return slices.Clone(s[best : best+n])
+}
+
 // choose calculates the binomial coefficient "n choose k",
 // which is the number of ways to choose k elements from a set of n elements.
 // It is defined as n! / (k! * (n - k)!)
@@ -12,4 +50,253 @@ func choose(n, k int) int {
 		res = res * float64(n-k+i) / float64(i)
 	}
 	return int(res + 0.01)
+}
+
+// requires n >= 0
+func factorial(n int) int {
+	if n < 0 {
+		return -1
+	}
+	res := 1
+	for i := 2; i <= n; i++ {
+		res *= i
+	}
+	return res
+}
+
+// gcd returns the greatest common divisor of a and b using the Euclidean
+// algorithm. gcd(0, b) == b and gcd(0, 0) == 0.
+func gcd(a, b int) int {
+	for b != 0 {
+		a, b = b, a%b
+	}
+	return a
+}
+
+// eulerPhi returns Euler's totient of m: the number of integers in [1, m]
+// that are coprime to m. Requires m >= 1.
+func eulerPhi(m int) int {
+	result := m
+	for p := 2; p*p <= m; p++ {
+		if m%p == 0 {
+			for m%p == 0 {
+				m /= p
+			}
+			result -= result / p
+		}
+	}
+	if m > 1 {
+		result -= result / m
+	}
+	return result
+}
+
+// countNecklaces returns the number of necklaces (cyclic compositions) of n
+// into k nonnegative parts, i.e. the number of length-k sequences of
+// nonnegative integers summing to n, counted up to rotation. It uses the
+// Burnside/Pólya count
+//
+//	(1/k) * sum_{d | gcd(n,k)} phi(d) * C(n/d + k/d - 1, k/d - 1)
+//
+// and agrees with the number of items yielded by cyclicCompositions(k, 1, n, _).
+func countNecklaces(n, k int) int {
+	if k == 0 {
+		if n == 0 {
+			return 1
+		}
+		return 0
+	}
+	sum := 0
+	g := gcd(n, k)
+	for d := 1; d <= g; d++ {
+		if g%d == 0 {
+			sum += eulerPhi(d) * choose(n/d+k/d-1, k/d-1)
+		}
+	}
+	return sum / k
+}
+
+// cyclicCompositions is an iterator over the length-n nonnegative integer
+// vectors summing to k, counted up to rotation by e positions (e must divide
+// n). Each rotate-by-e class is yielded exactly once as its lexicographically
+// greatest rotation, in descending order.
+//
+//   - e == 1 gives full-rotation necklaces;
+//   - e == n applies no quotient, so every composition is yielded.
+//
+// If alloc is true it allocates a new slice for each vector; otherwise it
+// reuses the same backing slice, which the caller must not retain across
+// iterations.
+//
+// It generates the canonical representatives directly via an FKM-style
+// recursion (Fredricksen–Kessler–Maiorana / Cattell–Ruskey–Sawada): the n
+// positions are grouped into m = n/e blocks ("beads") of e entries, and the
+// necklace condition bead[t] <= bead[t-p] over those e-tuples keeps each prefix
+// lex-maximal while p tracks the longest Lyndon prefix. The sum constraint is
+// woven in so representatives are produced directly rather than enumerated and
+// deduplicated.
+func cyclicCompositions(n, e, k int, alloc bool) iter.Seq[[]int] {
+	return func(yield func([]int) bool) {
+		if n == 0 {
+			if k == 0 {
+				yield([]int{})
+			}
+			return
+		}
+		m := n / e
+		// B[0] is a sentinel bead (>= any legal bead); B[1..m] are the beads,
+		// each an e-tuple. Flattened, B[1..m] is the length-n vector.
+		B := make([][]int, m+1)
+		for t := range B {
+			B[t] = make([]int, e)
+		}
+		B[0][0] = k
+		flat := make([]int, n)
+
+		// fill writes bead B[t] one entry at a time, keeping it <= B[t-p]
+		// (tight tracks equality with that bound so far) and its sum <= the
+		// block budget; rem is the budget still unspent, so at pos == e it
+		// equals r2 (the sum left for blocks after t).
+		var gen func(t, p, rem int) bool
+		var fill func(t, p, pos, rem int, tight bool) bool
+		fill = func(t, p, pos, rem int, tight bool) bool {
+			if pos == e {
+				if rem > (m-t)*k { // remaining blocks can't supply what's left
+					return true
+				}
+				np := t
+				if tight { // bead == B[t-p]
+					np = p
+				}
+				return gen(t+1, np, rem)
+			}
+			top := rem
+			if hi := B[t-p][pos]; tight && hi < top {
+				top = hi
+			}
+			for v := top; v >= 0; v-- {
+				B[t][pos] = v
+				if !fill(t, p, pos+1, rem-v, tight && v == B[t-p][pos]) {
+					return false
+				}
+			}
+			return true
+		}
+		gen = func(t, p, rem int) bool {
+			if t > m {
+				if m%p != 0 || rem != 0 {
+					return true
+				}
+				for s := 1; s <= m; s++ {
+					copy(flat[(s-1)*e:], B[s])
+				}
+				out := flat
+				if alloc {
+					out = slices.Clone(flat)
+				}
+				return yield(out)
+			}
+			return fill(t, p, 0, rem, true)
+		}
+		gen(1, 1, k)
+	}
+}
+
+// period returns the smallest d dividing len(v) such that rotating v left by d
+// leaves it unchanged: the length of v's repeating cycle. period of the empty
+// slice is 0.
+func period(v []int) int {
+	n := len(v)
+	if n == 0 {
+		return 0
+	}
+	r := newRotator(v)
+	for d := 1; d <= n; d++ {
+		if n%d == 0 && slices.Equal(r.Rotate(d), v) {
+			return d
+		}
+	}
+	return n
+}
+
+// lift is an iterator over the throw vectors obtained by raising skeleton (a
+// base vector whose sum is divisible by its length) to balls props: each is
+// skeleton[i] + len(skeleton)*c[i] for a lift c drawn from the cyclic
+// compositions quotiented by skeleton's own rotational period, so rotations of
+// one another are produced once. If balls is below skeleton's base count it
+// yields nothing.
+func lift(skeleton []int, balls int) iter.Seq[[]int] {
+	return func(yield func([]int) bool) {
+		n := len(skeleton)
+		if n == 0 {
+			return
+		}
+		k := balls - Sum(skeleton)/n
+		if k < 0 {
+			return
+		}
+		for c := range cyclicCompositions(n, period(skeleton), k, false) {
+			out := make([]int, n)
+			for i := range out {
+				out[i] = skeleton[i] + n*c[i]
+			}
+			if !yield(out) {
+				return
+			}
+		}
+	}
+}
+
+// permuateN is an iterator that generates all permutations of the integers from 0 to n-1.
+func permuteN(n int, alloc bool) iter.Seq[[]int] {
+	toPermute := make([]int, n)
+	for i := range n {
+		toPermute[i] = i
+	}
+	return permutations(toPermute, alloc)
+}
+
+// If alloc is true, it allocates a new slice for each permutation; otherwise, it reuses the same slice.
+// Uses the QuickPerm algorithm to generate permutations iteratively
+func permutations[T any](toPermute []T, alloc bool) iter.Seq[[]T] {
+	return func(yield func([]T) bool) {
+		n := len(toPermute)
+		if n < 0 {
+			return
+		}
+		if n == 0 {
+			yield([]T{})
+			return
+		}
+		p := make([]int, n+1)
+		for i := range n + 1 {
+			p[i] = i
+		}
+		if !yield(toPermute) {
+			return
+		}
+		j := 0
+		for idx := 1; idx < n; {
+			p[idx]--
+			if idx%2 == 1 {
+				j = p[idx]
+			} else {
+				j = 0
+			}
+
+			if alloc {
+				toPermute = append([]T(nil), toPermute...)
+			}
+
+			toPermute[j], toPermute[idx] = toPermute[idx], toPermute[j]
+
+			for idx = 1; idx < n+1 && p[idx] == 0; idx++ {
+				p[idx] = idx
+			}
+
+			if !yield(toPermute) {
+				return
+			}
+		}
+	}
 }

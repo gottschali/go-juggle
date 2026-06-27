@@ -63,11 +63,11 @@ func parseSortSpec(sortSpec string) ([]compare, error) {
 // parseFilterType converts a string to FilterType
 func (s *SiteswapService) parseFilterType(typeStr string) (FilterType, error) {
 	switch typeStr {
-	case "include":
+	case string(FilterInclude):
 		return FilterInclude, nil
-	case "exclude":
+	case string(FilterExclude):
 		return FilterExclude, nil
-	case "only":
+	case string(FilterOnly):
 		return FilterOnly, nil
 	default:
 		return "", fmt.Errorf("invalid filter type: %s (valid: include, exclude, only)", typeStr)
@@ -90,8 +90,9 @@ func ParseFilter(filterStr string) ([]FilterSpec, error) {
 		filterTypeStr := strings.TrimSpace(parts[1])
 
 		// Validate criteria name
-		if !slices.Contains([]string{criteriaPrime, criteriaExcited}, criteriaName) {
-			return nil, fmt.Errorf("unknown filter criteria: %s (valid: prime, excited)", criteriaName)
+		if !slices.Contains(validFilterCriteria, criteriaName) {
+			return nil, fmt.Errorf("unknown filter criteria: %s (valid: %s)",
+				criteriaName, strings.Join(validFilterCriteria, ", "))
 		}
 
 		// Validate filter type

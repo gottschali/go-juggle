@@ -8,6 +8,8 @@ export interface SiteswapInfo {
   max_height?: number
   is_prime?: boolean
   is_excited?: boolean
+  is_single_orbit?: boolean
+  is_separated?: boolean
   normalized?: string
   states?: string[]
   composition?: string[]
@@ -68,6 +70,8 @@ export interface GeneratedSiteswap {
   props?: number
   is_prime?: boolean
   is_excited?: boolean
+  is_single_orbit?: boolean
+  is_separated?: boolean
 }
 
 export interface GenerateResult {

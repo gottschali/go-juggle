@@ -41,6 +41,8 @@ export function SiteswapGeneratorPanel() {
   const [multiplex, setMultiplex] = useState<number | string>(1)
   const [primeFilter, setPrimeFilter] = useState<FilterMode>('include')
   const [excitedFilter, setExcitedFilter] = useState<FilterMode>('include')
+  const [orbitFilter, setOrbitFilter] = useState<FilterMode>('include')
+  const [separatedFilter, setSeparatedFilter] = useState<FilterMode>('include')
 
   const [heightLow, heightHigh] = heightRange
   const [periodLow, periodHigh] = periodRange
@@ -68,7 +70,7 @@ export function SiteswapGeneratorPanel() {
       height: `${heightLow}-${heightHigh}`,
       period: `${periodLow}-${periodHigh}`,
       excludeHeights,
-      filter: `prime=${primeFilter},excited=${excitedFilter}`,
+      filter: `prime=${primeFilter},excited=${excitedFilter},single_orbit=${orbitFilter},separated=${separatedFilter}`,
       sorters: defaultSorters,
       multiplex: parsedMultiplex,
     } satisfies GenerateParams
@@ -83,6 +85,8 @@ export function SiteswapGeneratorPanel() {
     periodLow,
     propsValue,
     primeFilter,
+    orbitFilter,
+    separatedFilter,
   ])
 
   const [submittedParams, setSubmittedParams] = useState<GenerateParams | null>(null)
@@ -159,14 +163,28 @@ export function SiteswapGeneratorPanel() {
         />
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-          <Radio.Group label="Prime filter" value={primeFilter} onChange={setPrimeFilter}>
+          <Radio.Group label="Prime filter" value={primeFilter} onChange={(v) => setPrimeFilter(v as FilterMode)}>
             <Group gap="sm" mt="xs">
               <Radio value="include" label="Include" />
               <Radio value="only" label="Only" />
               <Radio value="exclude" label="Exclude" />
             </Group>
           </Radio.Group>
-          <Radio.Group label="Excited filter" value={excitedFilter} onChange={setExcitedFilter}>
+          <Radio.Group label="Excited filter" value={excitedFilter} onChange={(v) => setExcitedFilter(v as FilterMode)}>
+            <Group gap="sm" mt="xs">
+              <Radio value="include" label="Include" />
+              <Radio value="only" label="Only" />
+              <Radio value="exclude" label="Exclude" />
+            </Group>
+          </Radio.Group>
+          <Radio.Group label="Single orbit" value={orbitFilter} onChange={(v) => setOrbitFilter(v as FilterMode)}>
+            <Group gap="sm" mt="xs">
+              <Radio value="include" label="Include" />
+              <Radio value="only" label="Only" />
+              <Radio value="exclude" label="Exclude" />
+            </Group>
+          </Radio.Group>
+          <Radio.Group label="Separate orbits" value={separatedFilter} onChange={(v) => setSeparatedFilter(v as FilterMode)}>
             <Group gap="sm" mt="xs">
               <Radio value="include" label="Include" />
               <Radio value="only" label="Only" />

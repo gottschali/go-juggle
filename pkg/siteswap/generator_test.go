@@ -2,6 +2,7 @@ package siteswap
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"testing"
 )
@@ -117,6 +118,239 @@ func TestGenerateVanilla(t *testing.T) {
 			}
 		})
 	}
+}
+
+// rotationClassKeys maps each siteswap to its rotation class (independent of
+// which representative a generator picked) and returns the multiset of keys.
+func rotationClassKeys(xs []*VanillaSiteswap) map[string]int {
+	m := make(map[string]int, len(xs))
+	for _, s := range xs {
+		ints := make([]int, len(s.heights))
+		for i, h := range s.heights {
+			ints[i] = int(h)
+		}
+		m[fmt.Sprint(maxRotation(ints))]++
+	}
+	return m
+}
+
+func heightsUpTo(maxH Height) []Height {
+	hs := make([]Height, 0, maxH+1)
+	for h := Height(0); h <= maxH; h++ {
+		hs = append(hs, h)
+	}
+	return hs
+}
+
+// sortedNotations returns the patterns' notations, sorted — for exact
+// (representative-level) comparison between generators.
+func sortedNotations(xs []*VanillaSiteswap) []string {
+	ns := make([]string, len(xs))
+	for i, s := range xs {
+		ns[i] = s.String()
+	}
+	slices.Sort(ns)
+	return ns
+}
+
+func TestGenerateLiftMatchesGenerate(t *testing.T) {
+	assertSame := func(t *testing.T, props, period uint, allowed []Height) {
+		t.Helper()
+		wantSwaps := generate(props, period, allowed)
+		gotSwaps := generateLift(props, period, allowed)
+		got := rotationClassKeys(gotSwaps)
+		// each rotation class must be emitted exactly once
+		for k, c := range got {
+			if c != 1 {
+				t.Errorf("generateLift emitted class %s %d times", k, c)
+			}
+		}
+		if !maps.Equal(got, rotationClassKeys(wantSwaps)) {
+			t.Errorf("generateLift classes %v != generate classes %v", got, rotationClassKeys(wantSwaps))
+		}
+		// representatives must match generate exactly, not just up to rotation
+		if w, g := sortedNotations(wantSwaps), sortedNotations(gotSwaps); !slices.Equal(w, g) {
+			t.Errorf("generateLift notations %v != generate %v", g, w)
+		}
+	}
+
+	for props := uint(1); props <= 4; props++ {
+		for period := uint(1); period <= 5; period++ {
+			for maxH := Height(props); maxH <= Height(props*period); maxH++ {
+				t.Run(fmt.Sprintf("props=%d,period=%d,maxH=%d", props, period, maxH), func(t *testing.T) {
+					assertSame(t, props, period, heightsUpTo(maxH))
+				})
+			}
+		}
+	}
+
+	// non-contiguous allowed height sets must also agree
+	gappy := []struct {
+		props, period uint
+		allowed       []Height
+	}{
+		{3, 4, []Height{0, 2, 3, 5, 7}},
+		{2, 5, []Height{0, 1, 4, 5}},
+		{4, 3, []Height{0, 3, 6, 9, 12}},
+	}
+	for _, g := range gappy {
+		t.Run(fmt.Sprintf("gappy props=%d,period=%d", g.props, g.period), func(t *testing.T) {
+			assertSame(t, g.props, g.period, g.allowed)
+		})
+	}
+}
+
+// landingCyclesOf counts the cycles of the landing permutation i -> (i+h_i)
+// mod period: the true number of orbits of the siteswap.
+func landingCyclesOf(s *VanillaSiteswap) int {
+	n := s.Period()
+	seen := make([]bool, n)
+	cycles := 0
+	for i := range n {
+		if seen[i] {
+			continue
+		}
+		cycles++
+		for j := i; !seen[j]; j = (j + int(s.heights[j])) % n {
+			seen[j] = true
+		}
+	}
+	return cycles
+}
+
+func distinctOrbitShapes(s *VanillaSiteswap) int {
+	orbs, _ := s.Orbits()
+	set := make(map[string]bool, len(orbs))
+	for _, o := range orbs {
+		set[fmt.Sprint(o)] = true
+	}
+	return len(set)
+}
+
+func TestGenerateMonorbs(t *testing.T) {
+	assertSame := func(t *testing.T, props, period uint, allowed []Height) {
+		t.Helper()
+		// reference: the single-orbit (single landing-cycle) members of generate
+		var wantSwaps []*VanillaSiteswap
+		for _, s := range generate(props, period, allowed) {
+			if landingCyclesOf(s) == 1 {
+				wantSwaps = append(wantSwaps, s)
+			}
+		}
+		want := rotationClassKeys(wantSwaps)
+
+		gotSwaps := generateMonorbs(props, period, allowed)
+		got := rotationClassKeys(gotSwaps)
+		// representatives must match the single-orbit members of generate exactly
+		if w, g := sortedNotations(wantSwaps), sortedNotations(gotSwaps); !slices.Equal(w, g) {
+			t.Errorf("generateMonorbs notations %v != single-orbit members of generate %v", g, w)
+		}
+		for k, c := range got {
+			if c != 1 {
+				t.Errorf("generateMonorbs emitted class %s %d times", k, c)
+			}
+		}
+		for _, s := range gotSwaps {
+			if c := landingCyclesOf(s); c != 1 {
+				t.Errorf("generateMonorbs produced %v with %d landing cycles", s, c)
+			}
+			if shapes := distinctOrbitShapes(s); shapes != 1 {
+				t.Errorf("generateMonorbs produced %v with %d distinct Orbits() shapes", s, shapes)
+			}
+		}
+		if !maps.Equal(got, want) {
+			t.Errorf("generateMonorbs classes %v != single-orbit members of generate %v", got, want)
+		}
+	}
+
+	for props := uint(1); props <= 4; props++ {
+		for period := uint(1); period <= 5; period++ {
+			for maxH := Height(props); maxH <= Height(props*period); maxH++ {
+				t.Run(fmt.Sprintf("props=%d,period=%d,maxH=%d", props, period, maxH), func(t *testing.T) {
+					assertSame(t, props, period, heightsUpTo(maxH))
+				})
+			}
+		}
+	}
+
+	gappy := []struct {
+		props, period uint
+		allowed       []Height
+	}{
+		{3, 4, []Height{0, 2, 3, 5, 7}},
+		{2, 5, []Height{0, 1, 4, 5}},
+		{4, 3, []Height{0, 3, 6, 9, 12}},
+	}
+	for _, g := range gappy {
+		t.Run(fmt.Sprintf("gappy props=%d,period=%d", g.props, g.period), func(t *testing.T) {
+			assertSame(t, g.props, g.period, g.allowed)
+		})
+	}
+}
+
+func TestWithSingleOrbit(t *testing.T) {
+	for props := 1; props <= 4; props++ {
+		for period := 1; period <= 5; period++ {
+			maxH := Height(props * period)
+			t.Run(fmt.Sprintf("props=%d,period=%d", props, period), func(t *testing.T) {
+				all, err := NewGenerator(props, period, maxH).Generate()
+				if err != nil {
+					t.Fatal(err)
+				}
+				var want []*VanillaSiteswap
+				for _, s := range all {
+					if s.IsSingleOrbit() {
+						want = append(want, s)
+					}
+				}
+				got, err := NewGenerator(props, period, maxH).WithSingleOrbit().Generate()
+				if err != nil {
+					t.Fatal(err)
+				}
+				if w, g := sortedNotations(want), sortedNotations(got); !slices.Equal(w, g) {
+					t.Errorf("WithSingleOrbit().Generate() = %v; want single-orbit members %v", g, w)
+				}
+			})
+		}
+	}
+}
+
+func BenchmarkGenerateVanilla(b *testing.B) {
+	const props, period = 4, 7
+	allowed := heightsUpTo(Height(props * period))
+	b.Run("recursive", func(b *testing.B) {
+		for b.Loop() {
+			generate(props, period, allowed)
+		}
+	})
+	b.Run("lift", func(b *testing.B) {
+		for b.Loop() {
+			generateLift(props, period, allowed)
+		}
+	})
+}
+
+func BenchmarkGenerateMonorbs(b *testing.B) {
+	const props, period = 4, 7
+	allowed := heightsUpTo(Height(props * period))
+	// generating everything and discarding non-monorbs afterwards
+	b.Run("generate-then-filter", func(b *testing.B) {
+		for b.Loop() {
+			var monorbs []*VanillaSiteswap
+			for _, s := range generate(props, period, allowed) {
+				if landingCyclesOf(s) == 1 {
+					monorbs = append(monorbs, s)
+				}
+			}
+			_ = monorbs
+		}
+	})
+	// filtering the permutations up front, so the discarded patterns are never built
+	b.Run("generateMonorbs", func(b *testing.B) {
+		for b.Loop() {
+			generateMonorbs(props, period, allowed)
+		}
+	})
 }
 
 func TestGenerateNumPeriods(t *testing.T) {

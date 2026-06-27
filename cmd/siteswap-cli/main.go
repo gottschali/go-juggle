@@ -57,9 +57,11 @@ Filter options:
   --filter format: criteria1=type1,criteria2=type2
   
   Available criteria:
-    prime    - Filter by prime/composite property
-    excited  - Filter by excited/ground property
-    
+    prime        - Filter by prime/composite property
+    excited      - Filter by excited/ground property
+    single_orbit - Filter by single-orbit (monorb) property
+    separated    - Filter by separated (one orbit per prop) property
+
   Available types:
     include  - Include all patterns (default if not specified)
     exclude  - Exclude matching patterns
@@ -85,6 +87,12 @@ Sorting options:
     Excited patterns don't visit the ground state.
     Ground patterns visit the ground state during execution.
 
+    Single-orbit (monorb) patterns have all beats on one orbit
+    (their landing permutation is a single cycle).
+
+    Separated patterns are the opposite extreme: every prop travels
+    on its own orbit (each orbit carries exactly one ball).
+
 Examples:
   generate -n 3 -p 4 -h -5                   # 3 props, period 4, heights up to 5
   generate -n 3 -p 3-5                  # 3 props, periods 3-5
@@ -92,6 +100,8 @@ Examples:
   generate -n 10 -h b-                  # 10 props, heights 11 and up
   generate --filter prime=only           # Only prime patterns
   generate --filter excited=exclude      # Only ground patterns (exclude excited)
+  generate --filter single_orbit=only    # Only single-orbit (monorb) patterns
+  generate --filter separated=only       # Only patterns with one orbit per prop
   generate --filter prime=only,excited=exclude  # Prime ground patterns`,
 	Run: runGenerate,
 }
