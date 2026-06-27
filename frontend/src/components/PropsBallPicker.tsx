@@ -52,7 +52,7 @@ export function PropsBallPicker(props: PropsBallPickerProps) {
     )
   }
 
-  const { value, onChange, ballSize = 28 } = props
+  const { value, onChange, ballSize = 24 } = props
   return <PickerBody value={value} onChange={onChange} max={max} ballSize={ballSize} />
 }
 
@@ -75,8 +75,8 @@ function PickerBody({
       <Text size="sm" fw={600} mb={7} style={{ lineHeight: 1.3 }}>
         Props
       </Text>
-      <Group gap={12} align="center" style={{ height: 36 }}>
-        <Group gap={4} onMouseLeave={() => setHover(0)} style={{ alignItems: 'center' }}>
+      <Group gap={12} align="center" wrap="nowrap">
+        <Group gap={4} onMouseLeave={() => setHover(0)} style={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 2 }}>
           {Array.from({ length: max }, (_, i) => {
             const n = i + 1
             const filled = n <= active
@@ -102,17 +102,17 @@ function PickerBody({
                   color={
                     filled
                       ? isPreview
-                        ? 'var(--mantine-color-blue-6)'
-                        : 'var(--mantine-color-dark-9)'
-                      : 'var(--mantine-color-gray-3)'
+                        ? 'var(--mantine-color-blue-4)'
+                        : 'var(--mantine-color-blue-6)'
+                      : 'var(--mantine-color-gray-4)'
                   }
                 />
               </UnstyledButton>
             )
           })}
         </Group>
-        <Text size="sm" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums', userSelect: 'none' }}>
-          <Text component="span" fw={700} size="md" c="dark">
+        <Text size="sm" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums', userSelect: 'none', whiteSpace: 'nowrap' }}>
+          <Text component="span" fw={700} size="md" c="blue">
             {value}
           </Text>
           {' '}prop{value !== 1 ? 's' : ''}
