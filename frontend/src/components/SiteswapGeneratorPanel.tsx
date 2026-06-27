@@ -13,6 +13,8 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { PrinterIcon } from '@phosphor-icons/react/dist/icons/Printer'
+import { CopyIcon } from '@phosphor-icons/react/dist/icons/Copy'
+import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
 import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { useMemo, useState } from 'react'
@@ -90,6 +92,7 @@ export function SiteswapGeneratorPanel() {
   ])
 
   const [submittedParams, setSubmittedParams] = useState<GenerateParams | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const query = useQuery({
     queryKey: ['siteswap-generator', submittedParams],
@@ -101,6 +104,20 @@ export function SiteswapGeneratorPanel() {
     event.preventDefault()
     if (!currentParams) return
     setSubmittedParams(currentParams)
+  }
+
+  const formatRow = (siteswap: GeneratedSiteswap) => {
+    const entry = formatThrows(siteswap.entry as ThrowValue[])
+    const exit = formatThrows(siteswap.exit as ThrowValue[])
+    return [entry, siteswap.notation, exit].filter(Boolean).join(' ')
+  }
+
+  const handleCopy = async () => {
+    if (!query.data) return
+    const text = query.data.siteswaps.map(formatRow).join('\n')
+    await navigator.clipboard.writeText(text)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
   }
 
   const renderRow = (siteswap: GeneratedSiteswap) => {
@@ -212,16 +229,28 @@ export function SiteswapGeneratorPanel() {
               <Group justify="space-between" align="center" wrap="nowrap">
                 <Text size="sm" c="dimmed">Found {query.data.count} siteswaps</Text>
                 {query.data.count > 0 ? (
-                  <Tooltip label="Print results">
-                    <ActionIcon
-                      className={classes.printButton}
-                      variant="subtle"
-                      aria-label="Print results"
-                      onClick={() => window.print()}
-                    >
-                      <PrinterIcon size={32} />
-                    </ActionIcon>
-                  </Tooltip>
+                  <Group gap="xs" wrap="nowrap">
+                    <Tooltip label={copied ? 'Copied!' : 'Copy results'}>
+                      <ActionIcon
+                        className={classes.printButton}
+                        variant="subtle"
+                        aria-label="Copy results"
+                        onClick={handleCopy}
+                      >
+                        {copied ? <CheckIcon size={32} /> : <CopyIcon size={32} />}
+                      </ActionIcon>
+                    </Tooltip>
+                    <Tooltip label="Print results">
+                      <ActionIcon
+                        className={classes.printButton}
+                        variant="subtle"
+                        aria-label="Print results"
+                        onClick={() => window.print()}
+                      >
+                        <PrinterIcon size={32} />
+                      </ActionIcon>
+                    </Tooltip>
+                  </Group>
                 ) : null}
               </Group>
               {query.data.count > 0 ? (
