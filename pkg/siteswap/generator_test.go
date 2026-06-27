@@ -156,7 +156,7 @@ func sortedNotations(xs []*VanillaSiteswap) []string {
 func TestGenerateLiftMatchesGenerate(t *testing.T) {
 	assertSame := func(t *testing.T, props, period uint, allowed []Height) {
 		t.Helper()
-		wantSwaps := generate(props, period, allowed)
+		wantSwaps := generate(props, period, allowed, nil)
 		gotSwaps := generateLift(props, period, allowed)
 		got := rotationClassKeys(gotSwaps)
 		// each rotation class must be emitted exactly once
@@ -232,14 +232,14 @@ func TestGenerateMonorbs(t *testing.T) {
 		t.Helper()
 		// reference: the single-orbit (single landing-cycle) members of generate
 		var wantSwaps []*VanillaSiteswap
-		for _, s := range generate(props, period, allowed) {
+		for _, s := range generate(props, period, allowed, nil) {
 			if landingCyclesOf(s) == 1 {
 				wantSwaps = append(wantSwaps, s)
 			}
 		}
 		want := rotationClassKeys(wantSwaps)
 
-		gotSwaps := generateMonorbs(props, period, allowed)
+		gotSwaps := generateMonorbs(props, period, allowed, nil)
 		got := rotationClassKeys(gotSwaps)
 		// representatives must match the single-orbit members of generate exactly
 		if w, g := sortedNotations(wantSwaps), sortedNotations(gotSwaps); !slices.Equal(w, g) {
@@ -320,7 +320,7 @@ func BenchmarkGenerateVanilla(b *testing.B) {
 	allowed := heightsUpTo(Height(props * period))
 	b.Run("recursive", func(b *testing.B) {
 		for b.Loop() {
-			generate(props, period, allowed)
+			generate(props, period, allowed, nil)
 		}
 	})
 	b.Run("lift", func(b *testing.B) {
@@ -337,7 +337,7 @@ func BenchmarkGenerateMonorbs(b *testing.B) {
 	b.Run("generate-then-filter", func(b *testing.B) {
 		for b.Loop() {
 			var monorbs []*VanillaSiteswap
-			for _, s := range generate(props, period, allowed) {
+			for _, s := range generate(props, period, allowed, nil) {
 				if landingCyclesOf(s) == 1 {
 					monorbs = append(monorbs, s)
 				}
@@ -348,7 +348,7 @@ func BenchmarkGenerateMonorbs(b *testing.B) {
 	// filtering the permutations up front, so the discarded patterns are never built
 	b.Run("generateMonorbs", func(b *testing.B) {
 		for b.Loop() {
-			generateMonorbs(props, period, allowed)
+			generateMonorbs(props, period, allowed, nil)
 		}
 	})
 }
