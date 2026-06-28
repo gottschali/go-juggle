@@ -6,6 +6,11 @@ import (
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
+const (
+	height0to7 = "0-7"
+	height0to6 = "0-6"
+)
+
 // notationCounts returns how many times each single-character height appears in
 // a notation, ignoring multiplex brackets.
 func notationCounts(t *testing.T, notation string) map[siteswap.Height]int {
@@ -26,7 +31,7 @@ func notationCounts(t *testing.T, notation string) map[siteswap.Height]int {
 
 func TestGenerateMustHeightsVanilla(t *testing.T) {
 	s := NewSiteswapService()
-	base := GenerateParams{Props: "3", Period: "3", Height: "0-7"}
+	base := GenerateParams{Props: "3", Period: "3", Height: height0to7}
 
 	unfiltered, err := s.GeneratePatterns(base)
 	if err != nil {
@@ -135,7 +140,7 @@ func TestGenerateMustHeightsInfeasibleReason(t *testing.T) {
 	s := NewSiteswapService()
 
 	// props 3, period 2: two throws must sum to 6, but 4+5=9 — impossible.
-	infeasible := GenerateParams{Props: "3", Period: "2", Height: "0-6", MustHeights: "4,5"}
+	infeasible := GenerateParams{Props: "3", Period: "2", Height: height0to6, MustHeights: "4,5"}
 	res, err := s.GeneratePatterns(infeasible)
 	if err != nil {
 		t.Fatal(err)
@@ -149,7 +154,7 @@ func TestGenerateMustHeightsInfeasibleReason(t *testing.T) {
 
 	// props 3, period 2: two 1s passes the cheap checks (count 2<=2, sum 2<=6)
 	// but no period-2 pattern throws two 1s, so it is empty WITHOUT a reason.
-	feasibleEmpty := GenerateParams{Props: "3", Period: "2", Height: "0-6", MustHeights: "1,1"}
+	feasibleEmpty := GenerateParams{Props: "3", Period: "2", Height: height0to6, MustHeights: "1,1"}
 	res, err = s.GeneratePatterns(feasibleEmpty)
 	if err != nil {
 		t.Fatal(err)
@@ -170,7 +175,7 @@ func TestGenerateMustHeightsInfeasibleReasonBranches(t *testing.T) {
 	s := NewSiteswapService()
 
 	// Must-height 9 is outside the requested range 0-7, so it can never appear.
-	notAllowed := GenerateParams{Props: "3", Period: "3", Height: "0-7", MustHeights: "9"}
+	notAllowed := GenerateParams{Props: "3", Period: "3", Height: height0to7, MustHeights: "9"}
 	res, err := s.GeneratePatterns(notAllowed)
 	if err != nil {
 		t.Fatal(err)
@@ -183,7 +188,7 @@ func TestGenerateMustHeightsInfeasibleReasonBranches(t *testing.T) {
 	}
 
 	// Three required throws but only period 2 (×multiplex 1) beats available.
-	tooMany := GenerateParams{Props: "3", Period: "2", Height: "0-6", MustHeights: "1,1,1"}
+	tooMany := GenerateParams{Props: "3", Period: "2", Height: height0to6, MustHeights: "1,1,1"}
 	res, err = s.GeneratePatterns(tooMany)
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +203,7 @@ func TestGenerateMustHeightsInfeasibleReasonBranches(t *testing.T) {
 
 func TestGenerateMustHeightsInvalid(t *testing.T) {
 	s := NewSiteswapService()
-	p := GenerateParams{Props: "3", Period: "3", Height: "0-7", MustHeights: "x"}
+	p := GenerateParams{Props: "3", Period: "3", Height: height0to7, MustHeights: "x"}
 	if _, err := s.GeneratePatterns(p); err == nil {
 		t.Error("expected error for invalid must_heights, got nil")
 	}
