@@ -4,34 +4,43 @@
 // Ported from the original MUI component and the Go backend logic in
 // pkg/siteswap/states.go.
 
+import type {
+  GraphOverlay,
+  StateEdge as ModelStateEdge,
+  StateGraph as ModelStateGraph,
+  StateNode as ModelStateNode,
+} from '../graph/model'
 import { parseVanillaThrows, throwToChar } from './siteswapNotation'
 
-export interface StateNode {
-  id: string
+export type { GraphOverlay }
+// Re-exported for graph modules that treat this file as the siteswap entry point.
+export { throwToChar }
+
+/** Siteswap-specific node metadata. */
+export interface SiteswapNodeMeta {
+  props?: number
 }
 
-export interface StateEdge {
-  source: string
-  target: string
-  /** Throw height (0 = zap/pass, 1–height). For multiplex, encodes the first throw only. */
-  label: number
-  /** Full display label, e.g. "[42]" for multiplex. When absent, derived from `label`. */
-  displayLabel?: string
+/** Siteswap-specific edge metadata (the throw height is the linchpin value). */
+export interface SiteswapEdgeMeta {
+  /** Throw height (0 = zap/pass, 1..height). For multiplex, the first throw. */
+  height: number
   isSelfLoop: boolean
+  /** 0.5 for self-loops, 0.1 for regular arcs (used by the renderer). */
+  curvature: number
 }
 
-export interface StateGraphData {
-  nodes: StateNode[]
-  edges: StateEdge[]
-}
+export type StateNode = ModelStateNode<SiteswapNodeMeta>
+export type StateEdge = ModelStateEdge<SiteswapEdgeMeta>
+export type StateGraphData = ModelStateGraph<SiteswapNodeMeta, SiteswapEdgeMeta>
 
 export type StateGraphResult =
   | { ok: true; data: StateGraphData }
   | { ok: false; error: string }
 
-/** Stable string key identifying a directed edge. */
-export function makeEdgeKey(e: StateEdge): string {
-  return `${e.source}:${e.target}:${e.displayLabel ?? e.label}`
+/** Stable id for a directed edge — equals the legacy `makeEdgeKey` value. */
+export function makeEdgeId(source: string, target: string, label: string): string {
+  return `${source}:${target}:${label}`
 }
 
 /**
@@ -77,13 +86,23 @@ function computeEdges(nodes: StateNode[], height: number): StateEdge[] {
   const nodeSet = new Set(nodes.map((n) => n.id))
   const edges: StateEdge[] = []
 
+  const push = (source: string, target: string, h: number) => {
+    const isSelfLoop = source === target
+    const label = throwToChar(h)
+    edges.push({
+      id: makeEdgeId(source, target, label),
+      source,
+      target,
+      label,
+      meta: { height: h, isSelfLoop, curvature: isSelfLoop ? 0.5 : 0.1 },
+    })
+  }
+
   for (const { id: vertex } of nodes) {
     if (vertex[0] === '0') {
       // Can only throw a 0 (zap): shift left, append 0
       const nextNode = vertex.substring(1) + '0'
-      if (nodeSet.has(nextNode)) {
-        edges.push({ source: vertex, target: nextNode, label: 0, isSelfLoop: nextNode === vertex })
-      }
+      if (nodeSet.has(nextNode)) push(vertex, nextNode, 0)
     } else {
       // Ball is in hand: try every landing slot t = 1..height
       const tempNode = vertex + '0'
@@ -91,14 +110,7 @@ function computeEdges(nodes: StateNode[], height: number): StateEdge[] {
         if (tempNode[t] === '0') {
           const nextState =
             tempNode.substring(1, t) + '1' + tempNode.substring(t + 1, height + 1)
-          if (nodeSet.has(nextState)) {
-            edges.push({
-              source: vertex,
-              target: nextState,
-              label: t,
-              isSelfLoop: nextState === vertex,
-            })
-          }
+          if (nodeSet.has(nextState)) push(vertex, nextState, t)
         }
       }
     }
@@ -120,13 +132,13 @@ export function derivePattern(selectedEdges: ReadonlySet<StateEdge>): string | n
   const bySource = new Map<string, StateEdge>()
   const byTarget = new Map<string, StateEdge>()
   let maxEdge: StateEdge | null = null
-  let maxLabel = -1
+  let maxHeight = -1
 
   for (const edge of selectedEdges) {
     bySource.set(edge.source, edge)
     byTarget.set(edge.target, edge)
-    if (edge.label > maxLabel) {
-      maxLabel = edge.label
+    if (edge.meta!.height > maxHeight) {
+      maxHeight = edge.meta!.height
       maxEdge = edge
     }
   }
@@ -139,12 +151,12 @@ export function derivePattern(selectedEdges: ReadonlySet<StateEdge>): string | n
   for (let i = 0; i < byTarget.size - 1; i++) {
     const next = bySource.get(current.target)
     if (!next) return null
-    pattern.push(current.displayLabel ?? throwToChar(current.label))
+    pattern.push(current.label ?? throwToChar(current.meta!.height))
     current = next
   }
 
   if (current.target !== maxEdge.source) return null
-  pattern.push(current.displayLabel ?? throwToChar(current.label))
+  pattern.push(current.label ?? throwToChar(current.meta!.height))
 
   return pattern.join('')
 }
@@ -156,7 +168,7 @@ export function derivePattern(selectedEdges: ReadonlySet<StateEdge>): string | n
 export interface TraceResult {
   /** State IDs visited by the pattern, in order. */
   states: string[]
-  /** Edge keys forming the pattern cycle. */
+  /** Edge ids forming the pattern cycle. */
   keys: Set<string>
 }
 
@@ -173,7 +185,7 @@ function traceFromNode(
     const edge = edgeMap.get(`${current}:${h}`)
     if (!edge) return null
     states.push(current)
-    keys.add(makeEdgeKey(edge))
+    keys.add(edge.id)
     current = edge.target
   }
 
@@ -182,7 +194,7 @@ function traceFromNode(
 
 /**
  * Trace a siteswap notation through a pre-computed state graph and return
- * the states visited and the edge keys that form the pattern cycle.
+ * the states visited and the edge ids that form the pattern cycle.
  * Returns null if the pattern cannot be traced in the given graph.
  */
 export function findPatternTrace(
@@ -194,7 +206,7 @@ export function findPatternTrace(
 
   const edgeMap = new Map<string, StateEdge>()
   for (const e of data.edges) {
-    edgeMap.set(`${e.source}:${e.label}`, e)
+    edgeMap.set(`${e.source}:${e.meta!.height}`, e)
   }
 
   for (const node of data.nodes) {
