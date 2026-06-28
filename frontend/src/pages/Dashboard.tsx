@@ -19,71 +19,46 @@ import { ArrowUpIcon } from "@phosphor-icons/react/dist/icons/ArrowUp";
 import { ArrowDownIcon } from "@phosphor-icons/react/dist/icons/ArrowDown";
 import { SiteswapLadderPanel } from "../components/SiteswapLadderPanel";
 import { SiteswapTrainerPanel } from "../components/SiteswapTrainerPanel";
-import { appsById } from "../appRegistry";
+import { apps } from "../appRegistry";
 
 interface DashboardCard {
   id: string;
+  title: string;
   description: string;
   status?: string;
+  // Route to the standalone mini app, if any (the "more" placeholder has none).
+  to?: string;
   panel: React.ReactNode;
-  // Fallback title for cards without a registry entry (e.g. the "more" placeholder).
-  title?: string;
 }
 
+// The rendered panel for each mini app, keyed by registry id.
+const panelsById: Record<string, React.ReactNode> = {
+  graph: <SiteswapGraphPanel />,
+  diagram: <SiteswapDiagramPanel />,
+  info: <SiteswapInfoPanel compact />,
+  generator: <SiteswapGeneratorPanel />,
+  matrix: <SiteswapMatrixPanel />,
+  ladder: <SiteswapLadderPanel />,
+  trainer: <SiteswapTrainerPanel />,
+  audio: (
+    <PlaceholderPanel
+      status="Audio counter integration pending."
+      details="Will link to the legacy project in the interim."
+    />
+  ),
+  cards: <PlaceholderPanel status="Demo placeholder for juggling cards." />,
+};
+
+// Cards are driven by the shared app registry, plus a dashboard-only placeholder.
 const dashboardCards: DashboardCard[] = [
-  {
-    id: "info",
-    description: "Inspect siteswap properties and validation details.",
-    panel: <SiteswapInfoPanel compact />,
-  },
-  {
-    id: "graph",
-    description: "Render a state graph for a props/height configuration.",
-    panel: <SiteswapGraphPanel />,
-  },
-  {
-    id: "diagram",
-    description: "Generate transition tables.",
-    panel: <SiteswapDiagramPanel />,
-  },
-  {
-    id: "generator",
-    description: "Generate siteswap patterns from constraints.",
-    panel: <SiteswapGeneratorPanel />,
-  },
-  {
-    id: "matrix",
-    description: "Pick a pattern from a matrix.",
-    panel: <SiteswapMatrixPanel />,
-  },
-  {
-    id: "ladder",
-    description: "Ladder diagram visualizing the orbits.",
-    status: "Migration",
-    panel: <SiteswapLadderPanel />,
-  },
-  {
-    id: "trainer",
-    description: "Practise a pattern as a sliding reel of throws.",
-    panel: <SiteswapTrainerPanel />,
-  },
-  {
-    id: "audio",
-    description: "Integrate the separate audio counter project.",
-    status: "Migration",
-    panel: (
-      <PlaceholderPanel
-        status="Audio counter integration pending."
-        details="Will link to the legacy project in the interim."
-      />
-    ),
-  },
-  {
-    id: "cards",
-    description: "Create juggling patterns using cards.",
-    status: "Migration",
-    panel: <PlaceholderPanel status="Demo placeholder for juggling cards." />,
-  },
+  ...apps.map((app) => ({
+    id: app.id,
+    title: app.label,
+    description: app.description,
+    status: app.status,
+    to: app.to,
+    panel: panelsById[app.id],
+  })),
   {
     id: "more",
     title: "More coming",
@@ -120,8 +95,6 @@ const loadDashboardOrder = () => {
   }
 };
 
-// TODO: ideally is in sync with the Navigation in the main app
-//  so could be driven by config data
 export function Dashboard() {
   const [cardOrder, setCardOrder] = useState(loadDashboardOrder);
   const cardsById = useMemo(
@@ -171,18 +144,15 @@ export function Dashboard() {
             return null;
           }
 
-          const meta = appsById[card.id];
-          const title = meta?.label ?? card.title ?? card.id;
-          const Icon = meta?.Icon;
+          const title = card.title;
 
           return (
             <MiniAppCard
               key={card.id}
               title={title}
               description={card.description}
-              actionTo={meta?.to}
+              actionTo={card.to}
               status={card.status}
-              icon={Icon ? <Icon size={20} /> : undefined}
               headerActions={
                 <Group gap={4}>
                   {index > 0 && (
