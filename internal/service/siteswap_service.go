@@ -449,7 +449,10 @@ func mustInfeasibilityReason(
 		sum += int(h)
 	}
 	if budget := props * maxPeriod; sum > budget {
-		return fmt.Sprintf("must-include heights sum to %d but %d props over period %d sum to %d", sum, props, maxPeriod, budget)
+		return fmt.Sprintf(
+			"must-include heights sum to %d but %d props over period %d sum to %d",
+			sum, props, maxPeriod, budget,
+		)
 	}
 	return ""
 }
