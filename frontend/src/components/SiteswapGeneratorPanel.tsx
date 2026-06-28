@@ -30,9 +30,10 @@ import { SiteswapLink } from './SiteswapLink'
 import { MultiplexInput } from './MultiplexInput'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsBallPicker } from './PropsBallPicker'
+import { SortOrderInput } from './SortOrderInput'
+import { DEFAULT_SORTERS, serializeSorters } from '../lib/sortOrder'
+import type { SortCriterion } from '../lib/sortOrder'
 import classes from './SiteswapGeneratorPanel.module.css'
-
-const defaultSorters = 'props=asc,excited=asc,notation=asc'
 
 type FilterMode = 'include' | 'exclude' | 'only'
 
@@ -46,6 +47,7 @@ export function SiteswapGeneratorPanel() {
   const [excitedFilter, setExcitedFilter] = useState<FilterMode>('include')
   const [orbitFilter, setOrbitFilter] = useState<FilterMode>('include')
   const [separatedFilter, setSeparatedFilter] = useState<FilterMode>('include')
+  const [sorters, setSorters] = useState<SortCriterion[]>(DEFAULT_SORTERS)
 
   const [heightLow, heightHigh] = heightRange
   const [periodLow, periodHigh] = periodRange
@@ -72,7 +74,7 @@ export function SiteswapGeneratorPanel() {
       excludeHeights,
       mustHeights,
       filter: `prime=${primeFilter},excited=${excitedFilter},single_orbit=${orbitFilter},separated=${separatedFilter}`,
-      sorters: defaultSorters,
+      sorters: serializeSorters(sorters),
       multiplex: parsedMultiplex,
     } satisfies GenerateParams
   }, [
@@ -88,6 +90,7 @@ export function SiteswapGeneratorPanel() {
     primeFilter,
     orbitFilter,
     separatedFilter,
+    sorters,
   ])
 
   const [submittedParams, setSubmittedParams] = useState<GenerateParams | null>(null)
@@ -212,8 +215,9 @@ export function SiteswapGeneratorPanel() {
           </Radio.Group>
         </SimpleGrid>
 
-        <Group justify="space-between" align="flex-end">
-          <Text size="xs" c="dimmed">Sort order: props → excited → notation</Text>
+        <SortOrderInput value={sorters} onChange={setSorters} />
+
+        <Group justify="flex-end">
           <Button type="submit" disabled={!currentParams}>Generate patterns</Button>
         </Group>
 
