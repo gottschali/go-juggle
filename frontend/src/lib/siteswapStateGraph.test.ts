@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildPatternOverlay,
   computeStateGraph,
   derivePattern,
+  findPatternTrace,
   makeEdgeId,
   throwToChar,
   type StateEdge,
@@ -216,5 +218,32 @@ describe('makeEdgeId', () => {
   it('encodes source:target:label and is stable', () => {
     expect(makeEdgeId('10', '01', '5')).toBe('10:01:5')
     expect(makeEdgeId('10', '01', '5')).toBe(makeEdgeId('10', '01', '5'))
+  })
+})
+
+// ---------------------------------------------------------------------------
+// buildPatternOverlay
+// ---------------------------------------------------------------------------
+
+describe('buildPatternOverlay', () => {
+  it('returns highlightPath matching findPatternTrace for a traceable pattern', () => {
+    const r = computeStateGraph(3, 5)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    const overlay = buildPatternOverlay('531', r.data)
+    expect(overlay).not.toBeNull()
+    const trace = findPatternTrace('531', r.data)
+    expect(trace).not.toBeNull()
+    expect(overlay!.highlightPath!.edgeIds.slice().sort()).toEqual([...trace!.keys].sort())
+    expect(overlay!.highlightPath!.nodeIds).toEqual(trace!.states)
+    const ids = new Set(r.data.edges.map((e) => e.id))
+    for (const id of overlay!.highlightPath!.edgeIds) expect(ids.has(id)).toBe(true)
+  })
+
+  it('returns null for an untraceable pattern', () => {
+    const r = computeStateGraph(3, 5)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(buildPatternOverlay('999', r.data)).toBeNull()
   })
 })

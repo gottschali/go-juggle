@@ -14,9 +14,9 @@ import {
 } from '@mantine/core'
 import { EraserIcon } from '@phosphor-icons/react/dist/icons/Eraser'
 import {
+  buildPatternOverlay,
   computeStateGraph,
   derivePattern,
-  findPatternTrace,
   type StateEdge,
   type StateGraphData,
   type StateGraphResult,
@@ -197,19 +197,21 @@ export function SiteswapStateGraph({
 
   const graphError = graphResult.ok ? null : graphResult.error
 
-  // Nodes/edges to render: a condensed pattern view keeps only the states the
-  // pattern visits, and excludeHeights drops edges client-side.
+  // Nodes/edges to render, driven by a GraphOverlay (P0 highlight contract):
+  // a condensed pattern view keeps only the states the pattern visits, and
+  // excludeHeights drops edges client-side.
   const view = useMemo(() => {
     if (!graphResult.ok) return null
     const data = graphResult.data
-    const trace = patternView ? findPatternTrace(patternView, data) : null
-    const filterSet = condensed && trace ? new Set(trace.states) : null
+    const overlay = patternView ? buildPatternOverlay(patternView, data) : null
+    const path = overlay?.highlightPath ?? null
+    const filterSet = condensed && path ? new Set(path.nodeIds) : null
     const nodes = filterSet ? data.nodes.filter((n) => filterSet.has(n.id)) : data.nodes
     const edges = (filterSet
       ? data.edges.filter((e) => filterSet.has(e.source) && filterSet.has(e.target))
       : data.edges
     ).filter((e) => !excludeHeights?.includes(e.meta!.height))
-    return { nodes, edges, highlightKeys: trace?.keys ?? null }
+    return { nodes, edges, highlightKeys: path ? new Set(path.edgeIds) : null }
   }, [graphResult, patternView, condensed, excludeHeights])
 
   // ── Main D3 setup ──────────────────────────────────────────────────────────
