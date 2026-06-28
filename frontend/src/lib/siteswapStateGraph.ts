@@ -215,3 +215,16 @@ export function findPatternTrace(
   }
   return null
 }
+
+/**
+ * Build a GraphOverlay that highlights the cycle a siteswap notation traces
+ * through the graph. Returns null if the pattern cannot be traced.
+ */
+export function buildPatternOverlay(
+  notation: string,
+  data: StateGraphData,
+): GraphOverlay | null {
+  const trace = findPatternTrace(notation, data)
+  if (!trace) return null
+  return { highlightPath: { nodeIds: trace.states, edgeIds: [...trace.keys] } }
+}
