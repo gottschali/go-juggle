@@ -6,7 +6,7 @@ import type {
   GenerateResult,
   SiteswapInfo,
 } from './types'
-import type { StateGraphData } from '../lib/siteswapStateGraph'
+import { makeEdgeId, throwToChar, type StateGraphData } from '../lib/siteswapStateGraph'
 
 export const fetchSiteswapInfo = async (pattern: string): Promise<SiteswapInfo> =>
   apiClient.get(`info/${encodeURIComponent(pattern)}`).json<SiteswapInfo>()
@@ -75,15 +75,18 @@ interface ApiGraphData { nodes: ApiGraphNode[]; edges: ApiGraphEdge[] }
 
 function adaptApiGraph(data: ApiGraphData): StateGraphData {
   return {
-    nodes: data.nodes.map((n) => ({ id: n.id })),
+    nodes: data.nodes.map((n) => ({ id: n.id, label: n.label, meta: { props: n.props } })),
     edges: data.edges.map((e) => {
       const firstThrow = parseInt(e.throws[0] ?? '0', 36)
+      const height = Number.isFinite(firstThrow) ? firstThrow : 0
+      const label = e.label || throwToChar(height)
+      const isSelfLoop = e.from === e.to
       return {
+        id: makeEdgeId(e.from, e.to, label),
         source: e.from,
         target: e.to,
-        label: Number.isFinite(firstThrow) ? firstThrow : 0,
-        displayLabel: e.label,
-        isSelfLoop: e.from === e.to,
+        label,
+        meta: { height, isSelfLoop, curvature: isSelfLoop ? 0.5 : 0.1 },
       }
     }),
   }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { computeStateGraph, derivePattern, type StateEdge } from './siteswapStateGraph'
+import {
+  computeStateGraph,
+  derivePattern,
+  makeEdgeId,
+  throwToChar,
+  type StateEdge,
+} from './siteswapStateGraph'
 
 // ---------------------------------------------------------------------------
 // computeStateGraph
@@ -89,12 +95,26 @@ describe('computeStateGraph — 1 ball, height 3', () => {
 })
 
 describe('computeStateGraph — self-loops', () => {
-  it('marks self-loops correctly (isSelfLoop flag)', () => {
+  it('marks self-loops correctly (meta.isSelfLoop flag)', () => {
     const result = computeStateGraph(3, 5)
     if (!result.ok) return
     for (const e of result.data.edges) {
-      if (e.isSelfLoop) expect(e.source).toBe(e.target)
-      if (e.source === e.target) expect(e.isSelfLoop).toBe(true)
+      if (e.meta!.isSelfLoop) expect(e.source).toBe(e.target)
+      if (e.source === e.target) expect(e.meta!.isSelfLoop).toBe(true)
+    }
+  })
+})
+
+describe('computeStateGraph — edge ids', () => {
+  it('gives every edge a stable, unique id', () => {
+    const result = computeStateGraph(3, 5)
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const ids = result.data.edges.map((e) => e.id)
+    expect(ids.every((id) => id.length > 0)).toBe(true)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const e of result.data.edges) {
+      expect(e.id).toBe(makeEdgeId(e.source, e.target, e.label ?? throwToChar(e.meta!.height)))
     }
   })
 })
@@ -103,9 +123,16 @@ describe('computeStateGraph — self-loops', () => {
 // derivePattern
 // ---------------------------------------------------------------------------
 
-// Helper: build a StateEdge object (isSelfLoop not needed for derivePattern)
-function edge(source: string, target: string, label: number): StateEdge {
-  return { source, target, label, isSelfLoop: false }
+// Helper: build a StateEdge with the new meta shape (curvature irrelevant to derivePattern)
+function edge(source: string, target: string, height: number): StateEdge {
+  const label = throwToChar(height)
+  return {
+    id: makeEdgeId(source, target, label),
+    source,
+    target,
+    label,
+    meta: { height, isSelfLoop: source === target, curvature: 0.1 },
+  }
 }
 
 describe('derivePattern — empty selection', () => {
@@ -136,7 +163,13 @@ describe('derivePattern — 531 pattern', () => {
 
 describe('derivePattern — single self-loop', () => {
   it('returns the single throw as a pattern', () => {
-    const e = { source: 'A', target: 'A', label: 3, isSelfLoop: true }
+    const e: StateEdge = {
+      id: makeEdgeId('A', 'A', throwToChar(3)),
+      source: 'A',
+      target: 'A',
+      label: throwToChar(3),
+      meta: { height: 3, isSelfLoop: true, curvature: 0.5 },
+    }
     const result = derivePattern(new Set([e]))
     expect(result).toBe('3')
   })
@@ -172,5 +205,16 @@ describe('derivePattern — from real graph', () => {
     const pattern = derivePattern(cycleEdges)
     // derivePattern starts from the max-label edge (5) so the result is "531"
     expect(pattern).toBe('531')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// makeEdgeId
+// ---------------------------------------------------------------------------
+
+describe('makeEdgeId', () => {
+  it('encodes source:target:label and is stable', () => {
+    expect(makeEdgeId('10', '01', '5')).toBe('10:01:5')
+    expect(makeEdgeId('10', '01', '5')).toBe(makeEdgeId('10', '01', '5'))
   })
 })

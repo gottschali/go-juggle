@@ -17,7 +17,6 @@ import {
   computeStateGraph,
   derivePattern,
   findPatternTrace,
-  makeEdgeKey,
   type StateEdge,
   type StateGraphData,
   type StateGraphResult,
@@ -140,7 +139,7 @@ interface SimNode extends d3.SimulationNodeDatum {
 interface SimLink {
   source: SimNode | string
   target: SimNode | string
-  label: number
+  height: number
   displayLabel: string
   isSelfLoop: boolean
   perpOffset: number
@@ -209,7 +208,7 @@ export function SiteswapStateGraph({
     const edges = (filterSet
       ? data.edges.filter((e) => filterSet.has(e.source) && filterSet.has(e.target))
       : data.edges
-    ).filter((e) => !excludeHeights?.includes(e.label))
+    ).filter((e) => !excludeHeights?.includes(e.meta!.height))
     return { nodes, edges, highlightKeys: trace?.keys ?? null }
   }, [graphResult, patternView, condensed, excludeHeights])
 
@@ -239,11 +238,12 @@ export function SiteswapStateGraph({
     // places the two arcs on opposite physical sides of the line.
     const pairSet = new Set(rawEdges.map((e) => `${e.source}>${e.target}`))
     const links: SimLink[] = rawEdges.map((e) => {
-      const dl = e.displayLabel ?? throwToChar(e.label)
-      if (e.isSelfLoop) return { source: e.source, target: e.target, label: e.label, displayLabel: dl, isSelfLoop: true, perpOffset: 0, edge: e }
+      const dl = e.label ?? throwToChar(e.meta!.height)
+      const height = e.meta!.height
+      if (e.meta!.isSelfLoop) return { source: e.source, target: e.target, height, displayLabel: dl, isSelfLoop: true, perpOffset: 0, edge: e }
       const isBidi = pairSet.has(`${e.target}>${e.source}`)
       const perpOffset = isBidi ? BIDIRECTIONAL_CURVE : 0
-      return { source: e.source, target: e.target, label: e.label, displayLabel: dl, isSelfLoop: false, perpOffset, edge: e }
+      return { source: e.source, target: e.target, height, displayLabel: dl, isSelfLoop: false, perpOffset, edge: e }
     })
     linksRef.current = links
 
@@ -285,7 +285,7 @@ export function SiteswapStateGraph({
 
     const edgePaths = edgeEls.append('path')
       .attr('class', classes.edgePath)
-      .attr('stroke', (d) => edgeColor(d.label))
+      .attr('stroke', (d) => edgeColor(d.height))
       .attr('stroke-width', 2)
       .attr('marker-end', 'url(#arrowhead)')
       .attr('pointer-events', 'none')
@@ -294,7 +294,7 @@ export function SiteswapStateGraph({
 
     edgeEls.append('text')
       .attr('class', classes.edgeLabel)
-      .attr('fill', (d) => edgeColor(d.label))
+      .attr('fill', (d) => edgeColor(d.height))
       .text((d) => d.displayLabel)
 
     // Apply initial pattern-view highlighting if needed
@@ -329,7 +329,7 @@ export function SiteswapStateGraph({
 
       edgeEls.selectAll<SVGPathElement, SimLink>(`.${classes.hitArea}`)
         .on('click', (_ev, d) => {
-          const key = makeEdgeKey(d.edge)
+          const key = d.edge.id
           const src = nodeId(d.source)
           const tgt = nodeId(d.target)
           const segs = segmentsRef.current
@@ -340,7 +340,7 @@ export function SiteswapStateGraph({
             if (seg.keys[seg.keys.length - 1] === key) {
               const newKeys = seg.keys.slice(0, -1)
               const prev = newKeys.length > 0
-                ? linksRef.current.find((l) => makeEdgeKey(l.edge) === newKeys[newKeys.length - 1])
+                ? linksRef.current.find((l) => l.edge.id === newKeys[newKeys.length - 1])
                 : undefined
               const newTgt = prev ? nodeId(prev.target) : segs[i].startSource
               const updated = newKeys.length === 0
@@ -378,7 +378,7 @@ export function SiteswapStateGraph({
               ? segs.filter((_, j) => j !== activeIdx)
               : segs.map((s, j) => {
                   if (j !== activeIdx) return s
-                  const prev = linksRef.current.find((l) => makeEdgeKey(l.edge) === newKeys[newKeys.length - 1])
+                  const prev = linksRef.current.find((l) => l.edge.id === newKeys[newKeys.length - 1])
                   return { ...s, keys: newKeys, currentTarget: prev ? nodeId(prev.target) : s.startSource }
                 })
             commitSegments(updated, Math.min(activeIdx, updated.length - 1))
@@ -396,8 +396,8 @@ export function SiteswapStateGraph({
             (l) => nodeId(l.source) === currentPos && nodeId(l.target) === d.id,
           )
           if (candidates.length > 0) {
-            const best = candidates.reduce((a, b) => a.label <= b.label ? a : b)
-            const key = makeEdgeKey(best.edge)
+            const best = candidates.reduce((a, b) => a.height <= b.height ? a : b)
+            const key = best.edge.id
             const next = segs.map((s, j) =>
               j === activeIdx ? { ...s, keys: [...s.keys, key], currentTarget: d.id } : s,
             )
@@ -449,7 +449,7 @@ export function SiteswapStateGraph({
       if (seg.keys.length > 0 && seg.currentTarget === seg.startSource) {
         const selectedEdges = new Set(
           linksRef.current
-            .filter((l) => seg.keys.includes(makeEdgeKey(l.edge)))
+            .filter((l) => seg.keys.includes(l.edge.id))
             .map((l) => l.edge),
         )
         const derived = derivePattern(selectedEdges)
@@ -472,13 +472,13 @@ export function SiteswapStateGraph({
     const result: SelectionSegment[] = []
     for (let i = 0; i < segIdx; i++) result.push(segs[i])
     if (beforeKeys.length > 0) {
-      const lastLink = linksRef.current.find((l) => makeEdgeKey(l.edge) === beforeKeys[beforeKeys.length - 1])
+      const lastLink = linksRef.current.find((l) => l.edge.id === beforeKeys[beforeKeys.length - 1])
       result.push({ keys: beforeKeys, startSource: seg.startSource, currentTarget: lastLink ? nodeId(lastLink.target) : seg.startSource })
     }
     if (afterKeys.length > 0) {
-      const removedLink = linksRef.current.find((l) => makeEdgeKey(l.edge) === seg.keys[keyIdx])
+      const removedLink = linksRef.current.find((l) => l.edge.id === seg.keys[keyIdx])
       const afterStart = removedLink ? nodeId(removedLink.target) : seg.currentTarget
-      const lastAfterLink = linksRef.current.find((l) => makeEdgeKey(l.edge) === afterKeys[afterKeys.length - 1])
+      const lastAfterLink = linksRef.current.find((l) => l.edge.id === afterKeys[afterKeys.length - 1])
       result.push({ keys: afterKeys, startSource: afterStart, currentTarget: lastAfterLink ? nodeId(lastAfterLink.target) : afterStart })
     }
     for (let i = segIdx + 1; i < segs.length; i++) result.push(segs[i])
@@ -547,7 +547,7 @@ export function SiteswapStateGraph({
                 // Build breadcrumb items for this segment
                 const items: Array<{ type: 'state'; value: string } | { type: 'throw'; value: string; keyIdx: number }> = []
                 for (let i = 0; i < seg.keys.length; i++) {
-                  const link = linksRef.current.find((l) => makeEdgeKey(l.edge) === seg.keys[i])
+                  const link = linksRef.current.find((l) => l.edge.id === seg.keys[i])
                   if (!link) break
                   const src = nodeId(link.source)
                   const tgt = nodeId(link.target)
@@ -618,15 +618,15 @@ function applyInteractiveStyles(
   const hasSelection = segments.length > 0
 
   edgePaths
-    .classed(classes.selectedEdge, (d) => allSelected.has(makeEdgeKey(d.edge)))
+    .classed(classes.selectedEdge, (d) => allSelected.has(d.edge.id))
     .classed(classes.nextEdge, (d) => {
-      if (!hasSelection || allSelected.has(makeEdgeKey(d.edge))) return false
+      if (!hasSelection || allSelected.has(d.edge.id)) return false
       return nodeId(d.source) === nextTarget
     })
-    .attr('stroke-width', (d) => allSelected.has(makeEdgeKey(d.edge)) ? 3.5 : 2)
+    .attr('stroke-width', (d) => allSelected.has(d.edge.id) ? 3.5 : 2)
     .attr('opacity', (d) => {
       if (!hasSelection) return 1
-      if (allSelected.has(makeEdgeKey(d.edge))) return 1
+      if (allSelected.has(d.edge.id)) return 1
       if (nodeId(d.source) === nextTarget) return 1
       return 0.2
     })
@@ -651,8 +651,8 @@ function applyPatternStyles(
   highlightKeys: Set<string>,
 ) {
   edgePaths
-    .classed(classes.selectedEdge, (d) => highlightKeys.has(makeEdgeKey(d.edge)))
+    .classed(classes.selectedEdge, (d) => highlightKeys.has(d.edge.id))
     .classed(classes.nextEdge, () => false)
-    .attr('stroke-width', (d) => highlightKeys.has(makeEdgeKey(d.edge)) ? 3 : 1.5)
-    .attr('opacity', (d) => highlightKeys.has(makeEdgeKey(d.edge)) ? 1 : 0.2)
+    .attr('stroke-width', (d) => highlightKeys.has(d.edge.id) ? 3 : 1.5)
+    .attr('opacity', (d) => highlightKeys.has(d.edge.id) ? 1 : 0.2)
 }
