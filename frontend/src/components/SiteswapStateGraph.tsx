@@ -17,11 +17,11 @@ import {
   buildPatternOverlay,
   computeStateGraph,
   derivePattern,
-  type StateEdge,
   type StateGraphData,
   type StateGraphResult,
 } from '../lib/siteswapStateGraph'
 import { throwToChar } from '../lib/siteswapNotation'
+import type { SimLink, SimNode } from '../graph/layouts/types'
 import { SiteswapLink } from './SiteswapLink'
 import classes from './SiteswapStateGraph.module.css'
 
@@ -131,20 +131,6 @@ function edgePath(
 }
 
 // ── D3 types ──────────────────────────────────────────────────────────────────
-
-interface SimNode extends d3.SimulationNodeDatum {
-  id: string
-}
-
-interface SimLink {
-  source: SimNode | string
-  target: SimNode | string
-  height: number
-  displayLabel: string
-  isSelfLoop: boolean
-  perpOffset: number
-  edge: StateEdge
-}
 
 function nodeId(n: SimNode | string): string {
   return typeof n === 'string' ? n : n.id

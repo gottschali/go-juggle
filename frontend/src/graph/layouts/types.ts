@@ -1,0 +1,57 @@
+import type * as d3 from 'd3'
+import type { StateGraph } from '../model'
+import type { StateEdge } from '../../lib/siteswapStateGraph'
+
+// ── Renderer datums (moved here so force.ts can own the simulation) ──────────
+export interface SimNode extends d3.SimulationNodeDatum {
+  id: string
+}
+
+export interface SimLink {
+  source: SimNode | string
+  target: SimNode | string
+  height: number
+  displayLabel: string
+  isSelfLoop: boolean
+  perpOffset: number
+  edge: StateEdge
+}
+
+// ── Layout contract ──────────────────────────────────────────────────────────
+export type Positions = Record<string, { x: number; y: number }>
+
+export type LayoutId = 'force' | 'circle' | 'concentric'
+
+export interface LayoutCapabilities {
+  interactive: boolean
+  incremental: boolean   // can accept node/edge additions live (P2)
+  settleable: boolean    // can produce frozen positions for the animator (P5)
+}
+
+export interface SizeOpts {
+  width: number
+  height: number
+}
+
+export interface ForceHandle {
+  simulation: d3.Simulation<SimNode, SimLink>
+  nodes: SimNode[]
+  onTick(cb: () => void): void
+  stop(): void
+}
+
+export interface StaticLayout {
+  id: Exclude<LayoutId, 'force'>
+  kind: 'static'
+  capabilities: LayoutCapabilities
+  compute(graph: StateGraph, opts?: SizeOpts): Positions
+}
+
+export interface SimulationLayout {
+  id: 'force'
+  kind: 'simulation'
+  capabilities: LayoutCapabilities
+  create(nodes: SimNode[], links: SimLink[], opts: SizeOpts): ForceHandle
+}
+
+export type Layout = StaticLayout | SimulationLayout
