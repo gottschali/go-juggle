@@ -21,7 +21,8 @@ import {
   type StateGraphResult,
 } from '../lib/siteswapStateGraph'
 import { throwToChar } from '../lib/siteswapNotation'
-import type { SimLink, SimNode } from '../graph/layouts/types'
+import { getLayout } from '../graph/layouts/registry'
+import type { LayoutId, SimLink, SimNode } from '../graph/layouts/types'
 import { SiteswapLink } from './SiteswapLink'
 import classes from './SiteswapStateGraph.module.css'
 
@@ -45,6 +46,8 @@ export interface SiteswapStateGraphProps {
    */
   data?: StateGraphData
   onPatternSelect?: (pattern: string) => void
+  /** Layout strategy for the interactive renderer. Defaults to 'force'. */
+  layout?: LayoutId
 }
 
 const NODE_RADIUS = 20
@@ -154,6 +157,7 @@ export function SiteswapStateGraph({
   excludeHeights,
   data: externalData,
   onPatternSelect,
+  layout = 'force',
 }: SiteswapStateGraphProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [derivedPattern, setDerivedPattern] = useState<string | null>(null)
@@ -255,15 +259,6 @@ export function SiteswapStateGraph({
         .on('zoom', (ev) => g.attr('transform', ev.transform)),
     )
 
-    // Force simulation
-    const simulation = d3.forceSimulation(nodes)
-      .force('link', d3.forceLink<SimNode, SimLink>(links).id((d) => d.id).distance(120))
-      .force('charge', d3.forceManyBody().strength(-500))
-      .force('center', d3.forceCenter(WIDTH / 2, HEIGHT / 2))
-      .force('collision', d3.forceCollide(NODE_RADIUS * 2.5))
-      .force('x', d3.forceX(WIDTH / 2).strength(0.04))
-      .force('y', d3.forceY(HEIGHT / 2).strength(0.04))
-
     // ── Edges ──────────────────────────────────────────────────────────────
     const edgeEls = g.append('g')
       .selectAll<SVGGElement, SimLink>('g.edge')
@@ -294,12 +289,6 @@ export function SiteswapStateGraph({
     const nodeEls = g.append('g')
       .selectAll<SVGGElement, SimNode>('g.node')
       .data(nodes).join('g').attr('class', 'node')
-      .call(
-        d3.drag<SVGGElement, SimNode>()
-          .on('start', (ev, d) => { if (!ev.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y })
-          .on('drag', (ev, d) => { d.fx = ev.x; d.fy = ev.y })
-          .on('end', (ev, d) => { if (!ev.active) simulation.alphaTarget(0); d.fx = null; d.fy = null }),
-      )
 
     nodeEls.append('circle')
       .attr('r', NODE_RADIUS)
@@ -407,21 +396,46 @@ export function SiteswapStateGraph({
       })
     }
 
-    // ── Tick ───────────────────────────────────────────────────────────────
-    simulation.on('tick', () => {
+    // ── Render frame: position edges + nodes from current node x/y ───────────
+    const nodeById = new Map(nodes.map((n) => [n.id, n]))
+    function renderFrame() {
       edgeEls.each(function (d) {
-        const sx = (d.source as SimNode).x ?? 0, sy = (d.source as SimNode).y ?? 0
-        const tx = (d.target as SimNode).x ?? 0, ty = (d.target as SimNode).y ?? 0
+        const s = nodeById.get(nodeId(d.source))
+        const t = nodeById.get(nodeId(d.target))
+        const sx = s?.x ?? 0, sy = s?.y ?? 0
+        const tx = t?.x ?? 0, ty = t?.y ?? 0
         const { d: pd, labelX, labelY } = edgePath(sx, sy, tx, ty, d.perpOffset, d.isSelfLoop)
         d3.select(this).select(`.${classes.edgePath}`).attr('d', pd)
         d3.select(this).select(`.${classes.hitArea}`).attr('d', pd)
         d3.select(this).select(`.${classes.edgeLabel}`).attr('x', labelX).attr('y', labelY)
       })
       nodeEls.attr('transform', (d) => `translate(${d.x ?? 0},${d.y ?? 0})`)
-    })
+    }
 
-    return () => { simulation.stop(); svg.on('.zoom', null) }
-  }, [view, patternView])
+    // ── Layout: position the graph ───────────────────────────────────────────
+    const strategy = getLayout(layout)
+    let stopLayout = () => {}
+    if (strategy.kind === 'simulation') {
+      const handle = strategy.create(nodes, links, { width: WIDTH, height: HEIGHT })
+      nodeEls.call(
+        d3.drag<SVGGElement, SimNode>()
+          .on('start', (ev, d) => { if (!ev.active) handle.simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y })
+          .on('drag', (ev, d) => { d.fx = ev.x; d.fy = ev.y })
+          .on('end', (ev, d) => { if (!ev.active) handle.simulation.alphaTarget(0); d.fx = null; d.fy = null }),
+      )
+      handle.onTick(renderFrame)
+      stopLayout = () => handle.stop()
+    } else {
+      const positions = strategy.compute({ nodes: rawNodes, edges: rawEdges }, { width: WIDTH, height: HEIGHT })
+      for (const n of nodes) {
+        const p = positions[n.id]
+        if (p) { n.x = p.x; n.y = p.y }
+      }
+      renderFrame()
+    }
+
+    return () => { stopLayout(); svg.on('.zoom', null) }
+  }, [view, patternView, layout])
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
