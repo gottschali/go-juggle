@@ -14,6 +14,8 @@ import { useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api/client'
 import { fetchGraphJSON } from '../api/siteswap'
 import { CornerSettingsPopover } from './CornerSettingsPopover'
+import { LAYOUT_OPTIONS } from '../graph/layouts/registry'
+import type { LayoutId } from '../graph/layouts/types'
 import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
 import type { HeightState } from './HeightFilter'
 import { heightsForState } from '../lib/heightStates'
@@ -33,6 +35,10 @@ export function SiteswapGraphPanel() {
   const [mode, setMode] = useState<Mode>(() => {
     const m = searchParams.get('mode')
     return m === 'static' ? 'static' : 'interactive'
+  })
+  const [layout, setLayout] = useState<LayoutId>(() => {
+    const l = searchParams.get('layout')
+    return l === 'circle' || l === 'concentric' ? l : 'force'
   })
   const [propsValue, setPropsValue] = useState<number | string>(() => {
     const p = Number(searchParams.get('props'))
@@ -55,6 +61,15 @@ export function SiteswapGraphPanel() {
     const m = v as Mode
     setMode(m)
     setSearchParams((prev) => { prev.set('mode', m); return prev }, { replace: true })
+  }
+
+  function handleLayoutChange(v: string) {
+    const l = v as LayoutId
+    setLayout(l)
+    setSearchParams((prev) => {
+      if (l === 'force') prev.delete('layout'); else prev.set('layout', l)
+      return prev
+    }, { replace: true })
   }
 
   function handlePatternChange(v: string) {
@@ -142,6 +157,14 @@ export function SiteswapGraphPanel() {
                 { label: 'Static', value: 'static' },
               ]}
             />
+            {mode === 'interactive' ? (
+              <SegmentedControl
+                value={layout}
+                onChange={handleLayoutChange}
+                size="xs"
+                data={LAYOUT_OPTIONS}
+              />
+            ) : null}
             <MultiplexInput value={multiplex} onChange={setMultiplex} />
           </Stack>
         }
@@ -158,6 +181,7 @@ export function SiteswapGraphPanel() {
                   excludeHeights={excludeHeights}
                   data={needsApiGraph ? apiGraphQuery.data : undefined}
                   patternView={patternView}
+                  layout={layout}
                 />
               )
             ) : (
