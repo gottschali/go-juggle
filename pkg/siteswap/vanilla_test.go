@@ -311,9 +311,9 @@ func TestInverse(t *testing.T) {
 			if diff := cmp.Diff(inv, test.inversePerm); diff != "" {
 				t.Errorf("inverse permutation mismatch (-want +got):\n%s", diff)
 			}
-			dual := s.Inverse()
-			if diff := cmp.Diff(dual.String(), test.inverse); diff != "" {
-				t.Errorf("dual mismatch (-want +got):\n%s", diff)
+			inverse := s.Inverse()
+			if diff := cmp.Diff(inverse.String(), test.inverse); diff != "" {
+				t.Errorf("inverse mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
