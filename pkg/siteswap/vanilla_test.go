@@ -282,8 +282,15 @@ func TestInverse(t *testing.T) {
 			inversePerm: permutation([]int{2, 0, 1}),
 			inverse:     "471",
 		},
+		// from mathematic of juggling p26
+		{
+			name:        "56414",
+			perm:        permutation([]int{0, 2, 1, 4, 3}),
+			inversePerm: permutation([]int{0, 2, 1, 4, 3}),
+			inverse:     "14645",
+		},
 	}
-	identity := []int{0, 1, 2, 4, 5}
+	identity := []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
 	for _, test := range tt {
 		t.Run(test.name, func(t *testing.T) {
 			s, err := NewVanilla(test.name)
@@ -297,7 +304,7 @@ func TestInverse(t *testing.T) {
 			inv := perm.inverse()
 
 			applied := inv.apply(perm)
-			if diff := cmp.Diff(applied, identity[:len(perm)]); diff != "" {
+			if diff := cmp.Diff(applied, identity[:len(test.perm)]); diff != "" {
 				t.Errorf("inverse permutation does not yield identity (-want +got):\n%s", diff)
 			}
 
