@@ -1,17 +1,18 @@
-import { edgePath, NODE_RADIUS } from '../renderers/edgePath'
+import { canvasEdgeColor, edgePath, NODE_RADIUS } from '../renderers/edgePath'
 import { buildLinks } from '../renderers/reconcile'
 import type { Positions } from '../layouts/types'
 import type { PatternWalk, StateGraphData } from '../../lib/siteswapStateGraph'
 
-const COLOR_EDGE_DIM = 'rgba(100, 116, 139, 0.35)'
-const COLOR_EDGE_TRAVERSED = '#2b8a3e'
-const COLOR_EDGE_CURRENT = '#e8590c'
 const COLOR_TOKEN = '#e8590c'
 const COLOR_NODE_STROKE = '#495057'
-const COLOR_NODE_ACTIVE_STROKE = '#e8590c'
 const COLOR_NODE_FILL = '#ffffff'
+const COLOR_NODE_VISITED_STROKE = '#2b8a3e'
+const COLOR_NODE_VISITED_FILL = '#d3f9d8'
+const COLOR_NODE_ACTIVE_STROKE = '#d9480f'
+const COLOR_NODE_ACTIVE_FILL = '#e8590c'
 const COLOR_LABEL = '#212529'
 const TOKEN_RADIUS = 5
+const DIM_OPACITY = 0.25
 
 export interface FrameState {
   currentStep: number
@@ -25,6 +26,68 @@ export function computeFrameState(t: number, secondsPerThrow: number, totalSteps
   const currentStep = Math.min(Math.floor(raw), totalSteps - 1)
   const progress = Math.max(0, Math.min(1, raw - currentStep))
   return { currentStep, progress }
+}
+
+export interface FitTransform {
+  scale: number
+  offsetX: number
+  offsetY: number
+}
+
+/**
+ * Computes a uniform scale + translate so every node (plus a margin) fits
+ * within width x height. Only ever shrinks (scale capped at 1), so small
+ * graphs keep their natural settled size and position — this exists to stop
+ * larger graphs' settled layout from being clipped by the fixed canvas.
+ */
+export function computeFitTransform(
+  positions: Positions,
+  nodeIds: string[],
+  width: number,
+  height: number,
+  margin = NODE_RADIUS + 12,
+): FitTransform {
+  const pts = nodeIds.map((id) => positions[id]).filter((p): p is { x: number; y: number } => !!p)
+  if (pts.length === 0) return { scale: 1, offsetX: 0, offsetY: 0 }
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+  for (const p of pts) {
+    minX = Math.min(minX, p.x)
+    maxX = Math.max(maxX, p.x)
+    minY = Math.min(minY, p.y)
+    maxY = Math.max(maxY, p.y)
+  }
+  const bboxWidth = Math.max(maxX - minX, 1)
+  const bboxHeight = Math.max(maxY - minY, 1)
+  const availableWidth = Math.max(width - margin * 2, 1)
+  const availableHeight = Math.max(height - margin * 2, 1)
+  const scale = Math.min(availableWidth / bboxWidth, availableHeight / bboxHeight, 1)
+
+  const cx = (minX + maxX) / 2
+  const cy = (minY + maxY) / 2
+  return { scale, offsetX: width / 2 - cx * scale, offsetY: height / 2 - cy * scale }
+}
+
+function arrowhead(ctx: CanvasRenderingContext2D, sx: number, sy: number, tx: number, ty: number, color: string) {
+  const dx = tx - sx, dy = ty - sy
+  const len = Math.sqrt(dx * dx + dy * dy) || 1
+  const ux = dx / len, uy = dy / len
+  const x = tx - ux * (NODE_RADIUS + 3)
+  const y = ty - uy * (NODE_RADIUS + 3)
+  const angle = Math.atan2(uy, ux)
+  const size = 7
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(angle)
+  ctx.beginPath()
+  ctx.moveTo(0, 0)
+  ctx.lineTo(-size, size * 0.55)
+  ctx.lineTo(-size, -size * 0.55)
+  ctx.closePath()
+  ctx.globalAlpha = 1
+  ctx.fillStyle = color
+  ctx.fill()
+  ctx.restore()
 }
 
 interface EdgeGeometry {
@@ -67,10 +130,25 @@ export interface DrawFrameOpts {
   height: number
 }
 
-/** Renders one frame: dim/traversed/current edges, a moving token, and all nodes. */
+/**
+ * Renders one frame: the full graph fit to the canvas (never clipped),
+ * unwalked edges dim, walked edges at full color with a label + arrowhead,
+ * a token moving along the current edge, and visited nodes filled to mark
+ * where the walk has already been.
+ */
 export function drawFrame(opts: DrawFrameOpts): void {
   const { ctx, graph, positions, walk, t, secondsPerThrow, width, height } = opts
   ctx.clearRect(0, 0, width, height)
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  const { scale, offsetX, offsetY } = computeFitTransform(
+    positions, graph.nodes.map((n) => n.id), width, height,
+  )
+
+  ctx.save()
+  ctx.translate(offsetX, offsetY)
+  ctx.scale(scale, scale)
   ctx.font = '11px sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -80,6 +158,7 @@ export function drawFrame(opts: DrawFrameOpts): void {
   const currentEdgeId = walk.edgeIds[currentStep]
   const traversedIds = new Set(walk.edgeIds.slice(0, currentStep))
   const activeNodeId = walk.stateIds[currentStep] ?? walk.stateIds[0]
+  const visitedNodeIds = new Set(walk.stateIds.slice(0, currentStep + 1))
 
   let currentGeometry: EdgeGeometry | null = null
 
@@ -87,13 +166,25 @@ export function drawFrame(opts: DrawFrameOpts): void {
     const s = positions[link.edge.source]
     const targetPos = positions[link.edge.target]
     if (!s || !targetPos) continue
-    const { d } = edgePath(s.x, s.y, targetPos.x, targetPos.y, link.perpOffset, link.isSelfLoop)
+    const { d, labelX, labelY } = edgePath(s.x, s.y, targetPos.x, targetPos.y, link.perpOffset, link.isSelfLoop)
     const path = new Path2D(d)
     const isTraversed = traversedIds.has(link.edge.id)
     const isCurrent = link.edge.id === currentEdgeId
-    ctx.strokeStyle = isCurrent ? COLOR_EDGE_CURRENT : isTraversed ? COLOR_EDGE_TRAVERSED : COLOR_EDGE_DIM
-    ctx.lineWidth = isCurrent || isTraversed ? 3.5 : 2
+    const isActive = isTraversed || isCurrent
+    const color = canvasEdgeColor(link.height)
+
+    ctx.globalAlpha = isActive ? 1 : DIM_OPACITY
+    ctx.strokeStyle = color
+    ctx.lineWidth = isCurrent ? 4 : isTraversed ? 3 : 1.5
     ctx.stroke(path)
+
+    if (isActive) {
+      if (!link.isSelfLoop) arrowhead(ctx, s.x, s.y, targetPos.x, targetPos.y, color)
+      ctx.globalAlpha = 1
+      ctx.fillStyle = color
+      ctx.fillText(link.displayLabel, labelX, labelY)
+    }
+
     if (isCurrent) {
       currentGeometry = {
         sx: s.x, sy: s.y, tx: targetPos.x, ty: targetPos.y,
@@ -101,6 +192,7 @@ export function drawFrame(opts: DrawFrameOpts): void {
       }
     }
   }
+  ctx.globalAlpha = 1
 
   if (currentGeometry) {
     const pos = pointAlongEdge(currentGeometry, progress)
@@ -114,14 +206,17 @@ export function drawFrame(opts: DrawFrameOpts): void {
     const p = positions[node.id]
     if (!p) continue
     const isActive = node.id === activeNodeId
+    const isVisited = !isActive && visitedNodeIds.has(node.id)
     ctx.beginPath()
     ctx.arc(p.x, p.y, NODE_RADIUS, 0, Math.PI * 2)
-    ctx.fillStyle = COLOR_NODE_FILL
+    ctx.fillStyle = isActive ? COLOR_NODE_ACTIVE_FILL : isVisited ? COLOR_NODE_VISITED_FILL : COLOR_NODE_FILL
     ctx.fill()
-    ctx.strokeStyle = isActive ? COLOR_NODE_ACTIVE_STROKE : COLOR_NODE_STROKE
-    ctx.lineWidth = isActive ? 2.5 : 1.5
+    ctx.strokeStyle = isActive ? COLOR_NODE_ACTIVE_STROKE : isVisited ? COLOR_NODE_VISITED_STROKE : COLOR_NODE_STROKE
+    ctx.lineWidth = isActive ? 2.5 : isVisited ? 2 : 1.5
     ctx.stroke()
-    ctx.fillStyle = COLOR_LABEL
+    ctx.fillStyle = isActive ? '#ffffff' : COLOR_LABEL
     ctx.fillText(node.label ?? node.id, p.x, p.y)
   }
+
+  ctx.restore()
 }

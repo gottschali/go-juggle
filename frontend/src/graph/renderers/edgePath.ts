@@ -46,3 +46,21 @@ export function edgePath(
   if (perpOffset === 0) return straightPath(sx, sy, tx, ty)
   return curvePath(sx, sy, tx, ty, perpOffset)
 }
+
+// Literal (non-CSS-variable) palette for canvas rendering, where `var(--mantine-color-*)`
+// cannot be resolved. Chosen to roughly match the Mantine "-5" shades used by the SVG
+// renderer's own edgeColor, indexed the same way (by throw height, modulo palette length).
+const CANVAS_EDGE_COLORS = [
+  '#4dabf7', // blue
+  '#fcc419', // yellow
+  '#3bc9db', // cyan
+  '#51cf66', // green
+  '#ff922b', // orange
+  '#fa5252', // red
+  '#cc5de8', // grape
+  '#f783ac', // pink
+]
+
+export function canvasEdgeColor(height: number): string {
+  return CANVAS_EDGE_COLORS[Math.abs(height) % CANVAS_EDGE_COLORS.length]
+}

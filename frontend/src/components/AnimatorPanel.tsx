@@ -142,6 +142,7 @@ export function AnimatorPanel() {
           maxWidth: WIDTH,
           border: '1px solid var(--mantine-color-default-border)',
           borderRadius: 'var(--mantine-radius-md)',
+          background: 'var(--mantine-color-body)',
         }}
       />
 
