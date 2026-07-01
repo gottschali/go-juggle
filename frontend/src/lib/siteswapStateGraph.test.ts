@@ -6,6 +6,7 @@ import {
   findPatternTrace,
   makeEdgeId,
   throwToChar,
+  walkPattern,
   type StateEdge,
 } from './siteswapStateGraph'
 
@@ -245,5 +246,30 @@ describe('buildPatternOverlay', () => {
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(buildPatternOverlay('999', r.data)).toBeNull()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// walkPattern
+// ---------------------------------------------------------------------------
+
+describe('walkPattern', () => {
+  it('returns the ordered state/edge sequence for a traceable pattern', () => {
+    const r = computeStateGraph(3, 5)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    const walk = walkPattern('531', r.data)
+    expect(walk).not.toBeNull()
+    expect(walk!.stateIds).toEqual(['11100', '11001', '10110'])
+    expect(walk!.edgeIds.length).toBe(3)
+    const ids = new Set(r.data.edges.map((e) => e.id))
+    for (const id of walk!.edgeIds) expect(ids.has(id)).toBe(true)
+  })
+
+  it('returns null for an untraceable pattern', () => {
+    const r = computeStateGraph(3, 5)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(walkPattern('999', r.data)).toBeNull()
   })
 })

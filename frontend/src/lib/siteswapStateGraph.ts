@@ -170,6 +170,7 @@ export interface TraceResult {
   states: string[]
   /** Edge ids forming the pattern cycle. */
   keys: Set<string>
+  edgeIds: string[]
 }
 
 function traceFromNode(
@@ -179,6 +180,7 @@ function traceFromNode(
 ): TraceResult | null {
   const states: string[] = []
   const keys = new Set<string>()
+  const edgeIds: string[] = []
   let current = startId
 
   for (const h of throws) {
@@ -186,10 +188,11 @@ function traceFromNode(
     if (!edge) return null
     states.push(current)
     keys.add(edge.id)
+    edgeIds.push(edge.id)
     current = edge.target
   }
 
-  return current === startId ? { states, keys } : null
+  return current === startId ? { states, keys, edgeIds } : null
 }
 
 /**
@@ -212,6 +215,32 @@ export function findPatternTrace(
   for (const node of data.nodes) {
     const result = traceFromNode(node.id, throws, edgeMap)
     if (result) return result
+  }
+  return null
+}
+
+export interface PatternWalk {
+  stateIds: string[]
+  edgeIds: string[]
+}
+
+/**
+ * Trace a siteswap notation and return the ordered (stateId, edgeId) step
+ * sequence — the walk the animator plays back. Returns null if the pattern
+ * cannot be traced in the given graph.
+ */
+export function walkPattern(notation: string, data: StateGraphData): PatternWalk | null {
+  const throws = parseThrows(notation)
+  if (!throws) return null
+
+  const edgeMap = new Map<string, StateEdge>()
+  for (const e of data.edges) {
+    edgeMap.set(`${e.source}:${e.meta!.height}`, e)
+  }
+
+  for (const node of data.nodes) {
+    const result = traceFromNode(node.id, throws, edgeMap)
+    if (result) return { stateIds: result.states, edgeIds: result.edgeIds }
   }
   return null
 }
