@@ -3,6 +3,7 @@
 package service
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 	"slices"
@@ -16,6 +17,22 @@ import (
 
 // SiteswapService provides business logic for siteswap operations
 type SiteswapService struct{}
+
+// SiteswapEntry represents a single siteswap entry in the result
+type SiteswapEntry struct {
+	Siteswap string `json:"siteswap" example:"3" doc:"Siteswap pattern in string representation"`
+	Entry    string `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 5 for 561"`
+	Exit     string `json:"exit,omitempty" example:"3" doc:"Exit for an excited siteswap, e.g., 3 for 561"`
+}
+
+// GenerateResult represents the result of generating siteswap patterns
+// nolint: lll
+type GenerateResult struct {
+	Count          int                  `json:"count" example:"10" doc:"Number of generated siteswaps"`
+	Siteswaps      []*siteswap.Siteswap `json:"siteswaps" doc:"List of generated siteswaps with entries"`
+	ExcludeHeights string               `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
+	Reason         string               `json:"reason,omitempty" example:"must-include heights sum to 9 but 3 props over period 2 sum to 6" doc:"Why no siteswaps were generated, when provably infeasible"`
+}
 
 // NewSiteswapService creates a new SiteswapService
 func NewSiteswapService() *SiteswapService {
@@ -100,7 +117,9 @@ func (s *SiteswapService) MakeDiagramPath(pattern, height string) (*siteswap.Dia
 }
 
 // MakeGraphSVG generates a siteswap state diagram as SVG
-func (s *SiteswapService) MakeGraphSVG(pattern, props, height, multiplex string, compress bool) (string, error) {
+func (s *SiteswapService) MakeGraphSVG(
+	ctx context.Context, pattern, props, height, multiplex string, compress bool,
+) (string, error) {
 	var dotString string
 	var err error
 	if pattern != "" {
@@ -109,12 +128,21 @@ func (s *SiteswapService) MakeGraphSVG(pattern, props, height, multiplex string,
 			return "", err
 		}
 	} else {
+		if _, _, err := ParseBoundedRange(height, 0, 20); err != nil {
+			return "", fmt.Errorf("invalid height: %w", err)
+		}
+		if _, err := parseStrictIntInRange(props, 1, 20); err != nil {
+			return "", fmt.Errorf("invalid props: %w", err)
+		}
+		if _, err := parseStrictIntInRange(multiplex, 1, 10); err != nil {
+			return "", fmt.Errorf("invalid multiplex: %w", err)
+		}
 		dotString, err = s.MakeGraph(props, height, multiplex)
 		if err != nil {
 			return "", err
 		}
 	}
-	cmd := exec.Command("dot", "-Tsvg")
+	cmd := exec.CommandContext(ctx, "dot", "-Tsvg")
 	cmd.Stdin = strings.NewReader(dotString)
 
 	output, err := cmd.Output()
@@ -123,6 +151,22 @@ func (s *SiteswapService) MakeGraphSVG(pattern, props, height, multiplex string,
 	}
 
 	return string(output), nil
+}
+
+// GeneratePatternsBounded rejects open-ended or oversized ranges before
+// delegating to the generator. It is used by the HTTP API, while the CLI can
+// keep using GeneratePatterns for its more permissive range syntax.
+func (s *SiteswapService) GeneratePatternsBounded(params GenerateParams) (*GenerateResult, error) {
+	if _, err := parseStrictIntInRange(params.Props, 1, 20); err != nil {
+		return nil, fmt.Errorf("invalid props: %w", err)
+	}
+	if _, _, err := ParseBoundedRange(params.Height, 0, 20); err != nil {
+		return nil, fmt.Errorf("invalid height range: %w", err)
+	}
+	if _, _, err := ParseBoundedRange(params.Period, 1, 20); err != nil {
+		return nil, fmt.Errorf("invalid period range: %w", err)
+	}
+	return s.GeneratePatterns(params)
 }
 
 // MakeGraphJSON generates a structured siteswap state graph (nodes + edges)
@@ -193,6 +237,17 @@ func (s *SiteswapService) MakeGraphForPattern(pattern string, compress bool) (st
 	return diagram.Digraph(), nil
 }
 
+func parseStrictIntInRange(value string, minAllowed, maxAllowed int) (int, error) {
+	n, err := strconv.Atoi(strings.TrimSpace(value))
+	if err != nil {
+		return 0, fmt.Errorf("invalid integer: %s", value)
+	}
+	if n < minAllowed || n > maxAllowed {
+		return 0, fmt.Errorf("must be between %d and %d", minAllowed, maxAllowed)
+	}
+	return n, nil
+}
+
 // GenerateParams represents parameters for generating siteswap patterns
 type GenerateParams struct {
 	Props          string `json:"props"`
@@ -205,22 +260,6 @@ type GenerateParams struct {
 	Filters        string `json:"filters"`
 	DisableEntries bool   `json:"disable_entries"`
 	Sorters        string `json:"sorters"`
-}
-
-// SiteswapEntry represents a single siteswap entry in the result
-type SiteswapEntry struct {
-	Siteswap string `json:"siteswap" example:"3" doc:"Siteswap pattern in string representation"`
-	Entry    string `json:"entry,omitempty" example:"5" doc:"Entry for an excited siteswap, e.g., 5 for 561"`
-	Exit     string `json:"exit,omitempty" example:"3" doc:"Exit for an excited siteswap, e.g., 3 for 561"`
-}
-
-// GenerateResult represents the result of generating siteswap patterns
-// nolint: lll
-type GenerateResult struct {
-	Count          int                  `json:"count" example:"10" doc:"Number of generated siteswaps"`
-	Siteswaps      []*siteswap.Siteswap `json:"siteswaps" doc:"List of generated siteswaps with entries"`
-	ExcludeHeights string               `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
-	Reason         string               `json:"reason,omitempty" example:"must-include heights sum to 9 but 3 props over period 2 sum to 6" doc:"Why no siteswaps were generated, when provably infeasible"`
 }
 
 // GeneratePatterns generates siteswap patterns based on the given parameters

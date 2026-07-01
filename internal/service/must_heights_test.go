@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"testing"
 
 	"github.com/gottschali/go-juggle/pkg/siteswap"
@@ -206,5 +207,33 @@ func TestGenerateMustHeightsInvalid(t *testing.T) {
 	p := GenerateParams{Props: "3", Period: "3", Height: height0to7, MustHeights: "x"}
 	if _, err := s.GeneratePatterns(p); err == nil {
 		t.Error("expected error for invalid must_heights, got nil")
+	}
+}
+
+func TestGeneratePatternsBoundedRejectsOpenEndedRanges(t *testing.T) {
+	s := NewSiteswapService()
+	_, err := s.GeneratePatternsBounded(GenerateParams{Props: "3", Period: "3-", Height: height0to7})
+	if err == nil {
+		t.Fatal("expected open-ended period to be rejected")
+	}
+	_, err = s.GeneratePatternsBounded(GenerateParams{Props: "3", Period: "3", Height: "5-"})
+	if err == nil {
+		t.Fatal("expected open-ended height to be rejected")
+	}
+	_, err = s.GeneratePatternsBounded(GenerateParams{Props: "25", Period: "3", Height: height0to7})
+	if err == nil {
+		t.Fatal("expected oversized props to be rejected")
+	}
+}
+
+func TestMakeGraphSVGRejectsOpenEndedQueryValues(t *testing.T) {
+	s := NewSiteswapService()
+	_, err := s.MakeGraphSVG(context.Background(), "", "3", "5-", "1", false)
+	if err == nil {
+		t.Fatal("expected open-ended height to be rejected")
+	}
+	_, err = s.MakeGraphSVG(context.Background(), "", "3", "5", "2-", false)
+	if err == nil {
+		t.Fatal("expected open-ended multiplex to be rejected")
 	}
 }

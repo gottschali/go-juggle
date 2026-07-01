@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humagin"
@@ -188,7 +189,7 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		Sorters        string `query:"sorters" example:"props=asc,excited=asc,notation=asc" doc:"Sorting specification"`
 	}) (*generateOutput, error) {
 		resp := &generateOutput{}
-		res, err := sss.GeneratePatterns(service.GenerateParams{
+		res, err := sss.GeneratePatternsBounded(service.GenerateParams{
 			Props:          fmt.Sprintf("%d", input.Props),
 			Height:         input.Height,
 			Period:         input.Period,
@@ -272,12 +273,19 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 	})
 
 	r.GET(apiPrefix+"/"+apiVersion+"/graph/svg", func(c *gin.Context) {
-		props := c.DefaultQuery("props", "3")
-		height := c.DefaultQuery("height", "5")
-		multiplex := c.DefaultQuery("multiplex", "1")
-		svg, err := sss.MakeGraphSVG("", props, height, multiplex, false)
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+		defer cancel()
+
+		svg, err := sss.MakeGraphSVG(
+			ctx,
+			"",
+			c.DefaultQuery("props", "3"),
+			c.DefaultQuery("height", "5"),
+			c.DefaultQuery("multiplex", "1"),
+			false,
+		)
 		if err != nil {
-			c.JSON(500, gin.H{"error": err.Error()})
+			c.JSON(422, gin.H{"error": err.Error()})
 			return
 		}
 		c.Header("Content-Type", "image/svg+xml")

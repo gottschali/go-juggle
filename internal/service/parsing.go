@@ -186,6 +186,20 @@ func ParsePeriodRange(rangeStr string) (int, int, error) {
 	return low, high, nil
 }
 
+// ParseBoundedRange parses a range and ensures both bounds stay within the
+// provided inclusive limits. It is used by the public HTTP API to reject
+// open-ended ranges and oversized requests before they reach the generators.
+func ParseBoundedRange(rangeStr string, minAllowed, maxAllowed int) (int, int, error) {
+	low, high, err := ParseRange(rangeStr)
+	if err != nil {
+		return 0, 0, err
+	}
+	if low < minAllowed || high > maxAllowed {
+		return 0, 0, fmt.Errorf("range must be within %d-%d", minAllowed, maxAllowed)
+	}
+	return low, high, nil
+}
+
 // ParseHeightList parses a comma-separated list of heights
 func ParseHeightList(listStr string) ([]siteswap.Height, error) {
 	if listStr == "" {
