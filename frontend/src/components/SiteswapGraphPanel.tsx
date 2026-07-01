@@ -9,11 +9,13 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { lazy, useMemo, useState } from 'react'
+import { lazy, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api/client'
 import { fetchGraphJSON } from '../api/siteswap'
 import { CornerSettingsPopover } from './CornerSettingsPopover'
+import { ForceExpertPanel } from '../graph/expert/ForceExpertPanel'
+import { DEFAULT_FORCE_CONFIG, isValidForceConfig, type ForceConfig } from '../graph/expert/ForceConfig'
 import { LAYOUT_OPTIONS } from '../graph/layouts/registry'
 import type { LayoutId } from '../graph/layouts/types'
 import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
@@ -30,6 +32,20 @@ const SiteswapStateGraph = lazy(() =>
 
 type Mode = 'static' | 'interactive'
 
+const FORCE_CONFIG_STORAGE_KEY = 'graph-force-config'
+
+function loadForceConfig(): ForceConfig {
+  if (typeof window === 'undefined') return DEFAULT_FORCE_CONFIG
+  const stored = window.localStorage.getItem(FORCE_CONFIG_STORAGE_KEY)
+  if (!stored) return DEFAULT_FORCE_CONFIG
+  try {
+    const parsed = JSON.parse(stored)
+    return isValidForceConfig(parsed) ? parsed : DEFAULT_FORCE_CONFIG
+  } catch {
+    return DEFAULT_FORCE_CONFIG
+  }
+}
+
 export function SiteswapGraphPanel() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [mode, setMode] = useState<Mode>(() => {
@@ -40,6 +56,7 @@ export function SiteswapGraphPanel() {
     const l = searchParams.get('layout')
     return l === 'circle' || l === 'concentric' ? l : 'force'
   })
+  const [forceConfig, setForceConfig] = useState<ForceConfig>(loadForceConfig)
   const [propsValue, setPropsValue] = useState<number | string>(() => {
     const p = Number(searchParams.get('props'))
     return Number.isInteger(p) && p >= 1 ? p : 3
@@ -71,6 +88,11 @@ export function SiteswapGraphPanel() {
       return prev
     }, { replace: true })
   }
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    window.localStorage.setItem(FORCE_CONFIG_STORAGE_KEY, JSON.stringify(forceConfig))
+  }, [forceConfig])
 
   function handlePatternChange(v: string) {
     setPatternValue(v)
@@ -147,7 +169,7 @@ export function SiteswapGraphPanel() {
         label="Graph settings"
         buttonSize="input-md"
         settings={
-          <Stack gap="sm" style={{ minWidth: 180 }}>
+          <Stack gap="sm" style={{ minWidth: 220 }}>
             <SegmentedControl
               value={mode}
               onChange={handleModeChange}
@@ -164,6 +186,9 @@ export function SiteswapGraphPanel() {
                 size="xs"
                 data={LAYOUT_OPTIONS}
               />
+            ) : null}
+            {mode === 'interactive' && layout === 'force' ? (
+              <ForceExpertPanel value={forceConfig} onChange={setForceConfig} />
             ) : null}
             <MultiplexInput value={multiplex} onChange={setMultiplex} />
           </Stack>
@@ -182,6 +207,7 @@ export function SiteswapGraphPanel() {
                   data={needsApiGraph ? apiGraphQuery.data : undefined}
                   patternView={patternView}
                   layout={layout}
+                  forceConfig={forceConfig}
                 />
               )
             ) : (
