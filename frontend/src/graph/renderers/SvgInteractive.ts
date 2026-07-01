@@ -4,9 +4,9 @@ import { getLayout } from '../layouts/registry'
 import type { ForceHandle, LayoutId, Positions, SimLink, SimNode, SimulationLayout } from '../layouts/types'
 import type { StateEdge, StateGraphData, StateNode } from '../../lib/siteswapStateGraph'
 import { buildLinks, reconcileNodes } from './reconcile'
+import { edgePath, NODE_RADIUS } from './edgePath'
 import classes from '../../components/SiteswapStateGraph.module.css'
 
-const NODE_RADIUS = 20
 const DEFAULT_WIDTH = 640
 const DEFAULT_HEIGHT = 480
 const JITTER = 15
@@ -25,41 +25,6 @@ function edgeColor(height: number): string {
   return EDGE_COLORS[Math.abs(height) % EDGE_COLORS.length]
 }
 
-function selfLoopPath(x: number, y: number) {
-  const r = 22
-  return {
-    d: `M ${x - 6} ${y - NODE_RADIUS + 2} A ${r} ${r} 0 1 1 ${x + 6} ${y - NODE_RADIUS + 2}`,
-    labelX: x,
-    labelY: y - NODE_RADIUS - r * 1.8,
-  }
-}
-function straightPath(sx: number, sy: number, tx: number, ty: number) {
-  const dx = tx - sx, dy = ty - sy
-  const len = Math.sqrt(dx * dx + dy * dy) || 1
-  const ex = tx - (dx / len) * (NODE_RADIUS + 3)
-  const ey = ty - (dy / len) * (NODE_RADIUS + 3)
-  return { d: `M ${sx} ${sy} L ${ex} ${ey}`, labelX: (sx + ex) / 2, labelY: (sy + ey) / 2 - 8 }
-}
-function curvePath(sx: number, sy: number, tx: number, ty: number, perpOffset: number) {
-  const dx = tx - sx, dy = ty - sy
-  const len = Math.sqrt(dx * dx + dy * dy) || 1
-  const cpx = (sx + tx) / 2 + (-dy / len) * perpOffset
-  const cpy = (sy + ty) / 2 + (dx / len) * perpOffset
-  const tdx = tx - cpx, tdy = ty - cpy
-  const tlen = Math.sqrt(tdx * tdx + tdy * tdy) || 1
-  const ex = tx - (tdx / tlen) * (NODE_RADIUS + 3)
-  const ey = ty - (tdy / tlen) * (NODE_RADIUS + 3)
-  return {
-    d: `M ${sx} ${sy} Q ${cpx} ${cpy} ${ex} ${ey}`,
-    labelX: 0.25 * sx + 0.5 * cpx + 0.25 * tx,
-    labelY: 0.25 * sy + 0.5 * cpy + 0.25 * ty,
-  }
-}
-function edgePath(sx: number, sy: number, tx: number, ty: number, perpOffset: number, isSelfLoop: boolean) {
-  if (isSelfLoop) return selfLoopPath(sx, sy)
-  if (perpOffset === 0) return straightPath(sx, sy, tx, ty)
-  return curvePath(sx, sy, tx, ty, perpOffset)
-}
 function nodeId(n: SimNode | string): string {
   return typeof n === 'string' ? n : n.id
 }
