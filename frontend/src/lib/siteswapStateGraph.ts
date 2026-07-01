@@ -230,7 +230,7 @@ export interface PatternWalk {
  * cannot be traced in the given graph.
  */
 export function walkPattern(notation: string, data: StateGraphData): PatternWalk | null {
-  const throws = parseThrows(notation)
+  const throws = parseVanillaThrows(notation)
   if (!throws) return null
 
   const edgeMap = new Map<string, StateEdge>()
