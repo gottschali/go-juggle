@@ -9,7 +9,9 @@ import { SwapIcon } from "@phosphor-icons/react/dist/icons/Swap";
 import { MicrophoneIcon } from "@phosphor-icons/react/dist/icons/Microphone";
 import { CardsThreeIcon } from "@phosphor-icons/react/dist/icons/CardsThree";
 import { MapPinIcon } from "@phosphor-icons/react/dist/icons/MapPin";
+import { FilmSlateIcon } from "@phosphor-icons/react/dist/icons/FilmSlate";
 import type { ReactNode } from "react";
+import { AnimatorPanel } from "./components/AnimatorPanel";
 import { PlaceholderPanel } from "./components/PlaceholderPanel";
 import { PlzSiteswapsPanel } from "./components/PlzSiteswapsPanel";
 import { SiteswapDiagramPanel } from "./components/SiteswapDiagramPanel";
@@ -162,5 +164,15 @@ export const devApps: AppMeta[] = [
     description: "Swiss postal codes that are valid siteswaps.",
     pageDescription: "Swiss postal codes that are valid siteswaps. Collect them all!",
     page: <PlzSiteswapsPanel />,
+  },
+  {
+    id: "animator",
+    label: "Graph Animator",
+    to: "/apps/animator",
+    Icon: FilmSlateIcon,
+    description: "Preview and export a state-graph walk animation.",
+    pageDescription:
+      "Preview and export a state-graph walk animation for a siteswap pattern.",
+    page: <AnimatorPanel />,
   },
 ];
