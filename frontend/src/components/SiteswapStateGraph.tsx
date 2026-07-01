@@ -15,6 +15,7 @@ import {
 import { buildLinks } from '../graph/renderers/reconcile'
 import { mountSvgInteractive, type SvgInteractive } from '../graph/renderers/SvgInteractive'
 import type { LayoutId, Positions, SimLink } from '../graph/layouts/types'
+import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../graph/expert/ForceConfig'
 import { SiteswapLink } from './SiteswapLink'
 
 const WIDTH = 640
@@ -43,6 +44,8 @@ export interface SiteswapStateGraphProps {
   onPatternSelect?: (pattern: string) => void
   /** Layout strategy for the interactive renderer. Defaults to 'force'. */
   layout?: LayoutId
+  /** Force-simulation physics. Defaults to DEFAULT_FORCE_CONFIG (today's baseline). Only affects layout='force'. */
+  forceConfig?: ForceConfig
 }
 
 export interface SiteswapStateGraphHandle {
@@ -66,7 +69,7 @@ function nodeId(n: SimLink['source']): string {
 
 export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapStateGraphProps>(
   function SiteswapStateGraph(
-    { balls, height, patternView, condensed, excludeHeights, data: externalData, onPatternSelect, layout = 'force' },
+    { balls, height, patternView, condensed, excludeHeights, data: externalData, onPatternSelect, layout = 'force', forceConfig = DEFAULT_FORCE_CONFIG },
     ref,
   ) {
     const svgRef = useRef<SVGSVGElement>(null)
@@ -282,6 +285,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
 
     useEffect(() => { rendererRef.current?.reconcile(renderGraph ?? EMPTY_GRAPH) }, [renderGraph])
     useEffect(() => { rendererRef.current?.setLayout(layout) }, [layout])
+    useEffect(() => { rendererRef.current?.setForceConfig(forceConfig) }, [forceConfig])
 
     // Reset selection whenever the underlying graph/filter/layout changes (matches prior teardown).
     useEffect(() => {
