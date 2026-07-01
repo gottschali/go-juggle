@@ -37,6 +37,11 @@ export interface ForceHandle {
   simulation: d3.Simulation<SimNode, SimLink>
   nodes: SimNode[]
   onTick(cb: () => void): void
+  reconcile(nodes: SimNode[], links: SimLink[], reheat?: number): void
+  addNode(node: SimNode): void
+  addEdge(link: SimLink): void
+  settle(maxTicks?: number): Positions
+  positions(): Positions
   stop(): void
 }
 
