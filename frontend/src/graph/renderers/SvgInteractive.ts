@@ -1,4 +1,5 @@
 import * as d3 from 'd3'
+import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../expert/ForceConfig'
 import { getLayout } from '../layouts/registry'
 import type { ForceHandle, LayoutId, Positions, SimLink, SimNode, SimulationLayout } from '../layouts/types'
 import type { StateEdge, StateGraphData, StateNode } from '../../lib/siteswapStateGraph'
@@ -85,6 +86,7 @@ export interface SvgInteractive {
   reconcile(graph: StateGraphData): void
   setLayout(id: LayoutId): void
   setView(view: RenderView): void
+  setForceConfig(cfg: ForceConfig): void
   onEdgeClick(cb: (edgeId: string) => void): void
   onNodeClick(cb: (nodeId: string) => void): void
   addNode(node: StateNode, anchorId?: string): void
@@ -103,6 +105,7 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
   let nodes: SimNode[] = []
   let links: SimLink[] = []
   let handle: ForceHandle | null = null
+  let currentForceConfig: ForceConfig = DEFAULT_FORCE_CONFIG
   let view: RenderView = {}
   let edgeClickCb: (id: string) => void = () => {}
   let nodeClickCb: (id: string) => void = () => {}
@@ -236,6 +239,7 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
     const layout = getLayout(layoutId)
     if (layout.kind === 'simulation') {
       handle = (layout as SimulationLayout).create(nodes, links, { width, height })
+      handle.setConfig(currentForceConfig, 0)
       handle.onTick(renderFrame)
     } else {
       const positions = layout.compute(graph, { width, height })
@@ -275,6 +279,11 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
     view = next
     nodeEls?.style('cursor', () => (view.readOnly ? null : 'pointer'))
     applyView()
+  }
+
+  function setForceConfig(cfg: ForceConfig) {
+    currentForceConfig = cfg
+    if (handle) handle.setConfig(cfg)
   }
 
   function addNode(node: StateNode, anchorId?: string) {
@@ -327,6 +336,7 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
     reconcile,
     setLayout,
     setView,
+    setForceConfig,
     onEdgeClick: (cb) => { edgeClickCb = cb },
     onNodeClick: (cb) => { nodeClickCb = cb },
     addNode,
