@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-migrate db-rollback db-redo db-status db-reset db-psql db-destroy seed test-db sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
+.PHONY: all generate fmt lint build test cover cover-html e2e clean run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-migrate db-rollback db-redo db-status db-reset db-psql db-destroy seed test-db sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
 
 WASM_DIR := frontend/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -36,6 +36,9 @@ cover-html: cover
 	go tool cover -html=cover.out -o coverage.html
 	@echo "Wrote coverage.html"
 
+clean:
+	rm -rf bin coverage.html cover.out
+ 
 e2e: wasm
 	cd frontend && pnpm run test:e2e
 
