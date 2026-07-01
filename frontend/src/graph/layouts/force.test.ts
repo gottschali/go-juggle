@@ -1,5 +1,6 @@
 import type * as d3 from 'd3'
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_FORCE_CONFIG } from '../expert/ForceConfig'
 import { forceLayout } from './force'
 import type { SimLink, SimNode } from './types'
 
@@ -39,5 +40,55 @@ describe('forceLayout handle', () => {
     const lf = h.simulation.force('link') as d3.ForceLink<SimNode, SimLink>
     expect(lf.links().length).toBe(2)
     h.stop()
+  })
+
+  it('setConfig updates distance/charge/collision/center/decay parameters', () => {
+    const h = forceLayout.create(mkNodes(['a', 'b']), [mkLink('a', 'b')], { width: 640, height: 480 })
+    h.setConfig({
+      linkDistance: 200, linkStrength: 1, chargeStrength: -900,
+      collisionRadius: 80, centerStrength: 0.15, alphaDecay: 0.05, velocityDecay: 0.6,
+    }, 0)
+    const lf = h.simulation.force('link') as d3.ForceLink<SimNode, SimLink>
+    expect(lf.distance()(lf.links()[0], 0, lf.links())).toBe(200)
+    const chargeF = h.simulation.force('charge') as d3.ForceManyBody<SimNode>
+    expect(chargeF.strength()(mkNodes(['x'])[0], 0, [])).toBe(-900)
+    const collideF = h.simulation.force('collision') as d3.ForceCollide<SimNode>
+    expect(collideF.radius()(mkNodes(['x'])[0], 0, [])).toBe(80)
+    const xF = h.simulation.force('x') as d3.ForceX<SimNode>
+    expect(xF.strength()(mkNodes(['x'])[0], 0, [])).toBe(0.15)
+    expect(h.simulation.alphaDecay()).toBe(0.05)
+    expect(h.simulation.velocityDecay()).toBe(0.6)
+    h.stop()
+  })
+
+  it('setConfig scales the default per-node link strength as a multiplier, not a flat override', () => {
+    const nodes = mkNodes(['hub', 'leaf1', 'leaf2', 'leaf3'])
+    const links = [mkLink('hub', 'leaf1'), mkLink('hub', 'leaf2'), mkLink('hub', 'leaf3')]
+    const h = forceLayout.create(nodes, links, { width: 640, height: 480 })
+    const lf = h.simulation.force('link') as d3.ForceLink<SimNode, SimLink>
+    const before = links.map((l, i) => lf.strength()(l, i, links))
+    h.setConfig({ ...DEFAULT_FORCE_CONFIG, linkStrength: 2 }, 0)
+    const after = links.map((l, i) => lf.strength()(l, i, links))
+    for (let i = 0; i < links.length; i++) expect(after[i]).toBeCloseTo(before[i] * 2, 6)
+    h.stop()
+  })
+
+  it('applying DEFAULT_FORCE_CONFIG via setConfig right after creation reproduces untouched behavior', () => {
+    const ids = ['a', 'b', 'c', 'd']
+    const linksFor = () => [mkLink('a', 'b'), mkLink('b', 'c'), mkLink('c', 'd'), mkLink('d', 'a')]
+
+    const h1 = forceLayout.create(mkNodes(ids), linksFor(), { width: 640, height: 480 })
+    const p1 = h1.settle(300)
+    h1.stop()
+
+    const h2 = forceLayout.create(mkNodes(ids), linksFor(), { width: 640, height: 480 })
+    h2.setConfig(DEFAULT_FORCE_CONFIG, 0)
+    const p2 = h2.settle(300)
+    h2.stop()
+
+    for (const id of ids) {
+      expect(p2[id].x).toBeCloseTo(p1[id].x, 6)
+      expect(p2[id].y).toBeCloseTo(p1[id].y, 6)
+    }
   })
 })

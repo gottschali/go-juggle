@@ -1,6 +1,7 @@
 import type * as d3 from 'd3'
 import type { StateGraph } from '../model'
 import type { StateEdge } from '../../lib/siteswapStateGraph'
+import type { ForceConfig } from '../expert/ForceConfig'
 
 // ── Renderer datums (moved here so force.ts can own the simulation) ──────────
 export interface SimNode extends d3.SimulationNodeDatum {
@@ -42,6 +43,7 @@ export interface ForceHandle {
   addEdge(link: SimLink): void
   settle(maxTicks?: number): Positions
   positions(): Positions
+  setConfig(cfg: ForceConfig, reheat?: number): void
   stop(): void
 }
 

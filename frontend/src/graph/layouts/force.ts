@@ -1,21 +1,26 @@
 import * as d3 from 'd3'
+import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../expert/ForceConfig'
 import type { ForceHandle, Positions, SimLink, SimNode, SimulationLayout, SizeOpts } from './types'
-
-const LINK_DISTANCE = 120
-const CHARGE_STRENGTH = -500
-const COLLISION_RADIUS = 50 // NODE_RADIUS (20) * 2.5
-const CENTER_STRENGTH = 0.04
 
 function createForce(nodes: SimNode[], links: SimLink[], opts: SizeOpts): ForceHandle {
   const { width, height } = opts
+
+  const linkForce = d3.forceLink<SimNode, SimLink>(links).id((d) => d.id).distance(DEFAULT_FORCE_CONFIG.linkDistance)
+  // Capture d3's adaptive per-node-degree default BEFORE any override, so setConfig can later
+  // apply linkStrength as a multiplier on top of it (a flat override would break the "no
+  // behavior change" guarantee for any node whose degree != 1).
+  const defaultLinkStrength = linkForce.strength()
+
   const simulation = d3
     .forceSimulation<SimNode, SimLink>(nodes)
-    .force('link', d3.forceLink<SimNode, SimLink>(links).id((d) => d.id).distance(LINK_DISTANCE))
-    .force('charge', d3.forceManyBody().strength(CHARGE_STRENGTH))
+    .force('link', linkForce)
+    .force('charge', d3.forceManyBody().strength(DEFAULT_FORCE_CONFIG.chargeStrength))
     .force('center', d3.forceCenter(width / 2, height / 2))
-    .force('collision', d3.forceCollide(COLLISION_RADIUS))
-    .force('x', d3.forceX(width / 2).strength(CENTER_STRENGTH))
-    .force('y', d3.forceY(height / 2).strength(CENTER_STRENGTH))
+    .force('collision', d3.forceCollide(DEFAULT_FORCE_CONFIG.collisionRadius))
+    .force('x', d3.forceX(width / 2).strength(DEFAULT_FORCE_CONFIG.centerStrength))
+    .force('y', d3.forceY(height / 2).strength(DEFAULT_FORCE_CONFIG.centerStrength))
+    .alphaDecay(DEFAULT_FORCE_CONFIG.alphaDecay)
+    .velocityDecay(DEFAULT_FORCE_CONFIG.velocityDecay)
 
   const snapshot = (): Positions => {
     const p: Positions = {}
@@ -45,6 +50,20 @@ function createForce(nodes: SimNode[], links: SimLink[], opts: SizeOpts): ForceH
       return snapshot()
     },
     positions: snapshot,
+    setConfig: (cfg: ForceConfig, reheat = 0.3) => {
+      const lf = simulation.force('link') as d3.ForceLink<SimNode, SimLink> | undefined
+      lf?.distance(cfg.linkDistance).strength((l, i, ls) => defaultLinkStrength(l, i, ls) * cfg.linkStrength)
+      const chargeF = simulation.force('charge') as d3.ForceManyBody<SimNode> | undefined
+      chargeF?.strength(cfg.chargeStrength)
+      const collideF = simulation.force('collision') as d3.ForceCollide<SimNode> | undefined
+      collideF?.radius(cfg.collisionRadius)
+      const xF = simulation.force('x') as d3.ForceX<SimNode> | undefined
+      xF?.strength(cfg.centerStrength)
+      const yF = simulation.force('y') as d3.ForceY<SimNode> | undefined
+      yF?.strength(cfg.centerStrength)
+      simulation.alphaDecay(cfg.alphaDecay).velocityDecay(cfg.velocityDecay)
+      if (reheat > 0) simulation.alpha(reheat).restart()
+    },
     stop: () => { simulation.stop() },
   }
 }
