@@ -116,6 +116,47 @@ func TestParsePeriodRange(t *testing.T) {
 	}
 }
 
+func TestParseBoundedRange(t *testing.T) {
+	tests := []struct {
+		name        string
+		input       string
+		minAllowed  int
+		maxAllowed  int
+		expectedMin int
+		expectedMax int
+		shouldError bool
+	}{
+		{"bounded single", "3", 0, 20, 3, 3, false},
+		{"bounded range", "3-5", 0, 20, 3, 5, false},
+		{"reject open end", "5-", 0, 20, 0, 0, true},
+		{"reject open start when below min", "-5", 1, 20, 0, 0, true},
+		{"reject oversized max", "3-25", 0, 20, 0, 0, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mi, ma, err := service.ParseBoundedRange(tt.input, tt.minAllowed, tt.maxAllowed)
+
+			if tt.shouldError {
+				if err == nil {
+					t.Errorf("ParseBoundedRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Errorf("ParseBoundedRange(%q) unexpected error: %v", tt.input, err)
+				return
+			}
+
+			if mi != tt.expectedMin || ma != tt.expectedMax {
+				t.Errorf("ParseBoundedRange(%q) = (%d, %d), expected (%d, %d)",
+					tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
+			}
+		})
+	}
+}
+
 func TestParseHeightList(t *testing.T) {
 	tests := []struct {
 		name        string

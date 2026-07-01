@@ -26,6 +26,10 @@ linters:
     paths:
       - frontend
     rules:
+      - path: '(.+)_test\.go'
+        linters:
+          - lll
+          - goconst
       - source: "`.*`"
         linters:
           - lll
