@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { enumerateCards } from './jugglingCards'
+import { enumerateCards, groupByArrival, isClosedSequence } from './jugglingCards'
 
 describe('enumerateCards — smallest cases', () => {
   test('b=0 has exactly 1 card (the empty no-throw card)', () => {
@@ -124,6 +124,50 @@ describe('enumerateCards — invariants hold for every generated card', () => {
           seen.add(key)
         }
       }
+    }
+  })
+})
+
+describe('groupByArrival', () => {
+  test('groups cards by their arrival composition', () => {
+    const cards = enumerateCards(2, 2)
+    const groups = groupByArrival(cards)
+    expect(groups.get('2')).toHaveLength(3)
+    expect(groups.get('1,1')).toHaveLength(4)
+  })
+})
+
+describe('isClosedSequence', () => {
+  test('false for an empty sequence', () => {
+    expect(isClosedSequence([])).toBe(false)
+  })
+
+  test('true when the last departure equals the first arrival', () => {
+    const cards = enumerateCards(2, 2)
+    const twoTwo = cards.find((c) => c.arrival.join() === '2' && c.departure.join() === '2' && c.isThrow)!
+    expect(isClosedSequence([twoTwo])).toBe(true)
+  })
+
+  test('false when the sequence does not return to its start', () => {
+    const cards = enumerateCards(2, 2)
+    const toSplit = cards.find((c) => c.arrival.join() === '2' && c.departure.join() === '1,1')!
+    expect(isClosedSequence([toSplit])).toBe(false)
+  })
+})
+
+describe('Theorem 9 — period-1 pattern count equals partitions of b', () => {
+  test('tr(A_b) - sum_{i<b} tr(A_i) equals p(b) for b=0..8', () => {
+    const partitions = [1, 1, 2, 3, 5, 7, 11, 15, 22] // p(0..8), OEIS A000041
+    const selfLoopCount = (b: number) =>
+      enumerateCards(b, Infinity).filter(
+        (c) => c.arrival.length === c.departure.length && c.arrival.every((v, i) => v === c.departure[i]),
+      ).length // tr(A_b): every closed walk of length 1, throw or no-throw
+
+    let sumOfSmaller = 0
+    for (let b = 0; b <= 8; b++) {
+      const trace = selfLoopCount(b)
+      expect(trace - sumOfSmaller).toBe(partitions[b])
+      sumOfSmaller += trace
     }
   })
 })
