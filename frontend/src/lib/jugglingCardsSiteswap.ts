@@ -21,10 +21,11 @@ function precomputeStep(card: JugglingCard): CardStep {
   const continueTo = new Map<number, number>()
 
   if (!card.isThrow) {
-    // Nothing lands at a rest beat, so every arrival group continues and none
-    // is excluded/shifted the way arrival-index 0 is on a throw beat below:
-    // continuations[i] describes arrival-index i directly, with no offset.
-    card.continuations.forEach((departureIndex, i) => continueTo.set(i, departureIndex))
+    // A non-throw card is always the identity (arrival === departure elementwise,
+    // guaranteed by every JugglingCard producer) — map every position straight
+    // across rather than reinterpreting `continuations`, whose indexing convention
+    // differs between producers (enumerateCards vs. this file's cardsFromThrows).
+    card.arrival.forEach((_, i) => continueTo.set(i, i))
     return { isThrow: false, continueTo, newAt: new Map() }
   }
 
