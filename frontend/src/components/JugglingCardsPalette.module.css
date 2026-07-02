@@ -1,0 +1,24 @@
+/* frontend/src/components/JugglingCardsPalette.module.css */
+.cell {
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--mantine-radius-sm);
+  border: 1px solid var(--mantine-color-gray-3);
+  transition: border-color 100ms ease;
+  background: var(--mantine-color-body);
+}
+
+.cell:hover:not(:disabled) {
+  border-color: var(--mantine-color-blue-5);
+}
+
+.cell:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.toggle {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+  cursor: pointer;
+}
