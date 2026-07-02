@@ -1,0 +1,22 @@
+/* frontend/src/components/JugglingCardsSequence.module.css */
+.chip {
+  cursor: grab;
+  user-select: none;
+}
+
+.chip:active {
+  cursor: grabbing;
+}
+
+.strip {
+  overflow-x: auto;
+  padding: 8px;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.beatRow {
+  padding: 8px;
+  background: var(--mantine-color-gray-0);
+  border-radius: var(--mantine-radius-sm);
+}
