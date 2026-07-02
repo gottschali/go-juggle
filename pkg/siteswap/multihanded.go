@@ -31,6 +31,7 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 	return &Siteswap{
 		Flags:       s.flags,
 		Notation:    s.String(),
+		Name:        s.Name(),
 		Valid:       true,
 		Error:       "",
 		Props:       s.props,

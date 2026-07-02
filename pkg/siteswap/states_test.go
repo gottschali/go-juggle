@@ -1,11 +1,47 @@
 package siteswap
 
 import (
+	"encoding/json"
 	"fmt"
 	"iter"
 	"slices"
 	"testing"
 )
+
+// State implementations must marshal to their canonical string representation so
+// the JSON API exposes states as strings (e.g. "33"), matching the documented
+// states example and the frontend's string[] contract. multiplexState used to
+// marshal as a raw int array ([3,3]), crashing the siteswap info miniapp.
+func TestStateMarshalJSON(t *testing.T) {
+	vanilla, err := NewVanillaState("011")
+	if err != nil {
+		t.Fatalf("NewVanillaState error: %v", err)
+	}
+	multiplex, err := NewMultiplexState("33")
+	if err != nil {
+		t.Fatalf("NewMultiplexState error: %v", err)
+	}
+
+	tests := []struct {
+		name  string
+		state State
+		want  string
+	}{
+		{"vanilla", vanilla, `"011"`},
+		{"multiplex", multiplex, `"33"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := json.Marshal(tt.state)
+			if err != nil {
+				t.Fatalf("json.Marshal(%v) error: %v", tt.state, err)
+			}
+			if string(got) != tt.want {
+				t.Errorf("json.Marshal(%v) = %s, want %s", tt.state, got, tt.want)
+			}
+		})
+	}
+}
 
 func TestVanillaStates(t *testing.T) {
 	tt := []struct {

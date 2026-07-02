@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
@@ -34,7 +35,14 @@ const (
 	criteriaPrime = "prime"
 	// criteriaExcited is the name of the excited filter/sort criteria
 	criteriaExcited = "excited"
+	// criteriaSingleOrbit is the name of the single-orbit (monorb) filter criteria
+	criteriaSingleOrbit = "single_orbit"
+	// criteriaSeparated is the name of the separated (one orbit per prop) filter criteria
+	criteriaSeparated = "separated"
 )
+
+// validFilterCriteria lists the recognised filter criteria names.
+var validFilterCriteria = []string{criteriaPrime, criteriaExcited, criteriaSingleOrbit, criteriaSeparated}
 
 // filterPrime filters based on prime property
 type filterPrime struct{}
@@ -50,6 +58,20 @@ func (ec filterExcited) Test(s *siteswap.Siteswap) bool {
 	return s.IsExcited
 }
 
+// filterSingleOrbit filters based on the single-orbit (monorb) property
+type filterSingleOrbit struct{}
+
+func (oc filterSingleOrbit) Test(s *siteswap.Siteswap) bool {
+	return s.IsSingleOrbit
+}
+
+// filterSeparated filters based on the separated (one orbit per prop) property
+type filterSeparated struct{}
+
+func (sc filterSeparated) Test(s *siteswap.Siteswap) bool {
+	return s.IsSeparated
+}
+
 // createFilterCriteria creates a filter criteria from a string name
 func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, error) {
 	switch name {
@@ -57,9 +79,23 @@ func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, err
 		return filterPrime{}, nil
 	case criteriaExcited:
 		return filterExcited{}, nil
+	case criteriaSingleOrbit:
+		return filterSingleOrbit{}, nil
+	case criteriaSeparated:
+		return filterSeparated{}, nil
 	default:
-		return nil, fmt.Errorf("unknown filter criteria: %s (valid: prime, excited)", name)
+		return nil, fmt.Errorf("unknown filter criteria: %s (valid: %s)", name, strings.Join(validFilterCriteria, ", "))
 	}
+}
+
+// hasFilter reports whether specs request the given criteria with the given type.
+func hasFilter(specs []FilterSpec, criteria string, ft FilterType) bool {
+	for _, spec := range specs {
+		if spec.Criteria == criteria && spec.Type == string(ft) {
+			return true
+		}
+	}
+	return false
 }
 
 // applyFilter applies a filter to a list of siteswaps

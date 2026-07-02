@@ -42,27 +42,82 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 	}
 	sn := s.Normalize()
 	return &Siteswap{
-		Flags:       vanillaFlags,
-		Notation:    s.String(),
-		Valid:       s.Validate() == nil,
-		Error:       "",
-		Props:       s.Props(),
-		Jugglers:    s.Jugglers(),
-		Period:      s.Period(),
-		MaxHeight:   s.Height(),
-		IsPrime:     s.Prime(),
-		IsExcited:   s.Excited(),
-		States:      s.States(),
-		Normalized:  sn.String(),
-		Entry:       entry,
-		Exit:        exit,
-		Composition: composition,
-		Orbits:      orbits,
-		FullOrbits:  fullOrbits,
-		Difficulty:  s.Difficulty(),
-		Multiplex:   1,
-		Inverse:     s.Inverse().String(),
+		Flags:         vanillaFlags,
+		Notation:      s.String(),
+		Name:          s.Name(),
+		Valid:         s.Validate() == nil,
+		Error:         "",
+		Props:         s.Props(),
+		Jugglers:      s.Jugglers(),
+		Period:        s.Period(),
+		MaxHeight:     s.Height(),
+		IsPrime:       s.Prime(),
+		IsExcited:     s.Excited(),
+		IsSingleOrbit: s.IsSingleOrbit(),
+		IsSeparated:   s.IsSeparated(),
+		States:        s.States(),
+		Normalized:    sn.String(),
+		Entry:         entry,
+		Exit:          exit,
+		Composition:   composition,
+		Orbits:        orbits,
+		FullOrbits:    fullOrbits,
+		Difficulty:    s.Difficulty(),
+		Multiplex:     1,
+    Inverse:       s.Inverse().String(),
 	}
+}
+
+// IsSingleOrbit reports whether the siteswap is a monorb: all beats lie on a
+// single orbit, i.e. the landing permutation i -> (i + h_i) mod period is one
+// cycle. A zero throw is a fixed point, so patterns with zeros (other than the
+// trivial period 1) are never single-orbit.
+func (s *VanillaSiteswap) IsSingleOrbit() bool {
+	n := s.Period()
+	if n == 0 {
+		return false
+	}
+	seen := make([]bool, n)
+	i, count := 0, 0
+	for !seen[i] {
+		seen[i] = true
+		count++
+		i = (i + int(s.heights[i])) % n
+	}
+	return count == n
+}
+
+// IsSeparated reports whether every prop travels on its own orbit: each cycle
+// of the landing permutation carries exactly one ball (so the number of
+// ball-carrying orbits equals the number of props). It is the opposite extreme
+// from a monorb. Empty beats (zero throws) form zero-ball cycles and are
+// ignored. A cycle carrying two or more balls means props share an orbit.
+func (s *VanillaSiteswap) IsSeparated() bool {
+	n := s.Period()
+	if n == 0 {
+		return false
+	}
+	seen := make([]bool, n)
+	orbits := 0
+	for i := range n {
+		if seen[i] {
+			continue
+		}
+		sum := 0
+		for j := i; !seen[j]; j = (j + int(s.heights[j])) % n {
+			seen[j] = true
+			sum += int(s.heights[j])
+		}
+		switch balls := sum / n; balls {
+		case 0:
+			// empty beat cycle, carries no prop
+		case 1:
+			orbits++
+		default:
+			return false // a cycle carries multiple props
+		}
+	}
+	return orbits == s.Props()
 }
 
 // String returns a string representation of the siteswap.

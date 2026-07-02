@@ -18,81 +18,47 @@ import { SiteswapMatrixPanel } from "../components/SiteswapMatrixPanel";
 import { ArrowUpIcon } from "@phosphor-icons/react/dist/icons/ArrowUp";
 import { ArrowDownIcon } from "@phosphor-icons/react/dist/icons/ArrowDown";
 import { SiteswapLadderPanel } from "../components/SiteswapLadderPanel";
+import { SiteswapTrainerPanel } from "../components/SiteswapTrainerPanel";
+import { apps } from "../appRegistry";
 
 interface DashboardCard {
   id: string;
   title: string;
   description: string;
   status?: string;
-  actionTo?: string;
+  // Route to the standalone mini app, if any (the "more" placeholder has none).
+  to?: string;
   panel: React.ReactNode;
 }
 
-const dashboardCards: DashboardCard[] = [
-   {
-    id: "info",
-    title: "Siteswap Info",
-    description: "Inspect siteswap properties and validation details.",
-    actionTo: "/apps/info",
-    panel: <SiteswapInfoPanel compact />,
-  },
-  {
-    id: "graph",
-    title: "Siteswap Graph",
-    description: "Render a state graph for a props/height configuration.",
-    actionTo: "/apps/graph",
-    panel: <SiteswapGraphPanel />,
-  },
-  {
-    id: "diagram",
-    title: "Siteswap Diagram",
-    description: "Generate transition tables.",
-    actionTo: "/apps/diagram",
-    panel: <SiteswapDiagramPanel />,
-  },
+// The rendered panel for each mini app, keyed by registry id.
+const panelsById: Record<string, React.ReactNode> = {
+  graph: <SiteswapGraphPanel />,
+  diagram: <SiteswapDiagramPanel />,
+  info: <SiteswapInfoPanel compact />,
+  generator: <SiteswapGeneratorPanel />,
+  matrix: <SiteswapMatrixPanel />,
+  ladder: <SiteswapLadderPanel />,
+  trainer: <SiteswapTrainerPanel />,
+  audio: (
+    <PlaceholderPanel
+      status="Audio counter integration pending."
+      details="Will link to the legacy project in the interim."
+    />
+  ),
+  cards: <PlaceholderPanel status="Demo placeholder for juggling cards." />,
+};
 
-  {
-    id: "generator",
-    title: "Siteswap Generator",
-    description: "Generate siteswap patterns from constraints.",
-    actionTo: "/apps/generator",
-    panel: <SiteswapGeneratorPanel />,
-  },
-  {
-    id: "matrix",
-    title: "Siteswap Matrix",
-    description: "Pick a pattern from a matrix.",
-    actionTo: "/apps/matrix",
-    panel: <SiteswapMatrixPanel />,
-  },
-  {
-    id: "ladder",
-    title: "Siteswap Ladder Diagram",
-    description: "Ladder diagram visualizing the orbits.",
-    status: "Migration",
-    panel: (
-      <SiteswapLadderPanel />
-    ),
-  },
-  {
-    id: "audio",
-    title: "Audio Counter",
-    description: "Integrate the separate audio counter project.",
-    status: "Migration",
-    panel: (
-      <PlaceholderPanel
-        status="Audio counter integration pending."
-        details="Will link to the legacy project in the interim."
-      />
-    ),
-  },
-  {
-    id: "cards",
-    title: "Juggling Cards",
-    description: "Create juggling patterns using cards.",
-    status: "Migration",
-    panel: <PlaceholderPanel status="Demo placeholder for juggling cards." />,
-  },
+// Cards are driven by the shared app registry, plus a dashboard-only placeholder.
+const dashboardCards: DashboardCard[] = [
+  ...apps.map((app) => ({
+    id: app.id,
+    title: app.label,
+    description: app.description,
+    status: app.status,
+    to: app.to,
+    panel: panelsById[app.id],
+  })),
   {
     id: "more",
     title: "More coming",
@@ -129,8 +95,6 @@ const loadDashboardOrder = () => {
   }
 };
 
-// TODO: ideally is in sync with the Navigation in the main app
-//  so could be driven by config data
 export function Dashboard() {
   const [cardOrder, setCardOrder] = useState(loadDashboardOrder);
   const cardsById = useMemo(
@@ -180,12 +144,14 @@ export function Dashboard() {
             return null;
           }
 
+          const title = card.title;
+
           return (
             <MiniAppCard
               key={card.id}
-              title={card.title}
+              title={title}
               description={card.description}
-              actionTo={card.actionTo}
+              actionTo={card.to}
               status={card.status}
               headerActions={
                 <Group gap={4}>
@@ -193,7 +159,7 @@ export function Dashboard() {
                     <ActionIcon
                       size="sm"
                       variant="subtle"
-                      aria-label={`Move ${card.title} up`}
+                      aria-label={`Move ${title} up`}
                       onClick={() => moveCard(index, -1)}
                     >
                       <ArrowUpIcon size={8} />
@@ -204,7 +170,7 @@ export function Dashboard() {
                     <ActionIcon
                       size="sm"
                       variant="subtle"
-                      aria-label={`Move ${card.title} down`}
+                      aria-label={`Move ${title} down`}
                       onClick={() => moveCard(index, 1)}
                     >
                       <ArrowDownIcon size={8} />

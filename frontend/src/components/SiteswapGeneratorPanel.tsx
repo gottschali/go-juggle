@@ -13,6 +13,8 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { PrinterIcon } from '@phosphor-icons/react/dist/icons/Printer'
+import { CopyIcon } from '@phosphor-icons/react/dist/icons/Copy'
+import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
 import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { useMemo, useState } from 'react'
@@ -22,14 +24,16 @@ import type { GeneratedSiteswap } from '../api/types'
 import { formatThrows, throwToChar } from '../lib/siteswapMatrix'
 import type { ThrowValue } from '../lib/siteswapMatrix'
 import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
-import { SiteswapLink } from './SiteswapLink'
 import type { HeightState } from './HeightFilter'
+import { heightStatesToParams } from '../lib/heightStates'
+import { SiteswapLink } from './SiteswapLink'
 import { MultiplexInput } from './MultiplexInput'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsBallPicker } from './PropsBallPicker'
+import { SortOrderInput } from './SortOrderInput'
+import { DEFAULT_SORTERS, serializeSorters } from '../lib/sortOrder'
+import type { SortCriterion } from '../lib/sortOrder'
 import classes from './SiteswapGeneratorPanel.module.css'
-
-const defaultSorters = 'props=asc,excited=asc,notation=asc'
 
 type FilterMode = 'include' | 'exclude' | 'only'
 
@@ -41,6 +45,9 @@ export function SiteswapGeneratorPanel() {
   const [multiplex, setMultiplex] = useState<number | string>(1)
   const [primeFilter, setPrimeFilter] = useState<FilterMode>('include')
   const [excitedFilter, setExcitedFilter] = useState<FilterMode>('include')
+  const [orbitFilter, setOrbitFilter] = useState<FilterMode>('include')
+  const [separatedFilter, setSeparatedFilter] = useState<FilterMode>('include')
+  const [sorters, setSorters] = useState<SortCriterion[]>(DEFAULT_SORTERS)
 
   const [heightLow, heightHigh] = heightRange
   const [periodLow, periodHigh] = periodRange
@@ -58,18 +65,16 @@ export function SiteswapGeneratorPanel() {
   const currentParams = useMemo(() => {
     if (!hasValidInputs) return null
 
-    const excludeHeights = Object.entries(heightStates)
-      .filter(([, s]) => s === HEIGHT_EXCLUDE)
-      .map(([h]) => h)
-      .join(',')
+    const { excludeHeights, mustHeights } = heightStatesToParams(heightStates)
 
     return {
       props: propsValue,
       height: `${heightLow}-${heightHigh}`,
       period: `${periodLow}-${periodHigh}`,
       excludeHeights,
-      filter: `prime=${primeFilter},excited=${excitedFilter}`,
-      sorters: defaultSorters,
+      mustHeights,
+      filter: `prime=${primeFilter},excited=${excitedFilter},single_orbit=${orbitFilter},separated=${separatedFilter}`,
+      sorters: serializeSorters(sorters),
       multiplex: parsedMultiplex,
     } satisfies GenerateParams
   }, [
@@ -83,9 +88,13 @@ export function SiteswapGeneratorPanel() {
     periodLow,
     propsValue,
     primeFilter,
+    orbitFilter,
+    separatedFilter,
+    sorters,
   ])
 
   const [submittedParams, setSubmittedParams] = useState<GenerateParams | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const query = useQuery({
     queryKey: ['siteswap-generator', submittedParams],
@@ -97,6 +106,20 @@ export function SiteswapGeneratorPanel() {
     event.preventDefault()
     if (!currentParams) return
     setSubmittedParams(currentParams)
+  }
+
+  const formatRow = (siteswap: GeneratedSiteswap) => {
+    const entry = formatThrows(siteswap.entry as ThrowValue[])
+    const exit = formatThrows(siteswap.exit as ThrowValue[])
+    return [entry, siteswap.notation, exit].filter(Boolean).join(' ')
+  }
+
+  const handleCopy = async () => {
+    if (!query.data) return
+    const text = query.data.siteswaps.map(formatRow).join('\n')
+    await navigator.clipboard.writeText(text)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
   }
 
   const renderRow = (siteswap: GeneratedSiteswap) => {
@@ -127,6 +150,7 @@ export function SiteswapGeneratorPanel() {
             <RangeSlider
               min={0}
               max={20}
+              minRange={0}
               value={heightRange}
               onChange={setHeightRange}
               label={null}
@@ -143,6 +167,7 @@ export function SiteswapGeneratorPanel() {
             <RangeSlider
               min={1}
               max={20}
+              minRange={1}
               value={periodRange}
               onChange={setPeriodRange}
               label={null}
@@ -156,17 +181,32 @@ export function SiteswapGeneratorPanel() {
           max={heightHigh}
           states={heightStates}
           onSetState={(h, s) => setHeightStates((prev) => ({ ...prev, [h]: s }))}
+          onReset={() => setHeightStates({})}
         />
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-          <Radio.Group label="Prime filter" value={primeFilter} onChange={setPrimeFilter}>
+          <Radio.Group label="Prime filter" value={primeFilter} onChange={(v) => setPrimeFilter(v as FilterMode)}>
             <Group gap="sm" mt="xs">
               <Radio value="include" label="Include" />
               <Radio value="only" label="Only" />
               <Radio value="exclude" label="Exclude" />
             </Group>
           </Radio.Group>
-          <Radio.Group label="Excited filter" value={excitedFilter} onChange={setExcitedFilter}>
+          <Radio.Group label="Excited filter" value={excitedFilter} onChange={(v) => setExcitedFilter(v as FilterMode)}>
+            <Group gap="sm" mt="xs">
+              <Radio value="include" label="Include" />
+              <Radio value="only" label="Only" />
+              <Radio value="exclude" label="Exclude" />
+            </Group>
+          </Radio.Group>
+          <Radio.Group label="Single orbit" value={orbitFilter} onChange={(v) => setOrbitFilter(v as FilterMode)}>
+            <Group gap="sm" mt="xs">
+              <Radio value="include" label="Include" />
+              <Radio value="only" label="Only" />
+              <Radio value="exclude" label="Exclude" />
+            </Group>
+          </Radio.Group>
+          <Radio.Group label="Separate orbits" value={separatedFilter} onChange={(v) => setSeparatedFilter(v as FilterMode)}>
             <Group gap="sm" mt="xs">
               <Radio value="include" label="Include" />
               <Radio value="only" label="Only" />
@@ -175,8 +215,9 @@ export function SiteswapGeneratorPanel() {
           </Radio.Group>
         </SimpleGrid>
 
-        <Group justify="space-between" align="flex-end">
-          <Text size="xs" c="dimmed">Sort order: props → excited → notation</Text>
+        <SortOrderInput value={sorters} onChange={setSorters} />
+
+        <Group justify="flex-end">
           <Button type="submit" disabled={!currentParams}>Generate patterns</Button>
         </Group>
 
@@ -194,16 +235,28 @@ export function SiteswapGeneratorPanel() {
               <Group justify="space-between" align="center" wrap="nowrap">
                 <Text size="sm" c="dimmed">Found {query.data.count} siteswaps</Text>
                 {query.data.count > 0 ? (
-                  <Tooltip label="Print results">
-                    <ActionIcon
-                      className={classes.printButton}
-                      variant="subtle"
-                      aria-label="Print results"
-                      onClick={() => window.print()}
-                    >
-                      <PrinterIcon size={32} />
-                    </ActionIcon>
-                  </Tooltip>
+                  <Group gap="xs" wrap="nowrap">
+                    <Tooltip label={copied ? 'Copied!' : 'Copy results'}>
+                      <ActionIcon
+                        className={classes.printButton}
+                        variant="subtle"
+                        aria-label="Copy results"
+                        onClick={handleCopy}
+                      >
+                        {copied ? <CheckIcon size={32} /> : <CopyIcon size={32} />}
+                      </ActionIcon>
+                    </Tooltip>
+                    <Tooltip label="Print results">
+                      <ActionIcon
+                        className={classes.printButton}
+                        variant="subtle"
+                        aria-label="Print results"
+                        onClick={() => window.print()}
+                      >
+                        <PrinterIcon size={32} />
+                      </ActionIcon>
+                    </Tooltip>
+                  </Group>
                 ) : null}
               </Group>
               {query.data.count > 0 ? (
@@ -213,7 +266,9 @@ export function SiteswapGeneratorPanel() {
                   </Stack>
                 </ScrollArea.Autosize>
               ) : (
-                <Text size="sm">No siteswaps found matching the criteria.</Text>
+                <Text size="sm">
+                  {query.data.reason || 'No siteswaps found matching the criteria.'}
+                </Text>
               )}
             </Stack>
           </Paper>

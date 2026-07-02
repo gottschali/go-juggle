@@ -1,0 +1,78 @@
+.reelWrap {
+  width: 100%;
+}
+
+.maximized {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow: auto;
+  padding: var(--mantine-spacing-md);
+  background: var(--mantine-color-body);
+}
+
+.inner {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.controls {
+  transition: opacity 250ms ease;
+}
+
+.controlsHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.speed {
+  flex: 1;
+  min-width: 220px;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.stripLabel {
+  padding-right: 6px;
+  flex: 0 0 auto;
+}
+
+.chip {
+  flex: 0 0 auto;
+  min-width: 1.75rem;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+  background: transparent;
+  color: var(--mantine-color-text);
+  font-family: var(--mantine-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--mantine-font-size-sm);
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.chipCurrent {
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.chipCurrent:hover {
+  background: var(--mantine-primary-color-filled-hover);
+}
+
+.chipRest {
+  color: var(--mantine-color-dimmed);
+}

@@ -64,8 +64,16 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
 
   const patternTrimmed = debouncedPattern.trim()
   const info = query.data
+  // The client-side state graph is vanilla-only (bit-states), so it cannot
+  // represent multiplex patterns like [33] (props > height, or multiple props
+  // per position). Vanilla patterns always report multiplex === 1.
+  const isMultiplex = (info?.multiplex ?? 1) > 1
   const canShowGraph =
-    !compact && info?.valid && typeof info.props === 'number' && typeof info.max_height === 'number'
+    !compact &&
+    info?.valid &&
+    !isMultiplex &&
+    typeof info.props === 'number' &&
+    typeof info.max_height === 'number'
 
   // Build the "open in graph explorer" URL with props and height pre-filled
   const explorerUrl = canShowGraph
@@ -98,6 +106,12 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             </Badge>
             {info.normalized ? <Badge variant="outline">Normalized</Badge> : null}
           </Group>
+
+          {info.name ? (
+            <Text size="sm" c="dimmed" fs="italic">
+              {info.name}
+            </Text>
+          ) : null}
 
           {!info.valid && info.error ? (
             <Alert color="orange" title="Parsing error">
@@ -194,6 +208,19 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                     condensed={graphMode === 'condensed'}
                   />
                 </JugglingLoaderSuspense>
+              </Stack>
+            </>
+          ) : null}
+
+          {/* State graph is vanilla-only; explain its absence for multiplex */}
+          {!compact && info.valid && isMultiplex ? (
+            <>
+              <Divider />
+              <Stack gap="xs">
+                <Title order={5}>State graph</Title>
+                <Text size="sm" c="dimmed">
+                  State graph is not available for multiplex patterns.
+                </Text>
               </Stack>
             </>
           ) : null}

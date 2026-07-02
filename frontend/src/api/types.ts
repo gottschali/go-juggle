@@ -1,5 +1,6 @@
 export interface SiteswapInfo {
   notation: string
+  name?: string
   valid: boolean
   error?: string
   props?: number
@@ -8,6 +9,8 @@ export interface SiteswapInfo {
   max_height?: number
   is_prime?: boolean
   is_excited?: boolean
+  is_single_orbit?: boolean
+  is_separated?: boolean
   normalized?: string
   states?: string[]
   composition?: string[]
@@ -69,12 +72,15 @@ export interface GeneratedSiteswap {
   props?: number
   is_prime?: boolean
   is_excited?: boolean
+  is_single_orbit?: boolean
+  is_separated?: boolean
 }
 
 export interface GenerateResult {
   count: number
   siteswaps: GeneratedSiteswap[]
   exclude_heights?: string
+  reason?: string
 }
 
 // Mirrors pkg/siteswap/graph.go — used when consuming the /api/v1/graph JSON endpoint.

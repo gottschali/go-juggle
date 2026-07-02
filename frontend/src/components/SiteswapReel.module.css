@@ -1,0 +1,92 @@
+.reel {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-default);
+  user-select: none;
+}
+
+.column {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 1;
+  animation: slide-down var(--reel-slide-ms) ease-out;
+}
+
+@keyframes slide-down {
+  from {
+    transform: translateY(calc(-1 * var(--reel-row-h)));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column {
+    animation: none;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  line-height: 1;
+  font-weight: 500;
+  font-family: var(--mantine-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-text);
+}
+
+.current {
+  font-weight: 800;
+  color: var(--mantine-primary-color-contrast);
+}
+
+.rest {
+  color: var(--mantine-color-dimmed);
+}
+
+/* The framed "window" highlighting the current throw — a solid high-contrast
+   fill so the focused throw stands out at a distance. */
+.center {
+  position: absolute;
+  left: var(--mantine-spacing-sm);
+  right: var(--mantine-spacing-sm);
+  z-index: 0;
+  background: var(--mantine-primary-color-filled);
+  border-radius: var(--mantine-radius-md);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+/* Fade the far upcoming rows out toward the top edge only; the focus sits low
+   (teleprompter style), so the bottom must stay crisp. */
+.fade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    var(--mantine-color-default) 0%,
+    transparent 42%
+  );
+}
+
+.label {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  text-align: center;
+  pointer-events: none;
+}
