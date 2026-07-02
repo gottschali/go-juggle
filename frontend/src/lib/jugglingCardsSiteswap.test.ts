@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { JugglingCard } from './jugglingCards'
-import { formatThrows, siteswapFromCards } from './jugglingCardsSiteswap'
+import { cardsFromSiteswap, formatThrows, siteswapFromCards } from './jugglingCardsSiteswap'
 
 describe('siteswapFromCards', () => {
   test('null for a non-closed sequence', () => {
@@ -43,5 +43,35 @@ describe('formatThrows', () => {
     // of 0,1) — not a valid siteswap. (Careful: repeating one equal height,
     // e.g. [[5],[5]], IS always valid — don't use that as the invalid case.)
     expect(formatThrows([[3], [2]]).isValid).toBe(false)
+  })
+})
+
+describe('cardsFromSiteswap', () => {
+  test('error for empty input', () => {
+    expect(cardsFromSiteswap('   ')).toEqual({ error: 'Enter a siteswap.' })
+  })
+
+  test('error for an invalid pattern', () => {
+    expect('error' in cardsFromSiteswap('54')).toBe(true) // average height 4.5, not an integer ball count
+  })
+
+  test.each(['3', '441', '522', '[43]23'])('round-trips %s through cards and back', (pattern) => {
+    const parsed = cardsFromSiteswap(pattern)
+    if ('error' in parsed) throw new Error(`expected ${pattern} to parse, got: ${parsed.error}`)
+
+    const throws = siteswapFromCards(parsed.cards)
+    expect(throws).not.toBeNull()
+
+    const { notation, isValid } = formatThrows(throws!)
+    expect(isValid).toBe(true)
+    expect(notation).toBe(pattern)
+
+    const averageHeight = throws!.flat().reduce((a, b) => a + b, 0) / throws!.length
+    expect(averageHeight).toBe(parsed.balls)
+  })
+
+  test('rejects sync patterns (cards only model a single async juggler)', () => {
+    const result = cardsFromSiteswap('(4,4)')
+    expect('error' in result).toBe(true)
   })
 })
