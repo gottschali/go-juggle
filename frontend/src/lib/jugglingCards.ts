@@ -120,3 +120,24 @@ export function isClosedSequence(cards: JugglingCard[]): boolean {
   const last = cards[cards.length - 1].departure
   return first.length === last.length && first.every((v, i) => v === last[i])
 }
+
+/**
+ * For a throw card, the departure-index -> count of freshly-thrown balls
+ * landing there (i.e. not already accounted for by a continuing group).
+ * Empty for a non-throw card. Shared by the siteswap height-tracer
+ * (jugglingCardsSiteswap.ts) and the card diagram (JugglingCardDiagram),
+ * which both need to know which departure slots receive new content.
+ */
+export function newArrivalCounts(card: JugglingCard): Map<number, number> {
+  const counts = new Map<number, number>()
+  if (!card.isThrow) return counts
+
+  const embeddedAt = new Map<number, number>()
+  card.continuations.forEach((departureIndex, i) => embeddedAt.set(departureIndex, card.arrival[i + 1]))
+
+  card.departure.forEach((size, index) => {
+    const extra = size - (embeddedAt.get(index) ?? 0)
+    if (extra > 0) counts.set(index, extra)
+  })
+  return counts
+}

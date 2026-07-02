@@ -6,7 +6,7 @@
 // patterns (see jugglingCardsSiteswap.test.ts and Task 5's round-trip tests).
 
 import { Siteswap, VanillaSiteswap } from 'universal-siteswap'
-import { isClosedSequence, type JugglingCard } from './jugglingCards'
+import { isClosedSequence, newArrivalCounts, type JugglingCard } from './jugglingCards'
 import { throwToChar } from './siteswapStateGraph'
 
 interface CardStep {
@@ -30,13 +30,7 @@ function precomputeStep(card: JugglingCard): CardStep {
   }
 
   card.continuations.forEach((departureIndex, i) => continueTo.set(i + 1, departureIndex))
-  const embeddedAt = new Map<number, number>()
-  card.continuations.forEach((departureIndex, i) => embeddedAt.set(departureIndex, card.arrival[i + 1]))
-  const newAt = new Map<number, number>()
-  card.departure.forEach((size, index) => {
-    const extra = size - (embeddedAt.get(index) ?? 0)
-    if (extra > 0) newAt.set(index, extra)
-  })
+  const newAt = newArrivalCounts(card)
   return { isThrow: true, continueTo, newAt }
 }
 
