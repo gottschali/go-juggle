@@ -19,13 +19,16 @@ interface CardStep {
 
 function precomputeStep(card: JugglingCard): CardStep {
   const continueTo = new Map<number, number>()
-  card.continuations.forEach((departureIndex, i) => continueTo.set(i + 1, departureIndex))
 
   if (!card.isThrow) {
-    continueTo.set(0, 0) // identity: q1 also continues, straight across
+    // Nothing lands at a rest beat, so every arrival group continues and none
+    // is excluded/shifted the way arrival-index 0 is on a throw beat below:
+    // continuations[i] describes arrival-index i directly, with no offset.
+    card.continuations.forEach((departureIndex, i) => continueTo.set(i, departureIndex))
     return { isThrow: false, continueTo, newAt: new Map() }
   }
 
+  card.continuations.forEach((departureIndex, i) => continueTo.set(i + 1, departureIndex))
   const embeddedAt = new Map<number, number>()
   card.continuations.forEach((departureIndex, i) => embeddedAt.set(departureIndex, card.arrival[i + 1]))
   const newAt = new Map<number, number>()
@@ -176,5 +179,8 @@ export function cardsFromSiteswap(pattern: string): CardsResult {
     return { error: 'Cards only model a single async juggler (no sync or passing patterns).' }
   }
 
-  return cardsFromThrows(vanilla.throws)
+  // universal-siteswap encodes a rest beat as `[0]` rather than `[]`; normalize
+  // that here (at the boundary where its convention enters) so `cardsFromThrows`
+  // can stay agnostic and keep assuming "empty array = rest" throughout.
+  return cardsFromThrows(vanilla.throws.map((beat) => beat.filter((height) => height > 0)))
 }
