@@ -124,7 +124,7 @@ export function AnimatorPanel() {
 
       <Stack gap={2}>
         <Text size="xs" c="dimmed">Speed: {secondsPerThrow.toFixed(2)}s / throw</Text>
-        <Slider min={0.15} max={0.3} step={0.01} value={secondsPerThrow} onChange={setSecondsPerThrow} label={null} />
+        <Slider min={0.15} max={0.5} step={0.01} value={secondsPerThrow} onChange={setSecondsPerThrow} label={null} />
       </Stack>
 
       {!walk ? (

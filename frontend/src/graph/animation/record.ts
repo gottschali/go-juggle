@@ -11,6 +11,8 @@ export interface RecordOpts {
   width: number
   height: number
   fps?: number
+  /** Output pixel-density multiplier (e.g. 2 = double-resolution frames). Default 2. */
+  scaleFactor?: number
   onProgress?: (frame: number, total: number) => void
 }
 
@@ -31,14 +33,20 @@ export function frameTime(frameIndex: number, fps: number): number {
  */
 export async function recordFrames(opts: RecordOpts): Promise<Blob> {
   const fps = opts.fps ?? 30
+  const scaleFactor = opts.scaleFactor ?? 2
   const totalDuration = opts.walk.edgeIds.length * opts.secondsPerThrow
   const frameCount = computeFrameCount(totalDuration, fps)
 
+  // Render at scaleFactor x pixel density: the canvas backing store is larger,
+  // but everything is drawn using the same logical width/height (opts.width /
+  // opts.height) so layout/fit-transform math is unaffected — only crispness
+  // of the exported PNGs changes.
   const canvas = document.createElement('canvas')
-  canvas.width = opts.width
-  canvas.height = opts.height
+  canvas.width = opts.width * scaleFactor
+  canvas.height = opts.height * scaleFactor
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('2D canvas context unavailable')
+  ctx.scale(scaleFactor, scaleFactor)
 
   const zip = new JSZip()
   for (let i = 0; i < frameCount; i++) {
