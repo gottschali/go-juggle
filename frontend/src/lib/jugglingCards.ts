@@ -101,3 +101,22 @@ export function enumerateCards(balls: number, multiplex: number): JugglingCard[]
 
   return cards
 }
+
+export function groupByArrival(cards: JugglingCard[]): Map<string, JugglingCard[]> {
+  const groups = new Map<string, JugglingCard[]>()
+  for (const card of cards) {
+    const key = card.arrival.join(',')
+    const group = groups.get(key)
+    if (group) group.push(card)
+    else groups.set(key, [card])
+  }
+  return groups
+}
+
+/** A sequence is closed (repeatable as a pattern) when the last card's departure equals the first card's arrival. */
+export function isClosedSequence(cards: JugglingCard[]): boolean {
+  if (cards.length === 0) return false
+  const first = cards[0].arrival
+  const last = cards[cards.length - 1].departure
+  return first.length === last.length && first.every((v, i) => v === last[i])
+}
