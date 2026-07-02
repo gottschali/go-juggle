@@ -64,7 +64,7 @@ function App() {
             </Group>
           </Group>
 
-          <Text size="sm" c="dimmed">
+          <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: "nowrap" }}>
             Juggling, Algorithms, and Math.
           </Text>
         </Group>
