@@ -1,0 +1,55 @@
+package siteswap
+
+import "testing"
+
+func TestNames(t *testing.T) {
+	for _, tc := range []struct {
+		notation, name string
+	}{
+		{"1", "1 ball cascade"},
+		{"2", "2 ball fountain"},
+		{"3", "3 ball cascade"},
+		{"4", "4 ball fountain"},
+		{"5", "5 ball cascade"},
+		{"531", ""}, // unnamed
+		{"42", ""},  // unnamed
+		{"a", "10 ball fountain"},
+		{"b", "11 ball cascade"},
+		{"31", "2 ball shower"},
+		{"51", "3 ball shower"},
+		{"71", "4 ball shower"},
+		{"b1", "6 ball shower"},
+		{"53", "4 ball half shower"},
+		{"73", "5 ball half shower"},
+		{"75", "6 ball half shower"},
+		{"93", "6 ball half shower"},
+		{"8844", "6 ball high-low fountain"},
+		{"55500", "3 ball 3 up flash"},
+		{"55550", "5 with a hole"},
+		{"666660", "6 with a hole"},
+		{"40", "2 balls in one hand"},
+		{"60", "3 balls in one hand"},
+		{"80", "4 balls in one hand"},
+		{"7733", "5 ball 2 high 2 low"},
+		{"744", "5 ball 1 high 2 low"},
+		{"771", "5 ball 2 high 1 low"},
+		{"774", "6 ball 2 high 1 low"},
+		{"50505", "3 ball snake"},
+		{"(4,4)", "4 ball sync fountain"},
+		{"(6x,4x)", "5 ball half shower"},
+		{"(4,2x)(2x,4)", "3 ball box"},
+		{"(4x,4x)", "4 ball wimpy"},
+		{"(6x,6x)", "6 ball wimpy"},
+	} {
+		t.Run(tc.notation, func(t *testing.T) {
+			s, err := New(tc.notation)
+			if err != nil {
+				t.Errorf("unexpected parse error: %s", err)
+			}
+			got := s.Name
+			if tc.name != got {
+				t.Errorf("expected name %s, got %s", tc.name, got)
+			}
+		})
+	}
+}
