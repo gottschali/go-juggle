@@ -40,3 +40,90 @@ describe('enumerateCards — smallest cases', () => {
     expect(() => enumerateCards(1, Infinity)).not.toThrow()
   })
 })
+
+describe('enumerateCards — card counts match the paper', () => {
+  test('multiplex=1 gives b+1 cards (classic Ehrenborg-Readdy count)', () => {
+    for (let b = 0; b <= 8; b++) {
+      expect(enumerateCards(b, 1)).toHaveLength(b + 1)
+    }
+  })
+
+  test('multiplex=Infinity matches OEIS A003480 (paper p.7)', () => {
+    const expected = [1, 2, 7, 24, 82, 280, 956, 3264, 11144]
+    expected.forEach((count, b) => {
+      expect(enumerateCards(b, Infinity)).toHaveLength(count)
+    })
+  })
+
+  test('multiplex=2 matches the paper (p.16)', () => {
+    const expected = [1, 2, 7, 17, 41, 91, 195, 403, 812]
+    expected.forEach((count, b) => {
+      expect(enumerateCards(b, 2)).toHaveLength(count)
+    })
+  })
+})
+
+function adjacencyMatrix(cards: ReturnType<typeof enumerateCards>, order: number[][]): number[][] {
+  const key = (c: number[]) => c.join(',')
+  const indexOf = new Map(order.map((c, i) => [key(c), i]))
+  const matrix = order.map(() => order.map(() => 0))
+  for (const card of cards) {
+    const i = indexOf.get(key(card.arrival))
+    const j = indexOf.get(key(card.departure))
+    if (i === undefined || j === undefined) {
+      throw new Error(`unexpected composition ${card.arrival} -> ${card.departure}`)
+    }
+    matrix[i][j] += 1
+  }
+  return matrix
+}
+
+describe('enumerateCards — exact adjacency matrix (paper Section 3, page 9)', () => {
+  test('A_2 (unbounded), vertices (2), (1,1)', () => {
+    const cards = enumerateCards(2, Infinity)
+    const order = [[2], [1, 1]]
+    expect(adjacencyMatrix(cards, order)).toEqual([
+      [2, 1],
+      [1, 3],
+    ])
+  })
+
+  test('A_3 (unbounded), vertices (3), (2,1), (1,2), (1,1,1)', () => {
+    const cards = enumerateCards(3, Infinity)
+    const order = [[3], [2, 1], [1, 2], [1, 1, 1]]
+    expect(adjacencyMatrix(cards, order)).toEqual([
+      [2, 1, 1, 1],
+      [1, 3, 2, 3],
+      [1, 1, 2, 0],
+      [0, 1, 1, 4],
+    ])
+  })
+})
+
+describe('enumerateCards — invariants hold for every generated card', () => {
+  test('every card satisfies Definition 1 and is duplicate-free', () => {
+    for (let balls = 0; balls <= 5; balls++) {
+      for (let multiplex = 1; multiplex <= 4; multiplex++) {
+        const cards = enumerateCards(balls, multiplex)
+        const seen = new Set<string>()
+        for (const card of cards) {
+          const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
+          expect(sum(card.arrival)).toBe(balls)
+          expect(sum(card.departure)).toBe(balls)
+          expect(Math.max(0, ...card.arrival)).toBeLessThanOrEqual(multiplex)
+          expect(Math.max(0, ...card.departure)).toBeLessThanOrEqual(multiplex)
+          expect(card.continuations).toHaveLength(Math.max(0, card.arrival.length - 1))
+
+          for (let i = 0; i < card.continuations.length; i++) {
+            if (i > 0) expect(card.continuations[i]).toBeGreaterThan(card.continuations[i - 1])
+            expect(card.arrival[i + 1]).toBeLessThanOrEqual(card.departure[card.continuations[i]])
+          }
+
+          const key = JSON.stringify(card)
+          expect(seen.has(key)).toBe(false)
+          seen.add(key)
+        }
+      }
+    }
+  })
+})
