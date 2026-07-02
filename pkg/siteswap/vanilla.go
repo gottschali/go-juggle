@@ -44,6 +44,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 	return &Siteswap{
 		Flags:         vanillaFlags,
 		Notation:      s.String(),
+		Name:          s.Name(),
 		Valid:         s.Validate() == nil,
 		Error:         "",
 		Props:         s.Props(),

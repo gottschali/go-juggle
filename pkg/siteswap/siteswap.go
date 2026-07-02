@@ -20,6 +20,7 @@ import (
 type Siteswap struct {
 	Flags         Flags              `json:"flags" doc:"Flags indicating the type of siteswap (multiplex, sync, passing, etc.)"`
 	Notation      string             `json:"notation" example:"3" doc:"Siteswap notation"`
+	Name          string             `json:"name" example:"5 ball half shower" doc:"Name of the siteswap pattern"`
 	Valid         bool               `json:"valid" example:"true" doc:"Is the pattern valid"`
 	Error         string             `json:"error,omitempty" example:"" doc:"Error message if invalid"`
 	Props         int                `json:"props,omitempty" example:"3" doc:"Number of props"`
