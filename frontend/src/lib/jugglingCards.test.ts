@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { enumerateCards, groupByArrival, isClosedSequence } from './jugglingCards'
+import { enumerateCards, groupByArrival, isClosedSequence, newArrivalCounts } from './jugglingCards'
 
 describe('enumerateCards — smallest cases', () => {
   test('b=0 has exactly 1 card (the empty no-throw card)', () => {
@@ -169,5 +169,36 @@ describe('Theorem 9 — period-1 pattern count equals partitions of b', () => {
       expect(trace - sumOfSmaller).toBe(partitions[b])
       sumOfSmaller += trace
     }
+  })
+})
+
+describe('newArrivalCounts', () => {
+  test('empty map for a no-throw card', () => {
+    const card = { arrival: [1, 1], departure: [1, 1], continuations: [1], isThrow: false }
+    expect(newArrivalCounts(card)).toEqual(new Map())
+  })
+
+  test('k=1 throw card: all balls are new at the single departure slot', () => {
+    // arrival=[2] -> departure=[2]: both balls were q1 (nothing continues), so
+    // both are "new" at departure-index 0.
+    const card = { arrival: [2], departure: [2], continuations: [], isThrow: true }
+    expect(newArrivalCounts(card)).toEqual(new Map([[0, 2]]))
+  })
+
+  test('throw card with a continuing group: only the uncovered remainder is new', () => {
+    // arrival=[1,1,1] -> departure=[1,1,1], continuations=[0,1] (the b=3
+    // cascade self-loop hand-verified in Task 4 of the math-library plan):
+    // arrival-index1 covers departure-index0 fully (1<=1), arrival-index2
+    // covers departure-index1 fully (1<=1), so only departure-index2 (not
+    // covered by any continuation) is new.
+    const card = { arrival: [1, 1, 1], departure: [1, 1, 1], continuations: [0, 1], isThrow: true }
+    expect(newArrivalCounts(card)).toEqual(new Map([[2, 1]]))
+  })
+
+  test('a continuation that only partially fills a slot leaves a remainder', () => {
+    // arrival=[1,1] -> departure=[2]: continuation embeds 1 ball into
+    // departure-index0 (size 2), leaving 1 new ball for that same slot.
+    const card = { arrival: [1, 1], departure: [2], continuations: [0], isThrow: true }
+    expect(newArrivalCounts(card)).toEqual(new Map([[0, 1]]))
   })
 })
