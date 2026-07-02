@@ -55,7 +55,7 @@ describe('cardsFromSiteswap', () => {
     expect('error' in cardsFromSiteswap('54')).toBe(true) // average height 4.5, not an integer ball count
   })
 
-  test.each(['3', '441', '522', '[43]23'])('round-trips %s through cards and back', (pattern) => {
+  test.each(['3', '441', '522', '[43]23', '40', '50505'])('round-trips %s through cards and back', (pattern) => {
     const parsed = cardsFromSiteswap(pattern)
     if ('error' in parsed) throw new Error(`expected ${pattern} to parse, got: ${parsed.error}`)
 
