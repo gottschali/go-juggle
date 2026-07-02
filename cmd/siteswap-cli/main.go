@@ -213,6 +213,9 @@ func runInfo(_ *cobra.Command, args []string) {
 	}
 
 	fmt.Printf("%-12s Yes\n", "Valid:")
+	if result.Name != "" {
+		fmt.Printf("%-12s %s\n", "Name:", result.Name)
+	}
 	fmt.Printf("%-12s %d\n", "Props:", result.Props)
 	fmt.Printf("%-12s %d\n", "Period:", result.Period)
 	fmt.Printf("%-12s %d\n", "Max Height:", result.MaxHeight)

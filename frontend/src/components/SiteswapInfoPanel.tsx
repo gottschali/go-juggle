@@ -107,6 +107,12 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             {info.normalized ? <Badge variant="outline">Normalized</Badge> : null}
           </Group>
 
+          {info.name ? (
+            <Text size="sm" c="dimmed" fs="italic">
+              {info.name}
+            </Text>
+          ) : null}
+
           {!info.valid && info.error ? (
             <Alert color="orange" title="Parsing error">
               {info.error}

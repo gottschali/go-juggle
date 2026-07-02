@@ -1,5 +1,6 @@
 export interface SiteswapInfo {
   notation: string
+  name?: string
   valid: boolean
   error?: string
   props?: number
