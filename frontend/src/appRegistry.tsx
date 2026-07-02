@@ -12,6 +12,7 @@ import { MapPinIcon } from "@phosphor-icons/react/dist/icons/MapPin";
 import { FilmSlateIcon } from "@phosphor-icons/react/dist/icons/FilmSlate";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
+import { JugglingCardsPanel } from "./components/JugglingCardsPanel";
 import { PlaceholderPanel } from "./components/PlaceholderPanel";
 import { PlzSiteswapsPanel } from "./components/PlzSiteswapsPanel";
 import { SiteswapDiagramPanel } from "./components/SiteswapDiagramPanel";
@@ -144,10 +145,9 @@ export const apps: AppMeta[] = [
     to: "/apps/cards",
     Icon: CardsThreeIcon,
     description: "Create juggling patterns using cards.",
-    status: "Migration",
-    pageDescription: "Demo placeholder for the cards view.",
-    page: <PlaceholderPanel status="Juggling cards demo coming soon." />,
-    panel: <PlaceholderPanel status="Demo placeholder for juggling cards." />,
+    pageDescription:
+      "Build multiplex juggling patterns from Butler-Choi-Kim-Seo cards, or import a siteswap to see its cards.",
+    page: <JugglingCardsPanel />,
   },
 ];
 
