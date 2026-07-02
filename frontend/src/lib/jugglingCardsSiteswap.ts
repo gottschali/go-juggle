@@ -5,7 +5,7 @@
 // so it's original to this project and verified by round-tripping known
 // patterns (see jugglingCardsSiteswap.test.ts and Task 5's round-trip tests).
 
-import { VanillaSiteswap } from 'universal-siteswap'
+import { Siteswap, VanillaSiteswap } from 'universal-siteswap'
 import { isClosedSequence, type JugglingCard } from './jugglingCards'
 import { throwToChar } from './siteswapStateGraph'
 
@@ -99,4 +99,82 @@ export function formatThrows(throws: number[][]): { notation: string; isValid: b
     .join('')
   const vanilla = new VanillaSiteswap(throws)
   return { notation, isValid: vanilla.isValid }
+}
+
+type CardsResult = { cards: JugglingCard[]; balls: number; multiplex: number } | { error: string }
+
+function cardsFromThrows(throws: number[][]): CardsResult {
+  const period = throws.length
+  if (period === 0) return { error: 'Empty pattern.' }
+
+  const maxHeight = Math.max(0, ...throws.flat())
+  const mod = (n: number) => ((n % period) + period) % period
+
+  const offsetsAt = (beat: number): Map<number, number> => {
+    const counts = new Map<number, number>()
+    for (let distance = 1; distance <= maxHeight; distance++) {
+      const source = mod(beat - distance)
+      for (const height of throws[source]) {
+        if (height >= distance) counts.set(height - distance, (counts.get(height - distance) ?? 0) + 1)
+      }
+    }
+    return counts
+  }
+
+  const groupsAt = (beat: number): [number, number][] =>
+    [...offsetsAt(beat).entries()].sort((a, b) => a[0] - b[0])
+
+  const cards: JugglingCard[] = []
+  for (let beat = 0; beat < period; beat++) {
+    const arrivalGroups = groupsAt(beat)
+    const departureGroups = groupsAt(mod(beat + 1))
+    const landingNow = arrivalGroups.find(([offset]) => offset === 0)?.[1] ?? 0
+    if (landingNow !== throws[beat].length) {
+      return { error: `Beat ${beat + 1}: ${landingNow} ball(s) land but ${throws[beat].length} were thrown.` }
+    }
+
+    const continuations: number[] = []
+    for (const [offset] of arrivalGroups) {
+      if (offset === 0) continue
+      const targetIndex = departureGroups.findIndex(([depOffset]) => depOffset === offset - 1)
+      if (targetIndex === -1) {
+        return { error: `Beat ${beat + 1}: could not match a continuing group to the next beat.` }
+      }
+      continuations.push(targetIndex)
+    }
+
+    cards.push({
+      arrival: arrivalGroups.map(([, count]) => count),
+      departure: departureGroups.map(([, count]) => count),
+      continuations,
+      isThrow: throws[beat].length > 0,
+    })
+  }
+
+  const balls = cards[0].arrival.reduce((a, b) => a + b, 0)
+  const multiplex = Math.max(1, ...cards.flatMap((c) => [...c.arrival, ...c.departure]))
+  return { cards, balls, multiplex }
+}
+
+/** Parses siteswap notation (via universal-siteswap, the same parser the Trainer panel uses) and reconstructs the unique card sequence producing it. */
+export function cardsFromSiteswap(pattern: string): CardsResult {
+  const trimmed = pattern.trim()
+  if (!trimmed) return { error: 'Enter a siteswap.' }
+
+  let parsed: Siteswap
+  try {
+    parsed = Siteswap.Parse(trimmed)
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Invalid siteswap.' }
+  }
+  if (!parsed.isValid) return { error: parsed.errorMessage || 'Invalid siteswap.' }
+
+  let vanilla: VanillaSiteswap
+  try {
+    vanilla = parsed.toVanilla()
+  } catch {
+    return { error: 'Cards only model a single async juggler (no sync or passing patterns).' }
+  }
+
+  return cardsFromThrows(vanilla.throws)
 }
