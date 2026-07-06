@@ -61,6 +61,8 @@ func setupCommonRoutes(r *gin.Engine) {
 	// Static file serving
 	r.Static("/static", "./static")
 	r.Static("/assets", "./static/app/assets")
+	r.Static("/data", "./static/app/data")
+	r.Static("/flags", "./static/app/flags")
 	r.StaticFile("/favicon.svg", "./static/logo01.svg")
 
 	apiGroup := r.Group(apiPrefix + "/" + apiVersion)
@@ -228,6 +230,8 @@ func setupCommonRoutes(r *gin.Engine) {
 		if strings.HasPrefix(path, apiPrefix) ||
 			strings.HasPrefix(path, "/static") ||
 			strings.HasPrefix(path, "/assets") ||
+			strings.HasPrefix(path, "/data") ||
+			strings.HasPrefix(path, "/flags") ||
 			path == "/favicon.svg" {
 			c.Status(404)
 			return
