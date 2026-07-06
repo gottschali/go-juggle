@@ -1,4 +1,5 @@
 import '@mantine/core/styles.css'
+import 'mantine-datatable/styles.layer.css'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
@@ -16,6 +17,7 @@ import './index.css'
 import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
 import { PlaceholderPanel } from './components/PlaceholderPanel'
+import { PlzSiteswapsPanel } from './components/PlzSiteswapsPanel'
 import { SiteswapLadderPanel } from './components/SiteswapLadderPanel'
 import { SiteswapTrainerPanel } from './components/SiteswapTrainerPanel'
 
@@ -123,6 +125,19 @@ const router = createBrowserRouter(
               description="Integration placeholder for the audio counter project."
             >
               <PlaceholderPanel status="Audio counter integration pending." />
+            </MiniAppPage>
+          ),
+        },
+        {
+          // intentionally not in appRegistry: reachable by URL only,
+          // no dashboard card or nav entry
+          path: 'apps/plz',
+          element: (
+            <MiniAppPage
+              title="PLZ Siteswaps"
+              description="Swiss postal codes that are valid siteswaps. Collect them all!"
+            >
+              <PlzSiteswapsPanel />
             </MiniAppPage>
           ),
         },
