@@ -41,6 +41,9 @@ go.work.sum
 # Air live reload temp directory
 tmp/
 
+# Local scratch data (API caches, review reports)
+/local/
+
 # Frontend
 /frontend/node_modules/
 /frontend/dist/

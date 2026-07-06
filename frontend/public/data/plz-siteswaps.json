@@ -1,0 +1,2616 @@
+{
+ "generatedAt": "2026-07-06T13:37:31Z",
+ "source": "geo.admin.ch SearchServer",
+ "entries": [
+  {
+   "plz": "1115",
+   "town": "Vullierens",
+   "canton": "VD",
+   "siteswap": "5111",
+   "balls": 2,
+   "lat": 46.57172393798828,
+   "lon": 6.477319717407227
+  },
+  {
+   "plz": "1124",
+   "town": "Gollion",
+   "canton": "VD",
+   "siteswap": "4112",
+   "balls": 2,
+   "lat": 46.586647033691406,
+   "lon": 6.509994983673096
+  },
+  {
+   "plz": "1128",
+   "town": "Reverolle",
+   "canton": "VD",
+   "siteswap": "8112",
+   "balls": 3,
+   "lat": 46.54155731201172,
+   "lon": 6.4398603439331055
+  },
+  {
+   "plz": "1164",
+   "town": "Buchillon",
+   "canton": "VD",
+   "siteswap": "6411",
+   "balls": 3,
+   "lat": 46.44717025756836,
+   "lon": 6.429133892059326
+  },
+  {
+   "plz": "1168",
+   "town": "Villars-sous-Yens",
+   "canton": "VD",
+   "siteswap": "6811",
+   "balls": 4,
+   "lat": 46.507144927978516,
+   "lon": 6.429088592529297
+  },
+  {
+   "plz": "1195",
+   "town": "Dully",
+   "canton": "VD",
+   "siteswap": "9511",
+   "balls": 4,
+   "lat": 46.413970947265625,
+   "lon": 6.317168712615967
+  },
+  {
+   "plz": "1201",
+   "town": "Genève",
+   "canton": "GE",
+   "siteswap": "2011",
+   "balls": 1,
+   "lat": 46.21025085449219,
+   "lon": 6.146667003631592
+  },
+  {
+   "plz": "1205",
+   "town": "Genève",
+   "canton": "GE",
+   "siteswap": "5120",
+   "balls": 2,
+   "lat": 46.19532775878906,
+   "lon": 6.143503665924072
+  },
+  {
+   "plz": "1209",
+   "town": "Genève",
+   "canton": "GE",
+   "siteswap": "9120",
+   "balls": 3,
+   "lat": 46.221824645996094,
+   "lon": 6.124950885772705
+  },
+  {
+   "plz": "1223",
+   "town": "Cologny",
+   "canton": "GE",
+   "siteswap": "3122",
+   "balls": 2,
+   "lat": 46.22124099731445,
+   "lon": 6.176814556121826
+  },
+  {
+   "plz": "1227",
+   "town": "Les Acacias",
+   "canton": "GE",
+   "siteswap": "7122",
+   "balls": 3,
+   "lat": 46.193443298339844,
+   "lon": 6.133184909820557
+  },
+  {
+   "plz": "1241",
+   "town": "Puplinge",
+   "canton": "GE",
+   "siteswap": "4112",
+   "balls": 2,
+   "lat": 46.21000671386719,
+   "lon": 6.229436874389648
+  },
+  {
+   "plz": "1245",
+   "town": "Collonge-Bellerive",
+   "canton": "GE",
+   "siteswap": "4512",
+   "balls": 3,
+   "lat": 46.25969314575195,
+   "lon": 6.19852876663208
+  },
+  {
+   "plz": "1263",
+   "town": "Crassier",
+   "canton": "VD",
+   "siteswap": "6312",
+   "balls": 3,
+   "lat": 46.37546920776367,
+   "lon": 6.167628288269043
+  },
+  {
+   "plz": "1267",
+   "town": "Vich",
+   "canton": "VD",
+   "siteswap": "6712",
+   "balls": 4,
+   "lat": 46.429996490478516,
+   "lon": 6.24983024597168
+  },
+  {
+   "plz": "1281",
+   "town": "Russin",
+   "canton": "GE",
+   "siteswap": "8112",
+   "balls": 3,
+   "lat": 46.19341278076172,
+   "lon": 6.016274929046631
+  },
+  {
+   "plz": "1285",
+   "town": "Athenaz (Avusy)",
+   "canton": "GE",
+   "siteswap": "8512",
+   "balls": 4,
+   "lat": 46.15181350708008,
+   "lon": 6.00584602355957
+  },
+  {
+   "plz": "1304",
+   "town": "Senarclens",
+   "canton": "VD",
+   "siteswap": "4130",
+   "balls": 2,
+   "lat": 46.59638214111328,
+   "lon": 6.487278461456299
+  },
+  {
+   "plz": "1308",
+   "town": "La Chaux (Cossonay)",
+   "canton": "VD",
+   "siteswap": "8130",
+   "balls": 3,
+   "lat": 46.62408447265625,
+   "lon": 6.46828031539917
+  },
+  {
+   "plz": "1313",
+   "town": "Ferreyres",
+   "canton": "VD",
+   "siteswap": "3131",
+   "balls": 2,
+   "lat": 46.65998077392578,
+   "lon": 6.480882167816162
+  },
+  {
+   "plz": "1317",
+   "town": "Orny",
+   "canton": "VD",
+   "siteswap": "7131",
+   "balls": 3,
+   "lat": 46.671653747558594,
+   "lon": 6.53674840927124
+  },
+  {
+   "plz": "1344",
+   "town": "L'Abbaye",
+   "canton": "VD",
+   "siteswap": "4413",
+   "balls": 3,
+   "lat": 46.63914108276367,
+   "lon": 6.322842597961426
+  },
+  {
+   "plz": "1348",
+   "town": "Le Brassus",
+   "canton": "VD",
+   "siteswap": "8134",
+   "balls": 4,
+   "lat": 46.5689697265625,
+   "lon": 6.19822883605957
+  },
+  {
+   "plz": "1353",
+   "town": "Bofflens",
+   "canton": "VD",
+   "siteswap": "5313",
+   "balls": 3,
+   "lat": 46.701210021972656,
+   "lon": 6.496401309967041
+  },
+  {
+   "plz": "1357",
+   "town": "Lignerolle",
+   "canton": "VD",
+   "siteswap": "5713",
+   "balls": 4,
+   "lat": 46.751522064208984,
+   "lon": 6.443618297576904
+  },
+  {
+   "plz": "1515",
+   "town": "Villars-le-Comte",
+   "canton": "VD",
+   "siteswap": "5151",
+   "balls": 3,
+   "lat": 46.71444320678711,
+   "lon": 6.803534507751465
+  },
+  {
+   "plz": "1524",
+   "town": "Marnand",
+   "canton": "VD",
+   "siteswap": "5241",
+   "balls": 3,
+   "lat": 46.76289749145508,
+   "lon": 6.907341480255127
+  },
+  {
+   "plz": "1528",
+   "town": "Surpierre",
+   "canton": "FR",
+   "siteswap": "8152",
+   "balls": 4,
+   "lat": 46.74869918823242,
+   "lon": 6.855554103851318
+  },
+  {
+   "plz": "1551",
+   "town": "Vers-chez-Perrin",
+   "canton": "VD",
+   "siteswap": "5511",
+   "balls": 3,
+   "lat": 46.79983139038086,
+   "lon": 6.949734210968018
+  },
+  {
+   "plz": "1555",
+   "town": "Villarzel",
+   "canton": "VD",
+   "siteswap": "5551",
+   "balls": 4,
+   "lat": 46.74193572998047,
+   "lon": 6.910414695739746
+  },
+  {
+   "plz": "1564",
+   "town": "Domdidier",
+   "canton": "FR",
+   "siteswap": "5641",
+   "balls": 4,
+   "lat": 46.861366271972656,
+   "lon": 7.016143798828125
+  },
+  {
+   "plz": "1568",
+   "town": "Portalban",
+   "canton": "FR",
+   "siteswap": "6815",
+   "balls": 5,
+   "lat": 46.92451858520508,
+   "lon": 6.942307472229004
+  },
+  {
+   "plz": "1595",
+   "town": "Faoug",
+   "canton": "VD",
+   "siteswap": "9515",
+   "balls": 5,
+   "lat": 46.90958023071289,
+   "lon": 7.072702407836914
+  },
+  {
+   "plz": "1609",
+   "town": "St-Martin FR",
+   "canton": "FR",
+   "siteswap": "9160",
+   "balls": 4,
+   "lat": 46.57392883300781,
+   "lon": 6.885043621063232
+  },
+  {
+   "plz": "1623",
+   "town": "Semsales",
+   "canton": "FR",
+   "siteswap": "6231",
+   "balls": 3,
+   "lat": 46.5691032409668,
+   "lon": 6.93668270111084
+  },
+  {
+   "plz": "1627",
+   "town": "Vaulruz",
+   "canton": "FR",
+   "siteswap": "7162",
+   "balls": 4,
+   "lat": 46.617523193359375,
+   "lon": 6.982581615447998
+  },
+  {
+   "plz": "1645",
+   "town": "Le Bry",
+   "canton": "FR",
+   "siteswap": "6451",
+   "balls": 4,
+   "lat": 46.700408935546875,
+   "lon": 7.085144996643066
+  },
+  {
+   "plz": "1649",
+   "town": "Pont-la-Ville",
+   "canton": "FR",
+   "siteswap": "9164",
+   "balls": 5,
+   "lat": 46.702816009521484,
+   "lon": 7.111410617828369
+  },
+  {
+   "plz": "1663",
+   "town": "Pringy",
+   "canton": "FR",
+   "siteswap": "6631",
+   "balls": 4,
+   "lat": 46.578697204589844,
+   "lon": 7.0626420974731445
+  },
+  {
+   "plz": "1667",
+   "town": "Enney",
+   "canton": "FR",
+   "siteswap": "6671",
+   "balls": 5,
+   "lat": 46.56193161010742,
+   "lon": 7.069822788238525
+  },
+  {
+   "plz": "1681",
+   "town": "Hennens",
+   "canton": "FR",
+   "siteswap": "6811",
+   "balls": 4,
+   "lat": 46.68197250366211,
+   "lon": 6.878238677978516
+  },
+  {
+   "plz": "1685",
+   "town": "Villariaz",
+   "canton": "FR",
+   "siteswap": "6851",
+   "balls": 5,
+   "lat": 46.665000915527344,
+   "lon": 6.940493106842041
+  },
+  {
+   "plz": "1689",
+   "town": "Le Châtelard-près-Romont",
+   "canton": "FR",
+   "siteswap": "8916",
+   "balls": 6,
+   "lat": 46.6743049621582,
+   "lon": 6.998640537261963
+  },
+  {
+   "plz": "1700",
+   "town": "Fribourg",
+   "canton": "FR",
+   "siteswap": "7001",
+   "balls": 2,
+   "lat": 46.80426788330078,
+   "lon": 7.164940357208252
+  },
+  {
+   "plz": "1708",
+   "town": "Fribourg",
+   "canton": "FR",
+   "siteswap": "8170",
+   "balls": 4,
+   "lat": 46.80337142944336,
+   "lon": 7.161778926849365
+  },
+  {
+   "plz": "1713",
+   "town": "St. Antoni",
+   "canton": "FR",
+   "siteswap": "7131",
+   "balls": 3,
+   "lat": 46.82242202758789,
+   "lon": 7.268093585968018
+  },
+  {
+   "plz": "1717",
+   "town": "St. Ursen",
+   "canton": "FR",
+   "siteswap": "7171",
+   "balls": 4,
+   "lat": 46.789398193359375,
+   "lon": 7.228572845458984
+  },
+  {
+   "plz": "1740",
+   "town": "Neyruz FR",
+   "canton": "FR",
+   "siteswap": "7401",
+   "balls": 3,
+   "lat": 46.76618194580078,
+   "lon": 7.062139511108398
+  },
+  {
+   "plz": "1744",
+   "town": "Chénens",
+   "canton": "FR",
+   "siteswap": "7441",
+   "balls": 4,
+   "lat": 46.7425651550293,
+   "lon": 6.996444225311279
+  },
+  {
+   "plz": "1748",
+   "town": "Torny-le-Grand",
+   "canton": "FR",
+   "siteswap": "8174",
+   "balls": 5,
+   "lat": 46.76937484741211,
+   "lon": 6.968738079071045
+  },
+  {
+   "plz": "1753",
+   "town": "Matran",
+   "canton": "FR",
+   "siteswap": "7531",
+   "balls": 4,
+   "lat": 46.786380767822266,
+   "lon": 7.094318389892578
+  },
+  {
+   "plz": "1757",
+   "town": "Noréaz",
+   "canton": "FR",
+   "siteswap": "7571",
+   "balls": 5,
+   "lat": 46.80179214477539,
+   "lon": 7.038566589355469
+  },
+  {
+   "plz": "1784",
+   "town": "Wallenried",
+   "canton": "FR",
+   "siteswap": "7841",
+   "balls": 5,
+   "lat": 46.87694549560547,
+   "lon": 7.109772682189941
+  },
+  {
+   "plz": "1788",
+   "town": "Praz (Vully)",
+   "canton": "FR",
+   "siteswap": "7881",
+   "balls": 6,
+   "lat": 46.948463439941406,
+   "lon": 7.104414939880371
+  },
+  {
+   "plz": "1793",
+   "town": "Jeuss",
+   "canton": "FR",
+   "siteswap": "7931",
+   "balls": 5,
+   "lat": 46.91440963745117,
+   "lon": 7.171912670135498
+  },
+  {
+   "plz": "1797",
+   "town": "Münchenwiler",
+   "canton": "BE",
+   "siteswap": "7971",
+   "balls": 6,
+   "lat": 46.90980529785156,
+   "lon": 7.125438213348389
+  },
+  {
+   "plz": "1911",
+   "town": "Ovronnaz",
+   "canton": "VS",
+   "siteswap": "9111",
+   "balls": 3,
+   "lat": 46.20668411254883,
+   "lon": 7.133981704711914
+  },
+  {
+   "plz": "1920",
+   "town": "Martigny",
+   "canton": "VS",
+   "siteswap": "9201",
+   "balls": 3,
+   "lat": 46.106361389160156,
+   "lon": 7.09929895401001
+  },
+  {
+   "plz": "1928",
+   "town": "Ravoire",
+   "canton": "VS",
+   "siteswap": "9281",
+   "balls": 5,
+   "lat": 46.099151611328125,
+   "lon": 7.042826175689697
+  },
+  {
+   "plz": "1955",
+   "town": "St-Pierre-de-Clages",
+   "canton": "VS",
+   "siteswap": "9551",
+   "balls": 5,
+   "lat": 46.19013214111328,
+   "lon": 7.242362976074219
+  },
+  {
+   "plz": "1964",
+   "town": "Conthey",
+   "canton": "VS",
+   "siteswap": "9641",
+   "balls": 5,
+   "lat": 46.223968505859375,
+   "lon": 7.303375720977783
+  },
+  {
+   "plz": "1968",
+   "town": "Mase",
+   "canton": "VS",
+   "siteswap": "9681",
+   "balls": 6,
+   "lat": 46.18532180786133,
+   "lon": 7.496288776397705
+  },
+  {
+   "plz": "1991",
+   "town": "Turin (Salins)",
+   "canton": "VS",
+   "siteswap": "9911",
+   "balls": 5,
+   "lat": 46.216400146484375,
+   "lon": 7.359112739562988
+  },
+  {
+   "plz": "2015",
+   "town": "Areuse",
+   "canton": "NE",
+   "siteswap": "5201",
+   "balls": 2,
+   "lat": 46.94009780883789,
+   "lon": 6.895451068878174
+  },
+  {
+   "plz": "2019",
+   "town": "Rochefort",
+   "canton": "NE",
+   "siteswap": "9201",
+   "balls": 3,
+   "lat": 46.990638732910156,
+   "lon": 6.80457067489624
+  },
+  {
+   "plz": "2024",
+   "town": "St-Aubin-Sauges",
+   "canton": "NE",
+   "siteswap": "4202",
+   "balls": 2,
+   "lat": 46.90438461303711,
+   "lon": 6.760018825531006
+  },
+  {
+   "plz": "2028",
+   "town": "Vaumarcus",
+   "canton": "NE",
+   "siteswap": "8202",
+   "balls": 3,
+   "lat": 46.86875915527344,
+   "lon": 6.780882358551025
+  },
+  {
+   "plz": "2068",
+   "town": "Hauterive NE",
+   "canton": "NE",
+   "siteswap": "6820",
+   "balls": 4,
+   "lat": 47.0073356628418,
+   "lon": 6.9764404296875
+  },
+  {
+   "plz": "2316",
+   "town": "Petit-Martel",
+   "canton": "NE",
+   "siteswap": "6231",
+   "balls": 3,
+   "lat": 47.01222610473633,
+   "lon": 6.749309062957764
+  },
+  {
+   "plz": "2338",
+   "town": "Muriaux",
+   "canton": "JU",
+   "siteswap": "8233",
+   "balls": 4,
+   "lat": 47.24442672729492,
+   "lon": 6.9849653244018555
+  },
+  {
+   "plz": "2712",
+   "town": "Le Fuet",
+   "canton": "BE",
+   "siteswap": "7122",
+   "balls": 3,
+   "lat": 47.24909973144531,
+   "lon": 7.177061557769775
+  },
+  {
+   "plz": "2716",
+   "town": "Sornetan",
+   "canton": "BE",
+   "siteswap": "7162",
+   "balls": 4,
+   "lat": 47.27290344238281,
+   "lon": 7.220232963562012
+  },
+  {
+   "plz": "2738",
+   "town": "Court",
+   "canton": "BE",
+   "siteswap": "8273",
+   "balls": 5,
+   "lat": 47.237186431884766,
+   "lon": 7.363035678863525
+  },
+  {
+   "plz": "2824",
+   "town": "Vicques",
+   "canton": "JU",
+   "siteswap": "8242",
+   "balls": 4,
+   "lat": 47.35369873046875,
+   "lon": 7.4210734367370605
+  },
+  {
+   "plz": "2828",
+   "town": "Montsevelier",
+   "canton": "JU",
+   "siteswap": "8282",
+   "balls": 5,
+   "lat": 47.35990905761719,
+   "lon": 7.510721683502197
+  },
+  {
+   "plz": "2855",
+   "town": "Glovelier",
+   "canton": "JU",
+   "siteswap": "8552",
+   "balls": 5,
+   "lat": 47.32402801513672,
+   "lon": 7.185787677764893
+  },
+  {
+   "plz": "2864",
+   "town": "Soulce",
+   "canton": "JU",
+   "siteswap": "8642",
+   "balls": 5,
+   "lat": 47.3000602722168,
+   "lon": 7.291201591491699
+  },
+  {
+   "plz": "3005",
+   "town": "Bern",
+   "canton": "BE",
+   "siteswap": "5300",
+   "balls": 2,
+   "lat": 46.93964767456055,
+   "lon": 7.451798439025879
+  },
+  {
+   "plz": "3027",
+   "town": "Bern",
+   "canton": "BE",
+   "siteswap": "7302",
+   "balls": 3,
+   "lat": 46.95550537109375,
+   "lon": 7.386960506439209
+  },
+  {
+   "plz": "3045",
+   "town": "Meikirch",
+   "canton": "BE",
+   "siteswap": "4530",
+   "balls": 3,
+   "lat": 47.00912094116211,
+   "lon": 7.372146129608154
+  },
+  {
+   "plz": "3049",
+   "town": "Säriswil",
+   "canton": "BE",
+   "siteswap": "9304",
+   "balls": 4,
+   "lat": 46.99205780029297,
+   "lon": 7.334698677062988
+  },
+  {
+   "plz": "3063",
+   "town": "Ittigen",
+   "canton": "BE",
+   "siteswap": "6330",
+   "balls": 3,
+   "lat": 46.983009338378906,
+   "lon": 7.479041576385498
+  },
+  {
+   "plz": "3067",
+   "town": "Boll",
+   "canton": "BE",
+   "siteswap": "6730",
+   "balls": 4,
+   "lat": 46.96760177612305,
+   "lon": 7.551121234893799
+  },
+  {
+   "plz": "3089",
+   "town": "Hinterfultigen",
+   "canton": "BE",
+   "siteswap": "8930",
+   "balls": 5,
+   "lat": 46.837852478027344,
+   "lon": 7.404696941375732
+  },
+  {
+   "plz": "3122",
+   "town": "Kehrsatz",
+   "canton": "BE",
+   "siteswap": "3122",
+   "balls": 2,
+   "lat": 46.90962600708008,
+   "lon": 7.472228050231934
+  },
+  {
+   "plz": "3126",
+   "town": "Kaufdorf",
+   "canton": "BE",
+   "siteswap": "6312",
+   "balls": 3,
+   "lat": 46.839778900146484,
+   "lon": 7.49488639831543
+  },
+  {
+   "plz": "3175",
+   "town": "Flamatt",
+   "canton": "FR",
+   "siteswap": "7531",
+   "balls": 4,
+   "lat": 46.887474060058594,
+   "lon": 7.30674409866333
+  },
+  {
+   "plz": "3179",
+   "town": "Kriechenwil",
+   "canton": "BE",
+   "siteswap": "7931",
+   "balls": 5,
+   "lat": 46.912540435791016,
+   "lon": 7.219933986663818
+  },
+  {
+   "plz": "3302",
+   "town": "Moosseedorf",
+   "canton": "BE",
+   "siteswap": "3302",
+   "balls": 2,
+   "lat": 47.01114273071289,
+   "lon": 7.48466682434082
+  },
+  {
+   "plz": "3306",
+   "town": "Etzelkofen",
+   "canton": "BE",
+   "siteswap": "6330",
+   "balls": 3,
+   "lat": 47.08414840698242,
+   "lon": 7.48104190826416
+  },
+  {
+   "plz": "3373",
+   "town": "Röthenbach Herzogenbuchsee",
+   "canton": "BE",
+   "siteswap": "7333",
+   "balls": 4,
+   "lat": 47.20521926879883,
+   "lon": 7.684545516967773
+  },
+  {
+   "plz": "3377",
+   "town": "Walliswil b. Wangen",
+   "canton": "BE",
+   "siteswap": "7733",
+   "balls": 5,
+   "lat": 47.22551345825195,
+   "lon": 7.6843695640563965
+  },
+  {
+   "plz": "3423",
+   "town": "Ersigen",
+   "canton": "BE",
+   "siteswap": "4233",
+   "balls": 3,
+   "lat": 47.10091018676758,
+   "lon": 7.594274520874023
+  },
+  {
+   "plz": "3427",
+   "town": "Utzenstorf",
+   "canton": "BE",
+   "siteswap": "7342",
+   "balls": 4,
+   "lat": 47.12418746948242,
+   "lon": 7.564602375030518
+  },
+  {
+   "plz": "3463",
+   "town": "Häusernmoos im Emmental",
+   "canton": "BE",
+   "siteswap": "6334",
+   "balls": 4,
+   "lat": 47.082035064697266,
+   "lon": 7.7500410079956055
+  },
+  {
+   "plz": "3531",
+   "town": "Oberthal",
+   "canton": "BE",
+   "siteswap": "5313",
+   "balls": 3,
+   "lat": 46.92136001586914,
+   "lon": 7.68171501159668
+  },
+  {
+   "plz": "3535",
+   "town": "Schüpbach",
+   "canton": "BE",
+   "siteswap": "5353",
+   "balls": 4,
+   "lat": 46.930152893066406,
+   "lon": 7.744811058044434
+  },
+  {
+   "plz": "3702",
+   "town": "Hondrich",
+   "canton": "BE",
+   "siteswap": "7023",
+   "balls": 3,
+   "lat": 46.67245101928711,
+   "lon": 7.68127965927124
+  },
+  {
+   "plz": "3706",
+   "town": "Leissigen",
+   "canton": "BE",
+   "siteswap": "7063",
+   "balls": 4,
+   "lat": 46.641780853271484,
+   "lon": 7.779819488525391
+  },
+  {
+   "plz": "3773",
+   "town": "Matten (St. Stephan)",
+   "canton": "BE",
+   "siteswap": "7733",
+   "balls": 5,
+   "lat": 46.509361267089844,
+   "lon": 7.47204065322876
+  },
+  {
+   "plz": "3777",
+   "town": "Saanenmöser",
+   "canton": "BE",
+   "siteswap": "7773",
+   "balls": 6,
+   "lat": 46.512847900390625,
+   "lon": 7.313688278198242
+  },
+  {
+   "plz": "3782",
+   "town": "Lauenen b. Gstaad",
+   "canton": "BE",
+   "siteswap": "7823",
+   "balls": 5,
+   "lat": 46.3975830078125,
+   "lon": 7.341371059417725
+  },
+  {
+   "plz": "3801",
+   "town": "Jungfraujoch",
+   "canton": "VS",
+   "siteswap": "8013",
+   "balls": 3,
+   "lat": 46.54633331298828,
+   "lon": 7.981574535369873
+  },
+  {
+   "plz": "3805",
+   "town": "Goldswil b. Interlaken",
+   "canton": "BE",
+   "siteswap": "8053",
+   "balls": 4,
+   "lat": 46.7017822265625,
+   "lon": 7.873960494995117
+  },
+  {
+   "plz": "3823",
+   "town": "Wengen",
+   "canton": "BE",
+   "siteswap": "8233",
+   "balls": 4,
+   "lat": 46.5803337097168,
+   "lon": 7.941256523132324
+  },
+  {
+   "plz": "3863",
+   "town": "Gadmen",
+   "canton": "BE",
+   "siteswap": "8633",
+   "balls": 5,
+   "lat": 46.703609466552734,
+   "lon": 8.379570007324219
+  },
+  {
+   "plz": "3922",
+   "town": "Stalden VS",
+   "canton": "VS",
+   "siteswap": "9223",
+   "balls": 4,
+   "lat": 46.23219299316406,
+   "lon": 7.868427753448486
+  },
+  {
+   "plz": "3926",
+   "town": "Embd",
+   "canton": "VS",
+   "siteswap": "9263",
+   "balls": 5,
+   "lat": 46.21832275390625,
+   "lon": 7.797847747802734
+  },
+  {
+   "plz": "3931",
+   "town": "Lalden",
+   "canton": "VS",
+   "siteswap": "9313",
+   "balls": 4,
+   "lat": 46.30051803588867,
+   "lon": 7.898313999176025
+  },
+  {
+   "plz": "3935",
+   "town": "Bürchen",
+   "canton": "VS",
+   "siteswap": "9353",
+   "balls": 5,
+   "lat": 46.27117919921875,
+   "lon": 7.82604455947876
+  },
+  {
+   "plz": "3939",
+   "town": "Eggerberg",
+   "canton": "VS",
+   "siteswap": "9393",
+   "balls": 6,
+   "lat": 46.320884704589844,
+   "lon": 7.890285491943359
+  },
+  {
+   "plz": "3966",
+   "town": "Réchy",
+   "canton": "VS",
+   "siteswap": "9663",
+   "balls": 6,
+   "lat": 46.265071868896484,
+   "lon": 7.494250774383545
+  },
+  {
+   "plz": "3971",
+   "town": "Ollon VS",
+   "canton": "VS",
+   "siteswap": "9713",
+   "balls": 5,
+   "lat": 46.27705001831055,
+   "lon": 7.484760761260986
+  },
+  {
+   "plz": "3975",
+   "town": "Randogne",
+   "canton": "VS",
+   "siteswap": "9753",
+   "balls": 6,
+   "lat": 46.31293487548828,
+   "lon": 7.510288715362549
+  },
+  {
+   "plz": "3979",
+   "town": "Grône",
+   "canton": "VS",
+   "siteswap": "9793",
+   "balls": 7,
+   "lat": 46.2310791015625,
+   "lon": 7.486135482788086
+  },
+  {
+   "plz": "4000",
+   "town": "Basel",
+   "canton": "BS",
+   "siteswap": "4000",
+   "balls": 1,
+   "lat": 47.5545539855957,
+   "lon": 7.590269565582275
+  },
+  {
+   "plz": "4053",
+   "town": "Basel",
+   "canton": "BS",
+   "siteswap": "5340",
+   "balls": 3,
+   "lat": 47.538204193115234,
+   "lon": 7.60110330581665
+  },
+  {
+   "plz": "4057",
+   "town": "Basel",
+   "canton": "BS",
+   "siteswap": "5740",
+   "balls": 4,
+   "lat": 47.576019287109375,
+   "lon": 7.599399089813232
+  },
+  {
+   "plz": "4112",
+   "town": "Flüh",
+   "canton": "SO",
+   "siteswap": "4112",
+   "balls": 2,
+   "lat": 47.479248046875,
+   "lon": 7.4958109855651855
+  },
+  {
+   "plz": "4116",
+   "town": "Metzerlen",
+   "canton": "SO",
+   "siteswap": "6411",
+   "balls": 3,
+   "lat": 47.46498489379883,
+   "lon": 7.465987682342529
+  },
+  {
+   "plz": "4202",
+   "town": "Duggingen",
+   "canton": "BL",
+   "siteswap": "4202",
+   "balls": 2,
+   "lat": 47.4515495300293,
+   "lon": 7.60892915725708
+  },
+  {
+   "plz": "4206",
+   "town": "Seewen SO",
+   "canton": "SO",
+   "siteswap": "6420",
+   "balls": 3,
+   "lat": 47.428062438964844,
+   "lon": 7.648903846740723
+  },
+  {
+   "plz": "4233",
+   "town": "Meltingen",
+   "canton": "SO",
+   "siteswap": "4233",
+   "balls": 3,
+   "lat": 47.38100051879883,
+   "lon": 7.585635662078857
+  },
+  {
+   "plz": "4242",
+   "town": "Laufen",
+   "canton": "BL",
+   "siteswap": "4242",
+   "balls": 3,
+   "lat": 47.407379150390625,
+   "lon": 7.484576225280762
+  },
+  {
+   "plz": "4246",
+   "town": "Wahlen b. Laufen",
+   "canton": "BL",
+   "siteswap": "6424",
+   "balls": 4,
+   "lat": 47.399051666259766,
+   "lon": 7.512051582336426
+  },
+  {
+   "plz": "4413",
+   "town": "Büren SO",
+   "canton": "SO",
+   "siteswap": "4413",
+   "balls": 3,
+   "lat": 47.44780349731445,
+   "lon": 7.668476104736328
+  },
+  {
+   "plz": "4417",
+   "town": "Ziefen",
+   "canton": "BL",
+   "siteswap": "7441",
+   "balls": 4,
+   "lat": 47.43001937866211,
+   "lon": 7.7044477462768555
+  },
+  {
+   "plz": "4444",
+   "town": "Rümlingen",
+   "canton": "BL",
+   "siteswap": "4444",
+   "balls": 4,
+   "lat": 47.430538177490234,
+   "lon": 7.8555073738098145
+  },
+  {
+   "plz": "4448",
+   "town": "Läufelfingen",
+   "canton": "BL",
+   "siteswap": "8444",
+   "balls": 5,
+   "lat": 47.393699645996094,
+   "lon": 7.851139545440674
+  },
+  {
+   "plz": "4453",
+   "town": "Nusshof",
+   "canton": "BL",
+   "siteswap": "5344",
+   "balls": 4,
+   "lat": 47.491756439208984,
+   "lon": 7.800788402557373
+  },
+  {
+   "plz": "4457",
+   "town": "Diegten",
+   "canton": "BL",
+   "siteswap": "7445",
+   "balls": 5,
+   "lat": 47.408607482910156,
+   "lon": 7.809423446655273
+  },
+  {
+   "plz": "4493",
+   "town": "Wenslingen",
+   "canton": "BL",
+   "siteswap": "9344",
+   "balls": 5,
+   "lat": 47.44267272949219,
+   "lon": 7.912784576416016
+  },
+  {
+   "plz": "4497",
+   "town": "Rünenberg",
+   "canton": "BL",
+   "siteswap": "9744",
+   "balls": 6,
+   "lat": 47.4301872253418,
+   "lon": 7.877876281738281
+  },
+  {
+   "plz": "4512",
+   "town": "Bellach",
+   "canton": "SO",
+   "siteswap": "4512",
+   "balls": 3,
+   "lat": 47.21034240722656,
+   "lon": 7.495969295501709
+  },
+  {
+   "plz": "4534",
+   "town": "Flumenthal",
+   "canton": "SO",
+   "siteswap": "5344",
+   "balls": 4,
+   "lat": 47.23622131347656,
+   "lon": 7.60025691986084
+  },
+  {
+   "plz": "4538",
+   "town": "Oberbipp",
+   "canton": "BE",
+   "siteswap": "8453",
+   "balls": 5,
+   "lat": 47.25272750854492,
+   "lon": 7.673800468444824
+  },
+  {
+   "plz": "4552",
+   "town": "Derendingen",
+   "canton": "SO",
+   "siteswap": "5524",
+   "balls": 4,
+   "lat": 47.193782806396484,
+   "lon": 7.590380668640137
+  },
+  {
+   "plz": "4556",
+   "town": "Steinhof SO",
+   "canton": "SO",
+   "siteswap": "6455",
+   "balls": 5,
+   "lat": 47.159603118896484,
+   "lon": 7.687735080718994
+  },
+  {
+   "plz": "4574",
+   "town": "Nennigkofen",
+   "canton": "SO",
+   "siteswap": "7445",
+   "balls": 5,
+   "lat": 47.186279296875,
+   "lon": 7.486969947814941
+  },
+  {
+   "plz": "4578",
+   "town": "Bibern SO",
+   "canton": "SO",
+   "siteswap": "7845",
+   "balls": 6,
+   "lat": 47.1473274230957,
+   "lon": 7.454897403717041
+  },
+  {
+   "plz": "4633",
+   "town": "Hauenstein",
+   "canton": "SO",
+   "siteswap": "6334",
+   "balls": 4,
+   "lat": 47.37181854248047,
+   "lon": 7.84672212600708
+  },
+  {
+   "plz": "4800",
+   "town": "Zofingen",
+   "canton": "AG",
+   "siteswap": "8004",
+   "balls": 3,
+   "lat": 47.28718948364258,
+   "lon": 7.9573774337768555
+  },
+  {
+   "plz": "4813",
+   "town": "Uerkheim",
+   "canton": "AG",
+   "siteswap": "8134",
+   "balls": 4,
+   "lat": 47.303367614746094,
+   "lon": 8.009891510009766
+  },
+  {
+   "plz": "4853",
+   "town": "Riken AG",
+   "canton": "AG",
+   "siteswap": "8534",
+   "balls": 5,
+   "lat": 47.274078369140625,
+   "lon": 7.858828544616699
+  },
+  {
+   "plz": "4912",
+   "town": "Aarwangen",
+   "canton": "BE",
+   "siteswap": "9124",
+   "balls": 4,
+   "lat": 47.23693084716797,
+   "lon": 7.767325401306152
+  },
+  {
+   "plz": "4916",
+   "town": "Untersteckholz",
+   "canton": "BE",
+   "siteswap": "9164",
+   "balls": 5,
+   "lat": 47.20840072631836,
+   "lon": 7.8470139503479
+  },
+  {
+   "plz": "4934",
+   "town": "Madiswil",
+   "canton": "BE",
+   "siteswap": "9344",
+   "balls": 5,
+   "lat": 47.162315368652344,
+   "lon": 7.801712512969971
+  },
+  {
+   "plz": "4938",
+   "town": "Rohrbachgraben",
+   "canton": "BE",
+   "siteswap": "9384",
+   "balls": 6,
+   "lat": 47.1128044128418,
+   "lon": 7.805093288421631
+  },
+  {
+   "plz": "4952",
+   "town": "Eriswil",
+   "canton": "BE",
+   "siteswap": "9524",
+   "balls": 5,
+   "lat": 47.06749725341797,
+   "lon": 7.8575263023376465
+  },
+  {
+   "plz": "5223",
+   "town": "Riniken",
+   "canton": "AG",
+   "siteswap": "5223",
+   "balls": 3,
+   "lat": 47.494937896728516,
+   "lon": 8.186297416687012
+  },
+  {
+   "plz": "5245",
+   "town": "Habsburg",
+   "canton": "AG",
+   "siteswap": "5524",
+   "balls": 4,
+   "lat": 47.461769104003906,
+   "lon": 8.185771942138672
+  },
+  {
+   "plz": "5300",
+   "town": "Turgi",
+   "canton": "AG",
+   "siteswap": "5300",
+   "balls": 2,
+   "lat": 47.4881477355957,
+   "lon": 8.261116981506348
+  },
+  {
+   "plz": "5304",
+   "town": "Endingen",
+   "canton": "AG",
+   "siteswap": "4530",
+   "balls": 3,
+   "lat": 47.52859878540039,
+   "lon": 8.287281036376953
+  },
+  {
+   "plz": "5313",
+   "town": "Klingnau",
+   "canton": "AG",
+   "siteswap": "5313",
+   "balls": 3,
+   "lat": 47.58842849731445,
+   "lon": 8.24945068359375
+  },
+  {
+   "plz": "5317",
+   "town": "Hettenschwil",
+   "canton": "AG",
+   "siteswap": "7531",
+   "balls": 4,
+   "lat": 47.575923919677734,
+   "lon": 8.192031860351562
+  },
+  {
+   "plz": "5524",
+   "town": "Niederwil AG",
+   "canton": "AG",
+   "siteswap": "5524",
+   "balls": 4,
+   "lat": 47.377925872802734,
+   "lon": 8.290343284606934
+  },
+  {
+   "plz": "5605",
+   "town": "Dottikon",
+   "canton": "AG",
+   "siteswap": "5560",
+   "balls": 4,
+   "lat": 47.37947463989258,
+   "lon": 8.241510391235352
+  },
+  {
+   "plz": "5623",
+   "town": "Boswil",
+   "canton": "AG",
+   "siteswap": "5623",
+   "balls": 4,
+   "lat": 47.30329132080078,
+   "lon": 8.317124366760254
+  },
+  {
+   "plz": "5627",
+   "town": "Besenbüren",
+   "canton": "AG",
+   "siteswap": "7562",
+   "balls": 5,
+   "lat": 47.31249237060547,
+   "lon": 8.344038009643555
+  },
+  {
+   "plz": "5645",
+   "town": "Fenkrieden",
+   "canton": "AG",
+   "siteswap": "6455",
+   "balls": 5,
+   "lat": 47.158966064453125,
+   "lon": 8.370975494384766
+  },
+  {
+   "plz": "5704",
+   "town": "Egliswil",
+   "canton": "AG",
+   "siteswap": "5704",
+   "balls": 4,
+   "lat": 47.351654052734375,
+   "lon": 8.192094802856445
+  },
+  {
+   "plz": "5708",
+   "town": "Birrwil",
+   "canton": "AG",
+   "siteswap": "8570",
+   "balls": 5,
+   "lat": 47.29388427734375,
+   "lon": 8.195268630981445
+  },
+  {
+   "plz": "6015",
+   "town": "Luzern",
+   "canton": "LU",
+   "siteswap": "5601",
+   "balls": 3,
+   "lat": 47.06357192993164,
+   "lon": 8.278038024902344
+  },
+  {
+   "plz": "6019",
+   "town": "Sigigen",
+   "canton": "LU",
+   "siteswap": "9601",
+   "balls": 4,
+   "lat": 47.061065673828125,
+   "lon": 8.137832641601562
+  },
+  {
+   "plz": "6020",
+   "town": "Emmenbrücke",
+   "canton": "LU",
+   "siteswap": "6020",
+   "balls": 2,
+   "lat": 47.07821273803711,
+   "lon": 8.258374214172363
+  },
+  {
+   "plz": "6024",
+   "town": "Hildisrieden",
+   "canton": "LU",
+   "siteswap": "4602",
+   "balls": 3,
+   "lat": 47.146732330322266,
+   "lon": 8.234722137451172
+  },
+  {
+   "plz": "6028",
+   "town": "Herlisberg",
+   "canton": "LU",
+   "siteswap": "8602",
+   "balls": 4,
+   "lat": 47.19779968261719,
+   "lon": 8.23045539855957
+  },
+  {
+   "plz": "6055",
+   "town": "Alpnach Dorf",
+   "canton": "OW",
+   "siteswap": "5560",
+   "balls": 4,
+   "lat": 46.95037841796875,
+   "lon": 8.21097183227539
+  },
+  {
+   "plz": "6060",
+   "town": "Sarnen",
+   "canton": "OW",
+   "siteswap": "6060",
+   "balls": 3,
+   "lat": 46.90105056762695,
+   "lon": 8.250531196594238
+  },
+  {
+   "plz": "6064",
+   "town": "Kerns",
+   "canton": "OW",
+   "siteswap": "6460",
+   "balls": 4,
+   "lat": 46.90642547607422,
+   "lon": 8.302234649658203
+  },
+  {
+   "plz": "6068",
+   "town": "Melchsee-Frutt",
+   "canton": "OW",
+   "siteswap": "6860",
+   "balls": 5,
+   "lat": 46.78240203857422,
+   "lon": 8.296257019042969
+  },
+  {
+   "plz": "6222",
+   "town": "Gunzwil",
+   "canton": "LU",
+   "siteswap": "6222",
+   "balls": 3,
+   "lat": 47.194705963134766,
+   "lon": 8.170491218566895
+  },
+  {
+   "plz": "6231",
+   "town": "Schlierbach",
+   "canton": "LU",
+   "siteswap": "6231",
+   "balls": 3,
+   "lat": 47.22503662109375,
+   "lon": 8.115407943725586
+  },
+  {
+   "plz": "6235",
+   "town": "Winikon",
+   "canton": "LU",
+   "siteswap": "5623",
+   "balls": 4,
+   "lat": 47.23091125488281,
+   "lon": 8.04245662689209
+  },
+  {
+   "plz": "6262",
+   "town": "Langnau b. Reiden",
+   "canton": "LU",
+   "siteswap": "6262",
+   "balls": 4,
+   "lat": 47.23020935058594,
+   "lon": 7.94814395904541
+  },
+  {
+   "plz": "6275",
+   "town": "Ballwil",
+   "canton": "LU",
+   "siteswap": "7562",
+   "balls": 5,
+   "lat": 47.1563720703125,
+   "lon": 8.332755088806152
+  },
+  {
+   "plz": "6312",
+   "town": "Steinhausen",
+   "canton": "ZG",
+   "siteswap": "6312",
+   "balls": 3,
+   "lat": 47.19865417480469,
+   "lon": 8.484837532043457
+  },
+  {
+   "plz": "6330",
+   "town": "Cham",
+   "canton": "ZG",
+   "siteswap": "6330",
+   "balls": 3,
+   "lat": 47.195308685302734,
+   "lon": 8.458740234375
+  },
+  {
+   "plz": "6356",
+   "town": "Rigi Kaltbad",
+   "canton": "LU",
+   "siteswap": "6635",
+   "balls": 5,
+   "lat": 47.03617858886719,
+   "lon": 8.46934700012207
+  },
+  {
+   "plz": "6370",
+   "town": "Stans",
+   "canton": "NW",
+   "siteswap": "7063",
+   "balls": 4,
+   "lat": 46.95664596557617,
+   "lon": 8.360889434814453
+  },
+  {
+   "plz": "6374",
+   "town": "Buochs",
+   "canton": "NW",
+   "siteswap": "7463",
+   "balls": 5,
+   "lat": 46.96446990966797,
+   "lon": 8.422704696655273
+  },
+  {
+   "plz": "6415",
+   "town": "Arth",
+   "canton": "SZ",
+   "siteswap": "5641",
+   "balls": 4,
+   "lat": 47.07399368286133,
+   "lon": 8.524435997009277
+  },
+  {
+   "plz": "6424",
+   "town": "Lauerz",
+   "canton": "SZ",
+   "siteswap": "6424",
+   "balls": 4,
+   "lat": 47.027950286865234,
+   "lon": 8.586529731750488
+  },
+  {
+   "plz": "6460",
+   "town": "Altdorf UR",
+   "canton": "UR",
+   "siteswap": "6460",
+   "balls": 4,
+   "lat": 46.88841247558594,
+   "lon": 8.637969970703125
+  },
+  {
+   "plz": "6464",
+   "town": "Spiringen",
+   "canton": "UR",
+   "siteswap": "6464",
+   "balls": 5,
+   "lat": 46.87722396850586,
+   "lon": 8.734684944152832
+  },
+  {
+   "plz": "6468",
+   "town": "Attinghausen",
+   "canton": "UR",
+   "siteswap": "8646",
+   "balls": 6,
+   "lat": 46.85686111450195,
+   "lon": 8.606096267700195
+  },
+  {
+   "plz": "6491",
+   "town": "Realp",
+   "canton": "UR",
+   "siteswap": "9164",
+   "balls": 5,
+   "lat": 46.57737731933594,
+   "lon": 8.465655326843262
+  },
+  {
+   "plz": "6622",
+   "town": "Ronco sopra Ascona",
+   "canton": "TI",
+   "siteswap": "6622",
+   "balls": 4,
+   "lat": 46.14591598510742,
+   "lon": 8.713530540466309
+  },
+  {
+   "plz": "6631",
+   "town": "Corippo",
+   "canton": "TI",
+   "siteswap": "6631",
+   "balls": 4,
+   "lat": 46.23515319824219,
+   "lon": 8.820134162902832
+  },
+  {
+   "plz": "6635",
+   "town": "Gerra (Verzasca)",
+   "canton": "TI",
+   "siteswap": "6635",
+   "balls": 5,
+   "lat": 46.31364440917969,
+   "lon": 8.806546211242676
+  },
+  {
+   "plz": "6662",
+   "town": "Russo",
+   "canton": "TI",
+   "siteswap": "6662",
+   "balls": 5,
+   "lat": 46.2019,
+   "lon": 8.6225
+  },
+  {
+   "plz": "6675",
+   "town": "Cevio",
+   "canton": "TI",
+   "siteswap": "7566",
+   "balls": 6,
+   "lat": 46.30498123168945,
+   "lon": 8.607268333435059
+  },
+  {
+   "plz": "6716",
+   "town": "Lottigna",
+   "canton": "TI",
+   "siteswap": "6671",
+   "balls": 5,
+   "lat": 46.463748931884766,
+   "lon": 8.955944061279297
+  },
+  {
+   "plz": "6774",
+   "town": "Dalpe",
+   "canton": "TI",
+   "siteswap": "7746",
+   "balls": 6,
+   "lat": 46.458839416503906,
+   "lon": 8.760686874389648
+  },
+  {
+   "plz": "6815",
+   "town": "Melide",
+   "canton": "TI",
+   "siteswap": "6815",
+   "balls": 5,
+   "lat": 45.95734405517578,
+   "lon": 8.950909614562988
+  },
+  {
+   "plz": "6828",
+   "town": "Balerna",
+   "canton": "TI",
+   "siteswap": "8682",
+   "balls": 6,
+   "lat": 45.84303283691406,
+   "lon": 9.009909629821777
+  },
+  {
+   "plz": "6855",
+   "town": "Stabio",
+   "canton": "TI",
+   "siteswap": "8556",
+   "balls": 6,
+   "lat": 45.84503936767578,
+   "lon": 8.930892944335938
+  },
+  {
+   "plz": "6864",
+   "town": "Arzo",
+   "canton": "TI",
+   "siteswap": "8646",
+   "balls": 6,
+   "lat": 45.87953186035156,
+   "lon": 8.94233512878418
+  },
+  {
+   "plz": "7023",
+   "town": "Haldenstein",
+   "canton": "GR",
+   "siteswap": "7023",
+   "balls": 3,
+   "lat": 46.87894058227539,
+   "lon": 9.498689651489258
+  },
+  {
+   "plz": "7027",
+   "town": "Lüen",
+   "canton": "GR",
+   "siteswap": "7702",
+   "balls": 4,
+   "lat": 46.84243392944336,
+   "lon": 9.62459659576416
+  },
+  {
+   "plz": "7063",
+   "town": "Praden",
+   "canton": "GR",
+   "siteswap": "7063",
+   "balls": 4,
+   "lat": 46.81719970703125,
+   "lon": 9.579581260681152
+  },
+  {
+   "plz": "7122",
+   "town": "Valendas",
+   "canton": "GR",
+   "siteswap": "7122",
+   "balls": 3,
+   "lat": 46.77593994140625,
+   "lon": 9.290631294250488
+  },
+  {
+   "plz": "7126",
+   "town": "Castrisch",
+   "canton": "GR",
+   "siteswap": "6712",
+   "balls": 4,
+   "lat": 46.7724723815918,
+   "lon": 9.237227439880371
+  },
+  {
+   "plz": "7162",
+   "town": "Tavanasa",
+   "canton": "GR",
+   "siteswap": "7162",
+   "balls": 4,
+   "lat": 46.75740432739258,
+   "lon": 9.077729225158691
+  },
+  {
+   "plz": "7166",
+   "town": "Trun",
+   "canton": "GR",
+   "siteswap": "6671",
+   "balls": 5,
+   "lat": 46.74396896362305,
+   "lon": 8.980213165283203
+  },
+  {
+   "plz": "7175",
+   "town": "Sumvitg",
+   "canton": "GR",
+   "siteswap": "7571",
+   "balls": 5,
+   "lat": 46.7661247253418,
+   "lon": 8.91499137878418
+  },
+  {
+   "plz": "7302",
+   "town": "Landquart",
+   "canton": "GR",
+   "siteswap": "7302",
+   "balls": 3,
+   "lat": 46.961509704589844,
+   "lon": 9.57501220703125
+  },
+  {
+   "plz": "7306",
+   "town": "Fläsch",
+   "canton": "GR",
+   "siteswap": "6730",
+   "balls": 4,
+   "lat": 47.03569412231445,
+   "lon": 9.503254890441895
+  },
+  {
+   "plz": "7405",
+   "town": "Rothenbrunnen",
+   "canton": "GR",
+   "siteswap": "5740",
+   "balls": 4,
+   "lat": 46.77888488769531,
+   "lon": 9.421195030212402
+  },
+  {
+   "plz": "7423",
+   "town": "Sarn",
+   "canton": "GR",
+   "siteswap": "7423",
+   "balls": 4,
+   "lat": 46.7252197265625,
+   "lon": 9.388348579406738
+  },
+  {
+   "plz": "7427",
+   "town": "Urmein",
+   "canton": "GR",
+   "siteswap": "7742",
+   "balls": 5,
+   "lat": 46.68193817138672,
+   "lon": 9.4036865234375
+  },
+  {
+   "plz": "7445",
+   "town": "Innerferrera",
+   "canton": "GR",
+   "siteswap": "7445",
+   "balls": 5,
+   "lat": 46.500396728515625,
+   "lon": 9.406452178955078
+  },
+  {
+   "plz": "7463",
+   "town": "Riom",
+   "canton": "GR",
+   "siteswap": "7463",
+   "balls": 5,
+   "lat": 46.6334342956543,
+   "lon": 9.592825889587402
+  },
+  {
+   "plz": "7522",
+   "town": "La Punt-Chamues-ch",
+   "canton": "GR",
+   "siteswap": "7522",
+   "balls": 4,
+   "lat": 46.53864288330078,
+   "lon": 9.959906578063965
+  },
+  {
+   "plz": "7526",
+   "town": "Cinuos-chel",
+   "canton": "GR",
+   "siteswap": "6752",
+   "balls": 5,
+   "lat": 46.64257049560547,
+   "lon": 10.021678924560547
+  },
+  {
+   "plz": "7535",
+   "town": "Valchava",
+   "canton": "GR",
+   "siteswap": "7535",
+   "balls": 5,
+   "lat": 46.59856033325195,
+   "lon": 10.3910493850708
+  },
+  {
+   "plz": "7562",
+   "town": "Samnaun-Compatsch",
+   "canton": "GR",
+   "siteswap": "7562",
+   "balls": 5,
+   "lat": 46.96197509765625,
+   "lon": 10.40192985534668
+  },
+  {
+   "plz": "7742",
+   "town": "Sfazù",
+   "canton": "GR",
+   "siteswap": "7742",
+   "balls": 5,
+   "lat": 46.39690017700195,
+   "lon": 10.121598243713379
+  },
+  {
+   "plz": "7746",
+   "town": "Le Prese",
+   "canton": "GR",
+   "siteswap": "7746",
+   "balls": 6,
+   "lat": 46.28517150878906,
+   "lon": 10.084050178527832
+  },
+  {
+   "plz": "8000",
+   "town": "Zürich",
+   "canton": "ZH",
+   "siteswap": "8000",
+   "balls": 2,
+   "lat": 47.37721252441406,
+   "lon": 8.527311325073242
+  },
+  {
+   "plz": "8004",
+   "town": "Zürich",
+   "canton": "ZH",
+   "siteswap": "8004",
+   "balls": 3,
+   "lat": 47.37800598144531,
+   "lon": 8.523369789123535
+  },
+  {
+   "plz": "8008",
+   "town": "Zürich",
+   "canton": "ZH",
+   "siteswap": "8800",
+   "balls": 4,
+   "lat": 47.3536491394043,
+   "lon": 8.561379432678223
+  },
+  {
+   "plz": "8044",
+   "town": "Zürich",
+   "canton": "ZH",
+   "siteswap": "8044",
+   "balls": 4,
+   "lat": 47.380271911621094,
+   "lon": 8.573034286499023
+  },
+  {
+   "plz": "8048",
+   "town": "Zürich",
+   "canton": "ZH",
+   "siteswap": "8804",
+   "balls": 5,
+   "lat": 47.386680603027344,
+   "lon": 8.483816146850586
+  },
+  {
+   "plz": "8053",
+   "town": "Zürich",
+   "canton": "ZH",
+   "siteswap": "8053",
+   "balls": 4,
+   "lat": 47.36130142211914,
+   "lon": 8.597396850585938
+  },
+  {
+   "plz": "8057",
+   "town": "Zürich",
+   "canton": "ZH",
+   "siteswap": "7805",
+   "balls": 5,
+   "lat": 47.39984130859375,
+   "lon": 8.54745101928711
+  },
+  {
+   "plz": "8112",
+   "town": "Otelfingen",
+   "canton": "ZH",
+   "siteswap": "8112",
+   "balls": 3,
+   "lat": 47.465763092041016,
+   "lon": 8.384982109069824
+  },
+  {
+   "plz": "8134",
+   "town": "Adliswil",
+   "canton": "ZH",
+   "siteswap": "8134",
+   "balls": 4,
+   "lat": 47.308265686035156,
+   "lon": 8.525270462036133
+  },
+  {
+   "plz": "8152",
+   "town": "Opfikon",
+   "canton": "ZH",
+   "siteswap": "8152",
+   "balls": 4,
+   "lat": 47.42951583862305,
+   "lon": 8.582778930664062
+  },
+  {
+   "plz": "8156",
+   "town": "Oberhasli",
+   "canton": "ZH",
+   "siteswap": "6815",
+   "balls": 5,
+   "lat": 47.46083450317383,
+   "lon": 8.500536918640137
+  },
+  {
+   "plz": "8174",
+   "town": "Stadel b. Niederglatt",
+   "canton": "ZH",
+   "siteswap": "8174",
+   "balls": 5,
+   "lat": 47.52694320678711,
+   "lon": 8.46987533569336
+  },
+  {
+   "plz": "8192",
+   "town": "Zweidlen",
+   "canton": "ZH",
+   "siteswap": "9281",
+   "balls": 5,
+   "lat": 47.56692886352539,
+   "lon": 8.4735746383667
+  },
+  {
+   "plz": "8196",
+   "town": "Wil ZH",
+   "canton": "ZH",
+   "siteswap": "9681",
+   "balls": 6,
+   "lat": 47.6121940612793,
+   "lon": 8.501494407653809
+  },
+  {
+   "plz": "8233",
+   "town": "Bargen SH",
+   "canton": "SH",
+   "siteswap": "8233",
+   "balls": 4,
+   "lat": 47.79356002807617,
+   "lon": 8.591879844665527
+  },
+  {
+   "plz": "8242",
+   "town": "Hofen SH",
+   "canton": "SH",
+   "siteswap": "8242",
+   "balls": 4,
+   "lat": 47.780853271484375,
+   "lon": 8.677163124084473
+  },
+  {
+   "plz": "8246",
+   "town": "Langwiesen",
+   "canton": "ZH",
+   "siteswap": "6824",
+   "balls": 5,
+   "lat": 47.683372497558594,
+   "lon": 8.662640571594238
+  },
+  {
+   "plz": "8273",
+   "town": "Triboltingen",
+   "canton": "TG",
+   "siteswap": "8273",
+   "balls": 5,
+   "lat": 47.658119201660156,
+   "lon": 9.107818603515625
+  },
+  {
+   "plz": "8400",
+   "town": "Winterthur",
+   "canton": "ZH",
+   "siteswap": "8400",
+   "balls": 3,
+   "lat": 47.49113464355469,
+   "lon": 8.737322807312012
+  },
+  {
+   "plz": "8404",
+   "town": "Winterthur",
+   "canton": "ZH",
+   "siteswap": "8404",
+   "balls": 4,
+   "lat": 47.510677337646484,
+   "lon": 8.756731986999512
+  },
+  {
+   "plz": "8408",
+   "town": "Winterthur",
+   "canton": "ZH",
+   "siteswap": "8840",
+   "balls": 5,
+   "lat": 47.50761032104492,
+   "lon": 8.68298625946045
+  },
+  {
+   "plz": "8413",
+   "town": "Neftenbach",
+   "canton": "ZH",
+   "siteswap": "8413",
+   "balls": 4,
+   "lat": 47.531375885009766,
+   "lon": 8.66326904296875
+  },
+  {
+   "plz": "8444",
+   "town": "Henggart",
+   "canton": "ZH",
+   "siteswap": "8444",
+   "balls": 5,
+   "lat": 47.56041717529297,
+   "lon": 8.680802345275879
+  },
+  {
+   "plz": "8453",
+   "town": "Alten",
+   "canton": "ZH",
+   "siteswap": "8453",
+   "balls": 5,
+   "lat": 47.599422454833984,
+   "lon": 8.647665023803711
+  },
+  {
+   "plz": "8457",
+   "town": "Humlikon",
+   "canton": "ZH",
+   "siteswap": "7845",
+   "balls": 6,
+   "lat": 47.57486343383789,
+   "lon": 8.675926208496094
+  },
+  {
+   "plz": "8484",
+   "town": "Weisslingen",
+   "canton": "ZH",
+   "siteswap": "8484",
+   "balls": 6,
+   "lat": 47.435367584228516,
+   "lon": 8.772599220275879
+  },
+  {
+   "plz": "8488",
+   "town": "Turbenthal",
+   "canton": "ZH",
+   "siteswap": "8884",
+   "balls": 7,
+   "lat": 47.43822479248047,
+   "lon": 8.875710487365723
+  },
+  {
+   "plz": "8493",
+   "town": "Saland",
+   "canton": "ZH",
+   "siteswap": "9384",
+   "balls": 6,
+   "lat": 47.38903045654297,
+   "lon": 8.862570762634277
+  },
+  {
+   "plz": "8497",
+   "town": "Fischenthal",
+   "canton": "ZH",
+   "siteswap": "9784",
+   "balls": 7,
+   "lat": 47.33143997192383,
+   "lon": 8.922226905822754
+  },
+  {
+   "plz": "8512",
+   "town": "Wetzikon TG",
+   "canton": "TG",
+   "siteswap": "8512",
+   "balls": 4,
+   "lat": 47.538124084472656,
+   "lon": 8.999669075012207
+  },
+  {
+   "plz": "8552",
+   "town": "Felben-Wellhausen",
+   "canton": "TG",
+   "siteswap": "8552",
+   "balls": 5,
+   "lat": 47.57620620727539,
+   "lon": 8.937725067138672
+  },
+  {
+   "plz": "8556",
+   "town": "Wigoltingen",
+   "canton": "TG",
+   "siteswap": "8556",
+   "balls": 6,
+   "lat": 47.59830856323242,
+   "lon": 9.026859283447266
+  },
+  {
+   "plz": "8570",
+   "town": "Weinfelden",
+   "canton": "TG",
+   "siteswap": "8570",
+   "balls": 5,
+   "lat": 47.56857681274414,
+   "lon": 9.107388496398926
+  },
+  {
+   "plz": "8574",
+   "town": "Lengwil-Oberhofen",
+   "canton": "TG",
+   "siteswap": "8574",
+   "balls": 6,
+   "lat": 47.60408401489258,
+   "lon": 9.208889961242676
+  },
+  {
+   "plz": "8592",
+   "town": "Uttwil",
+   "canton": "TG",
+   "siteswap": "9285",
+   "balls": 6,
+   "lat": 47.606727600097656,
+   "lon": 9.3616361618042
+  },
+  {
+   "plz": "8596",
+   "town": "Scherzingen",
+   "canton": "TG",
+   "siteswap": "9685",
+   "balls": 7,
+   "lat": 47.63584518432617,
+   "lon": 9.220900535583496
+  },
+  {
+   "plz": "8602",
+   "town": "Wangen b. Dübendorf",
+   "canton": "ZH",
+   "siteswap": "8602",
+   "balls": 4,
+   "lat": 47.40871810913086,
+   "lon": 8.650519371032715
+  },
+  {
+   "plz": "8606",
+   "town": "Nänikon",
+   "canton": "ZH",
+   "siteswap": "6860",
+   "balls": 5,
+   "lat": 47.37042236328125,
+   "lon": 8.694781303405762
+  },
+  {
+   "plz": "8633",
+   "town": "Wolfhausen",
+   "canton": "ZH",
+   "siteswap": "8633",
+   "balls": 5,
+   "lat": 47.25830078125,
+   "lon": 8.79800033569336
+  },
+  {
+   "plz": "8637",
+   "town": "Laupen ZH",
+   "canton": "ZH",
+   "siteswap": "7863",
+   "balls": 6,
+   "lat": 47.266845703125,
+   "lon": 8.929784774780273
+  },
+  {
+   "plz": "8646",
+   "town": "Wagen",
+   "canton": "SG",
+   "siteswap": "8646",
+   "balls": 6,
+   "lat": 47.23002624511719,
+   "lon": 8.885565757751465
+  },
+  {
+   "plz": "8800",
+   "town": "Thalwil",
+   "canton": "ZH",
+   "siteswap": "8800",
+   "balls": 4,
+   "lat": 47.29121017456055,
+   "lon": 8.566913604736328
+  },
+  {
+   "plz": "8804",
+   "town": "Au ZH",
+   "canton": "ZH",
+   "siteswap": "8804",
+   "balls": 5,
+   "lat": 47.24842071533203,
+   "lon": 8.650847434997559
+  },
+  {
+   "plz": "8808",
+   "town": "Pfäffikon SZ",
+   "canton": "SZ",
+   "siteswap": "8880",
+   "balls": 6,
+   "lat": 47.19796371459961,
+   "lon": 8.781840324401855
+  },
+  {
+   "plz": "8840",
+   "town": "Trachslau",
+   "canton": "SZ",
+   "siteswap": "8840",
+   "balls": 5,
+   "lat": 47.10138702392578,
+   "lon": 8.722441673278809
+  },
+  {
+   "plz": "8844",
+   "town": "Euthal",
+   "canton": "SZ",
+   "siteswap": "8844",
+   "balls": 6,
+   "lat": 47.09275436401367,
+   "lon": 8.824392318725586
+  },
+  {
+   "plz": "8853",
+   "town": "Lachen SZ",
+   "canton": "SZ",
+   "siteswap": "8853",
+   "balls": 6,
+   "lat": 47.197021484375,
+   "lon": 8.854244232177734
+  },
+  {
+   "plz": "8857",
+   "town": "Vorderthal",
+   "canton": "SZ",
+   "siteswap": "8857",
+   "balls": 7,
+   "lat": 47.12557601928711,
+   "lon": 8.894689559936523
+  },
+  {
+   "plz": "8880",
+   "town": "Walenstadt",
+   "canton": "SG",
+   "siteswap": "8880",
+   "balls": 6,
+   "lat": 47.12526321411133,
+   "lon": 9.30591869354248
+  },
+  {
+   "plz": "8884",
+   "town": "Oberterzen",
+   "canton": "SG",
+   "siteswap": "8884",
+   "balls": 7,
+   "lat": 47.08650207519531,
+   "lon": 9.244094848632812
+  },
+  {
+   "plz": "8888",
+   "town": "Heiligkreuz (Mels)",
+   "canton": "SG",
+   "siteswap": "8888",
+   "balls": 8,
+   "lat": 47.06587600708008,
+   "lon": 9.410140037536621
+  },
+  {
+   "plz": "8893",
+   "town": "Flums Hochwiese",
+   "canton": "SG",
+   "siteswap": "8893",
+   "balls": 7,
+   "lat": 47.084068298339844,
+   "lon": 9.37932300567627
+  },
+  {
+   "plz": "8897",
+   "town": "Flumserberg Tannenheim",
+   "canton": "SG",
+   "siteswap": "9788",
+   "balls": 8,
+   "lat": 47.048831939697266,
+   "lon": 9.258196830749512
+  },
+  {
+   "plz": "8912",
+   "town": "Obfelden",
+   "canton": "ZH",
+   "siteswap": "8912",
+   "balls": 5,
+   "lat": 47.2620735168457,
+   "lon": 8.419083595275879
+  },
+  {
+   "plz": "8916",
+   "town": "Jonen",
+   "canton": "AG",
+   "siteswap": "8916",
+   "balls": 6,
+   "lat": 47.299774169921875,
+   "lon": 8.400895118713379
+  },
+  {
+   "plz": "8934",
+   "town": "Knonau",
+   "canton": "ZH",
+   "siteswap": "8934",
+   "balls": 6,
+   "lat": 47.22664260864258,
+   "lon": 8.459200859069824
+  },
+  {
+   "plz": "8952",
+   "town": "Schlieren",
+   "canton": "ZH",
+   "siteswap": "8952",
+   "balls": 6,
+   "lat": 47.39460372924805,
+   "lon": 8.445536613464355
+  },
+  {
+   "plz": "8956",
+   "town": "Killwangen",
+   "canton": "AG",
+   "siteswap": "8956",
+   "balls": 7,
+   "lat": 47.427425384521484,
+   "lon": 8.340949058532715
+  },
+  {
+   "plz": "9115",
+   "town": "Dicken",
+   "canton": "SG",
+   "siteswap": "9115",
+   "balls": 4,
+   "lat": 47.33821487426758,
+   "lon": 9.197419166564941
+  },
+  {
+   "plz": "9205",
+   "town": "Waldkirch",
+   "canton": "SG",
+   "siteswap": "9205",
+   "balls": 4,
+   "lat": 47.46076965332031,
+   "lon": 9.281951904296875
+  },
+  {
+   "plz": "9223",
+   "town": "Schweizersholz",
+   "canton": "TG",
+   "siteswap": "9223",
+   "balls": 4,
+   "lat": 47.50185012817383,
+   "lon": 9.19240951538086
+  },
+  {
+   "plz": "9245",
+   "town": "Sonnental",
+   "canton": "SG",
+   "siteswap": "9245",
+   "balls": 5,
+   "lat": 47.45969772338867,
+   "lon": 9.133169174194336
+  },
+  {
+   "plz": "9249",
+   "town": "Oberstetten",
+   "canton": "SG",
+   "siteswap": "9924",
+   "balls": 6,
+   "lat": 47.44577407836914,
+   "lon": 9.091657638549805
+  },
+  {
+   "plz": "9300",
+   "town": "Wittenbach",
+   "canton": "SG",
+   "siteswap": "9300",
+   "balls": 3,
+   "lat": 47.46572494506836,
+   "lon": 9.38436222076416
+  },
+  {
+   "plz": "9304",
+   "town": "Bernhardzell",
+   "canton": "SG",
+   "siteswap": "9304",
+   "balls": 4,
+   "lat": 47.468013763427734,
+   "lon": 9.343683242797852
+  },
+  {
+   "plz": "9308",
+   "town": "Lömmenschwil",
+   "canton": "SG",
+   "siteswap": "8930",
+   "balls": 5,
+   "lat": 47.493282318115234,
+   "lon": 9.35997486114502
+  },
+  {
+   "plz": "9313",
+   "town": "Muolen",
+   "canton": "SG",
+   "siteswap": "9313",
+   "balls": 4,
+   "lat": 47.51830291748047,
+   "lon": 9.320247650146484
+  },
+  {
+   "plz": "9515",
+   "town": "Hosenruck",
+   "canton": "TG",
+   "siteswap": "9515",
+   "balls": 5,
+   "lat": 47.49216079711914,
+   "lon": 9.138422012329102
+  },
+  {
+   "plz": "9524",
+   "town": "Zuzwil SG",
+   "canton": "SG",
+   "siteswap": "9524",
+   "balls": 5,
+   "lat": 47.47443389892578,
+   "lon": 9.110581398010254
+  },
+  {
+   "plz": "9555",
+   "town": "Tobel",
+   "canton": "TG",
+   "siteswap": "9555",
+   "balls": 6,
+   "lat": 47.51675033569336,
+   "lon": 9.045246124267578
+  },
+  {
+   "plz": "9601",
+   "town": "Lütisburg Station",
+   "canton": "SG",
+   "siteswap": "9601",
+   "balls": 4,
+   "lat": 47.38132095336914,
+   "lon": 9.066346168518066
+  }
+ ]
+}
