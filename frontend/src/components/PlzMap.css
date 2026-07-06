@@ -1,0 +1,45 @@
+/* Leaflet panes/controls use z-indexes in the hundreds, which would cover
+   dropdowns and popovers rendered by the app. The wrapper isolates the map
+   into its own stacking context. */
+.plz-map-wrapper {
+  position: relative;
+  z-index: 0;
+}
+
+/* Mantine Text renders <p> elements, which leaflet's popup styles pad with
+   large vertical margins. */
+.plz-map-wrapper .leaflet-popup-content p {
+  margin: 0;
+}
+
+/* Leaflet divIcon wrappers get a white box by default; the marker visuals
+   live on the inner element instead. */
+.plz-marker {
+  background: transparent;
+  border: none;
+}
+
+.plz-marker-ball,
+.plz-marker-done {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  box-sizing: border-box;
+}
+
+.plz-marker-ball {
+  background: #228be6;
+}
+
+.plz-marker-done {
+  background: #2f9e44;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
