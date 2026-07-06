@@ -1,17 +1,20 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
 )
 
+const fluhLabel = "<b>4112 - Flüh</b>"
+
 func TestParseLabel(t *testing.T) {
 	cases := []struct {
 		label, plz, town string
 	}{
-		{"<b>4112 - Flüh</b>", "4112", "Flüh"},
+		{fluhLabel, "4112", "Flüh"},
 		{"<b>2024 - St-Aubin-Sauges</b>", "2024", "St-Aubin-Sauges"},
 		{"plain", "", "plain"},
 		{"", "", ""},
@@ -41,7 +44,7 @@ func TestNormalizeTown(t *testing.T) {
 func TestPickResult(t *testing.T) {
 	results := []geoResult{
 		{Lat: 1, Lon: 1, Label: "<b>4112 - Bättwil</b>"},
-		{Lat: 2, Lon: 2, Label: "<b>4112 - Flüh</b>"},
+		{Lat: 2, Lon: 2, Label: fluhLabel},
 	}
 	r, exact := pickResult(results, "Flüh")
 	if !exact || r.Lat != 2 {
@@ -64,7 +67,8 @@ func TestLocateRetriesAndCaches(t *testing.T) {
 		if got := r.URL.Query().Get("searchText"); got != "4112" {
 			t.Errorf("unexpected searchText %q", got)
 		}
-		_, _ = w.Write([]byte(`{"results":[{"attrs":{"lat":47.48,"lon":7.51,"label":"<b>4112 - Flüh</b>"}}]}`))
+		body := fmt.Sprintf(`{"results":[{"attrs":{"lat":47.48,"lon":7.51,"label":%q}}]}`, fluhLabel)
+		_, _ = w.Write([]byte(body))
 	}))
 	defer srv.Close()
 
@@ -90,7 +94,7 @@ func TestLocateRetriesAndCaches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("locate from cache: %v", err)
 	}
-	if len(res2) != 1 || res2[0].Label != "<b>4112 - Flüh</b>" {
+	if len(res2) != 1 || res2[0].Label != fluhLabel {
 		t.Fatalf("unexpected cached results %v", res2)
 	}
 	if calls != 2 {
