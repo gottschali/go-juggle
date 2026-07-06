@@ -26,6 +26,16 @@ import (
 // self-identifying crawler format passes and still satisfies their policy.
 const userAgent = "Mozilla/5.0 (compatible; go-juggle-fetcher/1.0; +https://github.com/gottschali/go-juggle)"
 
+const wikidataAPI = "https://www.wikidata.org/w/api.php?"
+
+// wikidataQuery params shared by every Wikidata API call.
+func wikidataQuery(action string) url.Values {
+	return url.Values{
+		"action": {action},
+		"format": {"json"},
+	}
+}
+
 type plzEntry struct {
 	Plz    string `json:"plz"`
 	Town   string `json:"town"`
@@ -94,16 +104,13 @@ type searchCandidate struct {
 }
 
 func (f *fetcher) searchEntities(town, language string) ([]searchCandidate, error) {
-	q := url.Values{
-		"action":   {"wbsearchentities"},
-		"search":   {town},
-		"language": {language},
-		"uselang":  {language},
-		"type":     {"item"},
-		"limit":    {"7"},
-		"format":   {"json"},
-	}
-	data, err := f.get("https://www.wikidata.org/w/api.php?" + q.Encode())
+	q := wikidataQuery("wbsearchentities")
+	q.Set("search", town)
+	q.Set("language", language)
+	q.Set("uselang", language)
+	q.Set("type", "item")
+	q.Set("limit", "7")
+	data, err := f.get(wikidataAPI + q.Encode())
 	if err != nil {
 		return nil, err
 	}
@@ -162,13 +169,10 @@ func scoreCandidate(c searchCandidate, town string) int {
 }
 
 func (f *fetcher) coatClaim(qid string) (string, error) {
-	q := url.Values{
-		"action":   {"wbgetclaims"},
-		"entity":   {qid},
-		"property": {"P94"},
-		"format":   {"json"},
-	}
-	data, err := f.get("https://www.wikidata.org/w/api.php?" + q.Encode())
+	q := wikidataQuery("wbgetclaims")
+	q.Set("entity", qid)
+	q.Set("property", "P94")
+	data, err := f.get(wikidataAPI + q.Encode())
 	if err != nil {
 		return "", err
 	}
@@ -195,13 +199,10 @@ func (f *fetcher) coatClaim(qid string) (string, error) {
 // parentEntity returns the QID of the administrative unit the item lies in
 // (P131), so localities can inherit their municipality's arms.
 func (f *fetcher) parentEntity(qid string) (string, error) {
-	q := url.Values{
-		"action":   {"wbgetclaims"},
-		"entity":   {qid},
-		"property": {"P131"},
-		"format":   {"json"},
-	}
-	data, err := f.get("https://www.wikidata.org/w/api.php?" + q.Encode())
+	q := wikidataQuery("wbgetclaims")
+	q.Set("entity", qid)
+	q.Set("property", "P131")
+	data, err := f.get(wikidataAPI + q.Encode())
 	if err != nil {
 		return "", err
 	}
@@ -327,9 +328,15 @@ type reviewRow struct {
 func writeReview(path string, rows []reviewRow) error {
 	var b strings.Builder
 	b.WriteString(`<!doctype html><meta charset="utf-8"><title>Coats of arms review</title>
-<style>body{font-family:sans-serif}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}img{height:40px}</style>
+<style>
+body{font-family:sans-serif}
+table{border-collapse:collapse}
+td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}
+img{height:40px}
+</style>
 <h1>Coats of arms review</h1>
-<p>Wrong match? Add <code>"plz": "Qxxxx"</code> (or <code>""</code> to suppress) to <code>data/coats-overrides.json</code> and re-run <code>go run ./cmd/fetchcoats</code>.</p>
+<p>Wrong match? Add <code>"plz": "Qxxxx"</code> (or <code>""</code> to suppress)
+to <code>data/coats-overrides.json</code> and re-run <code>go run ./cmd/fetchcoats</code>.</p>
 <table><tr><th>PLZ</th><th>Town</th><th>Canton</th><th>Match</th><th>Description</th><th>Image</th><th>Note</th></tr>
 `)
 	for _, r := range rows {
@@ -342,9 +349,9 @@ func writeReview(path string, rows []reviewRow) error {
 			match = fmt.Sprintf(`<a href="https://www.wikidata.org/wiki/%s">%s</a> %s`,
 				r.Res.QID, r.Res.QID, html.EscapeString(r.Res.Label))
 		}
-		b.WriteString(fmt.Sprintf("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>\n",
+		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>\n",
 			r.Plz, html.EscapeString(r.Town), r.Canton, match,
-			html.EscapeString(r.Res.Description), img, html.EscapeString(r.Res.Note)))
+			html.EscapeString(r.Res.Description), img, html.EscapeString(r.Res.Note))
 	}
 	b.WriteString("</table>\n")
 	return os.WriteFile(path, []byte(b.String()), 0o644)
@@ -361,7 +368,8 @@ func loadJSON[T any](path string, out *T) error {
 func main() {
 	input := flag.String("input", "./frontend/public/data/plz-siteswaps.json", "PLZ dataset")
 	outDir := flag.String("out", "./frontend/public/flags/towns", "output directory")
-	overridesPath := flag.String("overrides", "./data/coats-overrides.json", "plz->QID override file (\"\" QID suppresses a town)")
+	overridesPath := flag.String("overrides", "./data/coats-overrides.json",
+		"plz->QID override file (\"\" QID suppresses a town)")
 	cachePath := flag.String("cache", "./local/wikidata-cache.json", "resolution cache file")
 	reviewPath := flag.String("review", "./local/coats-review.html", "HTML review report")
 	force := flag.Bool("force", false, "refetch images that already exist")
