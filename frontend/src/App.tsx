@@ -10,10 +10,11 @@ import {
   Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { FlaskIcon } from "@phosphor-icons/react/dist/icons/Flask";
 import { useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { apiDocsUrl } from "./api/client";
-import { apps, dashboardLink } from "./appRegistry";
+import { apps, dashboardLink, devApps } from "./appRegistry";
 
 const navItems = [dashboardLink, ...apps];
 
@@ -29,6 +30,13 @@ function App() {
   const filteredNavItems = useMemo(
     () =>
       navItems.filter((item) =>
+        item.label.toLowerCase().includes(normalizedSearch),
+      ),
+    [normalizedSearch],
+  );
+  const filteredDevItems = useMemo(
+    () =>
+      devApps.filter((item) =>
         item.label.toLowerCase().includes(normalizedSearch),
       ),
     [normalizedSearch],
@@ -94,6 +102,28 @@ function App() {
               }
             />
           ))}
+          {filteredDevItems.length > 0 ? (
+            <NavLink
+              label="Dev"
+              leftSection={<FlaskIcon size={18} />}
+              childrenOffset={16}
+              defaultOpened={devApps.some((item) =>
+                location.pathname.startsWith(item.to),
+              )}
+            >
+              {filteredDevItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  component={Link}
+                  to={item.to}
+                  label={item.label}
+                  leftSection={<item.Icon size={18} />}
+                  onClick={close}
+                  active={location.pathname.startsWith(item.to)}
+                />
+              ))}
+            </NavLink>
+          ) : null}
           {externalLinks.map((item) => (
             <NavLink
               key={item.href}

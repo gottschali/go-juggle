@@ -8,6 +8,7 @@ import { LadderSimpleIcon } from "@phosphor-icons/react/dist/icons/LadderSimple"
 import { MetronomeIcon } from "@phosphor-icons/react/dist/icons/Metronome";
 import { MicrophoneIcon } from "@phosphor-icons/react/dist/icons/Microphone";
 import { CardsThreeIcon } from "@phosphor-icons/react/dist/icons/CardsThree";
+import { MapPinIcon } from "@phosphor-icons/react/dist/icons/MapPin";
 
 /**
  * Single source of truth for the mini apps: label, route, icon, and the
@@ -99,5 +100,19 @@ export const apps: AppMeta[] = [
     Icon: CardsThreeIcon,
     description: "Create juggling patterns using cards.",
     status: "Migration",
+  },
+];
+
+/**
+ * Experimental mini apps, shown in the navigation under a "Dev" group but
+ * without a dashboard card.
+ */
+export const devApps: AppMeta[] = [
+  {
+    id: "plz",
+    label: "PLZ Siteswaps",
+    to: "/apps/plz",
+    Icon: MapPinIcon,
+    description: "Swiss postal codes that are valid siteswaps.",
   },
 ];
