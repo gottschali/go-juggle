@@ -1,6 +1,6 @@
 .PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend install examples docker-build docker-run docker-push
 
-all: generate lint build test
+all: generate lint build test e2e
 
 generate: pkg/siteswap/grammar.peg
 	go generate ./pkg/siteswap
@@ -20,6 +20,7 @@ build:
 
 test:
 	go test ./...
+	cd frontend && pnpm run test
 
 cover:
 	go test -covermode=atomic -coverprofile=cover.out ./pkg/siteswap/...
