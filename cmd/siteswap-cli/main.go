@@ -239,6 +239,9 @@ func runInfo(_ *cobra.Command, args []string) {
 	fmt.Printf("%-12s %s\n", "Orbits:", strings.Join(result.Orbits, ", "))
 	fmt.Printf("%-12s %s\n", "Full Orbits:", siteswap.JoinStringer(result.FullOrbits, ", "))
 	fmt.Printf("%-12s %d\n", "Multiplex:", result.Multiplex)
+	if result.Inverse != "" {
+		fmt.Printf("%-12s %s\n", "Inverse:", result.Inverse)
+	}
 }
 
 func runGenerate(_ *cobra.Command, _ []string) {

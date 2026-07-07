@@ -17,6 +17,7 @@ export interface SiteswapInfo {
   orbits?: string[]
   difficulty?: number
   multiplex?: number
+  inverse?: string
 }
 
 export interface DiagramResult {

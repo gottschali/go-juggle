@@ -159,6 +159,13 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                   </Group>
                 </Group>
               ) : null}
+
+              {info.inverse ? (
+                <Group justify="space-between" align="flex-start">
+                  <Text size="sm" c="dimmed">Inverse</Text>
+                  <SiteswapLink pattern={info.inverse} />
+                </Group>
+              ) : null}
             </>
           ) : null}
 

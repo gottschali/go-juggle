@@ -308,3 +308,77 @@ func TestComposition(t *testing.T) {
 		})
 	}
 }
+
+func TestInverse(t *testing.T) {
+	tt := []struct {
+		name        string
+		perm        permutation
+		inversePerm permutation
+		inverse     string
+	}{
+		{
+			name:        "441",
+			perm:        permutation([]int{1, 2, 0}),
+			inversePerm: permutation([]int{2, 0, 1}),
+			inverse:     "441",
+		},
+		{
+			name:        "531",
+			perm:        permutation([]int{2, 1, 0}),
+			inversePerm: permutation([]int{2, 1, 0}),
+			inverse:     "531",
+		},
+		{
+			name:        "3",
+			perm:        permutation([]int{0}),
+			inversePerm: permutation([]int{0}),
+			inverse:     "3",
+		},
+		{
+			name:        "963",
+			perm:        permutation([]int{0, 1, 2}),
+			inversePerm: permutation([]int{0, 1, 2}),
+			inverse:     "369",
+		},
+		{
+			name:        "741",
+			perm:        permutation([]int{1, 2, 0}),
+			inversePerm: permutation([]int{2, 0, 1}),
+			inverse:     "471",
+		},
+		// from mathematic of juggling p26
+		{
+			name:        "56414",
+			perm:        permutation([]int{0, 2, 1, 4, 3}),
+			inversePerm: permutation([]int{0, 2, 1, 4, 3}),
+			inverse:     "14645",
+		},
+	}
+	identity := []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+	for _, test := range tt {
+		t.Run(test.name, func(t *testing.T) {
+			s, err := NewVanilla(test.name)
+			if err != nil {
+				t.Errorf("unexpected parsing err: %v", err)
+			}
+			perm := s.permutation()
+			if diff := cmp.Diff(perm, test.perm); diff != "" {
+				t.Errorf("permutation mismatch (-want +got):\n%s", diff)
+			}
+			inv := perm.inverse()
+
+			applied := inv.apply(perm)
+			if diff := cmp.Diff(applied, identity[:len(test.perm)]); diff != "" {
+				t.Errorf("inverse permutation does not yield identity (-want +got):\n%s", diff)
+			}
+
+			if diff := cmp.Diff(inv, test.inversePerm); diff != "" {
+				t.Errorf("inverse permutation mismatch (-want +got):\n%s", diff)
+			}
+			inverse := s.Inverse()
+			if diff := cmp.Diff(inverse.String(), test.inverse); diff != "" {
+				t.Errorf("inverse mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

@@ -64,6 +64,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		FullOrbits:    fullOrbits,
 		Difficulty:    s.Difficulty(),
 		Multiplex:     1,
+		Inverse:       s.Inverse().String(),
 	}
 }
 
@@ -499,4 +500,48 @@ func (s *VanillaSiteswap) Difficulty() float64 {
 		return 0
 	}
 	return math.Sqrt(deviations) / float64(i)
+}
+
+type permutation []int
+
+// permutation return the permutation representation of the siteswap,
+// the landing position of each throw modulo the period.
+func (s *VanillaSiteswap) permutation() permutation {
+	n := s.Period()
+	perm := make([]int, n)
+	for i, h := range s.heights {
+		perm[i] = (i + int(h)) % n
+	}
+	return perm
+}
+
+func (p permutation) apply(xs []int) []int {
+	result := make([]int, len(xs))
+	for i, j := range p {
+		result[i] = xs[j]
+	}
+	return result
+}
+
+func (p permutation) inverse() permutation {
+	n := len(p)
+	inv := make([]int, n)
+	for i, j := range p {
+		inv[j] = i
+	}
+	return inv
+}
+
+// Inverse returns the inverse pattern of the siteswap
+// As described in the mathematics of juggling.
+func (s *VanillaSiteswap) Inverse() *VanillaSiteswap {
+	n := s.Period()
+	p := s.permutation()
+	pi := p.inverse()
+	heights := make([]Height, len(pi))
+	for i, j := range pi {
+		heights[n-i-1] = s.heights[j]
+	}
+	v := Vanilla(heights...)
+	return v
 }
