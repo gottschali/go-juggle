@@ -139,9 +139,9 @@ func TestVanillaSiteswapNormalizeRotation(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Vanilla(tt.heights...)
 			s = s.normalizeRotation()
-			// if ok, _ := s.isRotationNormalized(); !ok {
-			// 	t.Fatal("isRotationNormalized() should be true after normalization")
-			// }
+			if ok, _ := s.isRotationNormalized(); !ok {
+				t.Fatal("isRotationNormalized() should be true after normalization")
+			}
 			if slices.Compare(s.heights, tt.expected) != 0 {
 				t.Errorf("expected heights %v, got %v", tt.expected, s.heights)
 			}
