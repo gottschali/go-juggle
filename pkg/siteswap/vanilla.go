@@ -359,28 +359,34 @@ func (s *VanillaSiteswap) normalizeRotation() (n *VanillaSiteswap) {
 
 // isRotationNormalized checks if the siteswap is rotation normalized, i.e.,
 // and returns the index of the rotation that would make it normalized.
+// The canonical rotation starts with the smallest state; among rotations
+// starting with the same state, the lexicographically largest heights
+// sequence wins. Since the state sequence is fully determined by the first
+// state and the heights, this is the least rotation of the per-beat keys
+// (state ascending, height descending), which leastRotationIndex finds in
+// O(n) instead of comparing all n rotations of length n.
 func (s *VanillaSiteswap) isRotationNormalized() (ok bool, idx int) {
 	states := slices.Collect(s.vanillaStates())
-	rotator := newRotator(s.heights)
-	minState := states[0]
-	minIndex := 0
-	for i := 1; i < s.Period(); i++ {
-		rotated := rotator.Rotate(i)
-		switch cmp.Compare(states[i], minState) {
-		case 0:
-			// found a rotation that is equal to the current minimum
-			// prefer the one with larger height
-			if slices.Compare(rotated, rotator.Rotate(minIndex)) > 0 {
-				minState = states[i]
-				minIndex = i
-			}
-		case -1:
-			// found a rotation that is smaller than the current minimum
-			minState = states[i]
-			minIndex = i
-		}
+	keys := make([]beatKey, len(states))
+	for i, st := range states {
+		keys[i] = beatKey{state: st, height: s.heights[i]}
 	}
-	return minIndex == 0, minIndex
+	idx = leastRotationIndex(keys, compareBeatKeys)
+	return idx == 0, idx
+}
+
+// beatKey is the per-beat sort key for rotation normalization.
+type beatKey struct {
+	state  VanillaState
+	height Height
+}
+
+func compareBeatKeys(a, b beatKey) int {
+	if c := cmp.Compare(a.state, b.state); c != 0 {
+		return c
+	}
+	// on equal states prefer the larger height
+	return cmp.Compare(b.height, a.height)
 }
 
 // Normalize returns a normalized version of the siteswap.
