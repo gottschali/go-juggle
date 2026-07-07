@@ -64,7 +64,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		FullOrbits:    fullOrbits,
 		Difficulty:    s.Difficulty(),
 		Multiplex:     1,
-    Inverse:       s.Inverse().String(),
+		Inverse:       s.Inverse().String(),
 	}
 }
 

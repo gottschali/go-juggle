@@ -40,7 +40,7 @@ type Siteswap struct {
 	FullOrbits    []*VanillaSiteswap `json:"full_orbits,omitempty" doc:"Full orbits of the siteswap, if applicable"`
 	Difficulty    float64            `json:"difficulty,omitempty" example:"3.5" doc:"Difficulty heuristic of the pattern"`
 	Multiplex     int                `json:"multiplex,omitempty" example:"0" doc:"Highest number of props thrown or caught at the same time (0 for none)"`
-  Inverse       string             `json:"inverse,omitempty" example:"714" doc:"The inverse siteswap pattern, if applicable"`
+	Inverse       string             `json:"inverse,omitempty" example:"714" doc:"The inverse siteswap pattern, if applicable"`
 }
 
 func (s *Siteswap) String() string {
