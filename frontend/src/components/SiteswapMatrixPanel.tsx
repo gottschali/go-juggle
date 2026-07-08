@@ -1,5 +1,4 @@
 import {
-  Anchor,
   Button,
   Group,
   NumberInput,
@@ -9,8 +8,8 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { PropsBallPicker } from './PropsBallPicker'
+import { SiteswapLink } from './SiteswapLink'
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import type { MatrixMode } from "../lib/siteswapMatrix";
 import {
   BLOCKED,
@@ -155,13 +154,11 @@ export function SiteswapMatrixPanel() {
           <Text size="sm" c="dimmed">
             Selected siteswap:
           </Text>
-          <Anchor
-            component={Link}
-            to={`/apps/info?pattern=${encodeURIComponent(siteswap)}`}
-            fw={700}
-          >
-            {siteswap}
-          </Anchor>
+          <SiteswapLink pattern={siteswap}>
+            <Text span fw={700}>
+              {siteswap}
+            </Text>
+          </SiteswapLink>
         </Group>
       )}
     </Stack>
