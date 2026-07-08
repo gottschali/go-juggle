@@ -86,7 +86,7 @@ function adaptApiGraph(data: ApiGraphData): StateGraphData {
         source: e.from,
         target: e.to,
         label,
-        meta: { height, isSelfLoop, curvature: isSelfLoop ? 0.5 : 0.1 },
+        meta: { height, isSelfLoop },
       }
     }),
   }

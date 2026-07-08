@@ -126,7 +126,7 @@ describe('computeStateGraph — edge ids', () => {
 // derivePattern
 // ---------------------------------------------------------------------------
 
-// Helper: build a StateEdge with the new meta shape (curvature irrelevant to derivePattern)
+// Helper: build a StateEdge with the typed meta shape
 function edge(source: string, target: string, height: number): StateEdge {
   const label = throwToChar(height)
   return {
@@ -134,7 +134,7 @@ function edge(source: string, target: string, height: number): StateEdge {
     source,
     target,
     label,
-    meta: { height, isSelfLoop: source === target, curvature: 0.1 },
+    meta: { height, isSelfLoop: source === target },
   }
 }
 
@@ -171,7 +171,7 @@ describe('derivePattern — single self-loop', () => {
       source: 'A',
       target: 'A',
       label: throwToChar(3),
-      meta: { height: 3, isSelfLoop: true, curvature: 0.5 },
+      meta: { height: 3, isSelfLoop: true },
     }
     const result = derivePattern(new Set([e]))
     expect(result).toBe('3')

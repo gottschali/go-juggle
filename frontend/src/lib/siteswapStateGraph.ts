@@ -26,8 +26,6 @@ export interface SiteswapEdgeMeta {
   /** Throw height (0 = zap/pass, 1..height). For multiplex, the first throw. */
   height: number
   isSelfLoop: boolean
-  /** 0.5 for self-loops, 0.1 for regular arcs (used by the renderer). */
-  curvature: number
 }
 
 export type StateNode = ModelStateNode<SiteswapNodeMeta>
@@ -94,7 +92,7 @@ function computeEdges(nodes: StateNode[], height: number): StateEdge[] {
       source,
       target,
       label,
-      meta: { height: h, isSelfLoop, curvature: isSelfLoop ? 0.5 : 0.1 },
+      meta: { height: h, isSelfLoop },
     })
   }
 
