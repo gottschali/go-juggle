@@ -17,8 +17,6 @@ export interface StateEdge {
   label: number
   /** Full display label, e.g. "[42]" for multiplex. When absent, derived from `label`. */
   displayLabel?: string
-  /** 0.5 for self-loops, 0.1 for regular arcs */
-  curvature: number
   isSelfLoop: boolean
 }
 
@@ -84,7 +82,7 @@ function computeEdges(nodes: StateNode[], height: number): StateEdge[] {
       // Can only throw a 0 (zap): shift left, append 0
       const nextNode = vertex.substring(1) + '0'
       if (nodeSet.has(nextNode)) {
-        edges.push({ source: vertex, target: nextNode, label: 0, curvature: 0.1, isSelfLoop: nextNode === vertex })
+        edges.push({ source: vertex, target: nextNode, label: 0, isSelfLoop: nextNode === vertex })
       }
     } else {
       // Ball is in hand: try every landing slot t = 1..height
@@ -94,13 +92,11 @@ function computeEdges(nodes: StateNode[], height: number): StateEdge[] {
           const nextState =
             tempNode.substring(1, t) + '1' + tempNode.substring(t + 1, height + 1)
           if (nodeSet.has(nextState)) {
-            const isSelfLoop = nextState === vertex
             edges.push({
               source: vertex,
               target: nextState,
               label: t,
-              curvature: isSelfLoop ? 0.5 : 0.1,
-              isSelfLoop,
+              isSelfLoop: nextState === vertex,
             })
           }
         }
