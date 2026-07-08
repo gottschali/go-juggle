@@ -159,8 +159,6 @@ interface SelectionSegment {
   currentTarget: string
 }
 
-interface Stats { nodes: number; edges: number }
-
 // ── Component ────────────────────────────────────────────────────────────────
 
 export function SiteswapStateGraph({
@@ -200,22 +198,19 @@ export function SiteswapStateGraph({
 
   const graphError = graphResult.ok ? null : graphResult.error
 
-  const stats = useMemo((): Stats | null => {
+  // Nodes/edges to render: a condensed pattern view keeps only the states the
+  // pattern visits, and excludeHeights drops edges client-side.
+  const view = useMemo(() => {
     if (!graphResult.ok) return null
     const data = graphResult.data
-    let filterSet: Set<string> | null = null
-    if (patternView && condensed) {
-      const trace = findPatternTrace(patternView, data)
-      if (trace) filterSet = new Set(trace.states)
-    }
-    const nodeCount = filterSet
-      ? data.nodes.filter((n) => filterSet!.has(n.id)).length
-      : data.nodes.length
-    const edgeCount = (filterSet
-      ? data.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target))
+    const trace = patternView ? findPatternTrace(patternView, data) : null
+    const filterSet = condensed && trace ? new Set(trace.states) : null
+    const nodes = filterSet ? data.nodes.filter((n) => filterSet.has(n.id)) : data.nodes
+    const edges = (filterSet
+      ? data.edges.filter((e) => filterSet.has(e.source) && filterSet.has(e.target))
       : data.edges
-    ).filter((e) => !excludeHeights?.includes(e.label)).length
-    return { nodes: nodeCount, edges: edgeCount }
+    ).filter((e) => !excludeHeights?.includes(e.label))
+    return { nodes, edges, highlightKeys: trace?.keys ?? null }
   }, [graphResult, patternView, condensed, excludeHeights])
 
   // ── Main D3 setup ──────────────────────────────────────────────────────────
@@ -231,29 +226,11 @@ export function SiteswapStateGraph({
     setActiveSegIdx(-1)
     setDerivedPattern(null)
 
-    if (!graphResult.ok) {
+    if (!view) {
       d3.select(svgRef.current).selectAll('*').remove()
       return
     }
-    const graphData: StateGraphData = graphResult.data
-
-    // Determine which nodes/edges to render
-    let filterSet: Set<string> | null = null
-    let highlightKeys: Set<string> | null = null
-
-    if (patternView) {
-      const trace = findPatternTrace(patternView, graphData)
-      highlightKeys = trace?.keys ?? null
-      if (condensed && trace) filterSet = new Set(trace.states)
-    }
-
-    const rawNodes = filterSet
-      ? graphData.nodes.filter((n) => filterSet!.has(n.id))
-      : graphData.nodes
-    const rawEdges = (filterSet
-      ? graphData.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target))
-      : graphData.edges
-    ).filter((e) => !excludeHeights?.includes(e.label))
+    const { nodes: rawNodes, edges: rawEdges, highlightKeys } = view
 
     // Pre-compute perpendicular offsets for bidirectional pairs.
     // Both directions of a pair use the SAME positive perpOffset value.
@@ -456,7 +433,7 @@ export function SiteswapStateGraph({
     })
 
     return () => { simulation.stop(); svg.on('.zoom', null) }
-  }, [graphResult, patternView, condensed, excludeHeights])
+  }, [view, patternView])
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -532,9 +509,9 @@ export function SiteswapStateGraph({
         <svg ref={svgRef} style={{ display: 'block', width: '100%', height: HEIGHT }} />
       </Box>
 
-      {stats ? (
+      {view ? (
         <Text size="xs" c="dimmed">
-          {stats.nodes} states · {stats.edges} transitions
+          {view.nodes.length} states · {view.edges.length} transitions
         </Text>
       ) : null}
 
