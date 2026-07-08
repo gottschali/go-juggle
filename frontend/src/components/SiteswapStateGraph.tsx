@@ -16,8 +16,7 @@ import { EraserIcon } from '@phosphor-icons/react/dist/icons/Eraser'
 import {
   computeStateGraph,
   derivePattern,
-  findPatternEdgeKeys,
-  findPatternStates,
+  findPatternTrace,
   makeEdgeKey,
   type StateEdge,
   type StateGraphData,
@@ -206,8 +205,8 @@ export function SiteswapStateGraph({
     const data = graphResult.data
     let filterSet: Set<string> | null = null
     if (patternView && condensed) {
-      const states = findPatternStates(patternView, data)
-      if (states) filterSet = new Set(states)
+      const trace = findPatternTrace(patternView, data)
+      if (trace) filterSet = new Set(trace.states)
     }
     const nodeCount = filterSet
       ? data.nodes.filter((n) => filterSet!.has(n.id)).length
@@ -243,11 +242,9 @@ export function SiteswapStateGraph({
     let highlightKeys: Set<string> | null = null
 
     if (patternView) {
-      highlightKeys = findPatternEdgeKeys(patternView, graphData)
-      if (condensed) {
-        const states = findPatternStates(patternView, graphData)
-        if (states) filterSet = new Set(states)
-      }
+      const trace = findPatternTrace(patternView, graphData)
+      highlightKeys = trace?.keys ?? null
+      if (condensed && trace) filterSet = new Set(trace.states)
     }
 
     const rawNodes = filterSet
