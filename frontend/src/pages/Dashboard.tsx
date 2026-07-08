@@ -10,15 +10,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { MiniAppCard } from "../components/MiniAppCard";
 import { PlaceholderPanel } from "../components/PlaceholderPanel";
-import { SiteswapDiagramPanel } from "../components/SiteswapDiagramPanel";
-import { SiteswapGeneratorPanel } from "../components/SiteswapGeneratorPanel";
-import { SiteswapGraphPanel } from "../components/SiteswapGraphPanel";
-import { SiteswapInfoPanel } from "../components/SiteswapInfoPanel";
-import { SiteswapExplorerPanel } from "../components/SiteswapExplorerPanel";
-import { SiteswapMatrixPanel } from "../components/SiteswapMatrixPanel";
 import { ArrowUpIcon } from "@phosphor-icons/react/dist/icons/ArrowUp";
 import { ArrowDownIcon } from "@phosphor-icons/react/dist/icons/ArrowDown";
-import { SiteswapTrainerPanel } from "../components/SiteswapTrainerPanel";
 import { apps } from "../appRegistry";
 
 interface DashboardCard {
@@ -31,24 +24,6 @@ interface DashboardCard {
   panel: React.ReactNode;
 }
 
-// The rendered panel for each mini app, keyed by registry id.
-const panelsById: Record<string, React.ReactNode> = {
-  graph: <SiteswapGraphPanel />,
-  diagram: <SiteswapDiagramPanel />,
-  info: <SiteswapInfoPanel compact />,
-  generator: <SiteswapGeneratorPanel />,
-  matrix: <SiteswapMatrixPanel />,
-  explorer: <SiteswapExplorerPanel />,
-  trainer: <SiteswapTrainerPanel />,
-  audio: (
-    <PlaceholderPanel
-      status="Audio counter integration pending."
-      details="Will link to the legacy project in the interim."
-    />
-  ),
-  cards: <PlaceholderPanel status="Demo placeholder for juggling cards." />,
-};
-
 // Cards are driven by the shared app registry, plus a dashboard-only placeholder.
 const dashboardCards: DashboardCard[] = [
   ...apps.map((app) => ({
@@ -57,7 +32,7 @@ const dashboardCards: DashboardCard[] = [
     description: app.description,
     status: app.status,
     to: app.to,
-    panel: panelsById[app.id],
+    panel: app.panel ?? app.page,
   })),
   {
     id: "more",
