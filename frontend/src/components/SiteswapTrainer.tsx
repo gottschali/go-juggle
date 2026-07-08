@@ -7,17 +7,16 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { CheckCircleIcon } from "@phosphor-icons/react/dist/icons/CheckCircle";
 import { PauseIcon } from "@phosphor-icons/react/dist/icons/Pause";
 import { PlayIcon } from "@phosphor-icons/react/dist/icons/Play";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/icons/ArrowCounterClockwise";
 import { ArrowsOutIcon } from "@phosphor-icons/react/dist/icons/ArrowsOut";
 import { ArrowsInIcon } from "@phosphor-icons/react/dist/icons/ArrowsIn";
 import { MetronomeIcon } from "@phosphor-icons/react/dist/icons/Metronome";
-import { SealWarningIcon } from "@phosphor-icons/react/dist/icons/SealWarning";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playChord, resumeAudio } from "../lib/beatAudio";
 import { heightToFrequency, parsePattern } from "../lib/siteswapBeats";
+import { PatternValidityIcon } from "./PatternValidityIcon";
 import { SiteswapReel } from "./SiteswapReel";
 import classes from "./SiteswapTrainer.module.css";
 
@@ -176,25 +175,10 @@ export function SiteswapTrainer({
 
   const showControls = !maximized || !playing || controlsVisible;
 
-  let inputRight: React.ReactNode = null;
-  if (pattern.trim().length > 0) {
-    inputRight = parsed.valid ? (
-      <CheckCircleIcon
-        size={20}
-        color="var(--mantine-color-green-6)"
-        aria-label="Valid siteswap"
-      />
-    ) : (
-      <Tooltip label={parsed.error ?? "Invalid siteswap"} withArrow color="orange">
-        <SealWarningIcon
-          size={20}
-          color="var(--mantine-color-orange-5)"
-          aria-label="Invalid siteswap"
-          style={{ cursor: "default" }}
-        />
-      </Tooltip>
-    );
-  }
+  const inputRight =
+    pattern.trim().length > 0 ? (
+      <PatternValidityIcon valid={parsed.valid} error={parsed.error} />
+    ) : null;
 
   return (
     <div

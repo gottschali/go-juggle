@@ -1,9 +1,8 @@
-import { TextInput, Tooltip } from "@mantine/core";
+import { TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircleIcon } from "@phosphor-icons/react/dist/icons/CheckCircle";
-import { SealWarningIcon } from "@phosphor-icons/react/dist/icons/SealWarning";
 import { fetchSiteswapInfo } from "../api/siteswap";
+import { PatternValidityIcon } from "./PatternValidityIcon";
 
 interface Props {
   value: string;
@@ -27,33 +26,9 @@ export function SiteswapPatternInput({
     enabled: debouncedValue.trim().length > 0,
   });
 
-  let rightSection: React.ReactNode = null;
-  if (data) {
-    if (data.valid) {
-      rightSection = (
-        <CheckCircleIcon
-          size={20}
-          color="var(--mantine-color-green-6)"
-          aria-label="Valid siteswap"
-        />
-      );
-    } else {
-      rightSection = (
-        <Tooltip
-          label={data.error ?? "Invalid siteswap"}
-          withArrow
-          color="orange"
-        >
-          <SealWarningIcon
-            size={20}
-            color="var(--mantine-color-orange-5)"
-            aria-label="Invalid siteswap"
-            style={{ cursor: "default" }}
-          />
-        </Tooltip>
-      );
-    }
-  }
+  const rightSection = data ? (
+    <PatternValidityIcon valid={Boolean(data.valid)} error={data.error} />
+  ) : null;
 
   return (
     <TextInput
