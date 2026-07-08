@@ -11,21 +11,7 @@ import { buildJugglingGraph } from "../lib/jugglingGraph";
 type NodeSelection = d3.Selection<SVGCircleElement, DiagramNode, SVGSVGElement, unknown>;
 type LinkSelection = d3.Selection<SVGPathElement, DiagramLink, SVGSVGElement, unknown>;
 
-// Orbit colours sourced from the Mantine theme so they follow light/dark mode.
-const ORBIT_COLORS = [
-  'var(--mantine-color-blue-5)',
-  'var(--mantine-color-red-5)',
-  'var(--mantine-color-green-6)',
-  'var(--mantine-color-orange-5)',
-  'var(--mantine-color-grape-5)',
-  'var(--mantine-color-teal-5)',
-  'var(--mantine-color-yellow-5)',
-  'var(--mantine-color-pink-5)',
-  'var(--mantine-color-cyan-5)',
-  'var(--mantine-color-lime-6)',
-  'var(--mantine-color-indigo-5)',
-  'var(--mantine-color-violet-5)',
-];
+import { ORBIT_COLORS } from "../lib/orbitColors";
 
 const STROKE_DEFAULT = 'var(--mantine-color-gray-5)';
 const STROKE_DIMMED  = 'var(--mantine-color-gray-3)';
