@@ -7,15 +7,15 @@ export type HeightState =
   | typeof HEIGHT_EXCLUDE
   | typeof HEIGHT_MUST;
 
-const heightsForState = (
+/** Heights currently in the given chip state, sorted ascending. */
+export const heightsForState = (
   states: Record<number, HeightState>,
   target: HeightState,
-): string =>
+): number[] =>
   Object.entries(states)
     .filter(([, s]) => s === target)
     .map(([h]) => Number(h))
-    .sort((a, b) => a - b)
-    .join(",");
+    .sort((a, b) => a - b);
 
 /** Splits the per-height chip states into the comma lists the API expects. */
 export function heightStatesToParams(states: Record<number, HeightState>): {
@@ -23,7 +23,7 @@ export function heightStatesToParams(states: Record<number, HeightState>): {
   mustHeights: string;
 } {
   return {
-    excludeHeights: heightsForState(states, HEIGHT_EXCLUDE),
-    mustHeights: heightsForState(states, HEIGHT_MUST),
+    excludeHeights: heightsForState(states, HEIGHT_EXCLUDE).join(","),
+    mustHeights: heightsForState(states, HEIGHT_MUST).join(","),
   };
 }

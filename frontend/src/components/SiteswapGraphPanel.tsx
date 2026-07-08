@@ -16,6 +16,7 @@ import { fetchGraphJSON } from '../api/siteswap'
 import { CornerSettingsPopover } from './CornerSettingsPopover'
 import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
 import type { HeightState } from './HeightFilter'
+import { heightsForState } from '../lib/heightStates'
 import { JugglingLoader, JugglingLoaderSuspense } from './JugglingLoader'
 import { MultiplexInput } from './MultiplexInput'
 import { PropsHeightInputs } from './PropsHeightInputs'
@@ -101,11 +102,7 @@ export function SiteswapGraphPanel() {
   }, [graphUrl, imageStatus])
 
   const excludeHeights = useMemo(
-    () =>
-      Object.entries(heightStates)
-        .filter(([, s]) => s === HEIGHT_EXCLUDE)
-        .map(([h]) => Number(h))
-        .sort((a, b) => a - b),
+    () => heightsForState(heightStates, HEIGHT_EXCLUDE),
     [heightStates],
   )
 
