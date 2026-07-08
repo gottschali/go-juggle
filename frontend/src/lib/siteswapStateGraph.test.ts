@@ -5,10 +5,10 @@ import {
   derivePattern,
   findPatternTrace,
   makeEdgeId,
-  throwToChar,
   walkPattern,
   type StateEdge,
 } from './siteswapStateGraph'
+import { throwToChar } from './siteswapNotation'
 
 // ---------------------------------------------------------------------------
 // computeStateGraph

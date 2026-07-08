@@ -1,4 +1,5 @@
-import { throwToChar, type StateGraphData } from '../../lib/siteswapStateGraph'
+import type { StateGraphData } from '../../lib/siteswapStateGraph'
+import { throwToChar } from '../../lib/siteswapNotation'
 import type { SimLink, SimNode } from '../layouts/types'
 
 const BIDIRECTIONAL_CURVE = 30
