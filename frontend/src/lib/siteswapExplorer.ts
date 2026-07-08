@@ -72,7 +72,8 @@ export function orbitsOf(throws: number[]): OrbitInfo {
   return { orbits, beatOrbit }
 }
 
-function compareThrows(a: number[], b: number[]): number {
+/** Lexicographic comparison of two equal-length throw sequences. */
+export function compareThrows(a: number[], b: number[]): number {
   for (let i = 0; i < a.length; i++) {
     if (a[i] !== b[i]) return a[i] - b[i]
   }
