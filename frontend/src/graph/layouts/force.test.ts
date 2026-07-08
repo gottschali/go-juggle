@@ -7,7 +7,7 @@ import type { SimLink, SimNode } from './types'
 const mkNodes = (ids: string[]): SimNode[] => ids.map((id) => ({ id }))
 const mkLink = (s: string, t: string): SimLink => ({
   source: s, target: t, height: 1, displayLabel: '1', isSelfLoop: false, perpOffset: 0,
-  edge: { id: `${s}:${t}:1`, source: s, target: t, label: '1', meta: { height: 1, isSelfLoop: false, curvature: 0.1 } },
+  edge: { id: `${s}:${t}:1`, source: s, target: t, label: '1', meta: { height: 1, isSelfLoop: false } },
 })
 
 describe('forceLayout handle', () => {
