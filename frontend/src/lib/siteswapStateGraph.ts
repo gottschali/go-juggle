@@ -172,8 +172,10 @@ function parseThrows(notation: string): number[] | null {
   return result.length > 0 ? result : null
 }
 
-interface TraceResult {
+export interface TraceResult {
+  /** State IDs visited by the pattern, in order. */
   states: string[]
+  /** Edge keys forming the pattern cycle. */
   keys: Set<string>
 }
 
@@ -199,13 +201,13 @@ function traceFromNode(
 
 /**
  * Trace a siteswap notation through a pre-computed state graph and return
- * the set of edge keys that form the pattern cycle.
+ * the states visited and the edge keys that form the pattern cycle.
  * Returns null if the pattern cannot be traced in the given graph.
  */
-export function findPatternEdgeKeys(
+export function findPatternTrace(
   notation: string,
   data: StateGraphData,
-): Set<string> | null {
+): TraceResult | null {
   const throws = parseThrows(notation)
   if (!throws) return null
 
@@ -216,31 +218,7 @@ export function findPatternEdgeKeys(
 
   for (const node of data.nodes) {
     const result = traceFromNode(node.id, throws, edgeMap)
-    if (result) return result.keys
-  }
-  return null
-}
-
-/**
- * Trace a siteswap notation through a pre-computed state graph and return
- * the list of state IDs visited (in order).
- * Returns null if the pattern cannot be traced in the given graph.
- */
-export function findPatternStates(
-  notation: string,
-  data: StateGraphData,
-): string[] | null {
-  const throws = parseThrows(notation)
-  if (!throws) return null
-
-  const edgeMap = new Map<string, StateEdge>()
-  for (const e of data.edges) {
-    edgeMap.set(`${e.source}:${e.label}`, e)
-  }
-
-  for (const node of data.nodes) {
-    const result = traceFromNode(node.id, throws, edgeMap)
-    if (result) return result.states
+    if (result) return result
   }
   return null
 }
