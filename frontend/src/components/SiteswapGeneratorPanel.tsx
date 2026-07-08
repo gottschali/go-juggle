@@ -37,6 +37,26 @@ import classes from './SiteswapGeneratorPanel.module.css'
 
 type FilterMode = 'include' | 'exclude' | 'only'
 
+function FilterModeRadio({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: FilterMode
+  onChange: (mode: FilterMode) => void
+}) {
+  return (
+    <Radio.Group label={label} value={value} onChange={(v) => onChange(v as FilterMode)}>
+      <Group gap="sm" mt="xs">
+        <Radio value="include" label="Include" />
+        <Radio value="only" label="Only" />
+        <Radio value="exclude" label="Exclude" />
+      </Group>
+    </Radio.Group>
+  )
+}
+
 export function SiteswapGeneratorPanel() {
   const [propsValue, setPropsValue] = useState(3)
   const [heightRange, setHeightRange] = useState<[number, number]>([0, 8])
@@ -108,9 +128,13 @@ export function SiteswapGeneratorPanel() {
     setSubmittedParams(currentParams)
   }
 
+  const rowParts = (siteswap: GeneratedSiteswap) => ({
+    entry: formatThrows(siteswap.entry as ThrowValue[]),
+    exit: formatThrows(siteswap.exit as ThrowValue[]),
+  })
+
   const formatRow = (siteswap: GeneratedSiteswap) => {
-    const entry = formatThrows(siteswap.entry as ThrowValue[])
-    const exit = formatThrows(siteswap.exit as ThrowValue[])
+    const { entry, exit } = rowParts(siteswap)
     return [entry, siteswap.notation, exit].filter(Boolean).join(' ')
   }
 
@@ -123,8 +147,7 @@ export function SiteswapGeneratorPanel() {
   }
 
   const renderRow = (siteswap: GeneratedSiteswap) => {
-    const entry = formatThrows(siteswap.entry as ThrowValue[])
-    const exit = formatThrows(siteswap.exit as ThrowValue[])
+    const { entry, exit } = rowParts(siteswap)
 
     return (
       <Group key={siteswap.notation} gap="xs" align="baseline" wrap="nowrap">
@@ -185,34 +208,10 @@ export function SiteswapGeneratorPanel() {
         />
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-          <Radio.Group label="Prime filter" value={primeFilter} onChange={(v) => setPrimeFilter(v as FilterMode)}>
-            <Group gap="sm" mt="xs">
-              <Radio value="include" label="Include" />
-              <Radio value="only" label="Only" />
-              <Radio value="exclude" label="Exclude" />
-            </Group>
-          </Radio.Group>
-          <Radio.Group label="Excited filter" value={excitedFilter} onChange={(v) => setExcitedFilter(v as FilterMode)}>
-            <Group gap="sm" mt="xs">
-              <Radio value="include" label="Include" />
-              <Radio value="only" label="Only" />
-              <Radio value="exclude" label="Exclude" />
-            </Group>
-          </Radio.Group>
-          <Radio.Group label="Single orbit" value={orbitFilter} onChange={(v) => setOrbitFilter(v as FilterMode)}>
-            <Group gap="sm" mt="xs">
-              <Radio value="include" label="Include" />
-              <Radio value="only" label="Only" />
-              <Radio value="exclude" label="Exclude" />
-            </Group>
-          </Radio.Group>
-          <Radio.Group label="Separate orbits" value={separatedFilter} onChange={(v) => setSeparatedFilter(v as FilterMode)}>
-            <Group gap="sm" mt="xs">
-              <Radio value="include" label="Include" />
-              <Radio value="only" label="Only" />
-              <Radio value="exclude" label="Exclude" />
-            </Group>
-          </Radio.Group>
+          <FilterModeRadio label="Prime filter" value={primeFilter} onChange={setPrimeFilter} />
+          <FilterModeRadio label="Excited filter" value={excitedFilter} onChange={setExcitedFilter} />
+          <FilterModeRadio label="Single orbit" value={orbitFilter} onChange={setOrbitFilter} />
+          <FilterModeRadio label="Separate orbits" value={separatedFilter} onChange={setSeparatedFilter} />
         </SimpleGrid>
 
         <SortOrderInput value={sorters} onChange={setSorters} />
