@@ -17,7 +17,9 @@ import { lazy, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
+import { parseVanillaThrows, isValidVanilla } from '../lib/siteswapExplorer'
 import { JugglingLoaderSuspense } from './JugglingLoader'
+import { OrbitCircle } from './OrbitCircle'
 import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
@@ -64,6 +66,11 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
 
   const patternTrimmed = debouncedPattern.trim()
   const info = query.data
+  // Orbit circle is client-side and vanilla-only.
+  const vanillaThrows = useMemo(() => {
+    const throws = parseVanillaThrows(patternTrimmed)
+    return throws && isValidVanilla(throws) ? throws : null
+  }, [patternTrimmed])
   // The client-side state graph is vanilla-only (bit-states), so it cannot
   // represent multiplex patterns like [33] (props > height, or multiple props
   // per position). Vanilla patterns always report multiplex === 1.
@@ -174,6 +181,17 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             <>
               <Divider />
               <SiteswapLadderDiagram sequence={patternTrimmed} />
+            </>
+          ) : null}
+
+          {/* Full-page: permutation view of the pattern (cycles = orbits) */}
+          {!compact && info.valid && vanillaThrows ? (
+            <>
+              <Divider />
+              <Stack gap="xs">
+                <Title order={5}>Orbit circle</Title>
+                <OrbitCircle throws={vanillaThrows} maxWidth={280} />
+              </Stack>
             </>
           ) : null}
 

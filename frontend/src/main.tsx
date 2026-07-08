@@ -18,7 +18,7 @@ import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
 import { PlaceholderPanel } from './components/PlaceholderPanel'
 import { PlzSiteswapsPanel } from './components/PlzSiteswapsPanel'
-import { SiteswapLadderPanel } from './components/SiteswapLadderPanel'
+import { SiteswapExplorerPanel } from './components/SiteswapExplorerPanel'
 import { SiteswapTrainerPanel } from './components/SiteswapTrainerPanel'
 
 const queryClient = new QueryClient({
@@ -96,13 +96,13 @@ const router = createBrowserRouter(
           ),
         },
         {
-          path: 'apps/ladder',
+          path: 'apps/explorer',
           element: (
             <MiniAppPage
-              title="Siteswap Ladder Diagram"
-              description="Interactive ladder diagram for vanilla siteswap patterns."
+              title="Siteswap Explorer"
+              description="Build new patterns by swapping landing sites, derive any target, and map the pattern graph."
             >
-              <SiteswapLadderPanel />
+              <SiteswapExplorerPanel />
             </MiniAppPage>
           ),
         },

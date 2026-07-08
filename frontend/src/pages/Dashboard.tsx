@@ -14,10 +14,10 @@ import { SiteswapDiagramPanel } from "../components/SiteswapDiagramPanel";
 import { SiteswapGeneratorPanel } from "../components/SiteswapGeneratorPanel";
 import { SiteswapGraphPanel } from "../components/SiteswapGraphPanel";
 import { SiteswapInfoPanel } from "../components/SiteswapInfoPanel";
+import { SiteswapExplorerPanel } from "../components/SiteswapExplorerPanel";
 import { SiteswapMatrixPanel } from "../components/SiteswapMatrixPanel";
 import { ArrowUpIcon } from "@phosphor-icons/react/dist/icons/ArrowUp";
 import { ArrowDownIcon } from "@phosphor-icons/react/dist/icons/ArrowDown";
-import { SiteswapLadderPanel } from "../components/SiteswapLadderPanel";
 import { SiteswapTrainerPanel } from "../components/SiteswapTrainerPanel";
 import { apps } from "../appRegistry";
 
@@ -38,7 +38,7 @@ const panelsById: Record<string, React.ReactNode> = {
   info: <SiteswapInfoPanel compact />,
   generator: <SiteswapGeneratorPanel />,
   matrix: <SiteswapMatrixPanel />,
-  ladder: <SiteswapLadderPanel />,
+  explorer: <SiteswapExplorerPanel />,
   trainer: <SiteswapTrainerPanel />,
   audio: (
     <PlaceholderPanel

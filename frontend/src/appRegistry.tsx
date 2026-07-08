@@ -4,8 +4,8 @@ import { GraphIcon } from "@phosphor-icons/react/dist/icons/Graph";
 import { MapTrifoldIcon } from "@phosphor-icons/react/dist/icons/MapTrifold";
 import { InfoIcon } from "@phosphor-icons/react/dist/icons/Info";
 import { GridNineIcon } from "@phosphor-icons/react/dist/icons/GridNine";
-import { LadderSimpleIcon } from "@phosphor-icons/react/dist/icons/LadderSimple";
 import { MetronomeIcon } from "@phosphor-icons/react/dist/icons/Metronome";
+import { SwapIcon } from "@phosphor-icons/react/dist/icons/Swap";
 import { MicrophoneIcon } from "@phosphor-icons/react/dist/icons/Microphone";
 import { CardsThreeIcon } from "@phosphor-icons/react/dist/icons/CardsThree";
 import { MapPinIcon } from "@phosphor-icons/react/dist/icons/MapPin";
@@ -71,12 +71,11 @@ export const apps: AppMeta[] = [
     description: "Pick a pattern from a matrix.",
   },
   {
-    id: "ladder",
-    label: "Ladder Diagram",
-    to: "/apps/ladder",
-    Icon: LadderSimpleIcon,
-    description: "Ladder diagram visualizing the orbits.",
-    status: "Migration",
+    id: "explorer",
+    label: "Siteswap Explorer",
+    to: "/apps/explorer",
+    Icon: SwapIcon,
+    description: "Build new patterns by swapping landing sites.",
   },
   {
     id: "trainer",
