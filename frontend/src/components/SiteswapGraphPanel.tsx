@@ -1,30 +1,25 @@
 import {
-  ActionIcon,
   Alert,
-  Box,
   Code,
   Image,
   Paper,
-  Popover,
   SegmentedControl,
   Stack,
   Text,
-  Tooltip,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { GearIcon } from '@phosphor-icons/react/dist/icons/Gear'
 import { lazy, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api/client'
 import { fetchGraphJSON } from '../api/siteswap'
+import { CornerSettingsPopover } from './CornerSettingsPopover'
 import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
 import type { HeightState } from './HeightFilter'
 import { JugglingLoader, JugglingLoaderSuspense } from './JugglingLoader'
 import { MultiplexInput } from './MultiplexInput'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
-import classes from './SiteswapGraphPanel.module.css'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -34,7 +29,6 @@ type Mode = 'static' | 'interactive'
 
 export function SiteswapGraphPanel() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [mode, setMode] = useState<Mode>(() => {
     const m = searchParams.get('mode')
     return m === 'static' ? 'static' : 'interactive'
@@ -137,7 +131,24 @@ export function SiteswapGraphPanel() {
         />
       ) : null}
 
-      <Box className={classes.wrapper}>
+      <CornerSettingsPopover
+        label="Graph settings"
+        buttonSize="input-md"
+        settings={
+          <Stack gap="sm" style={{ minWidth: 180 }}>
+            <SegmentedControl
+              value={mode}
+              onChange={handleModeChange}
+              size="xs"
+              data={[
+                { label: 'Interactive', value: 'interactive' },
+                { label: 'Static', value: 'static' },
+              ]}
+            />
+            <MultiplexInput value={multiplex} onChange={setMultiplex} />
+          </Stack>
+        }
+      >
         {mode === 'interactive' ? (
           <JugglingLoaderSuspense message="Loading interactive graph...">
             {Number.isInteger(propsNumber) && Number.isInteger(heightNumber) ? (
@@ -183,45 +194,7 @@ export function SiteswapGraphPanel() {
             )}
           </>
         )}
-
-        <Popover
-          opened={settingsOpen}
-          onChange={setSettingsOpen}
-          position="bottom-end"
-          withArrow
-          shadow="md"
-        >
-          <Popover.Target>
-            <Tooltip label="Graph settings" disabled={settingsOpen}>
-              <ActionIcon
-                className={classes.settingsBtn}
-                style={settingsOpen ? { opacity: 1 } : undefined}
-                size="input-md"
-                variant="subtle"
-                color="gray"
-                aria-label="Graph settings"
-                onClick={() => setSettingsOpen((o) => !o)}
-              >
-                <GearIcon size={15} />
-              </ActionIcon>
-            </Tooltip>
-          </Popover.Target>
-          <Popover.Dropdown>
-            <Stack gap="sm" style={{ minWidth: 180 }}>
-              <SegmentedControl
-                value={mode}
-                onChange={handleModeChange}
-                size="xs"
-                data={[
-                  { label: 'Interactive', value: 'interactive' },
-                  { label: 'Static', value: 'static' },
-                ]}
-              />
-              <MultiplexInput value={multiplex} onChange={setMultiplex} />
-            </Stack>
-          </Popover.Dropdown>
-        </Popover>
-      </Box>
+      </CornerSettingsPopover>
 
       {mode === 'interactive' && Number.isInteger(heightNumber) && heightNumber >= 0 ? (
         <HeightFilter

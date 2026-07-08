@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { ActionIcon, Box, Popover, SegmentedControl, Stack, Tooltip } from "@mantine/core";
-import { GearIcon } from "@phosphor-icons/react/dist/icons/Gear";
-import classes from "./SiteswapLadderDiagram.module.css";
+import { SegmentedControl, Stack } from "@mantine/core";
+import { CornerSettingsPopover } from "./CornerSettingsPopover";
 import * as d3 from "d3";
 import type { DiagramDataset, DiagramNode, DiagramLink, DiagramMode } from "../lib/jugglingGraph";
 import { buildJugglingGraph } from "../lib/jugglingGraph";
@@ -219,54 +218,31 @@ function D3Graph({
 
 export function SiteswapLadderDiagram({ sequence }: { sequence: string }) {
   const [mode, setMode] = useState<DiagramMode>('ladder');
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const { dataset, numJuggler, beats } = buildJugglingGraph(sequence, mode);
 
   return (
     <Stack gap="xs">
-      <Box className={classes.wrapper}>
+      <CornerSettingsPopover
+        label="Diagram settings"
+        settings={
+          <SegmentedControl
+            value={mode}
+            onChange={(v) => setMode(v as DiagramMode)}
+            data={[
+              { value: 'ladder', label: 'Ladder' },
+              { value: 'single', label: 'Single axis' },
+            ]}
+            size="xs"
+          />
+        }
+      >
         <D3Graph
           dataset={dataset}
           numJuggler={numJuggler}
           beats={beats}
           mode={mode}
         />
-
-        <Popover
-          opened={settingsOpen}
-          onChange={setSettingsOpen}
-          position="bottom-end"
-          withArrow
-          shadow="md"
-        >
-          <Popover.Target>
-            <Tooltip label="Diagram settings" disabled={settingsOpen}>
-              <ActionIcon
-                className={classes.settingsBtn}
-                style={settingsOpen ? { opacity: 1 } : undefined}
-                size="sm"
-                variant="subtle"
-                color="gray"
-                aria-label="Diagram settings"
-                onClick={() => setSettingsOpen((o) => !o)}
-              >
-                <GearIcon size={15} />
-              </ActionIcon>
-            </Tooltip>
-          </Popover.Target>
-          <Popover.Dropdown>
-            <SegmentedControl
-              value={mode}
-              onChange={(v) => setMode(v as DiagramMode)}
-              data={[
-                { value: 'ladder', label: 'Ladder' },
-                { value: 'single', label: 'Single axis' },
-              ]}
-              size="xs"
-            />
-          </Popover.Dropdown>
-        </Popover>
-      </Box>
+      </CornerSettingsPopover>
     </Stack>
   );
 }
