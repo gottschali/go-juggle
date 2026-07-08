@@ -4,6 +4,8 @@
 // Ported from the original MUI component and the Go backend logic in
 // pkg/siteswap/states.go.
 
+import { parseVanillaThrows, throwToChar } from './siteswapNotation'
+
 export interface StateNode {
   id: string
 }
@@ -28,13 +30,6 @@ export interface StateGraphData {
 export type StateGraphResult =
   | { ok: true; data: StateGraphData }
   | { ok: false; error: string }
-
-/** Render a throw height as a siteswap character (0-9, then a, b, … for ≥10). */
-export function throwToChar(value: number): string {
-  if (!Number.isFinite(value) || value < 0) return ''
-  if (value < 10) return String(value)
-  return String.fromCharCode('a'.charCodeAt(0) + value - 10)
-}
 
 /** Stable string key identifying a directed edge. */
 export function makeEdgeKey(e: StateEdge): string {
@@ -162,16 +157,6 @@ export function derivePattern(selectedEdges: ReadonlySet<StateEdge>): string | n
 // Pattern tracing helpers (operate on pre-computed StateGraphData)
 // ---------------------------------------------------------------------------
 
-function parseThrows(notation: string): number[] | null {
-  const result: number[] = []
-  for (const c of notation) {
-    const n = parseInt(c, 36)
-    if (!Number.isFinite(n)) return null
-    result.push(n)
-  }
-  return result.length > 0 ? result : null
-}
-
 export interface TraceResult {
   /** State IDs visited by the pattern, in order. */
   states: string[]
@@ -208,7 +193,7 @@ export function findPatternTrace(
   notation: string,
   data: StateGraphData,
 ): TraceResult | null {
-  const throws = parseThrows(notation)
+  const throws = parseVanillaThrows(notation)
   if (!throws) return null
 
   const edgeMap = new Map<string, StateEdge>()

@@ -4,6 +4,8 @@
 // Supports vanilla siteswap notation (digits 0-9, letters a-z for heights ≥ 10).
 // Passing-pattern and multiplex notation are not yet handled.
 
+import { parseVanillaThrows } from './siteswapNotation';
+
 export type DiagramMode = 'single' | 'ladder';
 
 export interface DiagramNode {
@@ -33,11 +35,6 @@ export interface JugglingGraphData {
 // How many virtual beats to render in the diagram.
 const NUM_NODES = 50;
 
-function parseThrowHeight(char: string): number {
-  const n = parseInt(char, 36);
-  return Number.isFinite(n) ? n : 0;
-}
-
 /**
  * Build the node/link dataset for a siteswap ladder diagram.
  *
@@ -61,7 +58,8 @@ export function buildJugglingGraph(
     return { dataset: { nodes: [], links: [] }, numJuggler: mode === 'ladder' ? 2 : 1, beats: NUM_NODES };
   }
 
-  const heights = chars.map(parseThrowHeight);
+  // chars is pre-filtered to valid notation characters, so this cannot fail.
+  const heights = parseVanillaThrows(chars.join('')) ?? [];
   const totalHeight = heights.reduce((s, h) => s + h, 0);
   const numBalls = Math.max(1, Math.round(totalHeight / period));
   const numJuggler = mode === 'ladder' ? 2 : 1;

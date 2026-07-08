@@ -20,12 +20,10 @@ import {
   canSwapSites,
   deriveSteps,
   fillGraph,
-  formatThrows,
   idOf,
   isValidVanilla,
   makeNode,
   orbitsOf,
-  parseVanillaThrows,
   repeatPattern,
   siteDistance,
   swapSites,
@@ -34,6 +32,7 @@ import {
   type DeriveStep,
   type PatternGraph,
 } from "../lib/siteswapExplorer";
+import { formatThrows, parseVanillaThrows } from "../lib/siteswapNotation";
 import { OrbitCircle, type SwapAnimation } from "./OrbitCircle";
 import { SiteswapArcTimeline } from "./SiteswapArcTimeline";
 import { SiteswapExplorerGraph } from "./SiteswapExplorerGraph";
