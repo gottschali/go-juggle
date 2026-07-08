@@ -13,8 +13,6 @@ import type {
 import { parseVanillaThrows, throwToChar } from './siteswapNotation'
 
 export type { GraphOverlay }
-// Re-exported for graph modules that treat this file as the siteswap entry point.
-export { throwToChar }
 
 /** Siteswap-specific node metadata. */
 export interface SiteswapNodeMeta {

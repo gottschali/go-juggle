@@ -6,7 +6,8 @@ import type {
   GenerateResult,
   SiteswapInfo,
 } from './types'
-import { makeEdgeId, throwToChar, type StateGraphData } from '../lib/siteswapStateGraph'
+import { makeEdgeId, type StateGraphData } from '../lib/siteswapStateGraph'
+import { throwToChar } from '../lib/siteswapNotation'
 
 export const fetchSiteswapInfo = async (pattern: string): Promise<SiteswapInfo> =>
   apiClient.get(`info/${encodeURIComponent(pattern)}`).json<SiteswapInfo>()
