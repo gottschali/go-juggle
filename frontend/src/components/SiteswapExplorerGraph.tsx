@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import {
   ballCount,
+  compareThrows,
   type PatternEdge,
   type PatternNode,
 } from "../lib/siteswapExplorer";
@@ -55,11 +56,6 @@ function computeLayout(list: PatternNode[]): Layout {
   const periods = [...new Set(list.map((n) => n.period))].sort((a, b) => a - b);
   const levelOf = (n: PatternNode) => Math.max(...n.throws) - balls;
 
-  const compare = (a: number[], b: number[]) => {
-    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
-    return 0;
-  };
-
   let maxLevel = 0;
   const bands = new Map<number, { groups: Map<number, PatternNode[]>; width: number }>();
   for (const period of periods) {
@@ -71,7 +67,7 @@ function computeLayout(list: PatternNode[]): Layout {
       group.push(node);
       groups.set(level, group);
     }
-    for (const group of groups.values()) group.sort((a, b) => compare(b.throws, a.throws));
+    for (const group of groups.values()) group.sort((a, b) => compareThrows(b.throws, a.throws));
     const maxCount = Math.max(1, ...[...groups.values()].map((g) => g.length));
     bands.set(period, { groups, width: maxCount * SLOT_W });
   }
