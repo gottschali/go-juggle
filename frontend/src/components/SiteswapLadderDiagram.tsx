@@ -137,19 +137,25 @@ function D3Graph({
         });
     }
 
+    // Emphasize one orbit: matching links get the orbit colour, the rest fade
+    // to dimStroke. Also draws the orbit's throw-value labels.
+    function highlightOrbit(links: LinkSelection, orbitColor: number, dimStroke: string) {
+      links
+        .style("stroke", (ld) =>
+          ld.color === orbitColor ? colorScale(orbitColor) : dimStroke,
+        )
+        .style("stroke-opacity", (ld) => (ld.color === orbitColor ? 1 : 0.2))
+        .style("stroke-width",   (ld) => (ld.color === orbitColor ? 4 : 1));
+      showOrbitLabels(orbitColor);
+    }
+
     function hoverNodes(nodes: NodeSelection, links: LinkSelection) {
       nodes
         .on("mouseover", function () {
           const hovered = d3.select<SVGCircleElement, DiagramNode>(this).datum();
           nodes.style("opacity", 0.2);
           d3.select(this).style("opacity", 1);
-          links
-            .style("stroke", (ld) =>
-              ld.color === hovered.color ? colorScale(hovered.color) : STROKE_DIMMED,
-            )
-            .style("stroke-opacity", (ld) => (ld.color === hovered.color ? 1 : 0.2))
-            .style("stroke-width",   (ld) => (ld.color === hovered.color ? 4 : 1));
-          showOrbitLabels(hovered.color);
+          highlightOrbit(links, hovered.color, STROKE_DIMMED);
         })
         .on("mouseout", () => {
           svg.selectAll(".arc-label").remove();
@@ -162,15 +168,8 @@ function D3Graph({
       links
         .on("mouseover", function () {
           const hovered = d3.select<SVGPathElement, DiagramLink>(this).datum();
-          links.style("stroke-opacity", 0.2);
           d3.select(this).style("opacity", 1);
-          links
-            .style("stroke", (ld) =>
-              ld.color === hovered.color ? colorScale(hovered.color) : STROKE_DEFAULT,
-            )
-            .style("stroke-opacity", (ld) => (ld.color === hovered.color ? 1 : 0.2))
-            .style("stroke-width",   (ld) => (ld.color === hovered.color ? 4 : 1));
-          showOrbitLabels(hovered.color);
+          highlightOrbit(links, hovered.color, STROKE_DEFAULT);
         })
         .on("mouseout", () => {
           svg.selectAll(".arc-label").remove();
