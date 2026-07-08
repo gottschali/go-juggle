@@ -22,7 +22,7 @@ import {
   type StateGraphData,
   type StateGraphResult,
 } from '../lib/siteswapStateGraph'
-import { throwToChar } from '../lib/siteswapStateGraph'
+import { throwToChar } from '../lib/siteswapNotation'
 import { SiteswapLink } from './SiteswapLink'
 import classes from './SiteswapStateGraph.module.css'
 

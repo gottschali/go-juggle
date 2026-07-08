@@ -8,34 +8,10 @@
 // changes the period without changing the juggled pattern. Both operations are
 // reversible, so the pattern graph is undirected.
 
-import { throwToChar } from './siteswapStateGraph'
+import { formatThrows } from './siteswapNotation'
 
 /** Highest throw representable in vanilla notation (z = 35). */
 export const MAX_THROW_HEIGHT = 35
-
-// ---------------------------------------------------------------------------
-// Parsing / formatting
-// ---------------------------------------------------------------------------
-
-/**
- * Parses strict vanilla notation (digits 0-9, letters a-z for heights >= 10).
- * Returns null for anything else, including multiplex/sync brackets.
- */
-export function parseVanillaThrows(notation: string): number[] | null {
-  const trimmed = notation.trim().toLowerCase()
-  if (trimmed.length === 0) return null
-  const result: number[] = []
-  for (const c of trimmed) {
-    if (!/[0-9a-z]/.test(c)) return null
-    result.push(parseInt(c, 36))
-  }
-  return result
-}
-
-/** Formats throw heights back to vanilla notation ("531", "97531", "b97531"). */
-export function formatThrows(throws: number[]): string {
-  return throws.map(throwToChar).join('')
-}
 
 /** Stable identity for a throws sequence, used as graph node key. */
 export function idOf(throws: number[]): string {

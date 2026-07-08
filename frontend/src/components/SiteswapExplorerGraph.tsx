@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import {
   ballCount,
-  formatThrows,
   type PatternEdge,
   type PatternNode,
 } from "../lib/siteswapExplorer";
+import { formatThrows } from "../lib/siteswapNotation";
 
 interface SiteswapExplorerGraphProps {
   nodes: Record<string, PatternNode>;

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { Anchor, Group, Text, UnstyledButton } from "@mantine/core";
 import { CheckIcon } from "@phosphor-icons/react/dist/icons/Check";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/icons/ArrowCounterClockwise";
-import { throwToChar } from "../lib/siteswapMatrix";
+import { throwToChar } from "../lib/siteswapNotation";
 import {
   HEIGHT_EXCLUDE,
   HEIGHT_INCLUDE,

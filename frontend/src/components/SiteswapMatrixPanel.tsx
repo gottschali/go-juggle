@@ -20,9 +20,9 @@ import {
   createSelection,
   formatSiteswap,
   isSelectable,
-  throwToChar,
   toggleCell,
 } from "../lib/siteswapMatrix";
+import { throwToChar } from "../lib/siteswapNotation";
 import classes from "./SiteswapMatrixPanel.module.css";
 import { TrashIcon } from "@phosphor-icons/react";
 

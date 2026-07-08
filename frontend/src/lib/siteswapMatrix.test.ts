@@ -9,7 +9,6 @@ import {
   formatSiteswap,
   isComplete,
   isSelectable,
-  throwToChar,
   toggleCell,
   type Selection,
 } from "./siteswapMatrix";
@@ -111,15 +110,7 @@ describe("isComplete / formatSiteswap", () => {
   });
 });
 
-describe("throwToChar", () => {
-  it("uses digits then letters for throws of 10 and above", () => {
-    expect(throwToChar(0)).toBe("0");
-    expect(throwToChar(9)).toBe("9");
-    expect(throwToChar(10)).toBe("a");
-    expect(throwToChar(35)).toBe("z");
-    expect(throwToChar(-1)).toBe("");
-  });
-
+describe("formatSiteswap with throws of 10 and above", () => {
   it("renders a ≥10 throw inside an assembled siteswap", () => {
     const matrix = buildMatrix(1, 10, "pattern"); // [[10]]
     expect(formatSiteswap([0], matrix)).toBe("a");

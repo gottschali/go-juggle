@@ -6,13 +6,11 @@ import {
   deriveSteps,
   enumeratePatterns,
   fillGraph,
-  formatThrows,
   idOf,
   isValidVanilla,
   landingPermutation,
   makeNode,
   orbitsOf,
-  parseVanillaThrows,
   repeatPattern,
   siteDistance,
   swapPath,
@@ -21,36 +19,6 @@ import {
   withNode,
   type PatternGraph,
 } from './siteswapExplorer'
-
-describe('parseVanillaThrows', () => {
-  it('parses digit notation', () => {
-    expect(parseVanillaThrows('531')).toEqual([5, 3, 1])
-  })
-
-  it('parses letters as heights >= 10', () => {
-    expect(parseVanillaThrows('b1')).toEqual([11, 1])
-  })
-
-  it('is case-insensitive', () => {
-    expect(parseVanillaThrows('B1')).toEqual([11, 1])
-  })
-
-  it('rejects multiplex and sync notation', () => {
-    expect(parseVanillaThrows('[33]')).toBeNull()
-    expect(parseVanillaThrows('(4,4)')).toBeNull()
-  })
-
-  it('rejects empty input', () => {
-    expect(parseVanillaThrows('  ')).toBeNull()
-  })
-})
-
-describe('formatThrows', () => {
-  it('round-trips digits and letters', () => {
-    expect(formatThrows([5, 3, 1])).toBe('531')
-    expect(formatThrows([11, 1])).toBe('b1')
-  })
-})
 
 describe('validity and properties', () => {
   it('accepts valid patterns', () => {
