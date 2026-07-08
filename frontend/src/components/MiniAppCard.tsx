@@ -60,7 +60,7 @@ export function MiniAppCard({
               onClick={() => setCollapsed((value) => !value)}
             >
               <VisuallyHidden>
-                `${collapsed ? "Expand" : "Collapse"}`
+                {collapsed ? "Expand" : "Collapse"}
               </VisuallyHidden>
               <ArrowsInLineVerticalIcon size={8} />
             </ActionIcon>
