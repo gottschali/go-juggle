@@ -9,19 +9,36 @@ import { SwapIcon } from "@phosphor-icons/react/dist/icons/Swap";
 import { MicrophoneIcon } from "@phosphor-icons/react/dist/icons/Microphone";
 import { CardsThreeIcon } from "@phosphor-icons/react/dist/icons/CardsThree";
 import { MapPinIcon } from "@phosphor-icons/react/dist/icons/MapPin";
+import type { ReactNode } from "react";
+import { PlaceholderPanel } from "./components/PlaceholderPanel";
+import { PlzSiteswapsPanel } from "./components/PlzSiteswapsPanel";
+import { SiteswapDiagramPanel } from "./components/SiteswapDiagramPanel";
+import { SiteswapExplorerPanel } from "./components/SiteswapExplorerPanel";
+import { SiteswapGeneratorPanel } from "./components/SiteswapGeneratorPanel";
+import { SiteswapGraphPanel } from "./components/SiteswapGraphPanel";
+import { SiteswapInfoPanel } from "./components/SiteswapInfoPanel";
+import { SiteswapMatrixPanel } from "./components/SiteswapMatrixPanel";
+import { SiteswapTrainerPanel } from "./components/SiteswapTrainerPanel";
 
 /**
- * Single source of truth for the mini apps: label, route, icon, and the
- * description/status shown on the dashboard. Consumed by the navigation
- * (App.tsx) and the dashboard cards (Dashboard.tsx) so the two stay in sync.
+ * Single source of truth for the mini apps: label, route, icon, descriptions,
+ * and content. Consumed by the navigation (App.tsx), the routes (main.tsx),
+ * and the dashboard cards (Dashboard.tsx) so they all stay in sync.
  */
 export interface AppMeta {
   id: string;
   label: string;
   to: string;
   Icon: Icon;
+  /** Short description shown on the dashboard card and nav. */
   description: string;
   status?: string;
+  /** Longer description shown on the standalone mini-app page. */
+  pageDescription?: string;
+  /** Content of the standalone mini-app page. */
+  page?: ReactNode;
+  /** Dashboard card content when it differs from `page` (e.g. a compact view). */
+  panel?: ReactNode;
 }
 
 /** The home/dashboard entry. Shown in the nav, but not as a dashboard card. */
@@ -41,6 +58,9 @@ export const apps: AppMeta[] = [
     to: "/apps/info",
     Icon: InfoIcon,
     description: "Inspect siteswap properties and validation details.",
+    pageDescription: "Analyze siteswap patterns with the /api/v1/info endpoint.",
+    page: <SiteswapInfoPanel />,
+    panel: <SiteswapInfoPanel compact />,
   },
   {
     id: "generator",
@@ -48,6 +68,8 @@ export const apps: AppMeta[] = [
     to: "/apps/generator",
     Icon: WrenchIcon,
     description: "Generate siteswap patterns from constraints.",
+    pageDescription: "Generate siteswap patterns with the /api/v1/generate endpoint.",
+    page: <SiteswapGeneratorPanel />,
   },
   {
     id: "graph",
@@ -55,6 +77,8 @@ export const apps: AppMeta[] = [
     to: "/apps/graph",
     Icon: GraphIcon,
     description: "Render a state graph for a props/height configuration.",
+    pageDescription: "Render the full state graph for a props/height configuration.",
+    page: <SiteswapGraphPanel />,
   },
   {
     id: "diagram",
@@ -62,6 +86,9 @@ export const apps: AppMeta[] = [
     to: "/apps/diagram",
     Icon: MapTrifoldIcon,
     description: "Generate transition tables.",
+    pageDescription:
+      "Explore the state-transition diagram: highlight a siteswap's path or walk the corridors to discover patterns.",
+    page: <SiteswapDiagramPanel />,
   },
   {
     id: "matrix",
@@ -69,6 +96,9 @@ export const apps: AppMeta[] = [
     to: "/apps/matrix",
     Icon: GridNineIcon,
     description: "Pick a pattern from a matrix.",
+    pageDescription:
+      "Pick a pattern by highlighting one cell per column (Probert's matrix).",
+    page: <SiteswapMatrixPanel />,
   },
   {
     id: "explorer",
@@ -76,6 +106,9 @@ export const apps: AppMeta[] = [
     to: "/apps/explorer",
     Icon: SwapIcon,
     description: "Build new patterns by swapping landing sites.",
+    pageDescription:
+      "Build new patterns by swapping landing sites, derive any target, and map the pattern graph.",
+    page: <SiteswapExplorerPanel />,
   },
   {
     id: "trainer",
@@ -83,6 +116,9 @@ export const apps: AppMeta[] = [
     to: "/apps/trainer",
     Icon: MetronomeIcon,
     description: "Practise a pattern as a sliding reel of throws.",
+    pageDescription:
+      "Practise a pattern as a sliding reel of throws with adjustable tempo and an optional metronome.",
+    page: <SiteswapTrainerPanel />,
   },
   {
     id: "audio",
@@ -91,6 +127,14 @@ export const apps: AppMeta[] = [
     Icon: MicrophoneIcon,
     description: "Integrate the separate audio counter project.",
     status: "Migration",
+    pageDescription: "Integration placeholder for the audio counter project.",
+    page: <PlaceholderPanel status="Audio counter integration pending." />,
+    panel: (
+      <PlaceholderPanel
+        status="Audio counter integration pending."
+        details="Will link to the legacy project in the interim."
+      />
+    ),
   },
   {
     id: "cards",
@@ -99,6 +143,9 @@ export const apps: AppMeta[] = [
     Icon: CardsThreeIcon,
     description: "Create juggling patterns using cards.",
     status: "Migration",
+    pageDescription: "Demo placeholder for the cards view.",
+    page: <PlaceholderPanel status="Juggling cards demo coming soon." />,
+    panel: <PlaceholderPanel status="Demo placeholder for juggling cards." />,
   },
 ];
 
@@ -113,5 +160,7 @@ export const devApps: AppMeta[] = [
     to: "/apps/plz",
     Icon: MapPinIcon,
     description: "Swiss postal codes that are valid siteswaps.",
+    pageDescription: "Swiss postal codes that are valid siteswaps. Collect them all!",
+    page: <PlzSiteswapsPanel />,
   },
 ];
