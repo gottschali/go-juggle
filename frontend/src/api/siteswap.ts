@@ -77,15 +77,13 @@ function adaptApiGraph(data: ApiGraphData): StateGraphData {
   return {
     nodes: data.nodes.map((n) => ({ id: n.id })),
     edges: data.edges.map((e) => {
-      const isSelfLoop = e.from === e.to
       const firstThrow = parseInt(e.throws[0] ?? '0', 36)
       return {
         source: e.from,
         target: e.to,
         label: Number.isFinite(firstThrow) ? firstThrow : 0,
         displayLabel: e.label,
-        curvature: isSelfLoop ? 0.5 : 0.1,
-        isSelfLoop,
+        isSelfLoop: e.from === e.to,
       }
     }),
   }

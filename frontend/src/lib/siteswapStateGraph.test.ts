@@ -103,9 +103,9 @@ describe('computeStateGraph — self-loops', () => {
 // derivePattern
 // ---------------------------------------------------------------------------
 
-// Helper: build a StateEdge object (curvature/isSelfLoop not needed for derivePattern)
+// Helper: build a StateEdge object (isSelfLoop not needed for derivePattern)
 function edge(source: string, target: string, label: number): StateEdge {
-  return { source, target, label, curvature: 0.1, isSelfLoop: false }
+  return { source, target, label, isSelfLoop: false }
 }
 
 describe('derivePattern — empty selection', () => {
@@ -136,7 +136,7 @@ describe('derivePattern — 531 pattern', () => {
 
 describe('derivePattern — single self-loop', () => {
   it('returns the single throw as a pattern', () => {
-    const e = { source: 'A', target: 'A', label: 3, curvature: 0.5, isSelfLoop: true }
+    const e = { source: 'A', target: 'A', label: 3, isSelfLoop: true }
     const result = derivePattern(new Set([e]))
     expect(result).toBe('3')
   })
