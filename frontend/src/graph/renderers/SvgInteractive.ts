@@ -4,26 +4,12 @@ import { getLayout } from '../layouts/registry'
 import type { ForceHandle, LayoutId, Positions, SimLink, SimNode, SimulationLayout } from '../layouts/types'
 import type { StateEdge, StateGraphData, StateNode } from '../../lib/siteswapStateGraph'
 import { buildLinks, reconcileNodes } from './reconcile'
-import { edgePath, NODE_RADIUS } from './edgePath'
+import { edgeColor, edgePath, NODE_RADIUS } from './edgePath'
 import classes from '../../components/SiteswapStateGraph.module.css'
 
 const DEFAULT_WIDTH = 640
 const DEFAULT_HEIGHT = 480
 const JITTER = 15
-
-const EDGE_COLORS = [
-  'var(--mantine-color-blue-5)',
-  'var(--mantine-color-yellow-5)',
-  'var(--mantine-color-cyan-5)',
-  'var(--mantine-color-green-5)',
-  'var(--mantine-color-orange-5)',
-  'var(--mantine-color-red-5)',
-  'var(--mantine-color-grape-5)',
-  'var(--mantine-color-pink-5)',
-]
-function edgeColor(height: number): string {
-  return EDGE_COLORS[Math.abs(height) % EDGE_COLORS.length]
-}
 
 function nodeId(n: SimNode | string): string {
   return typeof n === 'string' ? n : n.id

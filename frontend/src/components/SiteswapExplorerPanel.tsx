@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Button,
   Card,
   Code,
@@ -7,10 +8,10 @@ import {
   SimpleGrid,
   Stack,
   Text,
+  Tooltip,
 } from "@mantine/core";
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/icons/ArrowsLeftRight";
 import { PlayIcon } from "@phosphor-icons/react/dist/icons/Play";
-import { RepeatIcon } from "@phosphor-icons/react/dist/icons/Repeat";
 import { SparkleIcon } from "@phosphor-icons/react/dist/icons/Sparkle";
 import { StopIcon } from "@phosphor-icons/react/dist/icons/Stop";
 import { useEffect, useState } from "react";
@@ -33,7 +34,7 @@ import {
   type PatternGraph,
 } from "../lib/siteswapExplorer";
 import { formatThrows, parseVanillaThrows } from "../lib/siteswapNotation";
-import { OrbitCircle, type SwapAnimation } from "./OrbitCircle";
+import { PermutationCircle, type SwapAnimation } from "./PermutationCircle";
 import { SiteswapArcTimeline } from "./SiteswapArcTimeline";
 import { SiteswapExplorerGraph } from "./SiteswapExplorerGraph";
 import { SiteswapPatternInput } from "./SiteswapPatternInput";
@@ -55,20 +56,35 @@ function rootGraph(throws: number[]): PatternGraph {
   return { nodes: { [idOf(canon)]: makeNode(canon) }, edges: [] };
 }
 
+function describeStep(step: DeriveStep): string {
+  if (step.type === "repeat") {
+    return `repeat ×${step.k}: ${formatThrows(step.before)} → ${formatThrows(step.after)}`;
+  }
+  return `swap ${step.from}↔${step.to}: ${formatThrows(step.before)} → ${formatThrows(step.after)}`;
+}
+
+// A bare single throw (e.g. "3") is a period-1 pattern with only one site,
+// so there's nothing to swap. Expand it to a period-N pattern of N identical
+// throws instead, giving N sites around the circle.
+function expandBareThrow(throws: number[]): number[] {
+  return throws.length === 1 && throws[0] > 1 ? repeatPattern(throws, throws[0]) : throws;
+}
+
 /** Parses input as a valid vanilla siteswap; returns an error message otherwise. */
 function parsePattern(input: string): { throws?: number[]; error?: string } {
   const throws = parseVanillaThrows(input);
   if (!throws) {
     return { error: "Only vanilla siteswaps are supported (digits 0-9, letters a-z)." };
   }
-  if (!isValidVanilla(throws)) {
-    return { error: `${formatThrows(throws)} is not a valid siteswap (landing collision).` };
+  const expanded = expandBareThrow(throws);
+  if (!isValidVanilla(expanded)) {
+    return { error: `${formatThrows(expanded)} is not a valid siteswap (landing collision).` };
   }
-  return { throws };
+  return { throws: expanded };
 }
 
 export function SiteswapExplorerPanel() {
-  const initial = [3];
+  const initial = expandBareThrow([3]);
   const [working, setWorking] = useState<number[]>(initial);
   const [rootThrows, setRootThrows] = useState<number[]>(initial);
   const [graph, setGraph] = useState<PatternGraph>(() => rootGraph(initial));
@@ -291,7 +307,7 @@ export function SiteswapExplorerPanel() {
       <Card withBorder padding="md">
         <Stack gap="sm">
           <Group justify="space-between" align="baseline">
-            <Text size="sm" fw={600} tt="uppercase" c="dimmed">
+            <Text size="sm" fw={600} c="dimmed">
               Workbench
             </Text>
             <Code fz="xl" fw={700}>
@@ -307,14 +323,14 @@ export function SiteswapExplorerPanel() {
               value={view}
               onChange={(v) => setView(v as ViewMode)}
               data={[
-                { value: "circle", label: "Orbit circle" },
+                { value: "circle", label: "Permutation circle" },
                 { value: "arc", label: "Arc timeline" },
               ]}
             />
           </Group>
 
           {view === "circle" ? (
-            <OrbitCircle
+            <PermutationCircle
               throws={working}
               selection={selection}
               onPickSite={pickSite}
@@ -345,40 +361,37 @@ export function SiteswapExplorerPanel() {
             ))}
           </Group>
 
-          <Card withBorder padding="sm" bg="var(--mantine-color-default)">
-            <Stack gap="xs">
-              <Group gap={6} wrap="nowrap" align="flex-start">
-                <ArrowsLeftRightIcon size={14} style={{ flexShrink: 0, marginTop: 2 }} />
-                <Text size="xs" c="dimmed" component="div">
-                  {swapHint()}
+          <Group gap={8} wrap="nowrap" align="center">
+            <Tooltip
+              label={
+                <Text size="xs" maw={220}>
+                  Pick the anchor site, then the target site. Order matters: in{" "}
+                  <Text component="span" ff="monospace" fw={700}>42</Text>, swapping site 0 to 1
+                  gives <Text component="span" ff="monospace" fw={700}>33</Text>, while 1 to 0
+                  gives <Text component="span" ff="monospace" fw={700}>51</Text>.
                 </Text>
-              </Group>
-              <Button
-                fullWidth
+              }
+              multiline
+              w={240}
+            >
+              <ActionIcon
+                size="lg"
+                variant="filled"
                 color="teal"
                 disabled={!swapPossible || playing}
                 onClick={doSwap}
+                aria-label="Switch landing sites"
               >
-                Switch landing sites
-              </Button>
-            </Stack>
-          </Card>
-          <Text size="xs" c="dimmed">
-            Order matters: in <Code>42</Code>, swapping site 0 to 1 gives <Code>33</Code>,
-            while 1 to 0 gives <Code>51</Code>.
-          </Text>
-
-          <Group gap="xs" align="flex-end">
-            <Text size="xs" c="dimmed" style={{ alignSelf: "center" }}>
-              <RepeatIcon size={13} style={{ verticalAlign: "-2px" }} /> repeat
+                <ArrowsLeftRightIcon size={18} />
+              </ActionIcon>
+            </Tooltip>
+            <Text size="xs" c="dimmed" component="div">
+              {swapHint()}
             </Text>
-            <Button size="compact-sm" variant="default" disabled={playing} onClick={() => doRepeat(2)}>
-              x2
-            </Button>
-            <Button size="compact-sm" variant="default" disabled={playing} onClick={() => doRepeat(3)}>
-              x3
-            </Button>
-            <Group gap="xs" align="flex-end" ml="auto">
+          </Group>
+
+          <Stack gap={4}>
+            <Group gap="xs" align="flex-end">
               <SiteswapPatternInput
                 value={startInput}
                 onChange={setStartInput}
@@ -388,25 +401,31 @@ export function SiteswapExplorerPanel() {
                 Restart
               </Button>
             </Group>
-          </Group>
-          {startError ? (
-            <Text size="xs" c="red">
-              {startError}
-            </Text>
-          ) : null}
+            {startError ? (
+              <Text size="xs" c="red">
+                {startError}
+              </Text>
+            ) : null}
+            <Group gap="xs">
+              <Text size="xs" c="dimmed">
+                repeat
+              </Text>
+              <Button size="compact-sm" variant="default" disabled={playing} onClick={() => doRepeat(2)}>
+                x2
+              </Button>
+              <Button size="compact-sm" variant="default" disabled={playing} onClick={() => doRepeat(3)}>
+                x3
+              </Button>
+            </Group>
+          </Stack>
         </Stack>
       </Card>
 
       <Card withBorder padding="md">
         <Stack gap="sm" h="100%">
-          <Group justify="space-between" align="baseline">
-            <Text size="sm" fw={600} tt="uppercase" c="dimmed">
-              Pattern graph
-            </Text>
-            <Text size="xs" c="dimmed">
-              period right, excitedness down
-            </Text>
-          </Group>
+          <Text size="sm" fw={600} c="dimmed">
+            Pattern graph
+          </Text>
 
           <Group gap="xs" align="flex-end">
             <SiteswapPatternInput
@@ -424,8 +443,7 @@ export function SiteswapExplorerPanel() {
               </Button>
             )}
             <Button
-              variant="light"
-              color="grape"
+              variant="default"
               leftSection={<SparkleIcon size={13} />}
               disabled={playing}
               onClick={doFill}
@@ -438,6 +456,21 @@ export function SiteswapExplorerPanel() {
             <Text size="xs" c="dimmed" ff="monospace">
               {message}
             </Text>
+          ) : null}
+          {playback ? (
+            <Stack gap={2} style={{ maxHeight: 96, overflowY: "auto" }}>
+              {playback.steps.map((step, i) => (
+                <Text
+                  key={i}
+                  size="xs"
+                  ff="monospace"
+                  c={i > playback.index ? "dimmed" : undefined}
+                  fw={i === playback.index && playing ? 700 : undefined}
+                >
+                  {i + 1}. {describeStep(step)}
+                </Text>
+              ))}
+            </Stack>
           ) : null}
 
           <Card withBorder padding={0} style={{ flex: 1, minHeight: 420 }}>

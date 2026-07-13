@@ -383,6 +383,31 @@ func TestInverse(t *testing.T) {
 	}
 }
 
+// The Dump().Inverse field is display-facing and should be rotation
+// normalized, unlike the raw Inverse() computation tested above.
+func TestDumpInverseIsNormalized(t *testing.T) {
+	tt := []struct {
+		name    string
+		inverse string
+	}{
+		{"441", "441"},
+		{"531", "531"},
+		{"741", "714"},
+		{"56414", "64514"},
+	}
+	for _, test := range tt {
+		t.Run(test.name, func(t *testing.T) {
+			s, err := NewVanilla(test.name)
+			if err != nil {
+				t.Errorf("unexpected parsing err: %v", err)
+			}
+			if got := s.Dump().Inverse; got != test.inverse {
+				t.Errorf("Dump().Inverse = %s, want %s", got, test.inverse)
+			}
+		})
+	}
+}
+
 func TestScramblable(t *testing.T) {
 	tests := []struct {
 		name        string
