@@ -20,7 +20,7 @@ import type { SiteswapInfo } from '../api/types'
 import { isValidVanilla } from '../lib/siteswapExplorer'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
 import { JugglingLoaderSuspense } from './JugglingLoader'
-import { OrbitCircle } from './OrbitCircle'
+import { PermutationCircle } from './PermutationCircle'
 import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
@@ -67,7 +67,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
 
   const patternTrimmed = debouncedPattern.trim()
   const info = query.data
-  // Orbit circle is client-side and vanilla-only.
+  // Permutation circle is client-side and vanilla-only.
   const vanillaThrows = useMemo(() => {
     const throws = parseVanillaThrows(patternTrimmed)
     return throws && isValidVanilla(throws) ? throws : null
@@ -190,8 +190,8 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             <>
               <Divider />
               <Stack gap="xs">
-                <Title order={5}>Orbit circle</Title>
-                <OrbitCircle throws={vanillaThrows} maxWidth={280} />
+                <Title order={5}>Permutation circle</Title>
+                <PermutationCircle throws={vanillaThrows} maxWidth={280} />
               </Stack>
             </>
           ) : null}

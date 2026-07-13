@@ -58,6 +58,24 @@ export function edgePath(
   return curvePath(sx, sy, tx, ty, perpOffset, clearance)
 }
 
+// Throw-height palette shared by every renderer that colors state-graph
+// transitions by height (the SVG interactive renderer, the canvas animator,
+// and any diagram that opts into "color by height").
+const EDGE_COLORS = [
+  'var(--mantine-color-blue-5)',
+  'var(--mantine-color-yellow-5)',
+  'var(--mantine-color-cyan-5)',
+  'var(--mantine-color-green-5)',
+  'var(--mantine-color-orange-5)',
+  'var(--mantine-color-red-5)',
+  'var(--mantine-color-grape-5)',
+  'var(--mantine-color-pink-5)',
+]
+
+export function edgeColor(height: number): string {
+  return EDGE_COLORS[Math.abs(height) % EDGE_COLORS.length]
+}
+
 // Literal (non-CSS-variable) palette for canvas rendering, where `var(--mantine-color-*)`
 // cannot be resolved. Chosen to roughly match the Mantine "-5" shades used by the SVG
 // renderer's own edgeColor, indexed the same way (by throw height, modulo palette length).

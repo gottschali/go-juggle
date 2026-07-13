@@ -14,7 +14,7 @@ export interface SwapAnimation {
   key: string;
 }
 
-interface OrbitCircleProps {
+interface PermutationCircleProps {
   /** Throw heights; beats are laid out clockwise starting at the top. */
   throws: number[];
   /** Ordered picked sites (at most two), highlighted with their pick order. */
@@ -82,17 +82,19 @@ function selfLoop(beat: number, period: number) {
 
 /**
  * Permutation view of a vanilla siteswap: beats on a circle, an arrow from
- * each beat to where its throw lands. The permutation decomposes into cycles
- * (ball orbits); arrows are coloured by orbit, matching the ladder diagram.
+ * each beat to where its throw lands. Arrows are coloured by the landing
+ * permutation's cycle decomposition (site orbit), not by individual prop
+ * identity — a single-orbit pattern like 741 draws every arrow the same
+ * colour here, even though its 4 props are physically distinct.
  */
-export function OrbitCircle({
+export function PermutationCircle({
   throws,
   selection = [],
   onPickSite,
   anim = null,
   animT = 0,
   maxWidth = 330,
-}: OrbitCircleProps) {
+}: PermutationCircleProps) {
   const period = throws.length;
   const { beatOrbit } = orbitsOf(throws);
   const perm = landingPermutation(throws);

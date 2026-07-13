@@ -34,7 +34,7 @@ import {
   type PatternGraph,
 } from "../lib/siteswapExplorer";
 import { formatThrows, parseVanillaThrows } from "../lib/siteswapNotation";
-import { OrbitCircle, type SwapAnimation } from "./OrbitCircle";
+import { PermutationCircle, type SwapAnimation } from "./PermutationCircle";
 import { SiteswapArcTimeline } from "./SiteswapArcTimeline";
 import { SiteswapExplorerGraph } from "./SiteswapExplorerGraph";
 import { SiteswapPatternInput } from "./SiteswapPatternInput";
@@ -323,14 +323,14 @@ export function SiteswapExplorerPanel() {
               value={view}
               onChange={(v) => setView(v as ViewMode)}
               data={[
-                { value: "circle", label: "Orbit circle" },
+                { value: "circle", label: "Permutation circle" },
                 { value: "arc", label: "Arc timeline" },
               ]}
             />
           </Group>
 
           {view === "circle" ? (
-            <OrbitCircle
+            <PermutationCircle
               throws={working}
               selection={selection}
               onPickSite={pickSite}

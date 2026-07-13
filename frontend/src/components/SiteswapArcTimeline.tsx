@@ -1,6 +1,10 @@
-import { orbitColor } from "../lib/orbitColors";
+import { edgeColor } from "../graph/renderers/edgePath";
+import { propColorsOf } from "../lib/jugglingGraph";
+import { orbitColor, propColor } from "../lib/orbitColors";
 import { orbitsOf } from "../lib/siteswapExplorer";
-import type { SwapAnimation } from "./OrbitCircle";
+import type { SwapAnimation } from "./PermutationCircle";
+
+export type ArcColorMode = "orbit" | "prop" | "height";
 
 interface SiteswapArcTimelineProps {
   /** Throw heights for one period. */
@@ -12,6 +16,17 @@ interface SiteswapArcTimelineProps {
   anim?: SwapAnimation | null;
   /** Animation progress in [0, 1]. */
   animT?: number;
+  /** How many repetitions of the period to draw. Default 1. */
+  periods?: number;
+  /**
+   * How to color each arc/beat:
+   * - "orbit": the landing permutation's cycle (site orbit) — the default.
+   *   A single-orbit pattern like 741 draws every arc the same color.
+   * - "prop": individual prop identity. Only distinguishes props that share
+   *   an orbit when `periods` is high enough to show more than one of them.
+   * - "height": throw height, using the same palette as the state graph.
+   */
+  colorBy?: ArcColorMode;
 }
 
 const UNIT = 38;
@@ -30,10 +45,9 @@ const MONO = "var(--mantine-font-family-monospace, ui-monospace, monospace)";
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /**
- * One period of a vanilla siteswap on a time axis, each throw drawn as an arc
- * from its beat to its landing beat. The single-axis sibling of the ladder
- * diagram, sharing its orbit colours; landings past the period show as ghost
- * beats of the next repetition.
+ * A vanilla siteswap on a time axis, each throw drawn as an arc from its beat
+ * to its landing beat. The single-axis sibling of the ladder diagram;
+ * landings past the shown beats appear as ghost beats of the next repetition.
  */
 export function SiteswapArcTimeline({
   throws,
@@ -41,20 +55,33 @@ export function SiteswapArcTimeline({
   onPickSite,
   anim = null,
   animT = 0,
+  periods = 1,
+  colorBy = "orbit",
 }: SiteswapArcTimelineProps) {
   const period = throws.length;
+  const totalBeats = period * Math.max(1, periods);
   const { beatOrbit } = orbitsOf(throws);
   const interactive = onPickSite !== undefined;
 
   // During a swap animation the two arcs morph between old and new height.
-  const displayHeight = (beat: number) =>
-    anim ? lerp(anim.fromThrows[beat], throws[beat], animT) : throws[beat];
+  const displayHeight = (beat: number) => {
+    const site = beat % period;
+    return anim ? lerp(anim.fromThrows[site], throws[site], animT) : throws[site];
+  };
 
-  const landings = throws.map((height, i) => i + height);
-  const oldLandings = anim ? anim.fromThrows.map((height, i) => i + height) : [];
-  const span = Math.max(period, ...landings, ...oldLandings) + 1;
+  const beats = Array.from({ length: totalBeats }, (_, i) => i);
+  const landings = beats.map((beat) => beat + displayHeight(beat));
+  const span = Math.max(totalBeats, ...landings) + 1;
   const width = MARGIN * 2 + (span - 1) * UNIT;
   const xOf = (beat: number) => MARGIN + beat * UNIT;
+
+  const propColors = colorBy === "prop" ? propColorsOf(throws, totalBeats) : null;
+  const colorOf = (beat: number): string => {
+    const site = beat % period;
+    if (colorBy === "prop") return propColor(propColors![beat]);
+    if (colorBy === "height") return edgeColor(throws[site]);
+    return orbitColor(beatOrbit[site]);
+  };
 
   return (
     <div style={{ overflowX: "auto" }}>
@@ -71,17 +98,17 @@ export function SiteswapArcTimeline({
           stroke={AXIS}
           strokeWidth="1.5"
         />
-        {throws.map((_, i) => {
-          const value = displayHeight(i);
+        {beats.map((beat) => {
+          const value = displayHeight(beat);
           if (value <= 0) return null;
-          const x1 = xOf(i);
-          const x2 = xOf(i + value);
+          const x1 = xOf(beat);
+          const x2 = xOf(beat + value);
           const arcHeight = Math.min(MAX_ARC, value * HEIGHT_UNIT + 6);
           const mid = (x1 + x2) / 2;
-          const color = orbitColor(beatOrbit[i]);
+          const color = colorOf(beat);
           const path = `M ${x1} ${BASE} Q ${mid} ${BASE - 2 * arcHeight} ${x2} ${BASE}`;
           return (
-            <g key={`arc-${i}`}>
+            <g key={`arc-${beat}`}>
               <path d={path} fill="none" stroke={color} strokeWidth="2.2" opacity="0.9" />
               <text
                 x={mid}
@@ -98,14 +125,15 @@ export function SiteswapArcTimeline({
           );
         })}
         {Array.from({ length: span }).map((_, beat) => {
-          const real = beat < period;
-          const color = real ? orbitColor(beatOrbit[beat]) : AXIS;
-          const order = selection.indexOf(beat);
-          const selected = order !== -1;
+          const real = beat < totalBeats;
+          const site = beat % period;
+          const color = real ? colorOf(beat) : AXIS;
+          const order = selection.indexOf(site);
+          const selected = real && order !== -1;
           return (
             <g
               key={`beat-${beat}`}
-              onClick={interactive && real ? () => onPickSite(beat) : undefined}
+              onClick={interactive && real ? () => onPickSite(site) : undefined}
               style={interactive && real ? { cursor: "pointer" } : undefined}
             >
               <circle
@@ -124,7 +152,7 @@ export function SiteswapArcTimeline({
                 fontSize="9"
                 fill={DIMMED}
               >
-                {beat}
+                {site}
               </text>
               {selected ? (
                 <text

@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from "react";
-import { SegmentedControl, Stack } from "@mantine/core";
+import { NumberInput, SegmentedControl, Stack, Text } from "@mantine/core";
 import { CornerSettingsPopover } from "./CornerSettingsPopover";
 import * as d3 from "d3";
 import type { DiagramDataset, DiagramNode, DiagramLink, DiagramMode } from "../lib/jugglingGraph";
 import { buildJugglingGraph, parseSequenceThrows } from "../lib/jugglingGraph";
-import { SiteswapArcTimeline } from "./SiteswapArcTimeline";
+import { SiteswapArcTimeline, type ArcColorMode } from "./SiteswapArcTimeline";
 
-// TODO: a zoom option, or configuring how many beats to show.
-// also really long patterns could not be fully shown now (so maybe at least warn)
+// TODO: a zoom option for the two-line ladder mode (single-axis mode already
+// has a repetitions control). Really long patterns still can't be fully shown
+// here, so maybe at least warn.
 type NodeSelection = d3.Selection<SVGCircleElement, DiagramNode, SVGSVGElement, unknown>;
 type LinkSelection = d3.Selection<SVGPathElement, DiagramLink, SVGSVGElement, unknown>;
 
@@ -218,25 +219,59 @@ function D3Graph({
 
 export function SiteswapLadderDiagram({ sequence }: { sequence: string }) {
   const [mode, setMode] = useState<DiagramMode>('ladder');
+  const [colorBy, setColorBy] = useState<ArcColorMode>('orbit');
+  const [periods, setPeriods] = useState(1);
 
   return (
     <Stack gap="xs">
       <CornerSettingsPopover
         label="Diagram settings"
         settings={
-          <SegmentedControl
-            value={mode}
-            onChange={(v) => setMode(v as DiagramMode)}
-            data={[
-              { value: 'ladder', label: 'Ladder' },
-              { value: 'single', label: 'Single axis' },
-            ]}
-            size="xs"
-          />
+          <Stack gap="xs">
+            <SegmentedControl
+              value={mode}
+              onChange={(v) => setMode(v as DiagramMode)}
+              data={[
+                { value: 'ladder', label: 'Ladder' },
+                { value: 'single', label: 'Single axis' },
+              ]}
+              size="xs"
+            />
+            {mode === 'single' ? (
+              <>
+                <Stack gap={4}>
+                  <Text size="xs" c="dimmed">Color by</Text>
+                  <SegmentedControl
+                    value={colorBy}
+                    onChange={(v) => setColorBy(v as ArcColorMode)}
+                    data={[
+                      { value: 'orbit', label: 'Orbit' },
+                      { value: 'prop', label: 'Prop' },
+                      { value: 'height', label: 'Height' },
+                    ]}
+                    size="xs"
+                  />
+                </Stack>
+                <NumberInput
+                  label="Repetitions"
+                  size="xs"
+                  min={1}
+                  max={8}
+                  value={periods}
+                  onChange={(v) => setPeriods(typeof v === 'number' ? v : 1)}
+                  w={100}
+                />
+              </>
+            ) : null}
+          </Stack>
         }
       >
         {mode === 'single' ? (
-          <SiteswapArcTimeline throws={parseSequenceThrows(sequence)} />
+          <SiteswapArcTimeline
+            throws={parseSequenceThrows(sequence)}
+            colorBy={colorBy}
+            periods={periods}
+          />
         ) : (
           <LadderD3Graph sequence={sequence} mode={mode} />
         )}

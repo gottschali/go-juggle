@@ -19,3 +19,12 @@ export const ORBIT_COLORS = [
 export function orbitColor(orbitIndex: number): string {
   return ORBIT_COLORS[orbitIndex % ORBIT_COLORS.length]
 }
+
+// A site orbit (landing permutation cycle) and an individual prop are not the
+// same thing: a single-orbit pattern like 741 has one site orbit but four
+// distinct props sharing it. propColor draws from the same categorical
+// palette as orbitColor, indexed by prop identity instead of orbit index, so
+// callers don't conflate the two when coloring by prop.
+export function propColor(propIndex: number): string {
+  return ORBIT_COLORS[propIndex % ORBIT_COLORS.length]
+}
