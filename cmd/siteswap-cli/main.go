@@ -269,7 +269,7 @@ func runGenerate(_ *cobra.Command, _ []string) {
 
 	for _, s := range result.Siteswaps {
 		if len(s.Entry) > 0 {
-			fmt.Printf("(%s)", siteswap.JoinStringer(s.Entry, ""))
+			fmt.Printf("(%s)", s.Entry)
 		}
 		fmt.Println(s.Notation)
 	}

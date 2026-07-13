@@ -358,7 +358,7 @@ func TestValidSiteswaps(t *testing.T) {
 			if s.IsPrime != tc.prime {
 				t.Errorf("Prime: expected %v, got %v", tc.prime, s.IsPrime)
 			}
-			entry := siteswap.JoinStringer(s.Entry, "")
+			entry := s.Entry
 			if entry != tc.entry {
 				t.Errorf("Entry: expected %q, got %q", tc.entry, entry)
 			}
