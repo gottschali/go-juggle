@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { curvePath } from "../graph/renderers/edgePath";
 import {
   ballCount,
   compareThrows,
@@ -165,16 +166,12 @@ export function SiteswapExplorerGraph({
           const b = positions[edge.b];
           if (!a || !b) return null;
           // Bow each edge slightly so parallel grid lines stay distinguishable.
-          const mx = (a.x + b.x) / 2;
-          const my = (a.y + b.y) / 2;
-          const nx = -(b.y - a.y);
-          const ny = b.x - a.x;
-          const nl = Math.hypot(nx, ny) || 1;
-          const ctrl = { x: mx + (nx / nl) * 12, y: my + (ny / nl) * 12 };
+          // Nodes are drawn on top and fully cover the line's ends, so no clearance is needed.
+          const { d } = curvePath(a.x, a.y, b.x, b.y, 12, 0);
           return (
             <path
               key={edge.id}
-              d={`M ${a.x} ${a.y} Q ${ctrl.x} ${ctrl.y} ${b.x} ${b.y}`}
+              d={d}
               fill="none"
               stroke={EDGE}
               strokeWidth="1.4"

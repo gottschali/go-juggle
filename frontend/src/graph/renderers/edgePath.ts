@@ -15,23 +15,34 @@ export function selfLoopPath(x: number, y: number): PathResult {
   }
 }
 
-export function straightPath(sx: number, sy: number, tx: number, ty: number): PathResult {
+// `clearance` is how far the line stops short of the target point (so it
+// doesn't run under an arrowhead or a node's own glyph). Defaults to the
+// circular-node pullback used by the force-directed renderers; callers whose
+// nodes fully cover the line's tail (e.g. a rect-node diagram drawn with
+// edges under nodes) can pass 0.
+const DEFAULT_CLEARANCE = NODE_RADIUS + 3
+
+export function straightPath(
+  sx: number, sy: number, tx: number, ty: number, clearance = DEFAULT_CLEARANCE,
+): PathResult {
   const dx = tx - sx, dy = ty - sy
   const len = Math.sqrt(dx * dx + dy * dy) || 1
-  const ex = tx - (dx / len) * (NODE_RADIUS + 3)
-  const ey = ty - (dy / len) * (NODE_RADIUS + 3)
+  const ex = tx - (dx / len) * clearance
+  const ey = ty - (dy / len) * clearance
   return { d: `M ${sx} ${sy} L ${ex} ${ey}`, labelX: (sx + ex) / 2, labelY: (sy + ey) / 2 - 8 }
 }
 
-export function curvePath(sx: number, sy: number, tx: number, ty: number, perpOffset: number): PathResult {
+export function curvePath(
+  sx: number, sy: number, tx: number, ty: number, perpOffset: number, clearance = DEFAULT_CLEARANCE,
+): PathResult {
   const dx = tx - sx, dy = ty - sy
   const len = Math.sqrt(dx * dx + dy * dy) || 1
   const cpx = (sx + tx) / 2 + (-dy / len) * perpOffset
   const cpy = (sy + ty) / 2 + (dx / len) * perpOffset
   const tdx = tx - cpx, tdy = ty - cpy
   const tlen = Math.sqrt(tdx * tdx + tdy * tdy) || 1
-  const ex = tx - (tdx / tlen) * (NODE_RADIUS + 3)
-  const ey = ty - (tdy / tlen) * (NODE_RADIUS + 3)
+  const ex = tx - (tdx / tlen) * clearance
+  const ey = ty - (tdy / tlen) * clearance
   return {
     d: `M ${sx} ${sy} Q ${cpx} ${cpy} ${ex} ${ey}`,
     labelX: 0.25 * sx + 0.5 * cpx + 0.25 * tx,
@@ -40,11 +51,11 @@ export function curvePath(sx: number, sy: number, tx: number, ty: number, perpOf
 }
 
 export function edgePath(
-  sx: number, sy: number, tx: number, ty: number, perpOffset: number, isSelfLoop: boolean,
+  sx: number, sy: number, tx: number, ty: number, perpOffset: number, isSelfLoop: boolean, clearance = DEFAULT_CLEARANCE,
 ): PathResult {
   if (isSelfLoop) return selfLoopPath(sx, sy)
-  if (perpOffset === 0) return straightPath(sx, sy, tx, ty)
-  return curvePath(sx, sy, tx, ty, perpOffset)
+  if (perpOffset === 0) return straightPath(sx, sy, tx, ty, clearance)
+  return curvePath(sx, sy, tx, ty, perpOffset, clearance)
 }
 
 // Literal (non-CSS-variable) palette for canvas rendering, where `var(--mantine-color-*)`
