@@ -32,16 +32,17 @@ const SiteswapStateGraph = lazy(() =>
 
 const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
 
+const na_ize = (value?: string | number | boolean) => (value === undefined ? 'n/a' : value.toString())
+
 const getInfoItems = (info: SiteswapInfo) => [
   { label: 'Valid', value: formatBoolean(info.valid) },
-  { label: 'Props', value: info.props ?? '—' },
-  { label: 'Jugglers', value: info.jugglers ?? '—' },
-  { label: 'Period', value: info.period ?? '—' },
-  { label: 'Max height', value: info.max_height ?? '—' },
+  { label: 'Props', value: na_ize(info.props) },
+  { label: 'Jugglers', value: na_ize(info.jugglers) },
+  { label: 'Period', value: na_ize(info.period) },
+  { label: 'Max height', value: na_ize(info.max_height) },
   { label: 'Prime', value: formatBoolean(info.is_prime) },
   { label: 'Excited', value: formatBoolean(info.is_excited) },
-  { label: 'Scramblable', value: formatBoolean(info.is_scramble) },
-  { label: 'Multiplex', value: info.multiplex ?? '—' },
+  { label: 'Multiplex', value: na_ize(info.multiplex) },
 ]
 
 interface SiteswapInfoPanelProps {
