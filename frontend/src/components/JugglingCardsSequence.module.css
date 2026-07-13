@@ -2,21 +2,26 @@
 .chip {
   cursor: grab;
   user-select: none;
+  touch-action: none;
 }
 
 .chip:active {
   cursor: grabbing;
 }
 
+.dragging {
+  opacity: 0.5;
+}
+
 .strip {
   overflow-x: auto;
   padding: 8px;
-  border: 1px solid var(--mantine-color-gray-3);
+  border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
 }
 
 .beatRow {
   padding: 8px;
-  background: var(--mantine-color-gray-0);
+  background: var(--mantine-color-default);
   border-radius: var(--mantine-radius-sm);
 }

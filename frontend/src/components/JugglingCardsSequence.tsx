@@ -1,7 +1,7 @@
 import { ActionIcon, Badge, Button, Group, Stack, Text } from '@mantine/core'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { XIcon } from '@phosphor-icons/react/dist/icons/X'
-import { useState } from 'react'
+import { useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { isClosedSequence, type JugglingCard } from '../lib/jugglingCards'
 import { formatThrows, siteswapFromCards } from '../lib/jugglingCardsSiteswap'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
@@ -43,6 +43,21 @@ export function JugglingCardsSequence({ balls, selected, onReorder, onRemove, on
     const [moved] = next.splice(draggedIndex, 1)
     next.splice(targetIndex, 0, moved)
     onReorder(next)
+  }
+
+  // Pointer Events (not the HTML5 drag-and-drop API) so reordering also works with touch input.
+  const handlePointerDown = (index: number) => (e: ReactPointerEvent<HTMLElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setDraggedIndex(index)
+  }
+
+  const handlePointerUp = (e: ReactPointerEvent<HTMLElement>) => {
+    if (draggedIndex === null) return
+    const target = document.elementFromPoint(e.clientX, e.clientY)
+    const chip = target instanceof Element ? target.closest<HTMLElement>('[data-chip-index]') : null
+    if (chip) {
+      handleDrop(Number(chip.dataset.chipIndex))
+    }
     setDraggedIndex(null)
   }
 
@@ -63,13 +78,11 @@ export function JugglingCardsSequence({ balls, selected, onReorder, onRemove, on
             key={index}
             size="lg"
             variant="light"
-            draggable
-            onDragStart={() => setDraggedIndex(index)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={() => handleDrop(index)}
-            onDragEnd={() => setDraggedIndex(null)}
-            className={classes.chip}
+            onPointerDown={handlePointerDown(index)}
+            onPointerUp={handlePointerUp}
+            className={index === draggedIndex ? `${classes.chip} ${classes.dragging}` : classes.chip}
             data-testid={`sequence-chip-${index}`}
+            data-chip-index={index}
             rightSection={
               <ActionIcon
                 size="xs"
@@ -87,9 +100,15 @@ export function JugglingCardsSequence({ balls, selected, onReorder, onRemove, on
         ))}
       </Group>
 
-      <Group gap={4} className={classes.strip} wrap="nowrap">
+      <Group gap={0} className={classes.strip} wrap="nowrap">
         {selected.map((card, index) => (
-          <JugglingCardDiagram key={index} card={card} size={80} />
+          <JugglingCardDiagram
+            key={index}
+            card={card}
+            size={80}
+            connectPrev={index > 0}
+            connectNext={index < selected.length - 1}
+          />
         ))}
       </Group>
 
