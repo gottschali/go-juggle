@@ -31,6 +31,7 @@ type Siteswap struct {
 	IsExcited     bool               `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
 	IsSingleOrbit bool               `json:"is_single_orbit,omitempty" example:"true" doc:"Is the pattern a single orbit (monorb)"`
 	IsSeparated   bool               `json:"is_separated,omitempty" example:"true" doc:"Does every prop travel on its own orbit"`
+	IsScramblable bool               `json:"is_scramble,omitempty" example:"false" doc:"Is each permutation of the pattern a valid siteswap"`
 	States        []State            `json:"states,omitempty" example:"[\"000\",\"100\"]" doc:"List of states in the pattern"`
 	Normalized    string             `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
 	Entry         []Throw            `json:"entry,omitempty" doc:"Entry for an excited siteswap, e.g., 4 for 51"`

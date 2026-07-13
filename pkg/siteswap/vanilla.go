@@ -55,6 +55,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		IsExcited:     s.Excited(),
 		IsSingleOrbit: s.IsSingleOrbit(),
 		IsSeparated:   s.IsSeparated(),
+		IsScramblable: s.Scramblable(),
 		States:        s.States(),
 		Normalized:    sn.String(),
 		Entry:         entry,
@@ -506,6 +507,18 @@ func (s *VanillaSiteswap) Difficulty() float64 {
 		return 0
 	}
 	return math.Sqrt(deviations) / float64(i)
+}
+
+// Scramblable return whether this siteswap is valid no matter how the throws are permuted.
+func (s *VanillaSiteswap) Scramblable() bool {
+	p := s.Period()
+	c := int(s.heights[0]) % p
+	for _, h := range s.heights[1:] {
+		if int(h)%p != c {
+			return false
+		}
+	}
+	return true
 }
 
 type permutation []int

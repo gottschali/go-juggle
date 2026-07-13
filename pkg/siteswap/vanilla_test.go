@@ -382,3 +382,46 @@ func TestInverse(t *testing.T) {
 		})
 	}
 }
+
+func TestScramblable(t *testing.T) {
+	tests := []struct {
+		name        string
+		scramblable bool
+	}{
+		{
+			name:        "3",
+			scramblable: true,
+		},
+		{
+			name:        "33",
+			scramblable: true,
+		},
+		{
+			name:        "531",
+			scramblable: false,
+		},
+		{
+			name:        "147",
+			scramblable: true,
+		},
+		{
+			name:        "1999",
+			scramblable: true,
+		},
+		{
+			name:        "12345",
+			scramblable: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s, err := NewVanilla(tt.name)
+			if err != nil {
+				t.Errorf("unexpected parsing err: %v", err)
+			}
+			if s.Scramblable() != tt.scramblable {
+				t.Errorf("expected scramblable %v, got %v", tt.scramblable, s.Scramblable())
+			}
+		})
+	}
+}

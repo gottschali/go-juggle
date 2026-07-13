@@ -221,6 +221,7 @@ func runInfo(_ *cobra.Command, args []string) {
 	fmt.Printf("%-12s %d\n", "Max Height:", result.MaxHeight)
 	fmt.Printf("%-12s %t\n", "Prime:", result.IsPrime)
 	fmt.Printf("%-12s %t\n", "Excited:", result.IsExcited)
+	fmt.Printf("%-12s %t\n", "Scramblable:", result.IsScramblable)
 	fmt.Printf("%-12s %d\n", "Jugglers:", result.Jugglers)
 	fmt.Printf("%-12s\n", "States:")
 	for i, state := range result.States {
