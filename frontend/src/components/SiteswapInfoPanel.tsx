@@ -32,15 +32,17 @@ const SiteswapStateGraph = lazy(() =>
 
 const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
 
+const na_ize = (value?: string | number | boolean) => (value === undefined ? 'n/a' : value.toString())
+
 const getInfoItems = (info: SiteswapInfo) => [
   { label: 'Valid', value: formatBoolean(info.valid) },
-  { label: 'Props', value: info.props ?? '—' },
-  { label: 'Jugglers', value: info.jugglers ?? '—' },
-  { label: 'Period', value: info.period ?? '—' },
-  { label: 'Max height', value: info.max_height ?? '—' },
+  { label: 'Props', value: na_ize(info.props) },
+  { label: 'Jugglers', value: na_ize(info.jugglers) },
+  { label: 'Period', value: na_ize(info.period) },
+  { label: 'Max height', value: na_ize(info.max_height) },
   { label: 'Prime', value: formatBoolean(info.is_prime) },
   { label: 'Excited', value: formatBoolean(info.is_excited) },
-  { label: 'Multiplex', value: info.multiplex ?? '—' },
+  { label: 'Multiplex', value: na_ize(info.multiplex) },
 ]
 
 interface SiteswapInfoPanelProps {
@@ -139,6 +141,20 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
           {/* States, decomposition, orbits (full view only) */}
           {!compact && info.valid ? (
             <>
+              {info.is_excited && info.entry ? (
+                <Group justify="space-between" align="flex-start">
+                  <Text size="sm" c="dimmed">Entry</Text>
+                  <Text size="sm">{info.entry}</Text>
+                </Group>
+              ) : null}
+              {/* TODO: add a link to a transition app that allows to
+                  calculate arbitrary transition from/to of this pattern */}
+              {info.is_excited && info.exit ? (
+                <Group justify="space-between" align="flex-start">
+                  <Text size="sm" c="dimmed">Exit</Text>
+                  <Text size="sm">{info.exit}</Text>
+                </Group>
+              ) : null}
               {info.states && info.states.length > 0 ? (
                 <Group justify="space-between" align="flex-start">
                   <Text size="sm" c="dimmed">States</Text>

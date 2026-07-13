@@ -221,6 +221,7 @@ func runInfo(_ *cobra.Command, args []string) {
 	fmt.Printf("%-12s %d\n", "Max Height:", result.MaxHeight)
 	fmt.Printf("%-12s %t\n", "Prime:", result.IsPrime)
 	fmt.Printf("%-12s %t\n", "Excited:", result.IsExcited)
+	fmt.Printf("%-12s %t\n", "Scramblable:", result.IsScramblable)
 	fmt.Printf("%-12s %d\n", "Jugglers:", result.Jugglers)
 	fmt.Printf("%-12s\n", "States:")
 	for i, state := range result.States {
@@ -268,7 +269,7 @@ func runGenerate(_ *cobra.Command, _ []string) {
 
 	for _, s := range result.Siteswaps {
 		if len(s.Entry) > 0 {
-			fmt.Printf("(%s)", siteswap.JoinStringer(s.Entry, ""))
+			fmt.Printf("(%s)", s.Entry)
 		}
 		fmt.Println(s.Notation)
 	}

@@ -21,8 +21,7 @@ import { useMemo, useState } from 'react'
 import type { GenerateParams } from '../api/siteswap'
 import { fetchGeneratedSiteswaps } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
-import { formatThrows, throwToChar } from '../lib/siteswapNotation'
-import type { ThrowValue } from '../lib/siteswapNotation'
+import { throwToChar } from '../lib/siteswapNotation'
 import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
 import type { HeightState } from './HeightFilter'
 import { heightStatesToParams } from '../lib/heightStates'
@@ -129,8 +128,8 @@ export function SiteswapGeneratorPanel() {
   }
 
   const rowParts = (siteswap: GeneratedSiteswap) => ({
-    entry: formatThrows(siteswap.entry as ThrowValue[]),
-    exit: formatThrows(siteswap.exit as ThrowValue[]),
+    entry: siteswap.entry ?? '',
+    exit: siteswap.exit ?? '',
   })
 
   const formatRow = (siteswap: GeneratedSiteswap) => {
