@@ -19,6 +19,10 @@ function nodeYPositions(count: number): number[] {
 interface JugglingCardDiagramProps {
   card: JugglingCard
   size?: number
+  /** Draw a stub from each arrival node to the left edge, to butt up against a preceding card in a strip. */
+  connectPrev?: boolean
+  /** Draw a stub from each departure node to the right edge, to butt up against a following card in a strip. */
+  connectNext?: boolean
 }
 
 /**
@@ -27,13 +31,24 @@ interface JugglingCardDiagramProps {
  * a ground node where the bottom group is caught and re-thrown. Reusable
  * standalone, e.g. `<JugglingCardDiagram card={card} />`.
  */
-export function JugglingCardDiagram({ card, size = 96 }: JugglingCardDiagramProps) {
+export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext }: JugglingCardDiagramProps) {
   const { arrival, departure, continuations, isThrow } = card
   const arrivalY = nodeYPositions(arrival.length)
   const departureY = nodeYPositions(departure.length)
   const newArrivals = newArrivalCounts(card)
 
   const paths: { key: string; d: string; color: string }[] = []
+
+  if (connectPrev) {
+    arrivalY.forEach((y, i) => {
+      paths.push({ key: `stub-a-${i}`, d: `M 0 ${y} L ${LEFT_X} ${y}`, color: 'var(--mantine-color-gray-6)' })
+    })
+  }
+  if (connectNext) {
+    departureY.forEach((y, i) => {
+      paths.push({ key: `stub-d-${i}`, d: `M ${RIGHT_X} ${y} L ${WIDTH} ${y}`, color: 'var(--mantine-color-gray-6)' })
+    })
+  }
 
   arrival.forEach((_, i) => {
     const y0 = arrivalY[i]
@@ -90,7 +105,7 @@ export function JugglingCardDiagram({ card, size = 96 }: JugglingCardDiagramProp
           cy={GROUND_Y}
           r={NODE_RADIUS * 0.75}
           fill="var(--mantine-color-red-6)"
-          stroke="var(--mantine-color-dark-9)"
+          stroke="var(--mantine-color-body)"
           strokeWidth={1.5}
         />
       )}
@@ -101,7 +116,7 @@ export function JugglingCardDiagram({ card, size = 96 }: JugglingCardDiagramProp
 function CardNode({ x, y, value, color }: { x: number; y: number; value: number; color: string }) {
   return (
     <g>
-      <circle cx={x} cy={y} r={NODE_RADIUS} fill={color} stroke="var(--mantine-color-dark-9)" strokeWidth={1.5} />
+      <circle cx={x} cy={y} r={NODE_RADIUS} fill={color} stroke="var(--mantine-color-body)" strokeWidth={1.5} />
       <text x={x} y={y} textAnchor="middle" dy="0.32em" fontSize={11} fontWeight={700} fill="white">
         {value}
       </text>

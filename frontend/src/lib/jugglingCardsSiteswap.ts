@@ -7,7 +7,7 @@
 
 import { Siteswap, VanillaSiteswap } from 'universal-siteswap'
 import { isClosedSequence, newArrivalCounts, type JugglingCard } from './jugglingCards'
-import { throwToChar } from './siteswapStateGraph'
+import { throwToChar } from './siteswapNotation'
 
 interface CardStep {
   isThrow: boolean
