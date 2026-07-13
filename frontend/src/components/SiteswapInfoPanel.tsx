@@ -40,6 +40,7 @@ const getInfoItems = (info: SiteswapInfo) => [
   { label: 'Max height', value: info.max_height ?? '—' },
   { label: 'Prime', value: formatBoolean(info.is_prime) },
   { label: 'Excited', value: formatBoolean(info.is_excited) },
+  { label: 'Scramblable', value: formatBoolean(info.is_scramble) },
   { label: 'Multiplex', value: info.multiplex ?? '—' },
 ]
 

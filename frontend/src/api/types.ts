@@ -11,6 +11,7 @@ export interface SiteswapInfo {
   is_excited?: boolean
   is_single_orbit?: boolean
   is_separated?: boolean
+  is_scramble?: boolean
   normalized?: string
   states?: string[]
   composition?: string[]
