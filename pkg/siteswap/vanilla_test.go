@@ -403,9 +403,9 @@ func TestDumpInverseIsNormalized(t *testing.T) {
 			}
 			if got := s.Dump().Inverse; got != test.inverse {
 				t.Errorf("Dump().Inverse = %s, want %s", got, test.inverse)
-      }
-    })
-  }
+			}
+		})
+	}
 }
 
 func TestScramblable(t *testing.T) {
