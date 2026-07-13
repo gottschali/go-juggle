@@ -19,6 +19,8 @@ export interface SiteswapInfo {
   difficulty?: number
   multiplex?: number
   inverse?: string
+  entry?: string
+  exit?: string
 }
 
 export interface DiagramResult {
@@ -68,8 +70,8 @@ export interface DiagramPath {
 
 export interface GeneratedSiteswap {
   notation: string
-  entry?: Array<number | string>
-  exit?: Array<number | string>
+  entry?: string
+  exit?: string
   props?: number
   is_prime?: boolean
   is_excited?: boolean

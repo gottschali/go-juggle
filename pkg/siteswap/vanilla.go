@@ -23,14 +23,8 @@ type VanillaSiteswap struct {
 
 // Dump implements [dumper]
 func (s *VanillaSiteswap) Dump() *Siteswap {
-	var entry []Throw
-	for _, t := range s.Entry() {
-		entry = append(entry, Throw(t))
-	}
-	var exit []Throw
-	for _, t := range s.Exit() {
-		exit = append(exit, Throw(t))
-	}
+	entry := JoinStringer(s.Entry(), "")
+	exit := JoinStringer(s.Exit(), "")
 	var composition []string
 	for _, c := range s.Composition() {
 		composition = append(composition, c.String())

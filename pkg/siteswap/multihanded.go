@@ -42,8 +42,8 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 		States:      s.States(),
 		IsExcited:   s.IsExcited(),
 		Normalized:  "", // TODO
-		Entry:       nil,
-		Exit:        nil,
+		Entry:       "",
+		Exit:        "",
 		Composition: nil,
 		Orbits:      nil,
 		FullOrbits:  nil,

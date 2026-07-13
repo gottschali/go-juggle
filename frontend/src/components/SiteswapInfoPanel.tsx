@@ -141,6 +141,20 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
           {/* States, decomposition, orbits (full view only) */}
           {!compact && info.valid ? (
             <>
+              {info.is_excited && info.entry ? (
+                <Group justify="space-between" align="flex-start">
+                  <Text size="sm" c="dimmed">Entry</Text>
+                  <Text size="sm">{info.entry}</Text>
+                </Group>
+              ) : null}
+              {/* TODO: add a link to a transition app that allows to
+                  calculate arbitrary transition from/to of this pattern */}
+              {info.is_excited && info.exit ? (
+                <Group justify="space-between" align="flex-start">
+                  <Text size="sm" c="dimmed">Exit</Text>
+                  <Text size="sm">{info.exit}</Text>
+                </Group>
+              ) : null}
               {info.states && info.states.length > 0 ? (
                 <Group justify="space-between" align="flex-start">
                   <Text size="sm" c="dimmed">States</Text>
