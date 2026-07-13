@@ -35,6 +35,12 @@ export interface JugglingGraphData {
 // How many virtual beats to render in the diagram.
 const NUM_NODES = 50;
 
+/** Strips non-notation characters, then parses the remainder as vanilla throw heights. */
+export function parseSequenceThrows(sequence: string): number[] {
+  const chars = sequence.split('').filter((c) => /[0-9a-z]/i.test(c));
+  return parseVanillaThrows(chars.join('')) ?? [];
+}
+
 /**
  * Build the node/link dataset for a siteswap ladder diagram.
  *
@@ -51,15 +57,14 @@ export function buildJugglingGraph(
   sequence: string,
   mode: DiagramMode = 'ladder',
 ): JugglingGraphData {
-  const chars = sequence.split('').filter((c) => /[0-9a-z]/i.test(c));
-  const period = chars.length;
+  const heights = parseSequenceThrows(sequence);
+  const period = heights.length;
 
   if (period === 0) {
     return { dataset: { nodes: [], links: [] }, numJuggler: mode === 'ladder' ? 2 : 1, beats: NUM_NODES };
   }
 
-  // chars is pre-filtered to valid notation characters, so this cannot fail.
-  const heights = parseVanillaThrows(chars.join('')) ?? [];
+  const chars = sequence.split('').filter((c) => /[0-9a-z]/i.test(c));
   const totalHeight = heights.reduce((s, h) => s + h, 0);
   const numBalls = Math.max(1, Math.round(totalHeight / period));
   const numJuggler = mode === 'ladder' ? 2 : 1;

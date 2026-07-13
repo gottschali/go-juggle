@@ -3,7 +3,8 @@ import { SegmentedControl, Stack } from "@mantine/core";
 import { CornerSettingsPopover } from "./CornerSettingsPopover";
 import * as d3 from "d3";
 import type { DiagramDataset, DiagramNode, DiagramLink, DiagramMode } from "../lib/jugglingGraph";
-import { buildJugglingGraph } from "../lib/jugglingGraph";
+import { buildJugglingGraph, parseSequenceThrows } from "../lib/jugglingGraph";
+import { SiteswapArcTimeline } from "./SiteswapArcTimeline";
 
 // TODO: a zoom option, or configuring how many beats to show.
 // also really long patterns could not be fully shown now (so maybe at least warn)
@@ -217,7 +218,6 @@ function D3Graph({
 
 export function SiteswapLadderDiagram({ sequence }: { sequence: string }) {
   const [mode, setMode] = useState<DiagramMode>('ladder');
-  const { dataset, numJuggler, beats } = buildJugglingGraph(sequence, mode);
 
   return (
     <Stack gap="xs">
@@ -235,13 +235,18 @@ export function SiteswapLadderDiagram({ sequence }: { sequence: string }) {
           />
         }
       >
-        <D3Graph
-          dataset={dataset}
-          numJuggler={numJuggler}
-          beats={beats}
-          mode={mode}
-        />
+        {mode === 'single' ? (
+          <SiteswapArcTimeline throws={parseSequenceThrows(sequence)} />
+        ) : (
+          <LadderD3Graph sequence={sequence} mode={mode} />
+        )}
       </CornerSettingsPopover>
     </Stack>
   );
+}
+
+/** Wires buildJugglingGraph's dataset into the D3 renderer; only used for the two-line ladder mode. */
+function LadderD3Graph({ sequence, mode }: { sequence: string; mode: DiagramMode }) {
+  const { dataset, numJuggler, beats } = buildJugglingGraph(sequence, mode);
+  return <D3Graph dataset={dataset} numJuggler={numJuggler} beats={beats} mode={mode} />;
 }
