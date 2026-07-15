@@ -1,3 +1,19 @@
+# Build stage - siteswap library compiled to WebAssembly
+FROM golang:1.25-alpine AS wasm-builder
+
+WORKDIR /app
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY pkg ./pkg
+COPY internal ./internal
+COPY cmd/wasm-siteswap ./cmd/wasm-siteswap
+
+RUN mkdir -p /out && \
+    GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o /out/siteswap.wasm ./cmd/wasm-siteswap && \
+    cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" /out/wasm_exec.js
+
 # Build stage - frontend
 FROM node:22-alpine AS frontend-builder
 
@@ -11,6 +27,7 @@ COPY frontend/package.json frontend/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY frontend .
+COPY --from=wasm-builder /out ./public/wasm
 RUN pnpm run build
 
 # Build stage - backend
