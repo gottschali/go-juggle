@@ -47,6 +47,7 @@ tmp/
 # Frontend
 /frontend/node_modules/
 /frontend/dist/
+/frontend/public/wasm/
 /static/app/
 
 # Local literature/reference material (papers, notes) - not source controlled
