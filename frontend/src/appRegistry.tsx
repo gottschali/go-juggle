@@ -60,7 +60,7 @@ export const apps: AppMeta[] = [
     to: "/apps/info",
     Icon: InfoIcon,
     description: "Inspect siteswap properties and validation details.",
-    pageDescription: "Analyze siteswap patterns with the /api/v1/info endpoint.",
+    pageDescription: "Analyze siteswap patterns, computed locally in your browser.",
     page: <SiteswapInfoPanel />,
     panel: <SiteswapInfoPanel compact />,
   },
@@ -70,7 +70,7 @@ export const apps: AppMeta[] = [
     to: "/apps/generator",
     Icon: WrenchIcon,
     description: "Generate siteswap patterns from constraints.",
-    pageDescription: "Generate siteswap patterns with the /api/v1/generate endpoint.",
+    pageDescription: "Generate siteswap patterns from constraints, computed locally in your browser.",
     page: <SiteswapGeneratorPanel />,
   },
   {

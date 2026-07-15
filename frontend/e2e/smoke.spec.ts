@@ -22,12 +22,13 @@ test('navigation reaches the info page', async ({ page }) => {
   ).toBeVisible()
 })
 
-test('info panel fetches data for the default pattern from the API', async ({
+test('info panel shows data for the default pattern', async ({
   page,
 }) => {
   await page.goto('/apps/info')
 
-  // The panel auto-queries /api/v1/info for the default pattern "531".
+  // The panel auto-computes info for the default pattern "531" via the
+  // local WASM module.
   await expect(page.getByText('531', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('Props', { exact: true })).toBeVisible()
 })
@@ -41,22 +42,15 @@ test('info panel updates when the pattern changes', async ({ page }) => {
   await expect(page.getByText('97531', { exact: true }).first()).toBeVisible()
 })
 
-test('generator does not query the API before submit', async ({ page }) => {
-  const generateRequests: string[] = []
-  page.on('request', (request) => {
-    if (request.url().includes('/api/v1/generate')) {
-      generateRequests.push(request.url())
-    }
-  })
-
+test('generator does not generate before submit', async ({ page }) => {
   await page.goto('/apps/generator')
 
   await expect(page.getByRole('button', { name: /generate/i })).toBeVisible()
   await expect(page.getByText('Generating patterns…')).toBeHidden()
-  expect(generateRequests).toHaveLength(0)
+  await expect(page.getByText(/Found \d+ siteswaps/)).toBeHidden()
 })
 
-test('generator returns patterns from the API', async ({ page }) => {
+test('generator returns patterns', async ({ page }) => {
   await page.goto('/apps/generator')
 
   await page.getByRole('button', { name: /generate/i }).click()
