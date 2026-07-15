@@ -1,4 +1,6 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend install examples docker-build docker-run docker-push
+.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push
+
+WASM_DIR := frontend/public/wasm
 
 all: generate lint build test e2e
 
@@ -12,13 +14,13 @@ lint: fmt
 	golangci-lint run ./... --fix
 	cd frontend && pnpm run lint
 
-build:
+build: wasm
 	mkdir -p bin
 	go build -o bin/siteswap-cli ./cmd/siteswap-cli
 	go build -o bin/server ./cmd/server
 	cd frontend && pnpm tsc -b
 
-test:
+test: wasm
 	go test ./...
 	cd frontend && pnpm run test
 
@@ -30,7 +32,7 @@ cover-html: cover
 	go tool cover -html=cover.out -o coverage.html
 	@echo "Wrote coverage.html"
 
-e2e:
+e2e: wasm
 	cd frontend && pnpm run test:e2e
 
 run:
@@ -39,8 +41,16 @@ run:
 dev:
 	go tool air -c .air.toml
 
-frontend:
+frontend: wasm
 	cd frontend && pnpm install && pnpm run build
+
+# Compile the siteswap library to WebAssembly for the frontend.
+# The artifacts land in frontend/public/ so Vite serves them in dev
+# and copies them into the production build.
+wasm:
+	mkdir -p $(WASM_DIR)
+	GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o $(WASM_DIR)/siteswap.wasm ./cmd/wasm-siteswap
+	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(WASM_DIR)/wasm_exec.js
 
 install:
 	go install ./cmd/siteswap-cli

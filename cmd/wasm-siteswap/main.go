@@ -1,0 +1,96 @@
+//go:build js && wasm
+
+// Command wasm-siteswap exposes the siteswap library to the browser.
+// It registers a __goSiteswap object on the JavaScript global scope whose
+// functions mirror the HTTP API endpoints: they call the same service layer
+// and marshal the same DTOs, so their JSON matches the API responses exactly.
+// Each function returns {data: <JSON string>} or {error: <message>}.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"syscall/js"
+
+	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/pkg/siteswap"
+)
+
+var svc = service.NewSiteswapService()
+
+// result marshals v into {data} or reports err as {error}.
+func result(v any, err error) any {
+	if err != nil {
+		return map[string]any{"error": err.Error()}
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return map[string]any{"error": err.Error()}
+	}
+	return map[string]any{"data": string(b)}
+}
+
+// register exposes fn on api, converting panics into {error} results so a
+// single bad call cannot terminate the whole WASM runtime.
+func register(api js.Value, name string, fn func(args []js.Value) any) {
+	api.Set(name, js.FuncOf(func(_ js.Value, args []js.Value) (res any) {
+		defer func() {
+			if r := recover(); r != nil {
+				res = map[string]any{"error": fmt.Sprintf("panic in %s: %v", name, r)}
+			}
+		}()
+		return fn(args)
+	}))
+}
+
+func main() {
+	api := js.Global().Get("Object").New()
+
+	register(api, "info", func(args []js.Value) any {
+		return result(svc.GetSiteswapInfo(args[0].String()), nil)
+	})
+
+	register(api, "parsePattern", func(args []js.Value) any {
+		return result(siteswap.ParseTokens(args[0].String()), nil)
+	})
+
+	register(api, "diagram", func(args []js.Value) any {
+		res, err := svc.MakeDiagram(service.DiagramParams{
+			Props:  args[0].String(),
+			Height: args[1].String(),
+		})
+		return result(res, err)
+	})
+
+	register(api, "diagramGrid", func(args []js.Value) any {
+		res, err := svc.MakeDiagramGrid(args[0].String(), args[1].String())
+		return result(res, err)
+	})
+
+	register(api, "diagramPath", func(args []js.Value) any {
+		res, err := svc.MakeDiagramPath(args[0].String(), args[1].String())
+		return result(res, err)
+	})
+
+	register(api, "generate", func(args []js.Value) any {
+		var params service.GenerateParams
+		if err := json.Unmarshal([]byte(args[0].String()), &params); err != nil {
+			return result(nil, fmt.Errorf("invalid generate params: %w", err))
+		}
+		res, err := svc.GeneratePatterns(params)
+		return result(res, err)
+	})
+
+	register(api, "graph", func(args []js.Value) any {
+		res, err := svc.MakeGraphJSON(args[0].String(), args[1].String(), args[2].String())
+		return result(res, err)
+	})
+
+	js.Global().Set("__goSiteswap", api)
+	if ready := js.Global().Get("__goSiteswapReady"); ready.Type() == js.TypeFunction {
+		ready.Invoke()
+	}
+
+	// Keep the Go runtime alive so the registered callbacks stay valid.
+	select {}
+}
