@@ -27,8 +27,7 @@
         "react": "^19.2.6",
         "react-dom": "^19.2.6",
         "react-leaflet": "^5.0.0",
-        "react-router-dom": "^7.15.1",
-        "universal-siteswap": "0.0.2"
+        "react-router-dom": "^7.15.1"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",

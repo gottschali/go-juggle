@@ -13,9 +13,14 @@ import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/icons/Arro
 import { ArrowsOutIcon } from "@phosphor-icons/react/dist/icons/ArrowsOut";
 import { ArrowsInIcon } from "@phosphor-icons/react/dist/icons/ArrowsIn";
 import { MetronomeIcon } from "@phosphor-icons/react/dist/icons/Metronome";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { playChord, resumeAudio } from "../lib/beatAudio";
-import { heightToFrequency, parsePattern } from "../lib/siteswapBeats";
+import {
+  heightToFrequency,
+  parsePattern,
+  type ParsedPattern,
+} from "../lib/siteswapBeats";
 import { PatternValidityIcon } from "./PatternValidityIcon";
 import { SiteswapReel } from "./SiteswapReel";
 import classes from "./SiteswapTrainer.module.css";
@@ -52,11 +57,20 @@ function useBeatClock(
 const jugglerLabel = (index: number, total: number): string | undefined =>
   total > 1 ? `Juggler ${String.fromCharCode(65 + index)}` : undefined;
 
+/** Shown until the WASM module has parsed the first pattern. */
+const PARSING: ParsedPattern = { valid: false, period: 0, jugglers: [] };
+
 export function SiteswapTrainer({
   pattern,
   onPatternChange,
 }: SiteswapTrainerProps) {
-  const parsed = useMemo(() => parsePattern(pattern), [pattern]);
+  // Parsing runs in the siteswap WASM module, hence async; keepPreviousData
+  // avoids reel flicker while typing.
+  const { data: parsed = PARSING } = useQuery({
+    queryKey: ["parsed-pattern", pattern],
+    queryFn: () => parsePattern(pattern),
+    placeholderData: keepPreviousData,
+  });
   const period = parsed.period;
   const running = parsed.valid && period > 0;
   // Always render at least one reel — empty when the pattern is invalid.

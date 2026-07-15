@@ -1,4 +1,3 @@
-import { apiClient } from './client'
 import type {
   DiagramGrid,
   DiagramPath,
@@ -8,38 +7,23 @@ import type {
 } from './types'
 import { makeEdgeId, type StateGraphData } from '../lib/siteswapStateGraph'
 import { throwToChar } from '../lib/siteswapNotation'
+import { callGo } from '../wasm/goSiteswap'
+
+// These fetchers run the siteswap library locally via WebAssembly. They keep
+// their previous names and signatures from the HTTP API days; the responses
+// are identical because the WASM module wraps the same Go service layer.
 
 export const fetchSiteswapInfo = async (pattern: string): Promise<SiteswapInfo> =>
-  apiClient.get(`info/${encodeURIComponent(pattern)}`).json<SiteswapInfo>()
+  callGo((api) => api.info(pattern))
 
 export const fetchDiagram = async (props: number, height: number): Promise<DiagramResult> =>
-  apiClient
-    .get('diagram', {
-      searchParams: {
-        props: props.toString(),
-        height: height.toString(),
-      },
-    })
-    .json<DiagramResult>()
+  callGo((api) => api.diagram(props.toString(), height.toString()))
 
 export const fetchDiagramGrid = async (props: number, height: number): Promise<DiagramGrid> =>
-  apiClient
-    .get('diagram/grid', {
-      searchParams: {
-        props: props.toString(),
-        height: height.toString(),
-      },
-    })
-    .json<DiagramGrid>()
+  callGo((api) => api.diagramGrid(props.toString(), height.toString()))
 
 export const fetchDiagramPath = async (pattern: string, height: number): Promise<DiagramPath> =>
-  apiClient
-    .get(`diagram/path/${encodeURIComponent(pattern)}`, {
-      searchParams: {
-        height: height.toString(),
-      },
-    })
-    .json<DiagramPath>()
+  callGo((api) => api.diagramPath(pattern, height.toString()))
 
 export interface GenerateParams {
   props: number
@@ -53,20 +37,20 @@ export interface GenerateParams {
 }
 
 export const fetchGeneratedSiteswaps = async (params: GenerateParams): Promise<GenerateResult> =>
-  apiClient
-    .get('generate', {
-      searchParams: {
+  callGo((api) =>
+    api.generate(
+      JSON.stringify({
         props: params.props.toString(),
         height: params.height,
         period: params.period,
         exclude_heights: params.excludeHeights ?? '',
         must_heights: params.mustHeights ?? '',
-        filter: params.filter ?? '',
+        filters: params.filter ?? '',
         sorters: params.sorters ?? '',
         multiplex: (params.multiplex ?? 1).toString(),
-      },
-    })
-    .json<GenerateResult>()
+      }),
+    ),
+  )
 
 // ── Graph JSON ────────────────────────────────────────────────────────────────
 
@@ -98,14 +82,8 @@ export const fetchGraphJSON = async (
   height: number,
   multiplex: number,
 ): Promise<StateGraphData> => {
-  const data = await apiClient
-    .get('graph', {
-      searchParams: {
-        props: props.toString(),
-        height: height.toString(),
-        multiplex: multiplex.toString(),
-      },
-    })
-    .json<ApiGraphData>()
+  const data = await callGo<ApiGraphData>((api) =>
+    api.graph(props.toString(), height.toString(), multiplex.toString()),
+  )
   return adaptApiGraph(data)
 }

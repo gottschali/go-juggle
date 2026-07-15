@@ -1,9 +1,10 @@
-import { Siteswap } from "universal-siteswap";
+import { callGo } from "../wasm/goSiteswap";
 
 /**
- * Client-side siteswap parsing for the trainer reel. Wraps `universal-siteswap`
- * so the rest of the app depends on a small, stable shape rather than the
- * library's internals. Handles vanilla, multiplex, sync and passing patterns.
+ * Client-side siteswap parsing for the trainer reel. Wraps the Go WASM build
+ * of pkg/siteswap (ParseTokens) so the rest of the app depends on a small,
+ * stable shape rather than the library's internals. Handles vanilla,
+ * multiplex, sync and passing patterns.
  */
 
 export interface BeatToken {
@@ -28,12 +29,6 @@ export interface ParsedPattern {
   jugglers: JugglerTokens[];
 }
 
-// `universal-siteswap@0.0.2` does not export its `Hand` enum, so we use its raw
-// numeric values. A beat's `toString(hand)` yields a clean token when passed the
-// hand that actually throws on that beat (the wrong hand prefixes "L"/"R").
-const HAND_RIGHT = 0;
-const HAND_LEFT = 1;
-
 const invalid = (error: string): ParsedPattern => ({
   valid: false,
   error,
@@ -41,40 +36,16 @@ const invalid = (error: string): ParsedPattern => ({
   jugglers: [],
 });
 
-export function parsePattern(notation: string): ParsedPattern {
+export async function parsePattern(notation: string): Promise<ParsedPattern> {
   const trimmed = notation.trim();
   if (!trimmed) {
     return invalid("Enter a siteswap pattern");
   }
-
-  let ss: Siteswap;
   try {
-    ss = Siteswap.Parse(trimmed);
+    return await callGo<ParsedPattern>((api) => api.parsePattern(trimmed));
   } catch (err) {
     return invalid(err instanceof Error ? err.message : "Invalid siteswap");
   }
-  if (!ss.isValid) {
-    return invalid(ss.errorMessage || "Invalid siteswap");
-  }
-
-  const jugglers: JugglerTokens[] = ss.jugglers.map((jb) => {
-    let hand = HAND_RIGHT;
-    const tokens = jb.beats.map((beat) => {
-      const token: BeatToken = {
-        text: beat.toString(hand),
-        heights: [...beat.RH, ...beat.LH].map((t) => t.dispHeight),
-        isRest: beat.isEmpty(),
-      };
-      // Async throws alternate hands; sync and rest beats keep the same hand.
-      if (beat.isAsync() && !beat.isEmpty()) {
-        hand = hand === HAND_RIGHT ? HAND_LEFT : HAND_RIGHT;
-      }
-      return token;
-    });
-    return { tokens };
-  });
-
-  return { valid: true, period: ss.period, jugglers };
 }
 
 /**
