@@ -17,6 +17,9 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
+      // Siteswap queries run in the local WASM module, not over the network,
+      // so don't pause them while the browser is offline.
+      networkMode: 'always',
     },
   },
 })
