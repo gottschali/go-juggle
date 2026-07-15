@@ -9,14 +9,6 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
-    /* universal-siteswap@0.0.2 ships type defs but its package.json "exports"
-       omits a "types" condition, so bundler resolution can't find them. Point
-       the module at its bundled declarations directly. */
-    "paths": {
-      "universal-siteswap": [
-        "./node_modules/universal-siteswap/lib/types/index.d.ts"
-      ]
-    },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
