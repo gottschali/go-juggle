@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"syscall/js"
 
+	"github.com/gottschali/go-juggle/cmd/wasm-siteswap/wasmapi"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
@@ -43,48 +44,65 @@ func register(api js.Value, name string, fn func(args []js.Value) any) {
 	}))
 }
 
-func main() {
-	api := js.Global().Get("Object").New()
-
-	register(api, "info", func(args []js.Value) any {
+// handlers implements every function declared in wasmapi.Functions. main
+// registers them through that declaration, so a mismatch in either direction
+// panics at startup (caught by the vitest tests that load the real module).
+var handlers = map[string]func(args []js.Value) any{
+	"info": func(args []js.Value) any {
 		return result(svc.GetSiteswapInfo(args[0].String()), nil)
-	})
+	},
 
-	register(api, "parsePattern", func(args []js.Value) any {
+	"parsePattern": func(args []js.Value) any {
 		return result(siteswap.ParseTokens(args[0].String()), nil)
-	})
+	},
 
-	register(api, "diagram", func(args []js.Value) any {
+	"diagram": func(args []js.Value) any {
 		res, err := svc.MakeDiagram(service.DiagramParams{
 			Props:  args[0].String(),
 			Height: args[1].String(),
 		})
 		return result(res, err)
-	})
+	},
 
-	register(api, "diagramGrid", func(args []js.Value) any {
+	"diagramGrid": func(args []js.Value) any {
 		res, err := svc.MakeDiagramGrid(args[0].String(), args[1].String())
 		return result(res, err)
-	})
+	},
 
-	register(api, "diagramPath", func(args []js.Value) any {
+	"diagramPath": func(args []js.Value) any {
 		res, err := svc.MakeDiagramPath(args[0].String(), args[1].String())
 		return result(res, err)
-	})
+	},
 
-	register(api, "generate", func(args []js.Value) any {
+	"generate": func(args []js.Value) any {
 		var params service.GenerateParams
 		if err := json.Unmarshal([]byte(args[0].String()), &params); err != nil {
 			return result(nil, fmt.Errorf("invalid generate params: %w", err))
 		}
 		res, err := svc.GeneratePatterns(params)
 		return result(res, err)
-	})
+	},
 
-	register(api, "graph", func(args []js.Value) any {
+	"graph": func(args []js.Value) any {
 		res, err := svc.MakeGraphJSON(args[0].String(), args[1].String(), args[2].String())
 		return result(res, err)
-	})
+	},
+}
+
+func main() {
+	if len(handlers) != len(wasmapi.Functions) {
+		panic(fmt.Sprintf("wasmapi.Functions declares %d functions but main.go implements %d",
+			len(wasmapi.Functions), len(handlers)))
+	}
+
+	api := js.Global().Get("Object").New()
+	for name := range wasmapi.Functions {
+		fn, ok := handlers[name]
+		if !ok {
+			panic(fmt.Sprintf("wasmapi.Functions declares %q but main.go has no handler for it", name))
+		}
+		register(api, name, fn)
+	}
 
 	js.Global().Set("__goSiteswap", api)
 	if ready := js.Global().Get("__goSiteswapReady"); ready.Type() == js.TypeFunction {

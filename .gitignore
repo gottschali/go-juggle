@@ -11,6 +11,7 @@
 # Built binaries in root directory (avoid conflicts with folder names)
 /server
 /siteswap-cli
+/wasm-siteswap
 
 # Binary output directory
 /bin/

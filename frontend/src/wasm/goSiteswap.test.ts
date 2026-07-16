@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { fetchGeneratedSiteswaps, fetchSiteswapInfo } from "../api/siteswap";
+import { GO_API_FUNCTIONS, getGoSiteswap } from "./goSiteswap";
 
 // Sanity checks that the WASM module loads and returns the same response
 // shapes the HTTP API produced (it wraps the identical Go service layer).
 
 describe("goSiteswap loader", () => {
+  it("registers exactly the functions GoSiteswapApi declares", async () => {
+    const api = await getGoSiteswap();
+    expect(Object.keys(api).sort()).toEqual([...GO_API_FUNCTIONS].sort());
+  });
+
   it("computes siteswap info locally", async () => {
     const info = await fetchSiteswapInfo("531");
     expect(info.valid).toBe(true);
