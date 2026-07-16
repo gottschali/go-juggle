@@ -9,6 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humagin"
+	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
@@ -68,6 +69,11 @@ type diagramPathOutput struct {
 
 // setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes
 func setupCommonRoutes(r *gin.Engine) {
+	// Compress responses (most importantly the ~3.8 MB WASM artifact and the
+	// JS bundles). Images are already compressed, so skip them.
+	r.Use(gzip.Gzip(gzip.DefaultCompression,
+		gzip.WithExcludedExtensions([]string{".png", ".jpg", ".jpeg", ".gif", ".webp"})))
+
 	// Static file serving
 	r.Static("/static", "./static")
 	r.Static("/assets", "./static/app/assets")
