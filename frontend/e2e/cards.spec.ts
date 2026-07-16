@@ -33,10 +33,26 @@ test('clicking cards builds a sequence and reordering changes the resulting site
   const link = page.locator('a[href*="/apps/info?pattern="]').first()
   await expect(link).toHaveText('42')
 
-  // Drag the second chip before the first chip.
+  // Drag the second chip before the first chip. We can't use Locator.dragTo()
+  // here: it fires a single mouse.move() from source to target followed
+  // immediately by mouse.up(), which is too fast for @dnd-kit's PointerSensor
+  // to register any intermediate pointermove events before the drop — its
+  // collision detection never gets a chance to update away from the drag's
+  // starting position, so the reorder silently no-ops. A manual gesture with
+  // a stepped move and a short pause before releasing gives it time to catch up.
   const secondChip = page.getByTestId('sequence-chip-1')
   const firstChip = page.getByTestId('sequence-chip-0')
-  await secondChip.dragTo(firstChip)
+  // Scroll both into view first so the coordinates we measure below stay
+  // valid for the whole gesture (a scroll mid-drag would invalidate them).
+  await secondChip.scrollIntoViewIfNeeded()
+  const from = (await secondChip.boundingBox())!
+  const to = (await firstChip.boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 - 10, { steps: 5 })
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 })
+  await page.waitForTimeout(300)
+  await page.mouse.up()
 
   await expect(page.locator('a[href*="/apps/info?pattern="]').first()).toHaveText('24')
 })

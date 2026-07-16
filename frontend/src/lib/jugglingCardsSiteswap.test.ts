@@ -31,38 +31,48 @@ describe('siteswapFromCards', () => {
 })
 
 describe('formatThrows', () => {
-  test('formats heights, brackets multiplex beats, and "0" for rests', () => {
-    expect(formatThrows([[3]]).notation).toBe('3')
-    expect(formatThrows([[1, 1]]).notation).toBe('[11]')
-    expect(formatThrows([[10], []]).notation).toBe('a0')
+  test('formats heights, brackets multiplex beats, and "0" for rests', async () => {
+    expect((await formatThrows([[3]])).notation).toBe('3')
+    expect((await formatThrows([[1, 1]])).notation).toBe('[11]')
+    expect((await formatThrows([[10], []])).notation).toBe('a0')
   })
 
-  test('isValid is true for a genuinely valid pattern and false for an inconsistent one', () => {
-    expect(formatThrows([[3]]).isValid).toBe(true)
+  test('isValid is true for a genuinely valid pattern and false for an inconsistent one', async () => {
+    expect((await formatThrows([[3]])).isValid).toBe(true)
     // [3, 2]: landing times (0+3)%2=1 and (1+2)%2=1 collide (not a permutation
     // of 0,1) — not a valid siteswap. (Careful: repeating one equal height,
     // e.g. [[5],[5]], IS always valid — don't use that as the invalid case.)
-    expect(formatThrows([[3], [2]]).isValid).toBe(false)
+    expect((await formatThrows([[3], [2]])).isValid).toBe(false)
+  })
+
+  test('a sequence with no throws at all is invalid, not a crash', async () => {
+    // Selecting a single no-throw card produces throws = [[]]. universal-siteswap's
+    // validate() computes maxHeight via Math.max(...[]) (-Infinity) across every
+    // beat when nothing is ever thrown, then does `new Array(-Infinity)` and
+    // throws RangeError — this must be caught before reaching the library.
+    await expect(formatThrows([[]])).resolves.not.toThrow()
+    expect((await formatThrows([[]])).isValid).toBe(false)
+    expect((await formatThrows([[], []])).isValid).toBe(false)
   })
 })
 
 describe('cardsFromSiteswap', () => {
-  test('error for empty input', () => {
-    expect(cardsFromSiteswap('   ')).toEqual({ error: 'Enter a siteswap.' })
+  test('error for empty input', async () => {
+    expect(await cardsFromSiteswap('   ')).toEqual({ error: 'Enter a siteswap.' })
   })
 
-  test('error for an invalid pattern', () => {
-    expect('error' in cardsFromSiteswap('54')).toBe(true) // average height 4.5, not an integer ball count
+  test('error for an invalid pattern', async () => {
+    expect('error' in (await cardsFromSiteswap('54'))).toBe(true) // average height 4.5, not an integer ball count
   })
 
-  test.each(['3', '441', '522', '[43]23', '40', '50505'])('round-trips %s through cards and back', (pattern) => {
-    const parsed = cardsFromSiteswap(pattern)
+  test.each(['3', '441', '522', '[43]23', '40', '50505'])('round-trips %s through cards and back', async (pattern) => {
+    const parsed = await cardsFromSiteswap(pattern)
     if ('error' in parsed) throw new Error(`expected ${pattern} to parse, got: ${parsed.error}`)
 
     const throws = siteswapFromCards(parsed.cards)
     expect(throws).not.toBeNull()
 
-    const { notation, isValid } = formatThrows(throws!)
+    const { notation, isValid } = await formatThrows(throws!)
     expect(isValid).toBe(true)
     expect(notation).toBe(pattern)
 
@@ -70,8 +80,8 @@ describe('cardsFromSiteswap', () => {
     expect(averageHeight).toBe(parsed.balls)
   })
 
-  test('rejects sync patterns (cards only model a single async juggler)', () => {
-    const result = cardsFromSiteswap('(4,4)')
+  test('rejects sync patterns (cards only model a single async juggler)', async () => {
+    const result = await cardsFromSiteswap('(4,4)')
     expect('error' in result).toBe(true)
   })
 })

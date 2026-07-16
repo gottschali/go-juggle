@@ -17,7 +17,10 @@ import { lazy, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
+import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
+import { JugglingCardDiagram } from './JugglingCardDiagram'
+import classes from './JugglingCardsSequence.module.css'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { PermutationCircle } from './PermutationCircle'
 import { ShareButton } from './ShareButton'
@@ -114,6 +117,16 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
       url: url.toString(),
     }
   }
+
+  // Card representation (BCKS cards) works for both vanilla and multiplex
+  // patterns, unlike the state graph above — it only fails for sync/passing
+  // patterns, which cardsFromSiteswap reports as an error.
+  const cardsQuery = useQuery({
+    queryKey: ['cards-from-siteswap', patternTrimmed],
+    queryFn: () => cardsFromSiteswap(patternTrimmed),
+    enabled: Boolean(info?.valid),
+  })
+  const cardsResult = cardsQuery.data ?? null
 
   return (
     <Stack gap="sm">
@@ -298,6 +311,45 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                 <Text size="sm" c="dimmed">
                   State graph is not available for multiplex patterns.
                 </Text>
+              </Stack>
+            </>
+          ) : null}
+
+          {/* Full-page: juggling card (BCKS) representation, vanilla or multiplex */}
+          {!compact && info.valid && cardsResult ? (
+            <>
+              <Divider />
+              <Stack gap="xs">
+                <Group justify="space-between" align="center">
+                  <Title order={5}>Juggling cards</Title>
+                  {!('error' in cardsResult) && (
+                    <Anchor
+                      component={Link}
+                      to={`/apps/cards?pattern=${encodeURIComponent(patternTrimmed)}`}
+                      size="xs"
+                      c="dimmed"
+                    >
+                      Open in Juggling Cards
+                    </Anchor>
+                  )}
+                </Group>
+                {'error' in cardsResult ? (
+                  <Text size="sm" c="dimmed">
+                    Card representation is not available for this pattern ({cardsResult.error})
+                  </Text>
+                ) : (
+                  <Group gap={0} className={classes.strip} wrap="nowrap">
+                    {cardsResult.cards.map((card, index) => (
+                      <JugglingCardDiagram
+                        key={index}
+                        card={card}
+                        size={72}
+                        connectPrev={index > 0}
+                        connectNext={index < cardsResult.cards.length - 1}
+                      />
+                    ))}
+                  </Group>
+                )}
               </Stack>
             </>
           ) : null}

@@ -98,10 +98,10 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     server: {
-      port: 5173,
+      port: Number(env.VITE_PORT) || 5173,
       proxy: {
         "/api": {
-          target: "http://127.0.0.1:8080",
+          target: `http://127.0.0.1:${env.VITE_BACKEND_PORT || 8080}`,
           changeOrigin: true,
         },
       },

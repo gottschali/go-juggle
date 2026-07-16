@@ -1,8 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// E2E tests run against the Vite dev server (which proxies /api to the Go
-// backend on :8080). Both servers are started automatically; locally an
-// already-running instance is reused.
+// E2E-only ports, deliberately different from the normal dev ports
+// (5173/8080), so a server left running from interactive `pnpm dev` never
+// collides with (or gets mistakenly reused by) a test run. Playwright spawns
+// both servers itself and tears them down when the run ends; the only
+// exception is reuseExistingServer locally, which lets repeated local test
+// runs reuse a still-running e2e server instead of failing on "port in use".
+const FRONTEND_PORT = 5183
+const BACKEND_PORT = 8099
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -10,7 +16,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: `http://localhost:${FRONTEND_PORT}`,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
@@ -23,15 +29,17 @@ export default defineConfig({
   webServer: [
     {
       command: 'cd .. && go run ./cmd/server',
-      url: 'http://127.0.0.1:8080/api/v1/health',
+      url: `http://127.0.0.1:${BACKEND_PORT}/api/v1/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
+      env: { PORT: String(BACKEND_PORT) },
     },
     {
       command: 'npm run dev',
-      url: 'http://localhost:5173',
+      url: `http://localhost:${FRONTEND_PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
+      env: { VITE_PORT: String(FRONTEND_PORT), VITE_BACKEND_PORT: String(BACKEND_PORT) },
     },
   ],
 })

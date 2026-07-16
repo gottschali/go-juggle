@@ -1,18 +1,4 @@
 /* frontend/src/components/JugglingCardsSequence.module.css */
-.chip {
-  cursor: grab;
-  user-select: none;
-  touch-action: none;
-}
-
-.chip:active {
-  cursor: grabbing;
-}
-
-.dragging {
-  opacity: 0.5;
-}
-
 .strip {
   overflow-x: auto;
   padding: 8px;
@@ -20,8 +6,24 @@
   border-radius: var(--mantine-radius-sm);
 }
 
-.beatRow {
-  padding: 8px;
-  background: var(--mantine-color-default);
-  border-radius: var(--mantine-radius-sm);
+.row {
+  touch-action: none;
+}
+
+.row.dragging {
+  opacity: 0.5;
+}
+
+.handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.handle:active {
+  cursor: grabbing;
+}
+
+.overlayRow {
+  box-shadow: var(--mantine-shadow-md);
+  cursor: grabbing;
 }

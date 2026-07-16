@@ -13,8 +13,8 @@ export function JugglingCardsImport({ onImport }: JugglingCardsImportProps) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
 
-  const handleVisualize = () => {
-    const result = cardsFromSiteswap(text)
+  const handleVisualize = async () => {
+    const result = await cardsFromSiteswap(text)
     if ('error' in result) {
       setError(result.error)
       return

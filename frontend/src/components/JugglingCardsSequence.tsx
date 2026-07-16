@@ -1,8 +1,23 @@
-import { ActionIcon, Badge, Button, Group, Stack, Text } from '@mantine/core'
+import { ActionIcon, Button, Group, Loader, Paper, Stack, Text } from '@mantine/core'
+import { DotsSixVerticalIcon } from '@phosphor-icons/react/dist/icons/DotsSixVertical'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { XIcon } from '@phosphor-icons/react/dist/icons/X'
-import { useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core'
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { isClosedSequence, type JugglingCard } from '../lib/jugglingCards'
+import { countPatterns } from '../lib/jugglingCardsCounting'
 import { formatThrows, siteswapFromCards } from '../lib/jugglingCardsSiteswap'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import { SiteswapLink } from './SiteswapLink'
@@ -10,6 +25,7 @@ import classes from './JugglingCardsSequence.module.css'
 
 interface JugglingCardsSequenceProps {
   balls: number
+  multiplex: number
   selected: JugglingCard[]
   onReorder: (next: JugglingCard[]) => void
   onRemove: (index: number) => void
@@ -19,9 +35,41 @@ interface JugglingCardsSequenceProps {
 const compositionLabel = (composition: number[]) =>
   composition.length === 0 ? '∅' : `(${composition.join(', ')})`
 
-export function JugglingCardsSequence({ balls, selected, onReorder, onRemove, onClear }: JugglingCardsSequenceProps) {
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
-  const [showDetails, setShowDetails] = useState(false)
+export function JugglingCardsSequence({
+  balls,
+  multiplex,
+  selected,
+  onReorder,
+  onRemove,
+  onClear,
+}: JugglingCardsSequenceProps) {
+  // A plain PointerSensor covers touch input too (it listens for pointer
+  // events, not the legacy mouse-only HTML5 DnD API), which is what makes
+  // this work on mobile.
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
+  const ids = selected.map((_, index) => String(index))
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  // How many distinct juggling patterns of this exact period these cards can
+  // produce (Butler-Choi-Kim-Seo transfer-matrix + Mobius inversion) — a
+  // "how many possibilities" companion to the count of individual cards
+  // shown above the palette.
+  const patternCount = useMemo(
+    () => (selected.length > 0 ? countPatterns(balls, multiplex, selected.length) : null),
+    [balls, multiplex, selected.length],
+  )
+
+  const closed = isClosedSequence(selected)
+  const throws = closed ? siteswapFromCards(selected) : null
+  // Validity is delegated to the siteswap WASM module, hence a query rather
+  // than a plain synchronous call.
+  const notationQuery = useQuery({
+    queryKey: ['format-throws', throws],
+    queryFn: () => formatThrows(throws!),
+    enabled: throws !== null,
+  })
+  const { notation, isValid } = notationQuery.data ?? { notation: '', isValid: false }
+  const averageHeight = throws ? throws.flat().reduce((a, b) => a + b, 0) / throws.length : null
+  const ballsMismatch = averageHeight !== null && averageHeight !== balls
 
   if (selected.length === 0) {
     return (
@@ -31,74 +79,37 @@ export function JugglingCardsSequence({ balls, selected, onReorder, onRemove, on
     )
   }
 
-  const closed = isClosedSequence(selected)
-  const throws = closed ? siteswapFromCards(selected) : null
-  const { notation, isValid } = throws ? formatThrows(throws) : { notation: '', isValid: false }
-  const averageHeight = throws ? throws.flat().reduce((a, b) => a + b, 0) / throws.length : null
-  const ballsMismatch = averageHeight !== null && averageHeight !== balls
-
-  const handleDrop = (targetIndex: number) => {
-    if (draggedIndex === null || draggedIndex === targetIndex) return
-    const next = selected.slice()
-    const [moved] = next.splice(draggedIndex, 1)
-    next.splice(targetIndex, 0, moved)
-    onReorder(next)
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveIndex(ids.indexOf(String(event.active.id)))
   }
 
-  // Pointer Events (not the HTML5 drag-and-drop API) so reordering also works with touch input.
-  const handlePointerDown = (index: number) => (e: ReactPointerEvent<HTMLElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId)
-    setDraggedIndex(index)
-  }
-
-  const handlePointerUp = (e: ReactPointerEvent<HTMLElement>) => {
-    if (draggedIndex === null) return
-    const target = document.elementFromPoint(e.clientX, e.clientY)
-    const chip = target instanceof Element ? target.closest<HTMLElement>('[data-chip-index]') : null
-    if (chip) {
-      handleDrop(Number(chip.dataset.chipIndex))
-    }
-    setDraggedIndex(null)
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event
+    setActiveIndex(null)
+    if (!over || active.id === over.id) return
+    const from = ids.indexOf(String(active.id))
+    const to = ids.indexOf(String(over.id))
+    if (from === -1 || to === -1) return
+    onReorder(arrayMove(selected, from, to))
   }
 
   return (
     <Stack gap="md">
       <Group justify="space-between">
         <Text fw={600}>
-          Sequence <Text component="span" size="sm" c="dimmed">— drag to reorder</Text>
+          Sequence <Text component="span" size="sm" c="dimmed">(drag to reorder)</Text>
         </Text>
         <Button size="compact-sm" variant="light" color="red" leftSection={<TrashIcon size={14} />} onClick={onClear}>
           Clear
         </Button>
       </Group>
 
-      <Group gap="xs">
-        {selected.map((card, index) => (
-          <Badge
-            key={index}
-            size="lg"
-            variant="light"
-            onPointerDown={handlePointerDown(index)}
-            onPointerUp={handlePointerUp}
-            className={index === draggedIndex ? `${classes.chip} ${classes.dragging}` : classes.chip}
-            data-testid={`sequence-chip-${index}`}
-            data-chip-index={index}
-            rightSection={
-              <ActionIcon
-                size="xs"
-                color="red"
-                variant="transparent"
-                onClick={() => onRemove(index)}
-                aria-label={`Remove card ${index + 1}`}
-              >
-                <XIcon size={12} />
-              </ActionIcon>
-            }
-          >
-            C{index + 1}: {compositionLabel(card.arrival)}&rarr;{compositionLabel(card.departure)}
-          </Badge>
-        ))}
-      </Group>
+      {patternCount !== null && (
+        <Text size="sm" c="dimmed">
+          {patternCount.toString()} distinct juggling pattern{patternCount === 1n ? '' : 's'} of period{' '}
+          {selected.length} are possible with these cards.
+        </Text>
+      )}
 
       <Group gap={0} className={classes.strip} wrap="nowrap">
         {selected.map((card, index) => (
@@ -112,10 +123,43 @@ export function JugglingCardsSequence({ balls, selected, onReorder, onRemove, on
         ))}
       </Group>
 
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        autoScroll={false}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+      >
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+          <Stack gap="xs">
+            {selected.map((card, index) => (
+              <SequenceRow
+                key={index}
+                id={String(index)}
+                index={index}
+                card={card}
+                onRemove={() => onRemove(index)}
+              />
+            ))}
+          </Stack>
+        </SortableContext>
+        <DragOverlay>
+          {activeIndex !== null ? (
+            <Paper withBorder p="xs" className={classes.overlayRow}>
+              <SequenceRowContent index={activeIndex} card={selected[activeIndex]} />
+            </Paper>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+
       {!closed ? (
         <Text c="dimmed" ta="center">
           Return to {compositionLabel(selected[0].arrival)} to close the loop.
         </Text>
+      ) : throws !== null && notationQuery.isPending ? (
+        <Group justify="center" gap="xs">
+          <Loader size="sm" />
+        </Group>
       ) : !isValid || throws === null ? (
         <Text c="orange" ta="center">
           This card walk does not resolve to a valid siteswap.
@@ -125,33 +169,68 @@ export function JugglingCardsSequence({ balls, selected, onReorder, onRemove, on
           <SiteswapLink pattern={notation} />
           {ballsMismatch && (
             <Text size="sm" c="orange">
-              The active throws only use {averageHeight} balls — some balls are parked aloft for the whole period.
+              The active throws only use {averageHeight} balls (some balls are parked aloft for the whole period).
             </Text>
           )}
         </Stack>
       )}
-
-      {throws && (
-        <div>
-          <Button variant="subtle" size="compact-sm" onClick={() => setShowDetails((v) => !v)}>
-            {showDetails ? 'Hide' : 'Show'} throws by beat
-          </Button>
-          {showDetails && (
-            <Stack gap="xs" mt="sm">
-              {selected.map((card, i) => (
-                <Group key={i} justify="space-between" className={classes.beatRow}>
-                  <Text size="sm" ff="monospace">
-                    Beat {i + 1}: {compositionLabel(card.arrival)} &rarr; {compositionLabel(card.departure)}
-                  </Text>
-                  <Text size="sm" c={card.isThrow ? 'blue' : 'dimmed'}>
-                    {card.isThrow ? formatThrows([throws[i]]).notation : 'no throw (0)'}
-                  </Text>
-                </Group>
-              ))}
-            </Stack>
-          )}
-        </div>
-      )}
     </Stack>
+  )
+}
+
+interface SequenceRowContentProps {
+  index: number
+  card: JugglingCard
+  onRemove?: () => void
+  handleProps?: Record<string, unknown>
+}
+
+function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowContentProps) {
+  return (
+    <Group justify="space-between" wrap="nowrap">
+      <Group gap="xs" wrap="nowrap">
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          className={classes.handle}
+          aria-label={`Reorder card ${index + 1}`}
+          data-testid={`sequence-chip-${index}`}
+          {...handleProps}
+        >
+          <DotsSixVerticalIcon size={16} />
+        </ActionIcon>
+        <Text size="sm" ff="monospace">
+          C{index + 1}: {compositionLabel(card.arrival)}&rarr;{compositionLabel(card.departure)}
+        </Text>
+      </Group>
+      {onRemove && (
+        <ActionIcon size="sm" color="red" variant="transparent" onClick={onRemove} aria-label={`Remove card ${index + 1}`}>
+          <XIcon size={14} />
+        </ActionIcon>
+      )}
+    </Group>
+  )
+}
+
+interface SequenceRowProps {
+  id: string
+  index: number
+  card: JugglingCard
+  onRemove: () => void
+}
+
+function SequenceRow({ id, index, card, onRemove }: SequenceRowProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
+
+  return (
+    <Paper
+      ref={setNodeRef}
+      withBorder
+      p="xs"
+      className={isDragging ? `${classes.row} ${classes.dragging}` : classes.row}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+    >
+      <SequenceRowContent index={index} card={card} onRemove={onRemove} handleProps={{ ...attributes, ...listeners }} />
+    </Paper>
   )
 }
