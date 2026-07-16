@@ -17,7 +17,6 @@ import { lazy, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
-import { isValidVanilla } from '../lib/siteswapExplorer'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { PermutationCircle } from './PermutationCircle'
@@ -69,11 +68,9 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
 
   const patternTrimmed = debouncedPattern.trim()
   const info = query.data
-  // Permutation circle is client-side and vanilla-only.
-  const vanillaThrows = useMemo(() => {
-    const throws = parseVanillaThrows(patternTrimmed)
-    return throws && isValidVanilla(throws) ? throws : null
-  }, [patternTrimmed])
+  // Permutation circle is client-side and vanilla-only. Validity comes from
+  // the WASM info result; this only extracts the numeric throws for drawing.
+  const vanillaThrows = useMemo(() => parseVanillaThrows(patternTrimmed), [patternTrimmed])
   // The state graph view is vanilla-only (bit-states), so it cannot
   // represent multiplex patterns like [33] (props > height, or multiple props
   // per position). Vanilla patterns always report multiplex === 1.

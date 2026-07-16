@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   buildPatternOverlay,
   derivePattern,
-  findPatternTrace,
   makeEdgeId,
   walkPattern,
   type StateEdge,
@@ -166,13 +165,13 @@ describe('makeEdgeId', () => {
 // ---------------------------------------------------------------------------
 
 describe('buildPatternOverlay', () => {
-  it('returns highlightPath matching findPatternTrace for a traceable pattern', () => {
+  it('returns highlightPath matching walkPattern for a traceable pattern', () => {
     const overlay = buildPatternOverlay('531', graph)
     expect(overlay).not.toBeNull()
-    const trace = findPatternTrace('531', graph)
-    expect(trace).not.toBeNull()
-    expect(overlay!.highlightPath!.edgeIds.slice().sort()).toEqual([...trace!.keys].sort())
-    expect(overlay!.highlightPath!.nodeIds).toEqual(trace!.states)
+    const walk = walkPattern('531', graph)
+    expect(walk).not.toBeNull()
+    expect(overlay!.highlightPath!.edgeIds.slice().sort()).toEqual([...new Set(walk!.edgeIds)].sort())
+    expect(overlay!.highlightPath!.nodeIds).toEqual(walk!.stateIds)
     const ids = new Set(graph.edges.map((e) => e.id))
     for (const id of overlay!.highlightPath!.edgeIds) expect(ids.has(id)).toBe(true)
   })
