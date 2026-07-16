@@ -29,6 +29,7 @@ import { SiteswapLink } from './SiteswapLink'
 import { MultiplexInput } from './MultiplexInput'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsBallPicker } from './PropsBallPicker'
+import { ShareButton } from './ShareButton'
 import { SortOrderInput } from './SortOrderInput'
 import { DEFAULT_SORTERS, serializeSorters } from '../lib/sortOrder'
 import type { SortCriterion } from '../lib/sortOrder'
@@ -145,6 +146,19 @@ export function SiteswapGeneratorPanel() {
     setTimeout(() => setCopied(false), 1500)
   }
 
+  // Share the generated list with the parameters that produced it.
+  const shareResults = () => {
+    const params = submittedParams!
+    const header =
+      `${query.data!.count} siteswaps for ${params.props} props ` +
+      `(height ${params.height}, period ${params.period})`
+    return {
+      title: 'Generated siteswaps',
+      text: `${header}:\n${query.data!.siteswaps.map(formatRow).join('\n')}`,
+      url: window.location.href,
+    }
+  }
+
   const renderRow = (siteswap: GeneratedSiteswap) => {
     const { entry, exit } = rowParts(siteswap)
 
@@ -254,6 +268,7 @@ export function SiteswapGeneratorPanel() {
                         <PrinterIcon size={32} />
                       </ActionIcon>
                     </Tooltip>
+                    <ShareButton content={shareResults} className={classes.printButton} />
                   </Group>
                 ) : null}
               </Group>
