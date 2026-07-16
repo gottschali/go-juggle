@@ -9,9 +9,9 @@ test('info and generator keep working offline', async ({ page, context }) => {
   await page.goto('/apps/info')
   await expect(page.getByText('531', { exact: true }).first()).toBeVisible()
   // The state graph is lazily imported; wait until it has actually rendered
-  // (fallback gone) so no module fetch is in flight when the network cuts out.
+  // (stats line visible) so no module fetch is in flight when the network cuts out.
   await expect(page.getByRole('heading', { name: 'State graph' })).toBeVisible()
-  await expect(page.getByText('Loading state graph...')).toBeHidden({
+  await expect(page.getByText(/\d+ states · \d+ transitions/)).toBeVisible({
     timeout: 15_000,
   })
   await page.waitForLoadState('networkidle')

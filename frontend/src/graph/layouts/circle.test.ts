@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { computeStateGraph } from '../../lib/siteswapStateGraph'
+import { fetchGraphJSON } from '../../api/siteswap'
 import { circleLayout } from './circle'
 
-const r = computeStateGraph(3, 5)
-if (!r.ok) throw new Error('graph build failed')
-const graph = r.data
+const graph = await fetchGraphJSON(3, 5, 1)
 const opts = { width: 640, height: 480 }
 
 describe('circleLayout', () => {

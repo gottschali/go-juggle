@@ -1,8 +1,9 @@
-// Pure logic for siteswap state graph enumeration and pattern derivation.
+// Pure logic for siteswap pattern derivation and tracing on state graphs.
 // No React/DOM/D3 dependencies — importable in tests or non-browser contexts.
 //
-// Ported from the original MUI component and the Go backend logic in
-// pkg/siteswap/states.go.
+// Graph enumeration itself lives in the Go library (pkg/siteswap) and reaches
+// the frontend through the WASM module (fetchGraphJSON); this module only
+// operates on the resulting StateGraphData.
 
 import type {
   GraphOverlay,
@@ -30,89 +31,9 @@ export type StateNode = ModelStateNode<SiteswapNodeMeta>
 export type StateEdge = ModelStateEdge<SiteswapEdgeMeta>
 export type StateGraphData = ModelStateGraph<SiteswapNodeMeta, SiteswapEdgeMeta>
 
-export type StateGraphResult =
-  | { ok: true; data: StateGraphData }
-  | { ok: false; error: string }
-
 /** Stable id for a directed edge — equals the legacy `makeEdgeKey` value. */
 export function makeEdgeId(source: string, target: string, label: string): string {
   return `${source}:${target}:${label}`
-}
-
-/**
- * Validate inputs and compute the full siteswap state graph for
- * `balls` props with a maximum throw height of `height`.
- */
-export function computeStateGraph(balls: number, height: number): StateGraphResult {
-  if (!Number.isInteger(balls) || !Number.isInteger(height))
-    return { ok: false, error: 'Height and balls must be integers' }
-  if (balls < 0) return { ok: false, error: 'Negative number of balls' }
-  if (height < 1) return { ok: false, error: 'Height is too small (minimum 1)' }
-  if (balls > height) return { ok: false, error: 'More balls than maximum throw height' }
-  if (balls > 20) return { ok: false, error: 'Too many balls (maximum 20)' }
-  if (height > 20) return { ok: false, error: 'Height too large (maximum 20)' }
-
-  const nodes = enumerateStates(balls, height)
-  const edges = computeEdges(nodes, height)
-  return { ok: true, data: { nodes, edges } }
-}
-
-type Bit = 0 | 1
-
-function enumerateStates(balls: number, height: number): StateNode[] {
-  const nodes: StateNode[] = []
-  const state: Bit[] = new Array<Bit>(height)
-
-  function recurse(remainingBalls: number, index: number) {
-    if (index === height) {
-      if (remainingBalls === 0) nodes.push({ id: state.join('') })
-      return
-    }
-    state[index] = 1
-    recurse(remainingBalls - 1, index + 1)
-    state[index] = 0
-    recurse(remainingBalls, index + 1)
-  }
-
-  recurse(balls, 0)
-  return nodes
-}
-
-function computeEdges(nodes: StateNode[], height: number): StateEdge[] {
-  const nodeSet = new Set(nodes.map((n) => n.id))
-  const edges: StateEdge[] = []
-
-  const push = (source: string, target: string, h: number) => {
-    const isSelfLoop = source === target
-    const label = throwToChar(h)
-    edges.push({
-      id: makeEdgeId(source, target, label),
-      source,
-      target,
-      label,
-      meta: { height: h, isSelfLoop },
-    })
-  }
-
-  for (const { id: vertex } of nodes) {
-    if (vertex[0] === '0') {
-      // Can only throw a 0 (zap): shift left, append 0
-      const nextNode = vertex.substring(1) + '0'
-      if (nodeSet.has(nextNode)) push(vertex, nextNode, 0)
-    } else {
-      // Ball is in hand: try every landing slot t = 1..height
-      const tempNode = vertex + '0'
-      for (let t = 1; t <= height; t++) {
-        if (tempNode[t] === '0') {
-          const nextState =
-            tempNode.substring(1, t) + '1' + tempNode.substring(t + 1, height + 1)
-          if (nodeSet.has(nextState)) push(vertex, nextState, t)
-        }
-      }
-    }
-  }
-
-  return edges
 }
 
 /**

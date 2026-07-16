@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildPatternOverlay,
-  computeStateGraph,
   derivePattern,
   findPatternTrace,
   makeEdgeId,
@@ -9,116 +8,59 @@ import {
   type StateEdge,
 } from './siteswapStateGraph'
 import { throwToChar } from './siteswapNotation'
+import { fetchGraphJSON } from '../api/siteswap'
+
+// The graph itself is enumerated by the Go WASM module; these tests exercise
+// the adapted StateGraphData shape plus the pure trace/derive helpers on it.
+// Go state ids trim trailing zeros, so the 3-ball ground state is "111".
+const graph = await fetchGraphJSON(3, 5, 1)
 
 // ---------------------------------------------------------------------------
-// computeStateGraph
+// fetchGraphJSON — adapted WASM graph (3 balls, height 5)
 // ---------------------------------------------------------------------------
 
-describe('computeStateGraph — validation', () => {
-  it('rejects negative balls', () => {
-    const r = computeStateGraph(-1, 5)
-    expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/negative/i)
-  })
-
-  it('rejects more balls than height', () => {
-    const r = computeStateGraph(4, 3)
-    expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/more balls/i)
-  })
-
-  it('rejects height < 1', () => {
-    const r = computeStateGraph(0, 0)
-    expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/too small/i)
-  })
-
-  it('rejects height > 20', () => {
-    const r = computeStateGraph(1, 21)
-    expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/too large/i)
-  })
-
-  it('rejects balls > 20', () => {
-    const r = computeStateGraph(21, 21)
-    expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/too many/i)
-  })
-
-  it('rejects non-integer inputs', () => {
-    const r = computeStateGraph(3.5, 5)
-    expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toMatch(/integer/i)
-  })
-})
-
-describe('computeStateGraph — 3 balls, height 5', () => {
-  const result = computeStateGraph(3, 5)
-
-  it('succeeds', () => {
-    expect(result.ok).toBe(true)
-  })
-
+describe('fetchGraphJSON — 3 balls, height 5', () => {
   it('produces C(5,3) = 10 nodes', () => {
-    if (!result.ok) return
-    expect(result.data.nodes).toHaveLength(10)
+    expect(graph.nodes).toHaveLength(10)
   })
 
   it('includes known states', () => {
-    if (!result.ok) return
-    const ids = new Set(result.data.nodes.map((n) => n.id))
-    expect(ids.has('11100')).toBe(true)
+    const ids = new Set(graph.nodes.map((n) => n.id))
+    expect(ids.has('111')).toBe(true)
     expect(ids.has('10101')).toBe(true)
     expect(ids.has('00111')).toBe(true)
   })
 
   it('all edges reference valid node IDs', () => {
-    if (!result.ok) return
-    const ids = new Set(result.data.nodes.map((n) => n.id))
-    for (const e of result.data.edges) {
+    const ids = new Set(graph.nodes.map((n) => n.id))
+    for (const e of graph.edges) {
       expect(ids.has(e.source)).toBe(true)
       expect(ids.has(e.target)).toBe(true)
     }
   })
-})
 
-describe('computeStateGraph — 1 ball, height 3', () => {
-  const result = computeStateGraph(1, 3)
-
-  it('produces C(3,1) = 3 nodes', () => {
-    if (!result.ok) return
-    expect(result.data.nodes).toHaveLength(3)
-  })
-
-  it('nodes are "100", "010", "001"', () => {
-    if (!result.ok) return
-    const ids = result.data.nodes.map((n) => n.id).sort()
-    expect(ids).toEqual(['001', '010', '100'])
-  })
-})
-
-describe('computeStateGraph — self-loops', () => {
   it('marks self-loops correctly (meta.isSelfLoop flag)', () => {
-    const result = computeStateGraph(3, 5)
-    if (!result.ok) return
-    for (const e of result.data.edges) {
+    for (const e of graph.edges) {
       if (e.meta!.isSelfLoop) expect(e.source).toBe(e.target)
       if (e.source === e.target) expect(e.meta!.isSelfLoop).toBe(true)
     }
   })
-})
 
-describe('computeStateGraph — edge ids', () => {
   it('gives every edge a stable, unique id', () => {
-    const result = computeStateGraph(3, 5)
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    const ids = result.data.edges.map((e) => e.id)
+    const ids = graph.edges.map((e) => e.id)
     expect(ids.every((id) => id.length > 0)).toBe(true)
     expect(new Set(ids).size).toBe(ids.length)
-    for (const e of result.data.edges) {
+    for (const e of graph.edges) {
       expect(e.id).toBe(makeEdgeId(e.source, e.target, e.label ?? throwToChar(e.meta!.height)))
     }
+  })
+})
+
+describe('fetchGraphJSON — 1 ball, height 3', () => {
+  it('produces the states "1", "01", "001"', async () => {
+    const g = await fetchGraphJSON(1, 3, 1)
+    const ids = g.nodes.map((n) => n.id).sort()
+    expect(ids).toEqual(['001', '01', '1'])
   })
 })
 
@@ -192,15 +134,12 @@ describe('derivePattern — 333 pattern', () => {
 })
 
 describe('derivePattern — from real graph', () => {
-  it('correctly extracts "531" from the computed 3-ball-5-height graph', () => {
-    const r = computeStateGraph(3, 5)
-    if (!r.ok) throw new Error('graph failed')
-
+  it('correctly extracts "531" from the WASM 3-ball-5-height graph', () => {
     // Tracing the 531 cycle in the 3-ball/5-height state graph:
-    //   "11100" --5--> "11001" --3--> "10110" --1--> "11100"
-    const patternStates = new Set(['11100', '11001', '10110'])
+    //   "111" --5--> "11001" --3--> "1011" --1--> "111"
+    const patternStates = new Set(['111', '11001', '1011'])
     const cycleEdges = new Set(
-      r.data.edges.filter(
+      graph.edges.filter(
         (e) => patternStates.has(e.source) && patternStates.has(e.target),
       ),
     )
@@ -228,24 +167,18 @@ describe('makeEdgeId', () => {
 
 describe('buildPatternOverlay', () => {
   it('returns highlightPath matching findPatternTrace for a traceable pattern', () => {
-    const r = computeStateGraph(3, 5)
-    expect(r.ok).toBe(true)
-    if (!r.ok) return
-    const overlay = buildPatternOverlay('531', r.data)
+    const overlay = buildPatternOverlay('531', graph)
     expect(overlay).not.toBeNull()
-    const trace = findPatternTrace('531', r.data)
+    const trace = findPatternTrace('531', graph)
     expect(trace).not.toBeNull()
     expect(overlay!.highlightPath!.edgeIds.slice().sort()).toEqual([...trace!.keys].sort())
     expect(overlay!.highlightPath!.nodeIds).toEqual(trace!.states)
-    const ids = new Set(r.data.edges.map((e) => e.id))
+    const ids = new Set(graph.edges.map((e) => e.id))
     for (const id of overlay!.highlightPath!.edgeIds) expect(ids.has(id)).toBe(true)
   })
 
   it('returns null for an untraceable pattern', () => {
-    const r = computeStateGraph(3, 5)
-    expect(r.ok).toBe(true)
-    if (!r.ok) return
-    expect(buildPatternOverlay('999', r.data)).toBeNull()
+    expect(buildPatternOverlay('999', graph)).toBeNull()
   })
 })
 
@@ -255,21 +188,15 @@ describe('buildPatternOverlay', () => {
 
 describe('walkPattern', () => {
   it('returns the ordered state/edge sequence for a traceable pattern', () => {
-    const r = computeStateGraph(3, 5)
-    expect(r.ok).toBe(true)
-    if (!r.ok) return
-    const walk = walkPattern('531', r.data)
+    const walk = walkPattern('531', graph)
     expect(walk).not.toBeNull()
-    expect(walk!.stateIds).toEqual(['11100', '11001', '10110'])
+    expect(walk!.stateIds).toEqual(['111', '11001', '1011'])
     expect(walk!.edgeIds.length).toBe(3)
-    const ids = new Set(r.data.edges.map((e) => e.id))
+    const ids = new Set(graph.edges.map((e) => e.id))
     for (const id of walk!.edgeIds) expect(ids.has(id)).toBe(true)
   })
 
   it('returns null for an untraceable pattern', () => {
-    const r = computeStateGraph(3, 5)
-    expect(r.ok).toBe(true)
-    if (!r.ok) return
-    expect(walkPattern('999', r.data)).toBeNull()
+    expect(walkPattern('999', graph)).toBeNull()
   })
 })

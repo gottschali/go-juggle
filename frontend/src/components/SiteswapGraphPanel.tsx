@@ -106,15 +106,14 @@ export function SiteswapGraphPanel() {
   const heightNumber = Number(heightValue)
   const multiplexNumber = Number(debouncedMultiplex)
 
-  // Fetch graph from API when multiplex > 1 in interactive mode
-  const needsApiGraph = mode === 'interactive'
+  // The interactive graph is computed by the Go WASM module.
+  const wantsGraph = mode === 'interactive'
     && Number.isInteger(propsNumber) && Number.isInteger(heightNumber)
-    && multiplexNumber > 1
 
-  const apiGraphQuery = useQuery({
-    queryKey: ['graph-json', debouncedProps, debouncedHeight, debouncedMultiplex],
+  const graphQuery = useQuery({
+    queryKey: ['graph-json', Number(debouncedProps), Number(debouncedHeight), multiplexNumber],
     queryFn: () => fetchGraphJSON(Number(debouncedProps), Number(debouncedHeight), multiplexNumber),
-    enabled: needsApiGraph,
+    enabled: wantsGraph,
   })
 
   const graphUrl = useMemo(() => {
@@ -196,19 +195,19 @@ export function SiteswapGraphPanel() {
       >
         {mode === 'interactive' ? (
           <JugglingLoaderSuspense message="Loading interactive graph...">
-            {Number.isInteger(propsNumber) && Number.isInteger(heightNumber) ? (
-              needsApiGraph && apiGraphQuery.isLoading ? (
-                <JugglingLoader message="Fetching multiplex graph..." />
-              ) : (
+            {wantsGraph ? (
+              graphQuery.data ? (
                 <SiteswapStateGraph
-                  balls={propsNumber}
-                  height={heightNumber}
                   excludeHeights={excludeHeights}
-                  data={needsApiGraph ? apiGraphQuery.data : undefined}
+                  data={graphQuery.data}
                   patternView={patternView}
                   layout={layout}
                   forceConfig={forceConfig}
                 />
+              ) : graphQuery.isError ? (
+                <Text size="sm" c="red">Could not compute the state graph: {(graphQuery.error as Error).message}</Text>
+              ) : (
+                <JugglingLoader message="Computing state graph..." />
               )
             ) : (
               <Text size="sm" c="dimmed">Provide props and height to render the graph.</Text>

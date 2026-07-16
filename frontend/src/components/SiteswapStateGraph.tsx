@@ -1,15 +1,13 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import {
-  ActionIcon, Alert, Badge, Box, Code, Group, Paper, Stack, Text, Tooltip,
+  ActionIcon, Badge, Box, Code, Group, Paper, Stack, Text, Tooltip,
 } from '@mantine/core'
 import { EraserIcon } from '@phosphor-icons/react/dist/icons/Eraser'
 import {
   buildPatternOverlay,
-  computeStateGraph,
   derivePattern,
   type StateEdge,
   type StateGraphData,
-  type StateGraphResult,
   type StateNode,
 } from '../lib/siteswapStateGraph'
 import { buildLinks } from '../graph/renderers/reconcile'
@@ -20,11 +18,8 @@ import { SiteswapLink } from './SiteswapLink'
 
 const WIDTH = 640
 const HEIGHT = 480
-const EMPTY_GRAPH: StateGraphData = { nodes: [], edges: [] }
 
 export interface SiteswapStateGraphProps {
-  balls: number
-  height: number
   /**
    * When set, highlight the edges of this siteswap pattern and make the
    * graph read-only (no interactive selection).
@@ -36,11 +31,8 @@ export interface SiteswapStateGraphProps {
   condensed?: boolean
   /** Throw heights to hide from the graph (client-side filter). */
   excludeHeights?: number[]
-  /**
-   * Pre-computed graph data from the API. When provided, skips client-side
-   * enumeration (needed for multiplex graphs).
-   */
-  data?: StateGraphData
+  /** Graph data, computed by the Go WASM module (fetchGraphJSON). */
+  data: StateGraphData
   onPatternSelect?: (pattern: string) => void
   /** Layout strategy for the interactive renderer. Defaults to 'force'. */
   layout?: LayoutId
@@ -69,7 +61,7 @@ function nodeId(n: SimLink['source']): string {
 
 export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapStateGraphProps>(
   function SiteswapStateGraph(
-    { balls, height, patternView, condensed, excludeHeights, data: externalData, onPatternSelect, layout = 'force', forceConfig = DEFAULT_FORCE_CONFIG },
+    { patternView, condensed, excludeHeights, data, onPatternSelect, layout = 'force', forceConfig = DEFAULT_FORCE_CONFIG },
     ref,
   ) {
     const svgRef = useRef<SVGSVGElement>(null)
@@ -85,16 +77,8 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
     const onPatternSelectRef = useRef(onPatternSelect)
     onPatternSelectRef.current = onPatternSelect
 
-    const graphResult = useMemo((): StateGraphResult => {
-      if (externalData) return { ok: true, data: externalData }
-      return computeStateGraph(balls, height)
-    }, [balls, height, externalData])
-    const graphError = graphResult.ok ? null : graphResult.error
-
     // Filtered render graph + pattern-highlight edge ids.
     const { renderGraph, highlightEdgeIds } = useMemo(() => {
-      if (!graphResult.ok) return { renderGraph: null as StateGraphData | null, highlightEdgeIds: null as Set<string> | null }
-      const data = graphResult.data
       const overlay = patternView ? buildPatternOverlay(patternView, data) : null
       const highlight = overlay?.highlightPath ? new Set(overlay.highlightPath.edgeIds) : null
       let filterSet: Set<string> | null = null
@@ -103,15 +87,15 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       const edges = (filterSet ? data.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target)) : data.edges)
         .filter((e) => !excludeHeights?.includes(e.meta!.height))
       return { renderGraph: { nodes, edges }, highlightEdgeIds: highlight }
-    }, [graphResult, patternView, condensed, excludeHeights])
+    }, [data, patternView, condensed, excludeHeights])
 
-    const links = useMemo(() => (renderGraph ? buildLinks(renderGraph) : []), [renderGraph])
+    const links = useMemo(() => buildLinks(renderGraph), [renderGraph])
     linksRef.current = links
 
-    const stats = useMemo((): Stats | null => {
-      if (!renderGraph) return null
-      return { nodes: renderGraph.nodes.length, edges: renderGraph.edges.length }
-    }, [renderGraph])
+    const stats = useMemo(
+      (): Stats => ({ nodes: renderGraph.nodes.length, edges: renderGraph.edges.length }),
+      [renderGraph],
+    )
 
     const isPatternView = Boolean(patternView)
 
@@ -272,7 +256,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
     useEffect(() => {
       if (!svgRef.current) return
       const r = mountSvgInteractive(svgRef.current, {
-        graph: renderGraphRef.current ?? EMPTY_GRAPH,
+        graph: renderGraphRef.current,
         initialLayout: layoutRef.current,
         width: WIDTH,
         height: HEIGHT,
@@ -283,7 +267,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       return () => { r.destroy(); rendererRef.current = null }
     }, [])
 
-    useEffect(() => { rendererRef.current?.reconcile(renderGraph ?? EMPTY_GRAPH) }, [renderGraph])
+    useEffect(() => { rendererRef.current?.reconcile(renderGraph) }, [renderGraph])
     useEffect(() => { rendererRef.current?.setLayout(layout) }, [layout])
     useEffect(() => { rendererRef.current?.setForceConfig(forceConfig) }, [forceConfig])
 
@@ -294,7 +278,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       setSegments([])
       setActiveSegIdx(-1)
       setDerivedPattern(null)
-    }, [graphResult, patternView, condensed, excludeHeights, layout])
+    }, [data, patternView, condensed, excludeHeights, layout])
 
     // Push view (highlight or selection styling) to the renderer.
     useEffect(() => {
@@ -322,10 +306,6 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
 
     return (
       <Stack gap="xs">
-        {graphError ? (
-          <Alert color="red" title="Cannot compute state graph">{graphError}</Alert>
-        ) : null}
-
         <Box style={{
           border: '1px solid var(--mantine-color-default-border)',
           borderRadius: 'var(--mantine-radius-md)',
@@ -335,11 +315,9 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
           <svg ref={svgRef} style={{ display: 'block', width: '100%', height: HEIGHT }} />
         </Box>
 
-        {stats ? (
-          <Text size="xs" c="dimmed">
-            {stats.nodes} states · {stats.edges} transitions
-          </Text>
-        ) : null}
+        <Text size="xs" c="dimmed">
+          {stats.nodes} states · {stats.edges} transitions
+        </Text>
 
         {/* Interactive selection UI (hidden in patternView mode) */}
         {!isPatternView ? (
