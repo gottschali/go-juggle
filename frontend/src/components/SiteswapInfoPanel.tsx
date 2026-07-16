@@ -20,6 +20,7 @@ import type { SiteswapInfo } from '../api/types'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { PermutationCircle } from './PermutationCircle'
+import { ShareButton } from './ShareButton'
 import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
@@ -96,6 +97,24 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
     ? `/apps/graph?props=${info!.props}&height=${info!.max_height}`
     : '/apps/graph'
 
+  // Concise textual preview plus a link back to this pattern's info page.
+  const shareContent = () => {
+    const traits = [
+      `${na_ize(info!.props)} props`,
+      `period ${na_ize(info!.period)}`,
+      `max height ${na_ize(info!.max_height)}`,
+      info!.is_prime ? 'prime' : null,
+      info!.is_excited ? 'excited' : 'ground state',
+    ].filter(Boolean)
+    const url = new URL(window.location.href)
+    url.search = `?pattern=${encodeURIComponent(info!.notation)}`
+    return {
+      title: `Siteswap ${info!.notation}`,
+      text: `Siteswap ${info!.notation}${info!.name ? ` (${info!.name})` : ''}: ${traits.join(', ')}`,
+      url: url.toString(),
+    }
+  }
+
   return (
     <Stack gap="sm">
       <SiteswapPatternInput value={pattern} onChange={setPattern} />
@@ -115,12 +134,15 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
 
       {info ? (
         <Stack gap="xs">
-          <Group gap="xs">
-            <Text fw={600}>{info.notation}</Text>
-            <Badge color={info.valid ? 'green' : 'red'} variant="light">
-              {info.valid ? 'Valid' : 'Invalid'}
-            </Badge>
-            {info.normalized ? <Badge variant="outline">Normalized</Badge> : null}
+          <Group gap="xs" justify="space-between" wrap="nowrap">
+            <Group gap="xs">
+              <Text fw={600}>{info.notation}</Text>
+              <Badge color={info.valid ? 'green' : 'red'} variant="light">
+                {info.valid ? 'Valid' : 'Invalid'}
+              </Badge>
+              {info.normalized ? <Badge variant="outline">Normalized</Badge> : null}
+            </Group>
+            {!compact && info.valid ? <ShareButton content={shareContent} size={22} /> : null}
           </Group>
 
           {info.name ? (
