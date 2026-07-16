@@ -221,11 +221,15 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             </>
           ) : null}
 
-          {/* Full-page extras: ladder diagram */}
-          {!compact && info.valid ? (
+          {/* Full-page extras: ladder diagram (vanilla-only, like the
+              permutation circle: it cannot draw multiplex or sync throws) */}
+          {!compact && info.valid && vanillaThrows ? (
             <>
               <Divider />
-              <SiteswapLadderDiagram sequence={patternTrimmed} />
+              <Stack gap="xs">
+                <Title order={5}>Ladder diagram</Title>
+                <SiteswapLadderDiagram sequence={patternTrimmed} />
+              </Stack>
             </>
           ) : null}
 
