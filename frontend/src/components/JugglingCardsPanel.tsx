@@ -1,7 +1,8 @@
-import { ActionIcon, Group, Stack, Text } from '@mantine/core'
-import { FlaskIcon } from '@phosphor-icons/react/dist/icons/Flask'
-import { useState } from 'react'
+import { Group, Stack, Text } from '@mantine/core'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { enumerateCards, type JugglingCard } from '../lib/jugglingCards'
+import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
 import { JugglingCardsImport } from './JugglingCardsImport'
 import { JugglingCardsPalette } from './JugglingCardsPalette'
 import { JugglingCardsSequence } from './JugglingCardsSequence'
@@ -20,10 +21,32 @@ const REFERENCES: Reference[] = [
 ]
 
 export function JugglingCardsPanel() {
+  const [searchParams] = useSearchParams()
   const [balls, setBalls] = useState(3)
   const [multiplex, setMultiplex] = useState(1)
-  const [expert, setExpert] = useState(false)
   const [selected, setSelected] = useState<JugglingCard[]>([])
+
+  // Reads the `?pattern=` query param (used when linking here from the
+  // Siteswap Info page) into initial card state. Parsing runs in the
+  // siteswap WASM module, hence async and effect-driven rather than a
+  // synchronous useState initializer.
+  useEffect(() => {
+    const pattern = searchParams.get('pattern')
+    if (!pattern) return
+    let cancelled = false
+    cardsFromSiteswap(pattern).then((result) => {
+      if (cancelled || 'error' in result) return
+      setBalls(result.balls)
+      setMultiplex(result.multiplex)
+      setSelected(result.cards)
+    })
+    return () => {
+      cancelled = true
+    }
+    // Only the initial deep link matters; later searchParams changes (e.g.
+    // navigating within the app) shouldn't reset in-progress editing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const cards = enumerateCards(balls, multiplex)
   const currentState = selected.length > 0 ? selected[selected.length - 1].departure : null
@@ -61,21 +84,8 @@ export function JugglingCardsPanel() {
       </Text>
 
       <Group align="flex-end">
-        {expert ? (
-          <PropsBallPicker mode="input" label="Balls" min={1} value={balls} onChange={handleBallsChange} max={20} />
-        ) : (
-          <PropsBallPicker mode="picker" value={balls} onChange={handleBallsChange} max={6} />
-        )}
+        <PropsBallPicker mode="picker" value={balls} onChange={handleBallsChange} max={6} />
         <MultiplexInput value={multiplex} onChange={handleMultiplexChange} max={balls} />
-        <ActionIcon
-          variant={expert ? 'filled' : 'default'}
-          color={expert ? 'blue' : 'gray'}
-          onClick={() => setExpert((v) => !v)}
-          aria-label="Toggle expert mode"
-          title={expert ? 'Switch to simple mode' : 'Switch to expert mode'}
-        >
-          <FlaskIcon size={18} />
-        </ActionIcon>
       </Group>
 
       <Text size="sm" c="dimmed">
@@ -93,6 +103,7 @@ export function JugglingCardsPanel() {
 
       <JugglingCardsSequence
         balls={balls}
+        multiplex={multiplex}
         selected={selected}
         onReorder={setSelected}
         onRemove={(index) => setSelected((prev) => prev.filter((_, i) => i !== index))}

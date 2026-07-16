@@ -5,8 +5,8 @@
 // so it's original to this project and verified by round-tripping known
 // patterns (see jugglingCardsSiteswap.test.ts and Task 5's round-trip tests).
 
-import { Siteswap, VanillaSiteswap } from 'universal-siteswap'
 import { isClosedSequence, newArrivalCounts, type JugglingCard } from './jugglingCards'
+import { parsePattern } from './siteswapBeats'
 import { throwToChar } from './siteswapNotation'
 
 interface CardStep {
@@ -83,11 +83,12 @@ export function siteswapFromCards(cards: JugglingCard[]): number[][] | null {
 /**
  * Formats throws as siteswap notation and reports validity. Notation is
  * built here (reusing `throwToChar`, the same height<->letter helper the
- * Siteswap Matrix app uses) rather than via `VanillaSiteswap.toString()`,
- * because that method renders an empty (rest) beat as "[]" instead of "0".
- * `isValid` is still delegated to the library.
+ * Siteswap Matrix app uses) rather than via the WASM module's own formatter,
+ * because that renders an empty (rest) beat as "[]" instead of "0".
+ * `isValid` is delegated to the Go siteswap library (via WASM), the single
+ * source of truth for collision validity.
  */
-export function formatThrows(throws: number[][]): { notation: string; isValid: boolean } {
+export async function formatThrows(throws: number[][]): Promise<{ notation: string; isValid: boolean }> {
   const notation = throws
     .map((beat) => {
       if (beat.length === 0) return '0'
@@ -95,8 +96,13 @@ export function formatThrows(throws: number[][]): { notation: string; isValid: b
       return `[${beat.map(throwToChar).join('')}]`
     })
     .join('')
-  const vanilla = new VanillaSiteswap(throws)
-  return { notation, isValid: vanilla.isValid }
+  // A pattern with no throws at all (e.g. a single no-throw card selected on
+  // its own) isn't a real siteswap for a nonzero ball count. The Go library
+  // treats an all-rest pattern as a trivial valid 0-prop siteswap, so this
+  // case must be rejected locally before delegating to it.
+  const hasThrow = throws.some((beat) => beat.length > 0)
+  const isValid = hasThrow && (await parsePattern(notation)).valid
+  return { notation, isValid }
 }
 
 type CardsResult = { cards: JugglingCard[]; balls: number; multiplex: number } | { error: string }
@@ -154,28 +160,21 @@ function cardsFromThrows(throws: number[][]): CardsResult {
   return { cards, balls, multiplex }
 }
 
-/** Parses siteswap notation (via universal-siteswap, the same parser the Trainer panel uses) and reconstructs the unique card sequence producing it. */
-export function cardsFromSiteswap(pattern: string): CardsResult {
+const SOLO_ASYNC_ONLY_ERROR = 'Cards only model a single async juggler (no sync or passing patterns).'
+
+/** Parses siteswap notation (via the Go siteswap library, over WASM — the same parser the Trainer panel uses) and reconstructs the unique card sequence producing it. */
+export async function cardsFromSiteswap(pattern: string): Promise<CardsResult> {
   const trimmed = pattern.trim()
   if (!trimmed) return { error: 'Enter a siteswap.' }
+  // Sync notation always wraps each beat in parentheses (grammar.peg); reject
+  // it up front rather than letting it silently parse as if it were a
+  // multiplex async pattern (its beat tokens are structurally indistinguishable
+  // from one once the implicit rest beats are stripped out).
+  if (trimmed.includes('(')) return { error: SOLO_ASYNC_ONLY_ERROR }
 
-  let parsed: Siteswap
-  try {
-    parsed = Siteswap.Parse(trimmed)
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : 'Invalid siteswap.' }
-  }
-  if (!parsed.isValid) return { error: parsed.errorMessage || 'Invalid siteswap.' }
+  const parsed = await parsePattern(trimmed)
+  if (!parsed.valid) return { error: parsed.error || 'Invalid siteswap.' }
+  if (parsed.jugglers.length !== 1) return { error: SOLO_ASYNC_ONLY_ERROR }
 
-  let vanilla: VanillaSiteswap
-  try {
-    vanilla = parsed.toVanilla()
-  } catch {
-    return { error: 'Cards only model a single async juggler (no sync or passing patterns).' }
-  }
-
-  // universal-siteswap encodes a rest beat as `[0]` rather than `[]`; normalize
-  // that here (at the boundary where its convention enters) so `cardsFromThrows`
-  // can stay agnostic and keep assuming "empty array = rest" throughout.
-  return cardsFromThrows(vanilla.throws.map((beat) => beat.filter((height) => height > 0)))
+  return cardsFromThrows(parsed.jugglers[0].tokens.map((token) => token.heights))
 }
