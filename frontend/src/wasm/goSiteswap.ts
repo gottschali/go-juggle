@@ -23,6 +23,22 @@ export interface GoSiteswapApi {
   graph(props: string, height: string, multiplex: string): RawResult
 }
 
+/**
+ * The functions the Go module registers (wasmapi.Functions on the Go side).
+ * `satisfies` forces this record to list exactly the GoSiteswapApi keys, and
+ * goSiteswap.test.ts compares it against the loaded module, so the interface
+ * cannot drift from the Go registrations unnoticed.
+ */
+export const GO_API_FUNCTIONS = Object.keys({
+  info: true,
+  parsePattern: true,
+  diagram: true,
+  diagramGrid: true,
+  diagramPath: true,
+  generate: true,
+  graph: true,
+} satisfies Record<keyof GoSiteswapApi, true>) as (keyof GoSiteswapApi)[]
+
 type GoGlobal = typeof globalThis & {
   __goSiteswap?: GoSiteswapApi
   __goSiteswapReady?: () => void
