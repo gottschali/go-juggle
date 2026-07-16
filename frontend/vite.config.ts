@@ -1,6 +1,7 @@
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
 
 // https://vite.dev/config/
 const normalizeBase = (value?: string) => {
@@ -19,7 +20,83 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
-    plugins: [react()],
+    plugins: [
+      react(),
+      VitePWA({
+        registerType: "autoUpdate",
+        // Inline the service worker registration into index.html: no
+        // workbox-window dependency and no extra registerSW.js file that the
+        // Go server would need to serve from the app root.
+        injectRegister: "inline",
+        manifest: {
+          name: "Go Juggle",
+          short_name: "Go Juggle",
+          description:
+            "Siteswap toolbox for jugglers: analyze, generate and visualize juggling patterns.",
+          theme_color: "#228be6",
+          background_color: "#ffffff",
+          display: "standalone",
+          icons: [
+            {
+              src: "pwa-192x192.png",
+              sizes: "192x192",
+              type: "image/png",
+            },
+            {
+              src: "pwa-512x512.png",
+              sizes: "512x512",
+              type: "image/png",
+            },
+            {
+              src: "maskable-icon-512x512.png",
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "maskable",
+            },
+          ],
+          shortcuts: [
+            {
+              name: "Siteswap Info",
+              url: "apps/info",
+              description: "Analyze a siteswap pattern",
+              icons: [{ src: "pwa-192x192.png", sizes: "192x192" }],
+            },
+            {
+              name: "Siteswap Generator",
+              url: "apps/generator",
+              description: "Generate siteswap patterns",
+              icons: [{ src: "pwa-192x192.png", sizes: "192x192" }],
+            },
+          ],
+        },
+        workbox: {
+          // Ship a single sw.js so the Go server can serve it with a fixed
+          // route (no hashed workbox-*.js sibling to whitelist).
+          inlineWorkboxRuntime: true,
+          sourcemap: false,
+          // Precache the app shell plus the Go WASM artifact so siteswap
+          // computations keep working offline. The wasm is ~3.8 MB, above
+          // workbox's 2 MB default limit.
+          globPatterns: ["**/*.{js,css,html,svg,png,wasm,json}"],
+          globIgnores: ["flags/**"],
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          navigateFallback: `${base}index.html`,
+          navigateFallbackDenylist: [/^\/api\//, /^\/static\//],
+          runtimeCaching: [
+            {
+              // Country flags (~300 small SVGs) are too many to precache;
+              // cache them as they are requested.
+              urlPattern: /\/flags\/.*\.svg$/,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "flags",
+                expiration: { maxEntries: 400 },
+              },
+            },
+          ],
+        },
+      }),
+    ],
     server: {
       port: 5173,
       proxy: {

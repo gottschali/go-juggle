@@ -18,7 +18,17 @@ const (
 	apiPrefix      = "/api"
 	apiVersion     = "v1"
 	reactIndexPath = "./static/app/index.html"
+	manifestPath   = "/manifest.webmanifest"
 )
+
+// Root-level PWA artifacts emitted by the frontend build (vite-plugin-pwa).
+var pwaRootFiles = []string{
+	"/sw.js",
+	"/pwa-192x192.png",
+	"/pwa-512x512.png",
+	"/maskable-icon-512x512.png",
+	"/apple-touch-icon.png",
+}
 
 // TODO refactor the handlers in their respective files
 
@@ -65,6 +75,17 @@ func setupCommonRoutes(r *gin.Engine) {
 	r.Static("/flags", "./static/app/flags")
 	r.Static("/wasm", "./static/app/wasm")
 	r.StaticFile("/favicon.svg", "./static/logo01.svg")
+
+	// PWA files must live at the app root: a service worker can only control
+	// pages within the scope it is served from.
+	for _, f := range pwaRootFiles {
+		r.StaticFile(f, "./static/app"+f)
+	}
+	r.GET(manifestPath, func(c *gin.Context) {
+		// Set explicitly: .webmanifest is not in Go's built-in MIME table.
+		c.Header("Content-Type", "application/manifest+json")
+		c.File("./static/app" + manifestPath)
+	})
 
 	apiGroup := r.Group(apiPrefix + "/" + apiVersion)
 
