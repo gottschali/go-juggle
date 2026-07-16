@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Group, Progress, Slider, Stack, Text } from '@mantine/core'
 import { DownloadIcon } from '@phosphor-icons/react/dist/icons/Download'
+import { useQuery } from '@tanstack/react-query'
+import { fetchGraphJSON } from '../api/siteswap'
 import {
-  computeStateGraph,
   walkPattern,
   type PatternWalk,
   type StateGraphData,
@@ -46,11 +47,12 @@ export function AnimatorPanel() {
   const propsNumber = Number(propsValue)
   const heightNumber = Number(heightValue)
 
-  const graphResult = useMemo<StateGraphData | null>(() => {
-    if (!Number.isInteger(propsNumber) || !Number.isInteger(heightNumber)) return null
-    const r = computeStateGraph(propsNumber, heightNumber)
-    return r.ok ? r.data : null
-  }, [propsNumber, heightNumber])
+  const graphQuery = useQuery({
+    queryKey: ['graph-json', propsNumber, heightNumber, 1],
+    queryFn: () => fetchGraphJSON(propsNumber, heightNumber, 1),
+    enabled: Number.isInteger(propsNumber) && Number.isInteger(heightNumber),
+  })
+  const graphResult = graphQuery.data ?? null
 
   const walk = useMemo<PatternWalk | null>(() => {
     if (!graphResult || !pattern.trim()) return null
@@ -127,7 +129,7 @@ export function AnimatorPanel() {
         <Slider min={0.15} max={0.5} step={0.01} value={secondsPerThrow} onChange={setSecondsPerThrow} label={null} />
       </Stack>
 
-      {!walk ? (
+      {graphResult && !walk ? (
         <Alert color="yellow" title="Cannot walk this pattern">
           Enter a valid, traceable siteswap for the current props/height.
         </Alert>

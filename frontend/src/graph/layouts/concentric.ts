@@ -3,9 +3,23 @@ import type { Positions, SizeOpts, StaticLayout } from './types'
 
 const NODE_MARGIN = 50
 
-/** Binary value of a state encoding; non-binary ids rank lowest as center candidates. */
-function encVal(id: string): number {
-  return /^[01]+$/.test(id) ? parseInt(id, 2) : -1
+/**
+ * Compare two state ids as states. Ids are read slot-by-slot (leftmost char =
+ * next beat) and trailing zeros pad shorter ids, so "111" and "11100" compare
+ * equal; the ground state (all props in the lowest slots) ranks smallest.
+ * Non-state ids rank highest, ordered among themselves lexicographically.
+ */
+function cmpStateIds(a: string, b: string): number {
+  const aState = /^\d+$/.test(a)
+  const bState = /^\d+$/.test(b)
+  if (!aState || !bState) {
+    if (aState !== bState) return aState ? -1 : 1
+    return a < b ? -1 : a > b ? 1 : 0
+  }
+  const len = Math.max(a.length, b.length)
+  const ra = [...a.padEnd(len, '0')].reverse().join('')
+  const rb = [...b.padEnd(len, '0')].reverse().join('')
+  return ra < rb ? -1 : ra > rb ? 1 : 0
 }
 
 function concentricPositions(graph: StateGraph, opts?: SizeOpts): Positions {
@@ -18,8 +32,9 @@ function concentricPositions(graph: StateGraph, opts?: SizeOpts): Positions {
   const ids = graph.nodes.map((n) => n.id)
   if (ids.length === 0) return positions
 
-  // Center = ground state (largest binary encoding); fallback to the first node.
-  const center = ids.reduce((best, id) => (encVal(id) > encVal(best) ? id : best), ids[0])
+  // Center = ground state: the smallest id when read right to left ("11100"
+  // reversed is 00111 = 7, smaller than any other 3-ball state).
+  const center = ids.reduce((best, id) => (cmpStateIds(id, best) < 0 ? id : best), ids[0])
 
   // Directed adjacency.
   const adj = new Map<string, string[]>()
@@ -56,7 +71,7 @@ function concentricPositions(graph: StateGraph, opts?: SizeOpts): Positions {
 
   const ringGap = maxDist > 0 ? (Math.min(width, height) / 2 - NODE_MARGIN) / maxDist : 0
   for (const [d, ringIds] of rings) {
-    ringIds.sort((a, b) => encVal(b) - encVal(a)) // stable order within a ring
+    ringIds.sort(cmpStateIds) // stable order within a ring
     if (d === 0) {
       for (const id of ringIds) positions[id] = { x: cx, y: cy }
       continue

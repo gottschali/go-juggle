@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { computeStateGraph, type StateGraphData } from '../../lib/siteswapStateGraph'
+import { type StateGraphData } from '../../lib/siteswapStateGraph'
+import { fetchGraphJSON } from '../../api/siteswap'
 import { buildLinks, reconcileNodes } from './reconcile'
 import type { SimNode } from '../layouts/types'
 
-const r = computeStateGraph(3, 5)
-if (!r.ok) throw new Error('graph build failed')
-const graph = r.data
+const graph = await fetchGraphJSON(3, 5, 1)
 
 describe('buildLinks', () => {
   it('produces one SimLink per edge with a display label', () => {

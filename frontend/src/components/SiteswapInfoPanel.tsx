@@ -15,7 +15,7 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { fetchSiteswapInfo } from '../api/siteswap'
+import { fetchGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
 import { isValidVanilla } from '../lib/siteswapExplorer'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
@@ -74,7 +74,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
     const throws = parseVanillaThrows(patternTrimmed)
     return throws && isValidVanilla(throws) ? throws : null
   }, [patternTrimmed])
-  // The client-side state graph is vanilla-only (bit-states), so it cannot
+  // The state graph view is vanilla-only (bit-states), so it cannot
   // represent multiplex patterns like [33] (props > height, or multiple props
   // per position). Vanilla patterns always report multiplex === 1.
   const isMultiplex = (info?.multiplex ?? 1) > 1
@@ -83,7 +83,16 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
     info?.valid &&
     !isMultiplex &&
     typeof info.props === 'number' &&
-    typeof info.max_height === 'number'
+    typeof info.max_height === 'number' &&
+    // Guard the WASM graph enumeration against combinatorial blow-up.
+    info.props <= 20 &&
+    info.max_height <= 20
+
+  const graphQuery = useQuery({
+    queryKey: ['graph-json', info?.props, info?.max_height, 1],
+    queryFn: () => fetchGraphJSON(info!.props!, info!.max_height!, 1),
+    enabled: Boolean(canShowGraph),
+  })
 
   // Build the "open in graph explorer" URL with props and height pre-filled
   const explorerUrl = canShowGraph
@@ -235,14 +244,24 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                   </Group>
                 </Group>
 
-                <JugglingLoaderSuspense message="Loading state graph...">
-                  <SiteswapStateGraph
-                    balls={info.props!}
-                    height={info.max_height!}
-                    patternView={patternTrimmed}
-                    condensed={graphMode === 'condensed'}
-                  />
-                </JugglingLoaderSuspense>
+                {graphQuery.data ? (
+                  <JugglingLoaderSuspense message="Loading state graph...">
+                    <SiteswapStateGraph
+                      data={graphQuery.data}
+                      patternView={patternTrimmed}
+                      condensed={graphMode === 'condensed'}
+                    />
+                  </JugglingLoaderSuspense>
+                ) : graphQuery.isError ? (
+                  <Text size="sm" c="red">
+                    Could not compute the state graph: {(graphQuery.error as Error).message}
+                  </Text>
+                ) : (
+                  <Group gap="xs">
+                    <Loader size="sm" />
+                    <Text size="sm" c="dimmed">Computing state graph...</Text>
+                  </Group>
+                )}
               </Stack>
             </>
           ) : null}
