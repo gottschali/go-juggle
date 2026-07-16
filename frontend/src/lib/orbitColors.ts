@@ -1,6 +1,7 @@
 // Orbit colours sourced from the Mantine theme so they follow light/dark mode.
 // Shared by every component that colours throws by ball orbit (ladder diagram,
-// orbit circle, arc timeline) so the same orbit index reads the same everywhere.
+// permutation circle, arc timeline) so the same orbit index reads the same
+// everywhere.
 export const ORBIT_COLORS = [
   'var(--mantine-color-blue-5)',
   'var(--mantine-color-red-5)',
