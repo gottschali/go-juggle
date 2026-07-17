@@ -7,20 +7,26 @@
  * The artifacts under public/wasm/ are produced by `make wasm`.
  */
 
+import type { CallMessage, ResultMessage } from './goSiteswap.worker'
+
 /** Every Go function returns its JSON payload as a string, or an error. */
 interface RawResult {
   data?: string
   error?: string
 }
 
+// In the browser, calls are proxied to goSiteswap.worker.ts over postMessage
+// (see loadBrowserWorker below), so results resolve asynchronously; in Node
+// (vitest) they still come back synchronously from the wasm instance running
+// inline. callGo awaits either shape.
 export interface GoSiteswapApi {
-  info(pattern: string): RawResult
-  parsePattern(pattern: string): RawResult
-  diagram(props: string, height: string): RawResult
-  diagramGrid(props: string, height: string): RawResult
-  diagramPath(pattern: string, height: string): RawResult
-  generate(paramsJson: string): RawResult
-  graph(props: string, height: string, multiplex: string): RawResult
+  info(pattern: string): RawResult | Promise<RawResult>
+  parsePattern(pattern: string): RawResult | Promise<RawResult>
+  diagram(props: string, height: string): RawResult | Promise<RawResult>
+  diagramGrid(props: string, height: string): RawResult | Promise<RawResult>
+  diagramPath(pattern: string, height: string): RawResult | Promise<RawResult>
+  generate(paramsJson: string): RawResult | Promise<RawResult>
+  graph(props: string, height: string, multiplex: string): RawResult | Promise<RawResult>
 }
 
 /**
@@ -62,8 +68,10 @@ export function getGoSiteswap(): Promise<GoSiteswapApi> {
 }
 
 /** Calls one WASM function and parses its JSON payload. */
-export async function callGo<T>(fn: (api: GoSiteswapApi) => RawResult): Promise<T> {
-  const raw = fn(await getGoSiteswap())
+export async function callGo<T>(
+  fn: (api: GoSiteswapApi) => RawResult | Promise<RawResult>,
+): Promise<T> {
+  const raw = await fn(await getGoSiteswap())
   if (raw.error !== undefined) {
     throw new Error(raw.error)
   }
@@ -73,13 +81,19 @@ export async function callGo<T>(fn: (api: GoSiteswapApi) => RawResult): Promise<
   return JSON.parse(raw.data) as T
 }
 
-async function load(): Promise<GoSiteswapApi> {
+function load(): Promise<GoSiteswapApi> {
+  // vitest runs in Node (no `window`); keep running the wasm module inline
+  // there, both because there's no page to freeze and because a real Worker
+  // isn't available. Real browsers always get the worker-backed path.
+  return typeof window === 'undefined' ? loadNode() : loadBrowserWorker()
+}
+
+async function loadNode(): Promise<GoSiteswapApi> {
   const g = globalThis as GoGlobal
   const ready = new Promise<void>((resolve) => {
     g.__goSiteswapReady = resolve
   })
-  const { go, instance } =
-    typeof window === 'undefined' ? await instantiateNode() : await instantiateBrowser()
+  const { go, instance } = await instantiateNode()
   // run() settles only when the Go program exits, which it never does.
   void go.run(instance)
   await ready
@@ -90,22 +104,46 @@ async function load(): Promise<GoSiteswapApi> {
   return api
 }
 
-async function instantiateBrowser(): Promise<GoInstance> {
-  const base = import.meta.env.BASE_URL
-  // wasm_exec.js is a classic script (it only assigns globalThis.Go), which
-  // makes it a valid module with no exports. @vite-ignore: resolved at runtime.
-  await import(/* @vite-ignore */ `${base}wasm/wasm_exec.js`)
-  const go = new Go()
-  const url = `${base}wasm/siteswap.wasm`
-  try {
-    const { instance } = await WebAssembly.instantiateStreaming(fetch(url), go.importObject)
-    return { go, instance }
-  } catch {
-    // Fallback for servers that mislabel the wasm MIME type.
-    const buffer = await (await fetch(url)).arrayBuffer()
-    const { instance } = await WebAssembly.instantiate(buffer, go.importObject)
-    return { go, instance }
+/**
+ * Builds a GoSiteswapApi backed by a dedicated worker running
+ * goSiteswap.worker.ts, which does the actual wasm instantiation and
+ * go.run(). Each API call is a postMessage round trip keyed by an
+ * incrementing id, so out-of-order replies still resolve the right caller.
+ */
+function loadBrowserWorker(): Promise<GoSiteswapApi> {
+  const worker = new Worker(new URL('./goSiteswap.worker.ts', import.meta.url), {
+    type: 'module',
+  })
+
+  let nextId = 0
+  const pending = new Map<number, { resolve: (r: RawResult) => void; reject: (e: Error) => void }>()
+
+  worker.onmessage = (event: MessageEvent<ResultMessage>) => {
+    const { id, result, error } = event.data
+    const call = pending.get(id)
+    if (!call) return
+    pending.delete(id)
+    if (error !== undefined) call.reject(new Error(error))
+    else call.resolve(result!)
   }
+  worker.onerror = () => {
+    const err = new Error('the siteswap WASM worker failed to start')
+    for (const call of pending.values()) call.reject(err)
+    pending.clear()
+  }
+
+  const call = (fn: keyof GoSiteswapApi, args: unknown[]): Promise<RawResult> =>
+    new Promise((resolve, reject) => {
+      const id = nextId++
+      pending.set(id, { resolve, reject })
+      worker.postMessage({ id, fn, args } satisfies CallMessage)
+    })
+
+  const api = Object.fromEntries(
+    GO_API_FUNCTIONS.map((fn) => [fn, (...args: unknown[]) => call(fn, args)]),
+  ) as unknown as GoSiteswapApi
+
+  return Promise.resolve(api)
 }
 
 /* The Node path lets vitest exercise the real WASM artifact. Node modules are

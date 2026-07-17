@@ -27,3 +27,22 @@ export function heightStatesToParams(states: Record<number, HeightState>): {
     mustHeights: heightsForState(states, HEIGHT_MUST).join(","),
   };
 }
+
+/** Reassembles per-height chip states from the API's comma lists. */
+export function paramsToHeightStates(
+  excludeHeights: string,
+  mustHeights: string,
+): Record<number, HeightState> {
+  const states: Record<number, HeightState> = {};
+  for (const part of excludeHeights.split(",")) {
+    if (part === "") continue;
+    const h = Number(part);
+    if (Number.isFinite(h)) states[h] = HEIGHT_EXCLUDE;
+  }
+  for (const part of mustHeights.split(",")) {
+    if (part === "") continue;
+    const h = Number(part);
+    if (Number.isFinite(h)) states[h] = HEIGHT_MUST;
+  }
+  return states;
+}

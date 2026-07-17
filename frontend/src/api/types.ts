@@ -10,7 +10,6 @@ export interface SiteswapInfo {
   is_prime?: boolean
   is_excited?: boolean
   is_single_orbit?: boolean
-  is_separated?: boolean
   is_scramble?: boolean
   normalized?: string
   states?: string[]
@@ -68,16 +67,10 @@ export interface DiagramPath {
   states: string[]
 }
 
-export interface GeneratedSiteswap {
-  notation: string
-  entry?: string
-  exit?: string
-  props?: number
-  is_prime?: boolean
-  is_excited?: boolean
-  is_single_orbit?: boolean
-  is_separated?: boolean
-}
+// The /generate endpoint dumps the same full siteswap.Siteswap struct as
+// /info, just under a different response envelope — so this is SiteswapInfo
+// in all but name.
+export type GeneratedSiteswap = SiteswapInfo
 
 export interface GenerateResult {
   count: number
