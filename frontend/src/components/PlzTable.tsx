@@ -2,6 +2,7 @@ import { Checkbox, Group, Text } from '@mantine/core'
 import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
 import { groupBySiteswap, type PlzEntry } from '../lib/plzData'
+import { applyDirection, compareBy } from '../lib/tableSort'
 import { CantonFlag, TownCoat } from './PlzFlags'
 import { SiteswapLink } from './SiteswapLink'
 
@@ -12,17 +13,6 @@ interface PlzTableProps {
   viewMode: PlzViewMode
   isCompleted: (id: string) => boolean
   onToggle: (id: string) => void
-}
-
-function compareBy<T>(a: T, b: T, key: (item: T) => string | number | boolean): number {
-  const va = key(a)
-  const vb = key(b)
-  if (typeof va === 'string' && typeof vb === 'string') return va.localeCompare(vb)
-  return Number(va) - Number(vb)
-}
-
-function applyDirection(order: number, direction: 'asc' | 'desc'): number {
-  return direction === 'desc' ? -order : order
 }
 
 const PAGE_SIZES = [25, 50, 100, 300]

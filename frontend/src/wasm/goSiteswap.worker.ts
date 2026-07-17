@@ -1,0 +1,111 @@
+/**
+ * Web Worker host for the Go WebAssembly siteswap module.
+ *
+ * Instantiating and running the wasm program happens here instead of on the
+ * main thread: Go's exported functions execute synchronously, so a slow
+ * generation search used to block the whole page. Moving the module into its
+ * own worker means only this thread blocks — the UI stays responsive.
+ *
+ * Talks to goSiteswap.ts over postMessage: each call is `{id, fn, args}`,
+ * answered with `{id, result}` or `{id, error}`.
+ */
+
+interface RawResult {
+  data?: string
+  error?: string
+}
+
+interface GoSiteswapApi {
+  info(pattern: string): RawResult
+  parsePattern(pattern: string): RawResult
+  diagram(props: string, height: string): RawResult
+  diagramGrid(props: string, height: string): RawResult
+  diagramPath(pattern: string, height: string): RawResult
+  generate(paramsJson: string): RawResult
+  graph(props: string, height: string, multiplex: string): RawResult
+}
+
+export interface CallMessage {
+  id: number
+  fn: keyof GoSiteswapApi
+  args: unknown[]
+}
+
+export interface ResultMessage {
+  id: number
+  result?: RawResult
+  error?: string
+}
+
+type GoGlobal = typeof globalThis & {
+  __goSiteswap?: GoSiteswapApi
+  __goSiteswapReady?: () => void
+}
+
+// This module runs inside a DedicatedWorkerGlobalScope, but the project's
+// tsconfig only pulls in the "DOM" lib (shared with every other browser
+// file), which types `self` as `Window`. Shadow it locally with just the
+// worker surface this file actually uses, rather than mixing in the
+// "WebWorker" lib (incompatible with "DOM" in the same program).
+declare const self: {
+  onmessage: ((event: MessageEvent<CallMessage>) => unknown) | null
+  postMessage: (message: ResultMessage) => void
+}
+
+let apiPromise: Promise<GoSiteswapApi> | undefined
+
+function loadApi(): Promise<GoSiteswapApi> {
+  apiPromise ??= load().catch((err: unknown) => {
+    apiPromise = undefined
+    throw err
+  })
+  return apiPromise
+}
+
+async function load(): Promise<GoSiteswapApi> {
+  const g = globalThis as GoGlobal
+  const ready = new Promise<void>((resolve) => {
+    g.__goSiteswapReady = resolve
+  })
+
+  const base = import.meta.env.BASE_URL
+  // wasm_exec.js is a classic script (it only assigns globalThis.Go), which
+  // makes it a valid module with no exports. @vite-ignore: resolved at runtime.
+  await import(/* @vite-ignore */ `${base}wasm/wasm_exec.js`)
+  const go = new Go()
+  const url = `${base}wasm/siteswap.wasm`
+
+  let instance: WebAssembly.Instance
+  try {
+    ;({ instance } = await WebAssembly.instantiateStreaming(fetch(url), go.importObject))
+  } catch {
+    // Fallback for servers that mislabel the wasm MIME type.
+    const buffer = await (await fetch(url)).arrayBuffer()
+    ;({ instance } = await WebAssembly.instantiate(buffer, go.importObject))
+  }
+
+  // run() settles only when the Go program exits, which it never does.
+  void go.run(instance)
+  await ready
+
+  const api = g.__goSiteswap
+  if (!api) {
+    throw new Error('the siteswap WASM module did not register __goSiteswap')
+  }
+  return api
+}
+
+self.onmessage = async (event: MessageEvent<CallMessage>) => {
+  const { id, fn, args } = event.data
+  try {
+    const api = await loadApi()
+    const method = api[fn] as (...callArgs: unknown[]) => RawResult
+    const result = method(...args)
+    self.postMessage({ id, result } satisfies ResultMessage)
+  } catch (err) {
+    self.postMessage({
+      id,
+      error: err instanceof Error ? err.message : String(err),
+    } satisfies ResultMessage)
+  }
+}

@@ -37,12 +37,10 @@ const (
 	criteriaExcited = "excited"
 	// criteriaSingleOrbit is the name of the single-orbit (monorb) filter criteria
 	criteriaSingleOrbit = "single_orbit"
-	// criteriaSeparated is the name of the separated (one orbit per prop) filter criteria
-	criteriaSeparated = "separated"
 )
 
 // validFilterCriteria lists the recognised filter criteria names.
-var validFilterCriteria = []string{criteriaPrime, criteriaExcited, criteriaSingleOrbit, criteriaSeparated}
+var validFilterCriteria = []string{criteriaPrime, criteriaExcited, criteriaSingleOrbit}
 
 // filterPrime filters based on prime property
 type filterPrime struct{}
@@ -65,13 +63,6 @@ func (oc filterSingleOrbit) Test(s *siteswap.Siteswap) bool {
 	return s.IsSingleOrbit
 }
 
-// filterSeparated filters based on the separated (one orbit per prop) property
-type filterSeparated struct{}
-
-func (sc filterSeparated) Test(s *siteswap.Siteswap) bool {
-	return s.IsSeparated
-}
-
 // createFilterCriteria creates a filter criteria from a string name
 func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, error) {
 	switch name {
@@ -81,8 +72,6 @@ func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, err
 		return filterExcited{}, nil
 	case criteriaSingleOrbit:
 		return filterSingleOrbit{}, nil
-	case criteriaSeparated:
-		return filterSeparated{}, nil
 	default:
 		return nil, fmt.Errorf("unknown filter criteria: %s (valid: %s)", name, strings.Join(validFilterCriteria, ", "))
 	}

@@ -40,37 +40,6 @@ func TestIsSingleOrbit(t *testing.T) {
 	}
 }
 
-func TestIsSeparated(t *testing.T) {
-	tests := []struct {
-		name string
-		want bool
-	}{
-		{"22", true},   // two 1-ball fixed-point orbits
-		{"333", true},  // three independent 1-ball orbits
-		{"330", true},  // two 1-ball orbits plus an empty beat
-		{"3", false},   // props 3, single orbit
-		{"522", false}, // single orbit, 3 balls
-		{"531", false}, // orbit {0,2} carries 2 balls
-		{"423", false}, // orbit {0,1} carries 2 balls
-		{"40", false},  // single orbit carrying 2 balls (+ empty beat)
-		{"441", false}, // single orbit
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			s, err := NewVanilla(tt.name)
-			if err != nil {
-				t.Fatalf("NewVanilla(%q): %v", tt.name, err)
-			}
-			if got := s.IsSeparated(); got != tt.want {
-				t.Errorf("IsSeparated(%q) = %v; want %v", tt.name, got, tt.want)
-			}
-			if got := s.Dump().IsSeparated; got != tt.want {
-				t.Errorf("Dump(%q).IsSeparated = %v; want %v", tt.name, got, tt.want)
-			}
-		})
-	}
-}
-
 func TestVanillaSiteswapNormalizeRotation(t *testing.T) {
 	tests := []struct {
 		name     string

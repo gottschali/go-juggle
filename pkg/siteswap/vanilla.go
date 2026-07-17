@@ -48,7 +48,6 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		IsPrime:       s.Prime(),
 		IsExcited:     s.Excited(),
 		IsSingleOrbit: s.IsSingleOrbit(),
-		IsSeparated:   s.IsSeparated(),
 		IsScramblable: s.Scramblable(),
 		States:        s.States(),
 		Normalized:    sn.String(),
@@ -80,39 +79,6 @@ func (s *VanillaSiteswap) IsSingleOrbit() bool {
 		i = (i + int(s.heights[i])) % n
 	}
 	return count == n
-}
-
-// IsSeparated reports whether every prop travels on its own orbit: each cycle
-// of the landing permutation carries exactly one ball (so the number of
-// ball-carrying orbits equals the number of props). It is the opposite extreme
-// from a monorb. Empty beats (zero throws) form zero-ball cycles and are
-// ignored. A cycle carrying two or more balls means props share an orbit.
-func (s *VanillaSiteswap) IsSeparated() bool {
-	n := s.Period()
-	if n == 0 {
-		return false
-	}
-	seen := make([]bool, n)
-	orbits := 0
-	for i := range n {
-		if seen[i] {
-			continue
-		}
-		sum := 0
-		for j := i; !seen[j]; j = (j + int(s.heights[j])) % n {
-			seen[j] = true
-			sum += int(s.heights[j])
-		}
-		switch balls := sum / n; balls {
-		case 0:
-			// empty beat cycle, carries no prop
-		case 1:
-			orbits++
-		default:
-			return false // a cycle carries multiple props
-		}
-	}
-	return orbits == s.Props()
 }
 
 // String returns a string representation of the siteswap.

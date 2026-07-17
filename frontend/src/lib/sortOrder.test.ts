@@ -3,8 +3,10 @@ import {
   DEFAULT_SORTERS,
   SORT_KEYS,
   SORT_KEY_LABELS,
+  parseSorters,
   serializeSorters,
 } from './sortOrder'
+import type { SortCriterion } from './sortOrder'
 
 describe('serializeSorters', () => {
   it('serializes a single criterion', () => {
@@ -30,8 +32,29 @@ describe('serializeSorters', () => {
 })
 
 describe('DEFAULT_SORTERS', () => {
-  it('serializes to props then excited, both ascending', () => {
-    expect(serializeSorters(DEFAULT_SORTERS)).toBe('props=asc,excited=asc')
+  it('serializes to height then excited, both ascending', () => {
+    expect(serializeSorters(DEFAULT_SORTERS)).toBe('height=asc,excited=asc')
+  })
+})
+
+describe('parseSorters', () => {
+  it('is the inverse of serializeSorters', () => {
+    const criteria: SortCriterion[] = [
+      { key: 'height', direction: 'asc' },
+      { key: 'excited', direction: 'desc' },
+    ]
+    expect(parseSorters(serializeSorters(criteria))).toEqual(criteria)
+  })
+
+  it('returns an empty list for an empty string', () => {
+    expect(parseSorters('')).toEqual([])
+  })
+
+  it('drops unknown keys and defaults a missing direction to asc', () => {
+    expect(parseSorters('height,bogus=desc,prime=desc')).toEqual([
+      { key: 'height', direction: 'asc' },
+      { key: 'prime', direction: 'desc' },
+    ])
   })
 })
 

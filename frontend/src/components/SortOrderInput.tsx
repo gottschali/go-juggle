@@ -7,6 +7,7 @@ import { SortDescendingIcon } from '@phosphor-icons/react/dist/icons/SortDescend
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { SORT_KEYS, SORT_KEY_LABELS } from '../lib/sortOrder'
 import type { SortCriterion, SortKey } from '../lib/sortOrder'
+import { ExperimentalRibbon } from './ExperimentalRibbon'
 
 interface SortOrderInputProps {
   value: SortCriterion[]
@@ -54,6 +55,25 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
           ).map((k) => ({ value: k, label: SORT_KEY_LABELS[k] }))
           const isAsc = criterion.direction === 'asc'
 
+          const selectField = (
+            <Select
+              aria-label={`Sort criterion ${index + 1}`}
+              data={options}
+              value={criterion.key}
+              onChange={(v) => v && updateAt(index, { ...criterion, key: v as SortKey })}
+              allowDeselect={false}
+              renderOption={({ option }) => (
+                <Text
+                  size="sm"
+                  c={option.value === 'difficulty' ? 'dimmed' : undefined}
+                  fs={option.value === 'difficulty' ? 'italic' : undefined}
+                >
+                  {option.label}
+                </Text>
+              )}
+            />
+          )
+
           return (
             <Group key={criterion.key} gap="xs" wrap="nowrap">
               <Group gap={2} wrap="nowrap">
@@ -87,14 +107,13 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                 {index + 1}.
               </Text>
 
-              <Select
-                aria-label={`Sort criterion ${index + 1}`}
-                data={options}
-                value={criterion.key}
-                onChange={(v) => v && updateAt(index, { ...criterion, key: v as SortKey })}
-                allowDeselect={false}
-                style={{ flex: 1 }}
-              />
+              <div style={{ flex: 1 }}>
+                {criterion.key === 'difficulty' ? (
+                  <ExperimentalRibbon label="Heuristic">{selectField}</ExperimentalRibbon>
+                ) : (
+                  selectField
+                )}
+              </div>
 
               <Tooltip label={isAsc ? 'Ascending' : 'Descending'}>
                 <ActionIcon
