@@ -13,6 +13,7 @@ import { FilmSlateIcon } from "@phosphor-icons/react/dist/icons/FilmSlate";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
 import { JugglingCardsPanel } from "./components/JugglingCardsPanel";
+import { PatternAnimatorHarness } from "./components/PatternAnimatorHarness";
 import { PlaceholderPanel } from "./components/PlaceholderPanel";
 import { PlzSiteswapsPanel } from "./components/PlzSiteswapsPanel";
 import { SiteswapDiagramPanel } from "./components/SiteswapDiagramPanel";
@@ -40,6 +41,8 @@ export interface AppMeta {
   pageDescription?: string;
   /** Content of the standalone mini-app page. */
   page?: ReactNode;
+  /** Skip the title/description/Container wrapper (e.g. a full-canvas harness). */
+  fullBleed?: boolean;
   /** Dashboard card content when it differs from `page` (e.g. a compact view). */
   panel?: ReactNode;
 }
@@ -174,5 +177,16 @@ export const devApps: AppMeta[] = [
     pageDescription:
       "Preview and export a state-graph walk animation for a siteswap pattern.",
     page: <AnimatorPanel />,
+  },
+  {
+    id: "pattern-animator",
+    label: "Pattern Animator (proto)",
+    to: "/apps/pattern-animator",
+    Icon: FilmSlateIcon,
+    description: "3D juggler animation engine prototype -- dev harness, not production.",
+    pageDescription:
+      "3D juggler animation engine prototype (docs/ANIMATOR_WORKPLAN.md M0/M3 dev harness).",
+    page: <PatternAnimatorHarness />,
+    fullBleed: true,
   },
 ];
