@@ -1,0 +1,8 @@
+/* frontend/src/components/AnimatorSlot.module.css */
+.linkCard {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+}

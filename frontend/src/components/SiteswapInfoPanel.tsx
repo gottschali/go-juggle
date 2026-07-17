@@ -19,6 +19,7 @@ import { fetchGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
 import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
+import { AnimatorSlot } from './AnimatorSlot'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import classes from './JugglingCardsSequence.module.css'
 import { JugglingLoaderSuspense } from './JugglingLoader'
@@ -351,6 +352,14 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                   </Group>
                 )}
               </Stack>
+            </>
+          ) : null}
+
+          {/* Full-page: third-party embeds until @gojuggle/animator ships (M0) */}
+          {!compact && info.valid ? (
+            <>
+              <Divider />
+              <AnimatorSlot pattern={patternTrimmed} propCount={info.props ?? 0} />
             </>
           ) : null}
         </Stack>
