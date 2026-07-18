@@ -70,15 +70,19 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   let sim: Sim | null = null
   let opts: MountOpts = initialOpts
   const clock = { tSec: 0, last: null as number | null, prevTB: -1 }
+  // Default view: dead-on frontal (theta -pi/2 = in front of the juggler,
+  // phi just above horizontal) so the juggling plane -- orbits, carries,
+  // flight parabolas -- is parallel to the screen instead of foreshortened.
+  const HOME = { theta: -Math.PI / 2, phi: 1.53, radius: 340, panZ: 112 }
   const cam: CamState = {
-    theta: -Math.PI / 2,
-    phi: 1.28,
-    radius: 340,
-    thetaT: -Math.PI / 2,
-    phiT: 1.28,
-    radiusT: 340,
-    pan: new THREE.Vector3(0, 0, 112),
-    panT: new THREE.Vector3(0, 0, 112),
+    theta: HOME.theta,
+    phi: HOME.phi,
+    radius: HOME.radius,
+    thetaT: HOME.theta,
+    phiT: HOME.phi,
+    radiusT: HOME.radius,
+    pan: new THREE.Vector3(0, 0, HOME.panZ),
+    panT: new THREE.Vector3(0, 0, HOME.panZ),
   }
 
   // ── damped orbit / pan / pinch controls ──
@@ -145,10 +149,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     cam.radiusT = Math.min(2000, Math.max(70, cam.radiusT * Math.exp(e.deltaY * 0.0011)))
   }
   const dbl = () => {
-    cam.thetaT = -Math.PI / 2
-    cam.phiT = 1.28
-    cam.radiusT = 340
-    cam.panT.set(0, 0, 112)
+    cam.thetaT = HOME.theta
+    cam.phiT = HOME.phi
+    cam.radiusT = HOME.radius
+    cam.panT.set(0, 0, HOME.panZ)
   }
   const ctx = (e: MouseEvent) => e.preventDefault()
   domEl.addEventListener('pointerdown', down)
