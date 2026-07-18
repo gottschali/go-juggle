@@ -148,12 +148,52 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     e.preventDefault()
     cam.radiusT = Math.min(2000, Math.max(70, cam.radiusT * Math.exp(e.deltaY * 0.0011)))
   }
-  const dbl = () => {
+  // Frame the camera on the pattern itself: sample every ball track over
+  // one loop and fit the vertical FOV to that bounding box (with margin),
+  // so a shin-height 3-cascade fills the view instead of drowning next to
+  // the full figure, while a lofty 97531 still fits. Flight heights depend
+  // on tempo (ballistic apex scales with beat duration), so this reads
+  // opts.tempo at call time; double-click re-frames with current settings.
+  const frameCamera = (snap: boolean) => {
     cam.thetaT = HOME.theta
     cam.phiT = HOME.phi
-    cam.radiusT = HOME.radius
-    cam.panT.set(0, 0, HOME.panZ)
+    let radius = HOME.radius
+    let panZ = HOME.panZ
+    const currentSim = sim
+    if (currentSim) {
+      const beatDur = 1 / opts.tempo
+      const { start, len } = currentSim.loop
+      let minX = Infinity
+      let maxX = -Infinity
+      let minZ = Infinity
+      let maxZ = -Infinity
+      for (const segs of currentSim.ballSegs) {
+        for (let i = 0; i <= 200; i++) {
+          const p = sampleTrack(segs, start + (i / 200) * len, beatDur)
+          minX = Math.min(minX, p[0])
+          maxX = Math.max(maxX, p[0])
+          minZ = Math.min(minZ, p[2])
+          maxZ = Math.max(maxZ, p[2])
+        }
+      }
+      if (minX < maxX) {
+        panZ = (minZ + maxZ) / 2
+        const aspect = Math.max(T.camera.aspect, 0.5)
+        const halfH = Math.max((maxZ - minZ) / 2, (maxX - minX) / 2 / aspect, 40)
+        const fit = (halfH * 1.45) / Math.tan((T.camera.fov * Math.PI) / 360)
+        radius = Math.min(2000, Math.max(70, fit))
+      }
+    }
+    cam.radiusT = radius
+    cam.panT.set(0, 0, panZ)
+    if (snap) {
+      cam.theta = cam.thetaT
+      cam.phi = cam.phiT
+      cam.radius = radius
+      cam.pan.copy(cam.panT)
+    }
   }
+  const dbl = () => frameCamera(false)
   const ctx = (e: MouseEvent) => e.preventDefault()
   domEl.addEventListener('pointerdown', down)
   domEl.addEventListener('pointermove', move)
@@ -278,14 +318,20 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         const geo = new THREE.BufferGeometry()
         geo.setAttribute('position', new THREE.BufferAttribute(arr, 3))
         geo.setDrawRange(0, 0)
+        // depthTest off + late renderOrder: traces are a diagram overlay,
+        // always readable over the rig/hands instead of sinking into the
+        // dark figure whenever the pattern crosses the body (from the
+        // frontal home view, it always does)
         const line = new THREE.Line(
           geo,
           new THREE.LineBasicMaterial({
             color: ORBIT_COLORS[b.orbit % ORBIT_COLORS.length],
             transparent: true,
-            opacity: 0.85,
+            opacity: 0.9,
+            depthTest: false,
           }),
         )
+        line.renderOrder = 10
         line.frustumCulled = false
         T.scene.add(line)
         return { line, arr, count: 0 }
@@ -294,6 +340,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       clock.tSec = 0
       clock.last = null
       clock.prevTB = -1
+      // jump-cut to the new pattern's framing; damped drift between two
+      // unrelated patterns just reads as lag
+      frameCamera(true)
     },
 
     setOpts(next) {
