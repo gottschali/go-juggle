@@ -32,7 +32,6 @@ export function GeneratorResultsTable({ siteswaps }: GeneratorResultsTableProps)
   const sorted = useMemo(() => {
     const keys: Record<string, (s: GeneratedSiteswap) => string | number | boolean> = {
       notation: (s) => s.notation,
-      name: (s) => s.name ?? '',
       props: (s) => s.props ?? 0,
       period: (s) => s.period ?? 0,
       max_height: (s) => s.max_height ?? 0,
@@ -72,7 +71,6 @@ export function GeneratorResultsTable({ siteswaps }: GeneratorResultsTableProps)
             </>
           ),
         },
-        { accessor: 'name', title: 'Name', sortable: true },
         { accessor: 'props', title: 'Props', sortable: true, textAlign: 'right' },
         { accessor: 'period', title: 'Period', sortable: true, textAlign: 'right' },
         { accessor: 'max_height', title: 'Max height', sortable: true, textAlign: 'right' },
