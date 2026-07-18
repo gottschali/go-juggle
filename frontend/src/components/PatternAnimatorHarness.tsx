@@ -5,7 +5,8 @@
 // packages at M2 (docs/ANIMATOR_WORKPLAN.md) -- this file now only owns app
 // chrome: pattern/preset/dwell/tempo controls, layer toggles, and playback.
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   ActionIcon,
   Alert,
@@ -35,14 +36,30 @@ import type { Layers } from '@gojuggle/animator-three'
 
 const QUICK_PATTERNS = ['3', '42', '441', '531', '51', '97531']
 
+// URL param defaults; params at these values are dropped from the URL
+const DEFAULTS = { ss: '531', preset: 'cascade', dwell: 1.3, tempo: 4.0 }
+
+const paramNumber = (raw: string | null, min: number, max: number, fallback: number) => {
+  const v = raw === null ? NaN : Number(raw)
+  return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
+}
+
 export function PatternAnimatorHarness() {
   const animatorRef = useRef<PatternAnimatorRef>(null)
 
-  const [ssText, setSsText] = useState('531')
-  const [applied, setApplied] = useState('531')
-  const [preset, setPreset] = useState('cascade')
-  const [dwell, setDwell] = useState(1.3)
-  const [tempo, setTempo] = useState(4.0)
+  // Harness state is shareable via URL params (?ss=531&preset=factory&
+  // dwell=1.3&tempo=4) -- the M3 dev-loop requirement, served by this
+  // harness rather than a separate bare page.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialSs = searchParams.get('ss') ?? DEFAULTS.ss
+  const [ssText, setSsText] = useState(initialSs)
+  const [applied, setApplied] = useState(initialSs)
+  const [preset, setPreset] = useState(() => {
+    const p = searchParams.get('preset')
+    return p !== null && p in PRESETS ? p : DEFAULTS.preset
+  })
+  const [dwell, setDwell] = useState(() => paramNumber(searchParams.get('dwell'), 0.4, 1.9, DEFAULTS.dwell))
+  const [tempo, setTempo] = useState(() => paramNumber(searchParams.get('tempo'), 2, 6, DEFAULTS.tempo))
   const [playing, setPlaying] = useState(true)
   const [layers, setLayers] = useState<Layers>({
     props: true,
@@ -54,6 +71,24 @@ export function PatternAnimatorHarness() {
   const [follow, setFollow] = useState(true)
   const [overlay, setOverlay] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setSearchParams(
+      (prev) => {
+        const sync = (key: string, value: string, def: string) => {
+          if (value === def) prev.delete(key)
+          else prev.set(key, value)
+        }
+        sync('ss', applied, DEFAULTS.ss)
+        sync('preset', preset, DEFAULTS.preset)
+        // slider steps can leave float residue; round before comparing/writing
+        sync('dwell', String(Math.round(dwell * 100) / 100), String(DEFAULTS.dwell))
+        sync('tempo', String(Math.round(tempo * 10) / 10), String(DEFAULTS.tempo))
+        return prev
+      },
+      { replace: true },
+    )
+  }, [applied, preset, dwell, tempo, setSearchParams])
 
   const choosePreset = (key: string) => {
     setPreset(key)
