@@ -29,3 +29,17 @@ export function orbitColor(orbitIndex: number): string {
 export function propColor(propIndex: number): string {
   return ORBIT_COLORS[propIndex % ORBIT_COLORS.length]
 }
+
+// Some consumers (the passist animation widget feeds prop colors into
+// three.js materials) cannot resolve CSS variables, so the palette entry has
+// to be flattened to the computed color value the theme currently assigns.
+export function propColorResolved(propIndex: number): string {
+  const cssVar = propColor(propIndex)
+  const name = cssVar.match(/^var\((.+)\)$/)?.[1]
+  if (name && typeof window !== 'undefined') {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+    if (value) return value
+  }
+  // mantine gray-6; only reachable outside a themed DOM (tests, SSR)
+  return '#868e96'
+}
