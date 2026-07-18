@@ -37,7 +37,7 @@ export interface FitTransform {
 /**
  * Computes a uniform scale + translate so every node (plus a margin) fits
  * within width x height. Only ever shrinks (scale capped at 1), so small
- * graphs keep their natural settled size and position — this exists to stop
+ * graphs keep their natural settled size and position - this exists to stop
  * larger graphs' settled layout from being clipped by the fixed canvas.
  */
 export function computeFitTransform(

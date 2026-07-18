@@ -1,5 +1,5 @@
 // Pure logic for building the siteswap ladder diagram dataset.
-// No React/DOM/D3 dependencies — importable in tests or non-browser contexts.
+// No React/DOM/D3 dependencies - importable in tests or non-browser contexts.
 //
 // Supports vanilla siteswap notation (digits 0-9, letters a-z for heights ≥ 10).
 // Passing-pattern and multiplex notation are not yet handled.
@@ -48,12 +48,12 @@ export function parseSequenceThrows(sequence: string): number[] {
  * A naive forward simulation that seeds beats [0, numBalls) with fresh ids
  * breaks whenever numBalls > period: beat `numBalls - 1` is past the first
  * period, so an earlier beat's throw lands on it and overwrites its seeded id
- * before it's ever used as a source (e.g. 741: 4 balls, period 3 — beat 3's
+ * before it's ever used as a source (e.g. 741: 4 balls, period 3 - beat 3's
  * seeded id 3 is clobbered by beat 2's throw before beat 3 is read).
  *
  * Instead, run a warm-up of whole periods (long enough that every beat's
  * throw source is itself in-window) minting a fresh synthetic id for any beat
- * reached with none yet, then only report beats after the warm-up — by then
+ * reached with none yet, then only report beats after the warm-up - by then
  * no more synthetic ids are minted, so every real ball has a single stable id.
  */
 export function propColorsOf(heights: number[], numBeats: number): number[] {
@@ -87,8 +87,8 @@ export function propColorsOf(heights: number[], numBeats: number): number[] {
 /**
  * Build the node/link dataset for a siteswap ladder diagram.
  *
- * mode='single' — one horizontal timeline (original behaviour).
- * mode='ladder' — two timelines (right hand, left hand), throws alternate
+ * mode='single' - one horizontal timeline (original behaviour).
+ * mode='ladder' - two timelines (right hand, left hand), throws alternate
  *   hands as in standard ladder notation: even beats are right hand, odd are
  *   left hand; a throw of odd height crosses, even height stays on the same hand.
  *

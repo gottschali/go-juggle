@@ -50,7 +50,7 @@ export function JugglingCardsSequence({
   const ids = selected.map((_, index) => String(index))
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   // How many distinct juggling patterns of this exact period these cards can
-  // produce (Butler-Choi-Kim-Seo transfer-matrix + Mobius inversion) — a
+  // produce (Butler-Choi-Kim-Seo transfer-matrix + Mobius inversion) - a
   // "how many possibilities" companion to the count of individual cards
   // shown above the palette.
   const patternCount = useMemo(

@@ -84,7 +84,7 @@ function selfLoop(beat: number, period: number) {
  * Permutation view of a vanilla siteswap: beats on a circle, an arrow from
  * each beat to where its throw lands. Arrows are coloured by the landing
  * permutation's cycle decomposition (site orbit), not by individual prop
- * identity — a single-orbit pattern like 741 draws every arrow the same
+ * identity - a single-orbit pattern like 741 draws every arrow the same
  * colour here, even though its 4 props are physically distinct.
  */
 export function PermutationCircle({

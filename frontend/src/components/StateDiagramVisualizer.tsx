@@ -80,7 +80,7 @@ const neighbour = (c: CellRef, dir: Direction): CellRef => {
 // From a home (·/↻) a vertical move slides down/up the column to the next throw;
 // from a throw a horizontal move slides along the row to the state's home (·).
 // It returns every cell crossed (including the destination), or null if the move
-// is not possible — so the walk can never stop mid-corridor.
+// is not possible - so the walk can never stop mid-corridor.
 const slideTo = (grid: DiagramGrid, from: CellRef, dir: Direction): CellRef[] | null => {
   const n = grid.states.length
   const inBounds = (c: CellRef) => c.row >= 0 && c.row < n && c.col >= 0 && c.col < n
@@ -268,7 +268,7 @@ function HowToUse({ showKeyHints }: { showKeyHints: boolean }) {
         </List.Item>
         <List.Item>
           Reverse a move to undo it{showKeyHints ? ' (or press Backspace)' : ''}. Return to where you
-          started to complete a pattern — the first loop is a prime siteswap, longer loops are
+          started to complete a pattern - the first loop is a prime siteswap, longer loops are
           composite.
         </List.Item>
       </List>
@@ -414,7 +414,7 @@ function WalkControls({ walk, onReset, discoveredInfo }: WalkControlsProps) {
         </Alert>
       ) : walk.current ? (
         <Text size="xs" c="dimmed">
-          Walking from a state — pick up throws and return to the start to close a pattern.
+          Walking from a state - pick up throws and return to the start to close a pattern.
         </Text>
       ) : null}
     </Stack>

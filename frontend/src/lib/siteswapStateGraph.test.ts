@@ -15,10 +15,10 @@ import { fetchGraphJSON } from '../api/siteswap'
 const graph = await fetchGraphJSON(3, 5, 1)
 
 // ---------------------------------------------------------------------------
-// fetchGraphJSON — adapted WASM graph (3 balls, height 5)
+// fetchGraphJSON - adapted WASM graph (3 balls, height 5)
 // ---------------------------------------------------------------------------
 
-describe('fetchGraphJSON — 3 balls, height 5', () => {
+describe('fetchGraphJSON - 3 balls, height 5', () => {
   it('produces C(5,3) = 10 nodes', () => {
     expect(graph.nodes).toHaveLength(10)
   })
@@ -55,7 +55,7 @@ describe('fetchGraphJSON — 3 balls, height 5', () => {
   })
 })
 
-describe('fetchGraphJSON — 1 ball, height 3', () => {
+describe('fetchGraphJSON - 1 ball, height 3', () => {
   it('produces the states "1", "01", "001"', async () => {
     const g = await fetchGraphJSON(1, 3, 1)
     const ids = g.nodes.map((n) => n.id).sort()
@@ -79,20 +79,20 @@ function edge(source: string, target: string, height: number): StateEdge {
   }
 }
 
-describe('derivePattern — empty selection', () => {
+describe('derivePattern - empty selection', () => {
   it('returns null', () => {
     expect(derivePattern(new Set())).toBeNull()
   })
 })
 
-describe('derivePattern — broken path (no cycle)', () => {
+describe('derivePattern - broken path (no cycle)', () => {
   it('returns null when the path does not close', () => {
     const edges = new Set([edge('A', 'B', 3), edge('B', 'C', 5)])
     expect(derivePattern(edges)).toBeNull()
   })
 })
 
-describe('derivePattern — 531 pattern', () => {
+describe('derivePattern - 531 pattern', () => {
   // 531: three states in a cycle, throws 5, 3, 1 in some order
   // From state S1 throw 5 → S2, from S2 throw 3 → S3, from S3 throw 1 → S1
   it('derives "531" from a manually constructed cycle', () => {
@@ -105,7 +105,7 @@ describe('derivePattern — 531 pattern', () => {
   })
 })
 
-describe('derivePattern — single self-loop', () => {
+describe('derivePattern - single self-loop', () => {
   it('returns the single throw as a pattern', () => {
     const e: StateEdge = {
       id: makeEdgeId('A', 'A', throwToChar(3)),
@@ -119,7 +119,7 @@ describe('derivePattern — single self-loop', () => {
   })
 })
 
-describe('derivePattern — 333 pattern', () => {
+describe('derivePattern - 333 pattern', () => {
   it('derives "333" from a 3-cycle of throw-3 edges', () => {
     const edges = new Set([
       edge('S1', 'S2', 3),
@@ -132,7 +132,7 @@ describe('derivePattern — 333 pattern', () => {
   })
 })
 
-describe('derivePattern — from real graph', () => {
+describe('derivePattern - from real graph', () => {
   it('correctly extracts "531" from the WASM 3-ball-5-height graph', () => {
     // Tracing the 531 cycle in the 3-ball/5-height state graph:
     //   "111" --5--> "11001" --3--> "1011" --1--> "111"

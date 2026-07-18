@@ -119,7 +119,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
   }
 
   // Card representation (BCKS cards) works for both vanilla and multiplex
-  // patterns, unlike the state graph above — it only fails for sync/passing
+  // patterns, unlike the state graph above - it only fails for sync/passing
   // patterns, which cardsFromSiteswap reports as an error.
   const cardsQuery = useQuery({
     queryKey: ['cards-from-siteswap', patternTrimmed],

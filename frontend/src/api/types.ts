@@ -68,7 +68,7 @@ export interface DiagramPath {
 }
 
 // The /generate endpoint dumps the same full siteswap.Siteswap struct as
-// /info, just under a different response envelope — so this is SiteswapInfo
+// /info, just under a different response envelope - so this is SiteswapInfo
 // in all but name.
 export type GeneratedSiteswap = SiteswapInfo
 
@@ -79,7 +79,7 @@ export interface GenerateResult {
   reason?: string
 }
 
-// Mirrors pkg/siteswap/graph.go — used when consuming the /api/v1/graph JSON endpoint.
+// Mirrors pkg/siteswap/graph.go - used when consuming the /api/v1/graph JSON endpoint.
 export interface GraphNode {
   id: string
   label: string

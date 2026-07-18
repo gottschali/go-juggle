@@ -73,7 +73,7 @@ describe("cellStateAt / toggleCell", () => {
     // (0,1) is blocked because column 1 is taken by (1,1).
     expect(cellStateAt(selection, 0, 1)).toBe(BLOCKED);
     selection = toggleCell(selection, 0, 0); // deselect (0,0)
-    // (0,1) must remain blocked — column 1 is still taken.
+    // (0,1) must remain blocked - column 1 is still taken.
     expect(cellStateAt(selection, 0, 1)).toBe(BLOCKED);
     expect(cellStateAt(selection, 0, 0)).toBe(EMPTY);
   });

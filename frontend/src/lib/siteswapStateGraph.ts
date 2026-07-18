@@ -1,5 +1,5 @@
 // Pure logic for siteswap pattern derivation and tracing on state graphs.
-// No React/DOM/D3 dependencies — importable in tests or non-browser contexts.
+// No React/DOM/D3 dependencies - importable in tests or non-browser contexts.
 //
 // Graph enumeration itself lives in the Go library (pkg/siteswap) and reaches
 // the frontend through the WASM module (fetchGraphJSON); this module only
@@ -31,7 +31,7 @@ export type StateNode = ModelStateNode<SiteswapNodeMeta>
 export type StateEdge = ModelStateEdge<SiteswapEdgeMeta>
 export type StateGraphData = ModelStateGraph<SiteswapNodeMeta, SiteswapEdgeMeta>
 
-/** Stable id for a directed edge — equals the legacy `makeEdgeKey` value. */
+/** Stable id for a directed edge - equals the legacy `makeEdgeKey` value. */
 export function makeEdgeId(source: string, target: string, label: string): string {
   return `${source}:${target}:${label}`
 }
@@ -111,7 +111,7 @@ function traceFromNode(
 
 /**
  * Trace a siteswap notation through a pre-computed state graph and return
- * the ordered (stateId, edgeId) step sequence — the walk the animator plays
+ * the ordered (stateId, edgeId) step sequence - the walk the animator plays
  * back. Returns null if the pattern cannot be traced in the given graph.
  */
 export function walkPattern(notation: string, data: StateGraphData): PatternWalk | null {

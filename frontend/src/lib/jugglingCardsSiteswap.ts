@@ -1,7 +1,7 @@
 //
 // Converts between BCKS card sequences (./jugglingCards.ts) and siteswap
 // notation. The paper only defines cards and counts closed walks through
-// them (Lemma 2/3, Theorem 12) — it does not specify this reconstruction,
+// them (Lemma 2/3, Theorem 12) - it does not specify this reconstruction,
 // so it's original to this project and verified by round-tripping known
 // patterns (see jugglingCardsSiteswap.test.ts and Task 5's round-trip tests).
 
@@ -22,7 +22,7 @@ function precomputeStep(card: JugglingCard): CardStep {
 
   if (!card.isThrow) {
     // A non-throw card is always the identity (arrival === departure elementwise,
-    // guaranteed by every JugglingCard producer) — map every position straight
+    // guaranteed by every JugglingCard producer) - map every position straight
     // across rather than reinterpreting `continuations`, whose indexing convention
     // differs between producers (enumerateCards vs. this file's cardsFromThrows).
     card.arrival.forEach((_, i) => continueTo.set(i, i))
@@ -36,7 +36,7 @@ function precomputeStep(card: JugglingCard): CardStep {
 
 // Generous bound: a traced ball either resolves within a small multiple of
 // the period or the sequence has a group that's never actually thrown
-// (parked aloft forever) — either way, not worth tracing further.
+// (parked aloft forever) - either way, not worth tracing further.
 const MAX_TRACE_MULTIPLIER = 64
 
 function traceHeight(steps: CardStep[], throwBeat: number, startDeparture: number): number | null {
@@ -162,7 +162,7 @@ function cardsFromThrows(throws: number[][]): CardsResult {
 
 const SOLO_ASYNC_ONLY_ERROR = 'Cards only model a single async juggler (no sync or passing patterns).'
 
-/** Parses siteswap notation (via the Go siteswap library, over WASM — the same parser the Trainer panel uses) and reconstructs the unique card sequence producing it. */
+/** Parses siteswap notation (via the Go siteswap library, over WASM - the same parser the Trainer panel uses) and reconstructs the unique card sequence producing it. */
 export async function cardsFromSiteswap(pattern: string): Promise<CardsResult> {
   const trimmed = pattern.trim()
   if (!trimmed) return { error: 'Enter a siteswap.' }

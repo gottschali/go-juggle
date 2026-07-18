@@ -20,7 +20,7 @@ interface SiteswapArcTimelineProps {
   periods?: number;
   /**
    * How to color each arc/beat:
-   * - "orbit": the landing permutation's cycle (site orbit) — the default.
+   * - "orbit": the landing permutation's cycle (site orbit) - the default.
    *   A single-orbit pattern like 741 draws every arc the same color.
    * - "prop": individual prop identity. Only distinguishes props that share
    *   an orbit when `periods` is high enough to show more than one of them.

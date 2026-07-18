@@ -73,7 +73,7 @@ export function SiteswapTrainer({
   });
   const period = parsed.period;
   const running = parsed.valid && period > 0;
-  // Always render at least one reel — empty when the pattern is invalid.
+  // Always render at least one reel - empty when the pattern is invalid.
   const jugglers = parsed.jugglers.length > 0 ? parsed.jugglers : [{ tokens: [] }];
 
   const [beatIndex, setBeatIndex] = useState(0);

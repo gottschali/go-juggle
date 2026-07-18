@@ -39,7 +39,7 @@ export async function recordFrames(opts: RecordOpts): Promise<Blob> {
 
   // Render at scaleFactor x pixel density: the canvas backing store is larger,
   // but everything is drawn using the same logical width/height (opts.width /
-  // opts.height) so layout/fit-transform math is unaffected — only crispness
+  // opts.height) so layout/fit-transform math is unaffected - only crispness
   // of the exported PNGs changes.
   const canvas = document.createElement('canvas')
   canvas.width = opts.width * scaleFactor

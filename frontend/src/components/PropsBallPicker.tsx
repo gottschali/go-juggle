@@ -2,7 +2,7 @@ import { NumberInput } from '@mantine/core'
 import { useState } from 'react'
 import { Group, Text, UnstyledButton } from '@mantine/core'
 
-// Phosphor "Sphere" fill icon — inline SVG (viewBox 0 0 256 256)
+// Phosphor "Sphere" fill icon - inline SVG (viewBox 0 0 256 256)
 function SphereIcon({ size = 28, color = 'var(--mantine-color-dark-9)' }: { size?: number; color?: string }) {
   return (
     <svg
