@@ -15,6 +15,16 @@ interface RawResult {
   error?: string
 }
 
+/* Runtime class installed on globalThis by wasm_exec.js (the glue script
+   shipped with the Go toolchain, copied by `make wasm`). Declared locally
+   (not as a project-wide ambient .d.ts) so this module type-checks
+   regardless of which program's `include` picks it up. */
+interface GoRuntime {
+  importObject: WebAssembly.Imports
+  run(instance: WebAssembly.Instance): Promise<void>
+}
+declare const Go: { new (): GoRuntime }
+
 interface GoSiteswapApi {
   info(pattern: string): RawResult
   parsePattern(pattern: string): RawResult

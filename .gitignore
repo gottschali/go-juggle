@@ -45,10 +45,12 @@ tmp/
 # Local scratch data (API caches, review reports)
 /local/
 
-# Frontend
+# Frontend / packages (pnpm workspace)
+/node_modules/
 /frontend/node_modules/
 /frontend/dist/
 /frontend/public/wasm/
+/packages/*/node_modules/
 /static/app/
 
 # Local literature/reference material (papers, notes) - not source controlled

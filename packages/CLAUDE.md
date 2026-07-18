@@ -1,0 +1,28 @@
+# CLAUDE.md — @gojuggle/animator-*
+
+Pure-core / renderer split is load-bearing: `animator-core` has no DOM/three/
+React imports (convention, not CI-enforced -- keep it that way by hand until
+it's worth the automation). `siteswap-core` is the one exception -- it wraps
+the real Go siteswap engine (compiled to WASM, `pkg/siteswap`) via
+`@gojuggle/siteswap-core`'s async loader, so it may touch DOM/Worker/WASM
+globals, but never three or a UI framework. Parsing/validation/orbit *logic*
+lives only in Go; new siteswap notation features are Go changes, not TS.
+`animator-three` may use three but never react; `animator-react` is the only
+package allowed to depend on react.
+
+Choreography = event-attached control points (ANIMATOR_DESIGN.md §6); no
+independent per-hand timelines. Engine changes must keep the invariant suite
+green (continuity, ballistic residual, hand≡prop in carry, seamless loop,
+orbit invariance, reach) once M3 lands it. `buildSim` never throws on
+viability issues -- warnings are the M4 plan, not implemented yet.
+
+Presets are data in `animator-presets` (no DB). `jl-hands.json` is re-exported
+there but not yet wired into real `ChoreoFn` generators -- that's M4.
+`jif-io` currently only owns the `Jif` type; real JML/JIF parse/serialize
+logic lands at M3/M4. Walk/trace view is experimental and excluded from
+goldens once the M3 suite exists.
+
+Roadmap: M0 fallback embeds → M1 prior art → M2 packages (this split) → M3
+tests → M4 choreography lib → M5 renderer swap-in; details in
+docs/ANIMATOR_WORKPLAN.md (untracked, per-worktree copy) and
+docs/ANIMATOR_DESIGN.md.

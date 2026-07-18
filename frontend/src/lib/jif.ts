@@ -4,17 +4,11 @@
 // `highLevelDescription`-only JIF (verified against animation-widget-standalone.mjs) --
 // so this fills that gap using the throw values our own parser already extracts.
 // JIF shape reference: docs/ANIMATOR_WORKPLAN.md M1 (passist src/lib/jif.mjs).
+import type { Jif } from '@gojuggle/jif-io'
 import { propColorResolved } from './orbitColors'
 import { parseVanillaThrows, throwToChar } from './siteswapNotation'
 
-export interface Jif {
-  jugglers: { position: [number, number, number]; lookAt: [number, number, number] }[]
-  limbs: { juggler: number; type: string }[]
-  props: { color: string; type: string }[]
-  throws: { time: number; duration: number; from: number; to: number; label: string }[]
-  timeStretchFactor: number
-  repetition: { period: number }
-}
+export type { Jif }
 
 /**
  * Builds a JIF for a vanilla siteswap. `propCount` should be the pattern's
