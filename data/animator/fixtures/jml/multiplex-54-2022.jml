@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!-- from Juggling Lab patterns/Alanz_Multiplex etcetera.jml (GPL-2.0); feature: async multiplex -->
+<jml version="3">
+<pattern>
+<title>[54]2022</title>
+<prop type="ball" mod="color={250,0,0}"/>
+<prop type="ball" mod="color={0,220,0}"/>
+<prop type="ball" mod="color={0,0,240}"/>
+<setup jugglers="1" paths="3" props="1,2,3"/>
+<symmetry type="delay" pperm="(1)(2)(3)" delay="2.6666"/>
+<symmetry type="switchdelay" jperm="(1,1*)" pperm="(1)(2,3)"/>
+<event x="14" y="0" z="0" t="0" hand="1:right">
+<throw path="1" type="toss"/>
+<throw path="2" type="toss"/>
+</event>
+<event x="20.7407" y="0" z="0" t="0.1866" hand="1:right"/>
+<event x="-42.75" y="0" z="0" t="0.2666" hand="1:left">
+<holding path="3"/>
+</event>
+<event x="-43.3333" y="0" z="0" t="0.4533" hand="1:left">
+<holding path="3"/>
+</event>
+<event x="33.2592" y="0" z="0" t="0.5333" hand="1:right"/>
+<event x="40" y="0" z="0" t="0.72" hand="1:right">
+<catch path="2"/>
+</event>
+<event x="-44.4166" y="0" z="0" t="0.8" hand="1:left">
+<holding path="3"/>
+</event>
+<event x="-45" y="0" z="0" t="0.9866" hand="1:left">
+<catch path="1"/>
+<holding path="3"/>
+</event>
+<event x="41.0833" y="0" z="0" t="1.0666" hand="1:right">
+<holding path="2"/>
+</event>
+<event x="41.6666" y="0" z="0" t="1.2533" hand="1:right">
+<holding path="2"/>
+</event>
+</pattern>
+</jml>

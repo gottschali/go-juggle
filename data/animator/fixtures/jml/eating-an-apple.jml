@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!-- from Juggling Lab patterns/basic_solo.jml (GPL-2.0); feature: basepattern + hand-edited events -->
+<jml version="3">
+<pattern>
+<title>Eating an apple</title>
+<basepattern notation="siteswap">pattern=33333423;dwell=1.0;bps=3.572;hands=(-7.5,20)(32.5).(10)(32.5).(10)(32.5).(10)(32.5).(10)(30,35).(5)(32.5).(0,35)(0,30).(-10)(32.5).;title=Eating an Apple (for light eaters)</basepattern>
+<prop type="ball"/>
+<setup jugglers="1" paths="3" props="1,1,1"/>
+<symmetry type="delay" pperm="(1)(2,3)" delay="1.8471"/>
+<event x="-7.5" y="0" z="20" t="0" hand="1:right">
+<throw path="1" type="toss"/>
+</event>
+<event x="-32.5" y="0" z="0" t="0" hand="1:left">
+<catch path="2"/>
+</event>
+<event x="32.5" y="0" z="0" t="0.2308" hand="1:right">
+<catch path="3"/>
+</event>
+<event x="-10" y="0" z="0" t="0.2308" hand="1:left">
+<throw path="2" type="toss"/>
+</event>
+<event x="10" y="0" z="0" t="0.4617" hand="1:right">
+<throw path="3" type="toss"/>
+</event>
+<event x="-32.5" y="0" z="0" t="0.4617" hand="1:left">
+<catch path="1"/>
+</event>
+<event x="32.5" y="0" z="0" t="0.6926" hand="1:right">
+<catch path="2"/>
+</event>
+<event x="-10" y="0" z="0" t="0.6926" hand="1:left">
+<throw path="1" type="toss"/>
+</event>
+<event x="10" y="0" z="0" t="0.9235" hand="1:right">
+<throw path="2" type="toss"/>
+</event>
+<event x="-32.5" y="0" z="0" t="0.9235" hand="1:left">
+<catch path="3"/>
+</event>
+<event x="30" y="0" z="35" t="1.1544" hand="1:right">
+<catch path="1"/>
+</event>
+<event x="-5" y="0" z="0" t="1.1544" hand="1:left">
+<throw path="3" type="toss"/>
+</event>
+<event x="8.1673" y="0" z="35.2969" t="1.3509" hand="1:right">
+<holding path="1"/>
+</event>
+<event x="-32.5" y="0" z="0" t="1.3853" hand="1:left">
+<catch path="2"/>
+</event>
+<event x="-1.0524" y="-18" z="52.2112" t="1.572" hand="1:right">
+<holding path="1"/>
+</event>
+<event x="10" y="0" z="0" t="1.6162" hand="1:left">
+<throw path="2" type="toss"/>
+</event>
+</pattern>
+</jml>

@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!-- from Juggling Lab patterns/basic_solo.jml (GPL-2.0); feature: one-handed pattern, idle hand -->
+<jml version="3">
+<pattern>
+<title>2-in-1-Hand Tennis</title>
+<basepattern notation="siteswap">pattern=(2,4)(2,4x)(4,2)(4x,2);bps=5;dwell=1.0;hands=(12.5)(12.5).(12.5)(37.5,15).(12.5)(12.5).(37.5,15)(12.5).(12.5)(37.5,15).(12.5)(12.5).(37.5,15)(12.5).(12.5)(12.5).;title=2-in-1-Hand Tennis</basepattern>
+<prop type="ball"/>
+<setup jugglers="1" paths="3" props="1,1,1"/>
+<symmetry type="delay" pperm="(1)(2)(3)" delay="1.5455"/>
+<symmetry type="switchdelay" jperm="(1,1*)" pperm="(1,2)(3)"/>
+<event x="12.5" y="0" z="0" t="0" hand="1:right">
+<throw path="1" type="toss"/>
+</event>
+<event x="-12.5" y="0" z="0" t="0" hand="1:left">
+<holding path="2"/>
+</event>
+<event x="37.5" y="0" z="15" t="0.1931" hand="1:right">
+<catch path="3"/>
+</event>
+<event x="-12.5" y="0" z="0" t="0.2318" hand="1:left">
+<holding path="2"/>
+</event>
+<event x="37.5" y="0" z="15" t="0.3863" hand="1:right">
+<throw path="3" type="toss"/>
+</event>
+<event x="-11.4736" y="0" z="0.1227" t="0.4714" hand="1:left">
+<holding path="2"/>
+</event>
+<event x="12.5" y="0" z="0" t="0.5795" hand="1:right">
+<catch path="1"/>
+</event>
+</pattern>
+</jml>

@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<!-- from Juggling Lab patterns/basic_solo.jml (GPL-2.0); feature: multiplex throw/catch events -->
+<jml version="3">
+<pattern>
+<title>Multiplex</title>
+<prop type="ball"/>
+<setup jugglers="1" paths="3" props="1,1,1"/>
+<symmetry type="delay" pperm="(1)(2)(3)" delay="3.862"/>
+<symmetry type="switchdelay" jperm="(1,1*)" pperm="(1,2)(3)"/>
+<event x="15.5116" y="0" z="2.9922" t="0.1766" hand="1:right">
+<throw path="2" type="toss"/>
+<throw path="3" type="toss"/>
+</event>
+<event x="-16.0256" y="0" z="8.4935" t="0.2781" hand="1:left">
+<catch path="1"/>
+</event>
+<event x="5.0527" y="0" z="36.9542" t="0.4618" hand="1:right">
+<catch path="3"/>
+</event>
+<event x="29.2968" y="0" z="3.7241" t="0.5092" hand="1:left">
+<throw path="1" type="toss"/>
+</event>
+<event x="26.3153" y="0" z="55.0426" t="0.6165" hand="1:right">
+<holding path="3"/>
+</event>
+<event x="20.4452" y="0" z="14.7677" t="0.6527" hand="1:left">
+<catch path="2"/>
+</event>
+<event x="48.1474" y="0" z="39.1488" t="0.7582" hand="1:right">
+<holding path="3"/>
+</event>
+<event x="29.214" y="0" z="3.2547" t="0.9143" hand="1:right">
+<catch path="1"/>
+<holding path="3"/>
+</event>
+<event x="-3.6988" y="0" z="5.82" t="1.0042" hand="1:left">
+<throw path="2" type="toss"/>
+</event>
+<event x="7.5839" y="0" z="8.0751" t="1.1454" hand="1:right">
+<throw path="1" type="toss"/>
+<throw path="3" type="toss"/>
+</event>
+<event x="9.7394" y="0" z="37.863" t="1.2703" hand="1:left">
+<catch path="3"/>
+</event>
+<event x="-9.9206" y="0" z="51.5832" t="1.396" hand="1:left">
+<holding path="3"/>
+</event>
+<event x="35.5863" y="0" z="3.867" t="1.4519" hand="1:right">
+<catch path="2"/>
+</event>
+<event x="-35.703" y="0" z="17.5049" t="1.5164" hand="1:left">
+<holding path="3"/>
+</event>
+<event x="-21.1425" y="0" z="3.5677" t="1.6569" hand="1:left">
+<catch path="1"/>
+<holding path="3"/>
+</event>
+<event x="16.003" y="0" z="7.9939" t="1.7184" hand="1:right">
+<throw path="2" type="toss"/>
+</event>
+<event x="-26.0499" y="0" z="-16.3029" t="1.892" hand="1:left">
+<holding path="1"/>
+<holding path="3"/>
+</event>
+</pattern>
+</jml>

@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!-- from Juggling Lab patterns/basic_solo.jml (GPL-2.0); feature: dense intermediate hand events -->
+<jml version="3">
+<pattern>
+<title>Rubenstein&apos;s Revenge</title>
+<basepattern notation="siteswap">pattern=35223;bps=5;dwell=1.0;hands=(32.5,40)(7.5,30).(-25,-15)(-2.5).(-30,10)(-5,10).(30,10)(7.5,5).(-25,-10)(17.5,-10).;title=Rubenstein&apos;s Revenge</basepattern>
+<prop type="ball"/>
+<setup jugglers="1" paths="3" props="1,1,1"/>
+<symmetry type="delay" pperm="(1)(2)(3)" delay="2.0689"/>
+<symmetry type="switchdelay" jperm="(1,1*)" pperm="(1)(2)(3)"/>
+<event x="-2.7934" y="0" z="32.3932" t="0.064" hand="1:right">
+<holding path="2"/>
+</event>
+<event x="7.9933" y="0" z="9.3936" t="0.1827" hand="1:right">
+<holding path="2"/>
+</event>
+<event x="-28.7457" y="0" z="21.5084" t="0.1874" hand="1:left">
+<catch path="3"/>
+</event>
+<event x="-37.1632" y="0" z="36.1346" t="0.2874" hand="1:left">
+<holding path="3"/>
+</event>
+<event x="-9.6222" y="0" z="1.2878" t="0.3241" hand="1:right">
+<throw path="2" type="toss"/>
+</event>
+<event x="-7.9916" y="0" z="49.3864" t="0.3682" hand="1:left">
+<holding path="3"/>
+</event>
+<event x="9.867" y="0" z="25.6334" t="0.4559" hand="1:left">
+<holding path="3"/>
+</event>
+<event x="-13.5971" y="0" z="13.6449" t="0.5401" hand="1:left">
+<holding path="3"/>
+</event>
+<event x="25.4101" y="0" z="0.8294" t="0.5862" hand="1:right">
+<catch path="1"/>
+</event>
+<event x="-20.3483" y="0" z="31.0158" t="0.6368" hand="1:left">
+<throw path="3" type="toss"/>
+</event>
+<event x="-2.9849" y="0" z="24.1707" t="0.7758" hand="1:left">
+<catch path="2"/>
+</event>
+<event x="11.5531" y="0" z="8.0518" t="0.8881" hand="1:left">
+<holding path="2"/>
+</event>
+<event x="-18.4467" y="0" z="-0.5026" t="0.9103" hand="1:right">
+<throw path="1" type="toss"/>
+</event>
+<event x="23.0759" y="0" z="25.9622" t="0.9887" hand="1:left">
+<holding path="2"/>
+</event>
+</pattern>
+</jml>
