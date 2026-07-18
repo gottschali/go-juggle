@@ -33,7 +33,10 @@ export interface Sim {
   ballSegs: Segment[][]
   handSegs: [Segment[], Segment[]]
   cycles: number[][]
-  loop: { start: number; len: number }
+  // `end` is the last beat up to which the steady-state (post-warmup, pre-cutoff)
+  // window is valid -- start + len <= end always, so callers checking looped
+  // periodicity across more than one `len` can stay within [start, end].
+  loop: { start: number; len: number; end: number }
 }
 
 export interface Preset {

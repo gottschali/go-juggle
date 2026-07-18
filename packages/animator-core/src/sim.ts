@@ -90,5 +90,5 @@ export function buildSim(
   const start = Math.ceil((3 * maxT + 4) / L) * L
   const rawEnd = simBeats - 3 * maxT - 4
   const loopLen = Math.max(Math.floor((rawEnd - start) / L) * L, L)
-  return { balls, ballSegs, handSegs, cycles, loop: { start, len: loopLen } }
+  return { balls, ballSegs, handSegs, cycles, loop: { start, len: loopLen, end: rawEnd } }
 }
