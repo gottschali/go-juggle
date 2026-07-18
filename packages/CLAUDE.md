@@ -12,15 +12,21 @@ package allowed to depend on react.
 
 Choreography = event-attached control points (ANIMATOR_DESIGN.md §6); no
 independent per-hand timelines. Engine changes must keep the invariant suite
-green (continuity, ballistic residual, hand≡prop in carry, seamless loop,
-orbit invariance, reach) once M3 lands it. `buildSim` never throws on
-viability issues -- warnings are the M4 plan, not implemented yet.
+green: `animator-core/src/invariants.ts` (continuity, ballistic residual,
+hand≡prop in carry, seamless loop, reach budget, hand speed) plus
+`animator-presets/src/matrix.test.ts`'s curated pattern×preset×dwell×tempo
+sweep and `animator-react/src/oracle.test.ts`'s cross-check against the Go
+siteswap engine. `checkSeamlessLoop` compares a *position multiset* across
+balls, not per-ball-index equality -- a ball's own recurrence period is the
+sum of its orbit's heights, which can exceed `loop.len`. `buildSim` never
+throws on viability issues -- warnings are the M4 plan, not implemented yet.
 
 Presets are data in `animator-presets` (no DB). `jl-hands.json` is re-exported
 there but not yet wired into real `ChoreoFn` generators -- that's M4.
-`jif-io` currently only owns the `Jif` type; real JML/JIF parse/serialize
-logic lands at M3/M4. Walk/trace view is experimental and excluded from
-goldens once the M3 suite exists.
+`jif-io` owns JIF parse/serialize (lenient in, strict out, advisory
+warnings -- parseJif throws only on unparseable JSON) and the JL `hands=`
+grammar (`parseJlHands`/`serializeJlHands`); `hands=` -> `EventChoreo`
+conversion is M4. Walk/trace view is experimental and excluded from goldens.
 
 Roadmap: M0 fallback embeds → M1 prior art → M2 packages (this split) → M3
 tests → M4 choreography lib → M5 renderer swap-in; details in

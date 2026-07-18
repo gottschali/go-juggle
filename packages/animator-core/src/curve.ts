@@ -1,6 +1,6 @@
 import type { Segment, Vec3 } from './types'
 
-const G = 980 // cm/s²
+export const G = 980 // cm/s²
 
 // centripetal Catmull–Rom (Barry–Goldman), chain parameter u ∈ [0,1]
 export function crEval(pts: Vec3[], u: number): Vec3 {

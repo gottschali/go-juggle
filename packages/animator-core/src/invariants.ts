@@ -1,0 +1,191 @@
+// Invariant checks for the animator engine (docs/ANIMATOR_WORKPLAN.md M3).
+// Each `check*` function returns a list of violations (empty = healthy) so
+// tests can assert `toEqual([])` and get a readable failure message instead
+// of a single boolean. `packages/CLAUDE.md` requires this suite stay green
+// across engine changes -- these are the invariants it refers to.
+import type { ChoreoFn, Segment, Sim, Vec3 } from './types'
+import { G, sampleSeg, sampleTrack } from './curve'
+
+export interface Violation {
+  kind: string
+  detail: string
+}
+
+const dist = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+/** C0 continuity: consecutive segments on one track must share an endpoint. */
+export function checkContinuity(segs: Segment[], label: string, eps = 1e-6): Violation[] {
+  const violations: Violation[] = []
+  for (let i = 0; i + 1 < segs.length; i++) {
+    const a = segs[i]
+    const b = segs[i + 1]
+    const pa = a.kind === 'carry' ? a.pts[a.pts.length - 1] : a.p1
+    const pb = b.kind === 'carry' ? b.pts[0] : b.p0
+    const d = dist(pa, pb)
+    if (d > eps) {
+      violations.push({ kind: 'continuity', detail: `${label}[${i}->${i + 1}] gap ${d.toFixed(4)}cm` })
+    }
+  }
+  return violations
+}
+
+/** Ballistic residual: flight segments must satisfy z''(t) = -G (finite-difference). */
+export function checkBallisticResidual(segs: Segment[], beatDur: number, tol = 1): Violation[] {
+  const violations: Violation[] = []
+  for (const seg of segs) {
+    if (seg.kind !== 'flight') continue
+    const durSec = (seg.t1 - seg.t0) * beatDur
+    if (durSec < 1e-3) continue
+    const hSec = Math.min(durSec / 8, 0.01)
+    const hBeat = hSec / beatDur
+    const tMid = seg.t0 + (seg.t1 - seg.t0) / 2
+    const z = (tB: number) => sampleSeg(seg, tB, beatDur)[2]
+    const accel = (z(tMid - hBeat) - 2 * z(tMid) + z(tMid + hBeat)) / (hSec * hSec)
+    if (Math.abs(accel + G) > tol) {
+      violations.push({
+        kind: 'ballistic',
+        detail: `flight[${seg.t0},${seg.t1}] z''=${accel.toFixed(1)}, expected ${-G}`,
+      })
+    }
+  }
+  return violations
+}
+
+/**
+ * Hand ≡ prop during carry: buildSim constructs a ball's carry segment from
+ * the same choreo() call as the carrying hand's segment ending at the same
+ * beat (the throw beat = the carry segment's t1), so they must sample
+ * identically -- see sim.ts's shared `cLand`/`c` construction.
+ */
+export function checkHandEqualsProp(sim: Sim, beatDur: number, eps = 1e-3): Violation[] {
+  const violations: Violation[] = []
+  sim.ballSegs.forEach((segs, ball) => {
+    for (const seg of segs) {
+      if (seg.kind !== 'carry') continue
+      const hand = seg.t1 % 2
+      const handTrack = sim.handSegs[hand]
+      for (let u = 0; u <= 1; u += 0.25) {
+        const tB = seg.t0 + u * (seg.t1 - seg.t0)
+        const ballP = sampleTrack(segs, tB, beatDur)
+        const handP = sampleTrack(handTrack, tB, beatDur)
+        const d = dist(ballP, handP)
+        if (d > eps) {
+          violations.push({
+            kind: 'hand-prop',
+            detail: `ball${ball} vs hand${hand} @ ${tB.toFixed(3)} gap ${d.toFixed(4)}cm`,
+          })
+        }
+      }
+    }
+  })
+  return violations
+}
+
+/**
+ * Seamless loop: hand position at t must equal hand position at t+loop.len
+ * (hands are fixed physical roles). Balls are checked as a *position
+ * multiset* rather than by index: a ball's own recurrence period is the sum
+ * of its orbit's heights, which can exceed loop.len (a multiple of
+ * lcm(n, 2, choreoPeriod)) -- only the aggregate scene is guaranteed
+ * loop.len-periodic, per docs/ANIMATOR_WORKPLAN.md M3's "position multiset
+ * at t vs t+loopLen" phrasing. Samples stay within [loop.start, loop.end -
+ * loop.len] so the shifted query point stays inside the simulated
+ * steady-state window.
+ */
+export function checkSeamlessLoop(sim: Sim, beatDur: number, eps = 1e-3): Violation[] {
+  const violations: Violation[] = []
+  const { start, len, end } = sim.loop
+  const span = Math.max(end - len - start, 0)
+  const checkHand = (track: Segment[], label: string) => {
+    for (let i = 0; i <= 8; i++) {
+      const t = start + (i / 8) * span
+      const d = dist(sampleTrack(track, t, beatDur), sampleTrack(track, t + len, beatDur))
+      if (d > eps) {
+        violations.push({ kind: 'loop', detail: `${label} @ ${t.toFixed(2)} vs +${len} gap ${d.toFixed(4)}cm` })
+      }
+    }
+  }
+  checkHand(sim.handSegs[0], 'hand0')
+  checkHand(sim.handSegs[1], 'hand1')
+
+  const cmp = (a: Vec3, b: Vec3) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
+  const multisetAt = (t: number) =>
+    sim.ballSegs.map((segs) => sampleTrack(segs, t, beatDur)).sort(cmp)
+  for (let i = 0; i <= 8; i++) {
+    const t = start + (i / 8) * span
+    const a = multisetAt(t)
+    const b = multisetAt(t + len)
+    a.forEach((p, k) => {
+      const d = dist(p, b[k])
+      if (d > eps) {
+        violations.push({ kind: 'loop', detail: `ball-multiset[${k}] @ ${t.toFixed(2)} vs +${len} gap ${d.toFixed(4)}cm` })
+      }
+    })
+  }
+  return violations
+}
+
+// Mirrors @gojuggle/animator-three's rig.ts SHOULDER/ARM constants (not
+// imported directly -- animator-core stays three-free per packages/CLAUDE.md).
+// If the rig's proportions change, update both; this is the reach the IK
+// solver can actually satisfy before it clamps and visibly shortens the arm.
+const SHOULDER: [Vec3, Vec3] = [
+  [17, -9, 146],
+  [-17, -9, 146],
+]
+const ARM_UPPER = 33
+const ARM_FORE = 31
+export const REACH_BUDGET_CM = ARM_UPPER + ARM_FORE - 0.5
+
+/** Per-preset reach budget: every choreo control point must stay within arm's reach of its shoulder. */
+export function checkReachBudget(
+  choreo: ChoreoFn,
+  choreoPeriod: number,
+  budget = REACH_BUDGET_CM,
+): Violation[] {
+  const violations: Violation[] = []
+  for (const hand of [0, 1] as const) {
+    const anchor = SHOULDER[hand]
+    for (let beat = 0; beat < choreoPeriod; beat++) {
+      const e = choreo(hand, beat)
+      const pts: [string, Vec3][] = [
+        ['thr', e.thr],
+        ['cat', e.cat],
+        ...e.carryVia.map((p, i): [string, Vec3] => [`carryVia${i}`, p]),
+        ...e.emptyVia.map((p, i): [string, Vec3] => [`emptyVia${i}`, p]),
+      ]
+      for (const [label, p] of pts) {
+        const d = dist(p, anchor)
+        if (d > budget) {
+          violations.push({
+            kind: 'reach',
+            detail: `hand${hand} beat${beat} ${label} dist ${d.toFixed(1)}cm > ${budget.toFixed(1)}cm`,
+          })
+        }
+      }
+    }
+  }
+  return violations
+}
+
+export const MAX_HAND_SPEED_CM_S = 2000 // generous "hand didn't teleport" bound, not a tight physical one
+
+/** Max hand speed bound: catches teleporting-hand choreography typos. */
+export function checkHandSpeed(sim: Sim, beatDur: number, maxSpeed = MAX_HAND_SPEED_CM_S): Violation[] {
+  const violations: Violation[] = []
+  const { start, len } = sim.loop
+  const dtBeat = 0.02
+  for (const hand of [0, 1] as const) {
+    const track = sim.handSegs[hand]
+    let prev = sampleTrack(track, start, beatDur)
+    for (let t = start + dtBeat; t <= start + len; t += dtBeat) {
+      const p = sampleTrack(track, t, beatDur)
+      const v = dist(prev, p) / (dtBeat * beatDur)
+      if (v > maxSpeed) {
+        violations.push({ kind: 'hand-speed', detail: `hand${hand} @ ${t.toFixed(2)} speed ${v.toFixed(0)}cm/s` })
+      }
+      prev = p
+    }
+  }
+  return violations
+}
