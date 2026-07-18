@@ -1,0 +1,8984 @@
+{
+  "_meta": {
+    "source": "Juggling Lab patterns/basic_solo.jml (GPL-2.0, github.com/jkboyce/jugglinglab)",
+    "extractor": "data/animator/presets/extract-jl-hands.mjs",
+    "frame": "coords are [x, y, z] in cm, JML event frame: x lateral (mirrored for the left hand), y front/back, z up. Input order in hands= strings is (x, z, y).",
+    "semantics": "Per hands-table beat: index 0 is the throw position; catchIndex marks the catch position (default: last). The catch for the throw on siteswap beat b reads entry (b - 2) mod period. Coords after catchIndex interpolate catch->throw; coords before catchIndex (from index 1) interpolate throw->next catch. null = interpolate. See docs/PRIOR_ART.md."
+  },
+  "patterns": [
+    {
+      "title": "Chops",
+      "pattern": "(4x,2)(2,4x)",
+      "hands": "(-25,-15)(25,30).(17.5,45)(10,45).(17.5,45)(10,45).(-25,-15)(25,30).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 5.591,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -15
+                ],
+                [
+                  25,
+                  0,
+                  30
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  45
+                ],
+                [
+                  10,
+                  0,
+                  45
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  45
+                ],
+                [
+                  10,
+                  0,
+                  45
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -15
+                ],
+                [
+                  25,
+                  0,
+                  30
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Wide Cascade",
+      "pattern": "3",
+      "hands": "(45,20)(52.5,45).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.611,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  45,
+                  0,
+                  20
+                ],
+                [
+                  52.5,
+                  0,
+                  45
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Juggler's Tennis",
+      "pattern": "3",
+      "hands": "(10)(35,15).(10)(20).(35,15)(20).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 3.572,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  20,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  35,
+                  0,
+                  15
+                ],
+                [
+                  20,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Over the Head",
+      "pattern": "3",
+      "hands": "(7.5,95)(30,95).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 3.572,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  7.5,
+                  0,
+                  95
+                ],
+                [
+                  30,
+                  0,
+                  95
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reverse Cascade",
+      "pattern": "3",
+      "hands": "(32.5)(10).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Wide Reverse Cascade",
+      "pattern": "3",
+      "hands": "(30)(-20).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  -20,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reachover",
+      "pattern": "3",
+      "hands": "(10)(32.5).(10)(32.5).(10)(32.5).(32.5)(25).(10)(-32.5,25).(20,-10)(32.5,-15).(0,10)(32.5).(10)(32.5).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.124,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  -32.5,
+                  0,
+                  25
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  20,
+                  0,
+                  -10
+                ],
+                [
+                  32.5,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  10
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reachover (alternate)",
+      "pattern": "3",
+      "hands": "(7.5,-10)(32.5,-15).(32.5)(25).(10)(-32.5,25).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  7.5,
+                  0,
+                  -10
+                ],
+                [
+                  32.5,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  -32.5,
+                  0,
+                  25
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reachunder",
+      "pattern": "3",
+      "hands": "(10)(32.5).(10)(32.5).(10)(32.5).(32.5)(25,20).(10,-15)(-40,-15).(10,20)(32.5,15).(0)(32.5).(10)(32.5).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.124,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  20
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  -15
+                ],
+                [
+                  -40,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  20
+                ],
+                [
+                  32.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reachunder (alternate)",
+      "pattern": "3",
+      "hands": "(7.5,20)(32.5,15).(32.5)(25,20).(10)(-32.5,-25).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.124,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  7.5,
+                  0,
+                  20
+                ],
+                [
+                  32.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  20
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  -32.5,
+                  0,
+                  -25
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Crossed Arm Reverse",
+      "pattern": "3",
+      "hands": "(-30)(-10).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 3.572,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  -10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "1Up-2Up A (Columns)",
+      "pattern": "(4,0)(4,4)",
+      "hands": "(0)(25).(25)(25).(25)(0).(25)(25).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "1Up-2Up B",
+      "pattern": "(4,4)(4x,0)(4,4)(0,4x)",
+      "hands": "(17.5)(35).(17.5)(17.5).(0)(17.5).(17.5)(17.5).(17.5)(17.5).(17.5)(35).(17.5)(17.5).(0)(17.5).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "1Up-2Up C",
+      "pattern": "(4,4)(4x,0)(4,4)(0,4)(4,4)(0,4x)(4,4)(4,0)",
+      "hands": "(17.5)(35).(17.5)(17.5).(35)(17.5).(17.5)(17.5).(17.5)(17.5).(17.5)(0).(17.5)(17.5).(0)(17.5).(17.5)(17.5).(17.5)(35).(17.5)(17.5).(35)(17.5).(17.5)(0).(17.5)(17.5).(0)(17.5).(17.5)(17.5).",
+      "source": "line",
+      "bps": 4.3,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  35,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  35,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "1Up-2Up D",
+      "pattern": "(4,4)(4x,0)(4,4)(0,4x)",
+      "hands": "(-15)(0).(30)(15).(0)(-15).(15)(30).(30)(15).(-15)(0).(15)(30).(0)(-15).",
+      "source": "line",
+      "bps": 4.2,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  -15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  -15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "1Up-2Up E",
+      "pattern": "(4,4)(4,0)",
+      "hands": "(10)(32.5).(10)(10).(-32.5)(10).(10)(10).",
+      "source": "line",
+      "bps": 4.2,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -32.5,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "1Up-2Up F",
+      "pattern": "(6,6)(2x,0)(0,4x)",
+      "hands": "(10)(32.5,35).(10)(10).(10)(10).(10)(10).(10)(10).(32.5,35)(10).",
+      "source": "line",
+      "bps": 6.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  35
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  35
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Arches",
+      "pattern": "3",
+      "hands": "(50,50)(37.5,25).(25)(50,50).(37.5,25)(25).(50,50)(37.5,25).(25)(50,50).(37.5,25)(25).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.43,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  50,
+                  0,
+                  50
+                ],
+                [
+                  37.5,
+                  0,
+                  25
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  50,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  37.5,
+                  0,
+                  25
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  50,
+                  0,
+                  50
+                ],
+                [
+                  37.5,
+                  0,
+                  25
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  50,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  37.5,
+                  0,
+                  25
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Statue of Liberty A",
+      "pattern": "3",
+      "hands": "(30,20)(7.5).(22.5,95)(25,100).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.611,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  20
+                ],
+                [
+                  7.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  22.5,
+                  0,
+                  95
+                ],
+                [
+                  25,
+                  0,
+                  100
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Statue of Liberty B",
+      "pattern": "3",
+      "hands": "(30)(7.5,20).(22.5,95)(25,85).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.269,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  7.5,
+                  0,
+                  20
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  22.5,
+                  0,
+                  95
+                ],
+                [
+                  25,
+                  0,
+                  85
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Shuffle (The Slam)",
+      "pattern": "(2x,4x)",
+      "hands": "(30,50)(0,-25).(35)(25).",
+      "source": "line",
+      "bps": 4.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  50
+                ],
+                [
+                  0,
+                  0,
+                  -25
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  35,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "See Saw Shuffle (Luke's Shuffle)",
+      "pattern": "(2x,4)(4,2x)",
+      "hands": "(35,50)(25,-15).(15)(25).(15)(25).(35,50)(25,-15).",
+      "source": "line",
+      "bps": 4.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  35,
+                  0,
+                  50
+                ],
+                [
+                  25,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  35,
+                  0,
+                  50
+                ],
+                [
+                  25,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "441 Shuffle",
+      "pattern": "441",
+      "hands": "(12.5,-10)(37.5,20).(15)(12,5,-10).(22.5,50)(15).",
+      "source": "line",
+      "bps": 5.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  -10
+                ],
+                [
+                  37.5,
+                  0,
+                  20
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  12,
+                  -10,
+                  5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  22.5,
+                  0,
+                  50
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Both Side Slam",
+      "pattern": "(2x,4x)(4x,2)(4x,2x)(2,4x)",
+      "hands": "(30,50)(25).(25)(15).(10)(25).(15)(15).(25)(15).(30,50)(25).(15)(15).(10)(25).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  50
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  50
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Robot (Machine,Factory)",
+      "pattern": "242334",
+      "hands": "(25,-15)(25,-15).(25)(0).(25,65)(25,65).(0)(15).(-25,65)(12.5,20).(15)(25).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  -15
+                ],
+                [
+                  25,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  65
+                ],
+                [
+                  25,
+                  0,
+                  65
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  65
+                ],
+                [
+                  12.5,
+                  0,
+                  20
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Carry",
+      "pattern": "3",
+      "hands": "(-17.5,60)(17.5,60).(-17.5)(17.5).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -17.5,
+                  0,
+                  60
+                ],
+                [
+                  17.5,
+                  0,
+                  60
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -17.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Follow",
+      "pattern": "423",
+      "hands": "(-25,20)(0,20).(25,50)(-25,50).(0,10)(25,-15).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  20
+                ],
+                [
+                  0,
+                  0,
+                  20
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  50
+                ],
+                [
+                  -25,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  10
+                ],
+                [
+                  25,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Reverse Synchronous Fountain",
+      "pattern": "(4,4)",
+      "hands": "(32.5)(10).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Reverse Fountain",
+      "pattern": "4",
+      "hands": "(32.5)(10).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Columns Switch",
+      "pattern": "(4x,4x)(4,4)",
+      "hands": "(30,10)(10).(30)(10).(10)(30).(10)(30,10).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  10
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  10
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-ball Cross A",
+      "pattern": "(4x,4x)",
+      "hands": "(17.5,15)(32.5).(17.5)(32.5,15).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  15
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-ball Cross B",
+      "pattern": "(4x,4x)",
+      "hands": "(17.5,15)(32.5,15).(17.5)(32.5).(17.5)(32.5).(17.5,15)(32.5,15).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  15
+                ],
+                [
+                  32.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  15
+                ],
+                [
+                  32.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-ball Tennis",
+      "pattern": "44453",
+      "hands": "(10)(0).(10)(37.5,15).(10)(22.5).(37.5,15)(22.5).(10)(22.5).",
+      "source": "line",
+      "bps": 4.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  37.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  22.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  37.5,
+                  0,
+                  15
+                ],
+                [
+                  22.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  22.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-Reverse Cascade",
+      "pattern": "5",
+      "hands": "(32.5)(10).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3-Cascade -> 5-Cascade",
+      "pattern": "[32][32][32][32][32][32][52][52][52]555555522",
+      "hands": "(10)(32.5).",
+      "source": "line",
+      "bps": 4.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "555555744",
+      "pattern": "555555744",
+      "hands": "(10)(32.5).",
+      "source": "line",
+      "bps": 4.7,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3-Shower Japanese OTEDAMA",
+      "pattern": "51",
+      "hands": "(25)(12.5).(12.5)(25).",
+      "source": "line",
+      "bps": 4.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3-Half Shower B",
+      "pattern": "3",
+      "hands": "(37.5,40)(20).(20)(37.5,40).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 3.572,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  37.5,
+                  0,
+                  40
+                ],
+                [
+                  20,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  20,
+                  0,
+                  0
+                ],
+                [
+                  37.5,
+                  0,
+                  40
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Shower",
+      "pattern": "71",
+      "hands": "(25)(12.5).(12.5)(25).",
+      "source": "line",
+      "bps": 5.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Half Shower",
+      "pattern": "53",
+      "hands": "(25)(12.5).(12.5)(25).",
+      "source": "line",
+      "bps": 4.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-Half Shower A",
+      "pattern": "5",
+      "hands": "(37.5,40)(20).(20)(37.5,40).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  37.5,
+                  0,
+                  40
+                ],
+                [
+                  20,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  20,
+                  0,
+                  0
+                ],
+                [
+                  37.5,
+                  0,
+                  40
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-Half Shower B",
+      "pattern": "73",
+      "hands": "(25)(12.5).(12.5)(25).",
+      "source": "line",
+      "bps": 5.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-Half Shower C",
+      "pattern": "(4x,6x)",
+      "hands": "(12.5)(30).(30)(12.5).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "6-Half Shower",
+      "pattern": "75",
+      "hands": "(35)(15).(15)(35).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  35,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3-Synchronous Shower",
+      "pattern": "(2x,4x)",
+      "hands": "(12.5)(25).(25)(12.5).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.331,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Synchronous Shower",
+      "pattern": "(2x,6x)",
+      "hands": "(12.5)(25).(25)(12.5).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 5.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3-High-Low Shower A",
+      "pattern": "7131",
+      "hands": "(25)(12.5).(12.5)(25).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3-High-Low Shower B",
+      "pattern": "(2x,6x)(2x,2x)",
+      "hands": "(15)(30,15).(30,15)(15).(15)(15,15).(15,15)(15).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 6.4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  15
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  15
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3-High-Low Shower C",
+      "pattern": "315171",
+      "hands": "(25)(12.5).(12.5)(25).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 5.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-High-Low Shower",
+      "pattern": "9151",
+      "hands": "(25)(12.5).(12.5)(25).",
+      "source": "line",
+      "bps": 6,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Under-the-Hand Shower",
+      "pattern": "(2x,4x)",
+      "hands": "(-7.5,20)(7.5,20).(-25)(12.5).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.3,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -7.5,
+                  0,
+                  20
+                ],
+                [
+                  7.5,
+                  0,
+                  20
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Under-the-Hand Shower (alternate)",
+      "pattern": "(2x,4x)",
+      "hands": "(0,20)(12.5,20).(25)(7.5).(0,20)(12.5,20).(-25)(7.5).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.3,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  20
+                ],
+                [
+                  12.5,
+                  0,
+                  20
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  7.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  20
+                ],
+                [
+                  12.5,
+                  0,
+                  20
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  7.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Half Shower Like Trick",
+      "pattern": "35",
+      "hands": "(37.5,40)(20).(20)(37.5,40).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  37.5,
+                  0,
+                  40
+                ],
+                [
+                  20,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  20,
+                  0,
+                  0
+                ],
+                [
+                  37.5,
+                  0,
+                  40
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "High Half Shower",
+      "pattern": "3",
+      "hands": "(-17.5,35)(17.5,35).(-32.5)(32.5).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 4.6,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -17.5,
+                  0,
+                  35
+                ],
+                [
+                  17.5,
+                  0,
+                  35
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Multi-Shower",
+      "pattern": "[97]121",
+      "hands": "(25)(12.5).(12.5)(25).",
+      "source": "line",
+      "bps": 6.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "False Shower (Windmill)",
+      "pattern": "3",
+      "hands": "(-25,-10)(25).(25,10)(-25,20).",
+      "source": "line",
+      "dwell": 1,
+      "bps": 3.55,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -10
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  10
+                ],
+                [
+                  -25,
+                  0,
+                  20
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "2 out of the Mills Mess",
+      "pattern": "330",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Standard Mills Mess",
+      "pattern": "3",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mills Mess 423",
+      "pattern": "423",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "bps": 3.6,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mills Mess 414",
+      "pattern": "414",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mills Mess 315",
+      "pattern": "315",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mills Mess Box",
+      "pattern": "612",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-ball Mills Mess",
+      "pattern": "4",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "bps": 3.8,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mills Mess 534",
+      "pattern": "534",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "bps": 3.8,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mills Mess 552",
+      "pattern": "552",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "bps": 3.8,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mills Mess 642",
+      "pattern": "642",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "bps": 4.2,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-ball Mills Mess",
+      "pattern": "5",
+      "hands": "(-30)(2.5).(30)(-2.5).(-30)(0).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "6-ball Mills Mess",
+      "pattern": "6",
+      "hands": "(-30)(2.5).(30)(-2.5).(-30)(0).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mills Mess 864",
+      "pattern": "864",
+      "hands": "(-30)(2.5).(30)(-2.5).(-30)(0).",
+      "source": "line",
+      "bps": 5.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Multi-Mills Mess",
+      "pattern": "[34]23",
+      "hands": "(-25)(2.5).(25)(-2.5).(-25)(0).",
+      "source": "line",
+      "bps": 3.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "No Through Mills Mess",
+      "pattern": "3",
+      "hands": "(-30,5)(-5,10).(30,10)(-5,5).(-15,-20)(15,-15).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  5
+                ],
+                [
+                  -5,
+                  0,
+                  10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  10
+                ],
+                [
+                  -5,
+                  0,
+                  5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  -20
+                ],
+                [
+                  15,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Half Mess",
+      "pattern": "3",
+      "hands": "(25)(0,10).(-25,-15)(0,-15).(-25,10)(25).(-15)(0).",
+      "source": "line",
+      "bps": 3.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -15
+                ],
+                [
+                  0,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  10
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reverse Mills Mess",
+      "pattern": "3",
+      "hands": "(-2.5)(-30).(0)(-30).(2.5)(30).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -2.5,
+                  0,
+                  0
+                ],
+                [
+                  -30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  -30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  2.5,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mills 44133",
+      "pattern": "44133",
+      "hands": "(-30,25)(0,10).(30)(25).(-7.5)(17.5,-10).(25,10)(-5).(-25,-15)(5,-10).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  25
+                ],
+                [
+                  0,
+                  0,
+                  10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -7.5,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  10
+                ],
+                [
+                  -5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -15
+                ],
+                [
+                  5,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "2-Mills Simultaneous",
+      "pattern": "(4x,4x)(0,0)",
+      "hands": "(-25,10)(-10).(-25,-5)(-10,-15).(30,40)(15,50).(30,40)(15,50).(-25,-5)(-10,-15).(-25,10)(-10).(30,40)(15,50).(30,40)(15,50).",
+      "source": "line",
+      "dwell": 1.5,
+      "bps": 6,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  10
+                ],
+                [
+                  -10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -5
+                ],
+                [
+                  -10,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -5
+                ],
+                [
+                  -10,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  10
+                ],
+                [
+                  -10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3-Mills Simultaneous",
+      "pattern": "(4x,4x)(0,4x)(4x,4x)(4x,0)",
+      "hands": "(-25,10)(-10).(-25,-5)(-10,-15).(30,40)(15,50).(30,40)(15,50).(-25,-5)(-10,-15).(-25,10)(-10).(30,40)(15,50).(30,40)(15,50).",
+      "source": "line",
+      "dwell": 1.5,
+      "bps": 6,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  10
+                ],
+                [
+                  -10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -5
+                ],
+                [
+                  -10,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -5
+                ],
+                [
+                  -10,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  10
+                ],
+                [
+                  -10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Mills Simultaneous",
+      "pattern": "(4x,4x)",
+      "hands": "(-25,10)(-10).(-25,-5)(-10,-15).(30,40)(15,50).(30,40)(15,50).(-25,-5)(-10,-15).(-25,10)(-10).(30,40)(15,50).(30,40)(15,50).",
+      "source": "line",
+      "dwell": 1.5,
+      "bps": 6,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  10
+                ],
+                [
+                  -10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -5
+                ],
+                [
+                  -10,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -5
+                ],
+                [
+                  -10,
+                  0,
+                  -15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  10
+                ],
+                [
+                  -10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  40
+                ],
+                [
+                  15,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "2 Balls out of the Box",
+      "pattern": "(2x,4)(0,2x)",
+      "hands": "(5)(25).(25)(25).(25)(25).(5)(25).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Box (See Saw)",
+      "pattern": "(2x,4)(4,2x)",
+      "hands": "(5)(25).(25)(25).(25)(25).(5)(25).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Double Box",
+      "pattern": "(2x,4x)(2x,4)(4x,2x)(4,2x)",
+      "hands": "(17.5)(35).(0)(0).(0)(0).(35)(35).(0)(0).(17.5)(35).(35)(35).(0)(0).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  35,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  17.5,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  35,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Advanced Box",
+      "pattern": "(2x,8)(2x,4)(0,2x)*",
+      "hands": "(5)(25).(25)(25).(5)(25).(25)(25).(25)(25).(5)(25).(25)(25).(5)(25).(25)(25).(5)(25).(5)(25).(25)(25).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-ball Box A",
+      "pattern": "633",
+      "hands": "(25)(17.5).(0)(25).(0)(17.5).",
+      "source": "line",
+      "bps": 4.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  17.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-ball Box B",
+      "pattern": "(8,2x)(4,2x)(2x,8)(2x,4)",
+      "hands": "(25)(25).(7.5)(25).(25)(25).(7.5)(25).(7.5)(25).(25)(25).(7.5)(25).(25)(25).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  7.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  7.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  7.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  7.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-ball Box C",
+      "pattern": "(6,2x)(6,2x)(2x,6)(2x,6)",
+      "hands": "(10)(32.5).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-ball Box",
+      "pattern": "(6,4x)(4x,6)",
+      "hands": "(10)(32.5).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Boston Mess A",
+      "pattern": "3",
+      "hands": "(25,-10)(0,-10).(25,15)(-25,15).(0,-10)(-25,-10).(-25,15)(0,15).(-25,-10)(25,-10).(0,15)(25,15).",
+      "source": "line",
+      "bps": 3.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  -10
+                ],
+                [
+                  0,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  15
+                ],
+                [
+                  -25,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  -10
+                ],
+                [
+                  -25,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  15
+                ],
+                [
+                  0,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -10
+                ],
+                [
+                  25,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  15
+                ],
+                [
+                  25,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Boston Mess B",
+      "pattern": "3",
+      "hands": "(25,-10)(0,-10).(25,15)(-25,15).(0,-10)(-25,-10).(-25,15)(0,15).(-25,-10)(25,-10).(0,15)(25,-10).(25,15)(0,15).(25,-10)(-25,-10).(0,15)(-25,15).(-25,-10)(0,-10).(-25,15)(25,15).(0,-10)(25,15).",
+      "source": "line",
+      "bps": 3.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  -10
+                ],
+                [
+                  0,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  15
+                ],
+                [
+                  -25,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  -10
+                ],
+                [
+                  -25,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  15
+                ],
+                [
+                  0,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -10
+                ],
+                [
+                  25,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  15
+                ],
+                [
+                  25,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  15
+                ],
+                [
+                  0,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  -10
+                ],
+                [
+                  -25,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  15
+                ],
+                [
+                  -25,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -10
+                ],
+                [
+                  0,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  15
+                ],
+                [
+                  25,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  -10
+                ],
+                [
+                  25,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Columns (Pistons)",
+      "pattern": "4",
+      "hands": "(30)(10).(10)(30).(10)(30).(30)(10).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Synchronous Columns (Asymmetry)",
+      "pattern": "(4,4)",
+      "hands": "(30)(10).(10)(30).(10)(30).(30)(10).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Synchronous Columns (Symmetry)",
+      "pattern": "(4,4)",
+      "hands": "(30)(10).(30)(10).(10)(30).(10)(30).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-Synchronous Columns (Splits)",
+      "pattern": "(4,4)",
+      "hands": "(30)(-10).(-10)(30).(-10)(30).(30)(-10).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  -10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  -10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-Columns",
+      "pattern": "(6,6)(6,6)(0,6)",
+      "hands": "(30)(15).(30)(15).(15)(15).(15)(0).(15)(30).(0)(30).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-Mills Mess Columns A",
+      "pattern": "5",
+      "hands": "(-30)(0).(-15)(15).(0)(30).(15)(30).(30)(15).(30)(0).(15)(-15).(0)(-30).(-15)(-30).(-30)(-15).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  -15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  -30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  0
+                ],
+                [
+                  -30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  -15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-Mills Mess Columns B",
+      "pattern": "5",
+      "hands": "(30)(15).(15)(30).(15)(0).(30)(-30).(0)(-15).(-30)(-15).(-15)(-30).(-15)(0).(-30)(30).(0)(15).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  -30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  -15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  -15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  0
+                ],
+                [
+                  -30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-Mills Mess Columns C",
+      "pattern": "5",
+      "hands": "(30,15)(0,15).(-15)(15).(0,15)(-30,15).(15)(-30).(-30,15)(15,15).(-30)(0).(15,15)(-15,15).(0)(30).(-15,15)(30,15).(30)(-15).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  15
+                ],
+                [
+                  0,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  15
+                ],
+                [
+                  -30,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  -30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  15
+                ],
+                [
+                  15,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  15
+                ],
+                [
+                  -15,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  15
+                ],
+                [
+                  30,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  0
+                ],
+                [
+                  -15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "6-Columns",
+      "pattern": "(6,6)",
+      "hands": "(37.5)(22.5).(37.5)(22.5).(22.5)(7.5).(22.5)(7.5).(7.5)(37.5).(7.5)(37.5).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  37.5,
+                  0,
+                  0
+                ],
+                [
+                  22.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  37.5,
+                  0,
+                  0
+                ],
+                [
+                  22.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  22.5,
+                  0,
+                  0
+                ],
+                [
+                  7.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  22.5,
+                  0,
+                  0
+                ],
+                [
+                  7.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  7.5,
+                  0,
+                  0
+                ],
+                [
+                  37.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  7.5,
+                  0,
+                  0
+                ],
+                [
+                  37.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Multi-Columns",
+      "pattern": "([46],[46])(0,6)(2,2)",
+      "hands": "(32.5)(32.5).(32.5)(0).(32.5)(32.5).(0)(32.5).(32.5)(32.5).(32.5)(32.5).",
+      "source": "line",
+      "bps": 5.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "2-ball Columns in One Hand",
+      "pattern": "40",
+      "hands": "(0)(25).(32.5)(32.5).(25)(0).(32.5)(32.5).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3-ball Columns in One Hand",
+      "pattern": "60",
+      "hands": "(-5)(15).(32.5)(32.5).(15)(35).(32.5)(32.5).(35)(-5).(32.5)(32.5).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -5,
+                  0,
+                  0
+                ],
+                [
+                  15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  15,
+                  0,
+                  0
+                ],
+                [
+                  35,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  35,
+                  0,
+                  0
+                ],
+                [
+                  -5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Cascade in One Hand",
+      "pattern": "60",
+      "hands": "(5)(45).(32.5)(32.5).(25)(-15).(32.5)(32.5).",
+      "source": "line",
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  45,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  -15,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "[34]1",
+      "pattern": "[34]1",
+      "hands": "(10)(32.5).",
+      "source": "line",
+      "bps": 3.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4[43]1 (441+1)",
+      "pattern": "4[43]1",
+      "hands": "(10)(32.5).",
+      "source": "line",
+      "bps": 3.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reverse Orr Multiplex",
+      "pattern": "(6x,[4x4])(0,4x)(2,4x)([4x4],6x)(4x,0)(4x,2)",
+      "hands": "(32.5)(10).",
+      "source": "line",
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "9-ball Multiplex",
+      "pattern": "[54]",
+      "hands": "(10)(32.5).",
+      "source": "line",
+      "bps": 4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Eating an Apple (for light eaters)",
+      "pattern": "33333423",
+      "hands": "(-7.5,20)(32.5).(10)(32.5).(10)(32.5).(10)(32.5).(10)(30,35).(5)(32.5).(0,35)(0,30).(-10)(32.5).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 3.572,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -7.5,
+                  0,
+                  20
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  35
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  5,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  35
+                ],
+                [
+                  0,
+                  0,
+                  30
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -10,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Yo-Yo",
+      "pattern": "(4,2)",
+      "hands": "(-12.5)(12.5,-5).(12.5,15)(12.5,65).(12.5)(-12.5,-5).(12.5,65)(12.5,10).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 4.43,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -12.5,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  15
+                ],
+                [
+                  12.5,
+                  0,
+                  65
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  -12.5,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  65
+                ],
+                [
+                  12.5,
+                  0,
+                  10
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Oy-Oy",
+      "pattern": "(4,2)",
+      "hands": "(-12.5,20)(12.5,15).(12.5)(12.5,50).(12.5,20)(-12.5,15).(12.5,50)(12.5,-5).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 4.43,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -12.5,
+                  0,
+                  20
+                ],
+                [
+                  12.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  20
+                ],
+                [
+                  -12.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  50
+                ],
+                [
+                  12.5,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Around The Yo-Yo",
+      "pattern": "(4,2)",
+      "hands": "(0)(25,-5).(0,15)(0,65).(-25,-5)(0,-5).(0,65)(0,10).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 4.43,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  15
+                ],
+                [
+                  0,
+                  0,
+                  65
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -5
+                ],
+                [
+                  0,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  65
+                ],
+                [
+                  0,
+                  0,
+                  10
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Yo-Yo (Columns Fake A)",
+      "pattern": "(2,4)",
+      "hands": "(25)(25,50).(25)(0,-5).(25,50)(25,-5).(0)(25,-5).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 4.269,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  50
+                ],
+                [
+                  25,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Yo-Yo (Columns Fake B)",
+      "pattern": "(2,4)",
+      "hands": "(25)(25,50).(0)(25,-5).(25,50)(25,-5).(25)(0,-5).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 4.269,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  50
+                ],
+                [
+                  25,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Yo-Yo (Columns Fake C)",
+      "pattern": "(4,2)(4x,2)(2,4)(2,4x)",
+      "hands": "(25)(0,-5).(25)(25,50).(0)(25,-5).(25,50)(25,-5).(25)(25,50).(25)(0,-5).(25,50)(25,-5).(0)(25,-5).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 4.43,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  50
+                ],
+                [
+                  25,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  50
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  50
+                ],
+                [
+                  25,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  -5
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Yo-Yo (Traverse)",
+      "pattern": "(2,4)",
+      "hands": "(0,60)(-37.5,60).(12.5)(-12.5).(0,60)(37.5,60).(-12.5)(12.5).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 3.572,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  60
+                ],
+                [
+                  -37.5,
+                  0,
+                  60
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  -12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  60
+                ],
+                [
+                  37.5,
+                  0,
+                  60
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -12.5,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "2-in-1-Hand Tennis",
+      "pattern": "(2,4)(2,4x)(4,2)(4x,2)",
+      "hands": "(12.5)(12.5).(12.5)(37.5,15).(12.5)(12.5).(37.5,15)(12.5).(12.5)(37.5,15).(12.5)(12.5).(37.5,15)(12.5).(12.5)(12.5).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  37.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  37.5,
+                  0,
+                  15
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  37.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  37.5,
+                  0,
+                  15
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Exchange (Pendulum,Drop)",
+      "pattern": "2334",
+      "hands": "(25,55)(0,60).(0)(25).(-25,60)(0,55).(0)(25).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 5.4,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  55
+                ],
+                [
+                  0,
+                  0,
+                  60
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  60
+                ],
+                [
+                  0,
+                  0,
+                  55
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Burke's Barrage",
+      "pattern": "423",
+      "hands": "(-15,-10)(0,25).(-15,60)(30,60).(0,25)(-15,25).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  -10
+                ],
+                [
+                  0,
+                  0,
+                  25
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -15,
+                  0,
+                  60
+                ],
+                [
+                  30,
+                  0,
+                  60
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  25
+                ],
+                [
+                  -15,
+                  0,
+                  25
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tornado",
+      "pattern": "(2,4)",
+      "hands": "(-37.5,70)(37.5,70).(12.5)(-12.5).(-37.5,75)(37.5,75).(-12.5)(12.5).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -37.5,
+                  0,
+                  70
+                ],
+                [
+                  37.5,
+                  0,
+                  70
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  -12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -37.5,
+                  0,
+                  75
+                ],
+                [
+                  37.5,
+                  0,
+                  75
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -12.5,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Weave",
+      "pattern": "(2,4)(2,4x)(4,2)(4x,2)",
+      "hands": "(30,45)(-12.5,45).(-17.5)(12.5).(0,15)(25,5).(12.5)(30).(-17.5)(12.5).(30,45)(-12.5,45).(12.5)(30).(0,15)(25,5).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 4.8,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  45
+                ],
+                [
+                  -12.5,
+                  0,
+                  45
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -17.5,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  15
+                ],
+                [
+                  25,
+                  0,
+                  5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -17.5,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  45
+                ],
+                [
+                  -12.5,
+                  0,
+                  45
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  30,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  15
+                ],
+                [
+                  25,
+                  0,
+                  5
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Rubenstein's Revenge",
+      "pattern": "35223",
+      "hands": "(32.5,40)(7.5,30).(-25,-15)(-2.5).(-30,10)(-5,10).(30,10)(7.5,5).(-25,-10)(17.5,-10).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  40
+                ],
+                [
+                  7.5,
+                  0,
+                  30
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -15
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  10
+                ],
+                [
+                  -5,
+                  0,
+                  10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  10
+                ],
+                [
+                  7.5,
+                  0,
+                  5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -10
+                ],
+                [
+                  17.5,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "4-ball Burke's Barrage",
+      "pattern": "525",
+      "hands": "(-12.5,-10)(0).(-22.5,70)(35,70).(7.5)(-22.5,15).",
+      "source": "basepattern",
+      "bps": 6,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -12.5,
+                  0,
+                  -10
+                ],
+                [
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -22.5,
+                  0,
+                  70
+                ],
+                [
+                  35,
+                  0,
+                  70
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  7.5,
+                  0,
+                  0
+                ],
+                [
+                  -22.5,
+                  0,
+                  15
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Dancey's Devilment",
+      "pattern": "3[53]22[32]",
+      "hands": "(32.5,40)(7.5,30).(-25,-15)(-2.5).(-30,10)(-5,10).(30,10)(7.5,5).(-25,-10)(17.5,-10).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 4.124,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  32.5,
+                  0,
+                  40
+                ],
+                [
+                  7.5,
+                  0,
+                  30
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -15
+                ],
+                [
+                  -2.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -30,
+                  0,
+                  10
+                ],
+                [
+                  -5,
+                  0,
+                  10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  30,
+                  0,
+                  10
+                ],
+                [
+                  7.5,
+                  0,
+                  5
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  -10
+                ],
+                [
+                  17.5,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "5-ball Burke's Barrage",
+      "pattern": "726",
+      "hands": "(-7.5,-20)(5,-10).(-25,70)(40,70).(10)(-22.5).",
+      "source": "basepattern",
+      "bps": 6.8,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  -7.5,
+                  0,
+                  -20
+                ],
+                [
+                  5,
+                  0,
+                  -10
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  -25,
+                  0,
+                  70
+                ],
+                [
+                  40,
+                  0,
+                  70
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  10,
+                  0,
+                  0
+                ],
+                [
+                  -22.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "3-Half Shower A",
+      "pattern": "5223",
+      "hands": "(25)(12.5).(12.5)(25).",
+      "source": "basepattern",
+      "dwell": 1,
+      "bps": 3.572,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  25,
+                  0,
+                  0
+                ],
+                [
+                  12.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            },
+            {
+              "coords": [
+                [
+                  12.5,
+                  0,
+                  0
+                ],
+                [
+                  25,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "7-ball Splits B",
+      "pattern": "([66x],2)(2,[66x])",
+      "hands": "(0)(32.5).",
+      "source": "basepattern",
+      "bps": 4.5,
+      "jugglers": [
+        {
+          "beats": [
+            {
+              "coords": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  32.5,
+                  0,
+                  0
+                ]
+              ],
+              "catchIndex": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

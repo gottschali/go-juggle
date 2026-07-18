@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!-- from Juggling Lab patterns/basic_solo.jml (GPL-2.0); feature: claw catch styling -->
+<jml version="3">
+<pattern>
+<title>Clawing</title>
+<basepattern notation="siteswap">pattern=423;title=Clawing 423</basepattern>
+<prop type="ball"/>
+<setup jugglers="1" paths="3" props="1,1,1"/>
+<symmetry type="delay" pperm="(1)(2)(3)" delay="1.1428"/>
+<symmetry type="switchdelay" jperm="(1,1*)" pperm="(1,2)(3)"/>
+<event x="-30.653" y="0" z="7.2244" t="0" hand="1:left">
+<throw path="1" type="toss"/>
+</event>
+<event x="27.0249" y="0" z="8.3867" t="0.0337" hand="1:right">
+<throw path="2" type="toss"/>
+</event>
+<event x="-12.445" y="0" z="36.0148" t="0.0609" hand="1:left"/>
+<event x="-2.8931" y="0" z="13.7418" t="0.1311" hand="1:left">
+<catch path="3"/>
+</event>
+<event x="27.8564" y="0" z="31.5469" t="0.1512" hand="1:right"/>
+<event x="-2.5295" y="0" z="-4.8158" t="0.2198" hand="1:left">
+<holding path="3"/>
+</event>
+<event x="29.6423" y="0" z="9.9037" t="0.2693" hand="1:right">
+<catch path="2"/>
+</event>
+<event x="-0.9889" y="0" z="10.3532" t="0.3243" hand="1:left">
+<throw path="3" type="toss"/>
+</event>
+<event x="-24.6148" y="0" z="39.0449" t="0.4005" hand="1:left"/>
+<event x="28.6682" y="0" z="-11.63" t="0.4136" hand="1:right">
+<holding path="2"/>
+</event>
+<event x="-26.6359" y="0" z="6.8382" t="0.4859" hand="1:left">
+<catch path="1"/>
+</event>
+</pattern>
+</jml>

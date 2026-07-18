@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!-- from Juggling Lab patterns/jboyce_Juggling Lab demo.jml (GPL-2.0); feature: per-prop colors -->
+<jml version="3">
+<pattern>
+<title>Demo of Ball with Transparent Background</title>
+<basepattern notation="siteswap">pattern=5</basepattern>
+<prop type="ball" mod="color=blue;highlight=true"/>
+<prop type="ball" mod="color=red;highlight=true"/>
+<prop type="ball" mod="color=green;highlight=true"/>
+<prop type="ball" mod="color=yellow;highlight=true"/>
+<prop type="ball" mod="color=white;highlight=true"/>
+<setup jugglers="1" paths="5" props="1,2,3,4,5"/>
+<symmetry type="delay" pperm="(1,3,5,2,4)" delay="0.4878"/>
+<symmetry type="switchdelay" jperm="(1,1*)" pperm="(1,2,3,4,5)"/>
+<event x="18" y="0" z="0" t="0" hand="1:right">
+<throw path="1" type="toss"/>
+</event>
+<event x="45" y="0" z="0" t="0.1707" hand="1:right">
+<catch path="3"/>
+</event>
+</pattern>
+</jml>

@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!-- from Juggling Lab patterns/basic_solo.jml (GPL-2.0); feature: multiplex + sync combination -->
+<jml version="3">
+<pattern>
+<title>Martin</title>
+<basepattern notation="siteswap">pattern=[62]25dwell=1.0bps=5.5hands=(32.5)(32.5).(10)(32.5).(10)(32.5).title=Martin</basepattern>
+<prop type="ball"/>
+<setup jugglers="1" paths="5" props="1,1,1,1,1"/>
+<symmetry type="delay" pperm="(1)(2,5,3)(4)" delay="1.0799"/>
+<symmetry type="switchdelay" jperm="(1,1*)" pperm="(1,4)(2,3,5)"/>
+<event x="32.5" y="0" z="0" t="0" hand="1:right">
+<holding path="2"/>
+<throw path="1" type="toss"/>
+</event>
+<event x="-32.5" y="0" z="0" t="0" hand="1:left">
+<catch path="3"/>
+</event>
+<event x="10" y="0" z="0" t="0.3599" hand="1:right">
+<throw path="2" type="toss"/>
+</event>
+<event x="-32.5" y="0" z="0" t="0.3599" hand="1:left">
+<holding path="3"/>
+<catch path="4"/>
+</event>
+</pattern>
+</jml>

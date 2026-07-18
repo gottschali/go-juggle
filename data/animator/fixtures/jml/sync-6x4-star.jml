@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!-- from Juggling Lab patterns/Alanz_Synchronous Favorites.jml (GPL-2.0); feature: sync star shorthand base -->
+<jml version="3">
+<pattern>
+<title>(6x,4)*</title>
+<prop type="ball" mod="color={250,0,0}"/>
+<prop type="ball" mod="color={0,225,0}"/>
+<prop type="ball" mod="color={0,0,240}"/>
+<prop type="ball" mod="color={255,225,0}"/>
+<prop type="ball" mod="color={150,0,150}"/>
+<setup jugglers="1" paths="5" props="1,2,3,4,5"/>
+<symmetry type="delay" pperm="(1)(2,5,3)(4)" delay="1.0457"/>
+<symmetry type="switchdelay" jperm="(1,1*)" pperm="(1,4)(2,3,5)"/>
+<event x="10" y="0" z="0" t="0" hand="1:right">
+<throw path="1" type="toss"/>
+</event>
+<event x="-25" y="0" z="0" t="0" hand="1:left">
+<throw path="2" type="toss"/>
+</event>
+<event x="-40" y="0" z="0" t="0.183" hand="1:left">
+<catch path="4"/>
+</event>
+<event x="45" y="0" z="0" t="0.183" hand="1:right">
+<catch path="3"/>
+</event>
+</pattern>
+</jml>
