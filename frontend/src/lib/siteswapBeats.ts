@@ -1,4 +1,4 @@
-import { callGo } from "../wasm/goSiteswap";
+import { callGo } from "@gojuggle/siteswap-core";
 
 /**
  * Client-side siteswap parsing for the trainer reel. Wraps the Go WASM build

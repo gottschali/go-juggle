@@ -15,6 +15,16 @@ interface RawResult {
   error?: string
 }
 
+/* Runtime class installed on globalThis by wasm_exec.js (the glue script
+   shipped with the Go toolchain, copied by `make wasm`). Declared locally
+   (not as a project-wide ambient .d.ts) so this module type-checks
+   regardless of which program's `include` picks it up. */
+interface GoRuntime {
+  importObject: WebAssembly.Imports
+  run(instance: WebAssembly.Instance): Promise<void>
+}
+declare const Go: { new (): GoRuntime }
+
 // In the browser, calls are proxied to goSiteswap.worker.ts over postMessage
 // (see loadBrowserWorker below), so results resolve asynchronously; in Node
 // (vitest) they still come back synchronously from the wasm instance running
@@ -51,7 +61,7 @@ type GoGlobal = typeof globalThis & {
 }
 
 interface GoInstance {
-  go: Go
+  go: GoRuntime
   instance: WebAssembly.Instance
 }
 
@@ -148,25 +158,27 @@ function loadBrowserWorker(): Promise<GoSiteswapApi> {
 
 /* The Node path lets vitest exercise the real WASM artifact. Node modules are
    imported through runtime-computed specifiers because the app tsconfig has no
-   Node types and Vite must not try to resolve them. */
+   Node types and Vite must not try to resolve them.
+
+   The artifact lives in the frontend app's public/ dir (Vite serves it from
+   there; `make wasm` writes it there), resolved relative to this package's
+   own file rather than process.cwd() -- this package can be imported by
+   vitest runs launched from any workspace directory. */
 async function instantiateNode(): Promise<GoInstance> {
-  const g = globalThis as { process?: { cwd(): string } }
-  const cwd = g.process?.cwd()
-  if (!cwd) {
-    throw new Error('cannot locate the WASM artifact: process.cwd() unavailable')
-  }
+  // trailing slash matters: without it, a relative URL resolved against `dir`
+  // replaces the last path segment ("wasm") instead of appending inside it.
+  const dir = new URL(/* @vite-ignore */ '../../../frontend/public/wasm/', import.meta.url)
   const fsSpecifier = 'node:fs/promises'
   const { readFile } = (await import(/* @vite-ignore */ fsSpecifier)) as {
-    readFile: (path: string) => Promise<Uint8Array<ArrayBuffer>>
+    readFile: (path: URL) => Promise<Uint8Array<ArrayBuffer>>
   }
-  const dir = `${cwd}/public/wasm`
   let bytes: Uint8Array<ArrayBuffer>
   try {
-    bytes = await readFile(`${dir}/siteswap.wasm`)
+    bytes = await readFile(new URL('siteswap.wasm', dir))
   } catch {
-    throw new Error(`missing ${dir}/siteswap.wasm: run \`make wasm\` first`)
+    throw new Error(`missing ${new URL('siteswap.wasm', dir)}: run \`make wasm\` first`)
   }
-  await import(/* @vite-ignore */ `file://${dir}/wasm_exec.js`)
+  await import(/* @vite-ignore */ new URL('wasm_exec.js', dir).href)
   const go = new Go()
   const { instance } = await WebAssembly.instantiate(bytes, go.importObject)
   return { go, instance }

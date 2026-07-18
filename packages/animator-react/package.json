@@ -1,0 +1,18 @@
+{
+  "name": "@gojuggle/animator-react",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@gojuggle/animator-core": "workspace:*",
+    "@gojuggle/animator-presets": "workspace:*",
+    "@gojuggle/animator-three": "workspace:*",
+    "@gojuggle/siteswap-core": "workspace:*",
+    "react": "^19.2.6"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14"
+  }
+}

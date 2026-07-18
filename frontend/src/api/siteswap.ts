@@ -7,7 +7,7 @@ import type {
 } from './types'
 import { makeEdgeId, type StateGraphData } from '../lib/siteswapStateGraph'
 import { throwToChar } from '../lib/siteswapNotation'
-import { callGo } from '../wasm/goSiteswap'
+import { callGo } from '@gojuggle/siteswap-core'
 
 // These fetchers run the siteswap library locally via WebAssembly. They keep
 // their previous names and signatures from the HTTP API days; the responses
