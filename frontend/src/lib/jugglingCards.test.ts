@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { enumerateCards, groupByArrival, isClosedSequence, newArrivalCounts } from './jugglingCards'
 
-describe('enumerateCards — smallest cases', () => {
+describe('enumerateCards - smallest cases', () => {
   test('b=0 has exactly 1 card (the empty no-throw card)', () => {
     const cards = enumerateCards(0, 1)
     expect(cards).toEqual([
@@ -41,7 +41,7 @@ describe('enumerateCards — smallest cases', () => {
   })
 })
 
-describe('enumerateCards — card counts match the paper', () => {
+describe('enumerateCards - card counts match the paper', () => {
   test('multiplex=1 gives b+1 cards (classic Ehrenborg-Readdy count)', () => {
     for (let b = 0; b <= 8; b++) {
       expect(enumerateCards(b, 1)).toHaveLength(b + 1)
@@ -78,7 +78,7 @@ function adjacencyMatrix(cards: ReturnType<typeof enumerateCards>, order: number
   return matrix
 }
 
-describe('enumerateCards — exact adjacency matrix (paper Section 3, page 9)', () => {
+describe('enumerateCards - exact adjacency matrix (paper Section 3, page 9)', () => {
   test('A_2 (unbounded), vertices (2), (1,1)', () => {
     const cards = enumerateCards(2, Infinity)
     const order = [[2], [1, 1]]
@@ -100,7 +100,7 @@ describe('enumerateCards — exact adjacency matrix (paper Section 3, page 9)', 
   })
 })
 
-describe('enumerateCards — invariants hold for every generated card', () => {
+describe('enumerateCards - invariants hold for every generated card', () => {
   test('every card satisfies Definition 1 and is duplicate-free', () => {
     for (let balls = 0; balls <= 5; balls++) {
       for (let multiplex = 1; multiplex <= 4; multiplex++) {
@@ -155,7 +155,7 @@ describe('isClosedSequence', () => {
   })
 })
 
-describe('Theorem 9 — period-1 pattern count equals partitions of b', () => {
+describe('Theorem 9 - period-1 pattern count equals partitions of b', () => {
   test('tr(A_b) - sum_{i<b} tr(A_i) equals p(b) for b=0..8', () => {
     const partitions = [1, 1, 2, 3, 5, 7, 11, 15, 22] // p(0..8), OEIS A000041
     const selfLoopCount = (b: number) =>

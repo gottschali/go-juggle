@@ -18,7 +18,7 @@ test('clicking cards builds a sequence and reordering changes the resulting site
   // different continuations: [0,1], [0,2], [1,2] in that DOM order
   // (hand-verified against the actual enumerateCards/siteswapFromCards
   // output). Picking the first two and closing the loop gives "42";
-  // swapping their order gives "24" — the reordering must change the
+  // swapping their order gives "24" - the reordering must change the
   // resulting notation.
   const throwCells = page.locator('svg[aria-label="Card: 1,1,1 to 1,1,1, throw"]')
   await expect(throwCells).toHaveCount(3)
@@ -36,7 +36,7 @@ test('clicking cards builds a sequence and reordering changes the resulting site
   // Drag the second chip before the first chip. We can't use Locator.dragTo()
   // here: it fires a single mouse.move() from source to target followed
   // immediately by mouse.up(), which is too fast for @dnd-kit's PointerSensor
-  // to register any intermediate pointermove events before the drop — its
+  // to register any intermediate pointermove events before the drop - its
   // collision detection never gets a chance to update away from the drag's
   // starting position, so the reorder silently no-ops. A manual gesture with
   // a stepped move and a short pause before releasing gives it time to catch up.

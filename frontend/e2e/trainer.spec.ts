@@ -89,7 +89,7 @@ test('an invalid pattern warns and empties the reel without disabling it', async
   await page.goto('/apps/trainer')
 
   const input = page.getByLabel('Siteswap pattern')
-  await input.fill('32') // average 2.5 — not a valid siteswap
+  await input.fill('32') // average 2.5 - not a valid siteswap
 
   await expect(page.getByLabel('Invalid siteswap')).toBeVisible()
   // The reel stays on screen but holds no throws (no highlighted beat).

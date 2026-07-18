@@ -12,7 +12,7 @@ export interface JugglingCard {
   /**
    * Length `arrival.length - 1`: continuations[i] is the 0-based index into
    * `departure` that `arrival[i + 1]` embeds into (strictly increasing).
-   * `arrival[0]` (q1) is not represented here — for a throw it's dropped
+   * `arrival[0]` (q1) is not represented here - for a throw it's dropped
    * and redistributed; for a no-throw it implicitly maps to `departure[0]`.
    */
   continuations: number[]

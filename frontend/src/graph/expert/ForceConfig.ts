@@ -24,7 +24,7 @@ const FORCE_CONFIG_KEYS: (keyof ForceConfig)[] = [
   'linkDistance', 'linkStrength', 'chargeStrength', 'collisionRadius', 'centerStrength', 'alphaDecay', 'velocityDecay',
 ]
 
-/** Structural validity check — used when parsing persisted/untrusted config data. */
+/** Structural validity check - used when parsing persisted/untrusted config data. */
 export function isValidForceConfig(value: unknown): value is ForceConfig {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>

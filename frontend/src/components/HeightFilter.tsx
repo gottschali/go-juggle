@@ -73,7 +73,7 @@ export function HeightFilter({
             <UnstyledButton
               key={h}
               onClick={() => onSetState(h, next)}
-              title={`Height ${throwToChar(h)} — ${state} (click to cycle)`}
+              title={`Height ${throwToChar(h)} - ${state} (click to cycle)`}
               style={{
                 ...chipStyle,
                 minWidth: 34,

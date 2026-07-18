@@ -33,8 +33,8 @@ export function createSelection(period: number): Selection {
 
 /**
  * Cell values for the matrix.
- * - pattern mode: `balls - col + row` — the raw throw heights (Probert's grid).
- * - permutation mode: `(balls + row - 1) mod period` — the permutation-test
+ * - pattern mode: `balls - col + row` - the raw throw heights (Probert's grid).
+ * - permutation mode: `(balls + row - 1) mod period` - the permutation-test
  *   reduction, which is always in `[0, period)`.
  */
 export function buildMatrix(

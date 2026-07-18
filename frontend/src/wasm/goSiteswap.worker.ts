@@ -4,7 +4,7 @@
  * Instantiating and running the wasm program happens here instead of on the
  * main thread: Go's exported functions execute synchronously, so a slow
  * generation search used to block the whole page. Moving the module into its
- * own worker means only this thread blocks — the UI stays responsive.
+ * own worker means only this thread blocks - the UI stays responsive.
  *
  * Talks to goSiteswap.ts over postMessage: each call is `{id, fn, args}`,
  * answered with `{id, result}` or `{id, error}`.

@@ -307,7 +307,7 @@ export function SiteswapGeneratorPanel() {
               label={null}
             />
             <Text size="xs" c="dimmed" mt={2}>
-              Capped at 11 while generation runs on a single core — raise once it's faster.
+              Capped at 11 while generation runs on a single core - raise once it's faster.
             </Text>
           </div>
           <MultiplexInput value={multiplex} onChange={setMultiplex} />
