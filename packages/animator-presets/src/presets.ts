@@ -1,19 +1,7 @@
-import type { ChoreoEvent, Preset, Vec3 } from '@gojuggle/animator-core'
+import type { Preset } from '@gojuggle/animator-core'
+import { JL_PRESETS } from './jlPresets'
 
-// approximate Mills mess keyframes, right hand; untuned
-const MM_TABLE: ChoreoEvent[] = [
-  { thr: [-24, 0, 108], cat: [26, 4, 100], carryVia: [[4, 2, 88]], emptyVia: [[-30, 2, 112]] },
-  { thr: [2, 0, 106], cat: [-16, 4, 102], carryVia: [[-10, 2, 92]], emptyVia: [[22, 2, 112]] },
-  { thr: [22, 0, 104], cat: [-28, 4, 104], carryVia: [[-6, 2, 90]], emptyVia: [[10, 2, 114]] },
-]
-const mirror = (e: ChoreoEvent): ChoreoEvent => ({
-  thr: [-e.thr[0], e.thr[1], e.thr[2]],
-  cat: [-e.cat[0], e.cat[1], e.cat[2]],
-  carryVia: e.carryVia.map((p): Vec3 => [-p[0], p[1], p[2]]),
-  emptyVia: e.emptyVia.map((p): Vec3 => [-p[0], p[1], p[2]]),
-})
-
-export const PRESETS: Record<string, Preset> = {
+const HAND_ROLLED: Record<string, Preset> = {
   cascade: {
     label: 'Cascade (auto)',
     period: 2,
@@ -86,13 +74,9 @@ export const PRESETS: Record<string, Preset> = {
       }
     },
   },
-  millsmess: {
-    label: 'Mills mess (approx.)',
-    period: 6,
-    note: 'untuned keyframe table -- demonstrates authored carries, not correct MM form',
-    fn: (hand, beat) => {
-      if (hand === 0) return MM_TABLE[(((beat / 2) % 3) + 3) % 3]
-      return mirror(MM_TABLE[(((beat - 1) / 2 + 2) % 3 + 3) % 3])
-    },
-  },
 }
+
+// Hand-rolled approximations first, then the JL-derived presets (M4) --
+// which also *replace* hand-rolled keys they share (the untuned M2
+// millsmess table is gone in favor of the Juggling Lab layout).
+export const PRESETS: Record<string, Preset> = { ...HAND_ROLLED, ...JL_PRESETS }
