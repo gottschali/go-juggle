@@ -3,6 +3,13 @@ export { orbitDecomposition, gcd, lcm } from './orbit'
 export { buildSim } from './sim'
 export { crEval, lerp3, sampleSeg, sampleTrack, flightVel, G, MAX_TANGENT_OFFSET_CM } from './curve'
 export {
+  sampleOrientation,
+  spinTurnsForHeight,
+  SPIN_AXIS_LATERAL,
+  QUAT_IDENTITY,
+  type Quat,
+} from './orientation'
+export {
   checkContinuity,
   checkBallisticResidual,
   checkHandEqualsProp,

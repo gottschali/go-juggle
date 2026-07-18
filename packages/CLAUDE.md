@@ -11,15 +11,23 @@ lives only in Go; new siteswap notation features are Go changes, not TS.
 package allowed to depend on react.
 
 Choreography = event-attached control points (ANIMATOR_DESIGN.md §6); no
-independent per-hand timelines. Engine changes must keep the invariant suite
+independent per-hand timelines. Prop orientation is its own pure channel
+(`sampleOrientation` in animator-core, quat out) driven by
+`FlightSeg.spin`; position sampling never depends on it. `CarrySeg.props`
+is the multiplex-typing contract (single ball today). Engine changes must
+keep the invariant suite
 green: `animator-core/src/invariants.ts` (continuity, ballistic residual,
-hand≡prop in carry, seamless loop, reach budget, hand speed) plus
+C1 carry velocity match, hand≡prop in carry, seamless loop, reach budget,
+hand speed) plus
 `animator-presets/src/matrix.test.ts`'s curated pattern×preset×dwell×tempo
 sweep and `animator-react/src/oracle.test.ts`'s cross-check against the Go
 siteswap engine. `checkSeamlessLoop` compares a *position multiset* across
 balls, not per-ball-index equality -- a ball's own recurrence period is the
 sum of its orbit's heights, which can exceed `loop.len`. `buildSim` never
-throws on viability issues -- warnings are the M4 plan, not implemented yet.
+throws on viability issues -- the advisory `{sim, warnings[]}` return shape
+(frozen at M2) is still unimplemented; land it with the first host UI that
+can render warnings (M5), and make carryEval's silent tangent damping emit
+one when it does.
 
 Presets are data in `animator-presets` (no DB). `jl-hands.json` is re-exported
 there but not yet wired into real `ChoreoFn` generators -- that's M4.
