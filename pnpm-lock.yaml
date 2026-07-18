@@ -197,6 +197,9 @@ importers:
 
   packages/jif-io:
     devDependencies:
+      '@gojuggle/animator-core':
+        specifier: workspace:*
+        version: link:../animator-core
       '@types/node':
         specifier: ^24.12.3
         version: 24.13.3
