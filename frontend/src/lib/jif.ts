@@ -4,6 +4,7 @@
 // `highLevelDescription`-only JIF (verified against animation-widget-standalone.mjs) --
 // so this fills that gap using the throw values our own parser already extracts.
 // JIF shape reference: docs/ANIMATOR_WORKPLAN.md M1 (passist src/lib/jif.mjs).
+import { propColorResolved } from './orbitColors'
 import { parseVanillaThrows, throwToChar } from './siteswapNotation'
 
 export interface Jif {
@@ -14,17 +15,6 @@ export interface Jif {
   timeStretchFactor: number
   repetition: { period: number }
 }
-
-const PROP_COLORS = [
-  '#c0392b',
-  '#0c0d5d',
-  '#f45d20',
-  '#1e8449',
-  '#8e44ad',
-  '#d4ac0d',
-  '#16a085',
-  '#2c3e50',
-]
 
 /**
  * Builds a JIF for a vanilla siteswap. `propCount` should be the pattern's
@@ -55,7 +45,7 @@ export function vanillaSiteswapToJif(pattern: string, propCount: number): Jif | 
       { juggler: 0, type: 'left hand' },
     ],
     props: Array.from({ length: propCount }, (_, i) => ({
-      color: PROP_COLORS[i % PROP_COLORS.length],
+      color: propColorResolved(i),
       type: 'ball',
     })),
     throws,
