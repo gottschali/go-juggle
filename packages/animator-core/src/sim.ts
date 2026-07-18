@@ -1,4 +1,5 @@
 import { orbitDecomposition, lcm } from './orbit'
+import { SPIN_AXIS_LATERAL, spinTurnsForHeight } from './orientation'
 import type { Ball, CarrySeg, ChoreoFn, Segment, Sim } from './types'
 
 export function buildSim(
@@ -54,6 +55,7 @@ export function buildSim(
       kind: 'flight',
       p0: choreo(t.hand, t.beat).thr,
       p1: cLand.cat,
+      spin: { axis: SPIN_AXIS_LATERAL, turns: spinTurnsForHeight(t.h) },
     })
     ballSegs[t.ball].push({
       t0: catchBeat,
@@ -96,6 +98,7 @@ export function buildSim(
         pts: [c.cat, ...c.carryVia, c.thr],
         flightIn: ballCarry?.flightIn,
         flightOut: ballCarry?.flightOut,
+        props: [ts[i].ball],
       })
       if (i + 1 < ts.length) {
         const b2 = ts[i + 1].beat
@@ -106,6 +109,7 @@ export function buildSim(
           t1: b2 - d2,
           kind: 'carry',
           pts: [c.thr, ...c.emptyVia, c2.cat],
+          props: [],
         })
       }
     }
