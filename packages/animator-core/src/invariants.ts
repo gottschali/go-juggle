@@ -4,7 +4,7 @@
 // of a single boolean. `packages/CLAUDE.md` requires this suite stay green
 // across engine changes -- these are the invariants it refers to.
 import type { ChoreoFn, Segment, Sim, Vec3 } from './types'
-import { G, sampleSeg, sampleTrack } from './curve'
+import { G, MAX_TANGENT_OFFSET_CM, flightVel, sampleSeg, sampleTrack } from './curve'
 
 export interface Violation {
   kind: string
@@ -162,6 +162,52 @@ export function checkReachBudget(
             detail: `hand${hand} beat${beat} ${label} dist ${d.toFixed(1)}cm > ${budget.toFixed(1)}cm`,
           })
         }
+      }
+    }
+  }
+  return violations
+}
+
+/**
+ * C1 joins: a dwell carry with attached flights must start with the incoming
+ * flight's landing velocity and end with the outgoing flight's launch
+ * velocity (M4 velocity-matched tangents). Skipped where the passist reach
+ * damping legitimately bends the tangent (offset beyond half the budget --
+ * damping is identity below that knee, see curve.ts).
+ */
+export function checkCarryVelocityMatch(
+  segs: Segment[],
+  beatDur: number,
+  relTol = 0.02,
+): Violation[] {
+  const violations: Violation[] = []
+  // small enough that one-sided truncation error stays negligible even on
+  // high-curvature carries (factory's sweep converged only below ~1e-5)
+  const hStepBeat = 1e-6
+  for (const seg of segs) {
+    if (seg.kind !== 'carry') continue
+    const durSec = (seg.t1 - seg.t0) * beatDur
+    if (durSec < 1e-3) continue
+    for (const side of ['in', 'out'] as const) {
+      const flight = side === 'in' ? seg.flightIn : seg.flightOut
+      if (!flight) continue
+      const v = flightVel(flight, side === 'in' ? 'end' : 'start', beatDur)
+      const speed = Math.hypot(v[0], v[1], v[2])
+      // knot span of the end interval decides the actual Bezier offset;
+      // conservatively skip whenever the *whole-carry* nominal offset could
+      // be in damping territory
+      if ((speed * durSec) / 3 > MAX_TANGENT_OFFSET_CM / 2) continue
+      const t = side === 'in' ? seg.t0 : seg.t1
+      const a = sampleSeg(seg, side === 'in' ? t : t - hStepBeat, beatDur)
+      const b = sampleSeg(seg, side === 'in' ? t + hStepBeat : t, beatDur)
+      const hSec = hStepBeat * beatDur
+      const d: Vec3 = [(b[0] - a[0]) / hSec, (b[1] - a[1]) / hSec, (b[2] - a[2]) / hSec]
+      const err = Math.hypot(d[0] - v[0], d[1] - v[1], d[2] - v[2])
+      if (err > Math.max(speed * relTol, 1)) {
+        violations.push({
+          kind: 'c1',
+          detail: `carry[${seg.t0.toFixed(2)},${seg.t1.toFixed(2)}] ${side}: |dv| ${err.toFixed(1)}cm/s vs |v| ${speed.toFixed(1)}`,
+        })
       }
     }
   }

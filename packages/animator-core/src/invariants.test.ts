@@ -3,6 +3,7 @@ import { orbitDecomposition } from './orbit'
 import { buildSim } from './sim'
 import {
   checkBallisticResidual,
+  checkCarryVelocityMatch,
   checkContinuity,
   checkHandEqualsProp,
   checkHandSpeed,
@@ -80,5 +81,20 @@ describe('buildSim construction invariants (cascade choreo, 531)', () => {
   it('stays within the reach budget and hand-speed bound', () => {
     expect(checkReachBudget(cascadeChoreo, 2)).toEqual([])
     expect(checkHandSpeed(sim, beatDur)).toEqual([])
+  })
+
+  it('joins carries to flights with matched velocities (C1)', () => {
+    const violations = [
+      ...sim.ballSegs.flatMap((segs) => checkCarryVelocityMatch(segs, beatDur)),
+      ...checkCarryVelocityMatch(sim.handSegs[0], beatDur),
+      ...checkCarryVelocityMatch(sim.handSegs[1], beatDur),
+    ]
+    expect(violations).toEqual([])
+    // and the check actually exercised something: steady-state dwell
+    // carries must have both flights attached
+    const attached = sim.ballSegs
+      .flat()
+      .filter((s) => s.kind === 'carry' && s.flightIn && s.flightOut)
+    expect(attached.length).toBeGreaterThan(0)
   })
 })

@@ -20,6 +20,14 @@ export interface CarrySeg {
   t1: number
   kind: 'carry'
   pts: Vec3[]
+  // Adjacent flights (shared refs into the same track's segments), set by
+  // buildSim on dwell carries: the flight that lands at this carry's catch
+  // (flightIn) and the one launched by its throw (flightOut). When present,
+  // the carry is sampled with velocity-matched end tangents (C1 joins,
+  // gunswap dt/3 scale, passist reach damping -- see curve.ts); absent
+  // (empty-hand paths, sim-boundary carries) it stays a plain Catmull-Rom.
+  flightIn?: FlightSeg
+  flightOut?: FlightSeg
 }
 export type Segment = FlightSeg | CarrySeg
 
