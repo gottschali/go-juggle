@@ -28,7 +28,7 @@ import type { GenerateParams } from '../api/siteswap'
 import { fetchGeneratedSiteswaps } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
 import { throwToChar } from '../lib/siteswapNotation'
-import { HEIGHT_EXCLUDE, HEIGHT_INCLUDE, HeightFilter } from './HeightFilter'
+import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
 import type { HeightState } from './HeightFilter'
 import { heightStatesToParams, paramsToHeightStates } from '../lib/heightStates'
 import { SiteswapLink } from './SiteswapLink'
@@ -129,22 +129,6 @@ export function SiteswapGeneratorPanel() {
   const heightHigh = Math.max(rawHeightHigh, propsValue)
   const [periodLow, periodHigh] = periodRange
   const parsedMultiplex = Number(multiplex)
-
-  const handleHeightState = (h: number, next: HeightState) => {
-    const current = heightStates[h] ?? HEIGHT_INCLUDE
-    // Excluding the current top height is the same as narrowing the range;
-    // shrink it instead of leaving a struck-through chip at the boundary.
-    if (
-      current === HEIGHT_INCLUDE &&
-      next === HEIGHT_EXCLUDE &&
-      h === heightHigh &&
-      heightHigh - 1 >= propsValue
-    ) {
-      setHeightRange([heightLow, heightHigh - 1])
-      return
-    }
-    setHeightStates((prev) => ({ ...prev, [h]: next }))
-  }
 
   const hasValidInputs =
     Number.isFinite(parsedMultiplex) &&
@@ -324,7 +308,7 @@ export function SiteswapGeneratorPanel() {
           min={heightLow}
           max={heightHigh}
           states={heightStates}
-          onSetState={handleHeightState}
+          onSetState={(h, s) => setHeightStates((prev) => ({ ...prev, [h]: s }))}
           onReset={() => setHeightStates({})}
         />
 
