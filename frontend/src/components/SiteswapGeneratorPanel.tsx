@@ -194,21 +194,30 @@ export function SiteswapGeneratorPanel() {
     enabled: Boolean(submittedParams),
   })
 
+  // An invalid regex while typing; surfaced on the input instead of being
+  // swallowed, so a broken pattern doesn't silently look like "no filter".
+  const regexError = useMemo(() => {
+    if (!regexMode || !search) return null
+    try {
+      new RegExp(search)
+      return null
+    } catch (err) {
+      return err instanceof Error ? err.message : 'Invalid regular expression'
+    }
+  }, [regexMode, search])
+
   // Client-side text filter over the already-generated results: never
   // triggers a regeneration, just narrows what's displayed.
   const filteredSiteswaps = useMemo(() => {
     const all = query.data?.siteswaps ?? []
     if (!search) return all
     if (regexMode) {
-      try {
-        const re = new RegExp(search)
-        return all.filter((s) => re.test(s.notation))
-      } catch {
-        return all
-      }
+      if (regexError) return []
+      const re = new RegExp(search)
+      return all.filter((s) => re.test(s.notation))
     }
     return all.filter((s) => s.notation.includes(search))
-  }, [query.data, search, regexMode])
+  }, [query.data, search, regexMode, regexError])
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -386,6 +395,7 @@ export function SiteswapGeneratorPanel() {
                     leftSection={<MagnifyingGlassIcon size={16} />}
                     value={search}
                     onChange={(event) => setSearch(event.currentTarget.value)}
+                    error={regexError}
                     style={{ flex: 1 }}
                   />
                   <Tooltip label={regexMode ? 'Regex mode (on)' : 'Regex mode (off)'}>
@@ -406,7 +416,7 @@ export function SiteswapGeneratorPanel() {
                 </Text>
               ) : filteredSiteswaps.length === 0 ? (
                 <Text size="sm" c="dimmed">
-                  No siteswaps match “{search}”.
+                  {regexError ? 'Fix the regular expression above to see matches.' : `No siteswaps match “${search}”.`}
                 </Text>
               ) : viewMode === 'table' ? (
                 <GeneratorResultsTable siteswaps={filteredSiteswaps} />
