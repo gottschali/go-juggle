@@ -1,5 +1,5 @@
 import { orbitDecomposition, lcm } from './orbit'
-import type { Ball, ChoreoFn, Segment, Sim } from './types'
+import type { Ball, CarrySeg, ChoreoFn, Segment, Sim } from './types'
 
 export function buildSim(
   vals: number[],
@@ -64,6 +64,23 @@ export function buildSim(
   }
   for (const segs of ballSegs) segs.sort((a, b) => a.t0 - b.t0)
 
+  // Attach each dwell carry's adjacent flights (velocity-matched C1 joins,
+  // see curve.ts carryEval). Keyed by ball + throw beat so the hand pass
+  // below can share the exact same refs -- the hand≡prop invariant requires
+  // both tracks to sample the identical curve.
+  const carryByThrow = new Map<string, CarrySeg>()
+  for (const [ball, segs] of ballSegs.entries()) {
+    for (let i = 0; i < segs.length; i++) {
+      const seg = segs[i]
+      if (seg.kind !== 'carry') continue
+      const prev = segs[i - 1]
+      const next = segs[i + 1]
+      if (prev?.kind === 'flight' && prev.t1 === seg.t0) seg.flightIn = prev
+      if (next?.kind === 'flight' && next.t0 === seg.t1) seg.flightOut = next
+      carryByThrow.set(`${ball}|${seg.t1}`, seg)
+    }
+  }
+
   const handSegs: [Segment[], Segment[]] = [[], []]
   for (const hand of [0, 1] as const) {
     const ts = handThrows[hand]
@@ -71,7 +88,15 @@ export function buildSim(
       const b = ts[i].beat
       const d = dwellAt(b)
       const c = choreo(hand, b)
-      handSegs[hand].push({ t0: b - d, t1: b, kind: 'carry', pts: [c.cat, ...c.carryVia, c.thr] })
+      const ballCarry = carryByThrow.get(`${ts[i].ball}|${b}`)
+      handSegs[hand].push({
+        t0: b - d,
+        t1: b,
+        kind: 'carry',
+        pts: [c.cat, ...c.carryVia, c.thr],
+        flightIn: ballCarry?.flightIn,
+        flightOut: ballCarry?.flightOut,
+      })
       if (i + 1 < ts.length) {
         const b2 = ts[i + 1].beat
         const d2 = dwellAt(b2)

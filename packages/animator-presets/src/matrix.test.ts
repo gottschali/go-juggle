@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildSim,
   checkBallisticResidual,
+  checkCarryVelocityMatch,
   checkContinuity,
   checkHandEqualsProp,
   checkHandSpeed,
@@ -53,6 +54,9 @@ describe(`structural invariants (${combos.length} combos)`, () => {
         ...checkContinuity(sim.handSegs[0], 'hand0'),
         ...checkContinuity(sim.handSegs[1], 'hand1'),
         ...sim.ballSegs.flatMap((segs) => checkBallisticResidual(segs, beatDur)),
+        ...sim.ballSegs.flatMap((segs) => checkCarryVelocityMatch(segs, beatDur)),
+        ...checkCarryVelocityMatch(sim.handSegs[0], beatDur),
+        ...checkCarryVelocityMatch(sim.handSegs[1], beatDur),
         ...checkHandEqualsProp(sim, beatDur),
         ...checkSeamlessLoop(sim, beatDur),
       ]
