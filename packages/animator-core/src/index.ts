@@ -1,6 +1,7 @@
 export type { Vec3, ChoreoEvent, ChoreoFn, FlightSeg, CarrySeg, Segment, Ball, Sim, Preset } from './types'
 export { orbitDecomposition, gcd, lcm } from './orbit'
 export { buildSim, type BuildSimResult } from './sim'
+export { eventsFromChoreo, choreoFromEvents, type EventChoreo } from './eventChoreo'
 export { crEval, lerp3, sampleSeg, sampleTrack, flightVel, G, MAX_TANGENT_OFFSET_CM } from './curve'
 export {
   sampleOrientation,

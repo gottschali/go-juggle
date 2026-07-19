@@ -1,5 +1,5 @@
 import type * as THREE from 'three'
-import type { Sim } from '@gojuggle/animator-core'
+import type { Sim, Vec3 } from '@gojuggle/animator-core'
 import type { Rig } from './rig'
 
 export interface TraceEntry {
@@ -54,9 +54,44 @@ export interface MountOpts {
   dark: boolean
 }
 
+export type EditorPointKind = 'thr' | 'cat' | 'carryVia' | 'emptyVia'
+
+/** One draggable choreography control point shown by the editor overlay. */
+export interface EditorPoint {
+  /** Opaque stable key; drag callbacks report it back unparsed. */
+  id: string
+  kind: EditorPointKind
+  hand: number
+  pos: Vec3
+}
+
+/**
+ * Choreography-editor overlay state (dev tool, see PatternAnimator's
+ * `choreoEdit`): draggable control-point handles plus the hand-path curves
+ * sampled from the current sim's handSegs.
+ */
+export interface EditorState {
+  points: EditorPoint[]
+  /**
+   * Beat length of the hand-path window drawn from loop.start; pass the
+   * pattern/choreo lcm to avoid overdrawing identical loops. Defaults to
+   * (and is clamped to) loop.len.
+   */
+  windowBeats?: number
+  /** Fired once on drag start (pos unchanged, acts as selection) and on every drag move. */
+  onMove(id: string, pos: Vec3): void
+}
+
 export interface AnimatorThreeHandle {
-  /** Rebuilds the per-ball/trace scene objects for a new (or cleared) sim. */
-  setSim(sim: Sim | null): void
+  /**
+   * Rebuilds the per-ball/trace scene objects for a new (or cleared) sim.
+   * `soft` swaps the sim in place -- keeping clock, camera, meshes and
+   * traces -- when only choreography geometry changed (same ball count);
+   * used for live control-point drags, falls back to a full rebuild.
+   */
+  setSim(sim: Sim | null, opts?: { soft?: boolean }): void
+  /** Shows/updates the choreography editor overlay, or hides it (null). */
+  setEditor(state: EditorState | null): void
   /** Latest render options, re-read every frame by the animation loop. */
   setOpts(opts: MountOpts): void
   /** Resets every ball's trace buffer without touching the current sim. */

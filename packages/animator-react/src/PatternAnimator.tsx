@@ -1,9 +1,76 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
-import { buildSim, type Violation } from '@gojuggle/animator-core'
+import { buildSim, choreoFromEvents, lcm, type EventChoreo, type Vec3, type Violation } from '@gojuggle/animator-core'
 import { PRESETS } from '@gojuggle/animator-presets'
-import { mount, type AnimatorThreeHandle, type Layers } from '@gojuggle/animator-three'
+import {
+  mount,
+  type AnimatorThreeHandle,
+  type EditorPoint,
+  type EditorPointKind,
+  type Layers,
+} from '@gojuggle/animator-three'
 import { parsePatternForAnimator } from './parsePattern'
 import { dwellPctToBeats } from './dwell'
+
+/** Addresses one control point inside an EventChoreo document. */
+export interface ChoreoPointRef {
+  hand: number
+  slot: number
+  kind: EditorPointKind
+  /** Via index; always 0 for thr/cat. */
+  index: number
+}
+
+/**
+ * Live choreography-editing state (dev tooling, see the harness): when
+ * present, `doc` replaces the preset's ChoreoFn for the sim build and the
+ * canvas shows draggable control points + hand-path curves. Drags call
+ * `onChange` with an updated document (and which point moved); the host owns
+ * the state and passes the new `doc` back down.
+ */
+export interface ChoreoEditState {
+  doc: EventChoreo
+  onChange: (next: EventChoreo, changed: ChoreoPointRef) => void
+}
+
+const pointId = (r: ChoreoPointRef) => `${r.hand}:${r.slot}:${r.kind}:${r.index}`
+const parsePointId = (id: string): ChoreoPointRef => {
+  const [hand, slot, kind, index] = id.split(':')
+  return { hand: Number(hand), slot: Number(slot), kind: kind as EditorPointKind, index: Number(index) }
+}
+
+const editorPoints = (doc: EventChoreo): EditorPoint[] => {
+  const pts: EditorPoint[] = []
+  doc.events.forEach((slots, hand) => {
+    slots.forEach((ev, slot) => {
+      const push = (kind: EditorPointKind, index: number, pos: Vec3) =>
+        pts.push({ id: pointId({ hand, slot, kind, index }), kind, hand, pos })
+      push('thr', 0, ev.thr)
+      push('cat', 0, ev.cat)
+      ev.carryVia.forEach((v, i) => push('carryVia', i, v))
+      ev.emptyVia.forEach((v, i) => push('emptyVia', i, v))
+    })
+  })
+  return pts
+}
+
+/** Returns a copy of `doc` with the addressed control point moved to `pos`. */
+export function withChoreoPoint(doc: EventChoreo, ref: ChoreoPointRef, pos: Vec3): EventChoreo {
+  return {
+    period: doc.period,
+    events: doc.events.map((slots, h) =>
+      h !== ref.hand
+        ? slots
+        : slots.map((ev, s) => {
+            if (s !== ref.slot) return ev
+            if (ref.kind === 'thr') return { ...ev, thr: pos }
+            if (ref.kind === 'cat') return { ...ev, cat: pos }
+            if (ref.kind === 'carryVia')
+              return { ...ev, carryVia: ev.carryVia.map((v, i) => (i === ref.index ? pos : v)) }
+            return { ...ev, emptyVia: ev.emptyVia.map((v, i) => (i === ref.index ? pos : v)) }
+          }),
+    ),
+  }
+}
 
 export interface PatternAnimatorProps {
   /** Siteswap notation, parsed via @gojuggle/siteswap-core (the real Go engine). */
@@ -28,6 +95,8 @@ export interface PatternAnimatorProps {
   onError?: (message: string | null) => void
   /** Called with the advisory violations from the latest successful build (empty when clean). */
   onWarnings?: (warnings: Violation[]) => void
+  /** Live choreography editing; overrides `preset`'s fn while present. */
+  choreoEdit?: ChoreoEditState
 }
 
 export interface PatternAnimatorRef {
@@ -60,6 +129,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       dark = true,
       onError,
       onWarnings,
+      choreoEdit,
     },
     ref,
   ) {
@@ -67,6 +137,12 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     const handleRef = useRef<AnimatorThreeHandle | null>(null)
     const tempoRef = useRef(tempo)
     tempoRef.current = tempo
+    // Which pattern/preset/dwell combination the last successful build used;
+    // choreography-only rebuilds against the same key swap the sim softly
+    // (no clock/camera/trace reset) so control-point drags update live.
+    const buildKeyRef = useRef<string | null>(null)
+    const editDoc = choreoEdit?.doc
+    const editOnChange = choreoEdit?.onChange
 
     useEffect(() => {
       const el = mountRef.current
@@ -97,23 +173,42 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
           // tempo was current at the last pattern/preset/dwell rebuild.
           const { sim, warnings } = buildSim(vals, {
             dwellBeats: dwellPctToBeats(dwellPct),
-            choreo: p.fn,
-            choreoPeriod: p.period,
+            choreo: editDoc ? choreoFromEvents(editDoc) : p.fn,
+            choreoPeriod: editDoc ? editDoc.period : p.period,
             tempo: tempoRef.current,
           })
-          handleRef.current?.setSim(sim)
+          const buildKey = `${pattern}|${preset}|${dwellPct}`
+          const soft = editDoc != null && buildKeyRef.current === buildKey
+          buildKeyRef.current = buildKey
+          handleRef.current?.setSim(sim, { soft })
+          if (editDoc && editOnChange) {
+            handleRef.current?.setEditor({
+              points: editorPoints(editDoc),
+              // one spatial period of the hand path -- dwell clamps repeat
+              // with the pattern, control points with the choreo period
+              windowBeats: lcm(lcm(vals.length, 2), editDoc.period),
+              onMove: (id, pos) => {
+                const changed = parsePointId(id)
+                editOnChange(withChoreoPoint(editDoc, changed, pos), changed)
+              },
+            })
+          } else {
+            handleRef.current?.setEditor(null)
+          }
           onError?.(null)
           onWarnings?.(warnings)
         })
         .catch((err: unknown) => {
           if (cancelled) return
+          buildKeyRef.current = null
           handleRef.current?.setSim(null)
+          handleRef.current?.setEditor(null)
           onError?.(err instanceof Error ? err.message : String(err))
         })
       return () => {
         cancelled = true
       }
-    }, [pattern, preset, dwellPct, onError, onWarnings])
+    }, [pattern, preset, dwellPct, editDoc, editOnChange, onError, onWarnings])
 
     useImperativeHandle(
       ref,

@@ -1,7 +1,14 @@
 import * as THREE from 'three'
-import { sampleTrack, type Sim } from '@gojuggle/animator-core'
+import { sampleSeg, sampleTrack, type Sim } from '@gojuggle/animator-core'
 import { ARM, SHOULDER, buildJuggler, elbowHint, setLimb, solveElbow } from './rig'
-import type { AnimatorThreeHandle, CamState, MountOpts, ThreeState } from './types'
+import type {
+  AnimatorThreeHandle,
+  CamState,
+  EditorPointKind,
+  EditorState,
+  MountOpts,
+  ThreeState,
+} from './types'
 
 const ORBIT_COLORS = [
   '#4fc3f7',
@@ -30,6 +37,20 @@ const TRACE_STEP_BEATS = 0.02
 // colors on a scheme change.
 const GRID_DARK: [number, number] = [0x334155, 0x1b2436]
 const GRID_LIGHT: [number, number] = [0xadb5bd, 0xe9ecef]
+
+// Choreography-editor overlay palette. Control-point handles are colored by
+// role (release/catch/carry-via/empty-via); the hand-path curves by hand
+// (0 = right per the engine's beat-parity convention, jif-io/jlChoreo.ts).
+// Deliberately distinct from ORBIT_COLORS' first entries so ball traces and
+// hand paths stay tellable-apart when both layers are on.
+const EDITOR_KIND_COLORS: Record<EditorPointKind, number> = {
+  thr: 0x4ade80,
+  cat: 0xef5350,
+  carryVia: 0xffb300,
+  emptyVia: 0x90a4ae,
+}
+const EDITOR_HAND_COLORS = [0x26c6da, 0xab47bc]
+const EDITOR_HANDLE_RADIUS_CM = 3
 
 /**
  * Builds the three.js scene, rig, camera controls and render loop for a
@@ -97,6 +118,88 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // ── mutable state this instance owns for its lifetime ──
   let sim: Sim | null = null
   let opts: MountOpts = initialOpts
+
+  // ── choreography-editor overlay (setEditor) ──
+  // Handles share one geometry + per-kind materials; path lines share
+  // per-hand holding/empty materials -- only the per-line BufferGeometries
+  // are rebuilt on updates (every drag frame), everything else lives for the
+  // mount's lifetime and is disposed once in dispose().
+  let editorState: EditorState | null = null
+  const editorGroup = new THREE.Group()
+  scene.add(editorGroup)
+  const handleGeo = new THREE.SphereGeometry(EDITOR_HANDLE_RADIUS_CM, 14, 10)
+  const handleMats = Object.fromEntries(
+    (Object.keys(EDITOR_KIND_COLORS) as EditorPointKind[]).map((k) => [
+      k,
+      new THREE.MeshBasicMaterial({ color: EDITOR_KIND_COLORS[k], depthTest: false }),
+    ]),
+  ) as Record<EditorPointKind, THREE.MeshBasicMaterial>
+  const pathMats = EDITOR_HAND_COLORS.map((color) =>
+    [0.95, 0.35].map(
+      (opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false }),
+    ),
+  )
+  const handleMeshes = new Map<string, THREE.Mesh>()
+  let pathLines: THREE.Line[] = []
+  const raycaster = new THREE.Raycaster()
+  let drag: { id: string; mesh: THREE.Mesh; plane: THREE.Plane; pointerId: number } | null = null
+
+  const clearHandles = () => {
+    for (const m of handleMeshes.values()) editorGroup.remove(m)
+    handleMeshes.clear()
+  }
+  const clearPaths = () => {
+    for (const l of pathLines) {
+      editorGroup.remove(l)
+      l.geometry.dispose()
+    }
+    pathLines = []
+  }
+  // Redraws the hand-path curves from the current sim's handSegs: solid
+  // while holding a prop (dwell carry), faint for the empty-hand return.
+  // Static line objects, not per-frame work -- rebuilt only via setSim/
+  // setEditor. Samples with the tempo current at rebuild time; like the
+  // build-time warnings (PatternAnimator), the velocity-matched tangents
+  // shown lag a live tempo scrub until the next rebuild.
+  const rebuildPaths = () => {
+    clearPaths()
+    const s = sim
+    if (!editorState || !s) return
+    const beatDur = 1 / opts.tempo
+    const windowBeats = Math.min(editorState.windowBeats ?? s.loop.len, s.loop.len)
+    for (const hand of [0, 1] as const) {
+      for (const seg of s.handSegs[hand]) {
+        if (seg.t0 < s.loop.start - 1e-9 || seg.t0 >= s.loop.start + windowBeats - 1e-9) continue
+        const holding = seg.kind === 'carry' && (seg.props?.length ?? 0) > 0
+        const nPts = Math.min(120, Math.max(12, Math.ceil((seg.t1 - seg.t0) / 0.01)))
+        const arr = new Float32Array((nPts + 1) * 3)
+        for (let i = 0; i <= nPts; i++) {
+          const p = sampleSeg(seg, seg.t0 + ((seg.t1 - seg.t0) * i) / nPts, beatDur)
+          arr.set(p, i * 3)
+        }
+        const geo = new THREE.BufferGeometry()
+        geo.setAttribute('position', new THREE.BufferAttribute(arr, 3))
+        const line = new THREE.Line(geo, pathMats[hand][holding ? 0 : 1])
+        line.renderOrder = 9
+        line.frustumCulled = false
+        editorGroup.add(line)
+        pathLines.push(line)
+      }
+    }
+  }
+  const ndcFromEvent = (e: PointerEvent) => {
+    const rect = domEl.getBoundingClientRect()
+    return new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1,
+    )
+  }
+  const pickHandle = (e: PointerEvent): THREE.Mesh | null => {
+    if (!editorState || handleMeshes.size === 0) return null
+    raycaster.setFromCamera(ndcFromEvent(e), camera)
+    const hit = raycaster.intersectObjects([...handleMeshes.values()], false)[0]
+    return (hit?.object as THREE.Mesh | undefined) ?? null
+  }
   const clock = { tSec: 0, last: null as number | null, prevTB: null as number | null }
   // Tracks the traces layer's own on/off edge, separate from the loop-wrap
   // reset below: recording is gated on `opts.layers.traces` (tick() only
@@ -136,6 +239,24 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     return { right, upv }
   }
   const down = (e: PointerEvent) => {
+    // A control-point drag owns the interaction: don't let extra pointers
+    // start orbiting/pinching mid-drag, and claim the handle before the
+    // camera sees the pointer at all.
+    if (drag) return
+    if (editorState && e.button === 0 && pointers.size === 0 && !e.shiftKey) {
+      const mesh = pickHandle(e)
+      if (mesh) {
+        domEl.setPointerCapture(e.pointerId)
+        const normal = camera.getWorldDirection(new THREE.Vector3())
+        const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, mesh.position)
+        drag = { id: mesh.userData.id as string, mesh, plane, pointerId: e.pointerId }
+        domEl.style.cursor = 'move'
+        // no-op move doubles as a selection signal for the host's editor UI
+        const p = mesh.position
+        editorState.onMove(drag.id, [p.x, p.y, p.z])
+        return
+      }
+    }
     domEl.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey })
     if (pointers.size === 2) {
@@ -145,8 +266,25 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     domEl.style.cursor = 'grabbing'
   }
   const move = (e: PointerEvent) => {
+    if (drag && e.pointerId === drag.pointerId) {
+      raycaster.setFromCamera(ndcFromEvent(e), camera)
+      const hit = new THREE.Vector3()
+      // drag in the camera-parallel plane through the point's grab position
+      // (three.js DragControls-style); from the frontal home view that is
+      // the x/z juggling plane
+      if (raycaster.ray.intersectPlane(drag.plane, hit)) {
+        drag.mesh.position.copy(hit)
+        editorState?.onMove(drag.id, [hit.x, hit.y, hit.z])
+      }
+      return
+    }
     const p = pointers.get(e.pointerId)
-    if (!p) return
+    if (!p) {
+      if (editorState && pointers.size === 0 && !drag) {
+        domEl.style.cursor = pickHandle(e) ? 'pointer' : 'grab'
+      }
+      return
+    }
     const dx = e.clientX - p.x
     const dy = e.clientY - p.y
     const c = cam
@@ -175,6 +313,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     }
   }
   const up = (e: PointerEvent) => {
+    if (drag && e.pointerId === drag.pointerId) {
+      drag = null
+      domEl.style.cursor = 'grab'
+      return
+    }
     pointers.delete(e.pointerId)
     if (pointers.size < 2) pinchDist = 0
     if (pointers.size === 0) domEl.style.cursor = 'grab'
@@ -345,7 +488,15 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   let raf = requestAnimationFrame(tick)
 
   return {
-    setSim(next) {
+    setSim(next, simOpts) {
+      // Soft swap for live choreography edits: same pattern means the same
+      // ball/orbit/segment-count structure, so the meshes, traces, clock and
+      // camera all stay -- only the sampled geometry changes under them.
+      if (simOpts?.soft && next && sim && next.balls.length === T.balls.length) {
+        sim = next
+        rebuildPaths()
+        return
+      }
       for (const m of T.balls) {
         T.scene.remove(m)
         m.geometry.dispose()
@@ -360,6 +511,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         T.balls = []
         T.traces = []
         sim = null
+        clearPaths()
         return
       }
       T.balls = next.balls.map((b) => {
@@ -400,9 +552,40 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       clock.tSec = 0
       clock.last = null
       clock.prevTB = null
+      rebuildPaths()
       // jump-cut to the new pattern's framing; damped drift between two
       // unrelated patterns just reads as lag
       frameCamera(true)
+    },
+
+    setEditor(next) {
+      editorState = next
+      if (!next) {
+        drag = null
+        clearHandles()
+        clearPaths()
+        return
+      }
+      // Same id set (the common per-drag-frame case): move the existing
+      // meshes instead of recreating them, so the handle the pointer is
+      // holding stays the same object for the drag's duration.
+      const sameSet =
+        handleMeshes.size === next.points.length && next.points.every((p) => handleMeshes.has(p.id))
+      if (sameSet) {
+        for (const p of next.points) handleMeshes.get(p.id)!.position.set(p.pos[0], p.pos[1], p.pos[2])
+      } else {
+        drag = null
+        clearHandles()
+        for (const p of next.points) {
+          const mesh = new THREE.Mesh(handleGeo, handleMats[p.kind])
+          mesh.renderOrder = 12
+          mesh.userData.id = p.id
+          mesh.position.set(p.pos[0], p.pos[1], p.pos[2])
+          editorGroup.add(mesh)
+          handleMeshes.set(p.id, mesh)
+        }
+      }
+      rebuildPaths()
     },
 
     setOpts(next) {
@@ -441,6 +624,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     dispose() {
       cancelAnimationFrame(raf)
       ro.disconnect()
+      clearHandles()
+      clearPaths()
+      handleGeo.dispose()
+      for (const m of Object.values(handleMats)) m.dispose()
+      for (const mats of pathMats) for (const m of mats) m.dispose()
       domEl.removeEventListener('pointerdown', down)
       domEl.removeEventListener('pointermove', move)
       domEl.removeEventListener('pointerup', up)
