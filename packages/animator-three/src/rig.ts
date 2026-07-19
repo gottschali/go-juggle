@@ -42,11 +42,42 @@ export function solveElbow(
 }
 
 export const SHOULDER: Vec3[] = [
-  [17, -9, 146],
-  [-17, -9, 146],
+  [13, -29, 140],
+  [-13, -29, 140],
 ] // local, body plane behind the juggling plane
 export const ARM = { upper: 33, fore: 31, r: 3.1 }
-export const ELBOW_HINT = [new THREE.Vector3(1.2, -0.5, -1), new THREE.Vector3(-1.2, -0.5, -1)]
+
+// Pole vector (elbow direction) for solveElbow. Anchored at a point beside the
+// hips/lower ribs instead of a hand-tuned constant direction, so the elbow
+// tucks down near the core as a consequence of the geometry; for extreme
+// reaches the anchor blends toward an elevated, outward point so high/wide
+// patterns lift the elbow rather than keeping it pinned at the hips. The core
+// anchor sits just outside the hip (not on the body midline): an anchor
+// directly below the shoulder projects to a nearly pure-backward pole vector,
+// which buries the elbow inside the torso envelope and makes the arm read as
+// a straight stick from the frontal home camera. All offsets are shoulder-
+// relative (hand 0's sign; x mirrors) so the walk offset cancels: core anchor
+// [±22, -13, 100], extreme anchor [±40, -13, 135], neutral hand rest
+// [±20, 0, 100] (cascade throw/catch centroid at the choreo base height).
+const HINT_CORE: Vec3 = [5, -4, -46]
+const HINT_EXTREME: Vec3 = [23, -4, -11]
+const HAND_REST: Vec3 = [3, 9, -46]
+const HINT_RAMP = { start: 18, end: 50 } // cm of hand excursion from rest
+
+export function elbowHint(hand: number, S: THREE.Vector3, target: THREE.Vector3): THREE.Vector3 {
+  const sx = hand === 0 ? 1 : -1
+  const dist = Math.hypot(
+    target.x - (S.x + sx * HAND_REST[0]),
+    target.y - (S.y + HAND_REST[1]),
+    target.z - (S.z + HAND_REST[2]),
+  )
+  const t = Math.min(1, Math.max(0, (dist - HINT_RAMP.start) / (HINT_RAMP.end - HINT_RAMP.start)))
+  return new THREE.Vector3(
+    sx * (HINT_CORE[0] + (HINT_EXTREME[0] - HINT_CORE[0]) * t),
+    HINT_CORE[1] + (HINT_EXTREME[1] - HINT_CORE[1]) * t,
+    HINT_CORE[2] + (HINT_EXTREME[2] - HINT_CORE[2]) * t,
+  )
+}
 
 export interface Rig {
   body: THREE.Group
@@ -65,25 +96,25 @@ export function buildJuggler(scene: THREE.Scene): Rig {
   const cloth = new THREE.MeshStandardMaterial({ color: 0x3b4657, roughness: 0.95 })
 
   const body = new THREE.Group()
-  const torso = new THREE.Mesh(capsule(46, 11.75, 4, 12), cloth)
+  const torso = new THREE.Mesh(capsule(50, 11.75, 4, 12), cloth)
   torso.rotation.x = Math.PI / 2
-  torso.position.set(0, -11, 122)
+  torso.position.set(0, -31, 122)
   const hips = new THREE.Mesh(new THREE.SphereGeometry(12.5, 14, 10), cloth)
-  hips.position.set(0, -11, 98)
+  hips.position.set(0, -31, 98)
   hips.scale.set(1.1, 0.8, 0.7)
-  const neck = new THREE.Mesh(capsule(8, 3.6, 4, 8), skin)
+  const neck = new THREE.Mesh(capsule(10, 3.1, 4, 8), skin)
   neck.rotation.x = Math.PI / 2
-  neck.position.set(0, -10, 150)
+  neck.position.set(0, -30, 150)
   const head = new THREE.Mesh(new THREE.SphereGeometry(8.6, 18, 14), skin)
-  head.position.set(0, -9, 163)
+  head.position.set(0, -29, 156)
   body.add(torso, hips, neck, head)
   for (const s of [1, -1]) {
     const leg = new THREE.Mesh(capsule(92, 3.9, 4, 10), cloth)
     leg.rotation.x = Math.PI / 2
-    leg.position.set(s * 8.5, -11.5, 49)
+    leg.position.set(s * 8.5, -31.5, 49)
     const foot = new THREE.Mesh(new THREE.BoxGeometry(8, 16, 5), skin)
-    foot.position.set(s * 8.5, -7, 2.5)
-    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(4.6, 10, 8), cloth)
+    foot.position.set(s * 8.5, -27, 2.5)
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(3.5, 10, 8), cloth)
     shoulder.position.set(...SHOULDER[s === 1 ? 0 : 1])
     body.add(leg, foot, shoulder)
   }
