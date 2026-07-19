@@ -15,8 +15,8 @@ const ORBIT_COLORS = [
 ]
 const TRACE_CAP = 6000
 // Fixed wall-clock frame step for the harness's frame-level scrub control,
-// independent of tempo/speed -- ~1 frame at 30fps.
-const FRAME_STEP_SEC = 1 / 30
+// independent of tempo/speed -- ~1 frame at 120fps.
+const FRAME_STEP_SEC = 1 / 120
 // Fixed beat interval for trace sampling, independent of display refresh
 // rate/tempo/speed -- see the sub-sampling loop in the tick function.
 const TRACE_STEP_BEATS = 0.02
@@ -406,12 +406,17 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       const beatDur = 1 / tempo
       const loopSec = sim.loop.len / tempo
       clock.tSec = (((clock.tSec + dir * beatDur) % loopSec) + loopSec) % loopSec
+      // Manual scrub, not real playback -- prevent the next tick's wrap
+      // detector (tB < prevTB) from mistaking a backward step for a loop
+      // restart and clearing the orbit traces. Same reset setSim() uses.
+      clock.prevTB = null
     },
 
     stepFrame(dir) {
       if (!sim) return
       const loopSec = sim.loop.len / opts.tempo
       clock.tSec = (((clock.tSec + dir * FRAME_STEP_SEC) % loopSec) + loopSec) % loopSec
+      clock.prevTB = null
     },
 
     resetCamera() {
