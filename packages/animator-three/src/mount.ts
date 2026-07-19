@@ -14,6 +14,22 @@ const ORBIT_COLORS = [
   '#64b5f6',
 ]
 const TRACE_CAP = 6000
+// Fixed wall-clock frame step for the harness's frame-level scrub control,
+// independent of tempo/speed -- ~1 frame at 30fps.
+const FRAME_STEP_SEC = 1 / 30
+// Fixed beat interval for trace sampling, independent of display refresh
+// rate/tempo/speed -- see the sub-sampling loop in the tick function.
+const TRACE_STEP_BEATS = 0.02
+
+// Floor grid palette (the figure's matte gray materials in rig.ts already
+// read fine against either background). `opts.background` carries the exact
+// page color (host apps read it from their own theme, e.g. Mantine's
+// `--mantine-color-body`); the grid has no page-level equivalent to match
+// exactly, so it just picks light/dark from `opts.dark`. Building both grids
+// up front and toggling `.visible` avoids re-baking GridHelper's per-vertex
+// colors on a scheme change.
+const GRID_DARK: [number, number] = [0x334155, 0x1b2436]
+const GRID_LIGHT: [number, number] = [0xadb5bd, 0xe9ecef]
 
 /**
  * Builds the three.js scene, rig, camera controls and render loop for a
@@ -39,9 +55,15 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   dirLight.position.set(150, -220, 320)
   scene.add(dirLight)
 
-  const grid = new THREE.GridHelper(1600, 50, 0x334155, 0x1b2436)
-  grid.rotation.x = Math.PI / 2
-  scene.add(grid)
+  const gridDark = new THREE.GridHelper(1600, 50, ...GRID_DARK)
+  gridDark.rotation.x = Math.PI / 2
+  const gridLight = new THREE.GridHelper(1600, 50, ...GRID_LIGHT)
+  gridLight.rotation.x = Math.PI / 2
+  scene.add(gridDark, gridLight)
+  // ThreeState.grid keeps a reference to one instance for its type; tick()
+  // below toggles `gridDark`/`gridLight` visibility directly based on
+  // `opts.dark`, not through this field.
+  const grid = gridDark
 
   const rig = buildJuggler(scene)
 
@@ -69,7 +91,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // ── mutable state this instance owns for its lifetime ──
   let sim: Sim | null = null
   let opts: MountOpts = initialOpts
-  const clock = { tSec: 0, last: null as number | null, prevTB: -1 }
+  const clock = { tSec: 0, last: null as number | null, prevTB: null as number | null }
   // Default view: dead-on frontal (theta -pi/2 = in front of the juggler,
   // phi just above horizontal) so the juggling plane -- orbits, carries,
   // flight parabolas -- is parallel to the screen instead of foreshortened.
@@ -225,32 +247,51 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       T.renderer.render(T.scene, T.camera)
       return
     }
-    if (opts.playing) clock.tSec += dt
+    if (opts.playing) clock.tSec += dt * opts.speed
 
     const beatDur = 1 / opts.tempo
     const loopSec = currentSim.loop.len / opts.tempo
     const local = ((clock.tSec % loopSec) + loopSec) % loopSec
     const tB = currentSim.loop.start + local * opts.tempo
     const offY = opts.walk * local
-    if (tB < clock.prevTB)
+    const wrapped = clock.prevTB !== null && tB < clock.prevTB
+    if (wrapped)
       for (const tr of T.traces) {
         tr.count = 0
         tr.line.geometry.setDrawRange(0, 0)
       }
+    // Sub-sample the trace at a fixed beat interval rather than once per
+    // rendered frame: a single point per requestAnimationFrame tick ties
+    // trace resolution to display refresh rate and playback speed, which
+    // reads as jagged/segmented at high tempo/speed or low frame rates.
+    // No previous sample to interpolate from right after mount/setSim
+    // (prevTB is null) or on the wrap frame (prevTB is stale pre-reset) --
+    // treating either as a real "previous beat" would produce one huge span
+    // on the first tick, sub-sampled into a few coarse, far-apart points
+    // instead of the dense curve (a real bug this comment used to gloss
+    // over: the old `-1` sentinel was numerically "less than" any real tB,
+    // so it silently took this branch instead of being excluded).
+    const prevBeat = wrapped || clock.prevTB === null ? tB : clock.prevTB
     clock.prevTB = tB
 
     currentSim.balls.forEach((_ball, i) => {
-      const p = sampleTrack(currentSim.ballSegs[i], tB, beatDur)
-      T.balls[i].position.set(p[0], p[1] + offY, p[2])
-      T.balls[i].visible = opts.layers.props
       const tr = T.traces[i]
       tr.line.visible = opts.layers.traces
-      if (opts.layers.traces && opts.playing && tr.count < TRACE_CAP) {
-        tr.arr.set([p[0], p[1] + offY, p[2]], tr.count * 3)
-        tr.count++
+      if (opts.layers.traces && opts.playing) {
+        const span = tB - prevBeat
+        const substeps = Math.min(50, Math.max(1, Math.ceil(span / TRACE_STEP_BEATS)))
+        for (let s = 1; s <= substeps && tr.count < TRACE_CAP; s++) {
+          const tSub = prevBeat + (span * s) / substeps
+          const pSub = sampleTrack(currentSim.ballSegs[i], tSub, beatDur)
+          tr.arr.set([pSub[0], pSub[1] + offY, pSub[2]], tr.count * 3)
+          tr.count++
+        }
         tr.line.geometry.setDrawRange(0, tr.count)
         tr.line.geometry.attributes.position.needsUpdate = true
       }
+      const p = sampleTrack(currentSim.ballSegs[i], tB, beatDur)
+      T.balls[i].position.set(p[0], p[1] + offY, p[2])
+      T.balls[i].visible = opts.layers.props
     })
 
     const showBody = opts.layers.body && !opts.overlay
@@ -272,8 +313,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     T.rig.body.position.set(0, offY, 0)
     T.rig.body.visible = showBody
-    T.grid.visible = opts.layers.floor && !opts.overlay
-    T.scene.background = opts.overlay ? null : new THREE.Color(0x0b0e14)
+    const floorVisible = opts.layers.floor && !opts.overlay
+    gridDark.visible = floorVisible && opts.dark
+    gridLight.visible = floorVisible && !opts.dark
+    T.scene.background = opts.overlay ? null : new THREE.Color(opts.background)
 
     const tgt = c.pan.clone()
     if (opts.follow) tgt.y += offY
@@ -327,7 +370,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
           new THREE.LineBasicMaterial({
             color: ORBIT_COLORS[b.orbit % ORBIT_COLORS.length],
             transparent: true,
-            opacity: 0.9,
+            opacity: 0.97,
+            // best-effort: most WebGL backends (ANGLE) clamp this to 1, but
+            // it's honored on some platforms and harmless where it isn't
+            linewidth: 2,
             depthTest: false,
           }),
         )
@@ -339,7 +385,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       sim = next
       clock.tSec = 0
       clock.last = null
-      clock.prevTB = -1
+      clock.prevTB = null
       // jump-cut to the new pattern's framing; damped drift between two
       // unrelated patterns just reads as lag
       frameCamera(true)
@@ -361,6 +407,16 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       const beatDur = 1 / tempo
       const loopSec = sim.loop.len / tempo
       clock.tSec = (((clock.tSec + dir * beatDur) % loopSec) + loopSec) % loopSec
+    },
+
+    stepFrame(dir) {
+      if (!sim) return
+      const loopSec = sim.loop.len / opts.tempo
+      clock.tSec = (((clock.tSec + dir * FRAME_STEP_SEC) % loopSec) + loopSec) % loopSec
+    },
+
+    resetCamera() {
+      frameCamera(false)
     },
 
     dispose() {

@@ -41,11 +41,17 @@ export interface CamState {
 /** Options an animator-three instance re-reads every animation frame. */
 export interface MountOpts {
   tempo: number
+  /** Wall-clock playback multiplier, independent of `tempo`'s physical pace. */
+  speed: number
   walk: number
   playing: boolean
   layers: Layers
   follow: boolean
   overlay: boolean
+  /** Scene background color (any CSS color string) -- host apps should read this from their own theme (e.g. Mantine's `--mantine-color-body`) so the canvas matches the page exactly, not an approximation. */
+  background: string
+  /** Selects the floor grid's light/dark palette; independent of `background` since the grid has no page-level equivalent to match. */
+  dark: boolean
 }
 
 export interface AnimatorThreeHandle {
@@ -57,6 +63,10 @@ export interface AnimatorThreeHandle {
   clearTraces(): void
   /** Nudges the playback clock by one beat; a no-op while playing. */
   stepBeats(dir: 1 | -1, tempo: number): void
+  /** Nudges the playback clock by a fixed small time step; a no-op while playing. */
+  stepFrame(dir: 1 | -1): void
+  /** Re-frames the camera on the current sim, same as the built-in double-click reset. */
+  resetCamera(): void
   /** Stops the render loop, removes listeners, disposes GPU resources. */
   dispose(): void
 }
