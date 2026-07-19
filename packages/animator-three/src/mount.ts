@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { sampleTrack, type Sim } from '@gojuggle/animator-core'
-import { ARM, ELBOW_HINT, SHOULDER, buildJuggler, setLimb, solveElbow } from './rig'
+import { ARM, SHOULDER, buildJuggler, elbowHint, setLimb, solveElbow } from './rig'
 import type { AnimatorThreeHandle, CamState, MountOpts, ThreeState } from './types'
 
 const ORBIT_COLORS = [
@@ -92,10 +92,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   let sim: Sim | null = null
   let opts: MountOpts = initialOpts
   const clock = { tSec: 0, last: null as number | null, prevTB: null as number | null }
-  // Default view: dead-on frontal (theta -pi/2 = in front of the juggler,
+  // Default view: dead-on frontal (theta +pi/2 = in front of the juggler,
   // phi just above horizontal) so the juggling plane -- orbits, carries,
   // flight parabolas -- is parallel to the screen instead of foreshortened.
-  const HOME = { theta: -Math.PI / 2, phi: 1.53, radius: 340, panZ: 112 }
+  const HOME = { theta: Math.PI / 2, phi: 1.53, radius: 340, panZ: 112 }
   const cam: CamState = {
     theta: HOME.theta,
     phi: HOME.phi,
@@ -304,7 +304,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       arm.upper.visible = arm.fore.visible = showBody
       if (showBody) {
         const S = shoulderW(hand, offY)
-        const [E, Tt] = solveElbow(S, target, ARM.upper, ARM.fore, ELBOW_HINT[hand])
+        const [E, Tt] = solveElbow(S, target, ARM.upper, ARM.fore, elbowHint(hand, S, target))
         setLimb(arm.upper, S, E)
         setLimb(arm.fore, E, Tt)
       }
