@@ -29,16 +29,24 @@ const HAND_ROLLED: Record<string, Preset> = {
     },
   },
   statue: {
-    label: 'Statue (frozen hands)',
+    label: 'Statue',
     period: 2,
-    note: "thr == cat: hands barely move, all shape lives in the solved flights",
+    note:
+      'hand 1 freezes overhead (thr == cat, held well above the head) like a raised static arm; hand 0 juggles the pattern normally underneath it',
     fn: (hand) => {
-      const s = hand === 0 ? 1 : -1
+      if (hand === 1) {
+        return {
+          thr: [-15, 0, 175],
+          cat: [-15, 0, 175],
+          carryVia: [[-15, 0, 170]],
+          emptyVia: [[-15, 0, 160]],
+        }
+      }
       return {
-        thr: [s * 15, 0, 102],
-        cat: [s * 15, 0, 102],
-        carryVia: [[s * 15, 0, 99]],
-        emptyVia: [[s * 15, 0, 104]],
+        thr: [7, 0, 100],
+        cat: [33, 0, 100],
+        carryVia: [[22, 0, 90]],
+        emptyVia: [[22, 0, 108]],
       }
     },
   },
