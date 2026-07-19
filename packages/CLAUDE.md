@@ -24,10 +24,15 @@ sweep and `animator-react/src/oracle.test.ts`'s cross-check against the Go
 siteswap engine. `checkSeamlessLoop` compares a *position multiset* across
 balls, not per-ball-index equality -- a ball's own recurrence period is the
 sum of its orbit's heights, which can exceed `loop.len`. `buildSim` never
-throws on viability issues -- the advisory `{sim, warnings[]}` return shape
-(frozen at M2) is still unimplemented; land it with the first host UI that
-can render warnings (M5), and make carryEval's silent tangent damping emit
-one when it does.
+throws on viability issues -- it returns the advisory `{sim, warnings[]}`
+shape (frozen at M2, landed at M5): reach-budget, dwell-clamped, and prop-
+collision `Violation[]`s folded in at construction time. `buildSim` takes a
+required `tempo` (needed for the time-based collision check); reading it via
+a ref rather than a live prop dependency is deliberate where the caller wants
+smooth tempo scrubbing without rebuilding the sim (see animator-react's
+`PatternAnimator`). `checkHandSpeed`/carryEval's silent tangent-damping-as-
+warning stay unimplemented -- cheap follow-ups now that `tempo` flows
+through, but nothing requests them yet.
 
 Presets are data in `animator-presets` (no DB). `jl-hands.json` is re-exported
 there but not yet wired into real `ChoreoFn` generators -- that's M4.

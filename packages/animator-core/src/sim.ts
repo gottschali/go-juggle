@@ -1,11 +1,22 @@
 import { orbitDecomposition, lcm } from './orbit'
 import { SPIN_AXIS_LATERAL, spinTurnsForHeight } from './orientation'
+import { checkPropCollision, checkReachBudget, type Violation } from './invariants'
 import type { Ball, CarrySeg, ChoreoFn, Segment, Sim } from './types'
+
+export interface BuildSimResult {
+  sim: Sim
+  warnings: Violation[]
+}
 
 export function buildSim(
   vals: number[],
-  { dwellBeats, choreo, choreoPeriod }: { dwellBeats: number; choreo: ChoreoFn; choreoPeriod: number },
-): Sim {
+  {
+    dwellBeats,
+    choreo,
+    choreoPeriod,
+    tempo,
+  }: { dwellBeats: number; choreo: ChoreoFn; choreoPeriod: number; tempo: number },
+): BuildSimResult {
   const n = vals.length
   const { orbitOf, cycles } = orbitDecomposition(vals)
   const maxT = Math.max(...vals)
@@ -37,6 +48,20 @@ export function buildSim(
     let d = Math.min(dwellBeats, 1.9)
     if (inc !== undefined) d = Math.min(d, inc - 0.25)
     return Math.max(d, 0.1)
+  }
+
+  // Advisory: flag beats where the incoming throw forced a shorter dwell
+  // than requested (dwellAt's `inc - 0.25` clamp above).
+  const wantedDwell = Math.min(dwellBeats, 1.9)
+  const dwellWarnings: Violation[] = []
+  for (const b of incoming.keys()) {
+    const d = dwellAt(b)
+    if (d < wantedDwell - 1e-9) {
+      dwellWarnings.push({
+        kind: 'dwell-clamped',
+        detail: `beat ${b}: dwell ${d.toFixed(2)} < requested ${wantedDwell.toFixed(2)}`,
+      })
+    }
   }
 
   const ballSegs: Segment[][] = balls.map(() => [])
@@ -119,5 +144,13 @@ export function buildSim(
   const start = Math.ceil((3 * maxT + 4) / L) * L
   const rawEnd = simBeats - 3 * maxT - 4
   const loopLen = Math.max(Math.floor((rawEnd - start) / L) * L, L)
-  return { balls, ballSegs, handSegs, cycles, loop: { start, len: loopLen, end: rawEnd } }
+  const sim: Sim = { balls, ballSegs, handSegs, cycles, loop: { start, len: loopLen, end: rawEnd } }
+
+  const beatDur = 1 / tempo
+  const warnings: Violation[] = [
+    ...checkReachBudget(choreo, choreoPeriod),
+    ...dwellWarnings,
+    ...checkPropCollision(sim, beatDur),
+  ]
+  return { sim, warnings }
 }

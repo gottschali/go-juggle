@@ -1,6 +1,6 @@
 export type { Vec3, ChoreoEvent, ChoreoFn, FlightSeg, CarrySeg, Segment, Ball, Sim, Preset } from './types'
 export { orbitDecomposition, gcd, lcm } from './orbit'
-export { buildSim } from './sim'
+export { buildSim, type BuildSimResult } from './sim'
 export { crEval, lerp3, sampleSeg, sampleTrack, flightVel, G, MAX_TANGENT_OFFSET_CM } from './curve'
 export {
   sampleOrientation,
@@ -17,7 +17,9 @@ export {
   checkReachBudget,
   checkHandSpeed,
   checkCarryVelocityMatch,
+  checkPropCollision,
   REACH_BUDGET_CM,
   MAX_HAND_SPEED_CM_S,
+  COLLISION_DIST_CM,
   type Violation,
 } from './invariants'

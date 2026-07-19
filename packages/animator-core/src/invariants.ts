@@ -214,6 +214,43 @@ export function checkCarryVelocityMatch(
   return violations
 }
 
+// Mirrors animator-three's ball mesh radius (mount.ts's
+// `SphereGeometry(4.2, ...)`, not imported directly -- animator-core stays
+// three-free per packages/CLAUDE.md). Update both if the ball size changes.
+const PROP_RADIUS_CM = 4.2
+export const COLLISION_DIST_CM = PROP_RADIUS_CM * 2
+
+/**
+ * Prop collision: no two balls should occupy the same space at the same
+ * instant. Samples every ball pair's world position across one loop and
+ * reports the closest approach per pair (not one violation per sample) so a
+ * sustained overlap doesn't drown out genuinely distinct collisions.
+ */
+export function checkPropCollision(sim: Sim, beatDur: number, minDist = COLLISION_DIST_CM): Violation[] {
+  const { start, len } = sim.loop
+  const n = sim.ballSegs.length
+  const samples = 300
+  const worst = new Map<string, { a: number; b: number; d: number; t: number }>()
+  for (let i = 0; i <= samples; i++) {
+    const t = start + (i / samples) * len
+    const positions = sim.ballSegs.map((segs) => sampleTrack(segs, t, beatDur))
+    for (let a = 0; a < n; a++) {
+      for (let b = a + 1; b < n; b++) {
+        const d = dist(positions[a], positions[b])
+        if (d < minDist) {
+          const key = `${a}|${b}`
+          const cur = worst.get(key)
+          if (!cur || d < cur.d) worst.set(key, { a, b, d, t })
+        }
+      }
+    }
+  }
+  return [...worst.values()].map(({ a, b, d, t }) => ({
+    kind: 'collision',
+    detail: `ball${a} vs ball${b} closest ${d.toFixed(2)}cm < ${minDist.toFixed(1)}cm @ ${t.toFixed(3)}`,
+  }))
+}
+
 export const MAX_HAND_SPEED_CM_S = 2000 // generous "hand didn't teleport" bound, not a tight physical one
 
 /** Max hand speed bound: catches teleporting-hand choreography typos. */
