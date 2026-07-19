@@ -301,13 +301,12 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       T.hands[hand].position.copy(target)
       T.hands[hand].visible = opts.layers.hands
       const arm = T.rig.arms[hand]
-      arm.upper.visible = arm.fore.visible = arm.elbow.visible = showBody
+      arm.upper.visible = arm.fore.visible = showBody
       if (showBody) {
         const S = shoulderW(hand, offY)
         const [E, Tt] = solveElbow(S, target, ARM.upper, ARM.fore, ELBOW_HINT[hand])
         setLimb(arm.upper, S, E)
         setLimb(arm.fore, E, Tt)
-        arm.elbow.position.copy(E)
       }
     }
 

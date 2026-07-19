@@ -47,28 +47,35 @@ export const ELBOW_HINT = [new THREE.Vector3(1.2, -0.5, -1), new THREE.Vector3(-
 
 export interface Rig {
   body: THREE.Group
-  arms: { upper: THREE.Mesh; fore: THREE.Mesh; elbow: THREE.Mesh }[]
+  arms: { upper: THREE.Mesh; fore: THREE.Mesh }[]
 }
+
+// CapsuleGeometry(radius, length, capSubdivisions, radialSegments) -- `length`
+// is the straight cylindrical section only, so a capsule's true end-to-end
+// span is `length + 2 * radius`. Solved backwards from each part's original
+// cylinder height/radius so overall proportions match the rig this replaces.
+const capsule = (span: number, radius: number, capSubdivisions: number, radialSegments: number) =>
+  new THREE.CapsuleGeometry(radius, Math.max(0.1, span - 2 * radius), capSubdivisions, radialSegments)
 
 export function buildJuggler(scene: THREE.Scene): Rig {
   const skin = new THREE.MeshStandardMaterial({ color: 0x8a93a5, roughness: 0.85 })
   const cloth = new THREE.MeshStandardMaterial({ color: 0x3b4657, roughness: 0.95 })
 
   const body = new THREE.Group()
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 13, 46, 14), cloth)
+  const torso = new THREE.Mesh(capsule(46, 11.75, 4, 12), cloth)
   torso.rotation.x = Math.PI / 2
   torso.position.set(0, -11, 122)
   const hips = new THREE.Mesh(new THREE.SphereGeometry(12.5, 14, 10), cloth)
   hips.position.set(0, -11, 98)
   hips.scale.set(1.1, 0.8, 0.7)
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 8, 8), skin)
+  const neck = new THREE.Mesh(capsule(8, 3.6, 4, 8), skin)
   neck.rotation.x = Math.PI / 2
   neck.position.set(0, -10, 150)
   const head = new THREE.Mesh(new THREE.SphereGeometry(8.6, 18, 14), skin)
   head.position.set(0, -9, 163)
   body.add(torso, hips, neck, head)
   for (const s of [1, -1]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 3.4, 92, 10), cloth)
+    const leg = new THREE.Mesh(capsule(92, 3.9, 4, 10), cloth)
     leg.rotation.x = Math.PI / 2
     leg.position.set(s * 8.5, -11.5, 49)
     const foot = new THREE.Mesh(new THREE.BoxGeometry(8, 16, 5), skin)
@@ -79,13 +86,19 @@ export function buildJuggler(scene: THREE.Scene): Rig {
   }
   scene.add(body)
 
-  // arms live at scene level (targets are world-space hand positions)
+  // Arms live at scene level (targets are world-space hand positions).
+  // solveElbow's law-of-cosines placement keeps |S-E| == ARM.upper and
+  // |E-T| == ARM.fore exactly (except the rare reach-clamped case, a fixed
+  // -0.5cm), so each capsule can be baked at its true nominal length instead
+  // of stretched via setLimb's per-frame Y-scale -- scaling a capsule (unlike
+  // a cylinder) would squash its round caps into ellipsoids. The two
+  // capsules' rounded ends meeting at the elbow read as a joint on their
+  // own, so no separate elbow sphere is needed.
   const arms = [0, 1].map(() => {
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(ARM.r, ARM.r * 0.85, 1, 8), cloth)
-    const fore = new THREE.Mesh(new THREE.CylinderGeometry(ARM.r * 0.85, ARM.r * 0.7, 1, 8), skin)
-    const elbow = new THREE.Mesh(new THREE.SphereGeometry(ARM.r * 1.05, 8, 6), cloth)
-    scene.add(upper, fore, elbow)
-    return { upper, fore, elbow }
+    const upper = new THREE.Mesh(capsule(ARM.upper, ARM.r, 4, 8), cloth)
+    const fore = new THREE.Mesh(capsule(ARM.fore, ARM.r * 0.85, 4, 8), skin)
+    scene.add(upper, fore)
+    return { upper, fore }
   })
   return { body, arms }
 }
