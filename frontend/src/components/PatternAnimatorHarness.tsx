@@ -1,11 +1,12 @@
-// go-juggle animator -- dev harness (M2 rebuild)
+// go-juggle animator -- dev harness (M2 rebuild, M5 UX polish pass)
 // Dev-only route mounting @gojuggle/animator-react's <PatternAnimator> with a
-// Mantine settings popover + transport bar. The engine/rig/scene code that
-// used to live inline here (rev 2 prototype) moved to the @gojuggle/animator-*
-// packages at M2 (docs/ANIMATOR_WORKPLAN.md) -- this file now only owns app
-// chrome: pattern/preset/dwell/tempo controls, layer toggles, and playback.
+// persistent top toolbar (pattern/preset/tempo/speed/dwell -- the primary
+// controls) plus a settings popover (layers/view -- secondary) and a bottom
+// transport bar. The engine/rig/scene code that used to live inline here
+// (rev 2 prototype) moved to the @gojuggle/animator-* packages at M2
+// (docs/ANIMATOR_WORKPLAN.md) -- this file only owns app chrome.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   ActionIcon,
@@ -24,20 +25,26 @@ import {
   TextInput,
   Title,
   Tooltip,
+  useComputedColorScheme,
 } from '@mantine/core'
+import { CaretLeftIcon } from '@phosphor-icons/react/dist/icons/CaretLeft'
+import { CaretRightIcon } from '@phosphor-icons/react/dist/icons/CaretRight'
+import { CrosshairIcon } from '@phosphor-icons/react/dist/icons/Crosshair'
 import { GearIcon } from '@phosphor-icons/react/dist/icons/Gear'
 import { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
 import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
 import { SkipBackIcon } from '@phosphor-icons/react/dist/icons/SkipBack'
 import { SkipForwardIcon } from '@phosphor-icons/react/dist/icons/SkipForward'
-import { PatternAnimator, type PatternAnimatorRef } from '@gojuggle/animator-react'
+import { PatternAnimator, dwellBeatsToPct, type PatternAnimatorRef } from '@gojuggle/animator-react'
 import { PRESETS } from '@gojuggle/animator-presets'
+import type { Violation } from '@gojuggle/animator-core'
 import type { Layers } from '@gojuggle/animator-three'
+import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 
 const QUICK_PATTERNS = ['3', '42', '441', '531', '51', '97531']
 
 // URL param defaults; params at these values are dropped from the URL
-const DEFAULTS = { ss: '531', preset: 'cascade', dwell: 1.3, tempo: 4.0 }
+const DEFAULTS = { ss: '531', preset: 'cascade', dwellPct: 60, tempo: 4.0, speed: 1 }
 
 const paramNumber = (raw: string | null, min: number, max: number, fallback: number) => {
   const v = raw === null ? NaN : Number(raw)
@@ -46,9 +53,11 @@ const paramNumber = (raw: string | null, min: number, max: number, fallback: num
 
 export function PatternAnimatorHarness() {
   const animatorRef = useRef<PatternAnimatorRef>(null)
+  const colorScheme = useComputedColorScheme('dark')
+  const bodyColor = useMantineBodyColor()
 
   // Harness state is shareable via URL params (?ss=531&preset=factory&
-  // dwell=1.3&tempo=4) -- the M3 dev-loop requirement, served by this
+  // dwell=60&tempo=4&speed=1) -- the M3 dev-loop requirement, served by this
   // harness rather than a separate bare page.
   const [searchParams, setSearchParams] = useSearchParams()
   const initialSs = searchParams.get('ss') ?? DEFAULTS.ss
@@ -58,8 +67,9 @@ export function PatternAnimatorHarness() {
     const p = searchParams.get('preset')
     return p !== null && p in PRESETS ? p : DEFAULTS.preset
   })
-  const [dwell, setDwell] = useState(() => paramNumber(searchParams.get('dwell'), 0.4, 1.9, DEFAULTS.dwell))
+  const [dwellPct, setDwellPct] = useState(() => paramNumber(searchParams.get('dwell'), 0, 100, DEFAULTS.dwellPct))
   const [tempo, setTempo] = useState(() => paramNumber(searchParams.get('tempo'), 2, 6, DEFAULTS.tempo))
+  const [speed, setSpeed] = useState(() => paramNumber(searchParams.get('speed'), 0.1, 1, DEFAULTS.speed))
   const [playing, setPlaying] = useState(true)
   const [layers, setLayers] = useState<Layers>({
     props: true,
@@ -71,6 +81,7 @@ export function PatternAnimatorHarness() {
   const [follow, setFollow] = useState(true)
   const [overlay, setOverlay] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [warnings, setWarnings] = useState<Violation[]>([])
 
   useEffect(() => {
     setSearchParams(
@@ -82,13 +93,14 @@ export function PatternAnimatorHarness() {
         sync('ss', applied, DEFAULTS.ss)
         sync('preset', preset, DEFAULTS.preset)
         // slider steps can leave float residue; round before comparing/writing
-        sync('dwell', String(Math.round(dwell * 100) / 100), String(DEFAULTS.dwell))
+        sync('dwell', String(Math.round(dwellPct)), String(DEFAULTS.dwellPct))
         sync('tempo', String(Math.round(tempo * 10) / 10), String(DEFAULTS.tempo))
+        sync('speed', String(Math.round(speed * 100) / 100), String(DEFAULTS.speed))
         return prev
       },
       { replace: true },
     )
-  }, [applied, preset, dwell, tempo, setSearchParams])
+  }, [applied, preset, dwellPct, tempo, speed, setSearchParams])
 
   const choosePreset = (key: string) => {
     setPreset(key)
@@ -98,7 +110,7 @@ export function PatternAnimatorHarness() {
         setSsText(auto.pattern)
         setApplied(auto.pattern)
       }
-      if (auto.dwell) setDwell(auto.dwell)
+      if (auto.dwell) setDwellPct(dwellBeatsToPct(auto.dwell))
       if (auto.tempo) setTempo(auto.tempo)
     }
   }
@@ -112,163 +124,197 @@ export function PatternAnimatorHarness() {
 
   const activePreset = PRESETS[preset]
 
+  const warningSummary = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const w of warnings) counts.set(w.kind, (counts.get(w.kind) ?? 0) + 1)
+    return [...counts.entries()].map(([kind, count]) => `${count} ${kind}`).join(', ')
+  }, [warnings])
+
   return (
-    <div style={{ position: 'relative', height: 'calc(100vh - 96px)' }}>
-      <PatternAnimator
-        ref={animatorRef}
-        pattern={applied}
-        preset={preset}
-        dwell={dwell}
-        tempo={tempo}
-        playing={playing}
-        layers={layers}
-        follow={follow}
-        overlay={overlay}
-        onError={setError}
-      />
+    <div style={{ height: 'calc(100vh - 96px)', display: 'flex', flexDirection: 'column' }}>
+      {/* Normal document flow, not floated over the canvas: the toolbar can
+          wrap to 2+ lines and grow when a warning/error alert appears, so it
+          must claim real layout height -- overlaying it on the canvas (as
+          the smaller gear icon + corner alerts did pre-M5) hides whatever
+          the toolbar covers, which clipped tall throws' apexes (531's peak
+          sat right behind the toolbar). The canvas area below gets the
+          remaining flex space and resizes live via mount.ts's
+          ResizeObserver. */}
+      <Stack gap="xs" p="xs">
+      <Paper withBorder shadow="md" radius="md" p="xs">
+        <Group gap="md" wrap="wrap" align="flex-end">
+          <Stack gap={4}>
+            <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+              Siteswap pattern
+            </Text>
+            <Group gap="xs" wrap="nowrap">
+              <TextInput
+                size="xs"
+                w={90}
+                value={ssText}
+                onChange={(e) => setSsText(e.currentTarget.value)}
+                onKeyDown={(e) => e.key === 'Enter' && setApplied(ssText)}
+              />
+              <Button size="xs" onClick={() => setApplied(ssText)}>
+                Apply
+              </Button>
+            </Group>
+          </Stack>
+
+          <Chip.Group
+            value={applied}
+            onChange={(v) => {
+              if (typeof v !== 'string') return
+              setSsText(v)
+              setApplied(v)
+            }}
+          >
+            <Group gap={6}>
+              {QUICK_PATTERNS.map((p) => (
+                <Chip key={p} value={p} size="xs">
+                  {p}
+                </Chip>
+              ))}
+            </Group>
+          </Chip.Group>
+
+          <Divider orientation="vertical" />
+
+          <Stack gap={4}>
+            <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+              Choreography
+            </Text>
+            <Select
+              size="xs"
+              w={170}
+              value={preset}
+              onChange={(v) => v && choosePreset(v)}
+              allowDeselect={false}
+              data={Object.entries(PRESETS).map(([k, v]) => ({ value: k, label: v.label }))}
+            />
+          </Stack>
+
+          <Divider orientation="vertical" />
+
+          <Stack gap={2} style={{ minWidth: 110 }}>
+            <Text size="xs" c="dimmed">
+              Tempo: {tempo.toFixed(1)} beats/s
+            </Text>
+            <Slider size="xs" min={2} max={6} step={0.1} value={tempo} onChange={setTempo} label={null} />
+          </Stack>
+
+          <Stack gap={2} style={{ minWidth: 110 }}>
+            <Text size="xs" c="dimmed">
+              Speed: {speed.toFixed(2)}x
+            </Text>
+            <Slider size="xs" min={0.1} max={1} step={0.05} value={speed} onChange={setSpeed} label={null} />
+          </Stack>
+          <Button size="xs" variant="light" onClick={() => setSpeed(0.25)}>
+            Slow-mo
+          </Button>
+
+          <Stack gap={2} style={{ minWidth: 90 }}>
+            <Text size="xs" c="dimmed">
+              Dwell: {dwellPct.toFixed(0)}%
+            </Text>
+            <Slider size="xs" min={0} max={100} step={1} value={dwellPct} onChange={setDwellPct} label={null} />
+          </Stack>
+
+          <Popover width={280} position="bottom-end" withArrow shadow="md">
+            <Popover.Target>
+              <Tooltip label="Layers & view">
+                <ActionIcon size="lg" variant="default" aria-label="Layers & view settings">
+                  <GearIcon size={18} />
+                </ActionIcon>
+              </Tooltip>
+            </Popover.Target>
+            <Popover.Dropdown style={{ maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
+              <Stack gap="sm">
+                <Title order={5}>Layers &amp; view</Title>
+
+                {activePreset.note ? (
+                  <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
+                    {activePreset.note}
+                  </Text>
+                ) : null}
+
+                <Stack gap={6}>
+                  <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                    Layers
+                  </Text>
+                  <Chip.Group multiple value={activeLayerKeys} onChange={handleLayersChange}>
+                    <Group gap={6}>
+                      <Chip value="props" size="xs">Props</Chip>
+                      <Chip value="hands" size="xs">Hands</Chip>
+                      <Chip value="traces" size="xs">Traces</Chip>
+                      <Chip value="body" size="xs">Body</Chip>
+                      <Chip value="floor" size="xs">Floor</Chip>
+                    </Group>
+                  </Chip.Group>
+                  <Group gap="md">
+                    <Switch
+                      size="xs"
+                      label="Follow cam"
+                      checked={follow}
+                      onChange={(e) => setFollow(e.currentTarget.checked)}
+                    />
+                    <Switch
+                      size="xs"
+                      label="Overlay"
+                      checked={overlay}
+                      onChange={(e) => setOverlay(e.currentTarget.checked)}
+                    />
+                  </Group>
+                  <Button
+                    size="xs"
+                    variant="subtle"
+                    onClick={() => animatorRef.current?.clearTraces()}
+                    style={{ alignSelf: 'flex-start' }}
+                  >
+                    Clear traces
+                  </Button>
+                </Stack>
+
+                <Divider />
+                <Text size="xs" c="dimmed" style={{ lineHeight: 1.5 }}>
+                  Drag orbit · shift/right-drag pan · wheel/pinch zoom · double-click reset.
+                </Text>
+              </Stack>
+            </Popover.Dropdown>
+          </Popover>
+        </Group>
+      </Paper>
 
       {error ? (
-        <Alert
-          color="red"
-          title="Invalid pattern"
-          style={{ position: 'absolute', top: 12, left: 12, maxWidth: 320, zIndex: 10 }}
-        >
+        <Alert color="red" title="Invalid pattern" style={{ maxWidth: 320, alignSelf: 'flex-start' }}>
           {error}
         </Alert>
       ) : null}
 
-      <Popover width={320} position="bottom-end" withArrow shadow="md">
-        <Popover.Target>
-          <Tooltip label="Animator settings">
-            <ActionIcon
-              size="lg"
-              variant="default"
-              aria-label="Animator settings"
-              style={{ position: 'absolute', top: 12, right: 12, zIndex: 10 }}
-            >
-              <GearIcon size={18} />
-            </ActionIcon>
-          </Tooltip>
-        </Popover.Target>
-        <Popover.Dropdown style={{ maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
-          <Stack gap="sm">
-            <Title order={5}>Settings</Title>
+      {!error && warnings.length > 0 ? (
+        <Alert color="yellow" title="Choreography warnings" style={{ maxWidth: 320, alignSelf: 'flex-start' }}>
+          {warningSummary}
+        </Alert>
+      ) : null}
+      </Stack>
 
-            <Stack gap={4}>
-              <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                Siteswap pattern
-              </Text>
-              <Group gap="xs" wrap="nowrap">
-                <TextInput
-                  size="xs"
-                  style={{ flex: 1 }}
-                  value={ssText}
-                  onChange={(e) => setSsText(e.currentTarget.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && setApplied(ssText)}
-                />
-                <Button size="xs" onClick={() => setApplied(ssText)}>
-                  Apply
-                </Button>
-              </Group>
-              <Chip.Group
-                value={applied}
-                onChange={(v) => {
-                  if (typeof v !== 'string') return
-                  setSsText(v)
-                  setApplied(v)
-                }}
-              >
-                <Group gap={6}>
-                  {QUICK_PATTERNS.map((p) => (
-                    <Chip key={p} value={p} size="xs">
-                      {p}
-                    </Chip>
-                  ))}
-                </Group>
-              </Chip.Group>
-            </Stack>
-
-            <Divider />
-
-            <Stack gap={4}>
-              <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                Choreography
-              </Text>
-              <Select
-                size="xs"
-                value={preset}
-                onChange={(v) => v && choosePreset(v)}
-                allowDeselect={false}
-                data={Object.entries(PRESETS).map(([k, v]) => ({ value: k, label: v.label }))}
-              />
-              {activePreset.note ? (
-                <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
-                  {activePreset.note}
-                </Text>
-              ) : null}
-            </Stack>
-
-            <Divider />
-
-            <Stack gap={2}>
-              <Text size="xs" c="dimmed">
-                Dwell: {dwell.toFixed(2)} beats
-              </Text>
-              <Slider size="xs" min={0.4} max={1.9} step={0.05} value={dwell} onChange={setDwell} label={null} />
-            </Stack>
-            <Stack gap={2}>
-              <Text size="xs" c="dimmed">
-                Tempo: {tempo.toFixed(1)} beats/s
-              </Text>
-              <Slider size="xs" min={2} max={6} step={0.1} value={tempo} onChange={setTempo} label={null} />
-            </Stack>
-
-            <Divider />
-
-            <Stack gap={6}>
-              <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                Layers
-              </Text>
-              <Chip.Group multiple value={activeLayerKeys} onChange={handleLayersChange}>
-                <Group gap={6}>
-                  <Chip value="props" size="xs">Props</Chip>
-                  <Chip value="hands" size="xs">Hands</Chip>
-                  <Chip value="traces" size="xs">Traces</Chip>
-                  <Chip value="body" size="xs">Body</Chip>
-                  <Chip value="floor" size="xs">Floor</Chip>
-                </Group>
-              </Chip.Group>
-              <Group gap="md">
-                <Switch
-                  size="xs"
-                  label="Follow cam"
-                  checked={follow}
-                  onChange={(e) => setFollow(e.currentTarget.checked)}
-                />
-                <Switch
-                  size="xs"
-                  label="Overlay"
-                  checked={overlay}
-                  onChange={(e) => setOverlay(e.currentTarget.checked)}
-                />
-              </Group>
-              <Button
-                size="xs"
-                variant="subtle"
-                onClick={() => animatorRef.current?.clearTraces()}
-                style={{ alignSelf: 'flex-start' }}
-              >
-                Clear traces
-              </Button>
-            </Stack>
-
-            <Divider />
-            <Text size="xs" c="dimmed" style={{ lineHeight: 1.5 }}>
-              Drag orbit · shift/right-drag pan · wheel/pinch zoom · double-click reset.
-            </Text>
-          </Stack>
-        </Popover.Dropdown>
-      </Popover>
+      <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
+      <PatternAnimator
+        ref={animatorRef}
+        pattern={applied}
+        preset={preset}
+        dwellPct={dwellPct}
+        tempo={tempo}
+        speed={speed}
+        playing={playing}
+        layers={layers}
+        follow={follow}
+        overlay={overlay}
+        background={bodyColor}
+        dark={colorScheme === 'dark'}
+        onError={setError}
+        onWarnings={setWarnings}
+      />
 
       <Paper
         withBorder
@@ -278,6 +324,17 @@ export function PatternAnimatorHarness() {
         style={{ position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 10 }}
       >
         <Group gap={4}>
+          <Tooltip label="Step back one frame">
+            <ActionIcon
+              size="sm"
+              variant="subtle"
+              disabled={playing}
+              aria-label="Step back one frame"
+              onClick={() => animatorRef.current?.stepFrame(-1)}
+            >
+              <CaretLeftIcon size={14} />
+            </ActionIcon>
+          </Tooltip>
           <Tooltip label="Step back one beat">
             <ActionIcon
               size="lg"
@@ -310,8 +367,31 @@ export function PatternAnimatorHarness() {
               <SkipForwardIcon size={18} />
             </ActionIcon>
           </Tooltip>
+          <Tooltip label="Step forward one frame">
+            <ActionIcon
+              size="sm"
+              variant="subtle"
+              disabled={playing}
+              aria-label="Step forward one frame"
+              onClick={() => animatorRef.current?.stepFrame(1)}
+            >
+              <CaretRightIcon size={14} />
+            </ActionIcon>
+          </Tooltip>
+          <Divider orientation="vertical" />
+          <Tooltip label="Reset camera">
+            <ActionIcon
+              size="lg"
+              variant="subtle"
+              aria-label="Reset camera"
+              onClick={() => animatorRef.current?.resetCamera()}
+            >
+              <CrosshairIcon size={18} />
+            </ActionIcon>
+          </Tooltip>
         </Group>
       </Paper>
+      </div>
     </div>
   )
 }
