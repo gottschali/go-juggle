@@ -36,6 +36,7 @@ import { GearIcon } from '@phosphor-icons/react/dist/icons/Gear'
 import { HandGrabbingIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
 import { LightningIcon } from '@phosphor-icons/react/dist/icons/Lightning'
 import { MetronomeIcon } from '@phosphor-icons/react/dist/icons/Metronome'
+import { PaintBrushIcon } from '@phosphor-icons/react/dist/icons/PaintBrush'
 import { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
 import { PersonSimpleWalkIcon } from '@phosphor-icons/react/dist/icons/PersonSimpleWalk'
 import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
@@ -444,6 +445,17 @@ export function PatternAnimatorHarness() {
             </ActionIcon>
           </Tooltip>
           <Divider orientation="vertical" />
+          <Tooltip label={layers.traces ? 'Hide orbits' : 'Show orbits'}>
+            <ActionIcon
+              size="lg"
+              variant={layers.traces ? 'filled' : 'subtle'}
+              aria-label={layers.traces ? 'Hide orbits' : 'Show orbits'}
+              aria-pressed={layers.traces}
+              onClick={() => setLayers((prev) => ({ ...prev, traces: !prev.traces }))}
+            >
+              <PaintBrushIcon size={18} />
+            </ActionIcon>
+          </Tooltip>
           <Tooltip label="Reset camera">
             <ActionIcon
               size="lg"
