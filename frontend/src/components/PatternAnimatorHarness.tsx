@@ -29,12 +29,21 @@ import {
 } from '@mantine/core'
 import { CaretLeftIcon } from '@phosphor-icons/react/dist/icons/CaretLeft'
 import { CaretRightIcon } from '@phosphor-icons/react/dist/icons/CaretRight'
+import { CornersInIcon } from '@phosphor-icons/react/dist/icons/CornersIn'
+import { CornersOutIcon } from '@phosphor-icons/react/dist/icons/CornersOut'
 import { CrosshairIcon } from '@phosphor-icons/react/dist/icons/Crosshair'
 import { GearIcon } from '@phosphor-icons/react/dist/icons/Gear'
+import { HandGrabbingIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
+import { LightningIcon } from '@phosphor-icons/react/dist/icons/Lightning'
+import { MetronomeIcon } from '@phosphor-icons/react/dist/icons/Metronome'
 import { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
+import { PersonSimpleWalkIcon } from '@phosphor-icons/react/dist/icons/PersonSimpleWalk'
 import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
 import { SkipBackIcon } from '@phosphor-icons/react/dist/icons/SkipBack'
 import { SkipForwardIcon } from '@phosphor-icons/react/dist/icons/SkipForward'
+import { SpeedometerIcon } from '@phosphor-icons/react/dist/icons/Speedometer'
+import { ThermometerColdIcon } from '@phosphor-icons/react/dist/icons/ThermometerCold'
+import { ThermometerHotIcon } from '@phosphor-icons/react/dist/icons/ThermometerHot'
 import { PatternAnimator, dwellBeatsToPct, type PatternAnimatorRef } from '@gojuggle/animator-react'
 import { PRESETS } from '@gojuggle/animator-presets'
 import type { Violation } from '@gojuggle/animator-core'
@@ -44,7 +53,7 @@ import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 const QUICK_PATTERNS = ['3', '42', '441', '531', '51', '97531']
 
 // URL param defaults; params at these values are dropped from the URL
-const DEFAULTS = { ss: '531', preset: 'cascade', dwellPct: 60, tempo: 4.0, speed: 1 }
+const DEFAULTS = { ss: '531', preset: 'cascade', dwellPct: 60, tempo: 4.0, speed: 0.75 }
 
 const paramNumber = (raw: string | null, min: number, max: number, fallback: number) => {
   const v = raw === null ? NaN : Number(raw)
@@ -53,8 +62,21 @@ const paramNumber = (raw: string | null, min: number, max: number, fallback: num
 
 export function PatternAnimatorHarness() {
   const animatorRef = useRef<PatternAnimatorRef>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const colorScheme = useComputedColorScheme('dark')
   const bodyColor = useMantineBodyColor()
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    const onFullscreenChange = () => setIsFullscreen(document.fullscreenElement === stageRef.current)
+    document.addEventListener('fullscreenchange', onFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange)
+  }, [])
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen()
+    else stageRef.current?.requestFullscreen()
+  }
 
   // Harness state is shareable via URL params (?ss=531&preset=factory&
   // dwell=60&tempo=4&speed=1) -- the M3 dev-loop requirement, served by this
@@ -69,7 +91,7 @@ export function PatternAnimatorHarness() {
   })
   const [dwellPct, setDwellPct] = useState(() => paramNumber(searchParams.get('dwell'), 0, 100, DEFAULTS.dwellPct))
   const [tempo, setTempo] = useState(() => paramNumber(searchParams.get('tempo'), 2, 6, DEFAULTS.tempo))
-  const [speed, setSpeed] = useState(() => paramNumber(searchParams.get('speed'), 0.1, 1, DEFAULTS.speed))
+  const [speed, setSpeed] = useState(() => paramNumber(searchParams.get('speed'), 0.1, 2, DEFAULTS.speed))
   const [playing, setPlaying] = useState(true)
   const [layers, setLayers] = useState<Layers>({
     props: true,
@@ -79,7 +101,6 @@ export function PatternAnimatorHarness() {
     floor: true,
   })
   const [follow, setFollow] = useState(true)
-  const [overlay, setOverlay] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [warnings, setWarnings] = useState<Violation[]>([])
 
@@ -197,28 +218,78 @@ export function PatternAnimatorHarness() {
           <Divider orientation="vertical" />
 
           <Stack gap={2} style={{ minWidth: 110 }}>
-            <Text size="xs" c="dimmed">
-              Tempo: {tempo.toFixed(1)} beats/s
-            </Text>
+            <Group gap={4} wrap="nowrap">
+              <MetronomeIcon size={13} />
+              <Text size="xs" c="dimmed">
+                Tempo: {tempo.toFixed(1)} beats/s
+              </Text>
+            </Group>
             <Slider size="xs" min={2} max={6} step={0.1} value={tempo} onChange={setTempo} label={null} />
           </Stack>
 
           <Stack gap={2} style={{ minWidth: 110 }}>
-            <Text size="xs" c="dimmed">
-              Speed: {speed.toFixed(2)}x
-            </Text>
-            <Slider size="xs" min={0.1} max={1} step={0.05} value={speed} onChange={setSpeed} label={null} />
+            <Group gap={4} wrap="nowrap">
+              <SpeedometerIcon size={13} />
+              <Text size="xs" c="dimmed">
+                Speed: {speed.toFixed(2)}x
+              </Text>
+            </Group>
+            <Slider size="xs" min={0.1} max={2} step={0.05} value={speed} onChange={setSpeed} label={null} />
           </Stack>
-          <Button size="xs" variant="light" onClick={() => setSpeed(0.25)}>
-            Slow-mo
-          </Button>
+          <Tooltip label="Slow motion">
+            <ActionIcon
+              size="lg"
+              variant={speed <= 0.25 ? 'filled' : 'light'}
+              aria-label="Slow motion"
+              aria-pressed={speed <= 0.25}
+              onClick={() => setSpeed(0.25)}
+            >
+              <PersonSimpleWalkIcon size={16} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label="Very fast">
+            <ActionIcon
+              size="lg"
+              variant={speed >= 2 ? 'filled' : 'light'}
+              aria-label="Very fast"
+              aria-pressed={speed >= 2}
+              onClick={() => setSpeed(2)}
+            >
+              <LightningIcon size={16} />
+            </ActionIcon>
+          </Tooltip>
 
           <Stack gap={2} style={{ minWidth: 90 }}>
-            <Text size="xs" c="dimmed">
-              Dwell: {dwellPct.toFixed(0)}%
-            </Text>
+            <Group gap={4} wrap="nowrap">
+              <HandGrabbingIcon size={13} />
+              <Text size="xs" c="dimmed">
+                Dwell: {dwellPct.toFixed(0)}%
+              </Text>
+            </Group>
             <Slider size="xs" min={0} max={100} step={1} value={dwellPct} onChange={setDwellPct} label={null} />
           </Stack>
+          <Tooltip label="Hot potato (short dwell)">
+            <ActionIcon
+              size="lg"
+              variant={dwellPct <= 15 ? 'filled' : 'light'}
+              aria-label="Hot potato dwell"
+              aria-pressed={dwellPct <= 15}
+              onClick={() => setDwellPct(15)}
+            >
+              <ThermometerHotIcon size={16} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label="Cold potato (long dwell)">
+            <ActionIcon
+              size="lg"
+              variant={dwellPct >= 90 ? 'filled' : 'light'}
+              aria-label="Cold potato dwell"
+              aria-pressed={dwellPct >= 90}
+              onClick={() => setDwellPct(90)}
+            >
+              <ThermometerColdIcon size={16} />
+            </ActionIcon>
+          </Tooltip>
 
           <Popover width={280} position="bottom-end" withArrow shadow="md">
             <Popover.Target>
@@ -258,12 +329,6 @@ export function PatternAnimatorHarness() {
                       checked={follow}
                       onChange={(e) => setFollow(e.currentTarget.checked)}
                     />
-                    <Switch
-                      size="xs"
-                      label="Overlay"
-                      checked={overlay}
-                      onChange={(e) => setOverlay(e.currentTarget.checked)}
-                    />
                   </Group>
                   <Button
                     size="xs"
@@ -298,7 +363,7 @@ export function PatternAnimatorHarness() {
       ) : null}
       </Stack>
 
-      <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
+      <div ref={stageRef} style={{ position: 'relative', flex: 1, minHeight: 0, background: bodyColor }}>
       <PatternAnimator
         ref={animatorRef}
         pattern={applied}
@@ -309,7 +374,7 @@ export function PatternAnimatorHarness() {
         playing={playing}
         layers={layers}
         follow={follow}
-        overlay={overlay}
+        overlay={false}
         background={bodyColor}
         dark={colorScheme === 'dark'}
         onError={setError}
@@ -387,6 +452,16 @@ export function PatternAnimatorHarness() {
               onClick={() => animatorRef.current?.resetCamera()}
             >
               <CrosshairIcon size={18} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={isFullscreen ? 'Exit full screen' : 'Full screen'}>
+            <ActionIcon
+              size="lg"
+              variant="subtle"
+              aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+              onClick={toggleFullscreen}
+            >
+              {isFullscreen ? <CornersInIcon size={18} /> : <CornersOutIcon size={18} />}
             </ActionIcon>
           </Tooltip>
         </Group>
