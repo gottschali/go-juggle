@@ -48,7 +48,7 @@ describe(`structural invariants (${combos.length} combos)`, () => {
     '$patternName x $presetName (dwell=$dwellBeats, tempo=$tempo)',
     ({ vals, preset, dwellBeats, tempo }) => {
       const beatDur = 1 / tempo
-      const sim = buildSim(vals, { dwellBeats, choreo: preset.fn, choreoPeriod: preset.period })
+      const { sim } = buildSim(vals, { dwellBeats, choreo: preset.fn, choreoPeriod: preset.period, tempo })
       const violations = [
         ...sim.ballSegs.flatMap((segs, i) => checkContinuity(segs, `ball${i}`)),
         ...checkContinuity(sim.handSegs[0], 'hand0'),
@@ -92,7 +92,7 @@ describe(`reach + hand-speed budgets (${budgetCombos.length} combos)`, () => {
     '$patternName x $presetName (dwell=$dwellBeats, tempo=$tempo)',
     ({ vals, preset, dwellBeats, tempo }) => {
       const beatDur = 1 / tempo
-      const sim = buildSim(vals, { dwellBeats, choreo: preset.fn, choreoPeriod: preset.period })
+      const { sim } = buildSim(vals, { dwellBeats, choreo: preset.fn, choreoPeriod: preset.period, tempo })
       const violations = [...checkReachBudget(preset.fn, preset.period), ...checkHandSpeed(sim, beatDur)]
       expect(violations).toEqual([])
     },

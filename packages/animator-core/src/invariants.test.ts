@@ -54,7 +54,7 @@ const cascadeChoreo: ChoreoFn = (hand): ChoreoEvent => {
 
 describe('buildSim construction invariants (cascade choreo, 531)', () => {
   const beatDur = 1 / 4 // tempo 4 beats/sec
-  const sim = buildSim([5, 3, 1], { dwellBeats: 1.3, choreo: cascadeChoreo, choreoPeriod: 2 })
+  const { sim } = buildSim([5, 3, 1], { dwellBeats: 1.3, choreo: cascadeChoreo, choreoPeriod: 2, tempo: 4 })
 
   it('has C0 continuity on every ball and hand track', () => {
     const violations = [

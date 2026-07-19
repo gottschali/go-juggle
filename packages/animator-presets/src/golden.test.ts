@@ -26,7 +26,7 @@ describe('golden frames', () => {
   for (const [patternName, vals] of Object.entries(PATTERNS)) {
     for (const [presetName, preset] of Object.entries(PRESETS)) {
       it(`${patternName} x ${presetName}`, () => {
-        const sim = buildSim(vals, { dwellBeats, choreo: preset.fn, choreoPeriod: preset.period })
+        const { sim } = buildSim(vals, { dwellBeats, choreo: preset.fn, choreoPeriod: preset.period, tempo: 4 })
         const { start, len } = sim.loop
         const samples = Array.from({ length: 8 }, (_, i) => {
           const tB = start + (i / 8) * len
