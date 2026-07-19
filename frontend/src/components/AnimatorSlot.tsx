@@ -1,8 +1,32 @@
-import { Anchor, Group, SegmentedControl, Stack, Text, Title } from '@mantine/core'
+import {
+  ActionIcon,
+  Anchor,
+  Group,
+  SegmentedControl,
+  Stack,
+  Text,
+  Title,
+  Tooltip,
+  useComputedColorScheme,
+} from '@mantine/core'
 import { useMemo, useState } from 'react'
+import { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
+import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
+import { PatternAnimator } from '@gojuggle/animator-react'
+import type { Layers } from '@gojuggle/animator-three'
+import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import { vanillaSiteswapToJif } from '../lib/jif'
+import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { PassistWidget } from './PassistWidget'
 import classes from './AnimatorSlot.module.css'
+
+// Fixed for this early embed -- no settings UI here yet (see
+// docs/ANIMATOR_WORKPLAN.md M5), just a general-purpose preset verified
+// across the full M3 curated-pattern matrix and the harness's own defaults.
+const OURS_LAYERS: Layers = { props: true, hands: true, traces: true, body: true, floor: true }
+const OURS_PRESET = 'cascade'
+const OURS_DWELL_PCT = 60
+const OURS_TEMPO = 4
 
 interface AnimatorSlotProps {
   /** Normalized siteswap notation to animate. */
@@ -18,17 +42,20 @@ const feedbackUrl = (pattern: string) => {
   return url.toString()
 }
 
-type Backend = 'passist' | 'jugglinglab'
+type Backend = 'passist' | 'jugglinglab' | 'ours'
 
 const BACKEND_OPTIONS: { label: string; value: Backend }[] = [
   { label: 'passist', value: 'passist' },
   { label: 'Juggling Lab', value: 'jugglinglab' },
+  { label: 'Ours', value: 'ours' },
 ]
 
 /**
  * M0 fallback: embeds third-party animators until @gojuggle/animator-* ships
- * (see docs/ANIMATOR_WORKPLAN.md). Swap for <PatternAnimator> behind a flag
- * at M5 -- it'll join this switcher as another backend during the transition.
+ * (see docs/ANIMATOR_WORKPLAN.md). At M5, our own <PatternAnimator> joins
+ * this switcher as a third ("Ours") backend during the transition -- both
+ * stay visible for direct comparison feedback while it's still marked
+ * experimental.
  *
  * passist ships a standalone widget module meant for exactly this kind of
  * embedding (passist.org/api/animation-widget-demo.html); a raw iframe to
@@ -41,6 +68,10 @@ const BACKEND_OPTIONS: { label: string; value: Backend }[] = [
  */
 export function AnimatorSlot({ pattern, propCount }: AnimatorSlotProps) {
   const [backend, setBackend] = useState<Backend>('passist')
+  const [oursPlaying, setOursPlaying] = useState(true)
+  const [oursError, setOursError] = useState<string | null>(null)
+  const colorScheme = useComputedColorScheme('dark')
+  const bodyColor = useMantineBodyColor()
   const encoded = encodeURIComponent(pattern)
   const passistUrl = `https://www.passist.org/siteswap/${encoded}?jugglers=1`
   const jlUrl = `https://jugglinglab.org/anim?pattern=${encoded}`
@@ -97,6 +128,49 @@ export function AnimatorSlot({ pattern, propCount }: AnimatorSlotProps) {
             Open in Juggling Lab
           </Anchor>
         </Stack>
+      ) : null}
+
+      {backend === 'ours' ? (
+        <ExperimentalRibbon label="Beta">
+          <div style={{ position: 'relative', height: 340 }}>
+            <PatternAnimator
+              key={pattern}
+              pattern={pattern}
+              preset={OURS_PRESET}
+              dwellPct={OURS_DWELL_PCT}
+              tempo={OURS_TEMPO}
+              playing={oursPlaying}
+              layers={OURS_LAYERS}
+              follow
+              overlay={false}
+              background={bodyColor}
+              dark={colorScheme === 'dark'}
+              onError={setOursError}
+            />
+            {oursError ? (
+              <Text
+                size="sm"
+                c="dimmed"
+                style={{ position: 'absolute', top: 12, left: 12, right: 12, zIndex: 1 }}
+              >
+                This pattern isn't in plain vanilla notation, so we can't build an animation for it
+                here yet.
+              </Text>
+            ) : (
+              <Tooltip label={oursPlaying ? 'Pause' : 'Play'}>
+                <ActionIcon
+                  size="lg"
+                  variant="default"
+                  aria-label={oursPlaying ? 'Pause' : 'Play'}
+                  style={{ position: 'absolute', bottom: 12, right: 12, zIndex: 1 }}
+                  onClick={() => setOursPlaying((p) => !p)}
+                >
+                  {oursPlaying ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </div>
+        </ExperimentalRibbon>
       ) : null}
     </Stack>
   )
