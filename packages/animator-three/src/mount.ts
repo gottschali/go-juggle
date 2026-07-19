@@ -1,4 +1,7 @@
 import * as THREE from 'three'
+import { Line2 } from 'three/examples/jsm/lines/Line2.js'
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { sampleTrack, type Sim } from '@gojuggle/animator-core'
 import { ARM, SHOULDER, buildJuggler, elbowHint, setLimb, solveElbow } from './rig'
 import type { AnimatorThreeHandle, CamState, MountOpts, ThreeState } from './types'
@@ -83,12 +86,20 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
   const T: ThreeState = { renderer, scene, camera, grid, rig, hands, balls: [], traces: [] }
 
+  // LineMaterial (fat lines) needs the viewport size in CSS pixels to convert
+  // its pixel-space `linewidth` correctly; kept live so trace materials
+  // created later (setSim) and existing ones (resize) both stay correct.
+  let viewW = 1
+  let viewH = 1
   const resize = () => {
     const w = el.clientWidth
     const h = el.clientHeight
+    viewW = w
+    viewH = h
     renderer.setSize(w, h, false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
+    for (const tr of T.traces) tr.line.material.resolution.set(w, h)
   }
   const ro = new ResizeObserver(resize)
   ro.observe(el)
@@ -98,6 +109,13 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   let sim: Sim | null = null
   let opts: MountOpts = initialOpts
   const clock = { tSec: 0, last: null as number | null, prevTB: null as number | null }
+  // Tracks the traces layer's own on/off edge, separate from the loop-wrap
+  // reset below: recording is gated on `opts.layers.traces` (tick() only
+  // appends points while it's on), so toggling it off then back on used to
+  // reconnect the last pre-toggle point straight to the first post-toggle
+  // one -- a long spurious chord across whatever the pattern did while
+  // hidden. Both cases clear the same way, just on different triggers.
+  let tracesWasOn = initialOpts.layers.traces
   // Default view: dead-on frontal (theta +pi/2 = in front of the juggler,
   // phi just above horizontal) so the juggling plane -- orbits, carries,
   // flight parabolas -- is parallel to the screen instead of foreshortened.
@@ -261,10 +279,16 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     const tB = currentSim.loop.start + local * opts.tempo
     const offY = opts.walk * local
     const wrapped = clock.prevTB !== null && tB < clock.prevTB
-    if (wrapped)
+    const tracesJustEnabled = opts.layers.traces && !tracesWasOn
+    tracesWasOn = opts.layers.traces
+    if (wrapped || tracesJustEnabled)
       for (const tr of T.traces) {
         tr.count = 0
-        tr.line.geometry.setDrawRange(0, 0)
+        // Immediate visual clear (not just resetting the counter): the
+        // append loop below only runs while playing, so a reset while
+        // paused would otherwise leave the old, now-stale polyline on
+        // screen until playback resumes.
+        tr.line.geometry.setPositions([0, 0, 0, 0, 0, 0])
       }
     // Sub-sample the trace at a fixed beat interval rather than once per
     // rendered frame: a single point per requestAnimationFrame tick ties
@@ -292,8 +316,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
           tr.arr.set([pSub[0], pSub[1] + offY, pSub[2]], tr.count * 3)
           tr.count++
         }
-        tr.line.geometry.setDrawRange(0, tr.count)
-        tr.line.geometry.attributes.position.needsUpdate = true
+        // LineGeometry has no drawRange-style partial update -- setPositions
+        // rebuilds the instanced start/end buffer from whatever's passed, so
+        // feed it just the used prefix each frame instead of the full
+        // preallocated TRACE_CAP backing array.
+        if (tr.count >= 2) tr.line.geometry.setPositions(tr.arr.subarray(0, tr.count * 3))
       }
       const p = sampleTrack(currentSim.ballSegs[i], tB, beatDur)
       T.balls[i].position.set(p[0], p[1] + offY, p[2])
@@ -345,7 +372,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       for (const tr of T.traces) {
         T.scene.remove(tr.line)
         tr.line.geometry.dispose()
-        ;(tr.line.material as THREE.Material).dispose()
+        tr.line.material.dispose()
       }
       if (!next) {
         T.balls = []
@@ -363,25 +390,29 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       })
       T.traces = next.balls.map((b) => {
         const arr = new Float32Array(TRACE_CAP * 3)
-        const geo = new THREE.BufferGeometry()
-        geo.setAttribute('position', new THREE.BufferAttribute(arr, 3))
-        geo.setDrawRange(0, 0)
+        const geo = new LineGeometry()
+        // Dummy zero-length segment so instanceStart/instanceEnd exist from
+        // frame one -- Line2 errors rendering a LineGeometry that's never
+        // had setPositions called at all.
+        geo.setPositions([0, 0, 0, 0, 0, 0])
         // depthTest off + late renderOrder: traces are a diagram overlay,
         // always readable over the rig/hands instead of sinking into the
         // dark figure whenever the pattern crosses the body (from the
-        // frontal home view, it always does)
-        const line = new THREE.Line(
-          geo,
-          new THREE.LineBasicMaterial({
-            color: ORBIT_COLORS[b.orbit % ORBIT_COLORS.length],
-            transparent: true,
-            opacity: 0.97,
-            // best-effort: most WebGL backends (ANGLE) clamp this to 1, but
-            // it's honored on some platforms and harmless where it isn't
-            linewidth: 2,
-            depthTest: false,
-          }),
-        )
+        // frontal home view, it always does). LineMaterial (fat lines) is
+        // used instead of THREE.Line + LineBasicMaterial because
+        // LineBasicMaterial's `linewidth` is clamped to 1px on most
+        // WebGL/ANGLE backends -- ignored here entirely, not just
+        // best-effort; Line2's screen-space quad expansion actually renders
+        // at the requested pixel width everywhere.
+        const material = new LineMaterial({
+          color: ORBIT_COLORS[b.orbit % ORBIT_COLORS.length],
+          transparent: true,
+          opacity: 0.97,
+          linewidth: 2.5,
+          depthTest: false,
+        })
+        material.resolution.set(viewW, viewH)
+        const line = new Line2(geo, material)
         line.renderOrder = 10
         line.frustumCulled = false
         T.scene.add(line)
@@ -403,7 +434,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     clearTraces() {
       for (const tr of T.traces) {
         tr.count = 0
-        tr.line.geometry.setDrawRange(0, 0)
+        tr.line.geometry.setPositions([0, 0, 0, 0, 0, 0])
       }
     },
 
