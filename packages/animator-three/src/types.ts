@@ -1,9 +1,10 @@
 import type * as THREE from 'three'
+import type { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import type { Sim } from '@gojuggle/animator-core'
 import type { Rig } from './rig'
 
 export interface TraceEntry {
-  line: THREE.Line
+  line: Line2
   arr: Float32Array
   count: number
 }
