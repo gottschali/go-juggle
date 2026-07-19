@@ -3,11 +3,14 @@ import type { Vec3 } from '@gojuggle/animator-core'
 
 const UP_Y = new THREE.Vector3(0, 1, 0)
 
+// Positions/orients a limb mesh between two points. Does NOT scale: arm
+// capsules are pre-baked at their true nominal length (solveElbow keeps bone
+// lengths exactly constant), so scaling here on top of that would double up
+// -- stretching a capsule already sized ~33 units by a further ~33x factor.
 export function setLimb(mesh: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) {
   const dir = new THREE.Vector3().subVectors(b, a)
   const len = Math.max(dir.length(), 1e-4)
   mesh.position.copy(a).addScaledVector(dir, 0.5)
-  mesh.scale.set(1, len, 1)
   mesh.quaternion.setFromUnitVectors(UP_Y, dir.multiplyScalar(1 / len))
 }
 
