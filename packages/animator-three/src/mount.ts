@@ -69,8 +69,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
   const handMat = new THREE.MeshStandardMaterial({ color: 0xd7dde7, roughness: 0.55 })
   const hands = [0, 1].map(() => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(4.4, 12, 10), handMat)
-    m.scale.set(1.15, 1.15, 0.6)
+    // Hand and held ball share the exact same tracked center during carry
+    // (hand===prop invariant), so the hand mesh must stay fully inside the
+    // ball's silhouette (scaled radius < ball's 4.2cm, SphereGeometry(4.2,..)
+    // in setSim below) or its wider equator shows through as a visible ring
+    // around the ball. Fully hidden while holding, still a visible stylized
+    // pad during the empty-hand return path.
+    const m = new THREE.Mesh(new THREE.SphereGeometry(4.0, 12, 10), handMat)
+    m.scale.set(0.85, 0.85, 0.5)
     scene.add(m)
     return m
   })
