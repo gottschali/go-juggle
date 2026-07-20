@@ -98,6 +98,54 @@ const editorPoints = (doc: EventChoreo): EditorPoint[] => {
   return pts
 }
 
+/** The two editable via-point paths of a ChoreoEvent. */
+export type ViaPath = 'carryVia' | 'emptyVia'
+
+/**
+ * Returns a copy of `doc` with a via point inserted into `path` at array index
+ * `index` (clamped) of the given hand/slot event, positioned at `pos`. Use to
+ * build up more complex hand shapes; the caller usually picks `pos` as the
+ * midpoint of the neighbours the new point sits between.
+ */
+export function insertChoreoVia(
+  doc: EventChoreo,
+  ref: { hand: number; slot: number },
+  path: ViaPath,
+  index: number,
+  pos: Vec3,
+): EventChoreo {
+  return {
+    period: doc.period,
+    events: doc.events.map((slots, h) =>
+      h !== ref.hand
+        ? slots
+        : slots.map((ev, s) => {
+            if (s !== ref.slot) return ev
+            const vias = ev[path]
+            const at = Math.max(0, Math.min(index, vias.length))
+            return { ...ev, [path]: [...vias.slice(0, at), pos, ...vias.slice(at)] }
+          }),
+    ),
+  }
+}
+
+/** Returns a copy of `doc` with the addressed via point removed. */
+export function removeChoreoVia(
+  doc: EventChoreo,
+  ref: { hand: number; slot: number; kind: ViaPath; index: number },
+): EventChoreo {
+  return {
+    period: doc.period,
+    events: doc.events.map((slots, h) =>
+      h !== ref.hand
+        ? slots
+        : slots.map((ev, s) =>
+            s !== ref.slot ? ev : { ...ev, [ref.kind]: ev[ref.kind].filter((_, i) => i !== ref.index) },
+          ),
+    ),
+  }
+}
+
 /** Returns a copy of `doc` with the addressed control point moved to `pos`. */
 export function withChoreoPoint(doc: EventChoreo, ref: ChoreoPointRef, pos: Vec3): EventChoreo {
   return {
