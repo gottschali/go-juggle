@@ -41,11 +41,11 @@ import { CrosshairIcon } from '@phosphor-icons/react/dist/icons/Crosshair'
 import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
 import { ExportIcon } from '@phosphor-icons/react/dist/icons/Export'
 import { FloppyDiskIcon } from '@phosphor-icons/react/dist/icons/FloppyDisk'
-import { GearIcon } from '@phosphor-icons/react/dist/icons/Gear'
 import { HandGrabbingIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
 import { LightningIcon } from '@phosphor-icons/react/dist/icons/Lightning'
 import { MetronomeIcon } from '@phosphor-icons/react/dist/icons/Metronome'
 import { PaintBrushIcon } from '@phosphor-icons/react/dist/icons/PaintBrush'
+import { PaletteIcon } from '@phosphor-icons/react/dist/icons/Palette'
 import { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
 import { PersonSimpleWalkIcon } from '@phosphor-icons/react/dist/icons/PersonSimpleWalk'
@@ -54,6 +54,7 @@ import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
 import { SkipBackIcon } from '@phosphor-icons/react/dist/icons/SkipBack'
 import { SkipForwardIcon } from '@phosphor-icons/react/dist/icons/SkipForward'
 import { SpeedometerIcon } from '@phosphor-icons/react/dist/icons/Speedometer'
+import { StackIcon } from '@phosphor-icons/react/dist/icons/Stack'
 import { ThermometerColdIcon } from '@phosphor-icons/react/dist/icons/ThermometerCold'
 import { ThermometerHotIcon } from '@phosphor-icons/react/dist/icons/ThermometerHot'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
@@ -647,7 +648,7 @@ export function PatternAnimatorHarness() {
             <Popover.Target>
               <Tooltip label="Layers & view">
                 <ActionIcon size="lg" variant="default" aria-label="Layers & view settings">
-                  <GearIcon size={18} />
+                  <StackIcon size={18} />
                 </ActionIcon>
               </Tooltip>
             </Popover.Target>
@@ -699,135 +700,142 @@ export function PatternAnimatorHarness() {
                 </Stack>
 
                 <Divider />
-
-                <Stack gap={8}>
-                  <Group justify="space-between" align="center">
-                    <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                      Props
-                    </Text>
-                    {Object.keys(propOverrides).length > 0 ? (
-                      <Button size="compact-xs" variant="subtle" color="gray" onClick={() => setPropOverrides({})}>
-                        Reset props
-                      </Button>
-                    ) : null}
-                  </Group>
-                  <SegmentedControl
-                    size="xs"
-                    fullWidth
-                    value={propType}
-                    onChange={(v) => setPropType(v as PropType)}
-                    data={PROP_TYPES.map((t) => ({ value: t, label: PROP_LABELS[t] }))}
-                  />
-
-                  {anyType('ring') ? (
-                    <Group gap={6} align="flex-end" wrap="nowrap">
-                      <Select
-                        size="xs"
-                        label="Ring spin"
-                        style={{ flex: 1 }}
-                        value={ringSpin.axis}
-                        onChange={(v) => v && setRingSpin((s) => ({ ...s, axis: v as SpinAxis }))}
-                        allowDeselect={false}
-                        data={RING_AXIS_OPTS}
-                      />
-                      <Switch
-                        size="xs"
-                        label="Reverse"
-                        pt={4}
-                        checked={ringSpin.reverse}
-                        disabled={ringSpin.axis === 'none'}
-                        onChange={(e) => setRingSpin((s) => ({ ...s, reverse: e.currentTarget.checked }))}
-                      />
-                    </Group>
-                  ) : null}
-                  {anyType('club') ? (
-                    <Group gap={6} align="flex-end" wrap="nowrap">
-                      <Select
-                        size="xs"
-                        label="Club spin"
-                        style={{ flex: 1 }}
-                        value={clubSpin.axis}
-                        onChange={(v) => v && setClubSpin((s) => ({ ...s, axis: v as SpinAxis }))}
-                        allowDeselect={false}
-                        data={CLUB_AXIS_OPTS}
-                      />
-                      <Switch
-                        size="xs"
-                        label="Reverse"
-                        pt={4}
-                        checked={clubSpin.reverse}
-                        disabled={clubSpin.axis === 'none'}
-                        onChange={(e) => setClubSpin((s) => ({ ...s, reverse: e.currentTarget.checked }))}
-                      />
-                    </Group>
-                  ) : null}
-
-                  <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
-                    Spin follows the throw height -- a 3 is a single, a 5 a double. Each prop below can be its own
-                    shape and color.
-                  </Text>
-                  <Stack gap={8}>
-                    {propInfos.map((info, i) => {
-                      const t = propTypeOf(info)
-                      const spin = propSpinOf(info)
-                      return (
-                        <Stack key={info.id} gap={4}>
-                          <Group gap={6} wrap="nowrap">
-                            <Text size="xs" c="dimmed" w={48} style={{ flexShrink: 0 }}>
-                              Prop {i + 1}
-                            </Text>
-                            <Select
-                              size="xs"
-                              w={80}
-                              value={t}
-                              onChange={(v) => v && setOverride(info.id, { type: v as PropType })}
-                              allowDeselect={false}
-                              data={PROP_TYPES.map((pt) => ({ value: pt, label: PROP_LABELS_ONE[pt] }))}
-                            />
-                            <ColorInput
-                              size="xs"
-                              style={{ flex: 1 }}
-                              format="hex"
-                              value={propColorOf(info)}
-                              onChange={(v) => setOverride(info.id, { color: v })}
-                              swatches={DEFAULT_PROP_COLORS}
-                              aria-label={`Prop ${i + 1} color`}
-                            />
-                          </Group>
-                          {t !== 'ball' ? (
-                            <Group gap={6} wrap="nowrap" pl={54}>
-                              <Select
-                                size="xs"
-                                style={{ flex: 1 }}
-                                value={spin.axis}
-                                onChange={(v) => v && setOverride(info.id, { spin: { ...spin, axis: v as SpinAxis } })}
-                                allowDeselect={false}
-                                data={axisOptsFor(t)}
-                                aria-label={`Prop ${i + 1} spin axis`}
-                              />
-                              <Switch
-                                size="xs"
-                                label="Rev"
-                                pt={4}
-                                checked={spin.reverse}
-                                disabled={spin.axis === 'none'}
-                                onChange={(e) =>
-                                  setOverride(info.id, { spin: { ...spin, reverse: e.currentTarget.checked } })
-                                }
-                                aria-label={`Prop ${i + 1} reverse spin`}
-                              />
-                            </Group>
-                          ) : null}
-                        </Stack>
-                      )
-                    })}
-                  </Stack>
-                </Stack>
-
-                <Divider />
                 <Text size="xs" c="dimmed" style={{ lineHeight: 1.5 }}>
                   Drag orbit · shift/right-drag pan · wheel/pinch zoom · double-click reset.
                 </Text>
+              </Stack>
+            </Popover.Dropdown>
+          </Popover>
+
+          <Popover width={280} position="bottom-end" withArrow shadow="md">
+            <Popover.Target>
+              <Tooltip label="Props: shapes, colors & spin">
+                <ActionIcon size="lg" variant="default" aria-label="Prop settings">
+                  <PaletteIcon size={18} />
+                </ActionIcon>
+              </Tooltip>
+            </Popover.Target>
+            <Popover.Dropdown style={{ maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
+              <Stack gap={8}>
+                <Group justify="space-between" align="center">
+                  <Title order={5}>Props</Title>
+                  {Object.keys(propOverrides).length > 0 ? (
+                    <Button size="compact-xs" variant="subtle" color="gray" onClick={() => setPropOverrides({})}>
+                      Reset props
+                    </Button>
+                  ) : null}
+                </Group>
+                <SegmentedControl
+                  size="xs"
+                  fullWidth
+                  value={propType}
+                  onChange={(v) => setPropType(v as PropType)}
+                  data={PROP_TYPES.map((t) => ({ value: t, label: PROP_LABELS[t] }))}
+                />
+
+                {anyType('ring') ? (
+                  <Group gap={6} align="flex-end" wrap="nowrap">
+                    <Select
+                      size="xs"
+                      label="Ring spin"
+                      style={{ flex: 1 }}
+                      value={ringSpin.axis}
+                      onChange={(v) => v && setRingSpin((s) => ({ ...s, axis: v as SpinAxis }))}
+                      allowDeselect={false}
+                      data={RING_AXIS_OPTS}
+                    />
+                    <Switch
+                      size="xs"
+                      label="Reverse"
+                      pt={4}
+                      checked={ringSpin.reverse}
+                      disabled={ringSpin.axis === 'none'}
+                      onChange={(e) => setRingSpin((s) => ({ ...s, reverse: e.currentTarget.checked }))}
+                    />
+                  </Group>
+                ) : null}
+                {anyType('club') ? (
+                  <Group gap={6} align="flex-end" wrap="nowrap">
+                    <Select
+                      size="xs"
+                      label="Club spin"
+                      style={{ flex: 1 }}
+                      value={clubSpin.axis}
+                      onChange={(v) => v && setClubSpin((s) => ({ ...s, axis: v as SpinAxis }))}
+                      allowDeselect={false}
+                      data={CLUB_AXIS_OPTS}
+                    />
+                    <Switch
+                      size="xs"
+                      label="Reverse"
+                      pt={4}
+                      checked={clubSpin.reverse}
+                      disabled={clubSpin.axis === 'none'}
+                      onChange={(e) => setClubSpin((s) => ({ ...s, reverse: e.currentTarget.checked }))}
+                    />
+                  </Group>
+                ) : null}
+
+                <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
+                  Spin follows the throw height -- a 3 is a single, a 5 a double. Each prop below can be its own
+                  shape and color.
+                </Text>
+                <Stack gap={8}>
+                  {propInfos.map((info, i) => {
+                    const t = propTypeOf(info)
+                    const spin = propSpinOf(info)
+                    return (
+                      <Stack key={info.id} gap={4}>
+                        <Group gap={6} wrap="nowrap">
+                          <Text size="xs" c="dimmed" w={48} style={{ flexShrink: 0 }}>
+                            Prop {i + 1}
+                          </Text>
+                          <Select
+                            size="xs"
+                            w={80}
+                            value={t}
+                            onChange={(v) => v && setOverride(info.id, { type: v as PropType })}
+                            allowDeselect={false}
+                            data={PROP_TYPES.map((pt) => ({ value: pt, label: PROP_LABELS_ONE[pt] }))}
+                          />
+                          <ColorInput
+                            size="xs"
+                            style={{ flex: 1 }}
+                            format="hex"
+                            value={propColorOf(info)}
+                            onChange={(v) => setOverride(info.id, { color: v })}
+                            swatches={DEFAULT_PROP_COLORS}
+                            aria-label={`Prop ${i + 1} color`}
+                          />
+                        </Group>
+                        {t !== 'ball' ? (
+                          <Group gap={6} wrap="nowrap" pl={54}>
+                            <Select
+                              size="xs"
+                              style={{ flex: 1 }}
+                              value={spin.axis}
+                              onChange={(v) => v && setOverride(info.id, { spin: { ...spin, axis: v as SpinAxis } })}
+                              allowDeselect={false}
+                              data={axisOptsFor(t)}
+                              aria-label={`Prop ${i + 1} spin axis`}
+                            />
+                            <Switch
+                              size="xs"
+                              label="Rev"
+                              pt={4}
+                              checked={spin.reverse}
+                              disabled={spin.axis === 'none'}
+                              onChange={(e) =>
+                                setOverride(info.id, { spin: { ...spin, reverse: e.currentTarget.checked } })
+                              }
+                              aria-label={`Prop ${i + 1} reverse spin`}
+                            />
+                          </Group>
+                        ) : null}
+                      </Stack>
+                    )
+                  })}
+                </Stack>
               </Stack>
             </Popover.Dropdown>
           </Popover>
