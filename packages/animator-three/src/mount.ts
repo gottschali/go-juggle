@@ -41,16 +41,55 @@ const GRID_LIGHT: [number, number] = [0xadb5bd, 0xe9ecef]
 // Choreography-editor overlay palette. Control-point handles are colored by
 // role (release/catch/carry-via/empty-via); the hand-path curves by hand
 // (0 = right per the engine's beat-parity convention, jif-io/jlChoreo.ts).
-// Deliberately distinct from ORBIT_COLORS' first entries so ball traces and
-// hand paths stay tellable-apart when both layers are on.
+// The hand-path colors sit in the hue gaps of ORBIT_COLORS (a broad pastel
+// rainbow: blues/orange/green/pink/purple/yellow/red) -- a deep teal (~170)
+// and a bright magenta (~305) that no ball trace uses, so hand paths stay
+// tellable-apart from orbits when both layers are on.
 const EDITOR_KIND_COLORS: Record<EditorPointKind, number> = {
   thr: 0x4ade80,
   cat: 0xef5350,
   carryVia: 0xffb300,
   emptyVia: 0x90a4ae,
 }
-const EDITOR_HAND_COLORS = [0x26c6da, 0xab47bc]
-const EDITOR_HANDLE_RADIUS_CM = 3
+const EDITOR_HAND_COLORS = [0x0fd6b0, 0xff2ec4]
+// Draggable control points must not read as juggling balls (same size, solid,
+// shaded spheres). They're rendered smaller, translucent, and depth-flat with
+// a stark opaque rim (drawn as an enlarged back-face shell) so they look like
+// editor gizmos hovering over the scene, not props.
+const EDITOR_HANDLE_RADIUS_CM = 2.0
+const EDITOR_HANDLE_RIM_CM = 2.8
+const EDITOR_HANDLE_SEL_SCALE = 1.5
+
+// A yellow caution triangle with a "!" drawn on a canvas, used as the warning
+// markers' sprite map. Canvas-drawn (not an imported asset) so animator-three
+// pulls in no binary assets and the glyph stays crisp at the sprite's size.
+function makeWarningTexture(): THREE.CanvasTexture {
+  const S = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = S
+  const ctx = canvas.getContext('2d')!
+  const m = 10
+  ctx.beginPath()
+  ctx.moveTo(S / 2, m)
+  ctx.lineTo(S - m, S - m)
+  ctx.lineTo(m, S - m)
+  ctx.closePath()
+  ctx.fillStyle = '#f5b301'
+  ctx.fill()
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 8
+  ctx.strokeStyle = '#7a4f00'
+  ctx.stroke()
+  ctx.fillStyle = '#3a2500'
+  ctx.font = `bold ${S * 0.5}px sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('!', S / 2, S * 0.62)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
 
 /**
  * Builds the three.js scene, rig, camera controls and render loop for a
@@ -80,7 +119,17 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   gridDark.rotation.x = Math.PI / 2
   const gridLight = new THREE.GridHelper(1600, 50, ...GRID_LIGHT)
   gridLight.rotation.x = Math.PI / 2
-  scene.add(gridDark, gridLight)
+  // A finer grid over a smaller central area (~20cm cells vs the main grid's
+  // 32cm) for closer spatial reference near the juggler. Uniform color (no
+  // bright center cross) and lifted a hair off the floor to avoid z-fighting
+  // the main grid; toggled together with the floor layer below.
+  const gridFineDark = new THREE.GridHelper(640, 32, GRID_DARK[1], GRID_DARK[1])
+  gridFineDark.rotation.x = Math.PI / 2
+  gridFineDark.position.z = 0.1
+  const gridFineLight = new THREE.GridHelper(640, 32, GRID_LIGHT[1], GRID_LIGHT[1])
+  gridFineLight.rotation.x = Math.PI / 2
+  gridFineLight.position.z = 0.1
+  scene.add(gridDark, gridLight, gridFineDark, gridFineLight)
   // ThreeState.grid keeps a reference to one instance for its type; tick()
   // below toggles `gridDark`/`gridLight` visibility directly based on
   // `opts.dark`, not through this field.
@@ -128,12 +177,32 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   const editorGroup = new THREE.Group()
   scene.add(editorGroup)
   const handleGeo = new THREE.SphereGeometry(EDITOR_HANDLE_RADIUS_CM, 14, 10)
+  const handleRimGeo = new THREE.SphereGeometry(EDITOR_HANDLE_RIM_CM, 16, 12)
+  // Translucent, depth-flat cores so control points read as editor gizmos
+  // over the scene, not solid props (depthWrite off keeps overlapping handles
+  // from punching holes in each other).
   const handleMats = Object.fromEntries(
     (Object.keys(EDITOR_KIND_COLORS) as EditorPointKind[]).map((k) => [
       k,
-      new THREE.MeshBasicMaterial({ color: EDITOR_KIND_COLORS[k], depthTest: false }),
+      new THREE.MeshBasicMaterial({
+        color: EDITOR_KIND_COLORS[k],
+        transparent: true,
+        opacity: 0.5,
+        depthTest: false,
+        depthWrite: false,
+      }),
     ]),
   ) as Record<EditorPointKind, THREE.MeshBasicMaterial>
+  // Shared stark rim: an enlarged back-face shell drawn behind the core, so a
+  // hard contrasting ring shows around every handle. Its color tracks the
+  // page theme (set here and on every setOpts).
+  const rimColor = (dark: boolean) => (dark ? 0xf8fafc : 0x0b0e14)
+  const handleRimMat = new THREE.MeshBasicMaterial({
+    color: rimColor(initialOpts.dark),
+    side: THREE.BackSide,
+    depthTest: false,
+    depthWrite: false,
+  })
   const pathMats = EDITOR_HAND_COLORS.map((color) =>
     [0.95, 0.35].map(
       (opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false }),
@@ -143,6 +212,17 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   let pathLines: THREE.Line[] = []
   const raycaster = new THREE.Raycaster()
   let drag: { id: string; mesh: THREE.Mesh; plane: THREE.Plane; pointerId: number } | null = null
+
+  // ── warning markers: billboarded caution icons pinned at violation spots ──
+  const warnGroup = new THREE.Group()
+  scene.add(warnGroup)
+  const warnTexture = makeWarningTexture()
+  const warnMat = new THREE.SpriteMaterial({ map: warnTexture, depthTest: false, transparent: true })
+  let warnSprites: THREE.Sprite[] = []
+  const clearWarnMarkers = () => {
+    for (const s of warnSprites) warnGroup.remove(s)
+    warnSprites = []
+  }
 
   const clearHandles = () => {
     for (const m of handleMeshes.values()) editorGroup.remove(m)
@@ -473,6 +553,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     const floorVisible = opts.layers.floor && !opts.overlay
     gridDark.visible = floorVisible && opts.dark
     gridLight.visible = floorVisible && !opts.dark
+    gridFineDark.visible = floorVisible && opts.dark
+    gridFineLight.visible = floorVisible && !opts.dark
     T.scene.background = opts.overlay ? null : new THREE.Color(opts.background)
 
     const tgt = c.pan.clone()
@@ -566,6 +648,15 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         clearPaths()
         return
       }
+      // Selected handle: enlarge it (rim scales with it as a child) and make
+      // its core opaque so the point the panel is editing stands out.
+      const applySel = () => {
+        for (const [id, mesh] of handleMeshes) {
+          const sel = id === next.selectedId
+          mesh.scale.setScalar(sel ? EDITOR_HANDLE_SEL_SCALE : 1)
+          ;(mesh.material as THREE.MeshBasicMaterial).opacity = sel ? 0.85 : 0.5
+        }
+      }
       // Same id set (the common per-drag-frame case): move the existing
       // meshes instead of recreating them, so the handle the pointer is
       // holding stays the same object for the drag's duration.
@@ -581,14 +672,31 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
           mesh.renderOrder = 12
           mesh.userData.id = p.id
           mesh.position.set(p.pos[0], p.pos[1], p.pos[2])
+          const rim = new THREE.Mesh(handleRimGeo, handleRimMat)
+          rim.renderOrder = 11
+          mesh.add(rim) // child: rides the core's position + selection scale
           editorGroup.add(mesh)
           handleMeshes.set(p.id, mesh)
         }
       }
+      applySel()
       rebuildPaths()
     },
 
+    setWarningMarkers(markers) {
+      clearWarnMarkers()
+      for (const mk of markers) {
+        const sprite = new THREE.Sprite(warnMat)
+        sprite.scale.set(8, 8, 1)
+        sprite.position.set(mk.pos[0], mk.pos[1], mk.pos[2])
+        sprite.renderOrder = 13
+        warnGroup.add(sprite)
+        warnSprites.push(sprite)
+      }
+    },
+
     setOpts(next) {
+      if (next.dark !== opts.dark) handleRimMat.color.setHex(rimColor(next.dark))
       opts = next
     },
 
@@ -626,7 +734,12 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       ro.disconnect()
       clearHandles()
       clearPaths()
+      clearWarnMarkers()
       handleGeo.dispose()
+      handleRimGeo.dispose()
+      handleRimMat.dispose()
+      warnTexture.dispose()
+      warnMat.dispose()
       for (const m of Object.values(handleMats)) m.dispose()
       for (const mats of pathMats) for (const m of mats) m.dispose()
       domEl.removeEventListener('pointerdown', down)
