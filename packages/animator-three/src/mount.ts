@@ -103,9 +103,9 @@ function makeWarningTexture(): THREE.CanvasTexture {
 
 // Club silhouette (a LatheGeometry profile, cm) revolved around the club's
 // long axis: a knobbed handle tapering up into a fat body and a rounded tip.
-// Points are [radius, height] with height centered on 0 so the club spins
-// about its geometric center; the geometry is then stood upright (long axis
-// -> +Z) below so a lateral (x) spin tumbles it end-over-end in the juggling
+// Points are [radius, height] centered on 0; makePropGeometry then shifts the
+// origin to the hand-grip point (~1/4 above the handle) and stands the club
+// upright, so a lateral (x) spin tumbles it end-over-end in the juggling
 // plane, matching the sim's SPIN_AXIS_LATERAL flight channel.
 const CLUB_PROFILE: [number, number][] = [
   [0.0, -24],
@@ -148,8 +148,16 @@ function makePropGeometry(type: PropType): THREE.BufferGeometry {
       CLUB_PROFILE.map(([r, h]) => new THREE.Vector2(r, h)),
       24,
     )
-    // Lathe revolves around y; stand the club upright (+y -> +z).
-    geo.rotateX(Math.PI / 2)
+    // Shift the origin (the tracked hand-grip / spin point) up from the club's
+    // geometric center to ~1/4 of the total length above the handle end, where
+    // a club is actually held. Profile spans -24..+24 (length 48), so the grip
+    // sits 12 above the -24 handle knob; the club then spins about the grip.
+    geo.translate(0, 12, 0)
+    // Lathe revolves around y; stand the club upright along z, flipped 180°
+    // end-for-end so it's held the right way up (handle in the hand, body up)
+    // rather than inverted. Still a z long axis, so a lateral (x) spin tumbles
+    // it end-over-end as before.
+    geo.rotateX(-Math.PI / 2)
     return geo
   }
   if (type === 'teapot') {
