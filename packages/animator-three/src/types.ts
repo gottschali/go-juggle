@@ -1,10 +1,19 @@
 import type * as THREE from 'three'
+import type { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import type { Sim, Vec3 } from '@gojuggle/animator-core'
 import type { Rig } from './rig'
 
+/**
+ * One orbit trace, drawn as a wide `Line2` (screen-space linewidth, unlike the
+ * 1px-clamped `THREE.Line`). `arr` holds the sampled points; `inst`/`ib` are the
+ * per-segment interleaved buffer Line2 actually renders, filled incrementally
+ * from `arr` as the trace grows (see mount.ts's tick loop).
+ */
 export interface TraceEntry {
-  line: THREE.Line
+  line: Line2
   arr: Float32Array
+  inst: Float32Array
+  ib: THREE.InstancedInterleavedBuffer
   count: number
 }
 

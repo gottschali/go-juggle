@@ -1,5 +1,8 @@
 import * as THREE from 'three'
 import { TeapotGeometry } from 'three/examples/jsm/geometries/TeapotGeometry.js'
+import { Line2 } from 'three/examples/jsm/lines/Line2.js'
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { sampleSeg, sampleTrack, type Ball, type Segment, type Sim } from '@gojuggle/animator-core'
 import { ARM, SHOULDER, buildJuggler, elbowHint, setLimb, solveElbow } from './rig'
 import type {
@@ -32,6 +35,9 @@ const ORBIT_COLORS = DEFAULT_PROP_COLORS
 // The prop shapes the renderer knows how to draw, in menu order.
 export const PROP_TYPES: PropType[] = ['ball', 'ring', 'club', 'teapot']
 const TRACE_CAP = 6000
+// Orbit-trace line width in screen pixels. Line2 honours this on every backend
+// (a plain THREE.Line's `linewidth` is clamped to 1 by most WebGL/ANGLE drivers).
+const TRACE_WIDTH_PX = 3
 // Fixed wall-clock frame step for the harness's frame-level scrub control,
 // independent of tempo/speed -- ~1 frame at 120fps.
 const FRAME_STEP_SEC = 1 / 120
@@ -413,6 +419,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     renderer.setSize(w, h, false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
+    // Line2's pixel-space linewidth needs the viewport size to project; keep
+    // every live trace material in sync on canvas resizes.
+    for (const tr of T.traces) tr.line.material.resolution.set(w, h)
   }
   const ro = new ResizeObserver(resize)
   ro.observe(el)
@@ -768,7 +777,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     if (wrapped || tracesJustEnabled)
       for (const tr of T.traces) {
         tr.count = 0
-        tr.line.geometry.setDrawRange(0, 0)
+        tr.line.geometry.instanceCount = 0
       }
     // Sub-sample the trace at a fixed beat interval rather than once per
     // rendered frame: a single point per requestAnimationFrame tick ties
@@ -793,11 +802,24 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         for (let s = 1; s <= substeps && tr.count < TRACE_CAP; s++) {
           const tSub = prevBeat + (span * s) / substeps
           const pSub = sampleTrack(currentSim.ballSegs[i], tSub, beatDur)
-          tr.arr.set([pSub[0], pSub[1] + offY, pSub[2]], tr.count * 3)
+          const at = tr.count * 3
+          tr.arr[at] = pSub[0]
+          tr.arr[at + 1] = pSub[1] + offY
+          tr.arr[at + 2] = pSub[2]
+          // Link the new point to the previous one as one Line2 segment.
+          if (tr.count >= 1) {
+            const j = (tr.count - 1) * 6
+            tr.inst[j] = tr.arr[at - 3]
+            tr.inst[j + 1] = tr.arr[at - 2]
+            tr.inst[j + 2] = tr.arr[at - 1]
+            tr.inst[j + 3] = tr.arr[at]
+            tr.inst[j + 4] = tr.arr[at + 1]
+            tr.inst[j + 5] = tr.arr[at + 2]
+          }
           tr.count++
         }
-        tr.line.geometry.setDrawRange(0, tr.count)
-        tr.line.geometry.attributes.position.needsUpdate = true
+        tr.line.geometry.instanceCount = Math.max(0, tr.count - 1)
+        tr.ib.needsUpdate = true
       }
       const p = sampleTrack(currentSim.ballSegs[i], tB, beatDur)
       T.balls[i].position.set(p[0], p[1] + offY, p[2])
@@ -884,30 +906,35 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         return mesh
       })
       T.traces = next.balls.map((_b, i) => {
+        // `arr` accumulates the sampled trace points; `inst` is the per-segment
+        // interleaved buffer Line2 draws (start xyz + end xyz per segment). The
+        // tick loop appends one segment per new point and bumps instanceCount,
+        // so no geometry is reallocated as the trace grows.
         const arr = new Float32Array(TRACE_CAP * 3)
-        const geo = new THREE.BufferGeometry()
-        geo.setAttribute('position', new THREE.BufferAttribute(arr, 3))
-        geo.setDrawRange(0, 0)
+        const inst = new Float32Array((TRACE_CAP - 1) * 6)
+        const ib = new THREE.InstancedInterleavedBuffer(inst, 6, 1)
+        ib.setUsage(THREE.DynamicDrawUsage)
+        const geo = new LineGeometry()
+        geo.setAttribute('instanceStart', new THREE.InterleavedBufferAttribute(ib, 3, 0))
+        geo.setAttribute('instanceEnd', new THREE.InterleavedBufferAttribute(ib, 3, 3))
+        geo.instanceCount = 0
         // depthTest off + late renderOrder: traces are a diagram overlay,
         // always readable over the rig/hands instead of sinking into the
         // dark figure whenever the pattern crosses the body (from the
-        // frontal home view, it always does)
-        const line = new THREE.Line(
-          geo,
-          new THREE.LineBasicMaterial({
-            color: propResolved[i].color,
-            transparent: true,
-            opacity: 0.97,
-            // best-effort: most WebGL backends (ANGLE) clamp this to 1, but
-            // it's honored on some platforms and harmless where it isn't
-            linewidth: 2,
-            depthTest: false,
-          }),
-        )
+        // frontal home view, it always does).
+        const mat = new LineMaterial({
+          color: new THREE.Color(propResolved[i].color).getHex(),
+          linewidth: TRACE_WIDTH_PX,
+          transparent: true,
+          opacity: 0.97,
+          depthTest: false,
+        })
+        mat.resolution.set(el.clientWidth, el.clientHeight)
+        const line = new Line2(geo, mat)
         line.renderOrder = 10
         line.frustumCulled = false
         T.scene.add(line)
-        return { line, arr, count: 0 }
+        return { line, arr, inst, ib, count: 0 }
       })
       sim = next
       clock.tSec = 0
@@ -996,7 +1023,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
           }
           if (!cur || nr.color !== cur.color) {
             ;(T.balls[i].material as THREE.MeshStandardMaterial).color.set(nr.color)
-            ;(T.traces[i].line.material as THREE.LineBasicMaterial).color.set(nr.color)
+            T.traces[i].line.material.color.set(nr.color)
           }
         })
         propResolved = nextResolved
@@ -1006,7 +1033,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     clearTraces() {
       for (const tr of T.traces) {
         tr.count = 0
-        tr.line.geometry.setDrawRange(0, 0)
+        tr.line.geometry.instanceCount = 0
       }
     },
 
