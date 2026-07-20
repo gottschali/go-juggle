@@ -163,6 +163,8 @@ export interface AnimatorThreeHandle {
   stepFrame(dir: 1 | -1): void
   /** Re-frames the camera on the current sim, same as the built-in double-click reset. */
   resetCamera(): void
+  /** Moves the camera (damped) to a fixed preset viewpoint; 'front' re-frames on the sim like resetCamera. */
+  setCameraView(view: CameraView): void
   /** Stops the render loop, removes listeners, disposes GPU resources. */
   dispose(): void
 }

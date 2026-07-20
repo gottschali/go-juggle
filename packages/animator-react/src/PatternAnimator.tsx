@@ -15,6 +15,7 @@ import {
   mount,
   DEFAULT_PROP_COLORS,
   type AnimatorThreeHandle,
+  type CameraView,
   type EditorPoint,
   type EditorPointKind,
   type Layers,
@@ -221,6 +222,7 @@ export interface PatternAnimatorRef {
   stepBeats: (dir: 1 | -1) => void
   stepFrame: (dir: 1 | -1) => void
   resetCamera: () => void
+  setCameraView: (view: CameraView) => void
 }
 
 /**
@@ -344,6 +346,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         stepBeats: (dir: 1 | -1) => handleRef.current?.stepBeats(dir, tempoRef.current),
         stepFrame: (dir: 1 | -1) => handleRef.current?.stepFrame(dir),
         resetCamera: () => handleRef.current?.resetCamera(),
+        setCameraView: (view: CameraView) => handleRef.current?.setCameraView(view),
       }),
       [],
     )

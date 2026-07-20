@@ -31,11 +31,14 @@ import {
   Tooltip,
   useComputedColorScheme,
 } from '@mantine/core'
+import { ArrowFatLineUpIcon } from '@phosphor-icons/react/dist/icons/ArrowFatLineUp'
+import { BirdIcon } from '@phosphor-icons/react/dist/icons/Bird'
 import { CaretLeftIcon } from '@phosphor-icons/react/dist/icons/CaretLeft'
 import { CaretRightIcon } from '@phosphor-icons/react/dist/icons/CaretRight'
 import { CornersInIcon } from '@phosphor-icons/react/dist/icons/CornersIn'
 import { CornersOutIcon } from '@phosphor-icons/react/dist/icons/CornersOut'
 import { CrosshairIcon } from '@phosphor-icons/react/dist/icons/Crosshair'
+import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
 import { ExportIcon } from '@phosphor-icons/react/dist/icons/Export'
 import { FloppyDiskIcon } from '@phosphor-icons/react/dist/icons/FloppyDisk'
 import { GearIcon } from '@phosphor-icons/react/dist/icons/Gear'
@@ -54,6 +57,7 @@ import { SpeedometerIcon } from '@phosphor-icons/react/dist/icons/Speedometer'
 import { ThermometerColdIcon } from '@phosphor-icons/react/dist/icons/ThermometerCold'
 import { ThermometerHotIcon } from '@phosphor-icons/react/dist/icons/ThermometerHot'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
+import { VideoCameraIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
 import {
   PatternAnimator,
   dwellBeatsToPct,
@@ -72,6 +76,7 @@ import { choreoToJlHands, serializeJlHands } from '@gojuggle/jif-io'
 import {
   DEFAULT_PROP_COLORS,
   PROP_TYPES,
+  type CameraView,
   type Layers,
   type PropOverride,
   type PropStyle,
@@ -108,6 +113,15 @@ const CLUB_AXIS_OPTS: { value: SpinAxis; label: string }[] = [
   { value: 'y', label: 'Up-down (helicopter)' },
   { value: 'z', label: 'Front-back (windmill)' },
   { value: 'none', label: 'No spin (flat)' },
+]
+
+// Fixed camera viewpoints the transport-bar button cycles through, in order.
+// The icon shown is the *current* view; clicking advances to the next.
+const CAM_VIEWS: { value: CameraView; label: string; Icon: typeof BirdIcon }[] = [
+  { value: 'front', label: 'Front view', Icon: VideoCameraIcon },
+  { value: 'bird', label: 'Bird view (from above)', Icon: BirdIcon },
+  { value: 'frog', label: 'Frog view (from below)', Icon: ArrowFatLineUpIcon },
+  { value: 'pov', label: "Juggler's view (looking up at the apex)", Icon: EyeIcon },
 ]
 
 // Default color for a prop with no override: its orbit's palette entry (so
@@ -224,6 +238,28 @@ export function PatternAnimatorHarness() {
     floor: true,
   })
   const [follow, setFollow] = useState(true)
+  // Which fixed camera preset the view button last selected; the button cycles
+  // through CAM_VIEWS and drives the animator imperatively.
+  const [camView, setCamView] = useState<CameraView>('front')
+  const cycleCamView = () => {
+    const idx = CAM_VIEWS.findIndex((v) => v.value === camView)
+    const next = CAM_VIEWS[(idx + 1) % CAM_VIEWS.length].value
+    setCamView(next)
+    animatorRef.current?.setCameraView(next)
+  }
+  // A new pattern/preset/dwell rebuilds the sim, which re-frames the camera to
+  // the front in the renderer; call this from those change handlers so the view
+  // button's icon doesn't keep showing a view the camera has already left.
+  const resetCamView = () => setCamView('front')
+  const applyPattern = (ss: string) => {
+    resetCamView()
+    setSsText(ss)
+    setApplied(ss)
+  }
+  const changeDwell = (v: number) => {
+    resetCamView()
+    setDwellPct(v)
+  }
   // Prop appearance. The global default shape is URL-persisted (a small
   // shareable enum); spin styles and per-prop overrides stay in-memory. The
   // per-prop rows are driven by `propInfos`, which the animator reports for
@@ -401,6 +437,7 @@ export function PatternAnimatorHarness() {
   }, [applied, preset, dwellPct, tempo, speed, propType, setSearchParams])
 
   const choosePreset = (key: string) => {
+    resetCamView()
     setSavedSel(null)
     setPreset(key)
     const auto = PRESETS[key].auto
@@ -456,9 +493,9 @@ export function PatternAnimatorHarness() {
                 w={90}
                 value={ssText}
                 onChange={(e) => setSsText(e.currentTarget.value)}
-                onKeyDown={(e) => e.key === 'Enter' && setApplied(ssText)}
+                onKeyDown={(e) => e.key === 'Enter' && applyPattern(ssText)}
               />
-              <Button size="xs" onClick={() => setApplied(ssText)}>
+              <Button size="xs" onClick={() => applyPattern(ssText)}>
                 Apply
               </Button>
             </Group>
@@ -468,8 +505,7 @@ export function PatternAnimatorHarness() {
             value={applied}
             onChange={(v) => {
               if (typeof v !== 'string') return
-              setSsText(v)
-              setApplied(v)
+              applyPattern(v)
             }}
           >
             <Group gap={6}>
@@ -575,7 +611,7 @@ export function PatternAnimatorHarness() {
                 Dwell: {dwellPct.toFixed(0)}%
               </Text>
             </Group>
-            <Slider size="xs" min={0} max={100} step={1} value={dwellPct} onChange={setDwellPct} label={null} />
+            <Slider size="xs" min={0} max={100} step={1} value={dwellPct} onChange={changeDwell} label={null} />
           </Stack>
           <Tooltip label="Hot potato (short dwell)">
             <ActionIcon
@@ -583,7 +619,7 @@ export function PatternAnimatorHarness() {
               variant={dwellPct <= 15 ? 'filled' : 'light'}
               aria-label="Hot potato dwell"
               aria-pressed={dwellPct <= 15}
-              onClick={() => setDwellPct(15)}
+              onClick={() => changeDwell(15)}
             >
               <ThermometerHotIcon size={16} />
             </ActionIcon>
@@ -594,7 +630,7 @@ export function PatternAnimatorHarness() {
               variant={dwellPct >= 90 ? 'filled' : 'light'}
               aria-label="Cold potato dwell"
               aria-pressed={dwellPct >= 90}
-              onClick={() => setDwellPct(90)}
+              onClick={() => changeDwell(90)}
             >
               <ThermometerColdIcon size={16} />
             </ActionIcon>
@@ -1081,6 +1117,22 @@ export function PatternAnimatorHarness() {
               <CrosshairIcon size={18} />
             </ActionIcon>
           </Tooltip>
+          {(() => {
+            const cur = CAM_VIEWS.find((v) => v.value === camView) ?? CAM_VIEWS[0]
+            const CamIcon = cur.Icon
+            return (
+              <Tooltip label={`${cur.label} · click to cycle`}>
+                <ActionIcon
+                  size="lg"
+                  variant={camView === 'front' ? 'subtle' : 'filled'}
+                  aria-label={`Camera: ${cur.label}. Click to cycle views.`}
+                  onClick={cycleCamView}
+                >
+                  <CamIcon size={18} />
+                </ActionIcon>
+              </Tooltip>
+            )
+          })()}
           <Tooltip label={isFullscreen ? 'Exit full screen' : 'Full screen'}>
             <ActionIcon
               size="lg"
