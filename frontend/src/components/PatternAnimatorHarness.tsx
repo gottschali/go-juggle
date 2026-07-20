@@ -302,6 +302,12 @@ export function PatternAnimatorHarness() {
   const axisOptsFor = (t: PropType) => (t === 'ring' ? RING_AXIS_OPTS : t === 'club' ? CLUB_AXIS_OPTS : AXIS_OPTS)
   const [error, setError] = useState<string | null>(null)
   const [warnings, setWarnings] = useState<Violation[]>([])
+  // Dismissible warnings (#2): the close button records the current warning
+  // signature as dismissed; the alert stays hidden until a fresh build produces
+  // a different set of warnings, which no longer matches and re-shows it.
+  const warningSig = useMemo(() => JSON.stringify(warnings), [warnings])
+  const [dismissedSig, setDismissedSig] = useState<string | null>(null)
+  const warningsDismissed = warningSig === dismissedSig
   // Choreography editor (dev tool): the editable EventChoreo document
   // (null = editor off) and the last-touched control point for the numeric
   // readout. Not URL-persisted -- the doc is too big for a query param.
@@ -848,10 +854,13 @@ export function PatternAnimatorHarness() {
         </Alert>
       ) : null}
 
-      {!error && warnings.length > 0 ? (
+      {!error && warnings.length > 0 && !warningsDismissed ? (
         <Alert
           color="yellow"
           title={`Choreography warnings (${warningSummary})`}
+          withCloseButton
+          closeButtonLabel="Dismiss warnings"
+          onClose={() => setDismissedSig(warningSig)}
           style={{ maxWidth: 360, alignSelf: 'flex-start' }}
         >
           <Stack gap={8}>
