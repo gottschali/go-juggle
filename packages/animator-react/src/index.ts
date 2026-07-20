@@ -7,6 +7,7 @@ export {
 export type {
   PatternAnimatorProps,
   PatternAnimatorRef,
+  PropInfo,
   ChoreoEditState,
   ChoreoPointRef,
   ViaPath,

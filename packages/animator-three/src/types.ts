@@ -27,6 +27,54 @@ export interface Layers {
   floor: boolean
 }
 
+/** Prop shape the renderer draws for a juggling ball. 'teapot' is a novelty prop. */
+export type PropType = 'ball' | 'ring' | 'club' | 'teapot'
+
+/**
+ * Rotation axis in juggling terms (Varkor's notation axes):
+ * `x` = left-right, `y` = up-down, `z` = front-back, `none` = no spin (flat).
+ * The renderer maps these to scene axes and derives a sensible rest pose per
+ * prop type, so e.g. a club spinning about `y` is drawn as a helicopter. A
+ * plain ball is symmetric and ignores the axis entirely.
+ */
+export type SpinAxis = 'x' | 'y' | 'z' | 'none'
+
+/**
+ * One prop's spin: which axis it rotates about and whether the direction is
+ * reversed (Varkor's `-` second letter). Turn count follows the throw height
+ * (a 3 single, a 5 double). Global per prop type today; per-throw-event later.
+ */
+export interface SpinSpec {
+  axis: SpinAxis
+  reverse: boolean
+}
+
+/** Per-prop override of the global defaults, keyed by ball id in PropStyle.overrides. */
+export interface PropOverride {
+  type?: PropType
+  /** CSS color string; overrides the ball's orbit-derived default color. */
+  color?: string
+  /** Rotation axis + direction for just this prop; overrides the type's global spin. */
+  spin?: SpinSpec
+}
+
+/**
+ * Appearance of the props (and their orbit traces). `type` is the global
+ * default shape and `colors` the default per-orbit palette (cycled by a ball's
+ * orbit index so same-orbit balls match by default); `overrides` swaps the
+ * shape and/or color of an individual ball by id. `ringSpin`/`clubSpin` pick
+ * the rotation axis + direction for whichever balls resolve to that type.
+ * Non-'ball' props are drawn oriented from the sim's spin channel; balls stay
+ * unoriented.
+ */
+export interface PropStyle {
+  type: PropType
+  ringSpin: SpinSpec
+  clubSpin: SpinSpec
+  colors: string[]
+  overrides: Record<number, PropOverride>
+}
+
 export interface CamState {
   theta: number
   phi: number
@@ -46,6 +94,8 @@ export interface MountOpts {
   walk: number
   playing: boolean
   layers: Layers
+  /** Prop shape + per-orbit color palette; re-read on setOpts (geometry rebuilt only on a type change). */
+  prop: PropStyle
   follow: boolean
   overlay: boolean
   /** Scene background color (any CSS color string) -- host apps should read this from their own theme (e.g. Mantine's `--mantine-color-body`) so the canvas matches the page exactly, not an approximation. */
