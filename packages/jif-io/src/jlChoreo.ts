@@ -1,4 +1,5 @@
-import type { ChoreoEvent, ChoreoFn, Vec3 } from '@gojuggle/animator-core'
+import type { ChoreoEvent, ChoreoFn, EventChoreo, Vec3 } from '@gojuggle/animator-core'
+import type { JlHandsJuggler } from './jlHands'
 
 // JL hands-table -> ChoreoFn conversion (docs/ANIMATOR_WORKPLAN.md M4).
 //
@@ -66,4 +67,52 @@ export function jlHandsToChoreo(beats: readonly JlBeatLike[], base: Vec3 = JL_HA
     }
   }
   return { fn, period: P % 2 === 0 ? P : P * 2 }
+}
+
+/**
+ * Inverse of jlHandsToChoreo: serializes an EventChoreo document into a
+ * Juggling Lab `hands=` table (one juggler, one entry per beat). Pair with
+ * serializeJlHands to get the textual `(x,z,y)...` string jugglinglab.org
+ * accepts.
+ *
+ * Each JL entry `b` is the cycle of the hand that throws at beat b: its throw
+ * + empty-via points come from the ChoreoEvent at beat b, while the catch +
+ * carry-via points that precede the *next* throw (b+2) come from the event at
+ * beat b+2 -- the same split jlHandsToChoreo reads back (see its docstring).
+ * Engine positions are absolute; JL coords are offsets from `base`, with the
+ * left hand's x un-mirrored back to the right-hand authoring convention.
+ * parseJlHands(serializeJlHands(choreoToJlHands(doc))) round-trips a doc whose
+ * hands are exact x-mirrors of each other (JL's single-table convention);
+ * asymmetric hands are preserved per-beat because entries alternate hands.
+ */
+export function choreoToJlHands(doc: EventChoreo, base: Vec3 = JL_HAND_BASE): JlHandsJuggler[] {
+  const P = doc.period
+  const eventAt = (beat: number): ChoreoEvent => {
+    const b = ((beat % P) + P) % P
+    const hand = b % 2
+    const slots = doc.events[hand]
+    const slot = ((Math.floor((b - hand) / 2) % slots.length) + slots.length) % slots.length
+    return slots[slot]
+  }
+  // Round to 2 decimals: choreo coords are cm and drag/IK math leaves long
+  // fractional tails that bloat the hands= string without meaningful precision.
+  const r2 = (n: number) => Math.round(n * 100) / 100
+  const toCoord = (p: Vec3, hand: number): [number, number, number] => [
+    r2((hand === 0 ? p[0] : -p[0]) - base[0]),
+    r2(p[1] - base[1]),
+    r2(p[2] - base[2]),
+  ]
+  const beats = Array.from({ length: P }, (_, b) => {
+    const hand = b % 2
+    const eThrow = eventAt(b)
+    const eCatch = eventAt(b + 2)
+    const coords = [
+      toCoord(eThrow.thr, hand),
+      ...eThrow.emptyVia.map((v) => toCoord(v, hand)),
+      toCoord(eCatch.cat, hand),
+      ...eCatch.carryVia.map((v) => toCoord(v, hand)),
+    ]
+    return { coords, catchIndex: 1 + eThrow.emptyVia.length }
+  })
+  return [{ beats }]
 }
