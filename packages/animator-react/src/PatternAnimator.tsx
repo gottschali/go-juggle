@@ -13,10 +13,12 @@ import {
 import { PRESETS } from '@gojuggle/animator-presets'
 import {
   mount,
+  DEFAULT_PROP_COLORS,
   type AnimatorThreeHandle,
   type EditorPoint,
   type EditorPointKind,
   type Layers,
+  type PropStyle,
   type WarningMarker,
 } from '@gojuggle/animator-three'
 import { parsePatternForAnimator } from './parsePattern'
@@ -165,6 +167,23 @@ export function withChoreoPoint(doc: EventChoreo, ref: ChoreoPointRef, pos: Vec3
   }
 }
 
+/** Default prop appearance: plain balls colored by the built-in orbit palette. */
+const DEFAULT_PROP: PropStyle = {
+  type: 'ball',
+  // Ring default: front-back axis (face-on, no visible flip). Club default:
+  // left-right axis (basic end-over-end spin).
+  ringSpin: { axis: 'z', reverse: false },
+  clubSpin: { axis: 'x', reverse: false },
+  colors: DEFAULT_PROP_COLORS,
+  overrides: {},
+}
+
+/** Identifies one prop (ball) in the current pattern, for a host's per-prop settings UI. */
+export interface PropInfo {
+  id: number
+  orbit: number
+}
+
 export interface PatternAnimatorProps {
   /** Siteswap notation, parsed via @gojuggle/siteswap-core (the real Go engine). */
   pattern: string
@@ -178,6 +197,8 @@ export interface PatternAnimatorProps {
   speed?: number
   playing: boolean
   layers: Layers
+  /** Prop shape + per-orbit color palette. Defaults to balls with the built-in palette. */
+  prop?: PropStyle
   follow: boolean
   overlay: boolean
   /** Exact scene background (any CSS color string). Host apps should read this from their own theme (e.g. Mantine's `--mantine-color-body`) rather than approximate it. Defaults to a dark fallback. */
@@ -188,6 +209,8 @@ export interface PatternAnimatorProps {
   onError?: (message: string | null) => void
   /** Called with the advisory violations from the latest successful build (empty when clean). */
   onWarnings?: (warnings: Violation[]) => void
+  /** Called with the props (id + orbit) of the latest successful build, so a host can offer per-prop settings. */
+  onProps?: (props: PropInfo[]) => void
   /** Live choreography editing; overrides `preset`'s fn while present. */
   choreoEdit?: ChoreoEditState
 }
@@ -216,12 +239,14 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       speed = 1,
       playing,
       layers,
+      prop = DEFAULT_PROP,
       follow,
       overlay,
       background = '#0b0e14',
       dark = true,
       onError,
       onWarnings,
+      onProps,
       choreoEdit,
     },
     ref,
@@ -241,7 +266,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     useEffect(() => {
       const el = mountRef.current
       if (!el) return
-      const handle = mount(el, { tempo, speed, walk: 0, playing, layers, follow, overlay, background, dark })
+      const handle = mount(el, { tempo, speed, walk: 0, playing, layers, prop, follow, overlay, background, dark })
       handleRef.current = handle
       return () => {
         handle.dispose()
@@ -251,8 +276,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     }, [])
 
     useEffect(() => {
-      handleRef.current?.setOpts({ tempo, speed, walk: 0, playing, layers, follow, overlay, background, dark })
-    }, [tempo, speed, playing, layers, follow, overlay, background, dark])
+      handleRef.current?.setOpts({ tempo, speed, walk: 0, playing, layers, prop, follow, overlay, background, dark })
+    }, [tempo, speed, playing, layers, prop, follow, overlay, background, dark])
 
     useEffect(() => {
       let cancelled = false
@@ -297,6 +322,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
           handleRef.current?.setWarningMarkers?.(warningMarkers(warnings, choreo, sim, 1 / tempoRef.current))
           onError?.(null)
           onWarnings?.(warnings)
+          onProps?.(sim.balls.map((b) => ({ id: b.id, orbit: b.orbit })))
         })
         .catch((err: unknown) => {
           if (cancelled) return
@@ -308,7 +334,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       return () => {
         cancelled = true
       }
-    }, [pattern, preset, dwellPct, editDoc, editOnChange, onError, onWarnings])
+    }, [pattern, preset, dwellPct, editDoc, editOnChange, editSelected, onError, onWarnings, onProps])
 
     useImperativeHandle(
       ref,
