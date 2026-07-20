@@ -78,8 +78,17 @@ export interface EditorState {
    * (and is clamped to) loop.len.
    */
   windowBeats?: number
+  /** Id of the currently-selected point (from the host's editor panel); rendered enlarged/haloed. */
+  selectedId?: string | null
   /** Fired once on drag start (pos unchanged, acts as selection) and on every drag move. */
   onMove(id: string, pos: Vec3): void
+}
+
+/** One scene-space warning marker (a billboarded caution icon) the editor overlay can pin. */
+export interface WarningMarker {
+  pos: Vec3
+  /** Violation kind (reach/collision/...); shown as a legend, not rendered per-glyph. */
+  kind: string
 }
 
 export interface AnimatorThreeHandle {
@@ -92,6 +101,8 @@ export interface AnimatorThreeHandle {
   setSim(sim: Sim | null, opts?: { soft?: boolean }): void
   /** Shows/updates the choreography editor overlay, or hides it (null). */
   setEditor(state: EditorState | null): void
+  /** Pins billboarded caution markers at scene positions (e.g. reach-budget violations); [] clears them. */
+  setWarningMarkers(markers: WarningMarker[]): void
   /** Latest render options, re-read every frame by the animation loop. */
   setOpts(opts: MountOpts): void
   /** Resets every ball's trace buffer without touching the current sim. */

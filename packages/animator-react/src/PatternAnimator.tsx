@@ -1,5 +1,15 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
-import { buildSim, choreoFromEvents, lcm, type EventChoreo, type Vec3, type Violation } from '@gojuggle/animator-core'
+import {
+  buildSim,
+  choreoFromEvents,
+  lcm,
+  sampleTrack,
+  type ChoreoFn,
+  type EventChoreo,
+  type Sim,
+  type Vec3,
+  type Violation,
+} from '@gojuggle/animator-core'
 import { PRESETS } from '@gojuggle/animator-presets'
 import {
   mount,
@@ -7,6 +17,7 @@ import {
   type EditorPoint,
   type EditorPointKind,
   type Layers,
+  type WarningMarker,
 } from '@gojuggle/animator-three'
 import { parsePatternForAnimator } from './parsePattern'
 import { dwellPctToBeats } from './dwell'
@@ -29,7 +40,41 @@ export interface ChoreoPointRef {
  */
 export interface ChoreoEditState {
   doc: EventChoreo
+  /** Currently-selected point (from the host panel); the matching handle is highlighted. */
+  selected?: ChoreoPointRef | null
   onChange: (next: EventChoreo, changed: ChoreoPointRef) => void
+}
+
+/**
+ * Locates the spatial violations (reach-budget control points and prop
+ * collisions) from a build's advisory warnings, so the scene can pin caution
+ * markers where the problem actually is. Non-spatial warnings (dwell-clamped)
+ * yield no marker. `choreo`/`sim` are the same ones the sim was built from.
+ */
+function warningMarkers(warnings: Violation[], choreo: ChoreoFn, sim: Sim, beatDur: number): WarningMarker[] {
+  const markers: WarningMarker[] = []
+  for (const w of warnings) {
+    if (w.kind === 'reach') {
+      const m = /hand(\d+) beat(\d+) (\w+)/.exec(w.detail)
+      if (!m) continue
+      const ev = choreo(Number(m[1]), Number(m[2]))
+      const label = m[3]
+      let pos: Vec3 | undefined
+      if (label === 'thr') pos = ev.thr
+      else if (label === 'cat') pos = ev.cat
+      else {
+        const via = /^(carryVia|emptyVia)(\d+)$/.exec(label)
+        if (via) pos = ev[via[1] as 'carryVia' | 'emptyVia'][Number(via[2])]
+      }
+      if (pos) markers.push({ pos, kind: 'reach' })
+    } else if (w.kind === 'collision') {
+      const m = /ball(\d+) vs ball\d+ .*@ ([\d.]+)/.exec(w.detail)
+      if (!m) continue
+      const segs = sim.ballSegs[Number(m[1])]
+      if (segs) markers.push({ pos: sampleTrack(segs, Number(m[2]), beatDur), kind: 'collision' })
+    }
+  }
+  return markers
 }
 
 const pointId = (r: ChoreoPointRef) => `${r.hand}:${r.slot}:${r.kind}:${r.index}`
@@ -143,6 +188,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     const buildKeyRef = useRef<string | null>(null)
     const editDoc = choreoEdit?.doc
     const editOnChange = choreoEdit?.onChange
+    const editSelected = choreoEdit?.selected ?? null
 
     useEffect(() => {
       const el = mountRef.current
@@ -171,9 +217,10 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
           // setOpts effect above) without resetting traces/camera on every
           // tick, so it isn't a dep here -- warnings just reflect whichever
           // tempo was current at the last pattern/preset/dwell rebuild.
+          const choreo = editDoc ? choreoFromEvents(editDoc) : p.fn
           const { sim, warnings } = buildSim(vals, {
             dwellBeats: dwellPctToBeats(dwellPct),
-            choreo: editDoc ? choreoFromEvents(editDoc) : p.fn,
+            choreo,
             choreoPeriod: editDoc ? editDoc.period : p.period,
             tempo: tempoRef.current,
           })
@@ -187,6 +234,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
               // one spatial period of the hand path -- dwell clamps repeat
               // with the pattern, control points with the choreo period
               windowBeats: lcm(lcm(vals.length, 2), editDoc.period),
+              selectedId: editSelected ? pointId(editSelected) : null,
               onMove: (id, pos) => {
                 const changed = parsePointId(id)
                 editOnChange(withChoreoPoint(editDoc, changed, pos), changed)
@@ -195,6 +243,10 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
           } else {
             handleRef.current?.setEditor(null)
           }
+          // Optional-call: during HMR the mounted handle can predate this
+          // method (mount() runs once); skip markers rather than throw and
+          // have the catch below blank the sim as an "Invalid pattern".
+          handleRef.current?.setWarningMarkers?.(warningMarkers(warnings, choreo, sim, 1 / tempoRef.current))
           onError?.(null)
           onWarnings?.(warnings)
         })
