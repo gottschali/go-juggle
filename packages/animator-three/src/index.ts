@@ -12,6 +12,7 @@ export type {
   EditorPointKind,
   EditorState,
   WarningMarker,
+  CameraView,
 } from './types'
 export { buildJuggler, solveElbow, setLimb } from './rig'
 export type { Rig } from './rig'

@@ -518,6 +518,20 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // phi just above horizontal) so the juggling plane -- orbits, carries,
   // flight parabolas -- is parallel to the screen instead of foreshortened.
   const HOME = { theta: Math.PI / 2, phi: 1.53, radius: 340, panZ: 112 }
+  // Fixed viewpoints for setCameraView (theta azimuth, phi polar from +z-up;
+  // pan is the look target). 'front' is handled by frameCamera (fit-to-sim);
+  // these three are unfitted so they read the same across patterns:
+  //  bird  -- high above, looking down at the juggling plane;
+  //  frog  -- below the floor, looking up through the pattern;
+  //  pov   -- near the juggler's head (behind the plane), looking up at the apex.
+  const VIEW_PRESETS: Record<
+    'bird' | 'frog' | 'pov',
+    { theta: number; phi: number; radius: number; pan: [number, number, number] }
+  > = {
+    bird: { theta: Math.PI / 2, phi: 0.32, radius: 430, pan: [0, 0, 110] },
+    frog: { theta: Math.PI / 2, phi: 2.78, radius: 380, pan: [0, 0, 120] },
+    pov: { theta: -Math.PI / 2, phi: 2.55, radius: 135, pan: [0, 0, 250] },
+  }
   const cam: CamState = {
     theta: HOME.theta,
     phi: HOME.phi,
@@ -985,6 +999,18 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     resetCamera() {
       frameCamera(false)
+    },
+
+    setCameraView(view) {
+      if (view === 'front') {
+        frameCamera(false)
+        return
+      }
+      const p = VIEW_PRESETS[view]
+      cam.thetaT = p.theta
+      cam.phiT = p.phi
+      cam.radiusT = p.radius
+      cam.panT.set(p.pan[0], p.pan[1], p.pan[2])
     },
 
     dispose() {
