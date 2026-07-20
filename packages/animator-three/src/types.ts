@@ -179,6 +179,8 @@ export interface AnimatorThreeHandle {
   resetCamera(): void
   /** Moves the camera (damped) to a fixed preset viewpoint; 'front' re-frames on the sim like resetCamera. */
   setCameraView(view: CameraView): void
+  /** Renders the current frame and returns it as a PNG data URL (renderer keeps `preserveDrawingBuffer`). */
+  snapshot(): string
   /** Stops the render loop, removes listeners, disposes GPU resources. */
   dispose(): void
 }

@@ -1071,6 +1071,13 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       cam.panT.set(p.pan[0], p.pan[1], p.pan[2])
     },
 
+    snapshot() {
+      // Render once so the readback reflects the current frame even if the loop
+      // is paused; preserveDrawingBuffer keeps the pixels around for toDataURL.
+      T.renderer.render(T.scene, T.camera)
+      return renderer.domElement.toDataURL('image/png')
+    },
+
     dispose() {
       cancelAnimationFrame(raf)
       ro.disconnect()

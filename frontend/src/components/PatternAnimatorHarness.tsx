@@ -33,6 +33,7 @@ import {
 } from '@mantine/core'
 import { ArrowFatLineUpIcon } from '@phosphor-icons/react/dist/icons/ArrowFatLineUp'
 import { BirdIcon } from '@phosphor-icons/react/dist/icons/Bird'
+import { CameraIcon } from '@phosphor-icons/react/dist/icons/Camera'
 import { CaretLeftIcon } from '@phosphor-icons/react/dist/icons/CaretLeft'
 import { CaretRightIcon } from '@phosphor-icons/react/dist/icons/CaretRight'
 import { CornersInIcon } from '@phosphor-icons/react/dist/icons/CornersIn'
@@ -483,6 +484,20 @@ export function PatternAnimatorHarness() {
     for (const w of warnings) counts.set(w.kind, (counts.get(w.kind) ?? 0) + 1)
     return [...counts.entries()].map(([kind, count]) => `${count} ${kind}`).join(', ')
   }, [warnings])
+
+  // ── canvas snapshot ──
+  // A stem for downloaded files, tagged with the current pattern + preset.
+  const captureStem = () => `juggle-${applied}-${preset}`.replace(/[^\w.-]+/g, '_')
+  const downloadUrl = (url: string, name: string) => {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    a.click()
+  }
+  const takeSnapshot = () => {
+    const url = animatorRef.current?.snapshot()
+    if (url) downloadUrl(url, `${captureStem()}.png`)
+  }
 
   return (
     <div style={{ height: 'calc(100vh - 96px)', display: 'flex', flexDirection: 'column' }}>
@@ -1164,6 +1179,17 @@ export function PatternAnimatorHarness() {
               </Tooltip>
             )
           })()}
+          <Divider orientation="vertical" />
+          <Tooltip label="Snapshot (download PNG)">
+            <ActionIcon
+              size="lg"
+              variant="subtle"
+              aria-label="Snapshot canvas as PNG"
+              onClick={takeSnapshot}
+            >
+              <CameraIcon size={18} />
+            </ActionIcon>
+          </Tooltip>
           <Tooltip label={isFullscreen ? 'Exit full screen' : 'Full screen'}>
             <ActionIcon
               size="lg"
