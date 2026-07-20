@@ -102,7 +102,12 @@ export interface MountOpts {
   background: string
   /** Selects the floor grid's light/dark palette; independent of `background` since the grid has no page-level equivalent to match. */
   dark: boolean
+  /** Debug overlays (currently a scene-origin coordinate-axes gizmo); off by default. */
+  debug: boolean
 }
+
+/** Fixed camera viewpoints a host can cycle through. 'front' re-frames to fit the sim. */
+export type CameraView = 'front' | 'bird' | 'frog' | 'pov'
 
 export type EditorPointKind = 'thr' | 'cat' | 'carryVia' | 'emptyVia'
 
