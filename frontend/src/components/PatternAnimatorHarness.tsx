@@ -98,9 +98,9 @@ const AXIS_OPTS: { value: SpinAxis; label: string }[] = [
 // Rotation-axis menu, labeled by juggling meaning with the throw each maps to
 // per prop type. Varkor axes: x=left-right, y=up-down, z=front-back.
 const RING_AXIS_OPTS: { value: SpinAxis; label: string }[] = [
-  { value: 'z', label: 'Front-back (normal)' },
-  { value: 'x', label: 'Left-right (pancake)' },
+  { value: 'x', label: 'Left-right (normal)' },
   { value: 'y', label: 'Up-down (wheel)' },
+  { value: 'z', label: 'Front-back (spins in place)' },
   { value: 'none', label: 'No spin (flat)' },
 ]
 const CLUB_AXIS_OPTS: { value: SpinAxis; label: string }[] = [
@@ -232,7 +232,7 @@ export function PatternAnimatorHarness() {
     const p = searchParams.get('prop')
     return isPropType(p) ? p : DEFAULTS.prop
   })
-  const [ringSpin, setRingSpin] = useState<SpinSpec>({ axis: 'z', reverse: false })
+  const [ringSpin, setRingSpin] = useState<SpinSpec>({ axis: 'x', reverse: false })
   const [clubSpin, setClubSpin] = useState<SpinSpec>({ axis: 'x', reverse: false })
   const [propOverrides, setPropOverrides] = useState<Record<number, PropOverride>>({})
   const [propInfos, setPropInfos] = useState<PropInfo[]>([])
