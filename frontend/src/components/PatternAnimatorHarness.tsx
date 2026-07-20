@@ -52,10 +52,12 @@ import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
 import { PersonSimpleWalkIcon } from '@phosphor-icons/react/dist/icons/PersonSimpleWalk'
 import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
 import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
+import { RecordIcon } from '@phosphor-icons/react/dist/icons/Record'
 import { SkipBackIcon } from '@phosphor-icons/react/dist/icons/SkipBack'
 import { SkipForwardIcon } from '@phosphor-icons/react/dist/icons/SkipForward'
 import { SpeedometerIcon } from '@phosphor-icons/react/dist/icons/Speedometer'
 import { StackIcon } from '@phosphor-icons/react/dist/icons/Stack'
+import { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
 import { ThermometerColdIcon } from '@phosphor-icons/react/dist/icons/ThermometerCold'
 import { ThermometerHotIcon } from '@phosphor-icons/react/dist/icons/ThermometerHot'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
@@ -309,6 +311,11 @@ export function PatternAnimatorHarness() {
   const warningSig = useMemo(() => JSON.stringify(warnings), [warnings])
   const [dismissedSig, setDismissedSig] = useState<string | null>(null)
   const warningsDismissed = warningSig === dismissedSig
+  // Video recording (#4): a MediaRecorder driven off the animator's live canvas.
+  const [recording, setRecording] = useState(false)
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const recChunksRef = useRef<Blob[]>([])
+  useEffect(() => () => recorderRef.current?.stop(), [])
   // Choreography editor (dev tool): the editable EventChoreo document
   // (null = editor off) and the last-touched control point for the numeric
   // readout. Not URL-persisted -- the doc is too big for a query param.
@@ -485,7 +492,7 @@ export function PatternAnimatorHarness() {
     return [...counts.entries()].map(([kind, count]) => `${count} ${kind}`).join(', ')
   }, [warnings])
 
-  // ── canvas snapshot ──
+  // ── canvas snapshot / video recording ──
   // A stem for downloaded files, tagged with the current pattern + preset.
   const captureStem = () => `juggle-${applied}-${preset}`.replace(/[^\w.-]+/g, '_')
   const downloadUrl = (url: string, name: string) => {
@@ -498,6 +505,40 @@ export function PatternAnimatorHarness() {
     const url = animatorRef.current?.snapshot()
     if (url) downloadUrl(url, `${captureStem()}.png`)
   }
+  // Best webm/mp4 codec the browser will record; '' lets MediaRecorder default.
+  const pickRecMime = () =>
+    ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(
+      (t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t),
+    ) ?? ''
+  const startRecording = () => {
+    const canvas = animatorRef.current?.getCanvas()
+    if (!canvas || typeof canvas.captureStream !== 'function') return
+    let rec: MediaRecorder
+    try {
+      const mime = pickRecMime()
+      rec = new MediaRecorder(canvas.captureStream(30), mime ? { mimeType: mime } : undefined)
+    } catch {
+      return // recording unsupported here; leave the button un-toggled
+    }
+    recChunksRef.current = []
+    rec.ondataavailable = (e) => e.data.size > 0 && recChunksRef.current.push(e.data)
+    rec.onstop = () => {
+      const blob = new Blob(recChunksRef.current, { type: rec.mimeType || 'video/webm' })
+      const ext = blob.type.includes('mp4') ? 'mp4' : 'webm'
+      const url = URL.createObjectURL(blob)
+      downloadUrl(url, `${captureStem()}.${ext}`)
+      setTimeout(() => URL.revokeObjectURL(url), 2000)
+    }
+    rec.start()
+    recorderRef.current = rec
+    setRecording(true)
+  }
+  const stopRecording = () => {
+    recorderRef.current?.stop()
+    recorderRef.current = null
+    setRecording(false)
+  }
+  const toggleRecording = () => (recording ? stopRecording() : startRecording())
 
   return (
     <div style={{ height: 'calc(100vh - 96px)', display: 'flex', flexDirection: 'column' }}>
@@ -1188,6 +1229,18 @@ export function PatternAnimatorHarness() {
               onClick={takeSnapshot}
             >
               <CameraIcon size={18} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={recording ? 'Stop recording (download video)' : 'Record video'}>
+            <ActionIcon
+              size="lg"
+              variant={recording ? 'filled' : 'subtle'}
+              color={recording ? 'red' : undefined}
+              aria-label={recording ? 'Stop recording' : 'Record video'}
+              aria-pressed={recording}
+              onClick={toggleRecording}
+            >
+              {recording ? <StopIcon size={18} /> : <RecordIcon size={18} />}
             </ActionIcon>
           </Tooltip>
           <Tooltip label={isFullscreen ? 'Exit full screen' : 'Full screen'}>

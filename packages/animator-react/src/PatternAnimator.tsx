@@ -225,6 +225,8 @@ export interface PatternAnimatorRef {
   stepFrame: (dir: 1 | -1) => void
   resetCamera: () => void
   setCameraView: (view: CameraView) => void
+  /** The live WebGL canvas, for host-driven video recording (`captureStream`); null before mount. */
+  getCanvas: () => HTMLCanvasElement | null
   /** Current frame as a PNG data URL for a snapshot download; null before mount. */
   snapshot: () => string | null
 }
@@ -352,6 +354,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
         stepFrame: (dir: 1 | -1) => handleRef.current?.stepFrame(dir),
         resetCamera: () => handleRef.current?.resetCamera(),
         setCameraView: (view: CameraView) => handleRef.current?.setCameraView(view),
+        getCanvas: () => handleRef.current?.getCanvas() ?? null,
         snapshot: () => handleRef.current?.snapshot() ?? null,
       }),
       [],
