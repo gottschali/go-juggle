@@ -170,9 +170,10 @@ export function withChoreoPoint(doc: EventChoreo, ref: ChoreoPointRef, pos: Vec3
 /** Default prop appearance: plain balls colored by the built-in orbit palette. */
 const DEFAULT_PROP: PropStyle = {
   type: 'ball',
-  // Ring default: front-back axis (face-on, no visible flip). Club default:
-  // left-right axis (basic end-over-end spin).
-  ringSpin: { axis: 'z', reverse: false },
+  // Both default to the left-right (shoulder) axis so the spin actually reads
+  // to an observer: a ring flips end-over-end, a club spins its basic single.
+  // Front-back would spin a ring about its own face normal -- invisible.
+  ringSpin: { axis: 'x', reverse: false },
   clubSpin: { axis: 'x', reverse: false },
   colors: DEFAULT_PROP_COLORS,
   overrides: {},
