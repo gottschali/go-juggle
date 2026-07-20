@@ -46,7 +46,9 @@ const TRACE_STEP_BEATS = 0.02
 // exactly, so it just picks light/dark from `opts.dark`. Building both grids
 // up front and toggling `.visible` avoids re-baking GridHelper's per-vertex
 // colors on a scheme change.
-const GRID_DARK: [number, number] = [0x334155, 0x1b2436]
+// Kept close to the dark background so the floor reads as a subtle reference,
+// not a bright wireframe that competes with the props for attention.
+const GRID_DARK: [number, number] = [0x232c3b, 0x131922]
 const GRID_LIGHT: [number, number] = [0xadb5bd, 0xe9ecef]
 
 // Choreography-editor overlay palette. Control-point handles are colored by
@@ -99,6 +101,26 @@ function makeWarningTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
   return tex
+}
+
+// A single axis-label glyph (e.g. 'X') drawn on a canvas, as a billboarded
+// sprite for the debug coordinate gizmo. Canvas-drawn like makeWarningTexture
+// so animator-three stays asset-free; colored to match its AxesHelper axis.
+function makeAxisLabel(text: string, color: string): THREE.Sprite {
+  const S = 64
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = S
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = color
+  ctx.font = `bold ${S * 0.72}px sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, S / 2, S * 0.56)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }))
+  sprite.scale.set(18, 18, 1)
+  return sprite
 }
 
 // Club silhouette (a LatheGeometry profile, cm) revolved around the club's
@@ -341,17 +363,27 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   gridDark.rotation.x = Math.PI / 2
   const gridLight = new THREE.GridHelper(1600, 50, ...GRID_LIGHT)
   gridLight.rotation.x = Math.PI / 2
-  // A finer grid over a smaller central area (~20cm cells vs the main grid's
-  // 32cm) for closer spatial reference near the juggler. Uniform color (no
-  // bright center cross) and lifted a hair off the floor to avoid z-fighting
-  // the main grid; toggled together with the floor layer below.
-  const gridFineDark = new THREE.GridHelper(640, 32, GRID_DARK[1], GRID_DARK[1])
-  gridFineDark.rotation.x = Math.PI / 2
-  gridFineDark.position.z = 0.1
-  const gridFineLight = new THREE.GridHelper(640, 32, GRID_LIGHT[1], GRID_LIGHT[1])
-  gridFineLight.rotation.x = Math.PI / 2
-  gridFineLight.position.z = 0.1
-  scene.add(gridDark, gridLight, gridFineDark, gridFineLight)
+  scene.add(gridDark, gridLight)
+  // Debug: a scene-origin coordinate-axes gizmo (x=red lateral, y=green depth
+  // toward the viewer, z=blue up) with X/Y/Z tip labels, shown only while
+  // opts.debug is set. tick() re-reads opts.debug for the group's visibility.
+  const axes = new THREE.Group()
+  const axesHelper = new THREE.AxesHelper(120)
+  axes.add(axesHelper)
+  const axisLabels = (
+    [
+      ['X', '#ff6b6b', [132, 0, 0]],
+      ['Y', '#51cf66', [0, 132, 0]],
+      ['Z', '#4dabf7', [0, 0, 132]],
+    ] as [string, string, [number, number, number]][]
+  ).map(([text, color, pos]) => {
+    const sprite = makeAxisLabel(text, color)
+    sprite.position.set(...pos)
+    axes.add(sprite)
+    return sprite
+  })
+  axes.visible = initialOpts.debug
+  scene.add(axes)
   // ThreeState.grid keeps a reference to one instance for its type; tick()
   // below toggles `gridDark`/`gridLight` visibility directly based on
   // `opts.dark`, not through this field.
@@ -798,8 +830,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     const floorVisible = opts.layers.floor && !opts.overlay
     gridDark.visible = floorVisible && opts.dark
     gridLight.visible = floorVisible && !opts.dark
-    gridFineDark.visible = floorVisible && opts.dark
-    gridFineLight.visible = floorVisible && !opts.dark
+    axes.visible = opts.debug && !opts.overlay
     T.scene.background = opts.overlay ? null : new THREE.Color(opts.background)
 
     const tgt = c.pan.clone()
@@ -1024,6 +1055,12 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       handleRimMat.dispose()
       warnTexture.dispose()
       warnMat.dispose()
+      axesHelper.geometry.dispose()
+      ;(axesHelper.material as THREE.Material).dispose()
+      for (const s of axisLabels) {
+        s.material.map?.dispose()
+        s.material.dispose()
+      }
       for (const m of Object.values(handleMats)) m.dispose()
       for (const mats of pathMats) for (const m of mats) m.dispose()
       domEl.removeEventListener('pointerdown', down)

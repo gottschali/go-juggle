@@ -207,6 +207,8 @@ export interface PatternAnimatorProps {
   background?: string
   /** Selects the floor grid's light/dark palette. Defaults to true (dark). */
   dark?: boolean
+  /** Shows debug overlays (a scene-origin coordinate-axes gizmo). Defaults to false. */
+  debug?: boolean
   /** Called with a message when `pattern`/`preset` fail to build a sim, or null once it recovers. */
   onError?: (message: string | null) => void
   /** Called with the advisory violations from the latest successful build (empty when clean). */
@@ -247,6 +249,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       overlay,
       background = '#0b0e14',
       dark = true,
+      debug = false,
       onError,
       onWarnings,
       onProps,
@@ -269,7 +272,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     useEffect(() => {
       const el = mountRef.current
       if (!el) return
-      const handle = mount(el, { tempo, speed, walk: 0, playing, layers, prop, follow, overlay, background, dark })
+      const handle = mount(el, { tempo, speed, walk: 0, playing, layers, prop, follow, overlay, background, dark, debug })
       handleRef.current = handle
       return () => {
         handle.dispose()
@@ -279,8 +282,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     }, [])
 
     useEffect(() => {
-      handleRef.current?.setOpts({ tempo, speed, walk: 0, playing, layers, prop, follow, overlay, background, dark })
-    }, [tempo, speed, playing, layers, prop, follow, overlay, background, dark])
+      handleRef.current?.setOpts({ tempo, speed, walk: 0, playing, layers, prop, follow, overlay, background, dark, debug })
+    }, [tempo, speed, playing, layers, prop, follow, overlay, background, dark, debug])
 
     useEffect(() => {
       let cancelled = false

@@ -238,6 +238,12 @@ export function PatternAnimatorHarness() {
     floor: true,
   })
   const [follow, setFollow] = useState(true)
+  // Debug overlays (a scene-origin coordinate-axes gizmo, for now). URL-persisted
+  // via ?debug=1 so a debugging view can be shared/reloaded.
+  const [debug, setDebug] = useState<boolean>(() => {
+    const d = searchParams.get('debug')
+    return d === '1' || d === 'true'
+  })
   // Which fixed camera preset the view button last selected; the button cycles
   // through CAM_VIEWS and drives the animator imperatively.
   const [camView, setCamView] = useState<CameraView>('front')
@@ -430,11 +436,12 @@ export function PatternAnimatorHarness() {
         sync('tempo', String(Math.round(tempo * 10) / 10), String(DEFAULTS.tempo))
         sync('speed', String(Math.round(speed * 100) / 100), String(DEFAULTS.speed))
         sync('prop', propType, DEFAULTS.prop)
+        sync('debug', debug ? '1' : '', '')
         return prev
       },
       { replace: true },
     )
-  }, [applied, preset, dwellPct, tempo, speed, propType, setSearchParams])
+  }, [applied, preset, dwellPct, tempo, speed, propType, debug, setSearchParams])
 
   const choosePreset = (key: string) => {
     resetCamView()
@@ -674,6 +681,12 @@ export function PatternAnimatorHarness() {
                       checked={follow}
                       onChange={(e) => setFollow(e.currentTarget.checked)}
                     />
+                    <Switch
+                      size="xs"
+                      label="Debug axes"
+                      checked={debug}
+                      onChange={(e) => setDebug(e.currentTarget.checked)}
+                    />
                   </Group>
                   <Button
                     size="xs"
@@ -873,6 +886,7 @@ export function PatternAnimatorHarness() {
         overlay={false}
         background={bodyColor}
         dark={colorScheme === 'dark'}
+        debug={debug}
         onError={setError}
         onWarnings={setWarnings}
         onProps={handleProps}
