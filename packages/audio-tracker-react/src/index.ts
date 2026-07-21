@@ -6,3 +6,4 @@ export {
   type UseAudioCounterOptions,
   type AudioCounterState,
 } from "./useAudioCounter";
+export { analyzeAudioFile, type AnalyzeFileOptions } from "./analyzeFile";
