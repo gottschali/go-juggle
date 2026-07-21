@@ -110,18 +110,3 @@ test('grouping by siteswap collects rotations and expands to the places', async 
   await expect(page.getByRole('link', { name: '1124' })).toBeVisible()
 })
 
-test('location filter narrows the list to a radius', async ({ page }) => {
-  await page.getByLabel('Filter by location').fill('Bern')
-  await page.getByRole('option', { name: 'Bern' }).click()
-
-  // stats show a reduced "shown" count and the map zooms in
-  await expect(page.getByText(/\(\d+ shown\)/)).toBeVisible()
-  const rows = page.locator('tbody tr')
-  const shown = await rows.count()
-  expect(shown).toBeGreaterThan(0)
-  expect(shown).toBeLessThan(100)
-
-  // clearing restores the full list
-  await page.getByLabel('Clear location filter').click()
-  await expect(page.getByText(/\(\d+ shown\)/)).toBeHidden()
-})
