@@ -64,9 +64,39 @@ const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
  * are the standard non-uniform Catmull-Rom weighted average, so via points
  * keep behaving like crEval's.
  */
-function carryEval(seg: CarrySeg, u: number, beatDur: number): Vec3 {
+// Bezier form so the reach damping applies to the literal control offsets
+const clampOffset = (off: Vec3): Vec3 => {
+  const len = Math.hypot(off[0], off[1], off[2])
+  if (len < 1e-9) return off
+  const damped = damping(len / MAX_TANGENT_OFFSET_CM) * MAX_TANGENT_OFFSET_CM
+  return scale3(off, damped / len)
+}
+
+const dist3 = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+/** One cubic-Bezier span of a carry: endpoints, damped and raw control points. */
+export interface CarryHandle {
+  p0: Vec3
+  p3: Vec3
+  /** Damped control points as rendered (reach-clamped tangent offsets). */
+  c0: Vec3
+  c1: Vec3
+  /** Undamped control points (p ± tangent·dt/3 before clampOffset). */
+  c0Raw: Vec3
+  c1Raw: Vec3
+  chordCm: number
+  handleInCm: number
+  handleOutCm: number
+  rawInCm: number
+  rawOutCm: number
+}
+
+/**
+ * Bezier spans + centripetal knots for a carry, shared by carryEval and
+ * carryDebug so what the overlay draws is exactly what the sampler evaluates.
+ */
+function carryHandles(seg: CarrySeg, beatDur: number): { handles: CarryHandle[]; knots: number[]; span: number } {
   const pts = seg.pts
-  if (pts.length === 1) return pts[0]
   const knots = [0]
   for (let i = 1; i < pts.length; i++) {
     const d = Math.hypot(
@@ -97,26 +127,72 @@ function carryEval(seg: CarrySeg, u: number, beatDur: number): Vec3 {
     return add3(scale3(slopePrev, dtNext / (dtPrev + dtNext)), scale3(slopeNext, dtPrev / (dtPrev + dtNext)))
   })
 
+  const handles: CarryHandle[] = []
+  for (let i = 0; i < pts.length - 1; i++) {
+    const dt = knots[i + 1] - knots[i]
+    const p0 = pts[i]
+    const p3 = pts[i + 1]
+    const offIn = scale3(tangents[i], dt / 3)
+    const offOut = scale3(tangents[i + 1], dt / 3)
+    const c0 = add3(p0, clampOffset(offIn))
+    const c1 = sub3(p3, clampOffset(offOut))
+    const c0Raw = add3(p0, offIn)
+    const c1Raw = sub3(p3, offOut)
+    handles.push({
+      p0,
+      p3,
+      c0,
+      c1,
+      c0Raw,
+      c1Raw,
+      chordCm: dist3(p0, p3),
+      handleInCm: dist3(p0, c0),
+      handleOutCm: dist3(p3, c1),
+      rawInCm: dist3(p0, c0Raw),
+      rawOutCm: dist3(p3, c1Raw),
+    })
+  }
+  return { handles, knots, span }
+}
+
+function carryEval(seg: CarrySeg, u: number, beatDur: number): Vec3 {
+  const pts = seg.pts
+  if (pts.length === 1) return pts[0]
+  const { handles, knots, span } = carryHandles(seg, beatDur)
   const tau = u * span
   let i = 0
-  while (i < knots.length - 2 && tau > knots[i + 1]) i++
-  const dt = knots[i + 1] - knots[i]
-  const s = (tau - knots[i]) / dt
-  // Bezier form so the reach damping applies to the literal control offsets
-  const clampOffset = (off: Vec3): Vec3 => {
-    const len = Math.hypot(off[0], off[1], off[2])
-    if (len < 1e-9) return off
-    const damped = damping(len / MAX_TANGENT_OFFSET_CM) * MAX_TANGENT_OFFSET_CM
-    return scale3(off, damped / len)
-  }
-  const P0 = pts[i]
-  const P3 = pts[i + 1]
-  const C0 = add3(P0, clampOffset(scale3(tangents[i], dt / 3)))
-  const C1 = sub3(P3, clampOffset(scale3(tangents[i + 1], dt / 3)))
-  const a = lerp3(P0, C0, s)
-  const b = lerp3(C0, C1, s)
-  const c = lerp3(C1, P3, s)
+  while (i < handles.length - 1 && tau > knots[i + 1]) i++
+  const h = handles[i]
+  const s = (tau - knots[i]) / (knots[i + 1] - knots[i])
+  const a = lerp3(h.p0, h.c0, s)
+  const b = lerp3(h.c0, h.c1, s)
+  const c = lerp3(h.c1, h.p3, s)
   return lerp3(lerp3(a, b, s), lerp3(b, c, s), s)
+}
+
+/** Velocity vectors (cm/s) and Bezier control geometry of a carry, for debug overlays. */
+export interface CarryDebug {
+  handles: CarryHandle[]
+  /** Analytic flight velocity at the catch (start), if the incoming flight is known. */
+  catchVel?: Vec3
+  /** Analytic flight velocity at the throw (end), if the outgoing flight is known. */
+  throwVel?: Vec3
+}
+
+/**
+ * Exposes the exact Bezier control polygon that carryEval samples, plus the
+ * end velocity vectors, so a renderer can draw handles / control points /
+ * velocity arrows. Only meaningful for velocity-matched carries (flightIn or
+ * flightOut set); empty-hand carries sample via crEval, not this polygon.
+ */
+export function carryDebug(seg: CarrySeg, beatDur: number): CarryDebug {
+  if (seg.pts.length < 2) return { handles: [] }
+  const { handles } = carryHandles(seg, beatDur)
+  return {
+    handles,
+    catchVel: seg.flightIn ? flightVel(seg.flightIn, 'end', beatDur) : undefined,
+    throwVel: seg.flightOut ? flightVel(seg.flightOut, 'start', beatDur) : undefined,
+  }
 }
 
 export function sampleSeg(seg: Segment, tB: number, beatDur: number): Vec3 {

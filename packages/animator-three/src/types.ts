@@ -111,7 +111,11 @@ export interface MountOpts {
   background: string
   /** Selects the floor grid's light/dark palette; independent of `background` since the grid has no page-level equivalent to match. */
   dark: boolean
-  /** Debug overlays (currently a scene-origin coordinate-axes gizmo); off by default. */
+  /**
+   * Debug overlays: a scene-origin coordinate-axes gizmo, plus each dwell
+   * carry's Bezier control polygon (chord, clamped/raw handles, control-point
+   * markers) and catch/throw velocity arrows. Off by default.
+   */
   debug: boolean
 }
 

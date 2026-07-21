@@ -207,7 +207,11 @@ export interface PatternAnimatorProps {
   background?: string
   /** Selects the floor grid's light/dark palette. Defaults to true (dark). */
   dark?: boolean
-  /** Shows debug overlays (a scene-origin coordinate-axes gizmo). Defaults to false. */
+  /**
+   * Shows debug overlays: a scene-origin coordinate-axes gizmo plus each dwell
+   * carry's Bezier control polygon and catch/throw velocity arrows. Defaults to
+   * false.
+   */
   debug?: boolean
   /** Called with a message when `pattern`/`preset` fail to build a sim, or null once it recovers. */
   onError?: (message: string | null) => void

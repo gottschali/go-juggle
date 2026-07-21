@@ -3,7 +3,15 @@ import { TeapotGeometry } from 'three/examples/jsm/geometries/TeapotGeometry.js'
 import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
-import { sampleSeg, sampleTrack, type Ball, type Segment, type Sim } from '@gojuggle/animator-core'
+import {
+  carryDebug,
+  sampleSeg,
+  sampleTrack,
+  type Ball,
+  type Segment,
+  type Sim,
+  type Vec3,
+} from '@gojuggle/animator-core'
 import { ARM, SHOULDER, buildJuggler, elbowHint, setLimb, solveElbow } from './rig'
 import type {
   AnimatorThreeHandle,
@@ -491,6 +499,105 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     warnSprites = []
   }
 
+  // ── carry debug overlay (opts.debug) ──
+  // Draws the exact Bezier control polygon carryEval samples for each dwell
+  // carry -- so a handle 2.5-3x its chord (the low-tempo carry-bump overshoot,
+  // see ANIMATOR_WORKPLAN.md) is visible directly. Per carry: the chord (faint
+  // grey), the clamped handles p0->c0 / p3->c1 (cyan) with amber control-point
+  // markers, the reach-damped-away tail c0->c0Raw (faint cyan), and pink
+  // velocity arrows for the catch/throw flight velocities. Rebuilt on setSim
+  // and on the debug rising edge; static line/mesh objects, not per-frame work.
+  // Like the editor paths, the tangents shown use the tempo at rebuild time.
+  const debugGroup = new THREE.Group()
+  scene.add(debugGroup)
+  const dbgChordMat = new THREE.LineBasicMaterial({
+    color: 0x8a94a6,
+    transparent: true,
+    opacity: 0.5,
+    depthTest: false,
+  })
+  const dbgHandleMat = new THREE.LineBasicMaterial({ color: 0x00e5ff, depthTest: false })
+  const dbgRawMat = new THREE.LineBasicMaterial({
+    color: 0x00e5ff,
+    transparent: true,
+    opacity: 0.3,
+    depthTest: false,
+  })
+  const dbgCpGeo = new THREE.SphereGeometry(1.6, 12, 8)
+  const dbgCpMat = new THREE.MeshBasicMaterial({ color: 0xffd54f, depthTest: false })
+  let debugWasOn = initialOpts.debug
+  const clearDebugOverlay = () => {
+    for (const o of debugGroup.children.slice()) {
+      debugGroup.remove(o)
+      if (o instanceof THREE.ArrowHelper) o.dispose()
+      else (o as THREE.LineSegments | THREE.Mesh).geometry.dispose()
+    }
+  }
+  const rebuildDebugOverlay = () => {
+    clearDebugOverlay()
+    const s = sim
+    if (!s) return
+    const beatDur = 1 / opts.tempo
+    const chord: number[] = []
+    const handleSeg: number[] = []
+    const rawSeg: number[] = []
+    const addVelArrow = (origin: Vec3, vel: Vec3) => {
+      const v = new THREE.Vector3(vel[0], vel[1], vel[2])
+      const mag = v.length()
+      if (mag < 1e-6) return
+      const len = Math.min(80, Math.max(6, mag * 0.12))
+      const head = Math.min(len * 0.35, 8)
+      const arrow = new THREE.ArrowHelper(
+        v.normalize(),
+        new THREE.Vector3(origin[0], origin[1], origin[2]),
+        len,
+        0xff4081,
+        head,
+        head * 0.6,
+      )
+      arrow.renderOrder = 12
+      ;(arrow.line.material as THREE.LineBasicMaterial).depthTest = false
+      ;(arrow.cone.material as THREE.MeshBasicMaterial).depthTest = false
+      debugGroup.add(arrow)
+    }
+    for (const hand of [0, 1] as const) {
+      for (const seg of s.handSegs[hand]) {
+        // Only velocity-matched dwell carries sample via the Bezier polygon;
+        // empty-hand carries use crEval, so their handles would be fictional.
+        if (seg.kind !== 'carry' || (!seg.flightIn && !seg.flightOut)) continue
+        if (seg.t0 < s.loop.start - 1e-9 || seg.t0 >= s.loop.start + s.loop.len - 1e-9) continue
+        const dbg = carryDebug(seg, beatDur)
+        if (dbg.handles.length === 0) continue
+        for (const h of dbg.handles) {
+          chord.push(...h.p0, ...h.p3)
+          handleSeg.push(...h.p0, ...h.c0, ...h.p3, ...h.c1)
+          rawSeg.push(...h.c0, ...h.c0Raw, ...h.c1, ...h.c1Raw)
+          for (const cp of [h.c0, h.c1]) {
+            const m = new THREE.Mesh(dbgCpGeo, dbgCpMat)
+            m.position.set(cp[0], cp[1], cp[2])
+            m.renderOrder = 11
+            m.frustumCulled = false
+            debugGroup.add(m)
+          }
+        }
+        if (dbg.catchVel) addVelArrow(dbg.handles[0].p0, dbg.catchVel)
+        if (dbg.throwVel) addVelArrow(dbg.handles[dbg.handles.length - 1].p3, dbg.throwVel)
+      }
+    }
+    const addSegments = (flat: number[], mat: THREE.LineBasicMaterial) => {
+      if (flat.length === 0) return
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(flat), 3))
+      const ls = new THREE.LineSegments(g, mat)
+      ls.renderOrder = 10
+      ls.frustumCulled = false
+      debugGroup.add(ls)
+    }
+    addSegments(chord, dbgChordMat)
+    addSegments(rawSeg, dbgRawMat)
+    addSegments(handleSeg, dbgHandleMat)
+  }
+
   const clearHandles = () => {
     for (const m of handleMeshes.values()) editorGroup.remove(m)
     handleMeshes.clear()
@@ -853,6 +960,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     gridDark.visible = floorVisible && opts.dark
     gridLight.visible = floorVisible && !opts.dark
     axes.visible = opts.debug && !opts.overlay
+    // Rebuild on the debug rising edge so the overlay reflects the current
+    // tempo when it is switched on (setSim covers the debug-already-on case).
+    if (opts.debug && !debugWasOn) rebuildDebugOverlay()
+    debugWasOn = opts.debug
+    debugGroup.visible = opts.debug && !opts.overlay
     T.scene.background = opts.overlay ? null : new THREE.Color(opts.background)
 
     const tgt = c.pan.clone()
@@ -875,6 +987,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       if (simOpts?.soft && next && sim && next.balls.length === T.balls.length) {
         sim = next
         rebuildPaths()
+        rebuildDebugOverlay()
         return
       }
       for (const m of T.balls) {
@@ -893,6 +1006,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         propResolved = []
         sim = null
         clearPaths()
+        clearDebugOverlay()
         return
       }
       propResolved = next.balls.map((b) => resolveProp(opts.prop, b))
@@ -941,6 +1055,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       clock.last = null
       clock.prevTB = null
       rebuildPaths()
+      rebuildDebugOverlay()
       // jump-cut to the new pattern's framing; damped drift between two
       // unrelated patterns just reads as lag
       frameCamera(true)
@@ -1088,6 +1203,12 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       clearHandles()
       clearPaths()
       clearWarnMarkers()
+      clearDebugOverlay()
+      dbgChordMat.dispose()
+      dbgHandleMat.dispose()
+      dbgRawMat.dispose()
+      dbgCpGeo.dispose()
+      dbgCpMat.dispose()
       handleGeo.dispose()
       handleRimGeo.dispose()
       handleRimMat.dispose()
