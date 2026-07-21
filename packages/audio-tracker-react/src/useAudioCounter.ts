@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioPreparer, AudioProcessor, TrackerBridge } from "@gojuggle/audio-tracker-core";
 import type { Sequence, TrackerConfig } from "@gojuggle/audio-tracker-core";
+import { analyzeAudioFile } from "./analyzeFile";
 
 export interface UseAudioCounterOptions {
   /** AnalyserNode fftSize / samples per batch. Power of two. Default 512. */
@@ -21,13 +22,17 @@ export interface AudioCounterState {
   /** Live catch count of the in-progress run (0 when idle). */
   count: number;
   isRecording: boolean;
+  /** True while an uploaded file is being decoded and analyzed. */
+  isAnalyzing: boolean;
   /** Completed runs, in order. */
   sequences: Sequence[];
-  /** Non-null after a failed start (e.g. mic permission denied). */
+  /** Non-null after a failed start (e.g. mic permission denied) or analysis. */
   error: string | null;
   start: () => Promise<void>;
   stop: () => void;
   toggle: () => void;
+  /** Decode an uploaded recording and append its runs to the log. */
+  analyzeFile: (file: File) => Promise<void>;
   /** Clear the completed-run log and the live count. */
   reset: () => void;
 }
@@ -37,6 +42,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
 
   const [count, setCount] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [sequences, setSequences] = useState<Sequence[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,6 +98,23 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
     else void start();
   }, [start, stop]);
 
+  const analyzeFile = useCallback(
+    async (file: File) => {
+      if (recordingRef.current) stop();
+      setError(null);
+      setIsAnalyzing(true);
+      try {
+        const runs = await analyzeAudioFile(file, { batchSize, sampleRate, trackerConfig });
+        setSequences((prev) => [...prev, ...runs]);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setIsAnalyzing(false);
+      }
+    },
+    [batchSize, sampleRate, trackerConfig, stop],
+  );
+
   const reset = useCallback(() => {
     setSequences([]);
     setCount(0);
@@ -100,5 +123,5 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
   // Stop the mic and the loop when the component unmounts.
   useEffect(() => () => stop(), [stop]);
 
-  return { count, isRecording, sequences, error, start, stop, toggle, reset };
+  return { count, isRecording, isAnalyzing, sequences, error, start, stop, toggle, analyzeFile, reset };
 }
