@@ -42,9 +42,9 @@ exports[`buildSim + sampleTrack (531, cascade-shaped choreo) > samples a stable 
   },
   {
     "ball0": [
-      -22.700920658488933,
+      -21.354295159374686,
       0,
-      91.35111601592484,
+      91.41555415015979,
     ],
     "hand0": [
       17.898406344944156,
@@ -55,9 +55,9 @@ exports[`buildSim + sampleTrack (531, cascade-shaped choreo) > samples a stable 
   },
   {
     "ball0": [
-      -33.326310638541074,
+      -33.242204324659156,
       0,
-      95.03325568500982,
+      95.91480812899609,
     ],
     "hand0": [
       12.784639357599177,
@@ -99,9 +99,9 @@ exports[`buildSim + sampleTrack (531, cascade-shaped choreo) > samples a stable 
       201.0624999999995,
     ],
     "hand0": [
-      22.70092065848907,
+      21.354295159374733,
       0,
-      91.3511160159249,
+      91.41555415015988,
     ],
     "tB": 163.5,
   },
@@ -112,9 +112,9 @@ exports[`buildSim + sampleTrack (531, cascade-shaped choreo) > samples a stable 
       167.75781249999974,
     ],
     "hand0": [
-      33.32631063854111,
+      33.24220432465918,
       0,
-      95.0332556850086,
+      95.91480812899509,
     ],
     "tB": 186.75,
   },

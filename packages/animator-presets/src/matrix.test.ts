@@ -67,25 +67,15 @@ describe(`structural invariants (${combos.length} combos)`, () => {
 
 // Reach/hand-speed are preset-*quality* budgets, not construction
 // guarantees -- they only make sense for presets meant to run generally.
-// `factory` is explicitly single-pattern (auto: pattern '42'), so it's only
-// budget-checked at its own auto config. `millsmess` is documented in
-// presets.ts as "untuned keyframe table ... not correct MM form" -- at low
-// dwell its carry via-points force >20m/s hand speed, a known/expected
-// consequence of the untuned table, not a regression to chase down here;
-// M4 (JL-derived tables) replaces it. Excluding it from the hard budget
-// keeps this suite honest about what's actually tuned today.
+// `factory` intentionally drags a ball overhead and across the body (hand1's
+// carryVia reaches the far side at z~176), which exceeds a single arm's reach
+// by design -- a stylized extreme, not a runnable general preset. It's out of
+// the hard budget for the same reason as `millsmess`, which presets.ts
+// documents as an "untuned keyframe table ... not correct MM form" whose carry
+// via-points force >20m/s hand speed at low dwell. Excluding both keeps this
+// suite honest about what's actually tuned to run within arm reach today.
 const BUDGETED_PRESETS = new Set(['cascade', 'reverse', 'statue'])
 const budgetCombos = combos.filter(({ presetName }) => BUDGETED_PRESETS.has(presetName))
-// factory is single-pattern; its auto dwell (1.6) isn't in DWELLS, so add
-// its one designed config explicitly rather than sweeping the full matrix.
-budgetCombos.push({
-  patternName: '42',
-  vals: PATTERNS['42'],
-  presetName: 'factory',
-  preset: PRESETS.factory,
-  dwellBeats: 1.6,
-  tempo: 2.8,
-})
 
 describe(`reach + hand-speed budgets (${budgetCombos.length} combos)`, () => {
   it.each(budgetCombos)(

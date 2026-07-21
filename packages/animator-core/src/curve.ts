@@ -12,12 +12,39 @@ export function flightVel(seg: FlightSeg, at: 'start' | 'end', beatDur: number):
 }
 
 // passist's arm-reach damping (src/lib/animation.mjs ~414, docs/PRIOR_ART.md):
-// identity below half the reach budget, then saturates C1-smoothly toward 1.
-// Applied to velocity-scaled Bezier control offsets so extreme tempo/dwell
+// applied to velocity-scaled Bezier control offsets so extreme tempo/dwell
 // combinations bend the tangent instead of flinging the hand past arm's
 // length. maxDist = (1.7 + 1.0 - 0.4) hu * 21 cm/hu.
 export const MAX_TANGENT_OFFSET_CM = 48.3
-const damping = (x: number) => (x <= 0.5 ? x : 1 - Math.exp(Math.log(0.5) + 1 - 2 * x))
+
+// Chord-aware handle ceiling. passist damps to arm reach alone, on a single
+// long catch->throw span. Our carries are now single-span by default too (the
+// clean scoop comes from the down-pulling velocity handles, passist-style),
+// but a carry *may* carry interior `carryVia` points (factory drag, JL data,
+// the editor); those shorten the end sub-segments, and a chord-agnostic
+// ceiling would let a large low-tempo flight velocity grow an end handle ~2x
+// its sub-chord -- a textbook Bezier overshoot showing up as an S-bump
+// (docs/ANIMATOR_WORKPLAN.md). The offset stays identity up to `knee` (an exact
+// velocity match) then saturates C1-smoothly toward `ceiling`, both a multiple
+// of the local chord. knee 0.85 sits just above the natural high-tempo scoop
+// ratio (~0.79) so default scoops keep exact C1; ceiling 1.5 lets the scoop
+// deepen with throw energy (a 7 dips ~10cm lower than a 3) while the lowered
+// (shorter-leg) shoulder keeps even the deepest low-tempo scoop within arm
+// reach. On a long chord `k*chord` exceeds arm reach so `min` with it recovers
+// passist's reach-only damping.
+export const CARRY_HANDLE_KNEE_FACTOR = 0.85
+export const CARRY_HANDLE_CEIL_FACTOR = 1.5
+const carryKnee = (chordCm: number) =>
+  Math.min(MAX_TANGENT_OFFSET_CM / 2, CARRY_HANDLE_KNEE_FACTOR * chordCm)
+const carryCeiling = (chordCm: number) => Math.min(MAX_TANGENT_OFFSET_CM, CARRY_HANDLE_CEIL_FACTOR * chordCm)
+// C1 soft-saturation: identity for len<=knee, then knee + (ceiling-knee)*(1 -
+// e^-r) with r=(len-knee)/(ceiling-knee) -- value=knee and slope=1 at len=knee,
+// asymptotes to ceiling. Handles get bent (and lose the exact velocity match)
+// exactly when len>knee, which is the condition checkCarryVelocityMatch skips.
+const softClamp = (len: number, knee: number, ceiling: number): number => {
+  if (len <= knee || ceiling <= knee) return Math.min(len, ceiling)
+  return knee + (ceiling - knee) * (1 - Math.exp(-(len - knee) / (ceiling - knee)))
+}
 
 // centripetal Catmull–Rom (Barry–Goldman), chain parameter u ∈ [0,1]
 export function crEval(pts: Vec3[], u: number): Vec3 {
@@ -64,15 +91,14 @@ const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
  * are the standard non-uniform Catmull-Rom weighted average, so via points
  * keep behaving like crEval's.
  */
-// Bezier form so the reach damping applies to the literal control offsets
-const clampOffset = (off: Vec3): Vec3 => {
+const dist3 = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+// Bezier form so the chord-aware damping applies to the literal control offsets.
+const clampOffset = (off: Vec3, knee: number, ceiling: number): Vec3 => {
   const len = Math.hypot(off[0], off[1], off[2])
   if (len < 1e-9) return off
-  const damped = damping(len / MAX_TANGENT_OFFSET_CM) * MAX_TANGENT_OFFSET_CM
-  return scale3(off, damped / len)
+  return scale3(off, softClamp(len, knee, ceiling) / len)
 }
-
-const dist3 = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 /** One cubic-Bezier span of a carry: endpoints, damped and raw control points. */
 export interface CarryHandle {
@@ -89,6 +115,9 @@ export interface CarryHandle {
   handleOutCm: number
   rawInCm: number
   rawOutCm: number
+  /** True when the chord-aware ceiling bent this handle (so C1 is no longer exact). */
+  dampedIn: boolean
+  dampedOut: boolean
 }
 
 /**
@@ -132,12 +161,17 @@ function carryHandles(seg: CarrySeg, beatDur: number): { handles: CarryHandle[];
     const dt = knots[i + 1] - knots[i]
     const p0 = pts[i]
     const p3 = pts[i + 1]
+    const chordCm = dist3(p0, p3)
+    const knee = carryKnee(chordCm)
+    const ceiling = carryCeiling(chordCm)
     const offIn = scale3(tangents[i], dt / 3)
     const offOut = scale3(tangents[i + 1], dt / 3)
-    const c0 = add3(p0, clampOffset(offIn))
-    const c1 = sub3(p3, clampOffset(offOut))
+    const c0 = add3(p0, clampOffset(offIn, knee, ceiling))
+    const c1 = sub3(p3, clampOffset(offOut, knee, ceiling))
     const c0Raw = add3(p0, offIn)
     const c1Raw = sub3(p3, offOut)
+    const rawInCm = dist3(p0, c0Raw)
+    const rawOutCm = dist3(p3, c1Raw)
     handles.push({
       p0,
       p3,
@@ -145,11 +179,13 @@ function carryHandles(seg: CarrySeg, beatDur: number): { handles: CarryHandle[];
       c1,
       c0Raw,
       c1Raw,
-      chordCm: dist3(p0, p3),
+      chordCm,
       handleInCm: dist3(p0, c0),
       handleOutCm: dist3(p3, c1),
-      rawInCm: dist3(p0, c0Raw),
-      rawOutCm: dist3(p3, c1Raw),
+      rawInCm,
+      rawOutCm,
+      dampedIn: rawInCm > knee + 1e-9,
+      dampedOut: rawOutCm > knee + 1e-9,
     })
   }
   return { handles, knots, span }
