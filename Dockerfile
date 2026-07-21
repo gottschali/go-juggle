@@ -21,13 +21,19 @@ ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
 
-WORKDIR /app/frontend
+WORKDIR /app
 
-COPY frontend/package.json frontend/pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY data ./
+COPY frontend/package.json frontend/
+COPY packages/*/package.json packages/
+
 RUN pnpm install --frozen-lockfile
 
-COPY frontend .
-COPY --from=wasm-builder /out ./public/wasm
+COPY . .
+
+WORKDIR /app/frontend
+ENV CI=true
 RUN pnpm run build
 
 # Build stage - backend
