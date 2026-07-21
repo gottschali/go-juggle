@@ -17,6 +17,7 @@
         "@gojuggle/animator-presets": "workspace:*",
         "@gojuggle/animator-react": "workspace:*",
         "@gojuggle/animator-three": "workspace:*",
+        "@gojuggle/audio-tracker-react": "workspace:*",
         "@gojuggle/jif-io": "workspace:*",
         "@gojuggle/siteswap-core": "workspace:*",
         "@dnd-kit/core": "^6.3.1",

@@ -12,6 +12,7 @@ import { MapPinIcon } from "@phosphor-icons/react/dist/icons/MapPin";
 import { FilmSlateIcon } from "@phosphor-icons/react/dist/icons/FilmSlate";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
+import { AudioCounterPanel } from "./components/AudioCounterPanel";
 import { JugglingCardsPanel } from "./components/JugglingCardsPanel";
 import { PatternAnimatorHarness } from "./components/PatternAnimatorHarness";
 import { PlaceholderPanel } from "./components/PlaceholderPanel";
@@ -131,14 +132,14 @@ export const apps: AppMeta[] = [
     label: "Audio Counter",
     to: "/apps/audio",
     Icon: MicrophoneIcon,
-    description: "Integrate the separate audio counter project.",
-    status: "Migration",
-    pageDescription: "Integration placeholder for the audio counter project.",
-    page: <PlaceholderPanel status="Audio counter integration pending." />,
+    description: "Count juggling catches in real time from the microphone.",
+    pageDescription:
+      "Real-time juggling catch counter, driven from the microphone by the rhythm tracker (@gojuggle/audio-tracker-core).",
+    page: <AudioCounterPanel />,
     panel: (
       <PlaceholderPanel
-        status="Audio counter integration pending."
-        details="Will link to the legacy project in the interim."
+        status="Open the Audio Counter to count catches live from the mic."
+        details="Powered by @gojuggle/audio-tracker-react."
       />
     ),
   },
