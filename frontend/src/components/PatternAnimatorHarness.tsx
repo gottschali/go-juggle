@@ -242,8 +242,9 @@ export function PatternAnimatorHarness() {
     floor: true,
   })
   const [follow, setFollow] = useState(true)
-  // Debug overlays (a scene-origin coordinate-axes gizmo, for now). URL-persisted
-  // via ?debug=1 so a debugging view can be shared/reloaded.
+  // Debug overlays (scene-origin coordinate-axes gizmo + per-carry Bezier
+  // control polygon and catch/throw velocity arrows). URL-persisted via
+  // ?debug=1 so a debugging view can be shared/reloaded.
   const [debug, setDebug] = useState<boolean>(() => {
     const d = searchParams.get('debug')
     return d === '1' || d === 'true'
@@ -746,7 +747,7 @@ export function PatternAnimatorHarness() {
                     />
                     <Switch
                       size="xs"
-                      label="Debug axes"
+                      label="Debug overlay"
                       checked={debug}
                       onChange={(e) => setDebug(e.currentTarget.checked)}
                     />
