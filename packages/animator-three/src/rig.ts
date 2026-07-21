@@ -42,9 +42,9 @@ export function solveElbow(
 }
 
 export const SHOULDER: Vec3[] = [
-  [13, -29, 140],
-  [-13, -29, 140],
-] // local, body plane behind the juggling plane
+  [13, -29, 125],
+  [-13, -29, 125],
+] // local, body plane behind the juggling plane (z lowered with the shorter-leg rig)
 export const ARM = { upper: 33, fore: 31, r: 3.1 }
 
 // Pole vector (elbow direction) for solveElbow. Anchored at a point beside the
@@ -59,9 +59,13 @@ export const ARM = { upper: 33, fore: 31, r: 3.1 }
 // relative (hand 0's sign; x mirrors) so the walk offset cancels: core anchor
 // [±22, -13, 100], extreme anchor [±40, -13, 135], neutral hand rest
 // [±20, 0, 100] (cascade throw/catch centroid at the choreo base height).
+// HINT_* offsets stay hip-relative (the hips dropped with the shorter-leg rig,
+// so these anchors ride down with them). HAND_REST is the neutral *hand*
+// reference for the elbow-lift ramp; the hands still juggle at z~100, so its z
+// offset shifts up with the lowered shoulder (was -46 at shoulder z140).
 const HINT_CORE: Vec3 = [5, -4, -46]
 const HINT_EXTREME: Vec3 = [23, -4, -11]
-const HAND_REST: Vec3 = [3, 9, -46]
+const HAND_REST: Vec3 = [3, 9, -31]
 const HINT_RAMP = { start: 18, end: 50 } // cm of hand excursion from rest
 
 export function elbowHint(hand: number, S: THREE.Vector3, target: THREE.Vector3): THREE.Vector3 {
@@ -95,23 +99,30 @@ export function buildJuggler(scene: THREE.Scene): Rig {
   const skin = new THREE.MeshStandardMaterial({ color: 0x8a93a5, roughness: 0.85 })
   const cloth = new THREE.MeshStandardMaterial({ color: 0x3b4657, roughness: 0.95 })
 
+  // Upper body sits SHOULDER_DROP cm lower than a natural-proportion figure
+  // (shorter legs) so the shoulder is closer to the z=100 juggling plane. That
+  // frees arm reach for the dwell scoop -- the velocity-matched carry wants to
+  // dip deeper for higher/faster throws, and with the shoulder 40cm above the
+  // hands the arm maxed out at ~19cm. Legs are shortened by the same amount so
+  // the feet stay on the floor and the juggling plane (ball flight) is
+  // unchanged. Keep SHOULDER (rig + invariants mirror) in sync with this.
   const body = new THREE.Group()
   const torso = new THREE.Mesh(capsule(50, 11.75, 4, 12), cloth)
   torso.rotation.x = Math.PI / 2
-  torso.position.set(0, -31, 122)
+  torso.position.set(0, -31, 107)
   const hips = new THREE.Mesh(new THREE.SphereGeometry(12.5, 14, 10), cloth)
-  hips.position.set(0, -31, 98)
+  hips.position.set(0, -31, 83)
   hips.scale.set(1.1, 0.8, 0.7)
   const neck = new THREE.Mesh(capsule(10, 3.1, 4, 8), skin)
   neck.rotation.x = Math.PI / 2
-  neck.position.set(0, -30, 150)
+  neck.position.set(0, -30, 135)
   const head = new THREE.Mesh(new THREE.SphereGeometry(8.6, 18, 14), skin)
-  head.position.set(0, -29, 156)
+  head.position.set(0, -29, 141)
   body.add(torso, hips, neck, head)
   for (const s of [1, -1]) {
-    const leg = new THREE.Mesh(capsule(92, 3.9, 4, 10), cloth)
+    const leg = new THREE.Mesh(capsule(77, 3.9, 4, 10), cloth)
     leg.rotation.x = Math.PI / 2
-    leg.position.set(s * 8.5, -31.5, 49)
+    leg.position.set(s * 8.5, -31.5, 41.5)
     const foot = new THREE.Mesh(new THREE.BoxGeometry(8, 16, 5), skin)
     foot.position.set(s * 8.5, -27, 2.5)
     const shoulder = new THREE.Mesh(new THREE.SphereGeometry(3.5, 10, 8), cloth)

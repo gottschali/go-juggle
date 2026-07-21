@@ -2,5 +2,9 @@
   "name": "go-juggle",
   "private": true,
   "version": "0.0.0",
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "test:packages": "pnpm --filter @gojuggle/animator-core --filter @gojuggle/animator-presets --filter @gojuggle/animator-react --filter @gojuggle/jif-io exec vitest run",
+    "golden:update": "pnpm --filter @gojuggle/animator-core --filter @gojuggle/animator-presets exec vitest run -u"
+  }
 }

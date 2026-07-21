@@ -7,10 +7,14 @@ const HAND_ROLLED: Record<string, Preset> = {
     period: 2,
     fn: (hand) => {
       const s = hand === 0 ? 1 : -1
+      // No carryVia: the dwell scoop comes from the velocity-matched handles
+      // alone (passist-style single catch->throw cubic), which stays a clean
+      // convex scoop. A mid control point forced an S-bump and a near-stop at
+      // the bottom -- add one back only when a shaped drag is wanted.
       return {
         thr: [s * 7, 0, 100],
         cat: [s * 33, 0, 100],
-        carryVia: [[s * 22, 0, 90]],
+        carryVia: [],
         emptyVia: [[s * 22, 0, 108]],
       }
     },
@@ -23,7 +27,7 @@ const HAND_ROLLED: Record<string, Preset> = {
       return {
         thr: [s * 30, 0, 106],
         cat: [s * 8, 0, 98],
-        carryVia: [[s * 20, 0, 90]],
+        carryVia: [],
         emptyVia: [[s * 18, 0, 112]],
       }
     },
@@ -42,10 +46,11 @@ const HAND_ROLLED: Record<string, Preset> = {
           emptyVia: [[-15, 0, 160]],
         }
       }
+      // juggling hand: plain cascade, single-cubic scoop (see cascade preset)
       return {
         thr: [7, 0, 100],
         cat: [33, 0, 100],
-        carryVia: [[22, 0, 90]],
+        carryVia: [],
         emptyVia: [[22, 0, 108]],
       }
     },

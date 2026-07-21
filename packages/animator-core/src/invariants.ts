@@ -4,7 +4,7 @@
 // of a single boolean. `packages/CLAUDE.md` requires this suite stay green
 // across engine changes -- these are the invariants it refers to.
 import type { ChoreoFn, Segment, Sim, Vec3 } from './types'
-import { G, MAX_TANGENT_OFFSET_CM, flightVel, sampleSeg, sampleTrack } from './curve'
+import { G, carryDebug, flightVel, sampleSeg, sampleTrack } from './curve'
 
 export interface Violation {
   kind: string
@@ -130,8 +130,8 @@ export function checkSeamlessLoop(sim: Sim, beatDur: number, eps = 1e-3): Violat
 // If the rig's proportions change, update both; this is the reach the IK
 // solver can actually satisfy before it clamps and visibly shortens the arm.
 const SHOULDER: [Vec3, Vec3] = [
-  [17, -9, 146],
-  [-17, -9, 146],
+  [17, -9, 131],
+  [-17, -9, 131],
 ]
 const ARM_UPPER = 33
 const ARM_FORE = 31
@@ -171,9 +171,10 @@ export function checkReachBudget(
 /**
  * C1 joins: a dwell carry with attached flights must start with the incoming
  * flight's landing velocity and end with the outgoing flight's launch
- * velocity (M4 velocity-matched tangents). Skipped where the passist reach
- * damping legitimately bends the tangent (offset beyond half the budget --
- * damping is identity below that knee, see curve.ts).
+ * velocity (M4 velocity-matched tangents). Skipped where curve.ts's chord-aware
+ * damping legitimately bends the tangent -- read from the same `carryDebug`
+ * handle it clamps (its `dampedIn`/`dampedOut` flags), so the skip threshold
+ * and the damping ceiling agree by construction rather than via a proxy.
  */
 export function checkCarryVelocityMatch(
   segs: Segment[],
@@ -188,15 +189,17 @@ export function checkCarryVelocityMatch(
     if (seg.kind !== 'carry') continue
     const durSec = (seg.t1 - seg.t0) * beatDur
     if (durSec < 1e-3) continue
+    const handles = carryDebug(seg, beatDur).handles
+    if (handles.length === 0) continue
     for (const side of ['in', 'out'] as const) {
       const flight = side === 'in' ? seg.flightIn : seg.flightOut
       if (!flight) continue
+      // curve.ts bent this end handle past the chord-aware knee, trading exact
+      // velocity continuity for a clean scoop -- so don't assert C1 here.
+      const damped = side === 'in' ? handles[0].dampedIn : handles[handles.length - 1].dampedOut
+      if (damped) continue
       const v = flightVel(flight, side === 'in' ? 'end' : 'start', beatDur)
       const speed = Math.hypot(v[0], v[1], v[2])
-      // knot span of the end interval decides the actual Bezier offset;
-      // conservatively skip whenever the *whole-carry* nominal offset could
-      // be in damping territory
-      if ((speed * durSec) / 3 > MAX_TANGENT_OFFSET_CM / 2) continue
       const t = side === 'in' ? seg.t0 : seg.t1
       const a = sampleSeg(seg, side === 'in' ? t : t - hStepBeat, beatDur)
       const b = sampleSeg(seg, side === 'in' ? t + hStepBeat : t, beatDur)
