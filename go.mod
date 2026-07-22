@@ -29,6 +29,7 @@ require (
 	github.com/spf13/afero v1.14.0 // indirect
 	github.com/spf13/cast v1.8.0 // indirect
 	github.com/spf13/pflag v1.0.7 // indirect
+	github.com/t-yuki/gocover-cobertura v0.0.0-20180217150009-aaee18c8195c // indirect
 	github.com/tdewolff/parse/v2 v2.8.1 // indirect
 	go.mongodb.org/mongo-driver/v2 v2.5.0 // indirect
 )
@@ -68,4 +69,5 @@ require (
 tool (
 	github.com/air-verse/air
 	github.com/pointlander/peg
+	github.com/t-yuki/gocover-cobertura
 )
