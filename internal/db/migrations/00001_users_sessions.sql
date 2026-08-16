@@ -17,8 +17,11 @@ CREATE TABLE sessions (
 );
 
 CREATE INDEX sessions_user_id_idx ON sessions (user_id);
+CREATE INDEX sessions_expires_at_idx ON sessions (expires_at);
 
 -- +goose Down
 DROP TABLE sessions;
 DROP TABLE users;
-DROP EXTENSION IF EXISTS citext;
+-- citext is left in place: another schema/extension in the same database
+-- may depend on it, and CREATE EXTENSION IF NOT EXISTS makes reapplying
+-- this migration safe either way.
