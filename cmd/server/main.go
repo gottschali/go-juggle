@@ -3,12 +3,17 @@
 package main
 
 import (
+	"context"
+	"database/sql"
 	"log"
 	"os"
 
+	"github.com/gottschali/go-juggle/internal/db"
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/web"
 
 	"github.com/gin-gonic/gin"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func main() {
@@ -29,7 +34,37 @@ func main() {
 		}
 	}
 
-	web.SetupRoutes(router)
+	deps := web.Deps{
+		DevLoginEnabled: os.Getenv("DEV_LOGIN_ENABLED") != "",
+	}
+
+	// DATABASE_URL is optional: without it, the server still serves the
+	// siteswap-only endpoints, just none of the DB-backed routes. Local dev
+	// and CI don't run a Postgres service today.
+	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
+		ctx := context.Background()
+
+		migrationDB, err := sql.Open("pgx", dsn)
+		if err != nil {
+			log.Fatalf("Failed to open migration connection: %v", err)
+		}
+		if err := db.Migrate(ctx, migrationDB); err != nil {
+			log.Fatalf("Failed to run migrations: %v", err)
+		}
+		if err := migrationDB.Close(); err != nil {
+			log.Fatalf("Failed to close migration connection: %v", err)
+		}
+
+		pool, err := db.NewPool(ctx, dsn)
+		if err != nil {
+			log.Fatalf("Failed to open database pool: %v", err)
+		}
+		defer pool.Close()
+
+		deps.Queries = dbgen.New(pool)
+	}
+
+	web.SetupRoutes(router, deps)
 	// PORT allows running multiple instances side by side
 	port := os.Getenv("PORT")
 	if port == "" {

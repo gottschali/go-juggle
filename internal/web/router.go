@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humagin"
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
@@ -33,9 +34,18 @@ var pwaRootFiles = []string{
 
 // TODO refactor the handlers in their respective files
 
+// Deps bundles the optional, DB-backed dependencies SetupRoutes needs.
+// Queries is nil when no DATABASE_URL is configured, in which case the
+// DB-backed route groups (auth, tricks, tags) are not registered at all —
+// the siteswap-only endpoints work standalone.
+type Deps struct {
+	Queries         *dbgen.Queries
+	DevLoginEnabled bool
+}
+
 // SetupRoutes configures routes for an existing Gin engine (used by cmd/server)
-func SetupRoutes(r *gin.Engine) {
-	setupCommonRoutes(r)
+func SetupRoutes(r *gin.Engine, deps Deps) {
+	setupCommonRoutes(r, deps)
 }
 
 type healthOutput struct {
@@ -68,7 +78,7 @@ type diagramPathOutput struct {
 }
 
 // setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes
-func setupCommonRoutes(r *gin.Engine) {
+func setupCommonRoutes(r *gin.Engine, deps Deps) {
 	// Compress responses (most importantly the ~3.8 MB WASM artifact and the
 	// JS bundles). Images are already compressed, so skip them.
 	r.Use(gzip.Gzip(gzip.DefaultCompression,
@@ -228,6 +238,17 @@ func setupCommonRoutes(r *gin.Engine) {
 		}
 		return &graphOutput{Body: *res}, nil
 	})
+
+	// DB-backed route groups (auth, tricks, tags) only make sense with a
+	// database configured.
+	if deps.Queries != nil {
+		auth := service.NewAuthService(deps.Queries)
+		if deps.DevLoginEnabled {
+			registerAuthRoutes(api, auth)
+		}
+		registerTrickRoutes(api, deps, auth)
+		registerTagRoutes(api, deps, auth)
+	}
 
 	// Register web HTML endpoints directly
 	r.GET("/", func(c *gin.Context) {
