@@ -12,24 +12,38 @@ import (
 
 type Querier interface {
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
+	AddTrickTag(ctx context.Context, arg AddTrickTagParams) (TrickTag, error)
+	CreateOrbit(ctx context.Context, arg CreateOrbitParams) (Orbit, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
+	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (Siteswap, error)
+	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
 	CreateTrick(ctx context.Context, arg CreateTrickParams) (Trick, error)
 	CreateTrickList(ctx context.Context, arg CreateTrickListParams) (TrickList, error)
+	CreateTrickReference(ctx context.Context, arg CreateTrickReferenceParams) (TrickReference, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteExpiredSessions(ctx context.Context) error
 	DeleteSession(ctx context.Context, id pgtype.UUID) error
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
+	GetSiteswapByNotation(ctx context.Context, notation string) (Siteswap, error)
 	GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
 	GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
+	ListOrbitsBySiteswap(ctx context.Context, siteswapID pgtype.UUID) ([]Orbit, error)
+	ListReferencesForTrick(ctx context.Context, fromTrickID pgtype.UUID) ([]TrickReference, error)
+	// A user's own tags plus every fixed (system, owner_id NULL) tag.
+	ListTagsForOwner(ctx context.Context, ownerID pgtype.UUID) ([]Tag, error)
+	ListTagsForTrick(ctx context.Context, trickID pgtype.UUID) ([]Tag, error)
 	ListTrickListItems(ctx context.Context, trickListID pgtype.UUID) ([]TrickListItem, error)
 	ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) ([]TrickList, error)
 	ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error)
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
+	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
+	SoftDeleteTag(ctx context.Context, arg SoftDeleteTagParams) error
 	SoftDeleteTrick(ctx context.Context, arg SoftDeleteTrickParams) error
 	SoftDeleteTrickList(ctx context.Context, arg SoftDeleteTrickListParams) error
+	UpdateTrickName(ctx context.Context, arg UpdateTrickNameParams) (Trick, error)
 }
 
 var _ Querier = (*Queries)(nil)

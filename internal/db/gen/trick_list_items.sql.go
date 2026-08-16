@@ -12,18 +12,20 @@ import (
 )
 
 const addTrickListItem = `-- name: AddTrickListItem :one
-INSERT INTO trick_list_items (trick_list_id, trick_id, position, updated_at)
-VALUES ($1, $2, $3, $4)
+INSERT INTO trick_list_items (trick_list_id, trick_id, position, created_at, created_by, updated_at, updated_by)
+VALUES ($1, $2, $3, $4, $5, $4, $5)
 ON CONFLICT (trick_list_id, trick_id) DO UPDATE
-    SET position = excluded.position, updated_at = excluded.updated_at, deleted_at = NULL
-RETURNING trick_list_id, trick_id, position, updated_at, deleted_at
+    SET position = excluded.position, updated_at = excluded.updated_at, updated_by = excluded.updated_by,
+        deleted_at = NULL, deleted_by = NULL
+RETURNING trick_list_id, trick_id, position, updated_at, deleted_at, created_at, created_by, updated_by, deleted_by
 `
 
 type AddTrickListItemParams struct {
 	TrickListID pgtype.UUID        `json:"trick_list_id"`
 	TrickID     pgtype.UUID        `json:"trick_id"`
 	Position    string             `json:"position"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
 }
 
 func (q *Queries) AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error) {
@@ -31,7 +33,8 @@ func (q *Queries) AddTrickListItem(ctx context.Context, arg AddTrickListItemPara
 		arg.TrickListID,
 		arg.TrickID,
 		arg.Position,
-		arg.UpdatedAt,
+		arg.CreatedAt,
+		arg.CreatedBy,
 	)
 	var i TrickListItem
 	err := row.Scan(
@@ -40,12 +43,16 @@ func (q *Queries) AddTrickListItem(ctx context.Context, arg AddTrickListItemPara
 		&i.Position,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedBy,
+		&i.DeletedBy,
 	)
 	return i, err
 }
 
 const listTrickListItems = `-- name: ListTrickListItems :many
-SELECT trick_list_id, trick_id, position, updated_at, deleted_at FROM trick_list_items
+SELECT trick_list_id, trick_id, position, updated_at, deleted_at, created_at, created_by, updated_by, deleted_by FROM trick_list_items
 WHERE trick_list_id = $1 AND deleted_at IS NULL
 ORDER BY position
 `
@@ -65,6 +72,10 @@ func (q *Queries) ListTrickListItems(ctx context.Context, trickListID pgtype.UUI
 			&i.Position,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedBy,
+			&i.DeletedBy,
 		); err != nil {
 			return nil, err
 		}
@@ -77,7 +88,7 @@ func (q *Queries) ListTrickListItems(ctx context.Context, trickListID pgtype.UUI
 }
 
 const removeTrickListItem = `-- name: RemoveTrickListItem :exec
-UPDATE trick_list_items SET deleted_at = $3, updated_at = $3
+UPDATE trick_list_items SET deleted_at = $3, deleted_by = $4, updated_at = $3, updated_by = $4
 WHERE trick_list_id = $1 AND trick_id = $2
 `
 
@@ -85,9 +96,15 @@ type RemoveTrickListItemParams struct {
 	TrickListID pgtype.UUID        `json:"trick_list_id"`
 	TrickID     pgtype.UUID        `json:"trick_id"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy   pgtype.UUID        `json:"deleted_by"`
 }
 
 func (q *Queries) RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error {
-	_, err := q.db.Exec(ctx, removeTrickListItem, arg.TrickListID, arg.TrickID, arg.DeletedAt)
+	_, err := q.db.Exec(ctx, removeTrickListItem,
+		arg.TrickListID,
+		arg.TrickID,
+		arg.DeletedAt,
+		arg.DeletedBy,
+	)
 	return err
 }
