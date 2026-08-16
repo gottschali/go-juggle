@@ -5,8 +5,61 @@
 package dbgen
 
 import (
+	"database/sql/driver"
+	"fmt"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type RefKind string
+
+const (
+	RefKindVariation    RefKind = "variation"
+	RefKindPrerequisite RefKind = "prerequisite"
+	RefKindRelated      RefKind = "related"
+)
+
+func (e *RefKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = RefKind(s)
+	case string:
+		*e = RefKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for RefKind: %T", src)
+	}
+	return nil
+}
+
+type NullRefKind struct {
+	RefKind RefKind `json:"ref_kind"`
+	Valid   bool    `json:"valid"` // Valid is true if RefKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullRefKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.RefKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.RefKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullRefKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.RefKind), nil
+}
+
+type Orbit struct {
+	ID         pgtype.UUID `json:"id"`
+	SiteswapID pgtype.UUID `json:"siteswap_id"`
+	Notation   string      `json:"notation"`
+	NumProps   int32       `json:"num_props"`
+}
 
 type Session struct {
 	ID        pgtype.UUID        `json:"id"`
@@ -16,13 +69,43 @@ type Session struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
-type Trick struct {
+type Siteswap struct {
+	ID          pgtype.UUID        `json:"id"`
+	Notation    string             `json:"notation"`
+	NumProps    int32              `json:"num_props"`
+	Period      int32              `json:"period"`
+	MaxThrow    int32              `json:"max_throw"`
+	IsExcited   bool               `json:"is_excited"`
+	IsPrime     bool               `json:"is_prime"`
+	IsMultiplex bool               `json:"is_multiplex"`
+	IsSync      bool               `json:"is_sync"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type Tag struct {
 	ID        pgtype.UUID        `json:"id"`
 	OwnerID   pgtype.UUID        `json:"owner_id"`
 	Name      string             `json:"name"`
+	IsFixed   bool               `json:"is_fixed"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	CreatedBy pgtype.UUID        `json:"created_by"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
 	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy pgtype.UUID        `json:"deleted_by"`
+}
+
+type Trick struct {
+	ID         pgtype.UUID        `json:"id"`
+	OwnerID    pgtype.UUID        `json:"owner_id"`
+	Name       pgtype.Text        `json:"name"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
+	CreatedBy  pgtype.UUID        `json:"created_by"`
+	UpdatedBy  pgtype.UUID        `json:"updated_by"`
+	DeletedBy  pgtype.UUID        `json:"deleted_by"`
+	SiteswapID pgtype.UUID        `json:"siteswap_id"`
 }
 
 type TrickList struct {
@@ -32,6 +115,9 @@ type TrickList struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
 	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	CreatedBy pgtype.UUID        `json:"created_by"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	DeletedBy pgtype.UUID        `json:"deleted_by"`
 }
 
 type TrickListItem struct {
@@ -40,6 +126,30 @@ type TrickListItem struct {
 	Position    string             `json:"position"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+}
+
+type TrickReference struct {
+	ID          pgtype.UUID        `json:"id"`
+	FromTrickID pgtype.UUID        `json:"from_trick_id"`
+	ToTrickID   pgtype.UUID        `json:"to_trick_id"`
+	Kind        RefKind            `json:"kind"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+}
+
+type TrickTag struct {
+	TrickID   pgtype.UUID        `json:"trick_id"`
+	TagID     pgtype.UUID        `json:"tag_id"`
+	TaggedBy  pgtype.UUID        `json:"tagged_by"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy pgtype.UUID        `json:"deleted_by"`
 }
 
 type User struct {

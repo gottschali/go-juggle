@@ -37,12 +37,20 @@ func TestMigrate(t *testing.T) {
 		t.Fatalf("Migrate (second run): %v", err)
 	}
 
-	const q = `SELECT count(*) FROM information_schema.tables WHERE table_name = 'trick_list_items'`
-	var count int
-	if err := sqlDB.QueryRow(q).Scan(&count); err != nil {
-		t.Fatalf("verify table exists: %v", err)
+	wantTables := []string{
+		"users", "sessions",
+		"tricks", "trick_lists", "trick_list_items",
+		"siteswaps", "orbits",
+		"tags", "trick_tags", "trick_references",
 	}
-	if count != 1 {
-		t.Fatalf("expected trick_list_items table to exist after migration, got count=%d", count)
+	const q = `SELECT count(*) FROM information_schema.tables WHERE table_name = $1`
+	for _, table := range wantTables {
+		var count int
+		if err := sqlDB.QueryRow(q, table).Scan(&count); err != nil {
+			t.Fatalf("verify %s exists: %v", table, err)
+		}
+		if count != 1 {
+			t.Errorf("expected table %s to exist after migration, got count=%d", table, count)
+		}
 	}
 }

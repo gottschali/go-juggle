@@ -1,0 +1,7 @@
+-- name: CreateSiteswap :one
+INSERT INTO siteswaps (id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING *;
+
+-- name: GetSiteswapByNotation :one
+SELECT * FROM siteswaps WHERE notation = $1;
