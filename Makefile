@@ -1,6 +1,8 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push
+.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down sqlc
 
 WASM_DIR := frontend/public/wasm
+DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
+SQLC_VERSION := v1.31.1
 
 all: generate lint build test e2e
 
@@ -61,6 +63,34 @@ examples:
 	go run ./cmd/siteswap-cli states graph -H 5 -n 3 | circo -Tsvg -o assets/circo_3p5h.svg
 	go run ./cmd/siteswap-cli states graph -H 5 -n 3 | sfdp -Tsvg -o assets/sfdp_3p5h.svg
 	go run ./cmd/siteswap-cli states graph 741 | dot -Tsvg -o assets/graph_741.svg
+
+# Database (local dev)
+db-up:
+	docker compose up -d --wait postgres
+
+db-down:
+	docker compose down
+
+db-reset:
+	docker compose down -v
+	$(MAKE) db-up
+	$(MAKE) db-migrate
+
+db-migrate:
+	go tool goose -dir internal/db/migrations postgres "$(DATABASE_URL)" up
+
+db-migrate-down:
+	go tool goose -dir internal/db/migrations postgres "$(DATABASE_URL)" down
+
+# sqlc is not go-tool-managed: its dependency tree (TiDB's SQL parser, wazero,
+# pg_query_go) is heavy enough that adding it to go.mod forces an unrelated Go
+# version bump. Install it as a pinned standalone binary instead.
+bin/sqlc:
+	mkdir -p bin
+	GOBIN=$(CURDIR)/bin go install github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION)
+
+sqlc: bin/sqlc
+	./bin/sqlc generate
 
 # Docker targets
 docker-build:
