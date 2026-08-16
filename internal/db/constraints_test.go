@@ -1,0 +1,277 @@
+package db
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"errors"
+	"fmt"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
+	_ "github.com/jackc/pgx/v5/stdlib"
+)
+
+// Postgres error codes (SQLSTATE) exercised below.
+const (
+	uniqueViolation = "23505"
+	checkViolation  = "23514"
+)
+
+func openTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set; run against `make db-up` to exercise this test")
+	}
+	sqlDB, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := sqlDB.Close(); err != nil {
+			t.Errorf("close: %v", err)
+		}
+	})
+	if err := Migrate(context.Background(), sqlDB); err != nil {
+		t.Fatalf("Migrate: %v", err)
+	}
+	return sqlDB
+}
+
+// newUUID generates a random v4 UUID string. Tests don't care about
+// UUIDv7's ordering property, just a valid, unique uuid column value.
+func newUUID(t *testing.T) string {
+	t.Helper()
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		t.Fatalf("rand: %v", err)
+	}
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+}
+
+func wantPgErrorCode(t *testing.T, err error, code string) {
+	t.Helper()
+	if err == nil {
+		t.Fatalf("expected a Postgres error with code %s, got nil", code)
+	}
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		t.Fatalf("expected a *pgconn.PgError, got %T: %v", err, err)
+	}
+	if pgErr.Code != code {
+		t.Fatalf("expected Postgres error code %s, got %s (%v)", code, pgErr.Code, err)
+	}
+}
+
+func createTestUser(t *testing.T, db *sql.DB) string {
+	t.Helper()
+	id := newUUID(t)
+	if _, err := db.Exec(`INSERT INTO users (id, email) VALUES ($1, $2)`, id, id+"@example.test"); err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+	return id
+}
+
+func createTestTrick(t *testing.T, db *sql.DB, owner, name string) string {
+	t.Helper()
+	id, now := newUUID(t), time.Now()
+	_, err := db.Exec(`
+		INSERT INTO tricks (id, owner_id, name, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, $3, $4, $2, $4, $2)`, id, owner, name, now)
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	return id
+}
+
+func createTestSiteswap(t *testing.T, db *sql.DB) string {
+	t.Helper()
+	id := newUUID(t)
+	_, err := db.Exec(`
+		INSERT INTO siteswaps (id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync)
+		VALUES ($1, $2, 3, 1, 5, false, true, false, false)`, id, "531-"+id)
+	if err != nil {
+		t.Fatalf("create siteswap: %v", err)
+	}
+	return id
+}
+
+func createTestTrickList(t *testing.T, db *sql.DB, owner string) string {
+	t.Helper()
+	id, now := newUUID(t), time.Now()
+	_, err := db.Exec(`
+		INSERT INTO trick_lists (id, user_id, name, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, $3, $4, $2, $4, $2)`, id, owner, "list-"+id, now)
+	if err != nil {
+		t.Fatalf("create trick list: %v", err)
+	}
+	return id
+}
+
+func TestTrickConstraints(t *testing.T) {
+	db := openTestDB(t)
+	owner := createTestUser(t, db)
+
+	t.Run("duplicate live name rejected", func(t *testing.T) {
+		name := "cascade-" + newUUID(t)
+		createTestTrick(t, db, owner, name)
+		_, err := db.Exec(`
+			INSERT INTO tricks (id, owner_id, name, created_at, created_by, updated_at, updated_by)
+			VALUES ($1, $2, $3, $4, $2, $4, $2)`, newUUID(t), owner, name, time.Now())
+		wantPgErrorCode(t, err, uniqueViolation)
+	})
+
+	t.Run("name and siteswap_id both null rejected", func(t *testing.T) {
+		now := time.Now()
+		var noName, noSiteswap *string
+		_, err := db.Exec(`
+			INSERT INTO tricks (id, owner_id, name, siteswap_id, created_at, created_by, updated_at, updated_by)
+			VALUES ($1, $2, $3, $4, $5, $2, $5, $2)`, newUUID(t), owner, noName, noSiteswap, now)
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("two nameless tricks on the same siteswap rejected", func(t *testing.T) {
+		siteswap := createTestSiteswap(t, db)
+		now := time.Now()
+		insert := `
+			INSERT INTO tricks (id, owner_id, name, siteswap_id, created_at, created_by, updated_at, updated_by)
+			VALUES ($1, $2, NULL, $3, $4, $2, $4, $2)`
+		if _, err := db.Exec(insert, newUUID(t), owner, siteswap, now); err != nil {
+			t.Fatalf("create first nameless trick: %v", err)
+		}
+		_, err := db.Exec(insert, newUUID(t), owner, siteswap, now)
+		wantPgErrorCode(t, err, uniqueViolation)
+	})
+
+	t.Run("deleted_at without deleted_by rejected", func(t *testing.T) {
+		now := time.Now()
+		_, err := db.Exec(`
+			INSERT INTO tricks (id, owner_id, name, created_at, created_by, updated_at, updated_by, deleted_at)
+			VALUES ($1, $2, $3, $4, $2, $4, $2, $4)`, newUUID(t), owner, "solo-"+newUUID(t), now)
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("deleted_by without deleted_at rejected", func(t *testing.T) {
+		now := time.Now()
+		_, err := db.Exec(`
+			INSERT INTO tricks (id, owner_id, name, created_at, created_by, updated_at, updated_by, deleted_by)
+			VALUES ($1, $2, $3, $4, $2, $4, $2, $2)`, newUUID(t), owner, "solo2-"+newUUID(t), now)
+		wantPgErrorCode(t, err, checkViolation)
+	})
+}
+
+func TestTrickListItemConstraints(t *testing.T) {
+	db := openTestDB(t)
+	owner := createTestUser(t, db)
+	list := createTestTrickList(t, db, owner)
+	trickA := createTestTrick(t, db, owner, "a-"+newUUID(t))
+	trickB := createTestTrick(t, db, owner, "b-"+newUUID(t))
+
+	insertItem := `
+		INSERT INTO trick_list_items (trick_list_id, trick_id, position, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, $3, $4, $5, $4, $5)`
+
+	t.Run("duplicate (list, trick) rejected", func(t *testing.T) {
+		now := time.Now()
+		if _, err := db.Exec(insertItem, list, trickA, "m", now, owner); err != nil {
+			t.Fatalf("create item: %v", err)
+		}
+		_, err := db.Exec(insertItem, list, trickA, "n", now, owner)
+		wantPgErrorCode(t, err, uniqueViolation)
+	})
+
+	t.Run("duplicate (list, position) among live items rejected", func(t *testing.T) {
+		now := time.Now()
+		if _, err := db.Exec(insertItem, list, trickB, "shared-pos", now, owner); err != nil {
+			t.Fatalf("create item: %v", err)
+		}
+		trickC := createTestTrick(t, db, owner, "c-"+newUUID(t))
+		_, err := db.Exec(insertItem, list, trickC, "shared-pos", now, owner)
+		wantPgErrorCode(t, err, uniqueViolation)
+	})
+}
+
+func TestTagConstraints(t *testing.T) {
+	db := openTestDB(t)
+	owner := createTestUser(t, db)
+
+	insertTag := `
+		INSERT INTO tags (id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, $3, $4, $5, $2, $5, $2)`
+
+	t.Run("duplicate (owner, name) among live tags rejected", func(t *testing.T) {
+		name := "warmup-" + newUUID(t)
+		now := time.Now()
+		if _, err := db.Exec(insertTag, newUUID(t), owner, name, false, now); err != nil {
+			t.Fatalf("create tag: %v", err)
+		}
+		_, err := db.Exec(insertTag, newUUID(t), owner, name, false, now)
+		wantPgErrorCode(t, err, uniqueViolation)
+	})
+
+	t.Run("fixed tag with non-null owner rejected", func(t *testing.T) {
+		now := time.Now()
+		_, err := db.Exec(insertTag, newUUID(t), owner, "fixed-"+newUUID(t), true, now)
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("re-tagging after untagging succeeds", func(t *testing.T) {
+		// Proves the partial-unique + upsert combination actually works at
+		// runtime, not just that it compiles: a trick_tags row tombstoned
+		// via deleted_at must not permanently block re-adding the same tag.
+		trick := createTestTrick(t, db, owner, "tagtarget-"+newUUID(t))
+		tag := newUUID(t)
+		now := time.Now()
+		if _, err := db.Exec(insertTag, tag, owner, "fav-"+newUUID(t), false, now); err != nil {
+			t.Fatalf("create tag: %v", err)
+		}
+
+		addTag := `
+			INSERT INTO trick_tags (trick_id, tag_id, tagged_by, created_at)
+			VALUES ($1, $2, $3, $4)
+			ON CONFLICT (trick_id, tag_id, tagged_by) DO UPDATE
+				SET deleted_at = NULL, deleted_by = NULL`
+		if _, err := db.Exec(addTag, trick, tag, owner, now); err != nil {
+			t.Fatalf("first tag assignment: %v", err)
+		}
+
+		removeTag := `UPDATE trick_tags SET deleted_at = $4, deleted_by = $3 WHERE trick_id = $1 AND tag_id = $2 AND tagged_by = $3`
+		if _, err := db.Exec(removeTag, trick, tag, owner, now); err != nil {
+			t.Fatalf("remove tag assignment: %v", err)
+		}
+
+		if _, err := db.Exec(addTag, trick, tag, owner, now); err != nil {
+			t.Fatalf("re-tag after untag should succeed, got: %v", err)
+		}
+	})
+}
+
+func TestTrickReferenceConstraints(t *testing.T) {
+	db := openTestDB(t)
+	owner := createTestUser(t, db)
+	trickA := createTestTrick(t, db, owner, "ref-a-"+newUUID(t))
+	trickB := createTestTrick(t, db, owner, "ref-b-"+newUUID(t))
+
+	insertRef := `
+		INSERT INTO trick_references (id, from_trick_id, to_trick_id, kind, created_at, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6)`
+
+	t.Run("self-reference rejected", func(t *testing.T) {
+		_, err := db.Exec(insertRef, newUUID(t), trickA, trickA, "variation", time.Now(), owner)
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("duplicate (from, to, kind) among live references rejected", func(t *testing.T) {
+		now := time.Now()
+		if _, err := db.Exec(insertRef, newUUID(t), trickA, trickB, "prerequisite", now, owner); err != nil {
+			t.Fatalf("create reference: %v", err)
+		}
+		_, err := db.Exec(insertRef, newUUID(t), trickA, trickB, "prerequisite", now, owner)
+		wantPgErrorCode(t, err, uniqueViolation)
+	})
+}
