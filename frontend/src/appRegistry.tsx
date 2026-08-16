@@ -10,6 +10,7 @@ import { MicrophoneIcon } from "@phosphor-icons/react/dist/icons/Microphone";
 import { CardsThreeIcon } from "@phosphor-icons/react/dist/icons/CardsThree";
 import { MapPinIcon } from "@phosphor-icons/react/dist/icons/MapPin";
 import { FilmSlateIcon } from "@phosphor-icons/react/dist/icons/FilmSlate";
+import { BookOpenIcon } from "@phosphor-icons/react/dist/icons/BookOpen";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
 import { AudioCounterPanel } from "./components/AudioCounterPanel";
@@ -24,6 +25,7 @@ import { SiteswapGraphPanel } from "./components/SiteswapGraphPanel";
 import { SiteswapInfoPanel } from "./components/SiteswapInfoPanel";
 import { SiteswapMatrixPanel } from "./components/SiteswapMatrixPanel";
 import { SiteswapTrainerPanel } from "./components/SiteswapTrainerPanel";
+import { TrickLibraryPanel } from "./components/TrickLibraryPanel";
 
 /**
  * Single source of truth for the mini apps: label, route, icon, descriptions,
@@ -149,6 +151,15 @@ export const apps: AppMeta[] = [
     pageDescription:
       "Build multiplex juggling patterns from Butler-Choi-Kim-Seo cards, or import a siteswap to see its cards.",
     page: <JugglingCardsPanel />,
+  },
+  {
+    id: "tricks",
+    label: "Trick Library",
+    to: "/apps/tricks",
+    Icon: BookOpenIcon,
+    description: "Create and organize your tricks.",
+    pageDescription: "Create, rename, and tag the tricks you're learning.",
+    page: <TrickLibraryPanel />,
   },
 ];
 

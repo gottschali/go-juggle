@@ -1,0 +1,18 @@
+import { apiClient } from './client'
+import type { Tag } from './types'
+
+export const fetchTags = async (): Promise<Tag[]> => apiClient.get('tags').json<Tag[]>()
+
+export const createTag = async (id: string, name: string): Promise<Tag> =>
+  apiClient.post('tags', { json: { id, name } }).json<Tag>()
+
+export const fetchTagsForTrick = async (trickId: string): Promise<Tag[]> =>
+  apiClient.get(`tricks/${trickId}/tags`).json<Tag[]>()
+
+export const assignTag = async (trickId: string, tagId: string): Promise<void> => {
+  await apiClient.post(`tricks/${trickId}/tags/${tagId}`)
+}
+
+export const removeTag = async (trickId: string, tagId: string): Promise<void> => {
+  await apiClient.delete(`tricks/${trickId}/tags/${tagId}`)
+}
