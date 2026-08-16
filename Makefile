@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down sqlc
+.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down sqlc bin/sqlc
 
 WASM_DIR := frontend/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -85,9 +85,14 @@ db-migrate-down:
 # sqlc is not go-tool-managed: its dependency tree (TiDB's SQL parser, wazero,
 # pg_query_go) is heavy enough that adding it to go.mod forces an unrelated Go
 # version bump. Install it as a pinned standalone binary instead.
+#
+# bin/sqlc is deliberately not a plain file target: make only tracks its
+# mtime, so bumping SQLC_VERSION wouldn't trigger a reinstall on its own.
 bin/sqlc:
-	mkdir -p bin
-	GOBIN=$(CURDIR)/bin go install github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION)
+	@mkdir -p bin
+	@if [ ! -x bin/sqlc ] || [ "$$(bin/sqlc version 2>/dev/null)" != "$(SQLC_VERSION)" ]; then \
+		GOBIN=$(CURDIR)/bin go install github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION); \
+	fi
 
 sqlc: bin/sqlc
 	./bin/sqlc generate

@@ -8,13 +8,15 @@
 // only that item's row; inserting appends or splits an existing gap.
 //
 // This is a single-level scheme (no variable-length integer part), so it
-// has a real limitation: repeatedly inserting at the very same boundary —
-// calling Before with the immediately preceding result, over and over, with
-// nothing else in between — is bounded to roughly half the alphabet size
-// (~30 calls) before Between/Before returns ErrExhausted. Between two
+// has a real limitation: a sequence can only absorb about half the alphabet
+// size (~31) worth of Before calls at its head over its *entire lifetime*
+// before Between/Before returns ErrExhausted — that budget is not restored
+// by other operations happening in between (an insert elsewhere in the
+// sequence, an After call, etc. does not "refresh" it). Between two
 // distinct existing keys, or repeatedly calling After, this does not come
-// up. If ErrExhausted occurs, the caller should rebalance: regenerate
-// positions for the whole sequence with fresh, even spacing. This mirrors
+// up: those directions are effectively unbounded. If ErrExhausted occurs,
+// the caller should rebalance: regenerate positions for the whole sequence
+// with fresh, even spacing (not implemented by this package). This mirrors
 // how production fractional-indexing implementations (e.g. LexoRank) handle
 // exhaustion.
 package fracindex
@@ -122,11 +124,7 @@ func midpoint(a, b string) (string, error) {
 		// Take a's digit and extend past the rest of a; that always sorts
 		// below b (whose digit here is one higher) yet above a itself.
 		result = append(result, digits[da])
-		rest := ""
-		if i+1 < len(a) {
-			rest = a[i+1:]
-		}
-		result = append(result, increment(rest)...)
+		result = append(result, increment(a[i+1:])...)
 		return string(result), nil
 	}
 }
@@ -141,7 +139,8 @@ func increment(s string) string {
 			b[i] = digits[idx+1]
 			return string(b)
 		}
-		b[i] = digits[0]
 	}
+	// Every digit was already the maximum (or s was empty): there's no
+	// carry target left, so the only way to sort higher is to lengthen it.
 	return s + string(digits[len(digits)/2])
 }
