@@ -1,3 +1,5 @@
+import type { components } from './schema'
+
 export interface SiteswapInfo {
   notation: string
   name?: string
@@ -98,19 +100,11 @@ export interface GraphJSON {
   edges: GraphEdge[]
 }
 
-export interface User {
-  id: string
-  email: string
-}
+// Trick, Tag, and User are generated from the server's OpenAPI spec
+// (frontend/src/api/schema.ts, `pnpm run gen:api-types`) rather than
+// hand-maintained, so a response-shape change fails the build instead of
+// silently drifting.
+export type Trick = components['schemas']['TrickBody']
+export type Tag = components['schemas']['TagBody']
+export type User = components['schemas']['UserOutputBody']
 
-export interface Trick {
-  id: string
-  name: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-export interface Tag {
-  id: string
-  name: string
-}
