@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down sqlc sqlc-check bin/sqlc hooks-install
+.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down seed sqlc sqlc-check bin/sqlc hooks-install
 
 WASM_DIR := frontend/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -88,6 +88,9 @@ db-migrate:
 
 db-migrate-down:
 	go tool goose -dir internal/db/migrations postgres "$(DATABASE_URL)" down
+
+seed:
+	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed
 
 # sqlc is not go-tool-managed: its dependency tree (TiDB's SQL parser, wazero,
 # pg_query_go) is heavy enough that adding it to go.mod forces an unrelated Go
