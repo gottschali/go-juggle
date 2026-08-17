@@ -43,8 +43,9 @@ func TestTagService_AssignAfterRemove(t *testing.T) {
 		t.Fatalf("ListForTrick after remove = %+v, want none", assigned)
 	}
 
-	// Re-assigning after removal must succeed (upsert on the tombstoned
-	// row), not error as though the tag were already assigned.
+	// Re-assigning after removal must succeed (insert of a fresh row,
+	// or upsert if the delete raced), not error as though the tag were
+	// already assigned.
 	if err := tags.AssignToTrick(ctx, trick.ID, tag.ID, owner.ID); err != nil {
 		t.Fatalf("re-AssignToTrick after remove: %v", err)
 	}

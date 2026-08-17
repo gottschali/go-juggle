@@ -55,8 +55,8 @@ func (s *TagService) ListForTrick(ctx context.Context, trickID pgtype.UUID) ([]d
 	return tags, nil
 }
 
-// AssignToTrick tags a trick, or un-tombstones a previously removed
-// assignment (upsert on the (trick, tag, tagged_by) key).
+// AssignToTrick tags a trick, or refreshes a previously removed and
+// re-added assignment (upsert on the (trick, tag, tagged_by) key).
 func (s *TagService) AssignToTrick(ctx context.Context, trickID, tagID, taggedBy pgtype.UUID) error {
 	_, err := s.q.AddTrickTag(ctx, dbgen.AddTrickTagParams{
 		TrickID:   trickID,
@@ -70,15 +70,14 @@ func (s *TagService) AssignToTrick(ctx context.Context, trickID, tagID, taggedBy
 	return nil
 }
 
-// RemoveFromTrick tombstones a trick/tag assignment.
+// RemoveFromTrick deletes a trick/tag assignment. Assignments carry no
+// history worth keeping, so removal is a hard delete rather than a
+// tombstone; re-assigning the same tag just inserts a fresh row.
 func (s *TagService) RemoveFromTrick(ctx context.Context, trickID, tagID, taggedBy pgtype.UUID) error {
-	now := pgtype.Timestamptz{Time: time.Now(), Valid: true}
 	if err := s.q.RemoveTrickTag(ctx, dbgen.RemoveTrickTagParams{
-		TrickID:   trickID,
-		TagID:     tagID,
-		TaggedBy:  taggedBy,
-		DeletedAt: now,
-		DeletedBy: taggedBy,
+		TrickID:  trickID,
+		TagID:    tagID,
+		TaggedBy: taggedBy,
 	}); err != nil {
 		return fmt.Errorf("tag: remove: %w", err)
 	}

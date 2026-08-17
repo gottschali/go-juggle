@@ -2,12 +2,12 @@ package service
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
 	"fmt"
 	"os"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/gottschali/go-juggle/internal/db"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -47,13 +47,11 @@ func newTestQueries(t *testing.T) *dbgen.Queries {
 
 func newTestUUID(t *testing.T) pgtype.UUID {
 	t.Helper()
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		t.Fatalf("rand: %v", err)
+	id, err := uuid.NewRandom()
+	if err != nil {
+		t.Fatalf("uuid: %v", err)
 	}
-	b[6] = (b[6] & 0x0f) | 0x40
-	b[8] = (b[8] & 0x3f) | 0x80
-	return pgtype.UUID{Bytes: b, Valid: true}
+	return pgtype.UUID{Bytes: id, Valid: true}
 }
 
 // uniqueName returns prefix suffixed with a random id, so tests using a

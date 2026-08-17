@@ -7,14 +7,37 @@ import (
 	"database/sql"
 	"log"
 	"os"
+	"time"
 
 	"github.com/gottschali/go-juggle/internal/db"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/internal/web"
 
 	"github.com/gin-gonic/gin"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver with database/sql
 )
+
+// sessionCleanupInterval is deliberately coarse: expired sessions are
+// already excluded from auth lookups, so this is just housekeeping.
+const sessionCleanupInterval = 24 * time.Hour
+
+// runSessionCleanup purges expired sessions on an interval until ctx is
+// canceled. Meant to run in its own goroutine.
+func runSessionCleanup(ctx context.Context, auth *service.AuthService) {
+	ticker := time.NewTicker(sessionCleanupInterval)
+	defer ticker.Stop()
+	for {
+		if err := auth.PurgeExpiredSessions(ctx); err != nil {
+			log.Printf("session cleanup: %v", err)
+		}
+		select {
+		case <-ticker.C:
+		case <-ctx.Done():
+			return
+		}
+	}
+}
 
 func main() {
 	// Set Gin to release mode for production (only if DEV is not set)
@@ -62,6 +85,7 @@ func main() {
 		defer pool.Close()
 
 		deps.Queries = dbgen.New(pool)
+		go runSessionCleanup(ctx, service.NewAuthService(deps.Queries))
 	}
 
 	web.SetupRoutes(router, deps)
