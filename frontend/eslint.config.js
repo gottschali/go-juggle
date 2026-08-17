@@ -44,7 +44,8 @@ const local = {
 }
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // src/api/schema.ts is generated (`pnpm run gen:api-types`), not hand-written.
+  globalIgnores(['dist', 'src/api/schema.ts']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

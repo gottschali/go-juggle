@@ -109,6 +109,9 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
+      - name: Check generated API types are up to date
+        run: make ts-types-check
+
       - name: Lint frontend
         working-directory: frontend
         run: pnpm run lint

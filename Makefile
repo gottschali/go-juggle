@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down seed sqlc sqlc-check bin/sqlc hooks-install
+.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down seed sqlc sqlc-check ts-types ts-types-check bin/sqlc hooks-install
 
 WASM_DIR := frontend/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -126,6 +126,35 @@ sqlc-check: bin/sqlc
 		echo "internal/db/gen is out of date with the schema/queries." >&2; \
 		echo "Run 'make sqlc' and commit the regenerated files." >&2; \
 		cat "$$tmp/diff.log" >&2; \
+		rm -rf "$$tmp"; \
+		exit 1; \
+	fi
+
+# Frontend API types, generated from the server's own OpenAPI spec so a
+# response-shape change fails the frontend build instead of silently
+# drifting from frontend/src/api/types.ts's hand-maintained view of it.
+# cmd/openapi builds the spec with dbgen.New(nil): building it only walks
+# route registration/reflection, never executes a query, so this needs no
+# live Postgres.
+ts-types:
+	@tmp="$$(mktemp)"; \
+	go run ./cmd/openapi > "$$tmp"; \
+	cd frontend && pnpm exec openapi-typescript "$$tmp" -o src/api/schema.ts; \
+	rm "$$tmp"
+
+# Same restore-either-way approach as sqlc-check.
+ts-types-check:
+	@tmp="$$(mktemp -d)"; \
+	cp frontend/src/api/schema.ts "$$tmp/before.ts"; \
+	$(MAKE) ts-types >/dev/null; \
+	cp frontend/src/api/schema.ts "$$tmp/after.ts"; \
+	cp "$$tmp/before.ts" frontend/src/api/schema.ts; \
+	if diff -q "$$tmp/after.ts" frontend/src/api/schema.ts >/dev/null 2>&1; then \
+		rm -rf "$$tmp"; \
+	else \
+		echo "frontend/src/api/schema.ts is out of date with the server's OpenAPI spec." >&2; \
+		echo "Run 'make ts-types' and commit the regenerated file." >&2; \
+		diff -u "$$tmp/before.ts" "$$tmp/after.ts" >&2 || true; \
 		rm -rf "$$tmp"; \
 		exit 1; \
 	fi

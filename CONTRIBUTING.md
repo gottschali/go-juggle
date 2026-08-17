@@ -15,8 +15,11 @@ If you're not comfortable with these terms, please open an issue to discuss inst
 
 ## Development setup
 
-Optional, but recommended if you touch `internal/db/`: `make hooks-install`
-installs a pre-push hook that runs `make sqlc-check`, so a stale
-`internal/db/gen` (forgot to run `make sqlc` after editing a migration or
-query) is caught locally instead of in CI. Since it's a git hook, it has to
-be installed once per clone — git doesn't version `.git/hooks`.
+Optional, but recommended if you touch `internal/db/` or the API surface
+under `internal/web/`: `make hooks-install` installs a pre-push hook that
+checks two things stay in sync with their source instead of drifting
+silently: `internal/db/gen` (`make sqlc-check`, run after editing a
+migration or query) and `frontend/src/api/schema.ts` (`make ts-types-check`,
+run after changing a huma route's request/response shape). Both are also
+checked in CI, so this just catches it sooner. Since it's a git hook, it
+has to be installed once per clone — git doesn't version `.git/hooks`.
