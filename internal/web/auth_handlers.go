@@ -39,7 +39,7 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService) {
 		}
 		resp := &loginOutput{}
 		resp.SetCookie = sessionCookie(token, time.Now().Add(service.SessionTTL))
-		resp.Body.ID = user.ID.String()
+		resp.Body.ID = pgUUID(user.ID)
 		resp.Body.Email = user.Email
 		return resp, nil
 	})
@@ -66,7 +66,7 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService) {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
 		resp := &userOutput{}
-		resp.Body.ID = user.ID.String()
+		resp.Body.ID = pgUUID(user.ID)
 		resp.Body.Email = user.Email
 		return resp, nil
 	}, requireAuth(api, auth))

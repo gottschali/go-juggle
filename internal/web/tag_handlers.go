@@ -14,7 +14,7 @@ type tagBody struct {
 }
 
 func toTagBody(t dbgen.Tag) tagBody {
-	return tagBody{ID: t.ID.String(), Name: t.Name}
+	return tagBody{ID: pgUUID(t.ID), Name: t.Name}
 }
 
 func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {

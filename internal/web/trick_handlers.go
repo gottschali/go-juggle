@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -18,15 +17,12 @@ type trickBody struct {
 }
 
 func toTrickBody(t dbgen.Trick) trickBody {
-	body := trickBody{
-		ID:        t.ID.String(),
-		CreatedAt: t.CreatedAt.Time.Format(time.RFC3339),
-		UpdatedAt: t.UpdatedAt.Time.Format(time.RFC3339),
+	return trickBody{
+		ID:        pgUUID(t.ID),
+		Name:      pgText(t.Name),
+		CreatedAt: pgTime(t.CreatedAt),
+		UpdatedAt: pgTime(t.UpdatedAt),
 	}
-	if t.Name.Valid {
-		body.Name = &t.Name.String
-	}
-	return body
 }
 
 // serviceErrStatus maps the ownership-check errors TrickService/TagService
