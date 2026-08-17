@@ -12,3 +12,11 @@ By submitting a pull request or other contribution, you agree that:
 - You grant the project owner a perpetual, irrevocable, worldwide license to use, modify, and relicense your contribution as part of the project, at the owner's sole discretion.
 
 If you're not comfortable with these terms, please open an issue to discuss instead of submitting code changes.
+
+## Development setup
+
+Optional, but recommended if you touch `internal/db/`: `make hooks-install`
+installs a pre-push hook that runs `make sqlc-check`, so a stale
+`internal/db/gen` (forgot to run `make sqlc` after editing a migration or
+query) is caught locally instead of in CI. Since it's a git hook, it has to
+be installed once per clone — git doesn't version `.git/hooks`.

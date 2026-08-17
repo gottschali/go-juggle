@@ -40,7 +40,7 @@ func TestMigrate(t *testing.T) {
 	wantTables := []string{
 		"users", "sessions",
 		"tricks", "trick_lists", "trick_list_items",
-		"siteswaps", "orbits",
+		"siteswaps",
 		"tags", "trick_tags", "trick_references",
 	}
 	const q = `SELECT count(*) FROM information_schema.tables WHERE table_name = $1`

@@ -17,7 +17,7 @@ VALUES ($1, $2, $3, $4, $5, $4, $5)
 ON CONFLICT (trick_list_id, trick_id) DO UPDATE
     SET position = excluded.position, updated_at = excluded.updated_at, updated_by = excluded.updated_by,
         deleted_at = NULL, deleted_by = NULL
-RETURNING trick_list_id, trick_id, position, updated_at, deleted_at, created_at, created_by, updated_by, deleted_by
+RETURNING trick_list_id, trick_id, position, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
 `
 
 type AddTrickListItemParams struct {
@@ -41,18 +41,18 @@ func (q *Queries) AddTrickListItem(ctx context.Context, arg AddTrickListItemPara
 		&i.TrickListID,
 		&i.TrickID,
 		&i.Position,
-		&i.UpdatedAt,
-		&i.DeletedAt,
 		&i.CreatedAt,
 		&i.CreatedBy,
+		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.DeletedAt,
 		&i.DeletedBy,
 	)
 	return i, err
 }
 
 const listTrickListItems = `-- name: ListTrickListItems :many
-SELECT trick_list_id, trick_id, position, updated_at, deleted_at, created_at, created_by, updated_by, deleted_by FROM trick_list_items
+SELECT trick_list_id, trick_id, position, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_list_items
 WHERE trick_list_id = $1 AND deleted_at IS NULL
 ORDER BY position
 `
@@ -70,11 +70,11 @@ func (q *Queries) ListTrickListItems(ctx context.Context, trickListID pgtype.UUI
 			&i.TrickListID,
 			&i.TrickID,
 			&i.Position,
-			&i.UpdatedAt,
-			&i.DeletedAt,
 			&i.CreatedAt,
 			&i.CreatedBy,
+			&i.UpdatedAt,
 			&i.UpdatedBy,
+			&i.DeletedAt,
 			&i.DeletedBy,
 		); err != nil {
 			return nil, err

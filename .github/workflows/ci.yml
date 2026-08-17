@@ -47,6 +47,9 @@ jobs:
       - name: Run golangci-lint
         run: golangci-lint run ./...
 
+      - name: Check generated sqlc code is up to date
+        run: make sqlc-check
+
       - name: Run tests
         run: go test -v ./...
 

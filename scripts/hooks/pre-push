@@ -1,0 +1,10 @@
+#!/bin/sh
+# Installed via `make hooks-install`. Catches the case CI would otherwise
+# catch a push later: internal/db/gen out of sync with migrations/queries.
+set -e
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+echo "pre-push: checking generated sqlc code is up to date..."
+make sqlc-check

@@ -14,7 +14,7 @@ import (
 const createTrick = `-- name: CreateTrick :one
 INSERT INTO tricks (id, owner_id, name, siteswap_id, created_at, created_by, updated_at, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6, $5, $6)
-RETURNING id, owner_id, name, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, siteswap_id
+RETURNING id, owner_id, name, siteswap_id, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
 `
 
 type CreateTrickParams struct {
@@ -40,19 +40,19 @@ func (q *Queries) CreateTrick(ctx context.Context, arg CreateTrickParams) (Trick
 		&i.ID,
 		&i.OwnerID,
 		&i.Name,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.CreatedBy,
-		&i.UpdatedBy,
-		&i.DeletedBy,
 		&i.SiteswapID,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
 	)
 	return i, err
 }
 
 const getTrick = `-- name: GetTrick :one
-SELECT id, owner_id, name, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, siteswap_id FROM tricks WHERE id = $1 AND deleted_at IS NULL
+SELECT id, owner_id, name, siteswap_id, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tricks WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error) {
@@ -62,19 +62,19 @@ func (q *Queries) GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error) {
 		&i.ID,
 		&i.OwnerID,
 		&i.Name,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.CreatedBy,
-		&i.UpdatedBy,
-		&i.DeletedBy,
 		&i.SiteswapID,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
 	)
 	return i, err
 }
 
 const listTricksByOwner = `-- name: ListTricksByOwner :many
-SELECT id, owner_id, name, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, siteswap_id FROM tricks WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY name
+SELECT id, owner_id, name, siteswap_id, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tricks WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error) {
@@ -90,13 +90,13 @@ func (q *Queries) ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([
 			&i.ID,
 			&i.OwnerID,
 			&i.Name,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.DeletedAt,
-			&i.CreatedBy,
-			&i.UpdatedBy,
-			&i.DeletedBy,
 			&i.SiteswapID,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.DeletedAt,
+			&i.DeletedBy,
 		); err != nil {
 			return nil, err
 		}
@@ -126,7 +126,7 @@ func (q *Queries) SoftDeleteTrick(ctx context.Context, arg SoftDeleteTrickParams
 const updateTrickName = `-- name: UpdateTrickName :one
 UPDATE tricks SET name = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, owner_id, name, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by, siteswap_id
+RETURNING id, owner_id, name, siteswap_id, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
 `
 
 type UpdateTrickNameParams struct {
@@ -148,13 +148,13 @@ func (q *Queries) UpdateTrickName(ctx context.Context, arg UpdateTrickNameParams
 		&i.ID,
 		&i.OwnerID,
 		&i.Name,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
-		&i.CreatedBy,
-		&i.UpdatedBy,
-		&i.DeletedBy,
 		&i.SiteswapID,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
 	)
 	return i, err
 }

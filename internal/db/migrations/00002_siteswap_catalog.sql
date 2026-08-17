@@ -16,16 +16,5 @@ CREATE TABLE siteswaps (
     created_at   timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE orbits (
-    id          uuid PRIMARY KEY,
-    siteswap_id uuid NOT NULL REFERENCES siteswaps (id) ON DELETE CASCADE,
-    notation    text NOT NULL,
-    num_props   int NOT NULL,
-    UNIQUE (siteswap_id, notation)
-);
-
-CREATE INDEX orbits_siteswap_id_idx ON orbits (siteswap_id);
-
 -- +goose Down
-DROP TABLE orbits;
 DROP TABLE siteswaps;
