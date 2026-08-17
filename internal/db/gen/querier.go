@@ -13,7 +13,6 @@ import (
 type Querier interface {
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
 	AddTrickTag(ctx context.Context, arg AddTrickTagParams) (TrickTag, error)
-	CreateOrbit(ctx context.Context, arg CreateOrbitParams) (Orbit, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (Siteswap, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
@@ -30,7 +29,6 @@ type Querier interface {
 	GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
-	ListOrbitsBySiteswap(ctx context.Context, siteswapID pgtype.UUID) ([]Orbit, error)
 	ListReferencesForTrick(ctx context.Context, fromTrickID pgtype.UUID) ([]TrickReference, error)
 	// A user's own tags plus every fixed (system, owner_id NULL) tag.
 	ListTagsForOwner(ctx context.Context, ownerID pgtype.UUID) ([]Tag, error)

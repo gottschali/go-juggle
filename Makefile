@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down sqlc bin/sqlc
+.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down sqlc sqlc-check bin/sqlc hooks-install
 
 WASM_DIR := frontend/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -57,6 +57,13 @@ wasm:
 install:
 	go install ./cmd/siteswap-cli
 
+# Opt-in: git doesn't version hooks, so this has to be run once per
+# clone/worktree. Hooks live under the main repo's git dir, not a linked
+# worktree's, hence resolving the path via git rather than assuming .git/.
+hooks-install:
+	cp scripts/hooks/pre-push "$$(git rev-parse --git-path hooks)/pre-push"
+	chmod +x "$$(git rev-parse --git-path hooks)/pre-push"
+
 examples:
 	go run ./cmd/postleitzahlen
 	go run ./cmd/siteswap-cli states graph -H 5 -n 3 | dot -Tsvg -o assets/dot_3p5h.svg
@@ -96,6 +103,29 @@ bin/sqlc:
 
 sqlc: bin/sqlc
 	./bin/sqlc generate
+
+# Regenerates into a scratch copy (not the real internal/db/gen) so stale
+# files sqlc wouldn't otherwise delete on its own (e.g. a .sql.go left
+# behind after its .sql query file is removed) show up as a diff too. Pure
+# filesystem operations, no git commands, so it can't clobber whatever is
+# staged/unstaged in the working tree.
+sqlc-check: bin/sqlc
+	@tmp="$$(mktemp -d)"; \
+	cp -r internal/db/gen "$$tmp/before"; \
+	rm -rf internal/db/gen; \
+	./bin/sqlc generate >/dev/null; \
+	cp -r internal/db/gen "$$tmp/after"; \
+	rm -rf internal/db/gen; \
+	mv "$$tmp/before" internal/db/gen; \
+	if diff -rq "$$tmp/after" internal/db/gen >"$$tmp/diff.log" 2>&1; then \
+		rm -rf "$$tmp"; \
+	else \
+		echo "internal/db/gen is out of date with the schema/queries." >&2; \
+		echo "Run 'make sqlc' and commit the regenerated files." >&2; \
+		cat "$$tmp/diff.log" >&2; \
+		rm -rf "$$tmp"; \
+		exit 1; \
+	fi
 
 # Docker targets
 docker-build:

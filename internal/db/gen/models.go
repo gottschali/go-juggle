@@ -54,13 +54,6 @@ func (ns NullRefKind) Value() (driver.Value, error) {
 	return string(ns.RefKind), nil
 }
 
-type Orbit struct {
-	ID         pgtype.UUID `json:"id"`
-	SiteswapID pgtype.UUID `json:"siteswap_id"`
-	Notation   string      `json:"notation"`
-	NumProps   int32       `json:"num_props"`
-}
-
 type Session struct {
 	ID        pgtype.UUID        `json:"id"`
 	UserID    pgtype.UUID        `json:"user_id"`
@@ -99,13 +92,13 @@ type Trick struct {
 	ID         pgtype.UUID        `json:"id"`
 	OwnerID    pgtype.UUID        `json:"owner_id"`
 	Name       pgtype.Text        `json:"name"`
-	CreatedAt  pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
-	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
-	CreatedBy  pgtype.UUID        `json:"created_by"`
-	UpdatedBy  pgtype.UUID        `json:"updated_by"`
-	DeletedBy  pgtype.UUID        `json:"deleted_by"`
 	SiteswapID pgtype.UUID        `json:"siteswap_id"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	CreatedBy  pgtype.UUID        `json:"created_by"`
+	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy  pgtype.UUID        `json:"updated_by"`
+	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy  pgtype.UUID        `json:"deleted_by"`
 }
 
 type TrickList struct {
@@ -113,10 +106,10 @@ type TrickList struct {
 	UserID    pgtype.UUID        `json:"user_id"`
 	Name      string             `json:"name"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
 	CreatedBy pgtype.UUID        `json:"created_by"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy pgtype.UUID        `json:"deleted_by"`
 }
 
@@ -124,11 +117,11 @@ type TrickListItem struct {
 	TrickListID pgtype.UUID        `json:"trick_list_id"`
 	TrickID     pgtype.UUID        `json:"trick_id"`
 	Position    string             `json:"position"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
-	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	CreatedBy   pgtype.UUID        `json:"created_by"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
 }
 

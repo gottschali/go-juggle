@@ -14,7 +14,7 @@ import (
 const createTrickList = `-- name: CreateTrickList :one
 INSERT INTO trick_lists (id, user_id, name, created_at, created_by, updated_at, updated_by)
 VALUES ($1, $2, $3, $4, $5, $4, $5)
-RETURNING id, user_id, name, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by
+RETURNING id, user_id, name, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
 `
 
 type CreateTrickListParams struct {
@@ -39,17 +39,17 @@ func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams
 		&i.UserID,
 		&i.Name,
 		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
 		&i.CreatedBy,
+		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.DeletedAt,
 		&i.DeletedBy,
 	)
 	return i, err
 }
 
 const getTrickList = `-- name: GetTrickList :one
-SELECT id, user_id, name, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by FROM trick_lists WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, name, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_lists WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error) {
@@ -60,17 +60,17 @@ func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, 
 		&i.UserID,
 		&i.Name,
 		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DeletedAt,
 		&i.CreatedBy,
+		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.DeletedAt,
 		&i.DeletedBy,
 	)
 	return i, err
 }
 
 const listTrickListsByUser = `-- name: ListTrickListsByUser :many
-SELECT id, user_id, name, created_at, updated_at, deleted_at, created_by, updated_by, deleted_by FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
+SELECT id, user_id, name, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) ([]TrickList, error) {
@@ -87,10 +87,10 @@ func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) 
 			&i.UserID,
 			&i.Name,
 			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.DeletedAt,
 			&i.CreatedBy,
+			&i.UpdatedAt,
 			&i.UpdatedBy,
+			&i.DeletedAt,
 			&i.DeletedBy,
 		); err != nil {
 			return nil, err
