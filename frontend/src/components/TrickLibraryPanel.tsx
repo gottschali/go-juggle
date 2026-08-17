@@ -17,12 +17,12 @@ import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { XIcon } from '@phosphor-icons/react/dist/icons/X'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { fetchCurrentUser, logout } from '../api/auth'
+import { logout } from '../api/auth'
 import { assignTag, createTag, fetchTags, fetchTagsForTrick, removeTag } from '../api/tags'
 import { createTrick, deleteTrick, fetchTricks, renameTrick } from '../api/tricks'
 import type { Tag, Trick } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
-import { DevLoginForm } from './DevLoginForm'
+import { RequireSession } from './RequireSession'
 
 function TrickTags({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
@@ -279,20 +279,9 @@ function TrickLibrary() {
  * shows the dev login form until one exists.
  */
 export function TrickLibraryPanel() {
-  const meQuery = useQuery({ queryKey: ['me'], queryFn: fetchCurrentUser })
-
-  if (meQuery.isLoading) {
-    return (
-      <Group gap="xs">
-        <Loader size="sm" />
-        <Text size="sm">Checking session...</Text>
-      </Group>
-    )
-  }
-
-  if (!meQuery.data) {
-    return <DevLoginForm />
-  }
-
-  return <TrickLibrary />
+  return (
+    <RequireSession>
+      <TrickLibrary />
+    </RequireSession>
+  )
 }

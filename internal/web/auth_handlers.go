@@ -78,6 +78,10 @@ func sessionCookie(value string, expires time.Time) http.Cookie {
 		Value:    value,
 		Path:     "/",
 		HttpOnly: true,
+		// Lax: sent on same-site requests of any method (our SPA and API
+		// share an origin) and on top-level cross-site GET navigations,
+		// but withheld from cross-site POST/fetch/XHR — the standard CSRF
+		// mitigation for session cookies, and the browser default anyway.
 		SameSite: http.SameSiteLaxMode,
 		Expires:  expires,
 	}

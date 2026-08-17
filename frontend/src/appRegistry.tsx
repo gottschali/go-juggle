@@ -158,7 +158,7 @@ export const apps: AppMeta[] = [
     to: "/apps/tricks",
     Icon: BookOpenIcon,
     description: "Create and organize your tricks.",
-    pageDescription: "Create, rename, and tag the tricks you're learning.",
+    pageDescription: "Keep track of your trick inventory and the tricks you are learning.",
     page: <TrickLibraryPanel />,
   },
 ];

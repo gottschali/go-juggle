@@ -96,6 +96,16 @@ func (s *AuthService) Authenticate(ctx context.Context, token string) (dbgen.Use
 	return user, nil
 }
 
+// PurgeExpiredSessions deletes sessions past their expires_at. There's no
+// refresh mechanism to naturally clear them out, so callers (see
+// cmd/server) run this periodically in the background.
+func (s *AuthService) PurgeExpiredSessions(ctx context.Context) error {
+	if err := s.q.DeleteExpiredSessions(ctx); err != nil {
+		return fmt.Errorf("auth: purge expired sessions: %w", err)
+	}
+	return nil
+}
+
 // Logout deletes the session for the given plaintext token, if any exists.
 func (s *AuthService) Logout(ctx context.Context, token string) error {
 	session, err := s.q.GetSessionByTokenHash(ctx, hashToken(token))

@@ -148,8 +148,6 @@ type TrickTag struct {
 	TagID     pgtype.UUID        `json:"tag_id"`
 	TaggedBy  pgtype.UUID        `json:"tagged_by"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy pgtype.UUID        `json:"deleted_by"`
 }
 
 type User struct {

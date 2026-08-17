@@ -15,8 +15,8 @@ const addTrickTag = `-- name: AddTrickTag :one
 INSERT INTO trick_tags (trick_id, tag_id, tagged_by, created_at)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (trick_id, tag_id, tagged_by) DO UPDATE
-    SET deleted_at = NULL, deleted_by = NULL
-RETURNING trick_id, tag_id, tagged_by, created_at, deleted_at, deleted_by
+    SET created_at = EXCLUDED.created_at
+RETURNING trick_id, tag_id, tagged_by, created_at
 `
 
 type AddTrickTagParams struct {
@@ -39,8 +39,6 @@ func (q *Queries) AddTrickTag(ctx context.Context, arg AddTrickTagParams) (Trick
 		&i.TagID,
 		&i.TaggedBy,
 		&i.CreatedAt,
-		&i.DeletedAt,
-		&i.DeletedBy,
 	)
 	return i, err
 }
@@ -48,7 +46,7 @@ func (q *Queries) AddTrickTag(ctx context.Context, arg AddTrickTagParams) (Trick
 const listTagsForTrick = `-- name: ListTagsForTrick :many
 SELECT t.id, t.owner_id, t.name, t.is_fixed, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by FROM tags t
 JOIN trick_tags tt ON tt.tag_id = t.id
-WHERE tt.trick_id = $1 AND tt.deleted_at IS NULL AND t.deleted_at IS NULL
+WHERE tt.trick_id = $1 AND t.deleted_at IS NULL
 ORDER BY t.name
 `
 
@@ -84,25 +82,17 @@ func (q *Queries) ListTagsForTrick(ctx context.Context, trickID pgtype.UUID) ([]
 }
 
 const removeTrickTag = `-- name: RemoveTrickTag :exec
-UPDATE trick_tags SET deleted_at = $4, deleted_by = $5
+DELETE FROM trick_tags
 WHERE trick_id = $1 AND tag_id = $2 AND tagged_by = $3
 `
 
 type RemoveTrickTagParams struct {
-	TrickID   pgtype.UUID        `json:"trick_id"`
-	TagID     pgtype.UUID        `json:"tag_id"`
-	TaggedBy  pgtype.UUID        `json:"tagged_by"`
-	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy pgtype.UUID        `json:"deleted_by"`
+	TrickID  pgtype.UUID `json:"trick_id"`
+	TagID    pgtype.UUID `json:"tag_id"`
+	TaggedBy pgtype.UUID `json:"tagged_by"`
 }
 
 func (q *Queries) RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error {
-	_, err := q.db.Exec(ctx, removeTrickTag,
-		arg.TrickID,
-		arg.TagID,
-		arg.TaggedBy,
-		arg.DeletedAt,
-		arg.DeletedBy,
-	)
+	_, err := q.db.Exec(ctx, removeTrickTag, arg.TrickID, arg.TagID, arg.TaggedBy)
 	return err
 }

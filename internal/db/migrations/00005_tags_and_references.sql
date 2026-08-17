@@ -23,15 +23,15 @@ CREATE UNIQUE INDEX tags_fixed_name_unique_idx ON tags (name) WHERE owner_id IS 
 
 -- Membership only, like trick_list_items: a tag is either assigned to a
 -- trick or it isn't, never edited in place, so there's no updated_at/by.
+-- No soft delete either: unlike tags themselves, an assignment carries no
+-- history worth keeping, so removal is a hard delete and re-adding it
+-- just inserts a fresh row.
 CREATE TABLE trick_tags (
     trick_id   uuid NOT NULL REFERENCES tricks (id) ON DELETE CASCADE,
     tag_id     uuid NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
     tagged_by  uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     created_at timestamptz NOT NULL,
-    deleted_at timestamptz,
-    deleted_by uuid REFERENCES users (id) ON DELETE CASCADE,
-    PRIMARY KEY (trick_id, tag_id, tagged_by),
-    CHECK ((deleted_at IS NULL) = (deleted_by IS NULL))
+    PRIMARY KEY (trick_id, tag_id, tagged_by)
 );
 
 CREATE INDEX trick_tags_tag_id_idx ON trick_tags (tag_id);

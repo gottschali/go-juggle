@@ -221,9 +221,9 @@ func TestTagConstraints(t *testing.T) {
 	})
 
 	t.Run("re-tagging after untagging succeeds", func(t *testing.T) {
-		// Proves the partial-unique + upsert combination actually works at
-		// runtime, not just that it compiles: a trick_tags row tombstoned
-		// via deleted_at must not permanently block re-adding the same tag.
+		// Proves the upsert actually works at runtime, not just that it
+		// compiles: a hard-deleted trick_tags row must not permanently
+		// block re-adding the same tag.
 		trick := createTestTrick(t, db, owner, "tagtarget-"+newUUID(t))
 		tag := newUUID(t)
 		now := time.Now()
@@ -235,13 +235,13 @@ func TestTagConstraints(t *testing.T) {
 			INSERT INTO trick_tags (trick_id, tag_id, tagged_by, created_at)
 			VALUES ($1, $2, $3, $4)
 			ON CONFLICT (trick_id, tag_id, tagged_by) DO UPDATE
-				SET deleted_at = NULL, deleted_by = NULL`
+				SET created_at = EXCLUDED.created_at`
 		if _, err := db.Exec(addTag, trick, tag, owner, now); err != nil {
 			t.Fatalf("first tag assignment: %v", err)
 		}
 
-		removeTag := `UPDATE trick_tags SET deleted_at = $4, deleted_by = $3 WHERE trick_id = $1 AND tag_id = $2 AND tagged_by = $3`
-		if _, err := db.Exec(removeTag, trick, tag, owner, now); err != nil {
+		removeTag := `DELETE FROM trick_tags WHERE trick_id = $1 AND tag_id = $2 AND tagged_by = $3`
+		if _, err := db.Exec(removeTag, trick, tag, owner); err != nil {
 			t.Fatalf("remove tag assignment: %v", err)
 		}
 
