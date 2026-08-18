@@ -9,12 +9,13 @@ import (
 )
 
 type tagBody struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	IsFixed bool   `json:"isFixed" doc:"System tags (owned by no user) can't be renamed or deleted"`
 }
 
 func toTagBody(t dbgen.Tag) tagBody {
-	return tagBody{ID: pgUUID(t.ID), Name: t.Name}
+	return tagBody{ID: pgUUID(t.ID), Name: t.Name, IsFixed: t.IsFixed}
 }
 
 func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
@@ -114,6 +115,38 @@ func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 		if err := tags.RemoveFromTrick(ctx, trickID, tagID, user.ID); err != nil {
 			return nil, huma.Error500InternalServerError("failed to remove tag", err)
+		}
+		return &struct{}{}, nil
+	}, requireAuth(api, auth))
+
+	huma.Patch(api, "/tags/{id}", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			Name string `json:"name" minLength:"1" doc:"New tag name"`
+		}
+	}) (*struct{ Body tagBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		tag, err := tags.Rename(ctx, user.ID, id, input.Body.Name)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{ Body tagBody }{Body: toTagBody(tag)}, nil
+	}, requireAuth(api, auth))
+
+	huma.Delete(api, "/tags/{id}", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{}, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if err := tags.Delete(ctx, user.ID, id); err != nil {
+			return nil, serviceErrStatus(err)
 		}
 		return &struct{}{}, nil
 	}, requireAuth(api, auth))

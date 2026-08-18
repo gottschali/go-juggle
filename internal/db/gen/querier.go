@@ -32,6 +32,7 @@ type Querier interface {
 	GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetSiteswapByNotation(ctx context.Context, notation string) (Siteswap, error)
+	GetTag(ctx context.Context, id pgtype.UUID) (Tag, error)
 	GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
 	GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
@@ -82,6 +83,7 @@ type Querier interface {
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, error)
 	UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error)
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)
+	UpdateTagName(ctx context.Context, arg UpdateTagNameParams) (Tag, error)
 	UpdateTrickName(ctx context.Context, arg UpdateTrickNameParams) (Trick, error)
 }
 

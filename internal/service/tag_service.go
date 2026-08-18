@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -82,4 +84,54 @@ func (s *TagService) RemoveFromTrick(ctx context.Context, trickID, tagID, tagged
 		return fmt.Errorf("tag: remove: %w", err)
 	}
 	return nil
+}
+
+// Rename renames a tag owner owns. Fixed (system) tags have no owner, so
+// getOwned's ownership check rejects renaming them too.
+func (s *TagService) Rename(ctx context.Context, owner, id pgtype.UUID, name string) (dbgen.Tag, error) {
+	if _, err := s.getOwned(ctx, owner, id); err != nil {
+		return dbgen.Tag{}, err
+	}
+	updated, err := s.q.UpdateTagName(ctx, dbgen.UpdateTagNameParams{
+		ID:        id,
+		Name:      name,
+		UpdatedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
+		UpdatedBy: owner,
+	})
+	if err != nil {
+		return dbgen.Tag{}, fmt.Errorf("tag: rename: %w", err)
+	}
+	return updated, nil
+}
+
+// Delete soft-deletes a tag owner owns.
+func (s *TagService) Delete(ctx context.Context, owner, id pgtype.UUID) error {
+	if _, err := s.getOwned(ctx, owner, id); err != nil {
+		return err
+	}
+	now := pgtype.Timestamptz{Time: time.Now(), Valid: true}
+	if err := s.q.SoftDeleteTag(ctx, dbgen.SoftDeleteTagParams{
+		ID:        id,
+		DeletedAt: now,
+		DeletedBy: owner,
+	}); err != nil {
+		return fmt.Errorf("tag: delete: %w", err)
+	}
+	return nil
+}
+
+// getOwned fetches a tag and confirms owner owns it, returning ErrNotFound
+// or ErrForbidden as appropriate.
+func (s *TagService) getOwned(ctx context.Context, owner, id pgtype.UUID) (dbgen.Tag, error) {
+	tag, err := s.q.GetTag(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return dbgen.Tag{}, ErrNotFound
+		}
+		return dbgen.Tag{}, fmt.Errorf("tag: get: %w", err)
+	}
+	if tag.OwnerID != owner {
+		return dbgen.Tag{}, ErrForbidden
+	}
+	return tag, nil
 }
