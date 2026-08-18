@@ -75,11 +75,13 @@ export default defineConfig(({ mode }) => {
           inlineWorkboxRuntime: true,
           sourcemap: false,
           // Precache the app shell plus the Go WASM artifact so siteswap
-          // computations keep working offline. The wasm is ~3.8 MB, above
-          // workbox's 2 MB default limit.
+          // computations keep working offline. The wasm is ~6.8 MB (go1.26),
+          // above workbox's 2 MB default limit. Some headroom above the
+          // current size: it's grown before as siteswap features were added
+          // and will again.
           globPatterns: ["**/*.{js,css,html,svg,png,wasm,json}"],
           globIgnores: ["flags/**"],
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//, /^\/static\//],
           runtimeCaching: [
