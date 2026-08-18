@@ -50,6 +50,9 @@ jobs:
       - name: Check generated sqlc code is up to date
         run: make sqlc-check
 
+      - name: Lint SQL queries (sqlc vet)
+        run: make sqlc-vet
+
       - name: Run tests
         run: go test -v ./...
 

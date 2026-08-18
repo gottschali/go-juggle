@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down seed sqlc sqlc-check ts-types ts-types-check bin/sqlc hooks-install
+.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down seed sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff
 
 WASM_DIR := frontend/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -106,6 +106,12 @@ bin/sqlc:
 
 sqlc: bin/sqlc
 	./bin/sqlc generate
+
+# Local CEL lint rules declared in sqlc.yaml (no SELECT *, no WHERE-less
+# UPDATE/DELETE). Runs fully offline against the query files, no sqlc Cloud
+# account needed.
+sqlc-vet: bin/sqlc
+	./bin/sqlc vet
 
 # Regenerates into a scratch copy (not the real internal/db/gen) so stale
 # files sqlc wouldn't otherwise delete on its own (e.g. a .sql.go left
