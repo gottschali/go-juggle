@@ -29,6 +29,12 @@ linters:
       - source: "`.*`"
         linters:
           - lll
+      - path: '_test\.go$'
+        linters:
+          - lll
+      - path: 'internal/(service|web)/'
+        linters:
+          - lll
 
 formatters:
   enable:
