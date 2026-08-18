@@ -123,6 +123,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List goals */
+        get: operations["list-goals"];
+        put?: never;
+        /** Post goals */
+        post: operations["post-goals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete goals by ID */
+        delete: operations["delete-goals-by-id"];
+        options?: never;
+        head?: never;
+        /** Patch goals by ID */
+        patch: operations["patch-goals-by-id"];
+        trace?: never;
+    };
+    "/goals/{id}/achieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post goals by ID achieve */
+        post: operations["post-goals-by-id-achieve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/graph": {
         parameters: {
             query?: never;
@@ -191,6 +244,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/practice-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List practice logs */
+        get: operations["list-practice-logs"];
+        put?: never;
+        /** Post practice logs */
+        post: operations["post-practice-logs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-logs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete practice logs by ID */
+        delete: operations["delete-practice-logs-by-id"];
+        options?: never;
+        head?: never;
+        /** Patch practice logs by ID */
+        patch: operations["patch-practice-logs-by-id"];
+        trace?: never;
+    };
+    "/practice-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List practice sessions */
+        get: operations["list-practice-sessions"];
+        put?: never;
+        /** Post practice sessions */
+        post: operations["post-practice-sessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get practice sessions by ID */
+        get: operations["get-practice-sessions-by-id"];
+        put?: never;
+        post?: never;
+        /** Delete practice sessions by ID */
+        delete: operations["delete-practice-sessions-by-id"];
+        options?: never;
+        head?: never;
+        /** Patch practice sessions by ID */
+        patch: operations["patch-practice-sessions-by-id"];
+        trace?: never;
+    };
+    "/practice-sessions/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch practice sessions by ID end */
+        patch: operations["patch-practice-sessions-by-id-end"];
+        trace?: never;
+    };
+    "/practice-sessions/{id}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List practice sessions by ID logs */
+        get: operations["list-practice-sessions-by-id-logs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tags": {
         parameters: {
             query?: never;
@@ -227,6 +387,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/least-recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tricks least recent */
+        get: operations["list-tricks-least-recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/{id}": {
         parameters: {
             query?: never;
@@ -243,6 +420,23 @@ export interface paths {
         head?: never;
         /** Patch tricks by ID */
         patch: operations["patch-tricks-by-id"];
+        trace?: never;
+    };
+    "/tricks/{id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tricks by ID stats */
+        get: operations["list-tricks-by-id-stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/tricks/{id}/tags": {
@@ -467,6 +661,27 @@ export interface components {
             /** @description List of generated siteswaps with entries */
             siteswaps: components["schemas"]["Siteswap"][] | null;
         };
+        GoalBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/GoalBody.json
+             */
+            readonly $schema?: string;
+            achievedAt: string | null;
+            comparator: string;
+            createdAt: string;
+            deadline: string | null;
+            id: string;
+            metric: string;
+            stat: string;
+            /** Format: double */
+            target: number;
+            trickId: string;
+            updatedAt: string;
+            /** Format: int32 */
+            windowSessions: number | null;
+        };
         GraphEdge: {
             /**
              * @description Source state
@@ -546,6 +761,78 @@ export interface components {
             /** @description User id */
             id: string;
         };
+        MetricStatsBody: {
+            /** Format: double */
+            best: number | null;
+            /** Format: double */
+            consistency: number | null;
+            lastPracticedAt: string | null;
+            /** Format: double */
+            longestRun: number | null;
+            /** Format: double */
+            mean: number | null;
+            metric: string;
+            /** Format: int64 */
+            totalAttempts: number;
+        };
+        "Patch-goals-by-idRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Patch-goals-by-idRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            comparator: "gte" | "lte";
+            /** Format: date-time */
+            deadline?: string;
+            /** @enum {string} */
+            stat: "best" | "mean" | "consistency" | "total";
+            /** Format: double */
+            target: number;
+            /** Format: int32 */
+            windowSessions?: number;
+        };
+        "Patch-practice-logs-by-idRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Patch-practice-logs-by-idRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int32 */
+            attempts: number;
+            /** Format: double */
+            maxValue?: number;
+            /** Format: double */
+            minValue?: number;
+            /** Format: date-time */
+            performedAt: string;
+            /** Format: int32 */
+            successes?: number;
+            /** Format: double */
+            sumValue?: number;
+        };
+        "Patch-practice-sessions-by-id-endRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Patch-practice-sessions-by-id-endRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            endedAt: string;
+        };
+        "Patch-practice-sessions-by-idRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Patch-practice-sessions-by-idRequest.json
+             */
+            readonly $schema?: string;
+            location?: string;
+            note?: string;
+        };
         "Patch-tricks-by-idRequest": {
             /**
              * Format: uri
@@ -568,6 +855,71 @@ export interface components {
              * @description Email to log in as; creates the user if it doesn't exist yet
              */
             email: string;
+        };
+        "Post-goalsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-goalsRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            comparator: "gte" | "lte";
+            /** Format: date-time */
+            deadline?: string;
+            /** @description Client-generated UUIDv7 */
+            id: string;
+            /** @enum {string} */
+            metric: "catches" | "duration" | "qualify";
+            /** @enum {string} */
+            stat: "best" | "mean" | "consistency" | "total";
+            /** Format: double */
+            target: number;
+            trickId: string;
+            /** Format: int32 */
+            windowSessions?: number;
+        };
+        "Post-practice-logsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-practice-logsRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int32 */
+            attempts: number;
+            /** @enum {string} */
+            grain: "observation" | "summary";
+            /** @description Client-generated UUIDv7 */
+            id: string;
+            /** Format: double */
+            maxValue?: number;
+            /** @enum {string} */
+            metric: "catches" | "duration" | "qualify";
+            /** Format: double */
+            minValue?: number;
+            /** Format: date-time */
+            performedAt: string;
+            sessionId?: string;
+            /** Format: int32 */
+            successes?: number;
+            /** Format: double */
+            sumValue?: number;
+            trickId: string;
+        };
+        "Post-practice-sessionsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-practice-sessionsRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Client-generated UUIDv7 */
+            id: string;
+            location?: string;
+            note?: string;
+            /** Format: date-time */
+            startedAt: string;
         };
         "Post-tagsRequest": {
             /**
@@ -592,6 +944,47 @@ export interface components {
             id: string;
             /** @description Trick name */
             name: string;
+        };
+        PracticeLogBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PracticeLogBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int32 */
+            attempts: number;
+            createdAt: string;
+            grain: string;
+            id: string;
+            /** Format: double */
+            maxValue: number | null;
+            metric: string;
+            /** Format: double */
+            minValue: number | null;
+            performedAt: string;
+            sessionId: string | null;
+            /** Format: int32 */
+            successes: number | null;
+            /** Format: double */
+            sumValue: number | null;
+            trickId: string;
+            updatedAt: string;
+        };
+        PracticeSessionBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PracticeSessionBody.json
+             */
+            readonly $schema?: string;
+            createdAt: string;
+            endedAt: string | null;
+            id: string;
+            location: string | null;
+            note: string | null;
+            startedAt: string;
+            updatedAt: string;
         };
         Siteswap: {
             /**
@@ -712,6 +1105,10 @@ export interface components {
              * @example true
              */
             valid: boolean;
+        };
+        SuggestedTrickBody: {
+            lastPracticedAt: string | null;
+            trick: components["schemas"]["TrickBody"];
         };
         TagBody: {
             /**
@@ -1032,6 +1429,165 @@ export interface operations {
             };
         };
     };
+    "list-goals": {
+        parameters: {
+            query?: {
+                trickId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-goalsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-goals-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-goals-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch-goals-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-goals-by-id-achieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-graph": {
         parameters: {
             query?: {
@@ -1182,6 +1738,358 @@ export interface operations {
             };
         };
     };
+    "list-practice-logs": {
+        parameters: {
+            query: {
+                trickId: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeLogBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-practice-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-practice-logsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeLogBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-practice-logs-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-practice-logs-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch-practice-logs-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeLogBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-practice-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-practice-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-practice-sessionsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-practice-sessions-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-practice-sessions-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-practice-sessions-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch-practice-sessions-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-practice-sessions-by-id-end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch-practice-sessions-by-id-endRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-practice-sessions-by-id-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeLogBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-tags": {
         parameters: {
             query?: never;
@@ -1306,6 +2214,37 @@ export interface operations {
             };
         };
     };
+    "list-tricks-least-recent": {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestedTrickBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "delete-tricks-by-id": {
         parameters: {
             query?: never;
@@ -1357,6 +2296,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrickBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-tricks-by-id-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricStatsBody"][] | null;
                 };
             };
             /** @description Error */
