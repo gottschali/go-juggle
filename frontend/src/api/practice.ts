@@ -15,6 +15,12 @@ export const createPracticeSession = async (
 export const endPracticeSession = async (id: string, endedAt: string): Promise<PracticeSession> =>
   apiClient.patch(`practice-sessions/${id}/end`, { json: { endedAt } }).json<PracticeSession>()
 
+export const updatePracticeSession = async (
+  id: string,
+  fields: { location?: string; note?: string },
+): Promise<PracticeSession> =>
+  apiClient.patch(`practice-sessions/${id}`, { json: fields }).json<PracticeSession>()
+
 export const deletePracticeSession = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-sessions/${id}`)
 }

@@ -1,7 +1,8 @@
-import { ActionIcon, Badge, Button, Group, Stack, Table, Text, TextInput, Title } from '@mantine/core'
+import { ActionIcon, Badge, Button, Group, Stack, Table, Text, Textarea, TextInput, Title } from '@mantine/core'
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
 import { ClockIcon } from '@phosphor-icons/react/dist/icons/Clock'
-import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
+import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
+import { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -11,11 +12,20 @@ import {
   fetchLeastRecentlyPracticed,
   fetchPracticeSessions,
   fetchSessionLogs,
+  updatePracticeSession,
 } from '../api/practice'
+import { fetchTricks } from '../api/tricks'
 import type { PracticeSession } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { LogPracticeForm } from './LogPracticeForm'
 import { RequireSession } from './RequireSession'
+
+function formatDuration(startedAt: string, endedAt: string): string {
+  const totalMinutes = Math.max(0, Math.round((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60000))
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
+}
 
 /** Tricks that haven't been logged in a while, each with an inline quick-log form. */
 function Suggestions() {
@@ -33,9 +43,11 @@ function Suggestions() {
       </Group>
       {suggestions.map((s) => (
         <Group key={s.trick.id} gap="xs" wrap="nowrap" align="flex-start">
-          <Text size="sm" w={140} truncate>
-            {s.trick.name ?? '(unnamed)'}
-          </Text>
+          <Link to={`/apps/tricks?trick=${s.trick.id}`} style={{ width: 140 }}>
+            <Text size="sm" truncate>
+              {s.trick.name ?? '(unnamed)'}
+            </Text>
+          </Link>
           <LogPracticeForm trickId={s.trick.id} />
         </Group>
       ))}
@@ -56,6 +68,7 @@ function SessionRow({ session }: { session: PracticeSession }) {
       </Table.Td>
       <Table.Td>{session.endedAt ? 'ended' : <Badge size="xs">ongoing</Badge>}</Table.Td>
       <Table.Td>{session.location ?? 'no location'}</Table.Td>
+      <Table.Td>{session.endedAt ? formatDuration(session.startedAt, session.endedAt) : '–'}</Table.Td>
       <Table.Td>
         <SessionLogCount sessionId={session.id} />
       </Table.Td>
@@ -65,28 +78,34 @@ function SessionRow({ session }: { session: PracticeSession }) {
 
 function SessionList() {
   const queryClient = useQueryClient()
+  const setSearchParams = useSearchParams()[1]
   const [location, setLocation] = useState('')
   const sessionsQuery = useQuery({ queryKey: ['practice-sessions'], queryFn: fetchPracticeSessions })
+  const activeSession = sessionsQuery.data?.find((s) => !s.endedAt)
 
   const startMutation = useMutation({
-    mutationFn: () => createPracticeSession(uuidv7(), new Date().toISOString(), location || undefined),
-    onSuccess: () => {
+    mutationFn: (id: string) => createPracticeSession(id, new Date().toISOString(), location || undefined),
+    onSuccess: (_session, id) => {
       setLocation('')
       queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
+      setSearchParams({ session: id })
     },
+  })
+
+  const endActiveMutation = useMutation({
+    mutationFn: (id: string) => endPracticeSession(id, new Date().toISOString()),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] }),
   })
 
   return (
     <Stack gap="sm">
-      <Title order={4}>Practice Log</Title>
-
       <Suggestions />
 
       <Stack gap={4}>
         <Text size="sm" fw={500}>
-          Log without a session
+          {activeSession ? 'Log practice' : 'Log without a session'}
         </Text>
-        <LogPracticeForm />
+        <LogPracticeForm sessionId={activeSession?.id} />
       </Stack>
 
       <Group justify="space-between" align="flex-end">
@@ -94,16 +113,36 @@ function SessionList() {
           Sessions
         </Text>
         <Group gap="xs" wrap="nowrap">
-          <TextInput
-            size="xs"
-            placeholder="Location (optional)"
-            value={location}
-            onChange={(e) => setLocation(e.currentTarget.value)}
-            w={160}
-          />
-          <Button size="xs" leftSection={<PlusIcon size={14} />} onClick={() => startMutation.mutate()} loading={startMutation.isPending}>
-            Start session
-          </Button>
+          {activeSession ? (
+            <Button
+              size="xs"
+              color="red"
+              variant="light"
+              leftSection={<StopIcon size={14} />}
+              onClick={() => endActiveMutation.mutate(activeSession.id)}
+              loading={endActiveMutation.isPending}
+            >
+              End session
+            </Button>
+          ) : (
+            <>
+              <TextInput
+                size="xs"
+                placeholder="Location (optional)"
+                value={location}
+                onChange={(e) => setLocation(e.currentTarget.value)}
+                w={160}
+              />
+              <Button
+                size="xs"
+                leftSection={<PlayIcon size={14} />}
+                onClick={() => startMutation.mutate(uuidv7())}
+                loading={startMutation.isPending}
+              >
+                Start session
+              </Button>
+            </>
+          )}
         </Group>
       </Group>
 
@@ -114,6 +153,7 @@ function SessionList() {
               <Table.Th>Started</Table.Th>
               <Table.Th>Status</Table.Th>
               <Table.Th>Location</Table.Th>
+              <Table.Th>Duration</Table.Th>
               <Table.Th>Logs</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -138,9 +178,19 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
   const sessionsQuery = useQuery({ queryKey: ['practice-sessions'], queryFn: fetchPracticeSessions })
   const session = sessionsQuery.data?.find((s) => s.id === sessionId)
   const logsQuery = useQuery({ queryKey: ['session-logs', sessionId], queryFn: () => fetchSessionLogs(sessionId) })
+  const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
+  const trickNames = new Map((tricksQuery.data ?? []).map((t) => [t.id, t.name ?? '(unnamed)']))
+
+  const [noteDraft, setNoteDraft] = useState<string | null>(null)
+  const noteValue = noteDraft ?? session?.note ?? ''
 
   const endMutation = useMutation({
     mutationFn: () => endPracticeSession(sessionId, new Date().toISOString()),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] }),
+  })
+
+  const noteMutation = useMutation({
+    mutationFn: (note: string) => updatePracticeSession(sessionId, { note }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] }),
   })
 
@@ -154,7 +204,14 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
           <Title order={4}>{session ? new Date(session.startedAt).toLocaleString() : 'Session'}</Title>
         </Group>
         {session && !session.endedAt ? (
-          <Button size="xs" variant="light" onClick={() => endMutation.mutate()} loading={endMutation.isPending}>
+          <Button
+            size="xs"
+            variant="light"
+            color="red"
+            leftSection={<StopIcon size={14} />}
+            onClick={() => endMutation.mutate()}
+            loading={endMutation.isPending}
+          >
             End session
           </Button>
         ) : null}
@@ -166,6 +223,20 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
         </Text>
         <LogPracticeForm sessionId={sessionId} />
       </Stack>
+
+      <Textarea
+        label="Notes"
+        placeholder="How did it go?"
+        autosize
+        minRows={2}
+        value={noteValue}
+        onChange={(e) => setNoteDraft(e.currentTarget.value)}
+        onBlur={() => {
+          if (noteDraft !== null && noteDraft !== (session?.note ?? '')) {
+            noteMutation.mutate(noteDraft)
+          }
+        }}
+      />
 
       <Stack gap={4}>
         <Text size="sm" fw={500}>
@@ -182,7 +253,7 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
               </Text>
               <Link to={`/apps/tricks?trick=${l.trickId}`}>
                 <Text size="xs" c="blue">
-                  view trick
+                  {trickNames.get(l.trickId) ?? 'view trick'}
                 </Text>
               </Link>
             </Group>
