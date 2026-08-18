@@ -1,0 +1,356 @@
+package web
+
+import (
+	"context"
+	"errors"
+
+	"github.com/danielgtaylor/huma/v2"
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+// dbConstraintStatus maps a *pgconn.PgError from a CHECK/unique violation
+// or the practice_log_guard trigger's RAISE EXCEPTION (no explicit
+// SQLSTATE, so Postgres reports it as P0001) to a client-actionable HTTP
+// status, so a bad quick-log submission comes back as a 422 with the
+// database's own message instead of an opaque 500.
+func dbConstraintStatus(err error) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		switch pgErr.Code {
+		case "23505": // unique_violation
+			return huma.Error409Conflict(pgErr.Message)
+		case "23514", "P0001": // check_violation, practice_log_guard's RAISE EXCEPTION
+			return huma.Error422UnprocessableEntity(pgErr.Message)
+		}
+	}
+	return huma.Error500InternalServerError("unexpected error", err)
+}
+
+type practiceSessionBody struct {
+	ID        string  `json:"id"`
+	StartedAt string  `json:"startedAt"`
+	EndedAt   *string `json:"endedAt"`
+	Location  *string `json:"location"`
+	Note      *string `json:"note"`
+	CreatedAt string  `json:"createdAt"`
+	UpdatedAt string  `json:"updatedAt"`
+}
+
+func toPracticeSessionBody(s dbgen.PracticeSession) practiceSessionBody {
+	return practiceSessionBody{
+		ID:        pgUUID(s.ID),
+		StartedAt: pgTime(s.StartedAt),
+		EndedAt:   pgTimeOptional(s.EndedAt),
+		Location:  pgText(s.Location),
+		Note:      pgText(s.Note),
+		CreatedAt: pgTime(s.CreatedAt),
+		UpdatedAt: pgTime(s.UpdatedAt),
+	}
+}
+
+type practiceLogBody struct {
+	ID          string   `json:"id"`
+	SessionID   *string  `json:"sessionId"`
+	TrickID     string   `json:"trickId"`
+	Metric      string   `json:"metric"`
+	Grain       string   `json:"grain"`
+	Attempts    int32    `json:"attempts"`
+	SumValue    *float64 `json:"sumValue"`
+	MaxValue    *float64 `json:"maxValue"`
+	MinValue    *float64 `json:"minValue"`
+	Successes   *int32   `json:"successes"`
+	PerformedAt string   `json:"performedAt"`
+	CreatedAt   string   `json:"createdAt"`
+	UpdatedAt   string   `json:"updatedAt"`
+}
+
+func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
+	return practiceLogBody{
+		ID:          pgUUID(l.ID),
+		SessionID:   pgUUIDOptional(l.SessionID),
+		TrickID:     pgUUID(l.TrickID),
+		Metric:      string(l.Metric),
+		Grain:       string(l.Grain),
+		Attempts:    l.Attempts,
+		SumValue:    pgNumeric(l.SumValue),
+		MaxValue:    pgNumeric(l.MaxValue),
+		MinValue:    pgNumeric(l.MinValue),
+		Successes:   pgInt4Optional(l.Successes),
+		PerformedAt: pgTime(l.PerformedAt),
+		CreatedAt:   pgTime(l.CreatedAt),
+		UpdatedAt:   pgTime(l.UpdatedAt),
+	}
+}
+
+func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) {
+	tricks := service.NewTrickService(deps.Queries)
+	sessions := service.NewPracticeSessionService(deps.Queries)
+	logs := service.NewPracticeLogService(deps.Queries)
+
+	huma.Post(api, "/practice-sessions", func(ctx context.Context, input *struct {
+		Body struct {
+			ID        string  `json:"id" doc:"Client-generated UUIDv7"`
+			StartedAt string  `json:"startedAt" format:"date-time"`
+			Location  *string `json:"location,omitempty"`
+			Note      *string `json:"note,omitempty"`
+		}
+	}) (*struct{ Body practiceSessionBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.Body.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		startedAt, err := parseTime(input.Body.StartedAt)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		session, err := sessions.Create(ctx, user.ID, id, startedAt, input.Body.Location, input.Body.Note)
+		if err != nil {
+			return nil, dbConstraintStatus(err)
+		}
+		return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
+	}, requireAuth(api, auth))
+
+	huma.Get(api, "/practice-sessions", func(ctx context.Context, _ *struct{}) (*struct{ Body []practiceSessionBody }, error) {
+		user, _ := UserFromContext(ctx)
+		list, err := sessions.List(ctx, user.ID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to list practice sessions", err)
+		}
+		body := make([]practiceSessionBody, len(list))
+		for i, s := range list {
+			body[i] = toPracticeSessionBody(s)
+		}
+		return &struct{ Body []practiceSessionBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	huma.Get(api, "/practice-sessions/{id}", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{ Body practiceSessionBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		session, err := sessions.Get(ctx, user.ID, id)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
+	}, requireAuth(api, auth))
+
+	huma.Get(api, "/practice-sessions/{id}/logs", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{ Body []practiceLogBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if _, err := sessions.Get(ctx, user.ID, id); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		list, err := logs.ListBySession(ctx, id)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to list session logs", err)
+		}
+		body := make([]practiceLogBody, len(list))
+		for i, l := range list {
+			body[i] = toPracticeLogBody(l)
+		}
+		return &struct{ Body []practiceLogBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	huma.Patch(api, "/practice-sessions/{id}/end", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			EndedAt string `json:"endedAt" format:"date-time"`
+		}
+	}) (*struct{ Body practiceSessionBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		endedAt, err := parseTime(input.Body.EndedAt)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		session, err := sessions.End(ctx, user.ID, id, endedAt)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
+	}, requireAuth(api, auth))
+
+	huma.Patch(api, "/practice-sessions/{id}", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			Location *string `json:"location,omitempty"`
+			Note     *string `json:"note,omitempty"`
+		}
+	}) (*struct{ Body practiceSessionBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		session, err := sessions.UpdateDetails(ctx, user.ID, id, input.Body.Location, input.Body.Note)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
+	}, requireAuth(api, auth))
+
+	huma.Delete(api, "/practice-sessions/{id}", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{}, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if err := sessions.Delete(ctx, user.ID, id); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{}{}, nil
+	}, requireAuth(api, auth))
+
+	huma.Post(api, "/practice-logs", func(ctx context.Context, input *struct {
+		Body struct {
+			ID          string   `json:"id" doc:"Client-generated UUIDv7"`
+			SessionID   *string  `json:"sessionId,omitempty"`
+			TrickID     string   `json:"trickId"`
+			Metric      string   `json:"metric" enum:"catches,duration,qualify"`
+			Grain       string   `json:"grain" enum:"observation,summary"`
+			Attempts    int32    `json:"attempts" minimum:"1"`
+			SumValue    *float64 `json:"sumValue,omitempty"`
+			MaxValue    *float64 `json:"maxValue,omitempty"`
+			MinValue    *float64 `json:"minValue,omitempty"`
+			Successes   *int32   `json:"successes,omitempty"`
+			PerformedAt string   `json:"performedAt" format:"date-time"`
+		}
+	}) (*struct{ Body practiceLogBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.Body.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		trickID, err := parseUUID(input.Body.TrickID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if _, err := tricks.Get(ctx, user.ID, trickID); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		var sessionID pgtype.UUID
+		if input.Body.SessionID != nil {
+			parsed, err := parseUUID(*input.Body.SessionID)
+			if err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+			if _, err := sessions.Get(ctx, user.ID, parsed); err != nil {
+				return nil, serviceErrStatus(err)
+			}
+			sessionID = parsed
+		}
+		performedAt, err := parseTime(input.Body.PerformedAt)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		log, err := logs.Create(ctx, user.ID, service.CreateLogParams{
+			ID:          id,
+			SessionID:   sessionID,
+			TrickID:     trickID,
+			Metric:      dbgen.Metric(input.Body.Metric),
+			Grain:       dbgen.Grain(input.Body.Grain),
+			Attempts:    input.Body.Attempts,
+			SumValue:    input.Body.SumValue,
+			MaxValue:    input.Body.MaxValue,
+			MinValue:    input.Body.MinValue,
+			Successes:   input.Body.Successes,
+			PerformedAt: performedAt,
+		})
+		if err != nil {
+			return nil, dbConstraintStatus(err)
+		}
+		return &struct{ Body practiceLogBody }{Body: toPracticeLogBody(log)}, nil
+	}, requireAuth(api, auth))
+
+	huma.Get(api, "/practice-logs", func(ctx context.Context, input *struct {
+		TrickID string `query:"trickId" required:"true"`
+		Limit   int32  `query:"limit" default:"50" minimum:"1" maximum:"500"`
+	}) (*struct{ Body []practiceLogBody }, error) {
+		user, _ := UserFromContext(ctx)
+		trickID, err := parseUUID(input.TrickID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if _, err := tricks.Get(ctx, user.ID, trickID); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		list, err := logs.ListByTrick(ctx, user.ID, trickID, input.Limit)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to list trick logs", err)
+		}
+		body := make([]practiceLogBody, len(list))
+		for i, l := range list {
+			body[i] = toPracticeLogBody(l)
+		}
+		return &struct{ Body []practiceLogBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	huma.Patch(api, "/practice-logs/{id}", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			Attempts    int32    `json:"attempts" minimum:"1"`
+			SumValue    *float64 `json:"sumValue,omitempty"`
+			MaxValue    *float64 `json:"maxValue,omitempty"`
+			MinValue    *float64 `json:"minValue,omitempty"`
+			Successes   *int32   `json:"successes,omitempty"`
+			PerformedAt string   `json:"performedAt" format:"date-time"`
+		}
+	}) (*struct{ Body practiceLogBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		performedAt, err := parseTime(input.Body.PerformedAt)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		log, err := logs.Update(ctx, user.ID, id, service.UpdateLogParams{
+			Attempts:    input.Body.Attempts,
+			SumValue:    input.Body.SumValue,
+			MaxValue:    input.Body.MaxValue,
+			MinValue:    input.Body.MinValue,
+			Successes:   input.Body.Successes,
+			PerformedAt: performedAt,
+		})
+		if err != nil {
+			if errors.Is(err, service.ErrNotFound) || errors.Is(err, service.ErrForbidden) {
+				return nil, serviceErrStatus(err)
+			}
+			return nil, dbConstraintStatus(err)
+		}
+		return &struct{ Body practiceLogBody }{Body: toPracticeLogBody(log)}, nil
+	}, requireAuth(api, auth))
+
+	huma.Delete(api, "/practice-logs/{id}", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{}, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if err := logs.Delete(ctx, user.ID, id); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{}{}, nil
+	}, requireAuth(api, auth))
+}
