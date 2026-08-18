@@ -369,6 +369,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tags/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete tags by ID */
+        delete: operations["delete-tags-by-id"];
+        options?: never;
+        head?: never;
+        /** Patch tags by ID */
+        patch: operations["patch-tags-by-id"];
+        trace?: never;
+    };
     "/tricks": {
         parameters: {
             query?: never;
@@ -833,6 +851,16 @@ export interface components {
             location?: string;
             note?: string;
         };
+        "Patch-tags-by-idRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Patch-tags-by-idRequest.json
+             */
+            readonly $schema?: string;
+            /** @description New tag name */
+            name: string;
+        };
         "Patch-tricks-by-idRequest": {
             /**
              * Format: uri
@@ -1118,6 +1146,8 @@ export interface components {
              */
             readonly $schema?: string;
             id: string;
+            /** @description System tags (owned by no user) can't be renamed or deleted */
+            isFixed: boolean;
             name: string;
         };
         TrickBody: {
@@ -2129,6 +2159,70 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Post-tagsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-tags-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-tags-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch-tags-by-idRequest"];
             };
         };
         responses: {

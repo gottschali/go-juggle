@@ -17,6 +17,7 @@ import {
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
 import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
 import { FlagIcon } from '@phosphor-icons/react/dist/icons/Flag'
+import { GearSixIcon } from '@phosphor-icons/react/dist/icons/GearSix'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { XIcon } from '@phosphor-icons/react/dist/icons/X'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -28,9 +29,11 @@ import { deletePracticeLog, fetchTrickLogs, fetchTrickStats } from '../api/pract
 import { assignTag, createTag, fetchTags, fetchTagsForTrick, removeTag } from '../api/tags'
 import { createTrick, deleteTrick, fetchTricks, renameTrick } from '../api/tricks'
 import type { Comparator, Goal, GoalStat, Metric, MetricStats, PracticeLog, Tag, Trick } from '../api/types'
+import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { LogPracticeForm } from './LogPracticeForm'
+import { ManageTagsModal } from './ManageTagsModal'
 import { RequireSession } from './RequireSession'
 
 function TrickTags({ trick }: { trick: Trick }) {
@@ -74,6 +77,7 @@ function TrickTags({ trick }: { trick: Trick }) {
           <Badge
             key={tag.id}
             variant="light"
+            color={tagColor(tag.id)}
             rightSection={
               <ActionIcon
                 size="xs"
@@ -421,6 +425,7 @@ function TrickDetail({ trickId, onBack }: { trickId: string; onBack: () => void 
 function TrickLibrary() {
   const queryClient = useQueryClient()
   const [newTrickName, setNewTrickName] = useState('')
+  const [manageTagsOpened, setManageTagsOpened] = useState(false)
 
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
 
@@ -440,10 +445,17 @@ function TrickLibrary() {
     <Stack gap="sm">
       <Group justify="space-between">
         <Title order={4}>Your tricks</Title>
-        <Button size="xs" variant="subtle" onClick={() => logoutMutation.mutate()}>
-          Log out
-        </Button>
+        <Group gap="xs">
+          <Button size="xs" variant="subtle" leftSection={<GearSixIcon size={14} />} onClick={() => setManageTagsOpened(true)}>
+            Manage tags
+          </Button>
+          <Button size="xs" variant="subtle" onClick={() => logoutMutation.mutate()}>
+            Log out
+          </Button>
+        </Group>
       </Group>
+
+      <ManageTagsModal opened={manageTagsOpened} onClose={() => setManageTagsOpened(false)} />
 
       <Group gap="xs" wrap="nowrap">
         <TextInput

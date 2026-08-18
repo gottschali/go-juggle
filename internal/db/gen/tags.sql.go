@@ -51,6 +51,28 @@ func (q *Queries) CreateTag(ctx context.Context, arg CreateTagParams) (Tag, erro
 	return i, err
 }
 
+const getTag = `-- name: GetTag :one
+SELECT id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tags WHERE id = $1 AND deleted_at IS NULL
+`
+
+func (q *Queries) GetTag(ctx context.Context, id pgtype.UUID) (Tag, error) {
+	row := q.db.QueryRow(ctx, getTag, id)
+	var i Tag
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.IsFixed,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+	)
+	return i, err
+}
+
 const listTagsForOwner = `-- name: ListTagsForOwner :many
 SELECT id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tags WHERE (owner_id = $1 OR owner_id IS NULL) AND deleted_at IS NULL ORDER BY name
 `
@@ -100,4 +122,40 @@ type SoftDeleteTagParams struct {
 func (q *Queries) SoftDeleteTag(ctx context.Context, arg SoftDeleteTagParams) error {
 	_, err := q.db.Exec(ctx, softDeleteTag, arg.ID, arg.DeletedAt, arg.DeletedBy)
 	return err
+}
+
+const updateTagName = `-- name: UpdateTagName :one
+UPDATE tags SET name = $2, updated_at = $3, updated_by = $4
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+`
+
+type UpdateTagNameParams struct {
+	ID        pgtype.UUID        `json:"id"`
+	Name      string             `json:"name"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+}
+
+func (q *Queries) UpdateTagName(ctx context.Context, arg UpdateTagNameParams) (Tag, error) {
+	row := q.db.QueryRow(ctx, updateTagName,
+		arg.ID,
+		arg.Name,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+	)
+	var i Tag
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.IsFixed,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+	)
+	return i, err
 }

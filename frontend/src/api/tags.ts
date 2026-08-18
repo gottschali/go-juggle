@@ -6,6 +6,13 @@ export const fetchTags = async (): Promise<Tag[]> => apiClient.get('tags').json<
 export const createTag = async (id: string, name: string): Promise<Tag> =>
   apiClient.post('tags', { json: { id, name } }).json<Tag>()
 
+export const renameTag = async (id: string, name: string): Promise<Tag> =>
+  apiClient.patch(`tags/${id}`, { json: { name } }).json<Tag>()
+
+export const deleteTag = async (id: string): Promise<void> => {
+  await apiClient.delete(`tags/${id}`)
+}
+
 export const fetchTagsForTrick = async (trickId: string): Promise<Tag[]> =>
   apiClient.get(`tricks/${trickId}/tags`).json<Tag[]>()
 
