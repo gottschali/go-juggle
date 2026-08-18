@@ -66,6 +66,16 @@ For frontend development with hot reload, run the Vite dev server next to the ba
 cd frontend && pnpm run dev   # http://localhost:5173
 ```
 
+### Database (local dev)
+
+```bash
+make db-up      # throwaway Postgres via docker compose
+make db-migrate # apply goose migrations
+make seed       # optional: example users/siteswaps/tricks
+make sqlc       # regenerate internal/db/gen after changing internal/db/queries
+make docs       # regenerate doc/schema after changing a migration
+```
+
 ### Deploy with Docker
 
 ```bash

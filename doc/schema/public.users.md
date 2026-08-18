@@ -1,0 +1,194 @@
+# public.users
+
+## Columns
+
+| Name | Type | Default | Nullable | Children | Parents | Comment |
+| ---- | ---- | ------- | -------- | -------- | ------- | ------- |
+| id | uuid |  | false | [public.sessions](public.sessions.md) [public.tricks](public.tricks.md) [public.trick_lists](public.trick_lists.md) [public.trick_list_items](public.trick_list_items.md) [public.tags](public.tags.md) [public.trick_tags](public.trick_tags.md) [public.trick_references](public.trick_references.md) [public.practice_session](public.practice_session.md) [public.practice_log](public.practice_log.md) [public.goal](public.goal.md) |  |  |
+| email | citext |  | false |  |  |  |
+| created_at | timestamp with time zone | now() | false |  |  |  |
+| updated_at | timestamp with time zone | now() | false |  |  |  |
+
+## Constraints
+
+| Name | Type | Definition |
+| ---- | ---- | ---------- |
+| users_pkey | PRIMARY KEY | PRIMARY KEY (id) |
+| users_email_key | UNIQUE | UNIQUE (email) |
+
+## Indexes
+
+| Name | Definition |
+| ---- | ---------- |
+| users_pkey | CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id) |
+| users_email_key | CREATE UNIQUE INDEX users_email_key ON public.users USING btree (email) |
+
+## Relations
+
+```mermaid
+erDiagram
+
+"public.sessions" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.tricks" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.tricks" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.tricks" }o--|| "public.users" : "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.tricks" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_lists" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_lists" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_lists" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_lists" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_list_items" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_list_items" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_list_items" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.tags" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.tags" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.tags" }o--o| "public.users" : "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.tags" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_tags" }o--|| "public.users" : "FOREIGN KEY (tagged_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_references" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_references" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_session" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_session" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_session" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_session" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_log" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_log" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_log" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_log" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.goal" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.goal" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.goal" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.goal" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+
+"public.users" {
+  uuid id
+  citext email
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
+}
+"public.sessions" {
+  uuid id
+  uuid user_id FK
+  bytea token_hash
+  timestamp_with_time_zone expires_at
+  timestamp_with_time_zone created_at
+}
+"public.tricks" {
+  uuid id
+  uuid owner_id FK
+  text name
+  uuid siteswap_id FK
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.trick_lists" {
+  uuid id
+  uuid user_id FK
+  text name
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.trick_list_items" {
+  uuid trick_list_id FK
+  uuid trick_id FK
+  text position
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.tags" {
+  uuid id
+  uuid owner_id FK
+  text name
+  boolean is_fixed
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.trick_tags" {
+  uuid trick_id FK
+  uuid tag_id FK
+  uuid tagged_by FK
+  timestamp_with_time_zone created_at
+}
+"public.trick_references" {
+  uuid id
+  uuid from_trick_id FK
+  uuid to_trick_id FK
+  ref_kind kind
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.practice_session" {
+  uuid id
+  uuid user_id FK
+  timestamp_with_time_zone started_at
+  timestamp_with_time_zone ended_at
+  text location
+  text note
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.practice_log" {
+  uuid id
+  uuid user_id FK
+  uuid session_id FK
+  uuid trick_id FK
+  metric metric
+  grain grain
+  integer attempts
+  numeric sum_value
+  numeric max_value
+  numeric min_value
+  integer successes
+  timestamp_with_time_zone performed_at
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.goal" {
+  uuid id
+  uuid user_id FK
+  uuid trick_id FK
+  metric metric
+  goal_stat stat
+  comparator comparator
+  numeric target
+  integer window_sessions
+  timestamp_with_time_zone deadline
+  timestamp_with_time_zone achieved_at
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+```
+
+---
+
+> Generated by [tbls](https://github.com/k1LoW/tbls)

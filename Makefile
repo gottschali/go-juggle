@@ -1,8 +1,9 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down seed sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff
+.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down seed sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
 
 WASM_DIR := frontend/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
 SQLC_VERSION := v1.31.1
+TBLS_VERSION := v1.95.0
 
 all: generate lint build test e2e
 
@@ -135,6 +136,32 @@ sqlc-check: bin/sqlc
 		rm -rf "$$tmp"; \
 		exit 1; \
 	fi
+
+# tbls (#88): schema docs generated straight from a live, migrated
+# database, so they can't drift from what sqlc sees. Released as a
+# standalone binary (its dependency tree pulls in drivers for every
+# database it supports -- BigQuery, Snowflake, MongoDB, ... -- `go install`
+# would be both slow and overkill), fetched the same pinned-version way as
+# bin/sqlc.
+bin/tbls:
+	@mkdir -p bin
+	@if [ ! -x bin/tbls ] || [ "$$(bin/tbls version 2>/dev/null)" != "$(TBLS_VERSION:v%=%)" ]; then \
+		tmp="$$(mktemp -d)"; \
+		curl -sL "https://github.com/k1LoW/tbls/releases/download/$(TBLS_VERSION)/tbls_$(TBLS_VERSION)_linux_amd64.tar.gz" -o "$$tmp/tbls.tar.gz"; \
+		tar -xzf "$$tmp/tbls.tar.gz" -C "$$tmp" tbls; \
+		mv "$$tmp/tbls" bin/tbls; \
+		chmod +x bin/tbls; \
+		rm -rf "$$tmp"; \
+	fi
+
+# Requires a migrated DB (`make db-up && make db-migrate`) reachable at
+# DATABASE_URL -- dev-only for now, no CI gate. Needs Graphviz's `dot` on
+# PATH for the ER diagram images.
+docs: bin/tbls
+	DATABASE_URL="$(DATABASE_URL)" ./bin/tbls doc --rm-dist
+
+docs-diff: bin/tbls
+	DATABASE_URL="$(DATABASE_URL)" ./bin/tbls diff
 
 # Frontend API types, generated from the server's own OpenAPI spec so a
 # response-shape change fails the frontend build instead of silently
