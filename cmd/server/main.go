@@ -16,6 +16,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver with database/sql
+	"github.com/joho/godotenv"
 )
 
 // sessionCleanupInterval is deliberately coarse: expired sessions are
@@ -40,6 +41,12 @@ func runSessionCleanup(ctx context.Context, auth *service.AuthService) {
 }
 
 func main() {
+	// .env is optional and gitignored; only local dev relies on it.
+	// Real deploys set env vars directly, so a missing file is fine.
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+		log.Fatalf("Failed to load .env: %v", err)
+	}
+
 	// Set Gin to release mode for production (only if DEV is not set)
 	if os.Getenv("DEV") == "" {
 		gin.SetMode(gin.ReleaseMode)
