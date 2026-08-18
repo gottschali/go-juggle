@@ -53,7 +53,8 @@ frontend: wasm
 wasm:
 	mkdir -p $(WASM_DIR)
 	GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o $(WASM_DIR)/siteswap.wasm ./cmd/wasm-siteswap
-	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(WASM_DIR)/wasm_exec.js
+	cp -f "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(WASM_DIR)/wasm_exec.js
+	chmod u+w $(WASM_DIR)/wasm_exec.js
 
 install:
 	go install ./cmd/siteswap-cli
