@@ -17,7 +17,6 @@ import {
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
 import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
 import { FlagIcon } from '@phosphor-icons/react/dist/icons/Flag'
-import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { XIcon } from '@phosphor-icons/react/dist/icons/X'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -30,12 +29,12 @@ import { assignTag, createTag, fetchTags, fetchTagsForTrick, removeTag } from '.
 import { createTrick, deleteTrick, fetchTricks, renameTrick } from '../api/tricks'
 import type { Comparator, Goal, GoalStat, Metric, MetricStats, PracticeLog, Tag, Trick } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
+import { CreatableSelect } from './CreatableSelect'
 import { LogPracticeForm } from './LogPracticeForm'
 import { RequireSession } from './RequireSession'
 
 function TrickTags({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
-  const [newTagName, setNewTagName] = useState('')
 
   const assignedQuery = useQuery({
     queryKey: ['trick-tags', trick.id],
@@ -61,10 +60,7 @@ function TrickTags({ trick }: { trick: Trick }) {
       const tag = await createTag(uuidv7(), name)
       await assignTag(trick.id, tag.id)
     },
-    onSuccess: () => {
-      setNewTagName('')
-      invalidate()
-    },
+    onSuccess: invalidate,
   })
 
   const assigned = assignedQuery.data ?? []
@@ -94,35 +90,15 @@ function TrickTags({ trick }: { trick: Trick }) {
           </Badge>
         ))}
       </Group>
-      <Group gap={4} wrap="nowrap">
-        <Select
-          placeholder="Add existing tag"
-          size="xs"
-          data={available.map((t: Tag) => ({ value: t.id, label: t.name }))}
-          value={null}
-          onChange={(tagId) => tagId && assignMutation.mutate(tagId)}
-          disabled={available.length === 0}
-          searchable
-          clearable={false}
-          w={160}
-        />
-        <TextInput
-          placeholder="New tag name"
-          size="xs"
-          value={newTagName}
-          onChange={(e) => setNewTagName(e.currentTarget.value)}
-          w={140}
-        />
-        <ActionIcon
-          size="input-xs"
-          variant="light"
-          aria-label="Create and assign tag"
-          disabled={!newTagName.trim()}
-          onClick={() => createAndAssignMutation.mutate(newTagName.trim())}
-        >
-          <PlusIcon size={14} />
-        </ActionIcon>
-      </Group>
+      <CreatableSelect
+        placeholder="Add tag"
+        size="xs"
+        data={available.map((t: Tag) => ({ value: t.id, label: t.name }))}
+        value={null}
+        onSelect={(tagId) => assignMutation.mutate(tagId)}
+        onCreate={(name) => createAndAssignMutation.mutate(name)}
+        creating={createAndAssignMutation.isPending}
+      />
     </Stack>
   )
 }

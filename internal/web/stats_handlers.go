@@ -60,11 +60,12 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		return &struct{ Body []metricStatsBody }{Body: body}, nil
 	}, requireAuth(api, auth))
 
-	// Tricks ordered by staleness (never-logged first), for a
-	// "what should I practice" suggestions widget -- no push-notification
-	// infra, just an in-app ranked list.
+	// Tricks ordered by staleness (never-logged first), for both the
+	// "what should I practice" suggestions widget (small limit) and the
+	// practice-log trick picker's least-recently-used ordering (large
+	// limit, effectively "all tricks").
 	huma.Get(api, "/tricks/least-recent", func(ctx context.Context, input *struct {
-		Limit int32 `query:"limit" default:"5" minimum:"1" maximum:"50"`
+		Limit int32 `query:"limit" default:"5" minimum:"1" maximum:"500"`
 	}) (*struct{ Body []suggestedTrickBody }, error) {
 		user, _ := UserFromContext(ctx)
 		rows, err := stats.LeastRecentlyPracticed(ctx, user.ID, input.Limit)
