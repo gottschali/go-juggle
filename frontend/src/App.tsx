@@ -1,8 +1,10 @@
 import {
+  ActionIcon,
   AppShell,
   Anchor,
   Burger,
   Group,
+  Menu,
   NavLink,
   ScrollArea,
   Text,
@@ -11,10 +13,15 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { FlaskIcon } from "@phosphor-icons/react/dist/icons/Flask";
+import { SignOutIcon } from "@phosphor-icons/react/dist/icons/SignOut";
+import { UserCircleIcon } from "@phosphor-icons/react/dist/icons/UserCircle";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { logout } from "./api/auth";
 import { apiDocsUrl } from "./api/client";
 import { apps, dashboardLink, devApps } from "./appRegistry";
+import { useCurrentUser } from "./hooks/useCurrentUser";
 
 const navItems = [dashboardLink, ...apps];
 
@@ -26,6 +33,12 @@ function App() {
   const [opened, { toggle, close }] = useDisclosure();
   const [searchTerm, setSearchTerm] = useState("");
   const location = useLocation();
+  const queryClient = useQueryClient();
+  const meQuery = useCurrentUser();
+  const logoutMutation = useMutation({
+    mutationFn: logout,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
+  });
   const normalizedSearch = searchTerm.trim().toLowerCase();
   const filteredNavItems = useMemo(
     () =>
@@ -72,9 +85,29 @@ function App() {
             </Group>
           </Group>
 
-          <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: "nowrap" }}>
-            Juggling, Algorithms, and Math.
-          </Text>
+          <Group gap="md">
+            <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: "nowrap" }}>
+              Juggling, Algorithms, and Math.
+            </Text>
+            {meQuery.data ? (
+              <Menu shadow="md" position="bottom-end">
+                <Menu.Target>
+                  <ActionIcon variant="subtle" aria-label={`Account: ${meQuery.data.email}`}>
+                    <UserCircleIcon size={22} />
+                  </ActionIcon>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Label>{meQuery.data.email}</Menu.Label>
+                  <Menu.Item
+                    leftSection={<SignOutIcon size={14} />}
+                    onClick={() => logoutMutation.mutate()}
+                  >
+                    Log out
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            ) : null}
+          </Group>
         </Group>
       </AppShell.Header>
 

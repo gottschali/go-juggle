@@ -173,6 +173,7 @@ const trickStats = `-- name: TrickStats :many
 SELECT
     metric,
     SUM(attempts)::bigint AS total_attempts,
+    SUM(sum_value)::numeric AS total_value,
     MAX(max_value)::numeric AS best,
     (SUM(sum_value) / SUM(attempts))::numeric AS mean,
     (SUM(successes)::numeric / SUM(attempts))::numeric AS consistency
@@ -189,6 +190,7 @@ type TrickStatsParams struct {
 type TrickStatsRow struct {
 	Metric        Metric         `json:"metric"`
 	TotalAttempts int64          `json:"total_attempts"`
+	TotalValue    pgtype.Numeric `json:"total_value"`
 	Best          pgtype.Numeric `json:"best"`
 	Mean          pgtype.Numeric `json:"mean"`
 	Consistency   pgtype.Numeric `json:"consistency"`
@@ -207,6 +209,12 @@ type TrickStatsRow struct {
 // Go float64/int32 that panics scanning a real NULL result. Verified
 // against a fresh trick with no logs. Converted to *float64/*int32 at the
 // service layer.
+// total_value is the cumulative sum_value across all logs for a metric
+// (e.g. total catches) -- distinct from total_attempts, which is just a
+// count of logged entries and is always 1-per-log for observation-grain
+// rows. Only catches/duration have a real sum_value to add up; qualify
+// logs never set it, so total_value is NULL there (the "Total" goal
+// stat falls back to total_attempts for qualify on the frontend).
 func (q *Queries) TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error) {
 	rows, err := q.db.Query(ctx, trickStats, arg.TrickID, arg.UserID)
 	if err != nil {
@@ -219,6 +227,7 @@ func (q *Queries) TrickStats(ctx context.Context, arg TrickStatsParams) ([]Trick
 		if err := rows.Scan(
 			&i.Metric,
 			&i.TotalAttempts,
+			&i.TotalValue,
 			&i.Best,
 			&i.Mean,
 			&i.Consistency,

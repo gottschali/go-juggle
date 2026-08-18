@@ -792,6 +792,11 @@ export interface components {
             metric: string;
             /** Format: int64 */
             totalAttempts: number;
+            /**
+             * Format: double
+             * @description Cumulative sum of logged values (e.g. total catches); nil for the qualify metric, which has no summable value
+             */
+            totalValue: number | null;
         };
         "Patch-goals-by-idRequest": {
             /**

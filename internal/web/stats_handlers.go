@@ -10,6 +10,7 @@ import (
 type metricStatsBody struct {
 	Metric          string   `json:"metric"`
 	TotalAttempts   int64    `json:"totalAttempts"`
+	TotalValue      *float64 `json:"totalValue" doc:"Cumulative sum of logged values (e.g. total catches); nil for the qualify metric, which has no summable value"`
 	Best            *float64 `json:"best"`
 	Mean            *float64 `json:"mean"`
 	Consistency     *float64 `json:"consistency"`
@@ -21,6 +22,7 @@ func toMetricStatsBody(m service.MetricStats) metricStatsBody {
 	return metricStatsBody{
 		Metric:          string(m.Metric),
 		TotalAttempts:   m.TotalAttempts,
+		TotalValue:      m.TotalValue,
 		Best:            m.Best,
 		Mean:            m.Mean,
 		Consistency:     m.Consistency,
