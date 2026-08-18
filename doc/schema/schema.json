@@ -1,0 +1,2603 @@
+{
+  "name": "juggle",
+  "tables": [
+    {
+      "name": "public.users",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "type": "citext",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "users_pkey",
+          "def": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)",
+          "table": "public.users",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "users_email_key",
+          "def": "CREATE UNIQUE INDEX users_email_key ON public.users USING btree (email)",
+          "table": "public.users",
+          "columns": [
+            "email"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "users_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.users",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "users_email_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (email)",
+          "table": "public.users",
+          "referenced_table": "",
+          "columns": [
+            "email"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.sessions",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "token_hash",
+          "type": "bytea",
+          "nullable": false
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "sessions_pkey",
+          "def": "CREATE UNIQUE INDEX sessions_pkey ON public.sessions USING btree (id)",
+          "table": "public.sessions",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "sessions_token_hash_key",
+          "def": "CREATE UNIQUE INDEX sessions_token_hash_key ON public.sessions USING btree (token_hash)",
+          "table": "public.sessions",
+          "columns": [
+            "token_hash"
+          ]
+        },
+        {
+          "name": "sessions_user_id_idx",
+          "def": "CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id)",
+          "table": "public.sessions",
+          "columns": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "sessions_expires_at_idx",
+          "def": "CREATE INDEX sessions_expires_at_idx ON public.sessions USING btree (expires_at)",
+          "table": "public.sessions",
+          "columns": [
+            "expires_at"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "sessions_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.sessions",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "sessions_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.sessions",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "sessions_token_hash_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (token_hash)",
+          "table": "public.sessions",
+          "referenced_table": "",
+          "columns": [
+            "token_hash"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.siteswaps",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "notation",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "num_props",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "period",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "max_throw",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "is_excited",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "is_prime",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "is_multiplex",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "is_sync",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "siteswaps_pkey",
+          "def": "CREATE UNIQUE INDEX siteswaps_pkey ON public.siteswaps USING btree (id)",
+          "table": "public.siteswaps",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "siteswaps_notation_key",
+          "def": "CREATE UNIQUE INDEX siteswaps_notation_key ON public.siteswaps USING btree (notation)",
+          "table": "public.siteswaps",
+          "columns": [
+            "notation"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "siteswaps_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.siteswaps",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "siteswaps_notation_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (notation)",
+          "table": "public.siteswaps",
+          "referenced_table": "",
+          "columns": [
+            "notation"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.tricks",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "siteswap_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "deleted_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "tricks_pkey",
+          "def": "CREATE UNIQUE INDEX tricks_pkey ON public.tricks USING btree (id)",
+          "table": "public.tricks",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tricks_owner_id_idx",
+          "def": "CREATE INDEX tricks_owner_id_idx ON public.tricks USING btree (owner_id)",
+          "table": "public.tricks",
+          "columns": [
+            "owner_id"
+          ]
+        },
+        {
+          "name": "tricks_name_unique_idx",
+          "def": "CREATE UNIQUE INDEX tricks_name_unique_idx ON public.tricks USING btree (name) WHERE (deleted_at IS NULL)",
+          "table": "public.tricks",
+          "columns": [
+            "name"
+          ]
+        },
+        {
+          "name": "tricks_nameless_siteswap_unique_idx",
+          "def": "CREATE UNIQUE INDEX tricks_nameless_siteswap_unique_idx ON public.tricks USING btree (siteswap_id) WHERE ((name IS NULL) AND (deleted_at IS NULL))",
+          "table": "public.tricks",
+          "columns": [
+            "siteswap_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "tricks_check",
+          "type": "CHECK",
+          "def": "CHECK (((name IS NOT NULL) OR (siteswap_id IS NOT NULL)))",
+          "table": "public.tricks",
+          "referenced_table": "",
+          "columns": [
+            "name",
+            "siteswap_id"
+          ]
+        },
+        {
+          "name": "tricks_check1",
+          "type": "CHECK",
+          "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
+          "table": "public.tricks",
+          "referenced_table": "",
+          "columns": [
+            "deleted_at",
+            "deleted_by"
+          ]
+        },
+        {
+          "name": "tricks_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.tricks",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tricks_deleted_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.tricks",
+          "referenced_table": "public.users",
+          "columns": [
+            "deleted_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tricks_owner_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.tricks",
+          "referenced_table": "public.users",
+          "columns": [
+            "owner_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tricks_updated_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.tricks",
+          "referenced_table": "public.users",
+          "columns": [
+            "updated_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tricks_siteswap_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (siteswap_id) REFERENCES siteswaps(id)",
+          "table": "public.tricks",
+          "referenced_table": "public.siteswaps",
+          "columns": [
+            "siteswap_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tricks_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.tricks",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.trick_lists",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "deleted_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "trick_lists_pkey",
+          "def": "CREATE UNIQUE INDEX trick_lists_pkey ON public.trick_lists USING btree (id)",
+          "table": "public.trick_lists",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_lists_user_id_idx",
+          "def": "CREATE INDEX trick_lists_user_id_idx ON public.trick_lists USING btree (user_id)",
+          "table": "public.trick_lists",
+          "columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "trick_lists_check",
+          "type": "CHECK",
+          "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
+          "table": "public.trick_lists",
+          "referenced_table": "",
+          "columns": [
+            "deleted_at",
+            "deleted_by"
+          ]
+        },
+        {
+          "name": "trick_lists_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_lists",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_lists_deleted_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_lists",
+          "referenced_table": "public.users",
+          "columns": [
+            "deleted_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_lists_updated_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_lists",
+          "referenced_table": "public.users",
+          "columns": [
+            "updated_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_lists_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_lists",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_lists_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.trick_lists",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.trick_list_items",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "trick_list_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "trick_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "position",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "deleted_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "trick_list_items_pkey",
+          "def": "CREATE UNIQUE INDEX trick_list_items_pkey ON public.trick_list_items USING btree (trick_list_id, trick_id)",
+          "table": "public.trick_list_items",
+          "columns": [
+            "trick_list_id",
+            "trick_id"
+          ]
+        },
+        {
+          "name": "trick_list_items_list_position_idx",
+          "def": "CREATE UNIQUE INDEX trick_list_items_list_position_idx ON public.trick_list_items USING btree (trick_list_id, \"position\") WHERE (deleted_at IS NULL)",
+          "table": "public.trick_list_items",
+          "columns": [
+            "trick_list_id",
+            "position"
+          ]
+        },
+        {
+          "name": "trick_list_items_trick_id_idx",
+          "def": "CREATE INDEX trick_list_items_trick_id_idx ON public.trick_list_items USING btree (trick_id)",
+          "table": "public.trick_list_items",
+          "columns": [
+            "trick_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "trick_list_items_check",
+          "type": "CHECK",
+          "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
+          "table": "public.trick_list_items",
+          "referenced_table": "",
+          "columns": [
+            "deleted_at",
+            "deleted_by"
+          ]
+        },
+        {
+          "name": "trick_list_items_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_list_items",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_list_items_deleted_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_list_items",
+          "referenced_table": "public.users",
+          "columns": [
+            "deleted_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_list_items_updated_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_list_items",
+          "referenced_table": "public.users",
+          "columns": [
+            "updated_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_list_items_trick_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE",
+          "table": "public.trick_list_items",
+          "referenced_table": "public.tricks",
+          "columns": [
+            "trick_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_list_items_trick_list_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE",
+          "table": "public.trick_list_items",
+          "referenced_table": "public.trick_lists",
+          "columns": [
+            "trick_list_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_list_items_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (trick_list_id, trick_id)",
+          "table": "public.trick_list_items",
+          "referenced_table": "",
+          "columns": [
+            "trick_list_id",
+            "trick_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.tags",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "is_fixed",
+          "type": "boolean",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "deleted_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "tags_pkey",
+          "def": "CREATE UNIQUE INDEX tags_pkey ON public.tags USING btree (id)",
+          "table": "public.tags",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tags_owner_name_unique_idx",
+          "def": "CREATE UNIQUE INDEX tags_owner_name_unique_idx ON public.tags USING btree (owner_id, name) WHERE ((owner_id IS NOT NULL) AND (deleted_at IS NULL))",
+          "table": "public.tags",
+          "columns": [
+            "owner_id",
+            "name"
+          ]
+        },
+        {
+          "name": "tags_fixed_name_unique_idx",
+          "def": "CREATE UNIQUE INDEX tags_fixed_name_unique_idx ON public.tags USING btree (name) WHERE ((owner_id IS NULL) AND (deleted_at IS NULL))",
+          "table": "public.tags",
+          "columns": [
+            "name"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "tags_check",
+          "type": "CHECK",
+          "def": "CHECK ((is_fixed = (owner_id IS NULL)))",
+          "table": "public.tags",
+          "referenced_table": "",
+          "columns": [
+            "is_fixed",
+            "owner_id"
+          ]
+        },
+        {
+          "name": "tags_check1",
+          "type": "CHECK",
+          "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
+          "table": "public.tags",
+          "referenced_table": "",
+          "columns": [
+            "deleted_at",
+            "deleted_by"
+          ]
+        },
+        {
+          "name": "tags_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.tags",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tags_deleted_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.tags",
+          "referenced_table": "public.users",
+          "columns": [
+            "deleted_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tags_owner_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.tags",
+          "referenced_table": "public.users",
+          "columns": [
+            "owner_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tags_updated_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.tags",
+          "referenced_table": "public.users",
+          "columns": [
+            "updated_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "tags_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.tags",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.trick_tags",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "trick_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "tag_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "tagged_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "trick_tags_pkey",
+          "def": "CREATE UNIQUE INDEX trick_tags_pkey ON public.trick_tags USING btree (trick_id, tag_id, tagged_by)",
+          "table": "public.trick_tags",
+          "columns": [
+            "trick_id",
+            "tag_id",
+            "tagged_by"
+          ]
+        },
+        {
+          "name": "trick_tags_tag_id_idx",
+          "def": "CREATE INDEX trick_tags_tag_id_idx ON public.trick_tags USING btree (tag_id)",
+          "table": "public.trick_tags",
+          "columns": [
+            "tag_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "trick_tags_tagged_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (tagged_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_tags",
+          "referenced_table": "public.users",
+          "columns": [
+            "tagged_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_tags_trick_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE",
+          "table": "public.trick_tags",
+          "referenced_table": "public.tricks",
+          "columns": [
+            "trick_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_tags_tag_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE",
+          "table": "public.trick_tags",
+          "referenced_table": "public.tags",
+          "columns": [
+            "tag_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_tags_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (trick_id, tag_id, tagged_by)",
+          "table": "public.trick_tags",
+          "referenced_table": "",
+          "columns": [
+            "trick_id",
+            "tag_id",
+            "tagged_by"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.trick_references",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "from_trick_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "to_trick_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "ref_kind",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "deleted_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "trick_references_pkey",
+          "def": "CREATE UNIQUE INDEX trick_references_pkey ON public.trick_references USING btree (id)",
+          "table": "public.trick_references",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_references_unique_idx",
+          "def": "CREATE UNIQUE INDEX trick_references_unique_idx ON public.trick_references USING btree (from_trick_id, to_trick_id, kind) WHERE (deleted_at IS NULL)",
+          "table": "public.trick_references",
+          "columns": [
+            "from_trick_id",
+            "to_trick_id",
+            "kind"
+          ]
+        },
+        {
+          "name": "trick_references_to_trick_id_idx",
+          "def": "CREATE INDEX trick_references_to_trick_id_idx ON public.trick_references USING btree (to_trick_id)",
+          "table": "public.trick_references",
+          "columns": [
+            "to_trick_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "trick_references_check",
+          "type": "CHECK",
+          "def": "CHECK ((from_trick_id \u003c\u003e to_trick_id))",
+          "table": "public.trick_references",
+          "referenced_table": "",
+          "columns": [
+            "from_trick_id",
+            "to_trick_id"
+          ]
+        },
+        {
+          "name": "trick_references_check1",
+          "type": "CHECK",
+          "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
+          "table": "public.trick_references",
+          "referenced_table": "",
+          "columns": [
+            "deleted_at",
+            "deleted_by"
+          ]
+        },
+        {
+          "name": "trick_references_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_references",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_references_deleted_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_references",
+          "referenced_table": "public.users",
+          "columns": [
+            "deleted_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_references_from_trick_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (from_trick_id) REFERENCES tricks(id) ON DELETE CASCADE",
+          "table": "public.trick_references",
+          "referenced_table": "public.tricks",
+          "columns": [
+            "from_trick_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_references_to_trick_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (to_trick_id) REFERENCES tricks(id) ON DELETE CASCADE",
+          "table": "public.trick_references",
+          "referenced_table": "public.tricks",
+          "columns": [
+            "to_trick_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_references_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.trick_references",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.practice_session",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "location",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "deleted_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "practice_session_pkey",
+          "def": "CREATE UNIQUE INDEX practice_session_pkey ON public.practice_session USING btree (id)",
+          "table": "public.practice_session",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_session_user_id_idx",
+          "def": "CREATE INDEX practice_session_user_id_idx ON public.practice_session USING btree (user_id)",
+          "table": "public.practice_session",
+          "columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "practice_session_check",
+          "type": "CHECK",
+          "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
+          "table": "public.practice_session",
+          "referenced_table": "",
+          "columns": [
+            "deleted_at",
+            "deleted_by"
+          ]
+        },
+        {
+          "name": "practice_session_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.practice_session",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_session_deleted_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.practice_session",
+          "referenced_table": "public.users",
+          "columns": [
+            "deleted_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_session_updated_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.practice_session",
+          "referenced_table": "public.users",
+          "columns": [
+            "updated_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_session_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.practice_session",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_session_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.practice_session",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.practice_log",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "trick_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "metric",
+          "type": "metric",
+          "nullable": false
+        },
+        {
+          "name": "grain",
+          "type": "grain",
+          "nullable": false
+        },
+        {
+          "name": "attempts",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "sum_value",
+          "type": "numeric",
+          "nullable": true
+        },
+        {
+          "name": "max_value",
+          "type": "numeric",
+          "nullable": true
+        },
+        {
+          "name": "min_value",
+          "type": "numeric",
+          "nullable": true
+        },
+        {
+          "name": "successes",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "performed_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "deleted_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "practice_log_pkey",
+          "def": "CREATE UNIQUE INDEX practice_log_pkey ON public.practice_log USING btree (id)",
+          "table": "public.practice_log",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_log_user_trick_idx",
+          "def": "CREATE INDEX practice_log_user_trick_idx ON public.practice_log USING btree (user_id, trick_id)",
+          "table": "public.practice_log",
+          "columns": [
+            "user_id",
+            "trick_id"
+          ]
+        },
+        {
+          "name": "practice_log_session_id_idx",
+          "def": "CREATE INDEX practice_log_session_id_idx ON public.practice_log USING btree (session_id)",
+          "table": "public.practice_log",
+          "columns": [
+            "session_id"
+          ]
+        },
+        {
+          "name": "practice_log_trick_id_idx",
+          "def": "CREATE INDEX practice_log_trick_id_idx ON public.practice_log USING btree (trick_id)",
+          "table": "public.practice_log",
+          "columns": [
+            "trick_id"
+          ]
+        },
+        {
+          "name": "practice_log_summary_unique_idx",
+          "def": "CREATE UNIQUE INDEX practice_log_summary_unique_idx ON public.practice_log USING btree (session_id, trick_id, metric) WHERE ((grain = 'summary'::grain) AND (deleted_at IS NULL))",
+          "table": "public.practice_log",
+          "columns": [
+            "session_id",
+            "trick_id",
+            "metric"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "practice_log_attempts_check",
+          "type": "CHECK",
+          "def": "CHECK ((attempts \u003e= 1))",
+          "table": "public.practice_log",
+          "referenced_table": "",
+          "columns": [
+            "attempts"
+          ]
+        },
+        {
+          "name": "practice_log_check",
+          "type": "CHECK",
+          "def": "CHECK (((successes IS NULL) OR (successes \u003c= attempts)))",
+          "table": "public.practice_log",
+          "referenced_table": "",
+          "columns": [
+            "successes",
+            "attempts"
+          ]
+        },
+        {
+          "name": "practice_log_check1",
+          "type": "CHECK",
+          "def": "CHECK (((grain \u003c\u003e 'observation'::grain) OR (attempts = 1)))",
+          "table": "public.practice_log",
+          "referenced_table": "",
+          "columns": [
+            "grain",
+            "attempts"
+          ]
+        },
+        {
+          "name": "practice_log_check2",
+          "type": "CHECK",
+          "def": "CHECK (((metric = 'qualify'::metric) = (successes IS NOT NULL)))",
+          "table": "public.practice_log",
+          "referenced_table": "",
+          "columns": [
+            "metric",
+            "successes"
+          ]
+        },
+        {
+          "name": "practice_log_check3",
+          "type": "CHECK",
+          "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
+          "table": "public.practice_log",
+          "referenced_table": "",
+          "columns": [
+            "deleted_at",
+            "deleted_by"
+          ]
+        },
+        {
+          "name": "practice_log_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.practice_log",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_log_deleted_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.practice_log",
+          "referenced_table": "public.users",
+          "columns": [
+            "deleted_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_log_updated_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.practice_log",
+          "referenced_table": "public.users",
+          "columns": [
+            "updated_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_log_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.practice_log",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_log_trick_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE",
+          "table": "public.practice_log",
+          "referenced_table": "public.tricks",
+          "columns": [
+            "trick_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_log_session_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (session_id) REFERENCES practice_session(id) ON DELETE CASCADE",
+          "table": "public.practice_log",
+          "referenced_table": "public.practice_session",
+          "columns": [
+            "session_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "practice_log_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.practice_log",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ],
+      "triggers": [
+        {
+          "name": "practice_log_guard_trigger",
+          "def": "CREATE TRIGGER practice_log_guard_trigger BEFORE INSERT OR UPDATE ON public.practice_log FOR EACH ROW EXECUTE FUNCTION practice_log_guard()"
+        }
+      ]
+    },
+    {
+      "name": "public.goal",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "trick_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "metric",
+          "type": "metric",
+          "nullable": false
+        },
+        {
+          "name": "stat",
+          "type": "goal_stat",
+          "nullable": false
+        },
+        {
+          "name": "comparator",
+          "type": "comparator",
+          "nullable": false
+        },
+        {
+          "name": "target",
+          "type": "numeric",
+          "nullable": false
+        },
+        {
+          "name": "window_sessions",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "deadline",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "achieved_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "deleted_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "goal_pkey",
+          "def": "CREATE UNIQUE INDEX goal_pkey ON public.goal USING btree (id)",
+          "table": "public.goal",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "goal_user_id_idx",
+          "def": "CREATE INDEX goal_user_id_idx ON public.goal USING btree (user_id)",
+          "table": "public.goal",
+          "columns": [
+            "user_id"
+          ]
+        },
+        {
+          "name": "goal_trick_id_idx",
+          "def": "CREATE INDEX goal_trick_id_idx ON public.goal USING btree (trick_id)",
+          "table": "public.goal",
+          "columns": [
+            "trick_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "goal_check",
+          "type": "CHECK",
+          "def": "CHECK (((stat = 'consistency'::goal_stat) = (metric = 'qualify'::metric)))",
+          "table": "public.goal",
+          "referenced_table": "",
+          "columns": [
+            "stat",
+            "metric"
+          ]
+        },
+        {
+          "name": "goal_check1",
+          "type": "CHECK",
+          "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
+          "table": "public.goal",
+          "referenced_table": "",
+          "columns": [
+            "deleted_at",
+            "deleted_by"
+          ]
+        },
+        {
+          "name": "goal_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.goal",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "goal_deleted_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.goal",
+          "referenced_table": "public.users",
+          "columns": [
+            "deleted_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "goal_updated_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.goal",
+          "referenced_table": "public.users",
+          "columns": [
+            "updated_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "goal_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.goal",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "goal_trick_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE",
+          "table": "public.goal",
+          "referenced_table": "public.tricks",
+          "columns": [
+            "trick_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "goal_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.goal",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "table": "public.sessions",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.tricks",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.tricks",
+      "columns": [
+        "deleted_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.tricks",
+      "columns": [
+        "owner_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.tricks",
+      "columns": [
+        "updated_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.tricks",
+      "columns": [
+        "siteswap_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.siteswaps",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (siteswap_id) REFERENCES siteswaps(id)"
+    },
+    {
+      "table": "public.trick_lists",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_lists",
+      "columns": [
+        "deleted_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_lists",
+      "columns": [
+        "updated_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_lists",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_list_items",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_list_items",
+      "columns": [
+        "deleted_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_list_items",
+      "columns": [
+        "updated_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_list_items",
+      "columns": [
+        "trick_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tricks",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_list_items",
+      "columns": [
+        "trick_list_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.trick_lists",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.tags",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.tags",
+      "columns": [
+        "deleted_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.tags",
+      "columns": [
+        "owner_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.tags",
+      "columns": [
+        "updated_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_tags",
+      "columns": [
+        "tagged_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (tagged_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_tags",
+      "columns": [
+        "trick_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tricks",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_tags",
+      "columns": [
+        "tag_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tags",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_references",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_references",
+      "columns": [
+        "deleted_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_references",
+      "columns": [
+        "from_trick_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tricks",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (from_trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_references",
+      "columns": [
+        "to_trick_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tricks",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (to_trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.practice_session",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.practice_session",
+      "columns": [
+        "deleted_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.practice_session",
+      "columns": [
+        "updated_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.practice_session",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.practice_log",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.practice_log",
+      "columns": [
+        "deleted_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.practice_log",
+      "columns": [
+        "updated_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.practice_log",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.practice_log",
+      "columns": [
+        "trick_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tricks",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.practice_log",
+      "columns": [
+        "session_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.practice_session",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (session_id) REFERENCES practice_session(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.goal",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.goal",
+      "columns": [
+        "deleted_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.goal",
+      "columns": [
+        "updated_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.goal",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.goal",
+      "columns": [
+        "trick_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tricks",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    }
+  ],
+  "functions": [
+    {
+      "name": "public.min",
+      "return_type": "citext",
+      "arguments": "citext",
+      "type": "a"
+    },
+    {
+      "name": "public.max",
+      "return_type": "citext",
+      "arguments": "citext",
+      "type": "a"
+    },
+    {
+      "name": "public.texticlike",
+      "return_type": "bool",
+      "arguments": "citext, citext",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.texticnlike",
+      "return_type": "bool",
+      "arguments": "citext, citext",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.texticregexeq",
+      "return_type": "bool",
+      "arguments": "citext, citext",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.texticregexne",
+      "return_type": "bool",
+      "arguments": "citext, citext",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.texticlike",
+      "return_type": "bool",
+      "arguments": "citext, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.texticnlike",
+      "return_type": "bool",
+      "arguments": "citext, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.texticregexeq",
+      "return_type": "bool",
+      "arguments": "citext, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.texticregexne",
+      "return_type": "bool",
+      "arguments": "citext, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.regexp_match",
+      "return_type": "_text",
+      "arguments": "citext, citext",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.regexp_match",
+      "return_type": "_text",
+      "arguments": "citext, citext, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.regexp_matches",
+      "return_type": "_text",
+      "arguments": "citext, citext",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.regexp_matches",
+      "return_type": "_text",
+      "arguments": "citext, citext, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.regexp_replace",
+      "return_type": "text",
+      "arguments": "citext, citext, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.regexp_replace",
+      "return_type": "text",
+      "arguments": "citext, citext, text, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.regexp_split_to_array",
+      "return_type": "_text",
+      "arguments": "citext, citext",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.regexp_split_to_array",
+      "return_type": "_text",
+      "arguments": "citext, citext, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.regexp_split_to_table",
+      "return_type": "text",
+      "arguments": "citext, citext",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.regexp_split_to_table",
+      "return_type": "text",
+      "arguments": "citext, citext, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.strpos",
+      "return_type": "int4",
+      "arguments": "citext, citext",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.replace",
+      "return_type": "text",
+      "arguments": "citext, citext, citext",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.split_part",
+      "return_type": "text",
+      "arguments": "citext, citext, integer",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.translate",
+      "return_type": "text",
+      "arguments": "citext, citext, text",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.practice_log_guard",
+      "return_type": "trigger",
+      "arguments": "",
+      "type": "FUNCTION"
+    }
+  ],
+  "enums": [
+    {
+      "name": "public.comparator",
+      "values": [
+        "gte",
+        "lte"
+      ]
+    },
+    {
+      "name": "public.goal_stat",
+      "values": [
+        "best",
+        "consistency",
+        "mean",
+        "total"
+      ]
+    },
+    {
+      "name": "public.grain",
+      "values": [
+        "observation",
+        "summary"
+      ]
+    },
+    {
+      "name": "public.metric",
+      "values": [
+        "catches",
+        "duration",
+        "qualify"
+      ]
+    },
+    {
+      "name": "public.ref_kind",
+      "values": [
+        "prerequisite",
+        "related",
+        "variation"
+      ]
+    }
+  ],
+  "driver": {
+    "name": "postgres",
+    "database_version": "PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+    "meta": {
+      "current_schema": "public",
+      "search_paths": [
+        "juggle",
+        "public"
+      ],
+      "dict": {
+        "Functions": "Stored procedures and functions"
+      }
+    }
+  }
+}
