@@ -1,10 +1,11 @@
-import { Button, Group, NumberInput, Select, SegmentedControl, Stack, Text } from '@mantine/core'
+import { Button, Group, NumberInput, SegmentedControl, Stack, Text } from '@mantine/core'
 import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { logPractice } from '../api/practice'
-import { fetchTricks } from '../api/tricks'
-import type { Metric, Trick } from '../api/types'
+import { fetchLeastRecentlyPracticed, logPractice } from '../api/practice'
+import { createTrick } from '../api/tricks'
+import type { Metric } from '../api/types'
+import { CreatableSelect } from './CreatableSelect'
 import { uuidv7 } from '../lib/uuid'
 
 const metricOptions: { value: Metric; label: string }[] = [
@@ -31,8 +32,21 @@ interface LogPracticeFormProps {
  */
 export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: LogPracticeFormProps) {
   const queryClient = useQueryClient()
-  const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks, enabled: !fixedTrickId })
+  const tricksQuery = useQuery({
+    queryKey: ['tricks-least-recent', 500],
+    queryFn: () => fetchLeastRecentlyPracticed(500),
+    enabled: !fixedTrickId,
+  })
   const [trickId, setTrickId] = useState(fixedTrickId ?? '')
+
+  const createTrickMutation = useMutation({
+    mutationFn: (name: string) => createTrick(uuidv7(), name),
+    onSuccess: (trick) => {
+      setTrickId(trick.id)
+      queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })
+      queryClient.invalidateQueries({ queryKey: ['tricks'] })
+    },
+  })
   const [metric, setMetric] = useState<Metric>('catches')
   const [value, setValue] = useState<number | ''>('')
   const [qualified, setQualified] = useState<'yes' | 'no'>('yes')
@@ -66,13 +80,13 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
   return (
     <Stack gap="xs">
       {fixedTrickId ? null : (
-        <Select
+        <CreatableSelect
           placeholder="Which trick?"
-          data={(tricksQuery.data ?? []).map((t: Trick) => ({ value: t.id, label: t.name ?? '(unnamed)' }))}
+          data={(tricksQuery.data ?? []).map((s) => ({ value: s.trick.id, label: s.trick.name ?? '(unnamed)' }))}
           value={trickId || null}
-          onChange={(v) => setTrickId(v ?? '')}
-          searchable
-          clearable={false}
+          onSelect={setTrickId}
+          onCreate={(name) => createTrickMutation.mutate(name)}
+          creating={createTrickMutation.isPending}
         />
       )}
       <Group gap="xs" wrap="nowrap">
