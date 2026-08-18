@@ -26,6 +26,7 @@ func NewStatsService(q *dbgen.Queries) *StatsService {
 type MetricStats struct {
 	Metric          dbgen.Metric
 	TotalAttempts   int64
+	TotalValue      *float64
 	Best            *float64
 	Mean            *float64
 	Consistency     *float64
@@ -48,6 +49,7 @@ func (s *StatsService) TrickStats(ctx context.Context, owner, trickID pgtype.UUI
 		out[i] = MetricStats{
 			Metric:          r.Metric,
 			TotalAttempts:   r.TotalAttempts,
+			TotalValue:      numericToFloat64(r.TotalValue),
 			Best:            numericToFloat64(r.Best),
 			Mean:            numericToFloat64(r.Mean),
 			Consistency:     numericToFloat64(r.Consistency),

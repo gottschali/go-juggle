@@ -13,9 +13,16 @@
 -- service layer.
 
 -- name: TrickStats :many
+-- total_value is the cumulative sum_value across all logs for a metric
+-- (e.g. total catches) -- distinct from total_attempts, which is just a
+-- count of logged entries and is always 1-per-log for observation-grain
+-- rows. Only catches/duration have a real sum_value to add up; qualify
+-- logs never set it, so total_value is NULL there (the "Total" goal
+-- stat falls back to total_attempts for qualify on the frontend).
 SELECT
     metric,
     SUM(attempts)::bigint AS total_attempts,
+    SUM(sum_value)::numeric AS total_value,
     MAX(max_value)::numeric AS best,
     (SUM(sum_value) / SUM(attempts))::numeric AS mean,
     (SUM(successes)::numeric / SUM(attempts))::numeric AS consistency

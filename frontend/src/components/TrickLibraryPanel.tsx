@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Alert,
+  Anchor,
   Badge,
   Button,
   Group,
@@ -8,22 +9,24 @@ import {
   NumberInput,
   Progress,
   Select,
+  SimpleGrid,
   Stack,
   Table,
   Text,
   TextInput,
   Title,
+  Tooltip,
 } from '@mantine/core'
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
 import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
 import { FlagIcon } from '@phosphor-icons/react/dist/icons/Flag'
 import { GearSixIcon } from '@phosphor-icons/react/dist/icons/GearSix'
+import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { XIcon } from '@phosphor-icons/react/dist/icons/X'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { logout } from '../api/auth'
 import { achieveGoal, createGoal, deleteGoal, fetchGoalsForTrick } from '../api/goals'
 import { deletePracticeLog, fetchTrickLogs, fetchTrickStats } from '../api/practice'
 import { assignTag, createTag, fetchTags, fetchTagsForTrick, removeTag } from '../api/tags'
@@ -109,79 +112,44 @@ function TrickTags({ trick }: { trick: Trick }) {
 
 function TrickRow({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(trick.name ?? '')
-
-  const invalidateTricks = () => queryClient.invalidateQueries({ queryKey: ['tricks'] })
-
-  const renameMutation = useMutation({
-    mutationFn: (newName: string) => renameTrick(trick.id, newName),
-    onSuccess: () => {
-      setEditing(false)
-      invalidateTricks()
-    },
-  })
   const deleteMutation = useMutation({
     mutationFn: () => deleteTrick(trick.id),
-    onSuccess: invalidateTricks,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tricks'] }),
   })
 
   return (
     <Table.Tr>
       <Table.Td>
-        {editing ? (
-          <Group gap={4} wrap="nowrap">
-            <TextInput
-              size="xs"
-              value={name}
-              onChange={(e) => setName(e.currentTarget.value)}
-              autoFocus
-            />
-            <Button
-              size="xs"
-              onClick={() => renameMutation.mutate(name)}
-              loading={renameMutation.isPending}
-              disabled={!name.trim()}
-            >
-              Save
-            </Button>
-            <Button size="xs" variant="subtle" onClick={() => setEditing(false)}>
-              Cancel
-            </Button>
-          </Group>
-        ) : (
-          <Text
-            fw={500}
-            style={{ cursor: 'pointer' }}
-            onClick={() => setEditing(true)}
-            title="Click to rename"
-          >
-            {trick.name ?? <Text component="span" c="dimmed" fs="italic">(unnamed)</Text>}
-          </Text>
-        )}
+        <Anchor component={Link} to={`?trick=${trick.id}`} fw={500}>
+          {trick.name ?? <Text component="span" c="dimmed" fs="italic">(unnamed)</Text>}
+        </Anchor>
       </Table.Td>
       <Table.Td>
         <TrickTags trick={trick} />
       </Table.Td>
       <Table.Td>
         <Group gap={4} wrap="nowrap">
-          <ActionIcon
-            component={Link}
-            to={`?trick=${trick.id}`}
-            variant="subtle"
-            aria-label={`View ${trick.name ?? trick.id}`}
-          >
-            <EyeIcon size={16} />
-          </ActionIcon>
-          <ActionIcon
-            color="red"
-            variant="subtle"
-            aria-label={`Delete ${trick.name ?? trick.id}`}
-            onClick={() => deleteMutation.mutate()}
-            loading={deleteMutation.isPending}
-          >
-            <TrashIcon size={16} />
-          </ActionIcon>
+          <Tooltip label="View details">
+            <ActionIcon
+              component={Link}
+              to={`?trick=${trick.id}`}
+              variant="subtle"
+              aria-label={`View ${trick.name ?? trick.id}`}
+            >
+              <EyeIcon size={16} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label="Delete trick">
+            <ActionIcon
+              color="red"
+              variant="subtle"
+              aria-label={`Delete ${trick.name ?? trick.id}`}
+              onClick={() => deleteMutation.mutate()}
+              loading={deleteMutation.isPending}
+            >
+              <TrashIcon size={16} />
+            </ActionIcon>
+          </Tooltip>
         </Group>
       </Table.Td>
     </Table.Tr>
@@ -196,9 +164,16 @@ function goalProgressLabel(stat: string, value: number): string {
 
 function GoalRow({ goal, stats }: { goal: Goal; stats: MetricStats[] }) {
   const queryClient = useQueryClient()
+  const [confirmingAchieve, setConfirmingAchieve] = useState(false)
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['goals', goal.trickId] })
 
-  const achieveMutation = useMutation({ mutationFn: () => achieveGoal(goal.id), onSuccess: invalidate })
+  const achieveMutation = useMutation({
+    mutationFn: () => achieveGoal(goal.id),
+    onSuccess: () => {
+      setConfirmingAchieve(false)
+      invalidate()
+    },
+  })
   const deleteMutation = useMutation({ mutationFn: () => deleteGoal(goal.id), onSuccess: invalidate })
 
   const metricStats = stats.find((s) => s.metric === goal.metric)
@@ -209,7 +184,9 @@ function GoalRow({ goal, stats }: { goal: Goal; stats: MetricStats[] }) {
         ? metricStats?.mean
         : goal.stat === 'consistency'
           ? metricStats?.consistency
-          : metricStats?.totalAttempts
+          : goal.metric === 'qualify'
+            ? metricStats?.totalAttempts
+            : (metricStats?.totalValue ?? metricStats?.totalAttempts)
 
   const achieved =
     goal.achievedAt != null ||
@@ -231,27 +208,42 @@ function GoalRow({ goal, stats }: { goal: Goal; stats: MetricStats[] }) {
             <Badge color="green" leftSection={<FlagIcon size={10} />}>
               Achieved
             </Badge>
+          ) : confirmingAchieve ? (
+            <Group gap={4} wrap="nowrap">
+              <Text size="xs" c="dimmed">
+                No log recorded this -- can&apos;t be undone.
+              </Text>
+              <Button size="xs" color="green" onClick={() => achieveMutation.mutate()} loading={achieveMutation.isPending}>
+                Confirm
+              </Button>
+              <Button size="xs" variant="subtle" onClick={() => setConfirmingAchieve(false)}>
+                Cancel
+              </Button>
+            </Group>
           ) : (
+            <Tooltip label="Mark achieved">
+              <ActionIcon
+                size="sm"
+                variant="subtle"
+                aria-label="Mark achieved"
+                onClick={() => setConfirmingAchieve(true)}
+              >
+                <FlagIcon size={14} />
+              </ActionIcon>
+            </Tooltip>
+          )}
+          <Tooltip label="Delete goal">
             <ActionIcon
               size="sm"
+              color="red"
               variant="subtle"
-              aria-label="Mark achieved"
-              onClick={() => achieveMutation.mutate()}
-              loading={achieveMutation.isPending}
+              aria-label="Delete goal"
+              onClick={() => deleteMutation.mutate()}
+              loading={deleteMutation.isPending}
             >
-              <FlagIcon size={14} />
+              <TrashIcon size={14} />
             </ActionIcon>
-          )}
-          <ActionIcon
-            size="sm"
-            color="red"
-            variant="subtle"
-            aria-label="Delete goal"
-            onClick={() => deleteMutation.mutate()}
-            loading={deleteMutation.isPending}
-          >
-            <TrashIcon size={14} />
-          </ActionIcon>
+          </Tooltip>
         </Group>
       </Group>
       <Progress value={progressPct} size="sm" color={achieved ? 'green' : 'blue'} />
@@ -345,6 +337,61 @@ function LogRow({ log }: { log: PracticeLog }) {
 }
 
 /** Trick detail: goals + progress, personal records, and recent logs, reached via ?trick=<id>. */
+function TrickDetailTitle({ trick }: { trick: Trick }) {
+  const queryClient = useQueryClient()
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(trick.name ?? '')
+
+  const renameMutation = useMutation({
+    mutationFn: (newName: string) => renameTrick(trick.id, newName),
+    onSuccess: () => {
+      setEditing(false)
+      queryClient.invalidateQueries({ queryKey: ['tricks'] })
+    },
+  })
+
+  if (editing) {
+    return (
+      <Group gap={4} wrap="nowrap">
+        <TextInput size="sm" value={name} onChange={(e) => setName(e.currentTarget.value)} autoFocus />
+        <Button size="xs" onClick={() => renameMutation.mutate(name)} loading={renameMutation.isPending} disabled={!name.trim()}>
+          Save
+        </Button>
+        <Button size="xs" variant="subtle" onClick={() => setEditing(false)}>
+          Cancel
+        </Button>
+      </Group>
+    )
+  }
+
+  return (
+    <Group gap={4}>
+      <Title order={4}>{trick.name ?? '(unnamed)'}</Title>
+      <ActionIcon size="sm" variant="subtle" aria-label="Rename trick" onClick={() => setEditing(true)}>
+        <PencilSimpleIcon size={14} />
+      </ActionIcon>
+    </Group>
+  )
+}
+
+function TrickStatCard({ stats }: { stats: MetricStats }) {
+  return (
+    <Stack gap={2} p="xs" style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 4 }}>
+      <Text size="xs" fw={600} tt="capitalize">
+        {stats.metric}
+      </Text>
+      <Text size="xs">Best: {stats.best ?? 'n/a'}</Text>
+      <Text size="xs">Mean: {stats.mean?.toFixed(1) ?? 'n/a'}</Text>
+      {stats.consistency != null ? <Text size="xs">Consistency: {(stats.consistency * 100).toFixed(0)}%</Text> : null}
+      <Text size="xs">Total: {stats.totalValue != null ? stats.totalValue.toFixed(0) : stats.totalAttempts}</Text>
+      {stats.longestRun != null ? <Text size="xs">Longest run: {stats.longestRun.toFixed(0)}</Text> : null}
+      <Text size="xs" c="dimmed">
+        Last practiced: {stats.lastPracticedAt ? new Date(stats.lastPracticedAt).toLocaleDateString() : 'never'}
+      </Text>
+    </Stack>
+  )
+}
+
 function TrickDetail({ trickId, onBack }: { trickId: string; onBack: () => void }) {
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
   const trick = tricksQuery.data?.find((t) => t.id === trickId)
@@ -361,7 +408,7 @@ function TrickDetail({ trickId, onBack }: { trickId: string; onBack: () => void 
         <ActionIcon variant="subtle" aria-label="Back to trick list" onClick={onBack}>
           <ArrowLeftIcon size={16} />
         </ActionIcon>
-        <Title order={4}>{trick?.name ?? '(unnamed)'}</Title>
+        {trick ? <TrickDetailTitle trick={trick} /> : <Title order={4}>(unnamed)</Title>}
       </Group>
 
       <Stack gap={4}>
@@ -380,13 +427,11 @@ function TrickDetail({ trickId, onBack }: { trickId: string; onBack: () => void 
             No logs yet.
           </Text>
         ) : (
-          stats.map((s) => (
-            <Text size="xs" key={s.metric}>
-              {s.metric}: best {s.best ?? 'n/a'}, mean {s.mean?.toFixed(1) ?? 'n/a'}
-              {s.consistency != null ? `, consistency ${(s.consistency * 100).toFixed(0)}%` : ''} (
-              {s.totalAttempts} attempts)
-            </Text>
-          ))
+          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
+            {stats.map((s) => (
+              <TrickStatCard key={s.metric} stats={s} />
+            ))}
+          </SimpleGrid>
         )}
       </Stack>
 
@@ -436,23 +481,14 @@ function TrickLibrary() {
       queryClient.invalidateQueries({ queryKey: ['tricks'] })
     },
   })
-  const logoutMutation = useMutation({
-    mutationFn: logout,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
-  })
 
   return (
     <Stack gap="sm">
       <Group justify="space-between">
         <Title order={4}>Your tricks</Title>
-        <Group gap="xs">
-          <Button size="xs" variant="subtle" leftSection={<GearSixIcon size={14} />} onClick={() => setManageTagsOpened(true)}>
-            Manage tags
-          </Button>
-          <Button size="xs" variant="subtle" onClick={() => logoutMutation.mutate()}>
-            Log out
-          </Button>
-        </Group>
+        <Button size="xs" variant="subtle" leftSection={<GearSixIcon size={14} />} onClick={() => setManageTagsOpened(true)}>
+          Manage tags
+        </Button>
       </Group>
 
       <ManageTagsModal opened={manageTagsOpened} onClose={() => setManageTagsOpened(false)} />
