@@ -18,6 +18,9 @@ import (
 const (
 	uniqueViolation = "23505"
 	checkViolation  = "23514"
+	// raisedException is what a plain `RAISE EXCEPTION` (no explicit
+	// SQLSTATE) surfaces as -- the practice_log_guard trigger's errors.
+	raisedException = "P0001"
 )
 
 func openTestDB(t *testing.T) *sql.DB {
@@ -97,6 +100,18 @@ func createTestSiteswap(t *testing.T, db *sql.DB) string {
 		VALUES ($1, $2, 3, 1, 5, false, true, false, false)`, id, "531-"+id)
 	if err != nil {
 		t.Fatalf("create siteswap: %v", err)
+	}
+	return id
+}
+
+func createTestPracticeSession(t *testing.T, db *sql.DB, owner string) string {
+	t.Helper()
+	id, now := newUUID(t), time.Now()
+	_, err := db.Exec(`
+		INSERT INTO practice_session (id, user_id, started_at, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, $3, $3, $2, $3, $2)`, id, owner, now)
+	if err != nil {
+		t.Fatalf("create practice session: %v", err)
 	}
 	return id
 }
@@ -273,5 +288,105 @@ func TestTrickReferenceConstraints(t *testing.T) {
 		}
 		_, err := db.Exec(insertRef, newUUID(t), trickA, trickB, "prerequisite", now, owner)
 		wantPgErrorCode(t, err, uniqueViolation)
+	})
+}
+
+func TestPracticeLogConstraints(t *testing.T) {
+	db := openTestDB(t)
+	owner := createTestUser(t, db)
+	trick := createTestTrick(t, db, owner, "log-target-"+newUUID(t))
+
+	// id, user_id, session_id, trick_id, metric, grain, attempts, sum_value,
+	// max_value, min_value, successes, performed_at (reused for created_at/
+	// updated_at), owner reused for created_by/updated_by.
+	insertLog := `
+		INSERT INTO practice_log (id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, successes, performed_at, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, $2, $12, $2)`
+
+	t.Run("attempts less than 1 rejected", func(t *testing.T) {
+		_, err := db.Exec(insertLog, newUUID(t), owner, nil, trick, "catches", "observation", 0, nil, 40.0, nil, nil, time.Now())
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("successes greater than attempts rejected", func(t *testing.T) {
+		_, err := db.Exec(insertLog, newUUID(t), owner, nil, trick, "qualify", "summary", 5, nil, nil, nil, 6, time.Now())
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("observation with attempts != 1 rejected", func(t *testing.T) {
+		_, err := db.Exec(insertLog, newUUID(t), owner, nil, trick, "catches", "observation", 3, 100.0, 40.0, 20.0, nil, time.Now())
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("qualify metric without successes rejected", func(t *testing.T) {
+		_, err := db.Exec(insertLog, newUUID(t), owner, nil, trick, "qualify", "observation", 1, nil, nil, nil, nil, time.Now())
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("non-qualify metric with successes rejected", func(t *testing.T) {
+		_, err := db.Exec(insertLog, newUUID(t), owner, nil, trick, "catches", "observation", 1, 40.0, 40.0, 40.0, 1, time.Now())
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("summary then observation for the same key rejected", func(t *testing.T) {
+		session := createTestPracticeSession(t, db, owner)
+		if _, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "summary", 10, 500.0, 80.0, 20.0, nil, time.Now()); err != nil {
+			t.Fatalf("create summary: %v", err)
+		}
+		_, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "observation", 1, 40.0, 40.0, 40.0, nil, time.Now())
+		wantPgErrorCode(t, err, raisedException)
+	})
+
+	t.Run("observation then summary for the same key rejected", func(t *testing.T) {
+		session := createTestPracticeSession(t, db, owner)
+		if _, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "duration", "observation", 1, 30.0, 30.0, 30.0, nil, time.Now()); err != nil {
+			t.Fatalf("create observation: %v", err)
+		}
+		_, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "duration", "summary", 5, 200.0, 60.0, 20.0, nil, time.Now())
+		wantPgErrorCode(t, err, raisedException)
+	})
+
+	t.Run("two observations for the same key succeed", func(t *testing.T) {
+		session := createTestPracticeSession(t, db, owner)
+		if _, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "observation", 1, 40.0, 40.0, 40.0, nil, time.Now()); err != nil {
+			t.Fatalf("first observation: %v", err)
+		}
+		if _, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "observation", 1, 55.0, 55.0, 55.0, nil, time.Now()); err != nil {
+			t.Fatalf("second observation should succeed, got: %v", err)
+		}
+	})
+
+	t.Run("log user_id mismatched with session owner rejected", func(t *testing.T) {
+		other := createTestUser(t, db)
+		session := createTestPracticeSession(t, db, owner)
+		_, err := db.Exec(insertLog, newUUID(t), other, session, trick, "catches", "observation", 1, 40.0, 40.0, 40.0, nil, time.Now())
+		wantPgErrorCode(t, err, raisedException)
+	})
+}
+
+func TestGoalConstraints(t *testing.T) {
+	db := openTestDB(t)
+	owner := createTestUser(t, db)
+	trick := createTestTrick(t, db, owner, "goal-target-"+newUUID(t))
+
+	insertGoal := `
+		INSERT INTO goal (id, user_id, trick_id, metric, stat, comparator, target, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $2, $8, $2)`
+
+	t.Run("consistency stat with non-qualify metric rejected", func(t *testing.T) {
+		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "consistency", "gte", 0.9, time.Now())
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("qualify metric with non-consistency stat rejected", func(t *testing.T) {
+		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "qualify", "best", "gte", 10, time.Now())
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("valid goal succeeds", func(t *testing.T) {
+		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "best", "gte", 100, time.Now())
+		if err != nil {
+			t.Fatalf("expected valid goal to succeed, got: %v", err)
+		}
 	})
 }
