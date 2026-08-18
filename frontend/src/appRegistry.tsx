@@ -11,6 +11,7 @@ import { CardsThreeIcon } from "@phosphor-icons/react/dist/icons/CardsThree";
 import { MapPinIcon } from "@phosphor-icons/react/dist/icons/MapPin";
 import { FilmSlateIcon } from "@phosphor-icons/react/dist/icons/FilmSlate";
 import { BookOpenIcon } from "@phosphor-icons/react/dist/icons/BookOpen";
+import { TargetIcon } from "@phosphor-icons/react/dist/icons/Target";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
 import { AudioCounterPanel } from "./components/AudioCounterPanel";
@@ -18,6 +19,7 @@ import { JugglingCardsPanel } from "./components/JugglingCardsPanel";
 import { PatternAnimatorHarness } from "./components/PatternAnimatorHarness";
 import { PlaceholderPanel } from "./components/PlaceholderPanel";
 import { PlzSiteswapsPanel } from "./components/PlzSiteswapsPanel";
+import { PracticeLogPanel } from "./components/PracticeLogPanel";
 import { SiteswapDiagramPanel } from "./components/SiteswapDiagramPanel";
 import { SiteswapExplorerPanel } from "./components/SiteswapExplorerPanel";
 import { SiteswapGeneratorPanel } from "./components/SiteswapGeneratorPanel";
@@ -160,6 +162,15 @@ export const apps: AppMeta[] = [
     description: "Create and organize your tricks.",
     pageDescription: "Keep track of your trick inventory and the tricks you are learning.",
     page: <TrickLibraryPanel />,
+  },
+  {
+    id: "practice-log",
+    label: "Practice Log",
+    to: "/apps/practice-log",
+    Icon: TargetIcon,
+    description: "Log practice attempts, track goals, and see your progress.",
+    pageDescription: "Log practice sessions and attempts, track goals per trick, and see personal records.",
+    page: <PracticeLogPanel />,
   },
 ];
 

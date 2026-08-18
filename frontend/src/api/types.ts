@@ -107,4 +107,12 @@ export interface GraphJSON {
 export type Trick = components['schemas']['TrickBody']
 export type Tag = components['schemas']['TagBody']
 export type User = components['schemas']['UserOutputBody']
+export type PracticeSession = components['schemas']['PracticeSessionBody']
+export type PracticeLog = components['schemas']['PracticeLogBody']
+export type Goal = components['schemas']['GoalBody']
+export type MetricStats = components['schemas']['MetricStatsBody']
+export type SuggestedTrick = components['schemas']['SuggestedTrickBody']
+export type Metric = 'catches' | 'duration' | 'qualify'
+export type GoalStat = 'best' | 'mean' | 'consistency' | 'total'
+export type Comparator = 'gte' | 'lte'
 

@@ -1,0 +1,57 @@
+import { apiClient } from './client'
+import type { Comparator, Metric, MetricStats, PracticeLog, PracticeSession, SuggestedTrick } from './types'
+
+export const fetchPracticeSessions = async (): Promise<PracticeSession[]> =>
+  apiClient.get('practice-sessions').json<PracticeSession[]>()
+
+export const createPracticeSession = async (
+  id: string,
+  startedAt: string,
+  location?: string,
+  note?: string,
+): Promise<PracticeSession> =>
+  apiClient.post('practice-sessions', { json: { id, startedAt, location, note } }).json<PracticeSession>()
+
+export const endPracticeSession = async (id: string, endedAt: string): Promise<PracticeSession> =>
+  apiClient.patch(`practice-sessions/${id}/end`, { json: { endedAt } }).json<PracticeSession>()
+
+export const deletePracticeSession = async (id: string): Promise<void> => {
+  await apiClient.delete(`practice-sessions/${id}`)
+}
+
+export const fetchSessionLogs = async (sessionId: string): Promise<PracticeLog[]> =>
+  apiClient.get(`practice-sessions/${sessionId}/logs`).json<PracticeLog[]>()
+
+export const fetchTrickLogs = async (trickId: string, limit = 20): Promise<PracticeLog[]> =>
+  apiClient.get('practice-logs', { searchParams: { trickId, limit } }).json<PracticeLog[]>()
+
+export interface LogPracticeInput {
+  id: string
+  sessionId?: string
+  trickId: string
+  metric: Metric
+  attempts: number
+  sumValue?: number
+  maxValue?: number
+  minValue?: number
+  successes?: number
+  performedAt: string
+}
+
+// grain is always 'observation' from this app: a single quick-logged
+// attempt. Pre-aggregated 'summary' rows (e.g. importing an external
+// tracker's totals) aren't exposed as a UI flow yet.
+export const logPractice = async (input: LogPracticeInput): Promise<PracticeLog> =>
+  apiClient.post('practice-logs', { json: { ...input, grain: 'observation' } }).json<PracticeLog>()
+
+export const deletePracticeLog = async (id: string): Promise<void> => {
+  await apiClient.delete(`practice-logs/${id}`)
+}
+
+export const fetchTrickStats = async (trickId: string): Promise<MetricStats[]> =>
+  apiClient.get(`tricks/${trickId}/stats`).json<MetricStats[]>()
+
+export const fetchLeastRecentlyPracticed = async (limit = 5): Promise<SuggestedTrick[]> =>
+  apiClient.get('tricks/least-recent', { searchParams: { limit } }).json<SuggestedTrick[]>()
+
+export type { Comparator, Metric }
