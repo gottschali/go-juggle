@@ -11,3 +11,15 @@ sql:
         emit_json_tags: true
         emit_interface: true
         emit_empty_slices: true
+    rules:
+      - no-select-star
+      - no-unwhere-mutation
+rules:
+  - name: no-select-star
+    message: "avoid SELECT *; list columns explicitly so a schema change surfaces here instead of silently reshaping the result"
+    rule: |
+      query.sql.contains("SELECT *")
+  - name: no-unwhere-mutation
+    message: "UPDATE/DELETE must have a WHERE clause"
+    rule: |
+      (query.sql.contains("UPDATE ") || query.sql.contains("DELETE ")) && !query.sql.contains("WHERE")
