@@ -1,5 +1,5 @@
 # Build stage - siteswap library compiled to WebAssembly
-FROM golang:1.25-alpine AS wasm-builder
+FROM golang:1.26-alpine AS wasm-builder
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
@@ -26,7 +26,7 @@ WORKDIR /app/frontend
 ENV CI=true
 RUN pnpm run build
 # Build stage - backend
-FROM golang:1.25-alpine AS builder
+FROM golang:1.26-alpine AS builder
 RUN apk add --no-cache git
 WORKDIR /app
 COPY go.mod go.sum ./
