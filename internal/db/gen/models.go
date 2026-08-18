@@ -11,6 +11,177 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Comparator string
+
+const (
+	ComparatorGte Comparator = "gte"
+	ComparatorLte Comparator = "lte"
+)
+
+func (e *Comparator) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = Comparator(s)
+	case string:
+		*e = Comparator(s)
+	default:
+		return fmt.Errorf("unsupported scan type for Comparator: %T", src)
+	}
+	return nil
+}
+
+type NullComparator struct {
+	Comparator Comparator `json:"comparator"`
+	Valid      bool       `json:"valid"` // Valid is true if Comparator is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullComparator) Scan(value interface{}) error {
+	if value == nil {
+		ns.Comparator, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.Comparator.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullComparator) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.Comparator), nil
+}
+
+type GoalStat string
+
+const (
+	GoalStatBest        GoalStat = "best"
+	GoalStatMean        GoalStat = "mean"
+	GoalStatConsistency GoalStat = "consistency"
+	GoalStatTotal       GoalStat = "total"
+)
+
+func (e *GoalStat) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = GoalStat(s)
+	case string:
+		*e = GoalStat(s)
+	default:
+		return fmt.Errorf("unsupported scan type for GoalStat: %T", src)
+	}
+	return nil
+}
+
+type NullGoalStat struct {
+	GoalStat GoalStat `json:"goal_stat"`
+	Valid    bool     `json:"valid"` // Valid is true if GoalStat is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullGoalStat) Scan(value interface{}) error {
+	if value == nil {
+		ns.GoalStat, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.GoalStat.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullGoalStat) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.GoalStat), nil
+}
+
+type Grain string
+
+const (
+	GrainObservation Grain = "observation"
+	GrainSummary     Grain = "summary"
+)
+
+func (e *Grain) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = Grain(s)
+	case string:
+		*e = Grain(s)
+	default:
+		return fmt.Errorf("unsupported scan type for Grain: %T", src)
+	}
+	return nil
+}
+
+type NullGrain struct {
+	Grain Grain `json:"grain"`
+	Valid bool  `json:"valid"` // Valid is true if Grain is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullGrain) Scan(value interface{}) error {
+	if value == nil {
+		ns.Grain, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.Grain.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullGrain) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.Grain), nil
+}
+
+type Metric string
+
+const (
+	MetricCatches  Metric = "catches"
+	MetricDuration Metric = "duration"
+	MetricQualify  Metric = "qualify"
+)
+
+func (e *Metric) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = Metric(s)
+	case string:
+		*e = Metric(s)
+	default:
+		return fmt.Errorf("unsupported scan type for Metric: %T", src)
+	}
+	return nil
+}
+
+type NullMetric struct {
+	Metric Metric `json:"metric"`
+	Valid  bool   `json:"valid"` // Valid is true if Metric is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMetric) Scan(value interface{}) error {
+	if value == nil {
+		ns.Metric, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.Metric.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMetric) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.Metric), nil
+}
+
 type RefKind string
 
 const (
@@ -52,6 +223,61 @@ func (ns NullRefKind) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.RefKind), nil
+}
+
+type Goal struct {
+	ID             pgtype.UUID        `json:"id"`
+	UserID         pgtype.UUID        `json:"user_id"`
+	TrickID        pgtype.UUID        `json:"trick_id"`
+	Metric         Metric             `json:"metric"`
+	Stat           GoalStat           `json:"stat"`
+	Comparator     Comparator         `json:"comparator"`
+	Target         pgtype.Numeric     `json:"target"`
+	WindowSessions pgtype.Int4        `json:"window_sessions"`
+	Deadline       pgtype.Timestamptz `json:"deadline"`
+	AchievedAt     pgtype.Timestamptz `json:"achieved_at"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedBy      pgtype.UUID        `json:"created_by"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy      pgtype.UUID        `json:"updated_by"`
+	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy      pgtype.UUID        `json:"deleted_by"`
+}
+
+type PracticeLog struct {
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	SessionID   pgtype.UUID        `json:"session_id"`
+	TrickID     pgtype.UUID        `json:"trick_id"`
+	Metric      Metric             `json:"metric"`
+	Grain       Grain              `json:"grain"`
+	Attempts    int32              `json:"attempts"`
+	SumValue    pgtype.Numeric     `json:"sum_value"`
+	MaxValue    pgtype.Numeric     `json:"max_value"`
+	MinValue    pgtype.Numeric     `json:"min_value"`
+	Successes   pgtype.Int4        `json:"successes"`
+	PerformedAt pgtype.Timestamptz `json:"performed_at"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+}
+
+type PracticeSession struct {
+	ID        pgtype.UUID        `json:"id"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	StartedAt pgtype.Timestamptz `json:"started_at"`
+	EndedAt   pgtype.Timestamptz `json:"ended_at"`
+	Location  pgtype.Text        `json:"location"`
+	Note      pgtype.Text        `json:"note"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	CreatedBy pgtype.UUID        `json:"created_by"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy pgtype.UUID        `json:"deleted_by"`
 }
 
 type Session struct {

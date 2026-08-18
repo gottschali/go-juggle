@@ -13,6 +13,9 @@ import (
 type Querier interface {
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
 	AddTrickTag(ctx context.Context, arg AddTrickTagParams) (TrickTag, error)
+	CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, error)
+	CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error)
+	CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (Siteswap, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
@@ -23,12 +26,25 @@ type Querier interface {
 	DeleteExpiredSessions(ctx context.Context) error
 	DeleteSession(ctx context.Context, id pgtype.UUID) error
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
+	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
+	GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error)
+	GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error)
+	GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetSiteswapByNotation(ctx context.Context, notation string) (Siteswap, error)
 	GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
 	GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
+	GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalStatsRow, error)
+	// Tricks ordered by staleness: never-logged tricks first, then oldest
+	// last-practiced. Backs the practice-suggestions widget.
+	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
+	ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickParams) ([]Goal, error)
+	ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
+	ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error)
+	ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams) ([]PracticeLog, error)
+	ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
 	ListReferencesForTrick(ctx context.Context, fromTrickID pgtype.UUID) ([]TrickReference, error)
 	// A user's own tags plus every fixed (system, owner_id NULL) tag.
 	ListTagsForOwner(ctx context.Context, ownerID pgtype.UUID) ([]Tag, error)
@@ -36,11 +52,36 @@ type Querier interface {
 	ListTrickListItems(ctx context.Context, trickListID pgtype.UUID) ([]TrickListItem, error)
 	ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) ([]TrickList, error)
 	ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error)
+	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
+	// Per-session consistency for a qualify-metric trick, most recent session
+	// first. Sessionless logs are excluded -- there's no session to roll up by.
+	RollingConsistency(ctx context.Context, arg RollingConsistencyParams) ([]RollingConsistencyRow, error)
+	SoftDeleteGoal(ctx context.Context, arg SoftDeleteGoalParams) error
+	SoftDeleteLog(ctx context.Context, arg SoftDeleteLogParams) error
+	SoftDeletePracticeSession(ctx context.Context, arg SoftDeletePracticeSessionParams) error
 	SoftDeleteTag(ctx context.Context, arg SoftDeleteTagParams) error
 	SoftDeleteTrick(ctx context.Context, arg SoftDeleteTrickParams) error
 	SoftDeleteTrickList(ctx context.Context, arg SoftDeleteTrickListParams) error
+	TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error)
+	// Associative rollups, per #87: best=MAX(max_value),
+	// mean=SUM(sum_value)/SUM(attempts), consistency=SUM(successes)/SUM(attempts).
+	// Never a stored avg -- these mix observations and summaries with no
+	// branching. GROUP BY guarantees at least one row per group, and attempts
+	// is CHECKed >= 1, so SUM(attempts) is never zero/null within a group --
+	// but the aggregates themselves (mean for a metric with no sum_value ever
+	// set, any of these when a trick/metric has zero matching logs) can
+	// legitimately be NULL, so every one is cast to ::numeric rather than
+	// ::float8/::int: sqlc maps ::numeric to pgtype.Numeric (nullable-safe,
+	// has a Valid field), whereas a primitive-forcing cast generates a bare
+	// Go float64/int32 that panics scanning a real NULL result. Verified
+	// against a fresh trick with no logs. Converted to *float64/*int32 at the
+	// service layer.
+	TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error)
+	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, error)
+	UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error)
+	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)
 	UpdateTrickName(ctx context.Context, arg UpdateTrickNameParams) (Trick, error)
 }
 
