@@ -34,6 +34,9 @@ cd frontend && npm run dev   # http://localhost:5173 (run `make dev` alongside)
 
 - Do work in a dedicated git worktree on its own branch off `main`, not directly in the primary checkout — keeps `main` clean and lets multiple tasks run side by side.
 - When the task is done, push the branch and open a PR (`gh pr create`) rather than merging or pushing directly to `main`.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/#specification): `<type>[optional scope]: <description>` (types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, ...). When the work is tied to a GitHub issue, reference it in the footer (`Refs #93`), or with a closing keyword (`Closes #93`) if the commit/PR fully resolves it.
+- Branch names: `<type>/<issue-number>-<short-slug>` (e.g. `feat/93-uniform-commit-format`); drop the issue number when there isn't one.
+- PRs that resolve an issue should say so in the description with a closing keyword (`Closes #93`, `Fixes #93`) so merging auto-closes it.
 
 ## Conventions
 
