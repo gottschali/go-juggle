@@ -134,13 +134,10 @@ export const apps: AppMeta[] = [
     Icon: MicrophoneIcon,
     description: "Count juggling catches in real time from the microphone.",
     pageDescription:
-      "Real-time juggling catch counter, driven from the microphone by the rhythm tracker (@gojuggle/audio-tracker-core).",
+      "Counts juggling catches in real time from the microphone. Grant mic access and start juggling; the tracker locks onto the rhythm and keeps counting through quiet catches.",
     page: <AudioCounterPanel />,
     panel: (
-      <PlaceholderPanel
-        status="Open the Audio Counter to count catches live from the mic."
-        details="Powered by @gojuggle/audio-tracker-react."
-      />
+      <PlaceholderPanel status="Open the Audio Counter to count catches live from the mic." />
     ),
   },
   {

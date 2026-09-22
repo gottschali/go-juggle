@@ -24,10 +24,16 @@ export interface AudioCounterState {
   isRecording: boolean;
   /** True while an uploaded file is being decoded and analyzed. */
   isAnalyzing: boolean;
+  /** True once a raw catch has been heard but periodicity hasn't confirmed a
+   *  run yet: the mic is picking something up, counting just hasn't started. */
+  isDetecting: boolean;
   /** Completed runs, in order. */
   sequences: Sequence[];
   /** Non-null after a failed start (e.g. mic permission denied) or analysis. */
   error: string | null;
+  /** Pattern being practised, tagged onto runs as they complete. */
+  pattern: string;
+  setPattern: (pattern: string) => void;
   start: () => Promise<void>;
   stop: () => void;
   toggle: () => void;
@@ -35,6 +41,8 @@ export interface AudioCounterState {
   analyzeFile: (file: File) => Promise<void>;
   /** Clear the completed-run log and the live count. */
   reset: () => void;
+  /** Remove one completed run from the log. */
+  removeSequence: (index: number) => void;
 }
 
 export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounterState {
@@ -43,14 +51,22 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
   const [count, setCount] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isDetecting, setIsDetecting] = useState(false);
   const [sequences, setSequences] = useState<Sequence[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [pattern, setPatternState] = useState("");
 
   const processorRef = useRef<AudioProcessor | null>(null);
   const preparerRef = useRef<AudioPreparer | null>(null);
   const bridgeRef = useRef<TrackerBridge | null>(null);
   const rafRef = useRef(-1);
   const recordingRef = useRef(false);
+  const patternRef = useRef("");
+
+  const setPattern = useCallback((p: string) => {
+    patternRef.current = p;
+    setPatternState(p);
+  }, []);
 
   const stop = useCallback(() => {
     recordingRef.current = false;
@@ -59,6 +75,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
     bridgeRef.current?.stop();
     processorRef.current?.stopRecording();
     setIsRecording(false);
+    setIsDetecting(false);
   }, []);
 
   const start = useCallback(async () => {
@@ -70,9 +87,14 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
       const preparer = new AudioPreparer(source);
       const bridge = new TrackerBridge(
         setCount,
-        (seq) => setSequences((prev) => [...prev, seq]),
+        (seq) => {
+          seq.pattern = patternRef.current;
+          setSequences((prev) => [...prev, seq]);
+        },
         batchSize / sampleRate,
         trackerConfig ?? {},
+        undefined,
+        setIsDetecting,
       );
       processorRef.current = processor;
       preparerRef.current = preparer;
@@ -80,6 +102,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
       recordingRef.current = true;
       setIsRecording(true);
       setCount(0);
+      setIsDetecting(false);
 
       const loop = () => {
         if (!recordingRef.current) return;
@@ -105,6 +128,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
       setIsAnalyzing(true);
       try {
         const runs = await analyzeAudioFile(file, { batchSize, sampleRate, trackerConfig });
+        for (const run of runs) run.pattern = patternRef.current;
         setSequences((prev) => [...prev, ...runs]);
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
@@ -120,8 +144,27 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
     setCount(0);
   }, []);
 
+  const removeSequence = useCallback((index: number) => {
+    setSequences((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
   // Stop the mic and the loop when the component unmounts.
   useEffect(() => () => stop(), [stop]);
 
-  return { count, isRecording, isAnalyzing, sequences, error, start, stop, toggle, analyzeFile, reset };
+  return {
+    count,
+    isRecording,
+    isAnalyzing,
+    isDetecting,
+    sequences,
+    error,
+    pattern,
+    setPattern,
+    start,
+    stop,
+    toggle,
+    analyzeFile,
+    reset,
+    removeSequence,
+  };
 }
