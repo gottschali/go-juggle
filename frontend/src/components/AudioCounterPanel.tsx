@@ -1,10 +1,11 @@
-import { Alert, Badge, Button, FileButton, Group, Loader, Stack, Table, Text } from '@mantine/core'
+import { Alert, ActionIcon, Button, FileButton, Group, Loader, Stack, Table, Text, TextInput } from '@mantine/core'
 import { RecordIcon } from '@phosphor-icons/react/dist/icons/Record'
 import { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
 import { UploadSimpleIcon } from '@phosphor-icons/react/dist/icons/UploadSimple'
 import { ShieldCheckIcon } from '@phosphor-icons/react/dist/icons/ShieldCheck'
 import { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
 import { TableIcon } from '@phosphor-icons/react/dist/icons/Table'
+import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { useAudioCounter } from '@gojuggle/audio-tracker-react'
 import classes from './AudioCounterPanel.module.css'
 
@@ -15,16 +16,33 @@ import classes from './AudioCounterPanel.module.css'
  * same offline analysis.
  */
 export function AudioCounterPanel() {
-  const { count, isRecording, isAnalyzing, sequences, error, toggle, analyzeFile, reset } =
-    useAudioCounter()
+  const {
+    count,
+    isRecording,
+    isAnalyzing,
+    isDetecting,
+    sequences,
+    error,
+    pattern,
+    setPattern,
+    toggle,
+    analyzeFile,
+    removeSequence,
+  } = useAudioCounter()
 
   return (
     <Stack gap="md">
-      <Text size="sm" c="dimmed">
-        Counts juggling catches in real time from the microphone. Grant mic
-        access and start juggling; the tracker locks onto the rhythm and keeps
-        counting through quiet catches.
-      </Text>
+      {/* TODO: search existing patterns the user has logs for (or a
+          learning list) instead of free text. */}
+      <TextInput
+        label="Pattern"
+        placeholder="e.g. 5 ball cascade"
+        value={pattern}
+        onChange={(e) => setPattern(e.currentTarget.value)}
+        maw={320}
+      />
+      {/* TODO: sync completed runs to the user's own practice logs (requires
+          being logged in), with an option to do it automatically. */}
 
       <Group>
         <Button
@@ -51,12 +69,6 @@ export function AudioCounterPanel() {
             </Button>
           )}
         </FileButton>
-
-        {sequences.length > 0 ? (
-          <Button variant="subtle" onClick={reset}>
-            Clear runs
-          </Button>
-        ) : null}
       </Group>
 
       <Group align="baseline" gap="xs">
@@ -65,6 +77,11 @@ export function AudioCounterPanel() {
         </Text>
         <Text c="dimmed">catches{isRecording ? ' (live run)' : ''}</Text>
       </Group>
+      {isRecording && isDetecting && count === 0 ? (
+        <Text size="sm" c="dimmed">
+          Hearing something, listening for a steady rhythm to lock onto…
+        </Text>
+      ) : null}
 
       {error ? (
         <Alert color="red" variant="light" icon={<WarningIcon size={18} />} title="Microphone unavailable">
@@ -75,6 +92,10 @@ export function AudioCounterPanel() {
 
       <Alert color="gray" variant="light" icon={<ShieldCheckIcon size={18} />}>
         <Text size="sm">
+          This is an early experiment with a very naive tracker: counts can
+          be inaccurate. We're working on making it more robust.
+        </Text>
+        <Text size="sm" mt={4}>
           Audio is processed entirely on your device and never leaves it.
         </Text>
         <Text size="sm" c="dimmed" mt={4}>
@@ -95,16 +116,29 @@ export function AudioCounterPanel() {
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Run</Table.Th>
+                <Table.Th>Pattern</Table.Th>
                 <Table.Th>Catches</Table.Th>
+                <Table.Th>Logged at</Table.Th>
+                <Table.Th />
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {sequences.map((s, i) => (
                 <Table.Tr key={i}>
-                  <Table.Td>
-                    <Badge variant="light">{i + 1}</Badge>
-                  </Table.Td>
+                  <Table.Td>{i + 1}</Table.Td>
+                  <Table.Td>{s.pattern || '-'}</Table.Td>
                   <Table.Td>{s.length}</Table.Td>
+                  <Table.Td>{s.endTime.toLocaleTimeString()}</Table.Td>
+                  <Table.Td>
+                    <ActionIcon
+                      variant="subtle"
+                      color="red"
+                      aria-label="Remove run"
+                      onClick={() => removeSequence(i)}
+                    >
+                      <TrashIcon size={16} />
+                    </ActionIcon>
+                  </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>

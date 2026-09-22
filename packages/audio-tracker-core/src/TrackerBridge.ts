@@ -15,6 +15,7 @@ export class TrackerBridge {
     private currentSequence = new Sequence();
     private setCount: (count: number) => void;
     private addSequence: (seq: Sequence) => void;
+    private setDetecting?: (detecting: boolean) => void;
 
     constructor(
         setCount: (count: number) => void,
@@ -22,10 +23,12 @@ export class TrackerBridge {
         batchDuration: number,
         trackerConfig: Partial<TrackerConfig> = {},
         onDebug?: (d: DebugInfo) => void,
+        setDetecting?: (detecting: boolean) => void,
     ) {
         this.setCount = setCount;
         this.addSequence = addSequence;
         this.batchDuration = batchDuration;
+        this.setDetecting = setDetecting;
         this.tracker = new JugglingTracker(trackerConfig, onDebug);
         this.adapter = new SignalAdapter();
     }
@@ -45,9 +48,13 @@ export class TrackerBridge {
     private handle(events: TrackerEvent[]): void {
         for (const e of events) {
             switch (e.type) {
+                case "listening":
+                    this.setDetecting?.(true);
+                    break;
                 case "runStarted":
                     this.currentSequence = new Sequence();
                     this.currentSequence.meta.batchDuration = this.batchDuration;
+                    this.setDetecting?.(false);
                     break;
                 case "catch":
                 case "catchBackfilled":
@@ -62,6 +69,7 @@ export class TrackerBridge {
                     break;
                 case "runDiscarded":
                     this.setCount(0);
+                    this.setDetecting?.(false);
                     break;
                 case "drop":
                     // No pDrop source yet (needs the ML model); unreachable for now.

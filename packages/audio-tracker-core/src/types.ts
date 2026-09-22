@@ -135,6 +135,10 @@ export const DEFAULT_CONFIG: TrackerConfig = {
 export type RunEndReason = "timeout" | "drop" | "flush";
 
 export type TrackerEvent =
+  /** First raw catch accepted after idle; periodicity hasn't confirmed a run
+   *  yet, but something is being listened to. Lets the UI distinguish "not
+   *  hearing anything" from "hearing something, not locked on yet". */
+  | { type: "listening"; t: number }
   | { type: "runStarted"; t: number; count: number }
   | { type: "catch"; t: number; count: number }
   /** Backfilled catches are committed late (after confirmation) and flagged,

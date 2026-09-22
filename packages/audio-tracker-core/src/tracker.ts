@@ -179,6 +179,7 @@ export class JugglingTracker {
       case "idle":
         this.mode = "provisional";
         this.provisionalTimes = [t];
+        events.push({ type: "listening", t });
         return;
       case "provisional":
         this.provisionalTimes.push(t);
