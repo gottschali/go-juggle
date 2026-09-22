@@ -30,6 +30,11 @@ cd frontend && npm run dev   # http://localhost:5173 (run `make dev` alongside)
 - `cmd/server`, `cmd/siteswap-cli` — entry points. The CLI uses Cobra.
 - `frontend/` — React 19 + Vite + Mantine + TanStack Query SPA. Builds into `static/app`. E2E tests in `frontend/e2e/` (Playwright).
 
+## Workflow
+
+- Do work in a dedicated git worktree on its own branch off `main`, not directly in the primary checkout — keeps `main` clean and lets multiple tasks run side by side.
+- When the task is done, push the branch and open a PR (`gh pr create`) rather than merging or pushing directly to `main`.
+
 ## Conventions
 
 - Always run `make test` and `make lint` before committing.
