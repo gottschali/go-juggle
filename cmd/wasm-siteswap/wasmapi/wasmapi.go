@@ -24,6 +24,7 @@ var Functions = map[string]string{
 // Functions; the test in this package fails otherwise, so adding a service
 // method forces a decision about its WASM exposure.
 var ServerOnly = map[string]string{
+	"GeneratePatternsBounded": "range limits for the HTTP API; in the browser the work is the user's own, so `generate` wraps the unbounded GeneratePatterns",
 	"MakeGraphSVG":            "pre-rendered SVG endpoint; the frontend renders the /graph JSON itself",
 	"MakeGraph":               "DOT output backing MakeGraphSVG",
 	"MakeGraphForPattern":     "DOT output backing MakeGraphSVG",
