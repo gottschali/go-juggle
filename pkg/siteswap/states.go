@@ -38,7 +38,11 @@ type Sequence[T any] interface {
 	Set(i int, v T) Sequence[T]
 }
 
-// Adjacent checks if there is a direct transition from state s to other.
+// Adjacent checks if there is a direct transition from state s to other,
+// returning the throws it takes.
+//
+// A transition out of a state with an empty first beat throws nothing, which is
+// notated as a 0 throw rather than an empty list of throws.
 func Adjacent(s, o State) (ts []Throw, ok bool) {
 	if s.Props() != o.Props() {
 		return nil, false
@@ -52,6 +56,8 @@ func Adjacent(s, o State) (ts []Throw, ok bool) {
 			diff = o.Get(i)
 		}
 		if diff > 0 {
+			// a positive difference is an object landing at beat i+1, so one
+			// throw per object: several of them make a multiplex throw
 			for range diff {
 				ts = append(ts, Height(i+1))
 			}
@@ -60,8 +66,8 @@ func Adjacent(s, o State) (ts []Throw, ok bool) {
 			return nil, false
 		}
 	}
-	if throwNow != 0 {
-		return nil, false
+	if throwNow == 0 && len(ts) == 0 {
+		return []Throw{simpleThrow(0)}, true
 	}
 	return ts, true
 }

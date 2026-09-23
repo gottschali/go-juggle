@@ -473,6 +473,34 @@ func TestTransitionBetween(t *testing.T) {
 	}
 }
 
+func TestAdjacent(t *testing.T) {
+	tests := []struct {
+		state    string
+		next     string
+		expected []Throw
+	}{
+		{"111", "1101", []Throw{simpleThrow(4)}},
+		{"0111", "111", []Throw{simpleThrow(0)}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.state, func(t *testing.T) {
+			state, err := NewVanillaState(tt.state)
+			if err != nil {
+				t.Fatalf("NewVanillaState(%q) error: %v", tt.state, err)
+			}
+			next, err := NewVanillaState(tt.next)
+			if err != nil {
+				t.Fatalf("NewVanillaState(%q) error: %v", tt.next, err)
+			}
+			got, _ := Adjacent(state, next)
+			if !slices.Equal(got, tt.expected) {
+				t.Errorf("AdjacentStates(%q) = %v, want %v", tt.state, got, tt.expected)
+			}
+		})
+	}
+}
+
 func Test_siteswapdiagram(_ *testing.T) {
 	diagram, _ := Diagram(3, 5)
 	fmt.Println(diagram)
