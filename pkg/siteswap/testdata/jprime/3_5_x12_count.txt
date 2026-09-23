@@ -1,0 +1,27 @@
+version           7.1
+command line      jprime 3 5 1- -count -x 1 2 -threads 1 -file 3_5_x12_count
+states            10
+shift cycles      2
+short cycles      0
+period bound      8
+states (in mem)   10
+patterns          9
+patterns (total)  9
+nodes completed   32
+work splits       0
+seconds elapsed   0.0004
+seconds working   0.0000
+seconds avail     0.0004
+cores avail       2
+
+patterns
+
+counts
+1, 1
+2, 0
+3, 1
+4, 3
+5, 2
+6, 1
+7, 1
+8, 0
