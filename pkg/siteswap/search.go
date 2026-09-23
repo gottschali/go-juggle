@@ -167,6 +167,19 @@ type PrimeSearchResult struct {
 	Nodes uint64
 }
 
+// GraphStates reports how many states the search would walk, which is what its
+// setup cost is proportional to. Callers choosing between this search and the
+// generator can use it to tell the cheap searches from the expensive ones
+// without building the graph.
+//
+// It returns 0 for parameters the search would reject.
+func (s PrimeSearch) GraphStates() int {
+	if s.Props < 1 || s.MaxHeight > MaxThrowHeight || int(s.MaxHeight) < s.Props {
+		return 0
+	}
+	return choose(int(s.MaxHeight), s.searchProps())
+}
+
 // Search runs the search and returns the patterns found.
 func (s PrimeSearch) Search() ([]*VanillaSiteswap, error) {
 	res, err := s.Run()
@@ -214,16 +227,14 @@ func (s PrimeSearch) Run() (*PrimeSearchResult, error) {
 		return res, nil
 	}
 
-	// max_length[start] is the longest prime pattern that can be rooted at
+	// maxLength[start] is the longest prime pattern that can be rooted at
 	// `start`, or -1 when no pattern can be.
-	maxLength := make([]int, graph.numStates+1)
+	maxLength := graph.primePeriodBounds()
 	maxLength[0] = -1
 	for start := 1; start <= graph.numStates; start++ {
 		if start > graph.maxStartStateUsable[start] {
 			maxLength[start] = -1
-			continue
 		}
-		maxLength[start] = graph.primePeriodBound(start)
 	}
 
 	// the bound falls monotonically as the start state rises, so the largest

@@ -241,22 +241,75 @@ func (g *primeGraph) buildGraphMatrix() {
 // Raising the start state removes the states below it from the graph, which can
 // cascade: a state whose every out-edge led into removed states is itself
 // unreachable, and so on.
+//
+// jprime recomputes the whole propagation for every start state. Because a
+// state that has gone unusable never comes back as the start state rises, the
+// same table falls out of walking the start states once and propagating only
+// the removals each step, which is linear in the graph rather than quadratic.
+// The state removed while serving start state `s` was last usable at `s-1`.
 func (g *primeGraph) findMaxStartStateUsable() {
 	g.maxStartStateUsable = make([]int, g.numStates+1)
+	inMatrix := g.inEdges()
 	usable := make([]bool, g.numStates+1)
-	for i := range usable {
+	outDegree := make([]int, g.numStates+1)
+	inDegree := make([]int, g.numStates+1)
+
+	for i := 1; i <= g.numStates; i++ {
 		usable[i] = true
+		g.maxStartStateUsable[i] = g.numStates
+		outDegree[i] = g.outDegree[i]
+		inDegree[i] = len(inMatrix[i])
 	}
 
-	for start := 1; start <= g.numStates; start++ {
-		usable[start-1] = false
-		g.updateUsableStates(usable)
-		for i := start; i <= g.numStates; i++ {
-			if usable[i] {
-				g.maxStartStateUsable[i] = start
+	var pending []int
+	remove := func(i, start int) {
+		if i < 1 || !usable[i] {
+			return
+		}
+		usable[i] = false
+		g.maxStartStateUsable[i] = start - 1
+		pending = append(pending, i)
+	}
+	propagate := func(start int) {
+		for len(pending) > 0 {
+			i := pending[len(pending)-1]
+			pending = pending[:len(pending)-1]
+			for _, to := range g.outMatrix[i] {
+				if inDegree[to]--; inDegree[to] == 0 {
+					remove(to, start)
+				}
+			}
+			for _, from := range inMatrix[i] {
+				if outDegree[from]--; outDegree[from] == 0 {
+					remove(from, start)
+				}
 			}
 		}
 	}
+
+	// states that are stranded before any start state is raised
+	for i := 1; i <= g.numStates; i++ {
+		if outDegree[i] == 0 || inDegree[i] == 0 {
+			remove(i, 1)
+		}
+	}
+	propagate(1)
+
+	for start := 1; start <= g.numStates; start++ {
+		remove(start-1, start)
+		propagate(start)
+	}
+}
+
+// inEdges returns the reverse adjacency of the graph, indexed by state number.
+func (g *primeGraph) inEdges() [][]int {
+	in := make([][]int, g.numStates+1)
+	for i := 1; i <= g.numStates; i++ {
+		for _, to := range g.outMatrix[i] {
+			in[to] = append(in[to], i)
+		}
+	}
+	return in
 }
 
 // updateUsableStates propagates unusability through the graph, by repeatedly
@@ -401,6 +454,68 @@ func (g *primeGraph) primePeriodBound(start int) int {
 		onecycle = max(onecycle, n)
 	}
 	return max(multicycle, onecycle)
+}
+
+// primePeriodBounds returns primePeriodBound(start) for every start state, in
+// one pass over the graph rather than one scan per start state.
+//
+// Raising the start state only ever deactivates states, and each one leaves at
+// the step after `maxStartStateUsable` says it can last be used, so the three
+// quantities the bound is built from can all be carried forward.
+func (g *primeGraph) primePeriodBounds() []int {
+	// leaving[v] lists the states that are active at start state v but not at
+	// v+1; a state can never outlast its own number, so all of them are >= v
+	leaving := make([][]int, g.numStates+1)
+	for i := 1; i <= g.numStates; i++ {
+		if v := g.maxStartStateUsable[i]; v >= 1 {
+			leaving[v] = append(leaving[v], i)
+		}
+	}
+
+	numActive := make([]int, g.numCycles)
+	for i := 1; i <= g.numStates; i++ {
+		if g.maxStartStateUsable[i] >= 1 {
+			numActive[g.cycleNum[i]]++
+		}
+	}
+
+	// running totals of the three terms primePeriodBound combines
+	sumMin, cyclesActive, maxActive := 0, 0, 0
+	cyclesWith := make([]int, g.numStates+2) // how many cycles have each count
+	for c, n := range numActive {
+		sumMin += min(n, g.cyclePeriod[c]-1)
+		if n > 0 {
+			cyclesActive++
+		}
+		cyclesWith[n]++
+		maxActive = max(maxActive, n)
+	}
+
+	bounds := make([]int, g.numStates+1)
+	for start := 1; start <= g.numStates; start++ {
+		bounds[start] = maxActive
+		if cyclesActive > 1 {
+			bounds[start] = max(bounds[start], sumMin)
+		}
+
+		for _, i := range leaving[start] {
+			c := g.cycleNum[i]
+			if numActive[c] <= g.cyclePeriod[c]-1 {
+				sumMin--
+			}
+			cyclesWith[numActive[c]]--
+			numActive[c]--
+			cyclesWith[numActive[c]]++
+			if numActive[c] == 0 {
+				cyclesActive--
+			}
+			// counts only ever fall by one, so the largest does too
+			if maxActive > 0 && cyclesWith[maxActive] == 0 {
+				maxActive--
+			}
+		}
+	}
+	return bounds
 }
 
 // excludeStates returns, for each state, the states that a link throw out of it
