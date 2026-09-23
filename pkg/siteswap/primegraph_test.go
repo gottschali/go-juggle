@@ -191,11 +191,9 @@ func TestPrimeGraphMaxStartStateUsable(t *testing.T) {
 			}
 		}
 
-		// recompute directly for a few start states
-		for _, start := range []int{1, 2, g.numStates / 2, g.numStates} {
-			if start < 1 {
-				continue
-			}
+		// recompute the whole table the way jprime does, from scratch for
+		// every start state
+		for start := 1; start <= g.numStates; start++ {
 			usable := make([]bool, g.numStates+1)
 			for i := range usable {
 				usable[i] = true
@@ -389,4 +387,17 @@ func newMarkingWorker(g *primeGraph) *primeWorker {
 	}
 	w.excludeTail, w.excludeHead = g.excludeStates()
 	return w
+}
+
+// TestPrimePeriodBounds checks the one-pass table against the direct
+// calculation it replaces, for every start state.
+func TestPrimePeriodBounds(t *testing.T) {
+	forEachGraph(t, func(t *testing.T, g *primeGraph) {
+		bounds := g.primePeriodBounds()
+		for start := 1; start <= g.numStates; start++ {
+			if want := g.primePeriodBound(start); bounds[start] != want {
+				t.Fatalf("start %d: bound %d, want %d", start, bounds[start], want)
+			}
+		}
+	})
 }
