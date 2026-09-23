@@ -341,6 +341,20 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		}
 		siteswaps = filterAllowedHeights(siteswaps, allowed)
 		siteswaps = filterMustHeights(siteswaps, mustHeights)
+	} else if search, ok := primeSearchFor(props, maxHeight, minPeriod, maxPeriod, allowed, filters); ok {
+		// Only prime patterns are wanted, and there are enough of them to find
+		// that walking the state graph beats generating every pattern and
+		// throwing the composite ones away.
+		vs, err := search.Search()
+		if err != nil {
+			return nil, fmt.Errorf("failed to search for prime siteswaps: %w", err)
+		}
+		for _, v := range vs {
+			// the search roots each pattern at the lowest numbered state of
+			// its cycle; the generator reports the canonical rotation
+			siteswaps = append(siteswaps, v.Normalize().Dump())
+		}
+		siteswaps = filterMustHeights(siteswaps, mustHeights)
 	} else {
 		g := siteswap.NewGenerator(props, minPeriod, minHeight)
 		g = g.WithPeriodRange(minPeriod, maxPeriod)
@@ -385,6 +399,43 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		Siteswaps: siteswaps,
 		Count:     len(siteswaps),
 	}, nil
+}
+
+// Thresholds for preferring the prime graph search over the generator. The
+// search pays a setup cost proportional to the size of the state graph and then
+// only ever visits prime patterns, while the generator starts immediately but
+// spends most of its time on composite patterns it will discard. So the search
+// wins for long periods and loses on big graphs, where its setup dominates and
+// almost every pattern is prime anyway.
+//
+// The crossover measured by BenchmarkPrimeSearch and BenchmarkPrimeGenerator
+// sits near period 4 for the smallest graphs and rises with graph size: at
+// 12870 states (8 props, max throw 16) the search only pulls ahead at period 7,
+// and at 184756 states (10, 20) not by period 9. These limits stay inside the
+// region where the search is at worst a match and usually several times faster.
+const (
+	primeSearchMinPeriod = 5
+	primeSearchMaxStates = 5000
+)
+
+// primeSearchFor returns the prime pattern search to use for these parameters,
+// and whether it is the better tool for the job than the generator.
+func primeSearchFor(
+	props int, maxHeight siteswap.Height, minPeriod, maxPeriod int,
+	allowed []siteswap.Height, filters []FilterSpec,
+) (siteswap.PrimeSearch, bool) {
+	search := siteswap.NewPrimeSearch(props, maxHeight).
+		WithPeriodRange(minPeriod, maxPeriod).
+		WithHeights(allowed)
+
+	if !hasFilter(filters, criteriaPrime, FilterOnly) {
+		return search, false
+	}
+	if maxPeriod < primeSearchMinPeriod {
+		return search, false
+	}
+	states := search.GraphStates()
+	return search, states > 0 && states <= primeSearchMaxStates
 }
 
 // filterAllowedHeights keeps only patterns whose throws (with empty beats
