@@ -87,26 +87,33 @@ func hasFilter(specs []FilterSpec, criteria string, ft FilterType) bool {
 	return false
 }
 
-// applyFilter applies a filter to a list of siteswaps
-func (s *SiteswapService) applyFilter(
-	siteswaps []*siteswap.Siteswap, criteria FilterCriteria, ft FilterType,
-) []*siteswap.Siteswap {
-	var filtered []*siteswap.Siteswap
-	for _, ss := range siteswaps {
-		matches := criteria.Test(ss)
-		switch ft {
-		case FilterInclude:
-			// Include all patterns
-		case FilterExclude:
-			if matches {
-				continue
-			}
-		case FilterOnly:
-			if !matches {
-				continue
+// keepFunc compiles a whole filter spec into a single per-pattern predicate,
+// so generation can drop a pattern the moment it is produced instead of
+// building the full list first and filtering it afterwards.
+func (s *SiteswapService) keepFunc(specs []FilterSpec) (func(*siteswap.Siteswap) bool, error) {
+	tests := make([]func(*siteswap.Siteswap) bool, 0, len(specs))
+	for _, spec := range specs {
+		criteria, err := s.createFilterCriteria(spec.Criteria)
+		if err != nil {
+			return nil, fmt.Errorf("invalid filter criteria: %w", err)
+		}
+		ft, err := s.parseFilterType(spec.Type)
+		if err != nil {
+			return nil, fmt.Errorf("invalid filter type: %w", err)
+		}
+		if ft == FilterInclude {
+			continue // include keeps every pattern, so it needs no test
+		}
+		tests = append(tests, func(ss *siteswap.Siteswap) bool {
+			return criteria.Test(ss) == (ft == FilterOnly)
+		})
+	}
+	return func(ss *siteswap.Siteswap) bool {
+		for _, test := range tests {
+			if !test(ss) {
+				return false
 			}
 		}
-		filtered = append(filtered, ss)
-	}
-	return filtered
+		return true
+	}, nil
 }

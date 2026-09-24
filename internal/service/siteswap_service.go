@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
@@ -32,6 +33,8 @@ type GenerateResult struct {
 	Siteswaps      []*siteswap.Siteswap `json:"siteswaps" doc:"List of generated siteswaps with entries"`
 	ExcludeHeights string               `json:"exclude_heights" example:"1,2" doc:"Comma-separated list of heights to exclude"`
 	Reason         string               `json:"reason,omitempty" example:"must-include heights sum to 9 but 3 props over period 2 sum to 6" doc:"Why no siteswaps were generated, when provably infeasible"`
+	Truncated      bool                 `json:"truncated,omitempty" example:"false" doc:"Generation stopped at the requested limit, so further patterns may exist"`
+	Order          []string             `json:"order,omitempty" doc:"Notations in sorted order. Only set for streamed generation, where the patterns themselves went out in the batches: a client reorders what it already has instead of receiving every pattern twice."`
 }
 
 // NewSiteswapService creates a new SiteswapService
@@ -260,10 +263,38 @@ type GenerateParams struct {
 	Filters        string `json:"filters"`
 	DisableEntries bool   `json:"disable_entries"`
 	Sorters        string `json:"sorters"`
+	// Limit caps how many patterns are produced; generation stops once it is
+	// reached and the result is marked Truncated. 0 means no limit.
+	Limit int `json:"limit"`
 }
 
 // GeneratePatterns generates siteswap patterns based on the given parameters
 func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResult, error) {
+	return s.generate(params, nil)
+}
+
+// GeneratePatternsStream generates the same patterns as GeneratePatterns, but
+// hands them to emit in batches as they are found instead of only at the end,
+// so a caller can show partial results while a long search is still running.
+// Returning false from emit stops generation.
+//
+// The patterns travel in the batches only: the returned GenerateResult leaves
+// Siteswaps empty and reports the sort order in Order, so a client reorders
+// what it already received rather than receiving everything a second time.
+func (s *SiteswapService) GeneratePatternsStream(
+	params GenerateParams, emit func([]*siteswap.Siteswap) bool,
+) (*GenerateResult, error) {
+	if emit == nil {
+		return nil, fmt.Errorf("generate stream: emit function must not be nil")
+	}
+	return s.generate(params, emit)
+}
+
+// generate is the shared body of GeneratePatterns and GeneratePatternsStream.
+// A nil emit collects everything into the result instead of streaming it.
+func (s *SiteswapService) generate(
+	params GenerateParams, emit func([]*siteswap.Siteswap) bool,
+) (*GenerateResult, error) {
 	filters, err := ParseFilter(params.Filters)
 	if err != nil {
 		return nil, fmt.Errorf("invalid filters: %w", err)
@@ -271,6 +302,9 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 	sorters, err := parseSortSpec(params.Sorters)
 	if err != nil {
 		return nil, fmt.Errorf("invalid sorting spec: %w", err)
+	}
+	if params.Limit < 0 {
+		return nil, fmt.Errorf("invalid limit: %d must not be negative", params.Limit)
 	}
 	props, err := parseNonNegative(params.Props)
 	if err != nil {
@@ -331,74 +365,178 @@ func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResu
 		return &GenerateResult{Siteswaps: []*siteswap.Siteswap{}, Count: 0, Reason: reason}, nil
 	}
 
-	siteswaps := make([]*siteswap.Siteswap, 0)
-	if multiplex > 1 {
-		// Multiplex generation honors only the max height; restrict the
-		// remaining height constraints afterwards.
-		for p := minPeriod; p <= maxPeriod; p++ {
-			gp := siteswap.GenerateMultiplexPatterns(uint(props), uint(p), maxHeight, uint(multiplex), startState)
-			siteswaps = append(siteswaps, gp...)
+	keep, err := s.keepFunc(filters)
+	if err != nil {
+		return nil, err
+	}
+	out := newCollector(keep, params.Limit, emit)
+
+	switch search, usePrimeSearch := primeSearchFor(
+		props, maxHeight, minPeriod, maxPeriod, allowed, filters,
+	); {
+	case multiplex > 1:
+		// Multiplex generation honors only the max height and is not
+		// instrumented for the must-multiset, so both are checked per pattern.
+		// It also has no push mode: patterns arrive one period at a time.
+		out.also(allowedHeightsFunc(allowed), mustHeightsFunc(mustHeights))
+		for p := minPeriod; p <= maxPeriod && !out.stopped; p++ {
+			for _, ss := range siteswap.GenerateMultiplexPatterns(
+				uint(props), uint(p), maxHeight, uint(multiplex), startState,
+			) {
+				if !out.add(ss) {
+					break
+				}
+			}
 		}
-		siteswaps = filterAllowedHeights(siteswaps, allowed)
-		siteswaps = filterMustHeights(siteswaps, mustHeights)
-	} else if search, ok := primeSearchFor(props, maxHeight, minPeriod, maxPeriod, allowed, filters); ok {
+	case usePrimeSearch:
 		// Only prime patterns are wanted, and there are enough of them to find
 		// that walking the state graph beats generating every pattern and
 		// throwing the composite ones away.
-		vs, err := search.Search()
-		if err != nil {
-			return nil, fmt.Errorf("failed to search for prime siteswaps: %w", err)
-		}
-		for _, v := range vs {
+		out.also(mustHeightsFunc(mustHeights))
+		search = search.WithPatternFunc(func(v *siteswap.VanillaSiteswap) bool {
 			// the search roots each pattern at the lowest numbered state of
 			// its cycle; the generator reports the canonical rotation
-			siteswaps = append(siteswaps, v.Normalize().Dump())
+			return out.add(v.Normalize().Dump())
+		})
+		if _, err := search.Run(); err != nil {
+			return nil, fmt.Errorf("failed to search for prime siteswaps: %w", err)
 		}
-		siteswaps = filterMustHeights(siteswaps, mustHeights)
-	} else {
+	default:
 		g := siteswap.NewGenerator(props, minPeriod, minHeight)
 		g = g.WithPeriodRange(minPeriod, maxPeriod)
 		g = g.WithHeights(allowed)
 		g = g.WithMustHeights(mustHeights)
 		// When only single-orbit patterns are wanted, generate them directly
 		// instead of generating everything and discarding the rest. The
-		// post-filter below then passes them through unchanged.
+		// keep predicate then passes them through unchanged.
 		if hasFilter(filters, criteriaSingleOrbit, FilterOnly) {
 			g = g.WithSingleOrbit()
 		}
-		vs, err := g.Generate()
-		if err != nil {
+		g = g.WithPatternFunc(func(v *siteswap.VanillaSiteswap) bool {
+			return out.add(v.Dump())
+		})
+		if _, err := g.Generate(); err != nil {
 			return nil, fmt.Errorf("failed to generate siteswaps: %w", err)
 		}
-		for _, v := range vs {
-			siteswaps = append(siteswaps, v.Dump())
-		}
 	}
 
-	// Apply filters
-	for _, filterSpec := range filters {
-		criteria, err := s.createFilterCriteria(filterSpec.Criteria)
-		if err != nil {
-			return nil, fmt.Errorf("invalid filter criteria: %w", err)
-		}
-
-		filterType, err := s.parseFilterType(filterSpec.Type)
-		if err != nil {
-			return nil, fmt.Errorf("invalid filter type: %w", err)
-		}
-
-		siteswaps = s.applyFilter(siteswaps, criteria, filterType)
-	}
-
-	// Sort the result
 	// always add a tiebreaker
 	sorters = append(sorters, sortByNotation)
-	sort(siteswaps, sorters...)
+	return out.result(sorters), nil
+}
 
-	return &GenerateResult{
-		Siteswaps: siteswaps,
-		Count:     len(siteswaps),
-	}, nil
+// How much of a streamed result is held back before it goes out: a batch is
+// flushed once it has this many patterns, or once this long has passed since
+// the last one, whichever comes first. The size keeps the per-batch overhead
+// (a JSON encode and, in the browser, a postMessage) off the hot path; the
+// interval keeps a search that finds patterns rarely from looking stalled.
+const (
+	streamBatchSize     = 200
+	streamFlushInterval = 150 * time.Millisecond
+)
+
+// collector receives every generated pattern, drops the ones the filters
+// reject, and either accumulates the rest or streams them out in batches. It
+// is also what enforces the result limit: add reports false once generation
+// should stop, which the producers pass back into their search.
+type collector struct {
+	keep      func(*siteswap.Siteswap) bool
+	limit     int
+	emit      func([]*siteswap.Siteswap) bool
+	batch     []*siteswap.Siteswap
+	all       []*siteswap.Siteswap
+	lastFlush time.Time
+	truncated bool
+	stopped   bool
+}
+
+func newCollector(
+	keep func(*siteswap.Siteswap) bool, limit int, emit func([]*siteswap.Siteswap) bool,
+) *collector {
+	return &collector{
+		keep:      keep,
+		limit:     limit,
+		emit:      emit,
+		all:       make([]*siteswap.Siteswap, 0),
+		lastFlush: time.Now(),
+	}
+}
+
+// also narrows the collector with further per-pattern conditions, for the
+// constraints a particular producer does not enforce itself.
+func (c *collector) also(keep ...func(*siteswap.Siteswap) bool) {
+	prev := c.keep
+	c.keep = func(ss *siteswap.Siteswap) bool {
+		if !prev(ss) {
+			return false
+		}
+		for _, k := range keep {
+			if !k(ss) {
+				return false
+			}
+		}
+		return true
+	}
+}
+
+// add takes one generated pattern and reports whether generation should carry
+// on. A rejected pattern is not a reason to stop, a full result is.
+func (c *collector) add(ss *siteswap.Siteswap) bool {
+	if c.stopped {
+		return false
+	}
+	if !c.keep(ss) {
+		return true
+	}
+	c.all = append(c.all, ss)
+	if c.emit != nil {
+		c.batch = append(c.batch, ss)
+		if len(c.batch) >= streamBatchSize || time.Since(c.lastFlush) >= streamFlushInterval {
+			if !c.flush() {
+				return false
+			}
+		}
+	}
+	if c.limit > 0 && len(c.all) >= c.limit {
+		c.truncated = true
+		c.stopped = true
+		return false
+	}
+	return true
+}
+
+// flush hands the pending batch to the consumer, and reports whether it wants
+// more. It is a no-op when nothing is pending or nothing is streaming.
+func (c *collector) flush() bool {
+	if c.emit == nil || len(c.batch) == 0 {
+		return !c.stopped
+	}
+	batch := c.batch
+	c.batch = nil
+	c.lastFlush = time.Now()
+	if !c.emit(batch) {
+		c.stopped = true
+		return false
+	}
+	return true
+}
+
+// result sorts what was collected and packages it. A streaming collector
+// reports the order the patterns should be shown in rather than the patterns,
+// which already went out in the batches.
+func (c *collector) result(sorters []compare) *GenerateResult {
+	c.flush()
+	sort(c.all, sorters...)
+	res := &GenerateResult{Count: len(c.all), Truncated: c.truncated}
+	if c.emit == nil {
+		res.Siteswaps = c.all
+		return res
+	}
+	res.Order = make([]string, len(c.all))
+	for i, ss := range c.all {
+		res.Order[i] = ss.Notation
+	}
+	return res
 }
 
 // Thresholds for preferring the prime graph search over the generator. The
@@ -438,77 +576,71 @@ func primeSearchFor(
 	return search, states > 0 && states <= primeSearchMaxStates
 }
 
-// filterAllowedHeights keeps only patterns whose throws (with empty beats
-// counting as height 0) all lie in the allowed set. The generator only
-// bounds the maximum height, so exclusions and minimums are applied here.
-func filterAllowedHeights(siteswaps []*siteswap.Siteswap, allowed []siteswap.Height) []*siteswap.Siteswap {
+// throwCounts tallies a pattern's throws by height, with empty beats counting
+// as height 0. It reports false for a notation it cannot read as plain heights,
+// which the height constraints then treat as failing.
+func throwCounts(ss *siteswap.Siteswap) (map[siteswap.Height]int, bool) {
+	counts := make(map[siteswap.Height]int)
+	for _, r := range ss.Notation {
+		if r == '[' || r == ']' {
+			continue
+		}
+		h, err := siteswap.ParseHeight(string(r))
+		if err != nil {
+			return nil, false
+		}
+		counts[h]++
+	}
+	return counts, true
+}
+
+// allowedHeightsFunc reports whether every throw of a pattern lies in the
+// allowed set. The multiplex generator only bounds the maximum height, so
+// exclusions and minimums are checked per pattern instead.
+func allowedHeightsFunc(allowed []siteswap.Height) func(*siteswap.Siteswap) bool {
 	allowedSet := make(map[siteswap.Height]struct{}, len(allowed))
 	for _, h := range allowed {
 		allowedSet[h] = struct{}{}
 	}
-	res := make([]*siteswap.Siteswap, 0, len(siteswaps))
-outer:
-	for _, ss := range siteswaps {
-		for _, r := range ss.Notation {
-			if r == '[' || r == ']' {
-				continue
-			}
-			h, err := siteswap.ParseHeight(string(r))
-			if err != nil {
-				continue outer
-			}
+	return func(ss *siteswap.Siteswap) bool {
+		counts, ok := throwCounts(ss)
+		if !ok {
+			return false
+		}
+		for h := range counts {
 			if _, ok := allowedSet[h]; !ok {
-				continue outer
+				return false
 			}
 		}
-		res = append(res, ss)
+		return true
 	}
-	return res
 }
 
-// filterMustHeights keeps only patterns whose per-height throw counts cover the
-// must-multiset (a height required k times must appear at least k times). Empty
-// must leaves the input unchanged. Used for the multiplex path, whose matrix
-// generation is not instrumented for the constraint; the vanilla generator
-// honors it during generation instead.
-func filterMustHeights(siteswaps []*siteswap.Siteswap, must []siteswap.Height) []*siteswap.Siteswap {
+// mustHeightsFunc reports whether a pattern's per-height throw counts cover the
+// must-multiset (a height required k times must appear at least k times). An
+// empty must-multiset accepts everything. Used by the producers that are not
+// instrumented for the constraint - the multiplex generator and the prime
+// search; the vanilla generator honors it during generation instead.
+func mustHeightsFunc(must []siteswap.Height) func(*siteswap.Siteswap) bool {
 	if len(must) == 0 {
-		return siteswaps
+		return func(*siteswap.Siteswap) bool { return true }
 	}
 	need := make(map[siteswap.Height]int, len(must))
 	for _, m := range must {
 		need[m]++
 	}
-	res := make([]*siteswap.Siteswap, 0, len(siteswaps))
-	for _, ss := range siteswaps {
-		counts := make(map[siteswap.Height]int)
-		ok := true
-		for _, r := range ss.Notation {
-			if r == '[' || r == ']' {
-				continue
-			}
-			h, err := siteswap.ParseHeight(string(r))
-			if err != nil {
-				ok = false
-				break
-			}
-			counts[h]++
-		}
+	return func(ss *siteswap.Siteswap) bool {
+		counts, ok := throwCounts(ss)
 		if !ok {
-			continue
+			return false
 		}
-		hasAll := true
 		for m, c := range need {
 			if counts[m] < c {
-				hasAll = false
-				break
+				return false
 			}
 		}
-		if hasAll {
-			res = append(res, ss)
-		}
+		return true
 	}
-	return res
 }
 
 // mustInfeasibilityReason returns a human-readable explanation when the

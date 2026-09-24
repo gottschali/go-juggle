@@ -135,6 +135,8 @@ var (
 	filter        string
 	sort          string
 	exclude       string
+	limit         int
+	stream        bool
 	showEntry     bool
 	compressEdges bool
 )
@@ -177,6 +179,10 @@ func init() {
 		"Exclude specific heights (comma-separated): 1,2,a,b")
 	generateCmd.Flags().BoolVar(&showEntry, "entry", false,
 		"Show a minimal entry throw for the siteswap, e.g., 561 -> (5)561")
+	generateCmd.Flags().IntVarP(&limit, "limit", "l", 0,
+		"Stop after this many siteswaps (0 for no limit)")
+	generateCmd.Flags().BoolVar(&stream, "stream", false,
+		"Print siteswaps as they are found instead of sorted at the end")
 
 	statesCmd.AddCommand(graphCmd)
 	rootCmd.AddCommand(diagramCmd, infoCmd, generateCmd, transitionCmd, statesCmd)
@@ -242,7 +248,7 @@ func runInfo(_ *cobra.Command, args []string) {
 
 func runGenerate(_ *cobra.Command, _ []string) {
 	siteswapService := service.NewSiteswapService()
-	result, err := siteswapService.GeneratePatterns(service.GenerateParams{
+	params := service.GenerateParams{
 		Props:          props,
 		Period:         period,
 		Height:         heightRange,
@@ -252,26 +258,48 @@ func runGenerate(_ *cobra.Command, _ []string) {
 		Filters:        filter,
 		Sorters:        sort,
 		DisableEntries: !showEntry,
-	})
+		Limit:          limit,
+	}
+
+	var result *service.GenerateResult
+	var err error
+	if stream {
+		// Long searches otherwise print nothing until they finish; --stream
+		// trades the sorted order for patterns appearing as they are found,
+		// which also makes the output pipeable into head.
+		result, err = siteswapService.GeneratePatternsStream(params, func(batch []*siteswap.Siteswap) bool {
+			for _, s := range batch {
+				printGenerated(s)
+			}
+			return true
+		})
+	} else {
+		result, err = siteswapService.GeneratePatterns(params)
+	}
 	if err != nil {
 		log.Fatalf("Error: %v", err)
 	}
 
-	if len(result.Siteswaps) == 0 {
+	if result.Count == 0 {
 		fmt.Println("No siteswaps found with the given parameters.")
 		return
 	}
 
 	for _, s := range result.Siteswaps {
-		if len(s.Entry) > 0 {
-			fmt.Printf("(%s)", s.Entry)
-		}
-		fmt.Println(s.Notation)
+		printGenerated(s)
 	}
 
-	if len(result.Siteswaps) > 0 {
-		fmt.Fprintf(os.Stderr, "Found %d siteswaps\n", result.Count)
+	fmt.Fprintf(os.Stderr, "Found %d siteswaps\n", result.Count)
+	if result.Truncated {
+		fmt.Fprintf(os.Stderr, "Stopped at the limit of %d; raise --limit for more\n", limit)
 	}
+}
+
+func printGenerated(s *siteswap.Siteswap) {
+	if len(s.Entry) > 0 {
+		fmt.Printf("(%s)", s.Entry)
+	}
+	fmt.Println(s.Notation)
 }
 
 // find a shortest siteswap that contains all the given patterns as subsequences
