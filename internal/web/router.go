@@ -187,6 +187,7 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		MustHeights    string `query:"must_heights" example:"5,7" doc:"Comma-separated list of heights that must each appear (repeats mean required counts)"`
 		Filter         string `query:"filter" example:"prime=only,single_orbit=only" doc:"Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit. Types: include, exclude, only."`
 		Sorters        string `query:"sorters" example:"props=asc,excited=asc,notation=asc" doc:"Sorting specification"`
+		Limit          int    `query:"limit" minimum:"0" maximum:"100000" default:"0" example:"1000" doc:"Stop after this many siteswaps (0 for no limit); the response is then marked truncated"`
 	}) (*generateOutput, error) {
 		resp := &generateOutput{}
 		res, err := sss.GeneratePatternsBounded(service.GenerateParams{
@@ -198,6 +199,7 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 			MustHeights:    input.MustHeights,
 			Filters:        input.Filter,
 			Sorters:        input.Sorters,
+			Limit:          input.Limit,
 		})
 		if err != nil {
 			return nil, err
