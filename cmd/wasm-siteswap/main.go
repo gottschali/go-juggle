@@ -83,6 +83,30 @@ var handlers = map[string]func(args []js.Value) any{
 		return result(res, err)
 	},
 
+	// generateStream(paramsJson, onBatch) runs the same generation as
+	// `generate`, invoking onBatch with the JSON of each batch of patterns as
+	// it is found. Returning a falsy value from onBatch stops the search. The
+	// final result carries the sort order instead of the patterns, which have
+	// all gone out through the callback already.
+	"generateStream": func(args []js.Value) any {
+		var params service.GenerateParams
+		if err := json.Unmarshal([]byte(args[0].String()), &params); err != nil {
+			return result(nil, fmt.Errorf("invalid generate params: %w", err))
+		}
+		onBatch := args[1]
+		if onBatch.Type() != js.TypeFunction {
+			return result(nil, fmt.Errorf("generateStream: second argument must be a function"))
+		}
+		res, err := svc.GeneratePatternsStream(params, func(batch []*siteswap.Siteswap) bool {
+			b, err := json.Marshal(batch)
+			if err != nil {
+				return false
+			}
+			return onBatch.Invoke(string(b)).Truthy()
+		})
+		return result(res, err)
+	},
+
 	"graph": func(args []js.Value) any {
 		res, err := svc.MakeGraphJSON(args[0].String(), args[1].String(), args[2].String())
 		return result(res, err)

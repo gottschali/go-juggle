@@ -7,7 +7,7 @@
  * The artifacts under public/wasm/ are produced by `make wasm`.
  */
 
-import type { CallMessage, ResultMessage } from './goSiteswap.worker'
+import type { CallMessage, ChunkMessage, ResultMessage } from './goSiteswap.worker'
 
 /** Every Go function returns its JSON payload as a string, or an error. */
 interface RawResult {
@@ -36,6 +36,10 @@ export interface GoSiteswapApi {
   diagramGrid(props: string, height: string): RawResult | Promise<RawResult>
   diagramPath(pattern: string, height: string): RawResult | Promise<RawResult>
   generate(paramsJson: string): RawResult | Promise<RawResult>
+  generateStream(
+    paramsJson: string,
+    onBatch: (json: string) => boolean,
+  ): RawResult | Promise<RawResult>
   graph(props: string, height: string, multiplex: string): RawResult | Promise<RawResult>
 }
 
@@ -52,8 +56,34 @@ export const GO_API_FUNCTIONS = Object.keys({
   diagramGrid: true,
   diagramPath: true,
   generate: true,
+  generateStream: true,
   graph: true,
 } satisfies Record<keyof GoSiteswapApi, true>) as (keyof GoSiteswapApi)[]
+
+/**
+ * The Go functions that take a chunk callback as their last argument. They are
+ * called through streamGo rather than callGo: a callback cannot be posted to
+ * the worker, so the worker supplies its own (see streamingCallback there).
+ */
+export type GoStreamFunction = 'generateStream'
+
+/** A running streaming call. */
+export interface GoStream<T> {
+  /** The final summary, once the Go function returns. */
+  result: Promise<T>
+  /** Abandons the call; `result` rejects with a GoStreamCancelled. */
+  cancel(): void
+}
+
+/** Rejection reason for a streaming call the caller gave up on. */
+export class GoStreamCancelled extends Error {
+  constructor() {
+    super('the siteswap search was cancelled')
+    this.name = 'GoStreamCancelled'
+  }
+}
+
+export const isCancelled = (err: unknown): boolean => err instanceof GoStreamCancelled
 
 type GoGlobal = typeof globalThis & {
   __goSiteswap?: GoSiteswapApi
@@ -65,23 +95,78 @@ interface GoInstance {
   instance: WebAssembly.Instance
 }
 
-let apiPromise: Promise<GoSiteswapApi> | undefined
+/**
+ * Where the wasm module actually runs. Both hosts expose the same API; they
+ * differ in how a streaming call reaches it and, crucially, in how it is
+ * cancelled - see the two implementations below.
+ */
+interface GoHost {
+  api: GoSiteswapApi
+  stream(
+    fn: GoStreamFunction,
+    args: unknown[],
+    onChunk: (chunk: string) => void,
+  ): GoStream<RawResult>
+}
+
+let hostPromise: Promise<GoHost> | undefined
+
+function getHost(): Promise<GoHost> {
+  hostPromise ??= load().catch((err: unknown) => {
+    // Do not cache failures, so a reload/retry can succeed.
+    hostPromise = undefined
+    throw err
+  })
+  return hostPromise
+}
 
 /** Loads and instantiates the WASM module once; later calls reuse it. */
 export function getGoSiteswap(): Promise<GoSiteswapApi> {
-  apiPromise ??= load().catch((err: unknown) => {
-    // Do not cache failures, so a reload/retry can succeed.
-    apiPromise = undefined
-    throw err
-  })
-  return apiPromise
+  return getHost().then((host) => host.api)
 }
 
 /** Calls one WASM function and parses its JSON payload. */
 export async function callGo<T>(
   fn: (api: GoSiteswapApi) => RawResult | Promise<RawResult>,
 ): Promise<T> {
-  const raw = await fn(await getGoSiteswap())
+  return parse<T>(await fn(await getGoSiteswap()))
+}
+
+/**
+ * Calls one of the streaming WASM functions, handing each chunk of JSON to
+ * onChunk as the Go side produces it and resolving with the final summary.
+ *
+ * Unlike callGo this takes the function by name rather than as a closure: the
+ * call may have to cross a worker boundary, where only data can travel.
+ */
+export function streamGo<T>(
+  fn: GoStreamFunction,
+  args: unknown[],
+  onChunk: (chunk: string) => void,
+): GoStream<T> {
+  let cancel = () => {
+    cancelled = true
+  }
+  let cancelled = false
+
+  const result = getHost().then((host) => {
+    if (cancelled) throw new GoStreamCancelled()
+    const call = host.stream(fn, args, onChunk)
+    cancel = call.cancel
+    return call.result.then(parse<T>)
+  })
+
+  return {
+    result,
+    // Read through the binding so a cancel before the module has loaded still
+    // takes effect once it has.
+    cancel: () => {
+      cancel()
+    },
+  }
+}
+
+function parse<T>(raw: RawResult): T {
   if (raw.error !== undefined) {
     throw new Error(raw.error)
   }
@@ -91,14 +176,14 @@ export async function callGo<T>(
   return JSON.parse(raw.data) as T
 }
 
-function load(): Promise<GoSiteswapApi> {
+function load(): Promise<GoHost> {
   // vitest runs in Node (no `window`); keep running the wasm module inline
   // there, both because there's no page to freeze and because a real Worker
   // isn't available. Real browsers always get the worker-backed path.
   return typeof window === 'undefined' ? loadNode() : loadBrowserWorker()
 }
 
-async function loadNode(): Promise<GoSiteswapApi> {
+async function loadNode(): Promise<GoHost> {
   const g = globalThis as GoGlobal
   const ready = new Promise<void>((resolve) => {
     g.__goSiteswapReady = resolve
@@ -111,49 +196,109 @@ async function loadNode(): Promise<GoSiteswapApi> {
   if (!api) {
     throw new Error('the siteswap WASM module did not register __goSiteswap')
   }
-  return api
+
+  return {
+    api,
+    // Inline, the callback runs on this very thread, so cancelling is just a
+    // matter of telling Go to stop the next time it offers a batch.
+    stream: (fn, args, onChunk) => {
+      let cancelled = false
+      const result = Promise.resolve().then(() => {
+        const method = api[fn] as (...callArgs: unknown[]) => RawResult | Promise<RawResult>
+        return method(...args, (chunk: string) => {
+          onChunk(chunk)
+          return !cancelled
+        })
+      })
+      return {
+        result,
+        cancel: () => {
+          cancelled = true
+        },
+      }
+    },
+  }
 }
 
 /**
- * Builds a GoSiteswapApi backed by a dedicated worker running
- * goSiteswap.worker.ts, which does the actual wasm instantiation and
- * go.run(). Each API call is a postMessage round trip keyed by an
- * incrementing id, so out-of-order replies still resolve the right caller.
+ * Builds a GoHost backed by a dedicated worker running goSiteswap.worker.ts,
+ * which does the actual wasm instantiation and go.run(). Each API call is a
+ * postMessage round trip keyed by an incrementing id, so out-of-order replies
+ * still resolve the right caller.
  */
-function loadBrowserWorker(): Promise<GoSiteswapApi> {
+async function loadBrowserWorker(): Promise<GoHost> {
   const worker = new Worker(new URL('./goSiteswap.worker.ts', import.meta.url), {
     type: 'module',
   })
 
   let nextId = 0
   const pending = new Map<number, { resolve: (r: RawResult) => void; reject: (e: Error) => void }>()
+  const sinks = new Map<number, (chunk: string) => void>()
 
-  worker.onmessage = (event: MessageEvent<ResultMessage>) => {
+  worker.onmessage = (event: MessageEvent<ResultMessage | ChunkMessage>) => {
+    if ('chunk' in event.data) {
+      const { id, chunk } = event.data
+      sinks.get(id)?.(chunk)
+      return
+    }
     const { id, result, error } = event.data
     const call = pending.get(id)
     if (!call) return
     pending.delete(id)
+    sinks.delete(id)
     if (error !== undefined) call.reject(new Error(error))
     else call.resolve(result!)
   }
   worker.onerror = () => {
-    const err = new Error('the siteswap WASM worker failed to start')
-    for (const call of pending.values()) call.reject(err)
-    pending.clear()
+    failPending(new Error('the siteswap WASM worker failed to start'))
   }
 
-  const call = (fn: keyof GoSiteswapApi, args: unknown[]): Promise<RawResult> =>
+  function failPending(err: Error) {
+    for (const call of pending.values()) call.reject(err)
+    pending.clear()
+    sinks.clear()
+  }
+
+  const post = (
+    fn: keyof GoSiteswapApi,
+    args: unknown[],
+    onChunk?: (chunk: string) => void,
+  ): Promise<RawResult> =>
     new Promise((resolve, reject) => {
       const id = nextId++
       pending.set(id, { resolve, reject })
-      worker.postMessage({ id, fn, args } satisfies CallMessage)
+      if (onChunk) sinks.set(id, onChunk)
+      worker.postMessage({ id, fn, args, stream: Boolean(onChunk) } satisfies CallMessage)
     })
 
   const api = Object.fromEntries(
-    GO_API_FUNCTIONS.map((fn) => [fn, (...args: unknown[]) => call(fn, args)]),
+    GO_API_FUNCTIONS.map((fn) => [fn, (...args: unknown[]) => post(fn, args)]),
   ) as unknown as GoSiteswapApi
 
-  return Promise.resolve(api)
+  return {
+    api,
+    stream: (fn, args, onChunk) => {
+      let settled = false
+      const result = post(fn, args, onChunk).finally(() => {
+        settled = true
+      })
+      return {
+        result,
+        // The worker is blocked inside the synchronous Go search and cannot
+        // read a "stop" message until it finishes, so the only way to cut a
+        // run short is to throw the whole worker away - along with any other
+        // call in flight on it, which is why those are rejected too. The next
+        // call loads a fresh worker; the wasm artifact comes from the HTTP
+        // cache, so that costs an instantiation rather than a download.
+        cancel: () => {
+          if (settled) return
+          worker.terminate()
+          hostPromise = undefined
+          failPending(new GoStreamCancelled())
+        },
+      }
+    },
+  }
 }
 
 /* The Node path lets vitest exercise the real WASM artifact. Node modules are
