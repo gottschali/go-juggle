@@ -76,6 +76,7 @@ type PrimeSearch struct {
 	algorithm      PrimeAlgorithm
 	countOnly      bool
 	dual           *bool // nil means "decide automatically"
+	patternFunc    func(*VanillaSiteswap) bool
 }
 
 // NewPrimeSearch creates a search for the prime patterns with `props` objects
@@ -139,6 +140,15 @@ func (s PrimeSearch) WithDualGraph(dual bool) PrimeSearch {
 	return s
 }
 
+// WithPatternFunc streams every pattern to fn as it is found, instead of
+// collecting them into PrimeSearchResult.Patterns (which stays empty).
+// Returning false from fn stops the search, leaving PrimeSearchResult.Stopped
+// set; the counts then only cover the part of the graph that was walked.
+func (s PrimeSearch) WithPatternFunc(fn func(*VanillaSiteswap) bool) PrimeSearch {
+	s.patternFunc = fn
+	return s
+}
+
 // PrimeSearchResult holds the outcome of a PrimeSearch.
 type PrimeSearchResult struct {
 	// Patterns are the prime patterns found, one per rotation class. Each is
@@ -165,6 +175,10 @@ type PrimeSearchResult struct {
 	// Nodes is the number of search tree nodes completed, a measure of work
 	// done that is comparable with jprime's own node counts.
 	Nodes uint64
+
+	// Stopped reports that the callback installed by WithPatternFunc asked the
+	// search to stop, so the walk is incomplete.
+	Stopped bool
 }
 
 // GraphStates reports how many states the search would walk, which is what its
@@ -254,15 +268,16 @@ func (s PrimeSearch) Run() (*PrimeSearchResult, error) {
 	res.Algorithm = s.selectAlgorithm(res.Bound, fullStates == graph.numStates)
 
 	w := &primeWorker{
-		graph:     graph,
-		dual:      dual,
-		nMin:      s.periodMin,
-		nMax:      nMax,
-		marking:   res.Algorithm == PrimeAlgorithmMarking,
-		countOnly: s.countOnly,
-		pattern:   make([]Height, nMax+1),
-		used:      make([]int, graph.numStates+1),
-		counts:    make([]uint64, nMax+1),
+		graph:       graph,
+		dual:        dual,
+		nMin:        s.periodMin,
+		nMax:        nMax,
+		marking:     res.Algorithm == PrimeAlgorithmMarking,
+		countOnly:   s.countOnly,
+		patternFunc: s.patternFunc,
+		pattern:     make([]Height, nMax+1),
+		used:        make([]int, graph.numStates+1),
+		counts:      make([]uint64, nMax+1),
 	}
 	if w.marking {
 		w.excludeTail, w.excludeHead = graph.excludeStates()
@@ -277,7 +292,7 @@ func (s PrimeSearch) Run() (*PrimeSearchResult, error) {
 		last = 1
 	}
 
-	for start := first; start <= last; start++ {
+	for start := first; start <= last && !w.stopped; start++ {
 		if maxLength[start] == -1 {
 			continue // no prime pattern can be rooted here
 		}
@@ -293,6 +308,10 @@ func (s PrimeSearch) Run() (*PrimeSearchResult, error) {
 
 	res.Counts = w.counts
 	res.Nodes = w.nodes
+	res.Stopped = w.stopped
+	if w.err != nil {
+		return nil, w.err
+	}
 	res.Patterns, err = w.patterns()
 	if err != nil {
 		return nil, err
@@ -380,6 +399,10 @@ type primeWorker struct {
 	countOnly bool
 	dual      bool
 
+	// set by WithPatternFunc: when non-nil, finished patterns are handed over
+	// as they are found rather than recorded in `found`
+	patternFunc func(*VanillaSiteswap) bool
+
 	// set per start state
 	startState int
 
@@ -400,6 +423,11 @@ type primeWorker struct {
 	nodes   uint64
 	found   [][]Height
 	founder []int // start state of each entry in `found`
+
+	// stopped unwinds the recursion: set when patternFunc asked to stop, or
+	// when building a pattern for it failed (the failure is kept in err)
+	stopped bool
+	err     error
 }
 
 // initializeWorkingVariables prepares `used`, and in marking mode `deadStates`,
@@ -452,6 +480,9 @@ func (w *primeWorker) genLoopsNormal() {
 	oldFrom := w.from
 
 	for col := range om {
+		if w.stopped {
+			break
+		}
 		to := om[col]
 		if w.used[to] != 0 {
 			continue
@@ -489,6 +520,9 @@ func (w *primeWorker) genLoopsNormalMarking() {
 	didMarkTail := false
 
 	for col := range om {
+		if w.stopped {
+			break
+		}
 		to := om[col]
 		if w.used[to] != 0 {
 			continue
@@ -614,8 +648,20 @@ func (w *primeWorker) handleFinishedPattern() {
 	}
 	heights := make([]Height, period)
 	copy(heights, w.pattern[:period])
-	w.found = append(w.found, heights)
-	w.founder = append(w.founder, w.startState)
+	if w.patternFunc == nil {
+		w.found = append(w.found, heights)
+		w.founder = append(w.founder, w.startState)
+		return
+	}
+	ss, err := w.build(heights, w.startState)
+	if err != nil {
+		w.err = err
+		w.stopped = true
+		return
+	}
+	if !w.patternFunc(ss) {
+		w.stopped = true
+	}
 }
 
 // dualHeights maps a pattern of the dual graph back to the graph the caller
@@ -632,15 +678,25 @@ func dualHeights(heights []Height, h int) []Height {
 func (w *primeWorker) patterns() ([]*VanillaSiteswap, error) {
 	res := make([]*VanillaSiteswap, 0, len(w.found))
 	for i, heights := range w.found {
-		if w.dual {
-			heights = dualHeights(heights, w.graph.height)
-		}
-		ss := Vanilla(heights...)
-		if err := ss.Validate(); err != nil {
-			return nil, fmt.Errorf("prime search: pattern %v from state %s is invalid: %w",
-				Heights(heights), w.graph.stateString(w.founder[i]), err)
+		ss, err := w.build(heights, w.founder[i])
+		if err != nil {
+			return nil, err
 		}
 		res = append(res, ss)
 	}
 	return res, nil
+}
+
+// build turns one recorded throw sequence into a validated siteswap, mapping it
+// out of the dual graph first when that is the one that was walked.
+func (w *primeWorker) build(heights []Height, founder int) (*VanillaSiteswap, error) {
+	if w.dual {
+		heights = dualHeights(heights, w.graph.height)
+	}
+	ss := Vanilla(heights...)
+	if err := ss.Validate(); err != nil {
+		return nil, fmt.Errorf("prime search: pattern %v from state %s is invalid: %w",
+			Heights(heights), w.graph.stateString(founder), err)
+	}
+	return ss, nil
 }

@@ -587,3 +587,80 @@ func TestPrimeSearchDualGraphAgrees(t *testing.T) {
 		})
 	}
 }
+
+// notationsOfPatterns renders a pattern list for comparison.
+func notationsOfPatterns(patterns []*VanillaSiteswap) []string {
+	res := make([]string, len(patterns))
+	for i, p := range patterns {
+		res[i] = p.String()
+	}
+	return res
+}
+
+// WithPatternFunc must find exactly what Search collects, in the same order -
+// the streaming path is only useful if it is the same search.
+func TestPrimeSearchWithPatternFunc(t *testing.T) {
+	tests := []struct {
+		name   string
+		search PrimeSearch
+	}{
+		{"short periods", NewPrimeSearch(3, 5).WithPeriodRange(1, 4)},
+		{"long periods", NewPrimeSearch(3, 5).WithPeriodRange(6, 0)},
+		{"dual graph", NewPrimeSearch(2, 7).WithPeriodRange(1, 0)},
+		{"marking", NewPrimeSearch(3, 6).WithAlgorithm(PrimeAlgorithmMarking).WithPeriodRange(1, 0)},
+		{"restricted heights", NewPrimeSearch(3, 6).WithHeights([]Height{0, 3, 4, 5, 6})},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			want, err := tt.search.Search()
+			if err != nil {
+				t.Fatalf("Search(): %v", err)
+			}
+			var got []*VanillaSiteswap
+			res, err := tt.search.WithPatternFunc(func(p *VanillaSiteswap) bool {
+				got = append(got, p)
+				return true
+			}).Run()
+			if err != nil {
+				t.Fatalf("Run() with a pattern func: %v", err)
+			}
+			if res.Stopped {
+				t.Error("the search reported itself stopped although the callback never declined")
+			}
+			if len(res.Patterns) != 0 {
+				t.Errorf("Run() collected %d patterns although they were streamed", len(res.Patterns))
+			}
+			if diff := cmp.Diff(notationsOfPatterns(want), notationsOfPatterns(got)); diff != "" {
+				t.Errorf("streamed patterns differ (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+// Declining a pattern stops the walk, so a caller that only wants the first
+// few does not pay for the rest of the graph.
+func TestPrimeSearchPatternFuncStops(t *testing.T) {
+	const want = 3
+	var got int
+	res, err := NewPrimeSearch(3, 6).WithPatternFunc(func(*VanillaSiteswap) bool {
+		got++
+		return got < want
+	}).Run()
+	if err != nil {
+		t.Fatalf("Run(): %v", err)
+	}
+	if got != want {
+		t.Errorf("the callback saw %d patterns after declining at %d", got, want)
+	}
+	if !res.Stopped {
+		t.Error("Stopped is not set although the callback declined")
+	}
+	full, err := NewPrimeSearch(3, 6).Run()
+	if err != nil {
+		t.Fatalf("Run(): %v", err)
+	}
+	if res.Nodes >= full.Nodes {
+		t.Errorf("the stopped search visited %d nodes, no fewer than the full %d", res.Nodes, full.Nodes)
+	}
+}

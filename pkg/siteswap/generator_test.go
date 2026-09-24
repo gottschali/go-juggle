@@ -579,3 +579,72 @@ func TestGenerateMultiplex(t *testing.T) {
 		})
 	}
 }
+
+// The streaming generator must produce exactly the patterns the collecting one
+// returns; only the order may differ, since the push path does not sort.
+func TestGeneratorWithPatternFunc(t *testing.T) {
+	tests := []struct {
+		name string
+		gen  VanillaGenerator
+	}{
+		{"period range", NewGenerator(3, 1, 5).WithPeriodRange(1, 5)},
+		{"single orbit", NewGenerator(3, 4, 6).WithSingleOrbit()},
+		{"must heights", NewGenerator(3, 4, 7).WithMustHeights([]Height{7})},
+		{"restricted heights", NewGenerator(3, 1, 6).WithPeriodRange(1, 4).
+			WithHeights([]Height{0, 3, 4, 5, 6})},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			want, err := tt.gen.Generate()
+			if err != nil {
+				t.Fatalf("Generate(): %v", err)
+			}
+			var got []*VanillaSiteswap
+			res, err := tt.gen.WithPatternFunc(func(s *VanillaSiteswap) bool {
+				got = append(got, s)
+				return true
+			}).Generate()
+			if err != nil {
+				t.Fatalf("Generate() with a pattern func: %v", err)
+			}
+			if len(res) != 0 {
+				t.Errorf("Generate() returned %d patterns although they were streamed", len(res))
+			}
+			wantNotations := notationsOfPatterns(want)
+			gotNotations := notationsOfPatterns(got)
+			slices.Sort(wantNotations)
+			slices.Sort(gotNotations)
+			if !slices.Equal(wantNotations, gotNotations) {
+				t.Errorf("streamed patterns differ:\n want %v\n  got %v",
+					wantNotations, gotNotations)
+			}
+		})
+	}
+}
+
+// Declining a pattern stops generation instead of running the search out.
+func TestGeneratorPatternFuncStops(t *testing.T) {
+	const want = 5
+	var got int
+	if _, err := NewGenerator(3, 1, 7).WithPeriodRange(1, 6).WithPatternFunc(
+		func(*VanillaSiteswap) bool {
+			got++
+			return got < want
+		},
+	).Generate(); err != nil {
+		t.Fatalf("Generate(): %v", err)
+	}
+	if got != want {
+		t.Errorf("the callback saw %d patterns after declining at %d", got, want)
+	}
+}
+
+// A generator that cannot run reports the error whether or not it streams.
+func TestGeneratorPatternFuncValidates(t *testing.T) {
+	if _, err := NewGenerator(0, 1, 5).WithPatternFunc(
+		func(*VanillaSiteswap) bool { return true },
+	).Generate(); err == nil {
+		t.Error("streaming generation accepted 0 props")
+	}
+}
