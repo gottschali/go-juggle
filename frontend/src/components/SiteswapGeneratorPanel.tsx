@@ -7,6 +7,7 @@ import {
   Radio,
   RangeSlider,
   ScrollArea,
+  Select,
   SimpleGrid,
   Stack,
   Text,
@@ -14,13 +15,12 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { CodeIcon, CopyIcon, DoneIcon, ListViewIcon, PrintIcon, SaveToListIcon, SearchIcon, TableViewIcon } from '../icons'
-import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { GenerateParams } from '../api/siteswap'
-import { fetchGeneratedSiteswaps } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
+import { useGeneratorStream } from '../hooks/useGeneratorStream'
 import { throwToChar } from '../lib/siteswapNotation'
 import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
 import type { HeightState } from './HeightFilter'
@@ -32,6 +32,8 @@ import { PropsBallPicker } from './PropsBallPicker'
 import { ShareButton } from './ShareButton'
 import { SortOrderInput } from './SortOrderInput'
 import { GeneratorResultsTable } from './GeneratorResultsTable'
+import { GeneratorResultsPager } from './GeneratorResultsPager'
+import { DEFAULT_PAGE_SIZE, pageCountOf, pageSizeOf, pageSliceOf } from '../lib/paging'
 import { DEFAULT_SORTERS, parseSorters, serializeSorters } from '../lib/sortOrder'
 import type { SortCriterion } from '../lib/sortOrder'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
@@ -40,6 +42,18 @@ import classes from './SiteswapGeneratorPanel.module.css'
 
 type FilterMode = 'include' | 'exclude' | 'only'
 type ViewMode = 'list' | 'table'
+
+/**
+ * How many patterns a run collects before it gives up. The search space grows
+ * fast enough that a few clicks on the period slider can ask for millions of
+ * patterns; the default caps that at a number a browser can still show, and
+ * the result says so when it bites.
+ */
+const LIMIT_OPTIONS = ['1000', '10000', '100000', '0']
+const DEFAULT_LIMIT = '10000'
+
+const formatLimit = (limit: string) =>
+  limit === '0' ? 'No limit' : Number(limit).toLocaleString('en-US').replace(/,/g, ' ')
 
 /** Reads the `prime=only,excited=include,...` filter spec back into per-field modes. */
 function parseFilterModes(filterStr: string | null): {
@@ -107,6 +121,10 @@ export function SiteswapGeneratorPanel() {
     return paramsToHeightStates(exclude ?? '', must ?? '')
   })
   const [multiplex, setMultiplex] = useState<number | string>(() => searchParams.get('multiplex') ?? 1)
+  const [limit, setLimit] = useState<string>(() => {
+    const value = searchParams.get('limit')
+    return value !== null && LIMIT_OPTIONS.includes(value) ? value : DEFAULT_LIMIT
+  })
   const [primeFilter, setPrimeFilter] = useState<FilterMode>(initialFilterModes.prime)
   const [excitedFilter, setExcitedFilter] = useState<FilterMode>(initialFilterModes.excited)
   const [orbitFilter, setOrbitFilter] = useState<FilterMode>(initialFilterModes.orbit)
@@ -117,6 +135,8 @@ export function SiteswapGeneratorPanel() {
   const [search, setSearch] = useState('')
   const [regexMode, setRegexMode] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>('list')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState<string>(DEFAULT_PAGE_SIZE)
 
   const [heightLow, rawHeightHigh] = heightRange
   // A max height below the prop count can never be juggled (generator.go
@@ -149,6 +169,7 @@ export function SiteswapGeneratorPanel() {
       filter: `prime=${primeFilter},excited=${excitedFilter},single_orbit=${orbitFilter}`,
       sorters: serializeSorters(sorters),
       multiplex: parsedMultiplex,
+      limit: Number(limit),
     } satisfies GenerateParams
   }, [
     hasValidInputs,
@@ -156,6 +177,7 @@ export function SiteswapGeneratorPanel() {
     excitedFilter,
     heightHigh,
     heightLow,
+    limit,
     parsedMultiplex,
     periodHigh,
     periodLow,
@@ -178,19 +200,18 @@ export function SiteswapGeneratorPanel() {
     if (currentParams.filter) next.set('filter', currentParams.filter)
     if (currentParams.sorters) next.set('sorters', currentParams.sorters)
     next.set('multiplex', String(currentParams.multiplex))
+    next.set('limit', limit)
     setSearchParams(next, { replace: true })
-  }, [currentParams, setSearchParams])
+  }, [currentParams, limit, setSearchParams])
 
   const [submittedParams, setSubmittedParams] = useState<GenerateParams | null>(null)
   const [copied, setCopied] = useState(false)
   const [savingToList, setSavingToList] = useState(false)
   const meQuery = useCurrentUser()
 
-  const query = useQuery({
-    queryKey: ['siteswap-generator', submittedParams],
-    queryFn: () => fetchGeneratedSiteswaps(submittedParams!),
-    enabled: Boolean(submittedParams),
-  })
+  const generation = useGeneratorStream()
+  const { siteswaps, status, truncated, reason, error, start, stop } = generation
+  const running = status === 'running'
 
   // An invalid regex while typing; surfaced on the input instead of being
   // swallowed, so a broken pattern doesn't silently look like "no filter".
@@ -207,20 +228,31 @@ export function SiteswapGeneratorPanel() {
   // Client-side text filter over the already-generated results: never
   // triggers a regeneration, just narrows what's displayed.
   const filteredSiteswaps = useMemo(() => {
-    const all = query.data?.siteswaps ?? []
-    if (!search) return all
+    if (!search) return siteswaps
     if (regexMode) {
       if (regexError) return []
       const re = new RegExp(search)
-      return all.filter((s) => re.test(s.notation))
+      return siteswaps.filter((s) => re.test(s.notation))
     }
-    return all.filter((s) => s.notation.includes(search))
-  }, [query.data, search, regexMode, regexError])
+    return siteswaps.filter((s) => s.notation.includes(search))
+  }, [siteswaps, search, regexMode, regexError])
+
+  // Narrowing the list (a text filter, a smaller page size) can leave `page`
+  // past the end of it, so the page actually shown is derived, not stored.
+  const pageCount = pageCountOf(filteredSiteswaps.length, pageSizeOf(pageSize))
+  const currentPage = Math.min(page, pageCount)
+
+  const visibleSiteswaps = useMemo(
+    () => pageSliceOf(filteredSiteswaps, currentPage, pageSizeOf(pageSize)),
+    [filteredSiteswaps, currentPage, pageSize],
+  )
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!currentParams) return
     setSubmittedParams(currentParams)
+    setPage(1)
+    start(currentParams)
   }
 
   const rowParts = (siteswap: GeneratedSiteswap) => ({
@@ -234,7 +266,6 @@ export function SiteswapGeneratorPanel() {
   }
 
   const handleCopy = async () => {
-    if (!query.data) return
     const text = filteredSiteswaps.map(formatRow).join('\n')
     await navigator.clipboard.writeText(text)
     setCopied(true)
@@ -266,6 +297,11 @@ export function SiteswapGeneratorPanel() {
       </Group>
     )
   }
+
+  // The count line doubles as the live progress readout while a search runs.
+  const countLabel = search
+    ? `Found ${filteredSiteswaps.length} of ${siteswaps.length} siteswaps`
+    : `Found ${siteswaps.length} siteswaps`
 
   return (
     <form onSubmit={handleSubmit}>
@@ -323,32 +359,49 @@ export function SiteswapGeneratorPanel() {
           <FilterModeRadio label="Prime filter" value={primeFilter} onChange={setPrimeFilter} />
           <FilterModeRadio label="Excited filter" value={excitedFilter} onChange={setExcitedFilter} />
           <FilterModeRadio label="Single orbit" value={orbitFilter} onChange={setOrbitFilter} />
+          <Select
+            label="Result limit"
+            description="Stop the search once it has found this many patterns"
+            data={LIMIT_OPTIONS.map((value) => ({ value, label: formatLimit(value) }))}
+            value={limit}
+            onChange={(value) => setLimit(value ?? DEFAULT_LIMIT)}
+            allowDeselect={false}
+          />
         </SimpleGrid>
 
         <SortOrderInput value={sorters} onChange={setSorters} />
 
         <Group justify="flex-end">
-          <Button type="submit" disabled={!currentParams}>Generate patterns</Button>
+          {running ? (
+            <Button variant="default" onClick={stop}>
+              Stop
+            </Button>
+          ) : null}
+          <Button type="submit" disabled={!currentParams || running}>
+            Generate patterns
+          </Button>
         </Group>
 
-        {query.isFetching ? <JugglingLoader message="Generating patterns…" /> : null}
+        {running ? (
+          <JugglingLoader
+            message={`Generating patterns… ${siteswaps.length.toLocaleString('en-US')} found`}
+          />
+        ) : null}
 
-        {query.error instanceof Error ? (
+        {error ? (
           <Alert color="red" title="Unable to generate patterns">
-            {query.error.message}
+            {error.message}
           </Alert>
         ) : null}
 
-        {query.data ? (
+        {status !== 'idle' && (status !== 'error' || siteswaps.length > 0) ? (
           <Paper withBorder radius="md" p="sm" className={classes.results}>
             <Stack gap="xs">
               <Group justify="space-between" align="center" wrap="nowrap">
                 <Text size="sm" c="dimmed">
-                  {search
-                    ? `Found ${filteredSiteswaps.length} of ${query.data.count} siteswaps`
-                    : `Found ${query.data.count} siteswaps`}
+                  {running ? `${countLabel} so far…` : countLabel}
                 </Text>
-                {query.data.count > 0 ? (
+                {siteswaps.length > 0 ? (
                   <Group gap="xs" wrap="nowrap">
                     <Tooltip label={viewMode === 'list' ? 'Table view' : 'List view'}>
                       <ActionIcon
@@ -398,7 +451,20 @@ export function SiteswapGeneratorPanel() {
                 ) : null}
               </Group>
 
-              {query.data.count > 0 ? (
+              {truncated ? (
+                <Alert color="yellow" variant="light" py="xs">
+                  Stopped at the limit of {formatLimit(limit)} patterns - raise the result limit to
+                  search further.
+                </Alert>
+              ) : null}
+
+              {status === 'stopped' && !truncated ? (
+                <Alert color="blue" variant="light" py="xs">
+                  Search stopped early; these are the patterns found so far.
+                </Alert>
+              ) : null}
+
+              {siteswaps.length > 0 ? (
                 <Group gap="xs" wrap="nowrap">
                   <TextInput
                     placeholder="Filter by notation"
@@ -421,22 +487,43 @@ export function SiteswapGeneratorPanel() {
                 </Group>
               ) : null}
 
-              {query.data.count === 0 ? (
+              {siteswaps.length === 0 ? (
                 <Text size="sm">
-                  {query.data.reason || 'No siteswaps found matching the criteria.'}
+                  {running
+                    ? 'Searching…'
+                    : reason || 'No siteswaps found matching the criteria.'}
                 </Text>
               ) : filteredSiteswaps.length === 0 ? (
                 <Text size="sm" c="dimmed">
                   {regexError ? 'Fix the regular expression above to see matches.' : `No siteswaps match “${search}”.`}
                 </Text>
-              ) : viewMode === 'table' ? (
-                <GeneratorResultsTable siteswaps={filteredSiteswaps} />
               ) : (
-                <ScrollArea.Autosize mah="60vh" type="hover">
-                  <Stack gap="xs" className={classes.resultList}>
-                    {filteredSiteswaps.map(renderRow)}
-                  </Stack>
-                </ScrollArea.Autosize>
+                <>
+                  <GeneratorResultsPager
+                    total={filteredSiteswaps.length}
+                    page={currentPage}
+                    onPageChange={setPage}
+                    pageSize={pageSize}
+                    onPageSizeChange={(value) => {
+                      setPageSize(value)
+                      setPage(1)
+                    }}
+                  />
+                  {viewMode === 'table' ? (
+                    <GeneratorResultsTable
+                      siteswaps={filteredSiteswaps}
+                      page={currentPage}
+                      pageSize={pageSizeOf(pageSize)}
+                      onSortChange={() => setPage(1)}
+                    />
+                  ) : (
+                    <ScrollArea.Autosize mah="60vh" type="hover">
+                      <Stack gap="xs" className={classes.resultList}>
+                        {visibleSiteswaps.map(renderRow)}
+                      </Stack>
+                    </ScrollArea.Autosize>
+                  )}
+                </>
               )}
             </Stack>
             {savingToList && submittedParams ? (
