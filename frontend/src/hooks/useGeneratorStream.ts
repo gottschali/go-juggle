@@ -140,11 +140,5 @@ export function useGeneratorStream() {
     [flush, stop],
   )
 
-  const reset = useCallback(() => {
-    stop()
-    pending.current = []
-    setRun(IDLE)
-  }, [stop])
-
-  return { ...run, start, stop: stopAndKeep, reset }
+  return { ...run, start, stop: stopAndKeep }
 }
