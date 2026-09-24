@@ -19,6 +19,7 @@ type VanillaGenerator struct {
 	allowedHeights []Height
 	mustHeights    []Height
 	singleOrbit    bool
+	patternFunc    func(*VanillaSiteswap) bool
 }
 
 // NewGenerator creates a new generator for vanilla siteswaps.
@@ -66,25 +67,27 @@ func (vg VanillaGenerator) WithSingleOrbit() VanillaGenerator {
 	return vg
 }
 
+// WithPatternFunc streams every generated pattern to fn as it is produced,
+// instead of collecting them into the slice Generate returns (which stays
+// empty). Returning false from fn stops generation.
+//
+// Patterns arrive in the order the search finds them, which for the
+// single-orbit generator is not the sorted order the collecting path returns.
+func (vg VanillaGenerator) WithPatternFunc(fn func(*VanillaSiteswap) bool) VanillaGenerator {
+	vg.patternFunc = fn
+	return vg
+}
+
 // Generate generates vanilla siteswaps for the given number of props, period, and maximum height.
 // For siteswaps that are equal up to rotation, it will only return one representative.
 // The siteswaps are returned in ascending order of their string representation.
 func (vg VanillaGenerator) Generate() (res []*VanillaSiteswap, err error) {
-	if vg.Props < 1 {
-		return nil, fmt.Errorf("props must be at least 1, got %d", vg.Props)
+	if err := vg.validate(); err != nil {
+		return nil, err
 	}
-	if vg.periodMin < 1 {
-		return nil, fmt.Errorf("period must be at least 1, got %d", vg.periodMin)
-	}
-	if vg.periodMax < vg.periodMin {
-		return nil, fmt.Errorf("periodMax %d must be greater than or equal to periodMin %d", vg.periodMax, vg.periodMin)
-	}
-	if vg.allowedHeights == nil {
-		return nil, fmt.Errorf("no heights allowed")
-	}
-	maxHeight := vg.allowedHeights[len(vg.allowedHeights)-1]
-	if maxHeight < Height(vg.Props) {
-		return nil, fmt.Errorf("cannot juggle with maxHeight %d less than the number of props %d", maxHeight, vg.Props)
+	if vg.patternFunc != nil {
+		vg.stream()
+		return nil, nil
 	}
 	gen := generate
 	if vg.singleOrbit {
@@ -94,6 +97,43 @@ func (vg VanillaGenerator) Generate() (res []*VanillaSiteswap, err error) {
 		res = append(res, gen(uint(vg.Props), uint(period), vg.allowedHeights, vg.mustHeights)...)
 	}
 	return
+}
+
+// validate checks the parameters Generate needs to be able to run at all.
+func (vg VanillaGenerator) validate() error {
+	if vg.Props < 1 {
+		return fmt.Errorf("props must be at least 1, got %d", vg.Props)
+	}
+	if vg.periodMin < 1 {
+		return fmt.Errorf("period must be at least 1, got %d", vg.periodMin)
+	}
+	if vg.periodMax < vg.periodMin {
+		return fmt.Errorf("periodMax %d must be greater than or equal to periodMin %d", vg.periodMax, vg.periodMin)
+	}
+	if vg.allowedHeights == nil {
+		return fmt.Errorf("no heights allowed")
+	}
+	maxHeight := vg.allowedHeights[len(vg.allowedHeights)-1]
+	if maxHeight < Height(vg.Props) {
+		return fmt.Errorf("cannot juggle with maxHeight %d less than the number of props %d", maxHeight, vg.Props)
+	}
+	return nil
+}
+
+// stream runs the generators in push mode, handing each pattern straight to
+// vg.patternFunc and stopping as soon as it declines one.
+func (vg VanillaGenerator) stream() {
+	gen := generateFunc
+	if vg.singleOrbit {
+		gen = generateMonorbsFunc
+	}
+	running := true
+	for period := vg.periodMin; period <= vg.periodMax && running; period++ {
+		gen(uint(vg.Props), uint(period), vg.allowedHeights, vg.mustHeights, func(s *VanillaSiteswap) bool {
+			running = vg.patternFunc(s)
+			return running
+		})
+	}
 }
 
 // requiredCounts collapses a must-multiset into distinct heights and how many
@@ -139,6 +179,16 @@ func containsMultiset(heights, must []Height) bool {
 // that have to appear (a height listed k times must appear at least k times).
 // requires len(allowedHeights) > 0
 func generate(props, period uint, allowedHeights, must []Height) (res []*VanillaSiteswap) {
+	generateFunc(props, period, allowedHeights, must, func(s *VanillaSiteswap) bool {
+		res = append(res, s)
+		return true
+	})
+	return res
+}
+
+// generateFunc is generate in push mode: it hands each pattern to yield as it
+// is found and gives up as soon as yield returns false.
+func generateFunc(props, period uint, allowedHeights, must []Height, yield func(*VanillaSiteswap) bool) {
 	maxHeight := allowedHeights[len(allowedHeights)-1]
 	mustList, mustNeed := requiredCounts(must)
 	uncovered := len(must) // total remaining required throws (with multiplicity)
@@ -156,6 +206,7 @@ func generate(props, period uint, allowedHeights, must []Height) (res []*Vanilla
 		return -1
 	}
 
+	stopped := false
 	var gen func(depth, budget uint, covered []bool, history []Height, heightLimit Height)
 	gen = func(depth, budget uint, covered []bool, history []Height, heightLimit Height) {
 		// Not enough beats remain to supply every still-required throw. At the
@@ -171,7 +222,9 @@ func generate(props, period uint, allowedHeights, must []Height) (res []*Vanilla
 			if ok, _ := s.isRotationNormalized(); !ok {
 				return
 			}
-			res = append(res, s)
+			if !yield(s) {
+				stopped = true
+			}
 			return
 		}
 		startHeight := Height(0)
@@ -180,6 +233,9 @@ func generate(props, period uint, allowedHeights, must []Height) (res []*Vanilla
 			startHeight = Height(props)
 		}
 		for i := range allowedHeights {
+			if stopped {
+				return
+			}
 			height := allowedHeights[i]
 			if height < startHeight || height > min(Height(budget), heightLimit) {
 				continue
@@ -205,7 +261,6 @@ func generate(props, period uint, allowedHeights, must []Height) (res []*Vanilla
 	history := make([]Height, 0, period)
 	budget := period * props
 	gen(0, budget, covered, history, maxHeight)
-	return res
 }
 
 // generateLift is an alternative to generate that builds vanilla siteswaps from
@@ -248,6 +303,12 @@ func generateMonorbs(props, period uint, allowedHeights, must []Height) []*Vanil
 	return generateLiftFiltered(props, period, allowedHeights, isSingleCycle, must)
 }
 
+// generateMonorbsFunc is generateMonorbs in push mode. Unlike the collecting
+// form it does not sort, so patterns arrive in permutation order.
+func generateMonorbsFunc(props, period uint, allowedHeights, must []Height, yield func(*VanillaSiteswap) bool) {
+	generateLiftFunc(props, period, allowedHeights, isSingleCycle, must, yield)
+}
+
 // generateLiftFiltered is the shared core: it walks landing permutations, keeps
 // one per base rotation class, and lifts each base to props props. If keepPerm
 // is non-nil only the permutations it accepts contribute, which lets callers
@@ -255,9 +316,26 @@ func generateMonorbs(props, period uint, allowedHeights, must []Height) []*Vanil
 func generateLiftFiltered(
 	props, period uint, allowedHeights []Height, keepPerm func(p []int) bool, must []Height,
 ) (res []*VanillaSiteswap) {
+	generateLiftFunc(props, period, allowedHeights, keepPerm, must, func(s *VanillaSiteswap) bool {
+		res = append(res, s)
+		return true
+	})
+	slices.SortFunc(res, func(a, b *VanillaSiteswap) int {
+		return cmp.Compare(a.String(), b.String())
+	})
+	return res
+}
+
+// generateLiftFunc is generateLiftFiltered in push mode: it hands each pattern
+// to yield as it is built and stops as soon as yield returns false. Patterns
+// come in the order the permutation walk produces them, not sorted.
+func generateLiftFunc(
+	props, period uint, allowedHeights []Height, keepPerm func(p []int) bool, must []Height,
+	yield func(*VanillaSiteswap) bool,
+) {
 	n := int(period)
 	if n == 0 || props == 0 {
-		return nil
+		return
 	}
 	allowed := make(map[Height]bool, len(allowedHeights))
 	for _, h := range allowedHeights {
@@ -290,14 +368,12 @@ func generateLiftFiltered(
 			if ok && containsMultiset(heights, must) {
 				// canonicalise with the same convention as generate so the two
 				// produce identical representatives, not just the same classes
-				res = append(res, Vanilla(heights...).normalizeRotation())
+				if !yield(Vanilla(heights...).normalizeRotation()) {
+					return
+				}
 			}
 		}
 	}
-	slices.SortFunc(res, func(a, b *VanillaSiteswap) int {
-		return cmp.Compare(a.String(), b.String())
-	})
-	return res
 }
 
 // generateNum calculcates the number of vanilla siteswaps for the given number of props, period, and maximum height.
