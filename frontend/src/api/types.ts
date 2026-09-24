@@ -79,6 +79,19 @@ export interface GenerateResult {
   siteswaps: GeneratedSiteswap[]
   exclude_heights?: string
   reason?: string
+  /** Generation stopped at the requested limit, so more patterns may exist. */
+  truncated?: boolean
+}
+
+/**
+ * What a streamed generation returns when it is done. The patterns themselves
+ * arrived in the batches, so instead of repeating them the summary carries
+ * `order`: the notations in the order the requested sorting puts them, for the
+ * client to reorder what it already has.
+ */
+export interface GenerateSummary extends Omit<GenerateResult, 'siteswaps'> {
+  siteswaps?: GeneratedSiteswap[]
+  order?: string[]
 }
 
 // Mirrors pkg/siteswap/graph.go - used when consuming the /api/v1/graph JSON endpoint.

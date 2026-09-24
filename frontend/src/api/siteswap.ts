@@ -2,12 +2,14 @@ import type {
   DiagramGrid,
   DiagramPath,
   DiagramResult,
+  GeneratedSiteswap,
   GenerateResult,
+  GenerateSummary,
   SiteswapInfo,
 } from './types'
 import { makeEdgeId, type StateGraphData } from '../lib/siteswapStateGraph'
 import { throwToChar } from '../lib/siteswapNotation'
-import { callGo } from '@gojuggle/siteswap-core'
+import { callGo, streamGo, type GoStream } from '@gojuggle/siteswap-core'
 
 // These fetchers run the siteswap library locally via WebAssembly. They keep
 // their previous names and signatures from the HTTP API days; the responses
@@ -34,22 +36,38 @@ export interface GenerateParams {
   filter?: string
   sorters?: string
   multiplex?: number
+  /** Stop after this many patterns; 0 (or omitted) means no limit. */
+  limit?: number
 }
 
+const generateArgs = (params: GenerateParams) =>
+  JSON.stringify({
+    props: params.props.toString(),
+    height: params.height,
+    period: params.period,
+    exclude_heights: params.excludeHeights ?? '',
+    must_heights: params.mustHeights ?? '',
+    filters: params.filter ?? '',
+    sorters: params.sorters ?? '',
+    multiplex: (params.multiplex ?? 1).toString(),
+    limit: params.limit ?? 0,
+  })
+
 export const fetchGeneratedSiteswaps = async (params: GenerateParams): Promise<GenerateResult> =>
-  callGo((api) =>
-    api.generate(
-      JSON.stringify({
-        props: params.props.toString(),
-        height: params.height,
-        period: params.period,
-        exclude_heights: params.excludeHeights ?? '',
-        must_heights: params.mustHeights ?? '',
-        filters: params.filter ?? '',
-        sorters: params.sorters ?? '',
-        multiplex: (params.multiplex ?? 1).toString(),
-      }),
-    ),
+  callGo((api) => api.generate(generateArgs(params)))
+
+/**
+ * Generates the same patterns as fetchGeneratedSiteswaps, but hands them over
+ * in batches while the search is still running, so a long generation can show
+ * results as it goes. The returned handle's `cancel` abandons the search; its
+ * `result` then rejects with a GoStreamCancelled.
+ */
+export const streamGeneratedSiteswaps = (
+  params: GenerateParams,
+  onBatch: (batch: GeneratedSiteswap[]) => void,
+): GoStream<GenerateSummary> =>
+  streamGo<GenerateSummary>('generateStream', [generateArgs(params)], (chunk) =>
+    onBatch(JSON.parse(chunk) as GeneratedSiteswap[]),
   )
 
 // ── Graph JSON ────────────────────────────────────────────────────────────────

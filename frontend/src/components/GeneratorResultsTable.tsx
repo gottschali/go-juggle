@@ -3,10 +3,17 @@ import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
 import type { GeneratedSiteswap } from '../api/types'
 import { applyDirection, compareBy } from '../lib/tableSort'
+import { pageSliceOf } from '../lib/paging'
 import { SiteswapLink } from './SiteswapLink'
 
 interface GeneratorResultsTableProps {
+  /** The whole (filtered) result set: the table sorts it, then shows one page. */
   siteswaps: GeneratedSiteswap[]
+  page: number
+  /** Results per page; 0 shows them all. */
+  pageSize: number
+  /** Called when the sort changes, since that invalidates the current page. */
+  onSortChange?: () => void
 }
 
 function YesNo({ value }: { value?: boolean }) {
@@ -23,7 +30,12 @@ function YesNo({ value }: { value?: boolean }) {
  * carries (the full siteswap.Siteswap dump, same as the info endpoint) is
  * available here, unlike the compact list view.
  */
-export function GeneratorResultsTable({ siteswaps }: GeneratorResultsTableProps) {
+export function GeneratorResultsTable({
+  siteswaps,
+  page,
+  pageSize,
+  onSortChange,
+}: GeneratorResultsTableProps) {
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<GeneratedSiteswap>>({
     columnAccessor: 'notation',
     direction: 'asc',
@@ -45,15 +57,20 @@ export function GeneratorResultsTable({ siteswaps }: GeneratorResultsTableProps)
     return [...siteswaps].sort((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
   }, [siteswaps, sortStatus])
 
+  const records = useMemo(() => pageSliceOf(sorted, page, pageSize), [sorted, page, pageSize])
+
   return (
     <DataTable
       idAccessor="notation"
-      records={sorted}
+      records={records}
       sortStatus={sortStatus}
-      onSortStatusChange={setSortStatus}
+      onSortStatusChange={(status) => {
+        setSortStatus(status)
+        onSortChange?.()
+      }}
       withTableBorder
       highlightOnHover
-      minHeight={sorted.length === 0 ? 150 : undefined}
+      minHeight={records.length === 0 ? 150 : undefined}
       noRecordsText="No matching siteswaps"
       columns={[
         {
