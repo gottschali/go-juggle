@@ -16,7 +16,10 @@ var Functions = map[string]string{
 	"diagramGrid":  "MakeDiagramGrid",
 	"diagramPath":  "MakeDiagramPath",
 	"generate":     "GeneratePatterns",
-	"graph":        "MakeGraphJSON",
+	// generateStream takes a callback the Go side invokes with each batch of
+	// patterns; the worker forwards those to the page while the search runs on.
+	"generateStream": "GeneratePatternsStream",
+	"graph":          "MakeGraphJSON",
 }
 
 // ServerOnly lists the SiteswapService methods deliberately not exposed to

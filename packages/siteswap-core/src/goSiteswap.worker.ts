@@ -7,7 +7,8 @@
  * own worker means only this thread blocks - the UI stays responsive.
  *
  * Talks to goSiteswap.ts over postMessage: each call is `{id, fn, args}`,
- * answered with `{id, result}` or `{id, error}`.
+ * answered with `{id, result}` or `{id, error}`. A streaming call additionally
+ * sends `{id, chunk}` messages while it runs (see below).
  */
 
 interface RawResult {
@@ -32,6 +33,7 @@ interface GoSiteswapApi {
   diagramGrid(props: string, height: string): RawResult
   diagramPath(pattern: string, height: string): RawResult
   generate(paramsJson: string): RawResult
+  generateStream(paramsJson: string, onBatch: (json: string) => boolean): RawResult
   graph(props: string, height: string, multiplex: string): RawResult
 }
 
@@ -39,6 +41,13 @@ export interface CallMessage {
   id: number
   fn: keyof GoSiteswapApi
   args: unknown[]
+  /** Append a chunk callback to the arguments (see streamingCallback). */
+  stream?: boolean
+}
+
+export interface ChunkMessage {
+  id: number
+  chunk: string
 }
 
 export interface ResultMessage {
@@ -59,7 +68,7 @@ type GoGlobal = typeof globalThis & {
 // "WebWorker" lib (incompatible with "DOM" in the same program).
 declare const self: {
   onmessage: ((event: MessageEvent<CallMessage>) => unknown) | null
-  postMessage: (message: ResultMessage) => void
+  postMessage: (message: ResultMessage | ChunkMessage) => void
 }
 
 let apiPromise: Promise<GoSiteswapApi> | undefined
@@ -105,12 +114,30 @@ async function load(): Promise<GoSiteswapApi> {
   return api
 }
 
+/**
+ * The extra argument a streaming call passes to Go. Go invokes it
+ * synchronously, from inside the still-running search, and postMessage hands
+ * the batch to the page right then - this thread is blocked until the search
+ * finishes, but the main thread is not, so partial results show up as they are
+ * found.
+ *
+ * It always asks Go to keep going: this thread cannot see a "stop" message
+ * while it is blocked in the search, so the page cancels by terminating the
+ * worker instead (see goSiteswap.ts).
+ */
+function streamingCallback(id: number): (chunk: string) => boolean {
+  return (chunk: string) => {
+    self.postMessage({ id, chunk } satisfies ChunkMessage)
+    return true
+  }
+}
+
 self.onmessage = async (event: MessageEvent<CallMessage>) => {
-  const { id, fn, args } = event.data
+  const { id, fn, args, stream } = event.data
   try {
     const api = await loadApi()
     const method = api[fn] as (...callArgs: unknown[]) => RawResult
-    const result = method(...args)
+    const result = method(...(stream ? [...args, streamingCallback(id)] : args))
     self.postMessage({ id, result } satisfies ResultMessage)
   } catch (err) {
     self.postMessage({
