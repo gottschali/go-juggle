@@ -1,9 +1,9 @@
-// Command seed populates a dev database with example users, siteswaps,
+// Package devseed populates a dev database with example users, siteswaps,
 // tags, and tricks — enough to poke at the trick library UI/API without
 // clicking through dev-login and data entry by hand every time. Safe to
 // run repeatedly: every insert first checks whether its row already
 // exists.
-package main
+package devseed
 
 import (
 	"context"
@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"os"
 	"time"
 
 	"github.com/gottschali/go-juggle/internal/db"
@@ -21,6 +20,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	// Registers the "pgx" database/sql driver Run migrates through.
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
@@ -62,28 +63,22 @@ var seedTricks = []struct {
 	{name: "Box (multiplex)", notation: "[33]33", tags: []string{tagMultiplex}},
 }
 
-func main() {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		log.Fatal("DATABASE_URL must be set")
-	}
-
-	ctx := context.Background()
-
+// Run migrates the database at dsn, then seeds it.
+func Run(ctx context.Context, dsn string) error {
 	migrationDB, err := sql.Open("pgx", dsn)
 	if err != nil {
-		log.Fatalf("open migration connection: %v", err)
+		return fmt.Errorf("open migration connection: %w", err)
 	}
 	if err := db.Migrate(ctx, migrationDB); err != nil {
-		log.Fatalf("migrate: %v", err)
+		return fmt.Errorf("migrate: %w", err)
 	}
 	if err := migrationDB.Close(); err != nil {
-		log.Fatalf("close migration connection: %v", err)
+		return fmt.Errorf("close migration connection: %w", err)
 	}
 
 	pool, err := db.NewPool(ctx, dsn)
 	if err != nil {
-		log.Fatalf("open pool: %v", err)
+		return fmt.Errorf("open pool: %w", err)
 	}
 	defer pool.Close()
 
@@ -91,25 +86,26 @@ func main() {
 
 	user, err := getOrCreateUser(ctx, q, devUserEmail)
 	if err != nil {
-		log.Fatalf("seed user: %v", err)
+		return fmt.Errorf("seed user: %w", err)
 	}
 	log.Printf("user: %s (%s)", user.Email, user.ID.String())
 
 	siteswapsByNotation, err := getOrCreateSiteswaps(ctx, q, seedSiteswaps)
 	if err != nil {
-		log.Fatalf("seed siteswaps: %v", err)
+		return fmt.Errorf("seed siteswaps: %w", err)
 	}
 
 	tagsByName, err := getOrCreateFixedTags(ctx, q, user.ID, seedFixedTags)
 	if err != nil {
-		log.Fatalf("seed tags: %v", err)
+		return fmt.Errorf("seed tags: %w", err)
 	}
 
 	if err := seedTrickRows(ctx, q, user.ID, siteswapsByNotation, tagsByName); err != nil {
-		log.Fatalf("seed tricks: %v", err)
+		return fmt.Errorf("seed tricks: %w", err)
 	}
 
 	log.Println("seed complete")
+	return nil
 }
 
 func newUUID() (pgtype.UUID, error) {

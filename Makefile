@@ -1,7 +1,8 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-reset db-migrate db-migrate-down seed sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
+.PHONY: all generate fmt lint build test cover cover-html e2e run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-migrate db-rollback db-redo db-status db-reset db-psql db-destroy seed test-db sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
 
 WASM_DIR := frontend/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
+TEST_DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle_test?sslmode=disable
 SQLC_VERSION := v1.31.1
 TBLS_VERSION := v1.95.0
 
@@ -73,26 +74,44 @@ examples:
 	go run ./cmd/siteswap-cli states graph -H 5 -n 3 | sfdp -Tsvg -o assets/sfdp_3p5h.svg
 	go run ./cmd/siteswap-cli states graph 741 | dot -Tsvg -o assets/graph_741.svg
 
-# Database (local dev)
+# Database (local dev). cmd/devdb runs Postgres in a docker or podman
+# container; `go run ./cmd/devdb --help` lists everything it can do.
+DEVDB := go run ./cmd/devdb
+
 db-up:
-	docker compose up -d --wait postgres
+	$(DEVDB) up
 
 db-down:
-	docker compose down
-
-db-reset:
-	docker compose down -v
-	$(MAKE) db-up
-	$(MAKE) db-migrate
+	$(DEVDB) down
 
 db-migrate:
-	go tool goose -dir internal/db/migrations postgres "$(DATABASE_URL)" up
+	$(DEVDB) migrate
 
-db-migrate-down:
-	go tool goose -dir internal/db/migrations postgres "$(DATABASE_URL)" down
+db-rollback:
+	$(DEVDB) rollback
+
+db-redo:
+	$(DEVDB) redo
+
+db-status:
+	$(DEVDB) status
+
+db-reset:
+	$(DEVDB) reset
+
+db-psql:
+	$(DEVDB) psql
+
+db-destroy:
+	$(DEVDB) destroy
 
 seed:
-	DATABASE_URL="$(DATABASE_URL)" go run ./cmd/seed
+	$(DEVDB) seed
+
+# Go tests including the Postgres-backed ones, run against the container's
+# test database so they don't litter the dev data.
+test-db:
+	DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
 
 # sqlc is not go-tool-managed: its dependency tree (TiDB's SQL parser, wazero,
 # pg_query_go) is heavy enough that adding it to go.mod forces an unrelated Go
@@ -155,7 +174,7 @@ bin/tbls:
 		rm -rf "$$tmp"; \
 	fi
 
-# Requires a migrated DB (`make db-up && make db-migrate`) reachable at
+# Requires a migrated DB (`make db-up`) reachable at
 # DATABASE_URL -- dev-only for now, no CI gate. Needs Graphviz's `dot` on
 # PATH for the ER diagram images.
 docs: bin/tbls

@@ -21,24 +21,34 @@ var migrationsFS embed.FS
 // instances (a rolling deploy, several replicas) serialize their migration
 // attempts instead of racing.
 func Migrate(ctx context.Context, db *sql.DB) error {
+	provider, err := NewMigrationProvider(db)
+	if err != nil {
+		return err
+	}
+	if _, err := provider.Up(ctx); err != nil {
+		return fmt.Errorf("db: run migrations: %w", err)
+	}
+	return nil
+}
+
+// NewMigrationProvider returns a goose provider over the embedded
+// migrations, guarded by the same advisory lock as Migrate. Dev tooling
+// uses it for rollbacks and status; the server only ever calls Migrate.
+func NewMigrationProvider(db *sql.DB) (*goose.Provider, error) {
 	migrationsDir, err := fs.Sub(migrationsFS, "migrations")
 	if err != nil {
-		return fmt.Errorf("db: locate embedded migrations: %w", err)
+		return nil, fmt.Errorf("db: locate embedded migrations: %w", err)
 	}
 
 	locker, err := lock.NewPostgresSessionLocker()
 	if err != nil {
-		return fmt.Errorf("db: create migration lock: %w", err)
+		return nil, fmt.Errorf("db: create migration lock: %w", err)
 	}
 
 	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrationsDir,
 		goose.WithSessionLocker(locker))
 	if err != nil {
-		return fmt.Errorf("db: create migration provider: %w", err)
+		return nil, fmt.Errorf("db: create migration provider: %w", err)
 	}
-
-	if _, err := provider.Up(ctx); err != nil {
-		return fmt.Errorf("db: run migrations: %w", err)
-	}
-	return nil
+	return provider, nil
 }
