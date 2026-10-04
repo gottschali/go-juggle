@@ -25,8 +25,7 @@
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| goal_check | CHECK | CHECK (((stat = 'consistency'::goal_stat) = (metric = 'qualify'::metric))) |
-| goal_check1 | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
+| goal_check | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
 | goal_created_by_fkey | FOREIGN KEY | FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE |
 | goal_deleted_by_fkey | FOREIGN KEY | FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE |
 | goal_updated_by_fkey | FOREIGN KEY | FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE |
@@ -74,6 +73,8 @@ erDiagram
 "public.users" {
   uuid id
   citext email
+  text password_hash
+  boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
 }
@@ -82,6 +83,9 @@ erDiagram
   uuid owner_id FK
   text name
   uuid siteswap_id FK
+  text description
+  smallint difficulty
+  smallint num_props
   timestamp_with_time_zone created_at
   uuid created_by FK
   timestamp_with_time_zone updated_at

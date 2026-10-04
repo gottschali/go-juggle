@@ -41,18 +41,19 @@ func (q *Queries) GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalSt
 }
 
 const leastRecentlyPracticedTricks = `-- name: LeastRecentlyPracticedTricks :many
-SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, MAX(pl.performed_at)::timestamptz AS last_practiced_at
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, MAX(pl.performed_at)::timestamptz AS last_practiced_at
 FROM tricks t
-LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.deleted_at IS NULL
-WHERE t.owner_id = $1 AND t.deleted_at IS NULL
+LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.user_id = $1 AND pl.deleted_at IS NULL
+WHERE t.deleted_at IS NULL
+  AND (t.owner_id = $1 OR pl.id IS NOT NULL)
 GROUP BY t.id
 ORDER BY last_practiced_at ASC NULLS FIRST
 LIMIT $2
 `
 
 type LeastRecentlyPracticedTricksParams struct {
-	OwnerID pgtype.UUID `json:"owner_id"`
-	Limit   int32       `json:"limit"`
+	UserID   pgtype.UUID `json:"user_id"`
+	RowLimit int32       `json:"row_limit"`
 }
 
 type LeastRecentlyPracticedTricksRow struct {
@@ -60,10 +61,12 @@ type LeastRecentlyPracticedTricksRow struct {
 	LastPracticedAt pgtype.Timestamptz `json:"last_practiced_at"`
 }
 
-// Tricks ordered by staleness: never-logged tricks first, then oldest
-// last-practiced. Backs the practice-suggestions widget.
+// The user's tricks ordered by staleness: never-logged first, then oldest
+// last-practiced. "The user's tricks" covers the ones they own plus any
+// readable trick they've logged (a built-in one, say). Backs the
+// practice-suggestions widget and the log form's trick picker.
 func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error) {
-	rows, err := q.db.Query(ctx, leastRecentlyPracticedTricks, arg.OwnerID, arg.Limit)
+	rows, err := q.db.Query(ctx, leastRecentlyPracticedTricks, arg.UserID, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -76,6 +79,9 @@ func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRec
 			&i.Trick.OwnerID,
 			&i.Trick.Name,
 			&i.Trick.SiteswapID,
+			&i.Trick.Description,
+			&i.Trick.Difficulty,
+			&i.Trick.NumProps,
 			&i.Trick.CreatedAt,
 			&i.Trick.CreatedBy,
 			&i.Trick.UpdatedAt,
@@ -84,52 +90,6 @@ func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRec
 			&i.Trick.DeletedBy,
 			&i.LastPracticedAt,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const rollingConsistency = `-- name: RollingConsistency :many
-SELECT
-    session_id,
-    MAX(performed_at)::timestamptz AS performed_at,
-    (SUM(successes)::numeric / SUM(attempts))::numeric AS consistency
-FROM practice_log
-WHERE trick_id = $1 AND user_id = $2 AND metric = 'qualify' AND session_id IS NOT NULL AND deleted_at IS NULL
-GROUP BY session_id
-ORDER BY MAX(performed_at) DESC
-LIMIT $3
-`
-
-type RollingConsistencyParams struct {
-	TrickID pgtype.UUID `json:"trick_id"`
-	UserID  pgtype.UUID `json:"user_id"`
-	Limit   int32       `json:"limit"`
-}
-
-type RollingConsistencyRow struct {
-	SessionID   pgtype.UUID        `json:"session_id"`
-	PerformedAt pgtype.Timestamptz `json:"performed_at"`
-	Consistency pgtype.Numeric     `json:"consistency"`
-}
-
-// Per-session consistency for a qualify-metric trick, most recent session
-// first. Sessionless logs are excluded -- there's no session to roll up by.
-func (q *Queries) RollingConsistency(ctx context.Context, arg RollingConsistencyParams) ([]RollingConsistencyRow, error) {
-	rows, err := q.db.Query(ctx, rollingConsistency, arg.TrickID, arg.UserID, arg.Limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []RollingConsistencyRow{}
-	for rows.Next() {
-		var i RollingConsistencyRow
-		if err := rows.Scan(&i.SessionID, &i.PerformedAt, &i.Consistency); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -175,8 +135,7 @@ SELECT
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
     MAX(max_value)::numeric AS best,
-    (SUM(sum_value) / SUM(attempts))::numeric AS mean,
-    (SUM(successes)::numeric / SUM(attempts))::numeric AS consistency
+    (SUM(sum_value) / SUM(attempts))::numeric AS mean
 FROM practice_log
 WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL
 GROUP BY metric
@@ -193,11 +152,10 @@ type TrickStatsRow struct {
 	TotalValue    pgtype.Numeric `json:"total_value"`
 	Best          pgtype.Numeric `json:"best"`
 	Mean          pgtype.Numeric `json:"mean"`
-	Consistency   pgtype.Numeric `json:"consistency"`
 }
 
 // Associative rollups, per #87: best=MAX(max_value),
-// mean=SUM(sum_value)/SUM(attempts), consistency=SUM(successes)/SUM(attempts).
+// mean=SUM(sum_value)/SUM(attempts).
 // Never a stored avg -- these mix observations and summaries with no
 // branching. GROUP BY guarantees at least one row per group, and attempts
 // is CHECKed >= 1, so SUM(attempts) is never zero/null within a group --
@@ -212,9 +170,7 @@ type TrickStatsRow struct {
 // total_value is the cumulative sum_value across all logs for a metric
 // (e.g. total catches) -- distinct from total_attempts, which is just a
 // count of logged entries and is always 1-per-log for observation-grain
-// rows. Only catches/duration have a real sum_value to add up; qualify
-// logs never set it, so total_value is NULL there (the "Total" goal
-// stat falls back to total_attempts for qualify on the frontend).
+// rows. NULL only when no log for the metric recorded a value.
 func (q *Queries) TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error) {
 	rows, err := q.db.Query(ctx, trickStats, arg.TrickID, arg.UserID)
 	if err != nil {
@@ -230,7 +186,6 @@ func (q *Queries) TrickStats(ctx context.Context, arg TrickStatsParams) ([]Trick
 			&i.TotalValue,
 			&i.Best,
 			&i.Mean,
-			&i.Consistency,
 		); err != nil {
 			return nil, err
 		}

@@ -5,3 +5,6 @@ RETURNING *;
 
 -- name: GetSiteswapByNotation :one
 SELECT * FROM siteswaps WHERE notation = $1;
+
+-- name: ListSiteswapNotations :many
+SELECT id, notation FROM siteswaps WHERE id = ANY(sqlc.arg(ids)::uuid[]);

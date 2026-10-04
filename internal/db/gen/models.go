@@ -56,10 +56,9 @@ func (ns NullComparator) Value() (driver.Value, error) {
 type GoalStat string
 
 const (
-	GoalStatBest        GoalStat = "best"
-	GoalStatMean        GoalStat = "mean"
-	GoalStatConsistency GoalStat = "consistency"
-	GoalStatTotal       GoalStat = "total"
+	GoalStatBest  GoalStat = "best"
+	GoalStatMean  GoalStat = "mean"
+	GoalStatTotal GoalStat = "total"
 )
 
 func (e *GoalStat) Scan(src interface{}) error {
@@ -139,12 +138,95 @@ func (ns NullGrain) Value() (driver.Value, error) {
 	return string(ns.Grain), nil
 }
 
+type LinkKind string
+
+const (
+	LinkKindSource LinkKind = "source"
+	LinkKindMedia  LinkKind = "media"
+)
+
+func (e *LinkKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = LinkKind(s)
+	case string:
+		*e = LinkKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for LinkKind: %T", src)
+	}
+	return nil
+}
+
+type NullLinkKind struct {
+	LinkKind LinkKind `json:"link_kind"`
+	Valid    bool     `json:"valid"` // Valid is true if LinkKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullLinkKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.LinkKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.LinkKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullLinkKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.LinkKind), nil
+}
+
+type ListVisibility string
+
+const (
+	ListVisibilityPrivate ListVisibility = "private"
+	ListVisibilityPublic  ListVisibility = "public"
+)
+
+func (e *ListVisibility) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ListVisibility(s)
+	case string:
+		*e = ListVisibility(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ListVisibility: %T", src)
+	}
+	return nil
+}
+
+type NullListVisibility struct {
+	ListVisibility ListVisibility `json:"list_visibility"`
+	Valid          bool           `json:"valid"` // Valid is true if ListVisibility is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullListVisibility) Scan(value interface{}) error {
+	if value == nil {
+		ns.ListVisibility, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ListVisibility.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullListVisibility) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ListVisibility), nil
+}
+
 type Metric string
 
 const (
 	MetricCatches  Metric = "catches"
 	MetricDuration Metric = "duration"
-	MetricQualify  Metric = "qualify"
 )
 
 func (e *Metric) Scan(src interface{}) error {
@@ -255,7 +337,6 @@ type PracticeLog struct {
 	SumValue    pgtype.Numeric     `json:"sum_value"`
 	MaxValue    pgtype.Numeric     `json:"max_value"`
 	MinValue    pgtype.Numeric     `json:"min_value"`
-	Successes   pgtype.Int4        `json:"successes"`
 	PerformedAt pgtype.Timestamptz `json:"performed_at"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	CreatedBy   pgtype.UUID        `json:"created_by"`
@@ -315,28 +396,44 @@ type Tag struct {
 }
 
 type Trick struct {
-	ID         pgtype.UUID        `json:"id"`
-	OwnerID    pgtype.UUID        `json:"owner_id"`
-	Name       pgtype.Text        `json:"name"`
-	SiteswapID pgtype.UUID        `json:"siteswap_id"`
-	CreatedAt  pgtype.Timestamptz `json:"created_at"`
-	CreatedBy  pgtype.UUID        `json:"created_by"`
-	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy  pgtype.UUID        `json:"updated_by"`
-	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy  pgtype.UUID        `json:"deleted_by"`
+	ID          pgtype.UUID        `json:"id"`
+	OwnerID     pgtype.UUID        `json:"owner_id"`
+	Name        pgtype.Text        `json:"name"`
+	SiteswapID  pgtype.UUID        `json:"siteswap_id"`
+	Description pgtype.Text        `json:"description"`
+	Difficulty  pgtype.Int2        `json:"difficulty"`
+	NumProps    pgtype.Int2        `json:"num_props"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+}
+
+type TrickLink struct {
+	ID        pgtype.UUID        `json:"id"`
+	TrickID   pgtype.UUID        `json:"trick_id"`
+	Kind      LinkKind           `json:"kind"`
+	Url       string             `json:"url"`
+	Label     pgtype.Text        `json:"label"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	CreatedBy pgtype.UUID        `json:"created_by"`
 }
 
 type TrickList struct {
-	ID        pgtype.UUID        `json:"id"`
-	UserID    pgtype.UUID        `json:"user_id"`
-	Name      string             `json:"name"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	CreatedBy pgtype.UUID        `json:"created_by"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy pgtype.UUID        `json:"updated_by"`
-	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy pgtype.UUID        `json:"deleted_by"`
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	Name        string             `json:"name"`
+	Description pgtype.Text        `json:"description"`
+	Icon        pgtype.Text        `json:"icon"`
+	Visibility  ListVisibility     `json:"visibility"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy   pgtype.UUID        `json:"deleted_by"`
 }
 
 type TrickListItem struct {
@@ -349,6 +446,15 @@ type TrickListItem struct {
 	UpdatedBy   pgtype.UUID        `json:"updated_by"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+}
+
+type TrickNote struct {
+	UserID     pgtype.UUID        `json:"user_id"`
+	TrickID    pgtype.UUID        `json:"trick_id"`
+	Note       pgtype.Text        `json:"note"`
+	Difficulty pgtype.Int2        `json:"difficulty"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
 }
 
 type TrickReference struct {
@@ -370,8 +476,10 @@ type TrickTag struct {
 }
 
 type User struct {
-	ID        pgtype.UUID        `json:"id"`
-	Email     string             `json:"email"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	ID           pgtype.UUID        `json:"id"`
+	Email        string             `json:"email"`
+	PasswordHash pgtype.Text        `json:"password_hash"`
+	IsSystem     bool               `json:"is_system"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }

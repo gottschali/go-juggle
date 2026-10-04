@@ -56,13 +56,13 @@ func TestTagService_OwnershipEnforced(t *testing.T) {
 }
 
 func TestTagService_AssignAfterRemove(t *testing.T) {
-	q := newTestQueries(t)
-	tricks := NewTrickService(q)
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
 	tags := NewTagService(q)
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "back-cross"))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "back-cross")))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestTagService_AssignAfterRemove(t *testing.T) {
 	if err := tags.AssignToTrick(ctx, trick.ID, tag.ID, owner.ID); err != nil {
 		t.Fatalf("first AssignToTrick: %v", err)
 	}
-	assigned, err := tags.ListForTrick(ctx, trick.ID)
+	assigned, err := tags.ListForTrick(ctx, trick.ID, owner.ID)
 	if err != nil {
 		t.Fatalf("ListForTrick: %v", err)
 	}
@@ -85,7 +85,7 @@ func TestTagService_AssignAfterRemove(t *testing.T) {
 	if err := tags.RemoveFromTrick(ctx, trick.ID, tag.ID, owner.ID); err != nil {
 		t.Fatalf("RemoveFromTrick: %v", err)
 	}
-	assigned, err = tags.ListForTrick(ctx, trick.ID)
+	assigned, err = tags.ListForTrick(ctx, trick.ID, owner.ID)
 	if err != nil {
 		t.Fatalf("ListForTrick after remove: %v", err)
 	}
@@ -99,7 +99,7 @@ func TestTagService_AssignAfterRemove(t *testing.T) {
 	if err := tags.AssignToTrick(ctx, trick.ID, tag.ID, owner.ID); err != nil {
 		t.Fatalf("re-AssignToTrick after remove: %v", err)
 	}
-	assigned, err = tags.ListForTrick(ctx, trick.ID)
+	assigned, err = tags.ListForTrick(ctx, trick.ID, owner.ID)
 	if err != nil {
 		t.Fatalf("ListForTrick after re-assign: %v", err)
 	}

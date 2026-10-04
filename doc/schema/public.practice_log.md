@@ -14,7 +14,6 @@
 | sum_value | numeric |  | true |  |  |  |
 | max_value | numeric |  | true |  |  |  |
 | min_value | numeric |  | true |  |  |  |
-| successes | integer |  | true |  |  |  |
 | performed_at | timestamp with time zone |  | false |  |  |  |
 | created_at | timestamp with time zone |  | false |  |  |  |
 | created_by | uuid |  | false |  | [public.users](public.users.md) |  |
@@ -28,10 +27,8 @@
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | practice_log_attempts_check | CHECK | CHECK ((attempts >= 1)) |
-| practice_log_check | CHECK | CHECK (((successes IS NULL) OR (successes <= attempts))) |
-| practice_log_check1 | CHECK | CHECK (((grain <> 'observation'::grain) OR (attempts = 1))) |
-| practice_log_check2 | CHECK | CHECK (((metric = 'qualify'::metric) = (successes IS NOT NULL))) |
-| practice_log_check3 | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
+| practice_log_check | CHECK | CHECK (((grain <> 'observation'::grain) OR (attempts = 1))) |
+| practice_log_check1 | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
 | practice_log_created_by_fkey | FOREIGN KEY | FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE |
 | practice_log_deleted_by_fkey | FOREIGN KEY | FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE |
 | practice_log_updated_by_fkey | FOREIGN KEY | FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE |
@@ -79,7 +76,6 @@ erDiagram
   numeric sum_value
   numeric max_value
   numeric min_value
-  integer successes
   timestamp_with_time_zone performed_at
   timestamp_with_time_zone created_at
   uuid created_by FK
@@ -91,6 +87,8 @@ erDiagram
 "public.users" {
   uuid id
   citext email
+  text password_hash
+  boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
 }
@@ -113,6 +111,9 @@ erDiagram
   uuid owner_id FK
   text name
   uuid siteswap_id FK
+  text description
+  smallint difficulty
+  smallint num_props
   timestamp_with_time_zone created_at
   uuid created_by FK
   timestamp_with_time_zone updated_at

@@ -12,17 +12,20 @@ import (
 )
 
 const createTrickList = `-- name: CreateTrickList :one
-INSERT INTO trick_lists (id, user_id, name, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $4, $5)
-RETURNING id, user_id, name, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+INSERT INTO trick_lists (id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $7, $8)
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
 `
 
 type CreateTrickListParams struct {
-	ID        pgtype.UUID        `json:"id"`
-	UserID    pgtype.UUID        `json:"user_id"`
-	Name      string             `json:"name"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	CreatedBy pgtype.UUID        `json:"created_by"`
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	Name        string             `json:"name"`
+	Description pgtype.Text        `json:"description"`
+	Icon        pgtype.Text        `json:"icon"`
+	Visibility  ListVisibility     `json:"visibility"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
 }
 
 func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams) (TrickList, error) {
@@ -30,6 +33,9 @@ func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams
 		arg.ID,
 		arg.UserID,
 		arg.Name,
+		arg.Description,
+		arg.Icon,
+		arg.Visibility,
 		arg.CreatedAt,
 		arg.CreatedBy,
 	)
@@ -38,6 +44,9 @@ func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams
 		&i.ID,
 		&i.UserID,
 		&i.Name,
+		&i.Description,
+		&i.Icon,
+		&i.Visibility,
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.UpdatedAt,
@@ -49,7 +58,7 @@ func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams
 }
 
 const getTrickList = `-- name: GetTrickList :one
-SELECT id, user_id, name, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_lists WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_lists WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error) {
@@ -59,6 +68,9 @@ func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, 
 		&i.ID,
 		&i.UserID,
 		&i.Name,
+		&i.Description,
+		&i.Icon,
+		&i.Visibility,
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.UpdatedAt,
@@ -69,8 +81,133 @@ func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, 
 	return i, err
 }
 
+const getTrickListByOwnerName = `-- name: GetTrickListByOwnerName :one
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_lists WHERE user_id = $1 AND name = $2 AND deleted_at IS NULL
+`
+
+type GetTrickListByOwnerNameParams struct {
+	UserID pgtype.UUID `json:"user_id"`
+	Name   string      `json:"name"`
+}
+
+func (q *Queries) GetTrickListByOwnerName(ctx context.Context, arg GetTrickListByOwnerNameParams) (TrickList, error) {
+	row := q.db.QueryRow(ctx, getTrickListByOwnerName, arg.UserID, arg.Name)
+	var i TrickList
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Description,
+		&i.Icon,
+		&i.Visibility,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+	)
+	return i, err
+}
+
+const getTrickListWithOwner = `-- name: GetTrickListWithOwner :one
+SELECT
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by,
+    u.is_system AS is_built_in,
+    (SELECT COUNT(*) FROM trick_list_items i
+     JOIN tricks t ON t.id = i.trick_id
+     WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count
+FROM trick_lists l
+JOIN users u ON u.id = l.user_id
+WHERE l.id = $1 AND l.deleted_at IS NULL
+`
+
+type GetTrickListWithOwnerRow struct {
+	TrickList TrickList `json:"trick_list"`
+	IsBuiltIn bool      `json:"is_built_in"`
+	ItemCount int64     `json:"item_count"`
+}
+
+func (q *Queries) GetTrickListWithOwner(ctx context.Context, id pgtype.UUID) (GetTrickListWithOwnerRow, error) {
+	row := q.db.QueryRow(ctx, getTrickListWithOwner, id)
+	var i GetTrickListWithOwnerRow
+	err := row.Scan(
+		&i.TrickList.ID,
+		&i.TrickList.UserID,
+		&i.TrickList.Name,
+		&i.TrickList.Description,
+		&i.TrickList.Icon,
+		&i.TrickList.Visibility,
+		&i.TrickList.CreatedAt,
+		&i.TrickList.CreatedBy,
+		&i.TrickList.UpdatedAt,
+		&i.TrickList.UpdatedBy,
+		&i.TrickList.DeletedAt,
+		&i.TrickList.DeletedBy,
+		&i.IsBuiltIn,
+		&i.ItemCount,
+	)
+	return i, err
+}
+
+const listReadableTrickLists = `-- name: ListReadableTrickLists :many
+SELECT
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by,
+    u.is_system AS is_built_in,
+    (SELECT COUNT(*) FROM trick_list_items i
+     JOIN tricks t ON t.id = i.trick_id
+     WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count
+FROM trick_lists l
+JOIN users u ON u.id = l.user_id
+WHERE l.deleted_at IS NULL AND (l.user_id = $1 OR l.visibility = 'public')
+ORDER BY (l.user_id = $1) DESC, u.is_system DESC, l.name
+`
+
+type ListReadableTrickListsRow struct {
+	TrickList TrickList `json:"trick_list"`
+	IsBuiltIn bool      `json:"is_built_in"`
+	ItemCount int64     `json:"item_count"`
+}
+
+// The user's own lists plus everyone's public ones, own first. is_built_in
+// marks the system account's lists; other owners stay anonymous.
+func (q *Queries) ListReadableTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListReadableTrickListsRow, error) {
+	rows, err := q.db.Query(ctx, listReadableTrickLists, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReadableTrickListsRow{}
+	for rows.Next() {
+		var i ListReadableTrickListsRow
+		if err := rows.Scan(
+			&i.TrickList.ID,
+			&i.TrickList.UserID,
+			&i.TrickList.Name,
+			&i.TrickList.Description,
+			&i.TrickList.Icon,
+			&i.TrickList.Visibility,
+			&i.TrickList.CreatedAt,
+			&i.TrickList.CreatedBy,
+			&i.TrickList.UpdatedAt,
+			&i.TrickList.UpdatedBy,
+			&i.TrickList.DeletedAt,
+			&i.TrickList.DeletedBy,
+			&i.IsBuiltIn,
+			&i.ItemCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTrickListsByUser = `-- name: ListTrickListsByUser :many
-SELECT id, user_id, name, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) ([]TrickList, error) {
@@ -86,6 +223,9 @@ func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) 
 			&i.ID,
 			&i.UserID,
 			&i.Name,
+			&i.Description,
+			&i.Icon,
+			&i.Visibility,
 			&i.CreatedAt,
 			&i.CreatedBy,
 			&i.UpdatedAt,
@@ -96,6 +236,39 @@ func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) 
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTrickListsContaining = `-- name: ListTrickListsContaining :many
+SELECT l.id FROM trick_lists l
+JOIN trick_list_items i ON i.trick_list_id = l.id
+WHERE l.user_id = $1 AND i.trick_id = $2 AND l.deleted_at IS NULL AND i.deleted_at IS NULL
+`
+
+type ListTrickListsContainingParams struct {
+	UserID  pgtype.UUID `json:"user_id"`
+	TrickID pgtype.UUID `json:"trick_id"`
+}
+
+// Which of a user's own lists hold a trick: backs the trick page's save
+// control.
+func (q *Queries) ListTrickListsContaining(ctx context.Context, arg ListTrickListsContainingParams) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listTrickListsContaining, arg.UserID, arg.TrickID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var id pgtype.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -116,4 +289,49 @@ type SoftDeleteTrickListParams struct {
 func (q *Queries) SoftDeleteTrickList(ctx context.Context, arg SoftDeleteTrickListParams) error {
 	_, err := q.db.Exec(ctx, softDeleteTrickList, arg.ID, arg.DeletedAt, arg.DeletedBy)
 	return err
+}
+
+const updateTrickList = `-- name: UpdateTrickList :one
+UPDATE trick_lists
+SET name = $2, description = $3, icon = $4, visibility = $5, updated_at = $6, updated_by = $7
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+`
+
+type UpdateTrickListParams struct {
+	ID          pgtype.UUID        `json:"id"`
+	Name        string             `json:"name"`
+	Description pgtype.Text        `json:"description"`
+	Icon        pgtype.Text        `json:"icon"`
+	Visibility  ListVisibility     `json:"visibility"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+}
+
+func (q *Queries) UpdateTrickList(ctx context.Context, arg UpdateTrickListParams) (TrickList, error) {
+	row := q.db.QueryRow(ctx, updateTrickList,
+		arg.ID,
+		arg.Name,
+		arg.Description,
+		arg.Icon,
+		arg.Visibility,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+	)
+	var i TrickList
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Description,
+		&i.Icon,
+		&i.Visibility,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+	)
+	return i, err
 }

@@ -58,14 +58,8 @@ func pgUUIDOptional(u pgtype.UUID) *string {
 	return &s
 }
 
-// pgNumeric converts a nullable pgtype.Numeric to *float64. Every
-// aggregate/value column practice logging touches is cast to ::numeric in
-// SQL specifically so it round-trips through here rather than a primitive
-// Go type that would panic scanning a real NULL (see
-// internal/db/queries/profile_stats.sql and practice_log's
-// sum_value/max_value/min_value).
 // pgInt4Optional converts a nullable pgtype.Int4 to *int32
-// (practice_log.successes, goal.window_sessions).
+// (goal.window_sessions).
 func pgInt4Optional(i pgtype.Int4) *int32 {
 	if !i.Valid {
 		return nil
@@ -73,6 +67,21 @@ func pgInt4Optional(i pgtype.Int4) *int32 {
 	return &i.Int32
 }
 
+// pgInt2Optional converts a nullable pgtype.Int2 to *int16
+// (tricks.difficulty/num_props, trick_notes.difficulty).
+func pgInt2Optional(i pgtype.Int2) *int16 {
+	if !i.Valid {
+		return nil
+	}
+	return &i.Int16
+}
+
+// pgNumeric converts a nullable pgtype.Numeric to *float64. Every
+// aggregate/value column practice logging touches is cast to ::numeric in
+// SQL specifically so it round-trips through here rather than a primitive
+// Go type that would panic scanning a real NULL (see
+// internal/db/queries/profile_stats.sql and practice_log's
+// sum_value/max_value/min_value).
 func pgNumeric(n pgtype.Numeric) *float64 {
 	if !n.Valid {
 		return nil

@@ -4,17 +4,19 @@
 
 | Name | Columns | Comment | Type |
 | ---- | ------- | ------- | ---- |
-| [public.users](public.users.md) | 4 |  | BASE TABLE |
+| [public.users](public.users.md) | 6 |  | BASE TABLE |
 | [public.sessions](public.sessions.md) | 5 |  | BASE TABLE |
 | [public.siteswaps](public.siteswaps.md) | 10 |  | BASE TABLE |
-| [public.tricks](public.tricks.md) | 10 |  | BASE TABLE |
-| [public.trick_lists](public.trick_lists.md) | 9 |  | BASE TABLE |
+| [public.tricks](public.tricks.md) | 13 |  | BASE TABLE |
+| [public.trick_lists](public.trick_lists.md) | 12 |  | BASE TABLE |
 | [public.trick_list_items](public.trick_list_items.md) | 9 |  | BASE TABLE |
 | [public.tags](public.tags.md) | 10 |  | BASE TABLE |
 | [public.trick_tags](public.trick_tags.md) | 4 |  | BASE TABLE |
 | [public.trick_references](public.trick_references.md) | 8 |  | BASE TABLE |
+| [public.trick_links](public.trick_links.md) | 7 |  | BASE TABLE |
+| [public.trick_notes](public.trick_notes.md) | 6 |  | BASE TABLE |
 | [public.practice_session](public.practice_session.md) | 12 |  | BASE TABLE |
-| [public.practice_log](public.practice_log.md) | 18 |  | BASE TABLE |
+| [public.practice_log](public.practice_log.md) | 17 |  | BASE TABLE |
 | [public.goal](public.goal.md) | 16 |  | BASE TABLE |
 
 ## Stored procedures and functions
@@ -52,9 +54,11 @@
 | Name | Values |
 | ---- | ------- |
 | public.comparator | gte, lte |
-| public.goal_stat | best, consistency, mean, total |
+| public.goal_stat | best, mean, total |
 | public.grain | observation, summary |
-| public.metric | catches, duration, qualify |
+| public.link_kind | media, source |
+| public.list_visibility | private, public |
+| public.metric | catches, duration |
 | public.ref_kind | prerequisite, related, variation |
 
 ## Relations
@@ -88,6 +92,10 @@ erDiagram
 "public.trick_references" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_references" }o--|| "public.tricks" : "FOREIGN KEY (from_trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.trick_references" }o--|| "public.tricks" : "FOREIGN KEY (to_trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+"public.trick_links" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_links" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+"public.trick_notes" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_notes" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.practice_session" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.practice_session" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.practice_session" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
@@ -107,6 +115,8 @@ erDiagram
 "public.users" {
   uuid id
   citext email
+  text password_hash
+  boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
 }
@@ -134,6 +144,9 @@ erDiagram
   uuid owner_id FK
   text name
   uuid siteswap_id FK
+  text description
+  smallint difficulty
+  smallint num_props
   timestamp_with_time_zone created_at
   uuid created_by FK
   timestamp_with_time_zone updated_at
@@ -145,6 +158,9 @@ erDiagram
   uuid id
   uuid user_id FK
   text name
+  text description
+  text icon
+  list_visibility visibility
   timestamp_with_time_zone created_at
   uuid created_by FK
   timestamp_with_time_zone updated_at
@@ -191,6 +207,23 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
 }
+"public.trick_links" {
+  uuid id
+  uuid trick_id FK
+  link_kind kind
+  text url
+  text label
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+}
+"public.trick_notes" {
+  uuid user_id FK
+  uuid trick_id FK
+  text note
+  smallint difficulty
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
+}
 "public.practice_session" {
   uuid id
   uuid user_id FK
@@ -216,7 +249,6 @@ erDiagram
   numeric sum_value
   numeric max_value
   numeric min_value
-  integer successes
   timestamp_with_time_zone performed_at
   timestamp_with_time_zone created_at
   uuid created_by FK

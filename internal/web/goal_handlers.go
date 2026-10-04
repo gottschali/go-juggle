@@ -44,15 +44,15 @@ func toGoalBody(g dbgen.Goal) goalBody {
 }
 
 func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
-	tricks := service.NewTrickService(deps.Queries)
+	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	goals := service.NewGoalService(deps.Queries)
 
 	huma.Post(api, "/goals", func(ctx context.Context, input *struct {
 		Body struct {
 			ID             string  `json:"id" doc:"Client-generated UUIDv7"`
 			TrickID        string  `json:"trickId"`
-			Metric         string  `json:"metric" enum:"catches,duration,qualify"`
-			Stat           string  `json:"stat" enum:"best,mean,consistency,total"`
+			Metric         string  `json:"metric" enum:"catches,duration"`
+			Stat           string  `json:"stat" enum:"best,mean,total"`
 			Comparator     string  `json:"comparator" enum:"gte,lte"`
 			Target         float64 `json:"target"`
 			WindowSessions *int32  `json:"windowSessions,omitempty"`
@@ -68,7 +68,7 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.Get(ctx, user.ID, trickID); err != nil {
+		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
 			return nil, serviceErrStatus(err)
 		}
 		deadline, err := parseOptionalTime(input.Body.Deadline)
@@ -119,7 +119,7 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	huma.Patch(api, "/goals/{id}", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
 		Body struct {
-			Stat           string  `json:"stat" enum:"best,mean,consistency,total"`
+			Stat           string  `json:"stat" enum:"best,mean,total"`
 			Comparator     string  `json:"comparator" enum:"gte,lte"`
 			Target         float64 `json:"target"`
 			WindowSessions *int32  `json:"windowSessions,omitempty"`

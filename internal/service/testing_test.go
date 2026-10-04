@@ -11,6 +11,7 @@ import (
 	"github.com/gottschali/go-juggle/internal/db"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
@@ -18,6 +19,14 @@ import (
 // returns generated queries ready to use. Integration tests using this are
 // gated on DATABASE_URL (see `make db-up`), skipped otherwise.
 func newTestQueries(t *testing.T) *dbgen.Queries {
+	t.Helper()
+	q, _ := newTestDB(t)
+	return q
+}
+
+// newTestDB is newTestQueries plus the pool itself, for services that run
+// transactions.
+func newTestDB(t *testing.T) (*dbgen.Queries, *pgxpool.Pool) {
 	t.Helper()
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
@@ -42,7 +51,12 @@ func newTestQueries(t *testing.T) *dbgen.Queries {
 	}
 	t.Cleanup(pool.Close)
 
-	return dbgen.New(pool)
+	return dbgen.New(pool), pool
+}
+
+// named is TrickFields for a trick with just a name.
+func named(name string) TrickFields {
+	return TrickFields{Name: &name}
 }
 
 func newTestUUID(t *testing.T) pgtype.UUID {
@@ -56,7 +70,7 @@ func newTestUUID(t *testing.T) pgtype.UUID {
 
 // uniqueName returns prefix suffixed with a random id, so tests using a
 // real (not per-run-reset) Postgres don't collide with earlier runs on
-// tricks' globally-unique name constraint.
+// per-owner unique names.
 func uniqueName(t *testing.T, prefix string) string {
 	t.Helper()
 	return fmt.Sprintf("%s-%x", prefix, newTestUUID(t).Bytes)

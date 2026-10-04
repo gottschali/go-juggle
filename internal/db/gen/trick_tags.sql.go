@@ -46,12 +46,19 @@ func (q *Queries) AddTrickTag(ctx context.Context, arg AddTrickTagParams) (Trick
 const listTagsForTrick = `-- name: ListTagsForTrick :many
 SELECT t.id, t.owner_id, t.name, t.is_fixed, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by FROM tags t
 JOIN trick_tags tt ON tt.tag_id = t.id
-WHERE tt.trick_id = $1 AND t.deleted_at IS NULL
+WHERE tt.trick_id = $1 AND tt.tagged_by = $2 AND t.deleted_at IS NULL
 ORDER BY t.name
 `
 
-func (q *Queries) ListTagsForTrick(ctx context.Context, trickID pgtype.UUID) ([]Tag, error) {
-	rows, err := q.db.Query(ctx, listTagsForTrick, trickID)
+type ListTagsForTrickParams struct {
+	TrickID  pgtype.UUID `json:"trick_id"`
+	TaggedBy pgtype.UUID `json:"tagged_by"`
+}
+
+// Only the tags tagged_by applied: a trick on a public list is shared, but
+// each user's tags on it stay their own.
+func (q *Queries) ListTagsForTrick(ctx context.Context, arg ListTagsForTrickParams) ([]Tag, error) {
+	rows, err := q.db.Query(ctx, listTagsForTrick, arg.TrickID, arg.TaggedBy)
 	if err != nil {
 		return nil, err
 	}

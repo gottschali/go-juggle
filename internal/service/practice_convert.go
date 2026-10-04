@@ -1,9 +1,11 @@
 package service
 
 import (
+	"fmt"
 	"strconv"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -69,4 +71,22 @@ func numericToFloat64(n pgtype.Numeric) *float64 {
 		return nil
 	}
 	return &f.Float64
+}
+
+func optionalInt2(i *int16) pgtype.Int2 {
+	if i == nil {
+		return pgtype.Int2{}
+	}
+	return pgtype.Int2{Int16: *i, Valid: true}
+}
+
+// newV7 mints a server-side UUIDv7, for rows the server creates on the
+// client's behalf (a fork's copied links, ...). Client-created rows bring
+// their own id.
+func newV7() (pgtype.UUID, error) {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return pgtype.UUID{}, fmt.Errorf("generate id: %w", err)
+	}
+	return pgtype.UUID{Bytes: id, Valid: true}, nil
 }

@@ -49,6 +49,78 @@ func (q *Queries) CreateTrickReference(ctx context.Context, arg CreateTrickRefer
 	return i, err
 }
 
+const getTrickReference = `-- name: GetTrickReference :one
+SELECT id, from_trick_id, to_trick_id, kind, created_at, created_by, deleted_at, deleted_by FROM trick_references WHERE id = $1 AND deleted_at IS NULL
+`
+
+func (q *Queries) GetTrickReference(ctx context.Context, id pgtype.UUID) (TrickReference, error) {
+	row := q.db.QueryRow(ctx, getTrickReference, id)
+	var i TrickReference
+	err := row.Scan(
+		&i.ID,
+		&i.FromTrickID,
+		&i.ToTrickID,
+		&i.Kind,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+	)
+	return i, err
+}
+
+const listReferenceTargets = `-- name: ListReferenceTargets :many
+SELECT r.id, r.kind, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by
+FROM trick_references r
+JOIN tricks t ON t.id = r.to_trick_id
+WHERE r.from_trick_id = $1 AND r.deleted_at IS NULL AND t.deleted_at IS NULL
+ORDER BY r.kind, t.name
+`
+
+type ListReferenceTargetsRow struct {
+	ID    pgtype.UUID `json:"id"`
+	Kind  RefKind     `json:"kind"`
+	Trick Trick       `json:"trick"`
+}
+
+// A trick's outgoing references with the trick each one points at. Targets
+// that were deleted drop out.
+func (q *Queries) ListReferenceTargets(ctx context.Context, fromTrickID pgtype.UUID) ([]ListReferenceTargetsRow, error) {
+	rows, err := q.db.Query(ctx, listReferenceTargets, fromTrickID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReferenceTargetsRow{}
+	for rows.Next() {
+		var i ListReferenceTargetsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.Trick.ID,
+			&i.Trick.OwnerID,
+			&i.Trick.Name,
+			&i.Trick.SiteswapID,
+			&i.Trick.Description,
+			&i.Trick.Difficulty,
+			&i.Trick.NumProps,
+			&i.Trick.CreatedAt,
+			&i.Trick.CreatedBy,
+			&i.Trick.UpdatedAt,
+			&i.Trick.UpdatedBy,
+			&i.Trick.DeletedAt,
+			&i.Trick.DeletedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listReferencesForTrick = `-- name: ListReferencesForTrick :many
 SELECT id, from_trick_id, to_trick_id, kind, created_at, created_by, deleted_at, deleted_by FROM trick_references
 WHERE from_trick_id = $1 AND deleted_at IS NULL
@@ -82,4 +154,19 @@ func (q *Queries) ListReferencesForTrick(ctx context.Context, fromTrickID pgtype
 		return nil, err
 	}
 	return items, nil
+}
+
+const softDeleteTrickReference = `-- name: SoftDeleteTrickReference :exec
+UPDATE trick_references SET deleted_at = $2, deleted_by = $3 WHERE id = $1
+`
+
+type SoftDeleteTrickReferenceParams struct {
+	ID        pgtype.UUID        `json:"id"`
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy pgtype.UUID        `json:"deleted_by"`
+}
+
+func (q *Queries) SoftDeleteTrickReference(ctx context.Context, arg SoftDeleteTrickReferenceParams) error {
+	_, err := q.db.Exec(ctx, softDeleteTrickReference, arg.ID, arg.DeletedAt, arg.DeletedBy)
+	return err
 }

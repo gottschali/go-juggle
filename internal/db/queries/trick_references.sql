@@ -3,7 +3,22 @@ INSERT INTO trick_references (id, from_trick_id, to_trick_id, kind, created_at, 
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
+-- name: GetTrickReference :one
+SELECT * FROM trick_references WHERE id = $1 AND deleted_at IS NULL;
+
 -- name: ListReferencesForTrick :many
 SELECT * FROM trick_references
 WHERE from_trick_id = $1 AND deleted_at IS NULL
 ORDER BY kind, to_trick_id;
+
+-- name: ListReferenceTargets :many
+-- A trick's outgoing references with the trick each one points at. Targets
+-- that were deleted drop out.
+SELECT r.id, r.kind, sqlc.embed(t)
+FROM trick_references r
+JOIN tricks t ON t.id = r.to_trick_id
+WHERE r.from_trick_id = $1 AND r.deleted_at IS NULL AND t.deleted_at IS NULL
+ORDER BY r.kind, t.name;
+
+-- name: SoftDeleteTrickReference :exec
+UPDATE trick_references SET deleted_at = $2, deleted_by = $3 WHERE id = $1;

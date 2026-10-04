@@ -1,0 +1,3713 @@
+{
+  "source": "https://libraryofjuggling.com/",
+  "note": "Factual metadata only; descriptions stay on libraryofjuggling.com. Regenerate with scripts/gen-libraryofjuggling.py.",
+  "tricks": [
+    {
+      "slug": "3balltricks/Al'sSlide",
+      "name": "Al's Slide",
+      "props": 3,
+      "siteswap": "(4x,2x)(2,4x)*",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Al%27sSlide.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/alsslide.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=8C6VjYyqxAg",
+          "label": "Idiosensory (second trick)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Infinity"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Alex",
+      "name": "Alex",
+      "props": 3,
+      "siteswap": "(4x,2x)(2T,4x)*",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Alex.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/alex.gif",
+      "tutorials": [
+        {
+          "url": "http://unknownjuggling.tripod.com/february/alex.wmv",
+          "label": "William Penman (video clip)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/531MillsMess",
+        "3balltricks/Orka'sMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/ArrowofAsai",
+      "name": "Arrow of Asai",
+      "props": 3,
+      "siteswap": "[35]1231",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ArrowofAsai.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/arrowofasai.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=Pn41pwLUfco",
+          "label": "Daniel Marden (last trick)"
+        },
+        {
+          "url": "https://libraryofjuggling.com/JugglingGifs/3balltricks/ArrowOfAsai.AVI",
+          "label": "Other demonstration (video clip)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shuffle",
+        "3balltricks/Penman'sBox"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Backcrosses",
+      "name": "Backcrosses",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Backcrosses.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/backcrosses.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=5PFTcLqhhXA",
+          "label": "JugglingStein (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/BostonMess",
+      "name": "Boston Mess",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/BostonMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/bostonmess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=klfMQs0rLos",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/MillsMess",
+        "3balltricks/TheW"
+      ],
+      "related": [
+        "3balltricks/CherryPicker"
+      ]
+    },
+    {
+      "slug": "3balltricks/CherryPicker",
+      "name": "Cherry Picker",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/CherryPicker.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/cherrypicker.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=JkjQFVTPmZA",
+          "label": "Meagan Nouis (video)"
+        }
+      ],
+      "variationOf": "3balltricks/BostonMess",
+      "prerequisites": [
+        "3balltricks/BostonMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/BostonShuffle",
+      "name": "Boston Shuffle",
+      "props": 3,
+      "siteswap": "52512",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/BostonShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/bostonshuffle.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=DSM9RNFA3Ic",
+          "label": "eMretsiM (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade",
+        "3balltricks/Shuffle"
+      ],
+      "related": [
+        "3balltricks/Luke'sShuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/Burke'sSlam",
+      "name": "Burke's Slam",
+      "props": 3,
+      "siteswap": "52512*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Burke%27sSlam.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/burkesslam.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut064.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": "3balltricks/BostonShuffle",
+      "prerequisites": [
+        "3balltricks/BostonShuffle",
+        "3balltricks/Takeouts"
+      ],
+      "related": [
+        "3balltricks/Burke'sBarrage"
+      ]
+    },
+    {
+      "slug": "3balltricks/Peter'sShuffle",
+      "name": "Peter's Shuffle",
+      "props": 3,
+      "siteswap": "52512",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Peter%27sShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/petersshuffle.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut106.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": "3balltricks/BostonShuffle",
+      "prerequisites": [
+        "3balltricks/Chops",
+        "3balltricks/BostonShuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Box",
+      "name": "Box",
+      "props": 3,
+      "siteswap": "(4,2x)(2x,4)",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Box.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/box.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=HKjgUPwIiFs",
+          "label": "MGZolyn (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Half-Box(441)",
+        "3balltricks/Shower"
+      ],
+      "related": [
+        "3balltricks/Luke'sShuffle",
+        "3balltricks/N-Box"
+      ]
+    },
+    {
+      "slug": "3balltricks/BizarreBox",
+      "name": "Bizarre Box",
+      "props": 3,
+      "siteswap": "(4,2T)(4x,2)(4x,2x)*",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/BizarreBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/bizarrebox.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/bizarre_box.php",
+          "label": "Michael Karas (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box"
+      ],
+      "related": [
+        "3balltricks/Karas'Box"
+      ]
+    },
+    {
+      "slug": "3balltricks/BrokenBox",
+      "name": "Broken Box",
+      "props": 3,
+      "siteswap": "(4,2x)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/BrokenBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/brokenbox.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/broken_box.php",
+          "label": "Michael Karas (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box",
+        "3balltricks/Shower-Cascade",
+        "3balltricks/BurstBox"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/BurstBox",
+      "name": "Burst Box",
+      "props": 3,
+      "siteswap": "(4,2x)(2x,4x)(2x,4x)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/BurstBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/burstbox.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=ny-nqsRKylM",
+          "label": "UberMathNerd (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/BrokenBox",
+        "3balltricks/Gilligan'sBox"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/ExtendedBox",
+      "name": "Extended Box",
+      "props": 3,
+      "siteswap": "(4x,2x)(4,2x)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ExtendedBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/extendedbox.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=CtkXclJnULA",
+          "label": "AKDiamond157 (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Gilligan'sBox",
+      "name": "Gilligan's Box",
+      "props": 3,
+      "siteswap": "(4,2x)(4,2)(2x,4x)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Gilligan%27sBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/gilligansbox.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/gilligans_box.php",
+          "label": "Michael Karas (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/BrokenBox"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Karas'Box",
+      "name": "Karas's Box",
+      "props": 3,
+      "siteswap": "(4x,2x)(2T,4)(2T,4x)*",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Karas%27Box.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/karasbox.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=KvAm44jkxuk",
+          "label": "UberMathNerd (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/BizarreBox"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Luke'sShuffle",
+      "name": "Luke's Shuffle",
+      "props": 3,
+      "siteswap": "(4,2x)(2x,4)",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Luke%27sShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/lukeshuffle.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut045.html",
+          "label": "TWJ Club (text-based)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=0vgw7Jwz-cE",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box",
+        "3balltricks/Shuffle"
+      ],
+      "related": [
+        "3balltricks/BostonShuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/N-Box",
+      "name": "N-Box",
+      "props": 3,
+      "siteswap": "(4,2x)(2x,4)",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/N-Box.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/nbox.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=1ao2EEa6Y5g",
+          "label": "Atefoub (beginning of video)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box",
+        "3balltricks/Shuffle"
+      ],
+      "related": [
+        "3balltricks/Luke'sShuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/InvertedBox",
+      "name": "Inverted Box",
+      "props": 3,
+      "siteswap": "(4,2x)(2x,4)",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/InvertedBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/invertedbox.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=KbLngWbhwwM",
+          "label": "Chris Hodge (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/N-Box",
+        "3balltricks/Luke'sShuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Penman'sBox",
+      "name": "Penman's Box",
+      "props": 3,
+      "siteswap": "(4x,2)(4x,2x)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Penman%27sBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/penmansbox.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/penmans_pandemonium_horizontal.php",
+          "label": "William Penman (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box",
+        "3balltricks/Penman'sPandemonium"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/SwapBox",
+      "name": "Swap Box",
+      "props": 3,
+      "siteswap": "(6,2x)(2x,2x)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/SwapBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/swapbox.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut040.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box",
+        "3balltricks/Shuffle-Switch"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/SwitchedBox",
+      "name": "Switched Box",
+      "props": 3,
+      "siteswap": "(4,2x)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/SwitchedBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/switchedbox.gif",
+      "tutorials": [
+        {
+          "url": "https://youtu.be/rS2EezF-reE?t=42s",
+          "label": "eMrestiM (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box"
+      ],
+      "related": [
+        "3balltricks/ThreadedBox"
+      ]
+    },
+    {
+      "slug": "3balltricks/ThreadedBox",
+      "name": "Threaded Box",
+      "props": 3,
+      "siteswap": "(4,2x)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ThreadedBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/threadedbox.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/threading_the_box.php",
+          "label": "Michael Karas (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/TrueBox",
+      "name": "True Box",
+      "props": 3,
+      "siteswap": "(4,2x)*",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/TrueBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/truebox.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/box_with_a_lid.php",
+          "label": "Michael Karas (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box",
+        "3balltricks/InvertedShower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/UnderarmBox",
+      "name": "Underarm Box",
+      "props": 3,
+      "siteswap": "(4,2x)(2x,4x)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/UnderarmBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/underarmbox.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/underarm_box.php",
+          "label": "Michael Karas (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Box",
+      "prerequisites": [
+        "3balltricks/Box"
+      ],
+      "related": [
+        "3balltricks/BurstBox"
+      ]
+    },
+    {
+      "slug": "3balltricks/Burke'sBarrage",
+      "name": "Burke's Barrage",
+      "props": 3,
+      "siteswap": "423",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Burke%27sBarrage.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/burkesbarrage.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=p1j-ylmP9TY",
+          "label": "eMretsiM (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Takeouts",
+        "3balltricks/FakeMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Takeouts",
+      "name": "Takeouts",
+      "props": 3,
+      "siteswap": "423",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Takeouts.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/takeouts.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=p1j-ylmP9TY",
+          "label": "eMretsiM (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Burke'sBarrage",
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": [
+        "3balltricks/Burke'sBarrage"
+      ]
+    },
+    {
+      "slug": "3balltricks/Cascade",
+      "name": "Cascade",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 2,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Cascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/3ballcascade.gif",
+      "tutorials": [
+        {
+          "url": "http://www.kingscascade.com/3BallCascade.html",
+          "label": "Kings Cascade (text-based)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=T16_BVIFFPQ",
+          "label": "Jason Garfield (video)"
+        },
+        {
+          "url": "https://www.google.com/search?rlz=1C1CHNY_enUS399US399&sourceid=chrome&ie=UTF-8&q=Learning+to+Juggle",
+          "label": "Many Others.. ."
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [],
+      "related": [
+        "3balltricks/ReverseCascade"
+      ]
+    },
+    {
+      "slug": "3balltricks/ReverseCascade",
+      "name": "Reverse Cascade",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ReverseCascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/reversecascade.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=mPkGlf5uNsw",
+          "label": "Expert Village (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Cascade",
+      "prerequisites": [
+        "3balltricks/Half-Shower",
+        "3balltricks/JugglersTennis"
+      ],
+      "related": [
+        "3balltricks/Cascade"
+      ]
+    },
+    {
+      "slug": "3balltricks/High-LowCascade",
+      "name": "High-Low Cascade",
+      "props": 3,
+      "siteswap": "(4x,2T)*",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/High-LowCascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/highlowcascade.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=yq4hz4E7jGg#t=15",
+          "label": "Chrisbouncyparker (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Cascade",
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Chops",
+      "name": "Chops",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Chops.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/chops.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=NaqQmIpWmZo",
+          "label": "ExpertVillage (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": [
+        "3balltricks/ReverseChops"
+      ]
+    },
+    {
+      "slug": "3balltricks/ReverseChops",
+      "name": "Reverse Chops",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ReverseChops.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/reversechops.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=y-E4Ijb1v8k",
+          "label": "ExpertVillage (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Chops",
+      "prerequisites": [
+        "3balltricks/Chops",
+        "3balltricks/Takeouts"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Columns",
+      "name": "Columns",
+      "props": 3,
+      "siteswap": "(4,4)(4,0)",
+      "difficulty": 3,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Columns.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/columnsonehand.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=DElWwoNdJzQ",
+          "label": "Draitube (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [],
+      "related": [
+        "4balltricks/FourBallColumns"
+      ]
+    },
+    {
+      "slug": "3balltricks/ColumnBoxVar",
+      "name": "Columns: Box Variation",
+      "props": 3,
+      "siteswap": "(6,6)(2x,0)(0,4)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ColumnBoxVar.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/columnsbox.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/Columns",
+      "prerequisites": [
+        "3balltricks/Columns",
+        "3balltricks/Half-Box(441)"
+      ],
+      "related": [
+        "3balltricks/ColumnShowVar"
+      ]
+    },
+    {
+      "slug": "3balltricks/Crossunder",
+      "name": "Crossunder",
+      "props": 3,
+      "siteswap": "(4x,4x)(4x,0)*",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Crossunder.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/crossunder.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut016.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": "3balltricks/Columns",
+      "prerequisites": [
+        "3balltricks/Columns"
+      ],
+      "related": [
+        "3balltricks/ReverseCrossunder"
+      ]
+    },
+    {
+      "slug": "3balltricks/Infinity",
+      "name": "Infinity",
+      "props": 3,
+      "siteswap": "(4,4)(4x,0)*",
+      "difficulty": 3,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Infinity.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/infinity.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=cv85AXBrxCo",
+          "label": "Bart Griffith (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Columns",
+      "prerequisites": [
+        "3balltricks/Columns"
+      ],
+      "related": [
+        "3balltricks/ColumnOverVar",
+        "3balltricks/ReverseInfinity"
+      ]
+    },
+    {
+      "slug": "3balltricks/Matt'sMess",
+      "name": "Matt's Mess",
+      "props": 3,
+      "siteswap": "(4x,4x)(4x,0)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Matt%27sMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/mattsmess.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut060.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": "3balltricks/Columns",
+      "prerequisites": [
+        "3balltricks/ReverseInfinity",
+        "3balltricks/Crossunder"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/ColumnOverVar",
+      "name": "Columns: Overthrow Variation",
+      "props": 3,
+      "siteswap": "(4,4)(4x,0)*",
+      "difficulty": 3,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ColumnOverVar.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/columnover.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/Columns",
+      "prerequisites": [
+        "3balltricks/Columns"
+      ],
+      "related": [
+        "3balltricks/Infinity"
+      ]
+    },
+    {
+      "slug": "3balltricks/RainbowArches",
+      "name": "Rainbow Cross",
+      "props": 3,
+      "siteswap": "(4x,4x)(4,0)",
+      "difficulty": 3,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/RainbowArches.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/rainbowarches.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut015.html",
+          "label": "TWJ Club (text based)"
+        },
+        {
+          "url": "http://www.metacafe.com/watch/723476/juggling_tutorial_rainbow_cross/",
+          "label": "Nexus TV (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Columns",
+      "prerequisites": [
+        "3balltricks/Columns"
+      ],
+      "related": [
+        "3balltricks/ColumnOverVar"
+      ]
+    },
+    {
+      "slug": "3balltricks/ReverseCrossunder",
+      "name": "Reverse Crossunder",
+      "props": 3,
+      "siteswap": "(4x,4x)(4x,0)",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ReverseCrossunder.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/reversecrossunder.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut123.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": "3balltricks/Columns",
+      "prerequisites": [
+        "3balltricks/Columns"
+      ],
+      "related": [
+        "3balltricks/Crossunder"
+      ]
+    },
+    {
+      "slug": "3balltricks/ReverseInfinity",
+      "name": "Reverse Infinity",
+      "props": 3,
+      "siteswap": "(4,4)(4x,0)*",
+      "difficulty": 3,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ReverseInfinity.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/reverseinfinity.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/Columns",
+      "prerequisites": [
+        "3balltricks/Columns"
+      ],
+      "related": [
+        "3balltricks/Infinity"
+      ]
+    },
+    {
+      "slug": "3balltricks/ColumnShowVar",
+      "name": "Columns: Shower Variation",
+      "props": 3,
+      "siteswap": "(6,6)(2x,0)(0,4x)",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ColumnShowVar.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/columnsshower.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/Columns",
+      "prerequisites": [
+        "3balltricks/Columns",
+        "3balltricks/Shower"
+      ],
+      "related": [
+        "3balltricks/ColumnBoxVar"
+      ]
+    },
+    {
+      "slug": "3balltricks/Shuffle-Switch",
+      "name": "Shuffle-Switch",
+      "props": 3,
+      "siteswap": "(4,4)(6,0)(2x,2x)",
+      "difficulty": 3,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Shuffle-Switch.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/shuffleswitch.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=fyMxiKq9SN0",
+          "label": "CissyandtheMan (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Columns",
+      "prerequisites": [
+        "3balltricks/Columns"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/CrossedArmCascade",
+      "name": "Crossed-Arm Cascade",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/CrossedArmCascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/crossedarmcascade.gif",
+      "tutorials": [],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": [
+        "3balltricks/CrossedArmReverseCascade"
+      ]
+    },
+    {
+      "slug": "3balltricks/CrossedArmReverseCascade",
+      "name": "Crossed-Arm Reverse Cascade",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/CrossedArmReverseCascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/crossedarmreversecascade.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=KYjC9_B6z90",
+          "label": "billi billert (video)"
+        }
+      ],
+      "variationOf": "3balltricks/CrossedArmCascade",
+      "prerequisites": [
+        "3balltricks/ReverseCascade"
+      ],
+      "related": [
+        "3balltricks/CrossedArmCascade"
+      ]
+    },
+    {
+      "slug": "3balltricks/David'sDilemma",
+      "name": "David's Dilemma",
+      "props": 3,
+      "siteswap": "(6x,4)(0,2x)",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/David%27sDilemma.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/davidsdilemma.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/davids_dilemma.htm",
+          "label": "David Thomas (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Factory",
+      "name": "Factory",
+      "props": 3,
+      "siteswap": "(2,4)(2,4x)(2x,4)",
+      "difficulty": 3,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Factory.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/factory.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=KVoxtg2fUVU",
+          "label": "Ashomsky (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/FakeColumns"
+      ],
+      "related": [
+        "3balltricks/PendulumDrop"
+      ]
+    },
+    {
+      "slug": "3balltricks/CrossedArmFactory",
+      "name": "Crossed-Arm Factory",
+      "props": 3,
+      "siteswap": "(4,2)(4,2)(4x,2T)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/CrossedArmFactory.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/crossedarmfactory.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut107.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": "3balltricks/Factory",
+      "prerequisites": [
+        "3balltricks/Factory"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Relf'sFactory",
+      "name": "Relf's Factory",
+      "props": 3,
+      "siteswap": "42333",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Relf%27sFactory.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/relfsfactory.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut020.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": "3balltricks/Factory",
+      "prerequisites": [
+        "3balltricks/Factory",
+        "3balltricks/Mangham'sMangle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/ReverseFactory",
+      "name": "Reverse Factory",
+      "props": 3,
+      "siteswap": "(4x,2x)(2,4)(2,4)",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ReverseFactory.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/reversefactory.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=8hVNRRPnNns",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Factory",
+      "prerequisites": [
+        "3balltricks/Factory"
+      ],
+      "related": [
+        "3balltricks/InvertedShower"
+      ]
+    },
+    {
+      "slug": "3balltricks/ZebraFactory",
+      "name": "Zebra Factory",
+      "props": 3,
+      "siteswap": "(4x,2x)(2,4x)(2x,4)",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ZebraFactory.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/zebrafactory.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/Factory",
+      "prerequisites": [
+        "3balltricks/Factory",
+        "3balltricks/N-Box"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/FakeColumns",
+      "name": "Fake Columns",
+      "props": 3,
+      "siteswap": "(4,2)",
+      "difficulty": 2,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/FakeColumns.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/fakecolumns.gif",
+      "tutorials": [
+        {
+          "url": "https://libraryofjuggling.com/Tricks/3balltricks/3balljongliertricks",
+          "label": "billi billert (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [],
+      "related": [
+        "3balltricks/Yo-Yo"
+      ]
+    },
+    {
+      "slug": "3balltricks/Yo-Yo",
+      "name": "Yo-Yo",
+      "props": 3,
+      "siteswap": "(4,2)",
+      "difficulty": 2,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Yo-Yo.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/yoyo.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=Y-bMm2uW5ho",
+          "label": "ExpertVillage (video)"
+        }
+      ],
+      "variationOf": "3balltricks/FakeColumns",
+      "prerequisites": [
+        "3balltricks/FakeColumns"
+      ],
+      "related": [
+        "3balltricks/Oy-Oy"
+      ]
+    },
+    {
+      "slug": "3balltricks/Oy-Oy",
+      "name": "Oy-Oy",
+      "props": 3,
+      "siteswap": "(4,2)",
+      "difficulty": 2,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Oy-Oy.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/oyoy.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=KoHEv0tznm8",
+          "label": "billi billert (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/FakeColumns",
+      "prerequisites": [
+        "3balltricks/Yo-Yo"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/FlyingDiscoDrop",
+      "name": "Flying Disco Drop",
+      "props": 3,
+      "siteswap": "(4x,2x)(2T,4x)(4,2)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/FlyingDiscoDrop.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/flyingdiscodrop.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=xHecfyCrbGY",
+          "label": "Idiosensory (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shower",
+        "3balltricks/Orka'sMess",
+        "3balltricks/HandsOfTime"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Follow",
+      "name": "Follow",
+      "props": 3,
+      "siteswap": "423",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Follow.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/follow.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut074.html",
+          "label": "TWJ Club (text-based)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=XFSdWigV5jo",
+          "label": "billi billert (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/423"
+      ],
+      "related": [
+        "3balltricks/Relf'sRevenge"
+      ]
+    },
+    {
+      "slug": "3balltricks/Forklift",
+      "name": "Forklift",
+      "props": 3,
+      "siteswap": "3[34]03332",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Forklift.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/forklift.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=lk1ozCp7yVg",
+          "label": "Guillaume Riesen (video"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/GeorgianShuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/FranticCascade",
+      "name": "Frantic Cascade",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/FranticCascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/diadochiccascade.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=PH81rH8mxUc",
+          "label": "Steve Hoggan (video)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=1Rvc0qT5BRk",
+          "label": "Meagan Nouis (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/CrossedArmCascade"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Frostbite",
+      "name": "Frostbite",
+      "props": 3,
+      "siteswap": "44133",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Frostbite.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/frostbite.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=UpTUpHQlMas",
+          "label": "Andrew Olson (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Reverse441(Half-Box)"
+      ],
+      "related": [
+        "3balltricks/Kraken",
+        "3balltricks/Kato'sCrux",
+        "3balltricks/Shuffler'sMess",
+        "3balltricks/441MillsMess"
+      ]
+    },
+    {
+      "slug": "3balltricks/GeorgianScuffle",
+      "name": "Georgian Scuffle",
+      "props": 3,
+      "siteswap": "2T[32T]333332",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/GeorgianScuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/georgianscuffle.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=HgiMI46j0WY",
+          "label": "Steve Hoggan (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/GeorgianShuffle",
+        "3balltricks/Kraken"
+      ],
+      "related": [
+        "3balltricks/SymmetricGeorgianScuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/SymmetricGeorgianScuffle",
+      "name": "Symmetric Georgian Scuffle",
+      "props": 3,
+      "siteswap": "2T[32T]3333332",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/SymmetricGeorgianScuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/symgeorgianscuffle.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=HgiMI46j0WY",
+          "label": "Steve Hoggan (video)"
+        }
+      ],
+      "variationOf": "3balltricks/GeorgianScuffle",
+      "prerequisites": [
+        "3balltricks/GeorgianScuffle",
+        "3balltricks/Kraken"
+      ],
+      "related": [
+        "3balltricks/SymmetricGeorgianShuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/GeorgianShuffle",
+      "name": "Georgian Shuffle",
+      "props": 3,
+      "siteswap": "2T[32T]32",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/GeorgianShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/georgianshuffle.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut095.html",
+          "label": "TWJ Club (text-based)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=WVxS1SZwt-w",
+          "label": "Chris Coxon (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": [
+        "3balltricks/SingaporeShuffle",
+        "3balltricks/DavenportShuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/BuffaloShuffle",
+      "name": "Buffalo Shuffle",
+      "props": 3,
+      "siteswap": "2T[32T]32",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/BuffaloShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/buffaloshuffle.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/buffalo_shuffle.php",
+          "label": "John Kilgust (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/GeorgianShuffle",
+      "prerequisites": [
+        "3balltricks/GeorgianShuffle"
+      ],
+      "related": [
+        "3balltricks/DavenportShuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/DavenportShuffle",
+      "name": "Davenport Shuffle",
+      "props": 3,
+      "siteswap": "2T[32T]422",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/DavenportShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/davenportshuffle.gif",
+      "tutorials": [
+        {
+          "url": "http://claymotionjuggling.com/videos/shuffle/davenport-shuffle.mov",
+          "label": "James J Barlow (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/GeorgianShuffle",
+      "prerequisites": [
+        "3balltricks/GeorgianShuffle"
+      ],
+      "related": [
+        "3balltricks/SingaporeShuffle",
+        "3balltricks/BuffaloShuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/SingaporeShuffle",
+      "name": "Singapore Shuffle",
+      "props": 3,
+      "siteswap": "2T[32T]422",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/SingaporeShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/singaporeshuffle.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/singapore_shuffle.htm",
+          "label": "Todd Strong (text-based)"
+        }
+      ],
+      "variationOf": "3balltricks/GeorgianShuffle",
+      "prerequisites": [
+        "3balltricks/GeorgianShuffle"
+      ],
+      "related": [
+        "3balltricks/DavenportShuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/SymmetricGeorgianShuffle",
+      "name": "Symmetric Georgian Shuffle",
+      "props": 3,
+      "siteswap": "3[34]032",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/SymmetricGeorgianShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/symgeorgianshuffle.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=2x_J6B8R_iM",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": "3balltricks/GeorgianShuffle",
+      "prerequisites": [
+        "3balltricks/GeorgianShuffle"
+      ],
+      "related": [
+        "3balltricks/SingaporeShuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/Grace",
+      "name": "Grace",
+      "props": 3,
+      "siteswap": "3[31]2",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Grace.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/grace.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/grace.php",
+          "label": "Kevin Axtell (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/GeorgianShuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Half-Shower",
+      "name": "Half-Shower",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 3,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Half-Shower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/halfshower.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=MnX24sXBuA4",
+          "label": "Expert Village (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade",
+        "3balltricks/JugglersTennis"
+      ],
+      "related": [
+        "3balltricks/Shower"
+      ]
+    },
+    {
+      "slug": "3balltricks/HandsOfTime",
+      "name": "Hands of Time",
+      "props": 3,
+      "siteswap": "(4x,2x)(2,4x)(4,2)*",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/HandsOfTime.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/handsoftime.gif",
+      "tutorials": [
+        {
+          "url": "https://youtu.be/qTZvWMbOVlc?t=49s",
+          "label": "Idiosensory (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shower",
+        "3balltricks/Windmill"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Harrison'sHang",
+      "name": "Harrison's Hang",
+      "props": 3,
+      "siteswap": "(4,2x)(4,2)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Harrison%27sHang.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/harrisonshang.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut080.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Half-Box(441)",
+        "3balltricks/Penman'sPandemonium"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/IcelandicShuffle",
+      "name": "Icelandic Shuffle",
+      "props": 3,
+      "siteswap": "33333342",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/IcelandicShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/icelandicshuffle.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=KyeEbajXzZE",
+          "label": "Beejay Joyer (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/GeorgianScuffle",
+        "3balltricks/Kraken"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/InvertedShower",
+      "name": "Inverted Shower",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 8,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/InvertedShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/invertedshower.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=5wlkVfBB6v8",
+          "label": "absurdmike (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Factory"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Jeanne",
+      "name": "Jeanne",
+      "props": 3,
+      "siteswap": "(4,4)(4x,0)(2,4x)(4x,2)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Jeanne.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/jeanne.gif",
+      "tutorials": [
+        {
+          "url": "http://unknownjuggling.tripod.com/october/jeanne.wmv",
+          "label": "William Penman (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Orka'sMess",
+        "3balltricks/Rubenstein'sRevenge"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/JugglersTennis",
+      "name": "Juggler's Tennis",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 2,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/JugglersTennis.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/jugglerstennis.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=NspWd0ANmFM",
+          "label": "Expert Village (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": [
+        "3balltricks/Half-Shower"
+      ]
+    },
+    {
+      "slug": "3balltricks/Kato'sCrux",
+      "name": "Kato's Crux",
+      "props": 3,
+      "siteswap": "(4x,2x)(2,4x)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Kato%27sCrux.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/katoscrux.gif",
+      "tutorials": [
+        {
+          "url": "https://youtu.be/qTZvWMbOVlc",
+          "label": "Idiosensory (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/SandboxShuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/KingofHearts",
+      "name": "King of Hearts",
+      "props": 3,
+      "siteswap": "3[34]0332",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/KingofHearts.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/kingofhearts.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=7xG2sbPYt1w&list=UUihS_nPuybkG0jKQJf8l3nA&index=22",
+          "label": "Idiosensory (last trick of video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/KingstonShuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/KingstonShuffle",
+      "name": "Kingston Shuffle",
+      "props": 3,
+      "siteswap": "2T[32T]332",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/KingstonShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/kingstonshuffle.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/kingston_shuffle.php",
+          "label": "Greg Phillips (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/GeorgianShuffle"
+      ],
+      "related": [
+        "3balltricks/KingofHearts"
+      ]
+    },
+    {
+      "slug": "3balltricks/Kraken",
+      "name": "Kraken",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Kraken.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/kraken.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=K8rw8gxM2CA",
+          "label": "Beejay Joyer (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/MillsMess",
+        "3balltricks/CherryPicker"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Levels",
+      "name": "Levels",
+      "props": 3,
+      "siteswap": "(4x,2x)(4,2x)*",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Levels.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/levels.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=oyU3VJ-jgPE",
+          "label": "Michael Falkov (video)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=5LGHlBgUd8o&t=32",
+          "label": "Idiosensory (second trick)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/N-Box",
+        "3balltricks/Luke'sShuffle"
+      ],
+      "related": [
+        "3balltricks/ExtendedBox"
+      ]
+    },
+    {
+      "slug": "3balltricks/Luke'sLobotomy",
+      "name": "Luke's Lobotomy",
+      "props": 3,
+      "siteswap": "(4x,2T)*",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Luke%27sLobotomy.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/lukeslobotomy.gif",
+      "tutorials": [
+        {
+          "url": "http://www.lukeburrage.com/archive/juggling/videos/lobotomy.mpg",
+          "label": "Luke Burrage (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/CrossedArmReverseCascade",
+        "3balltricks/BuffaloShuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Maka'sMess",
+      "name": "Maka's Mess",
+      "props": 3,
+      "siteswap": "(4,2T)(4x,2)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Maka%27sMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/makasmess.gif",
+      "tutorials": [
+        {
+          "url": "https://youtu.be/jJA_nd8q6QA?t=1m9s",
+          "label": "Idiosensory (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/CrossedArmReverseCascade"
+      ],
+      "related": [
+        "3balltricks/Luke'sLobotomy"
+      ]
+    },
+    {
+      "slug": "3balltricks/Mangham'sMangle",
+      "name": "Mangham's Mangle",
+      "props": 3,
+      "siteswap": "(4x,4x)(0,4x)(4,2)*",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Mangham%27sMangle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/manghamsmangle.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=-uSUfX4qf14",
+          "label": "Draitube (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Marden'sMarvel",
+      "name": "Marden's Marvel",
+      "props": 3,
+      "siteswap": "42333",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Marden%27sMarvel.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/mardensmarvel.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=100dErxddQ4",
+          "label": "Daniel Marden (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Rubenstein'sRevenge",
+        "3balltricks/Windmill"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Mike'sMess",
+      "name": "Mike's Mess",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Mike%27sMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/mikesmess.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut067.html",
+          "label": "TWJ Club (text-based)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=Y4Ud-LFANHw",
+          "label": "eMretsiM (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/CrossedArmReverseCascade"
+      ],
+      "related": [
+        "3balltricks/MillsMess"
+      ]
+    },
+    {
+      "slug": "3balltricks/MillsMess",
+      "name": "Mills Mess",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/MillsMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/millsmess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=GiMHQ7nOa0k",
+          "label": "TonySteinbach (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/ReverseCascade"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/441MillsMess",
+      "name": "441 Mills Mess",
+      "props": 3,
+      "siteswap": "441",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/441MillsMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/441millsmess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=NXrxgmk6tZU",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": "3balltricks/MillsMess",
+      "prerequisites": [
+        "3balltricks/Reverse441(Half-Box)",
+        "3balltricks/MillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/531MillsMess",
+      "name": "531 Mills Mess",
+      "props": 3,
+      "siteswap": "531",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/531MillsMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/531millsmess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=oli5Oq6WLRs",
+          "label": "eMretsiM (video)"
+        }
+      ],
+      "variationOf": "3balltricks/MillsMess",
+      "prerequisites": [
+        "3balltricks/531",
+        "3balltricks/MillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Charley",
+      "name": "Charley",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Charley.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/charley.gif",
+      "tutorials": [
+        {
+          "url": "http://unknownjuggling.tripod.com/september/charleynew.wmv",
+          "label": "William Penman (video clip)"
+        }
+      ],
+      "variationOf": "3balltricks/MillsMess",
+      "prerequisites": [
+        "3balltricks/CrossedArmCascade",
+        "3balltricks/CrossedArmReverseCascade",
+        "3balltricks/MillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/FakeMess",
+      "name": "Fake Mess",
+      "props": 3,
+      "siteswap": "423",
+      "difficulty": 3,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/FakeMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/fakemess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=dQstjW80D3w",
+          "label": "ashomsky (video)"
+        }
+      ],
+      "variationOf": "3balltricks/MillsMess",
+      "prerequisites": [
+        "3balltricks/423"
+      ],
+      "related": [
+        "3balltricks/MillsMess"
+      ]
+    },
+    {
+      "slug": "3balltricks/FlippedMess",
+      "name": "Flipped Mess",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/FlippedMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/flippedmess.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/flipped_mills_mess.php",
+          "label": "William Penman (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/MillsMess",
+      "prerequisites": [
+        "3balltricks/MillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Flo'sMess",
+      "name": "Flo's Mess",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Flo%27sMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/flosmess.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut059.html",
+          "label": "TWJ Club (text-based)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=iyrz7vIk6Ys",
+          "label": "Draitube (video)"
+        }
+      ],
+      "variationOf": "3balltricks/MillsMess",
+      "prerequisites": [
+        "3balltricks/MillsMess"
+      ],
+      "related": [
+        "3balltricks/Windmill"
+      ]
+    },
+    {
+      "slug": "3balltricks/Half-Mess",
+      "name": "Half-Mess",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Half-Mess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/halfmess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=ow_Cnlhu_ao",
+          "label": "juggleyourballsoff (video)"
+        }
+      ],
+      "variationOf": "3balltricks/MillsMess",
+      "prerequisites": [
+        "3balltricks/MillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/ReverseMillsMess",
+      "name": "Reverse Mills Mess",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ReverseMillsMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/reversemess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=GdYR6UjRW_c",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": "3balltricks/MillsMess",
+      "prerequisites": [
+        "3balltricks/MillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/MillsMessShower",
+      "name": "Mills Mess Shower",
+      "props": 3,
+      "siteswap": "44133",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/MillsMessShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/millsmessshower.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=yIvaU2bY9Wg",
+          "label": "Draitube (video)"
+        }
+      ],
+      "variationOf": "3balltricks/MillsMess",
+      "prerequisites": [
+        "3balltricks/MillsMess",
+        "3balltricks/Shower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Nelson'sNemesis",
+      "name": "Nelson's Nemesis",
+      "props": 3,
+      "siteswap": "(4x,4x)(0,4x)(4,2)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Nelson%27sNemesis.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/nelsonsnemesis.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=cD0z-VXsF_g",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Columns",
+        "3balltricks/Rubenstein'sRevenge"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Olas",
+      "name": "Olas",
+      "props": 3,
+      "siteswap": "3323[13]",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Olas.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/olas.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut094.html",
+          "label": "TWJ Club (text-based)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=qXVI1vj-zUg",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": [
+        "3balltricks/CompressedOlas"
+      ]
+    },
+    {
+      "slug": "3balltricks/CompressedOlas",
+      "name": "Compressed Olas",
+      "props": 3,
+      "siteswap": "[31]23",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/CompressedOlas.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/olascomp.gif",
+      "tutorials": [
+        {
+          "url": "http://www.olalofberg.se/aqua/olasbang.mov",
+          "label": "Ola Löfberg (end of video)"
+        }
+      ],
+      "variationOf": "3balltricks/Olas",
+      "prerequisites": [
+        "3balltricks/Olas"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Orka'sMess",
+      "name": "Orka's Mess",
+      "props": 3,
+      "siteswap": "(4,4)(4x,0)(2,4)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Orka%27sMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/orkasmess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=Iv4U7EHWMKc",
+          "label": "Draitube (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/PendulumDrop",
+      "name": "Pendulum Drop",
+      "props": 3,
+      "siteswap": "(4x,2x)(4,2)",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/PendulumDrop.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/pendulumdrop.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=18tVYxlgvus",
+          "label": "billi billert (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [],
+      "related": [
+        "3balltricks/Factory",
+        "3balltricks/InvertedBox"
+      ]
+    },
+    {
+      "slug": "3balltricks/Penman'sPandemonium",
+      "name": "Penman's Pandemonium",
+      "props": 3,
+      "siteswap": "(4x,2)(4x,2x)*",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Penman%27sPandemonium.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/penmanspandemonium.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/penmans_pandemonium.php",
+          "label": "William Penman (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Orka'sMess",
+        "3balltricks/SandboxShuffle"
+      ],
+      "related": [
+        "3balltricks/Frances"
+      ]
+    },
+    {
+      "slug": "3balltricks/Relf'sRevenge",
+      "name": "Relf's Revenge",
+      "props": 3,
+      "siteswap": "423",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Relf%27sRevenge.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/relfsrevenge.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut076.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Follow",
+        "3balltricks/Weave"
+      ],
+      "related": [
+        "3balltricks/Relf'sRevenge6",
+        "3balltricks/Relf'sRubensteins"
+      ]
+    },
+    {
+      "slug": "3balltricks/Relf'sRevenge6",
+      "name": "Relf's Revenge 6",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Relf%27sRevenge6.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/relfsrevenge6.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut077.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Rubenstein'sRevenge"
+      ],
+      "related": [
+        "3balltricks/Relf'sRevenge"
+      ]
+    },
+    {
+      "slug": "3balltricks/Relf'sRubensteins",
+      "name": "Relf's Rubensteins",
+      "props": 3,
+      "siteswap": "5224233",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Relf%27sRubensteins.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/relfsrubensteins.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut078.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Rubenstein'sRevenge",
+        "3balltricks/Romeo'sRevenge"
+      ],
+      "related": [
+        "3balltricks/Relf'sRevenge"
+      ]
+    },
+    {
+      "slug": "3balltricks/Ripley'sRainbow",
+      "name": "Ripley's Rainbow",
+      "props": 3,
+      "siteswap": "3[34]032",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Ripley%27sRainbow.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/ripleysrainbow.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=juQ30Frd1JA",
+          "label": "Cliff Ripley (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Rolf'sWave",
+      "name": "Rolf's Wave",
+      "props": 3,
+      "siteswap": "2T[32]332",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Rolf%27sWave.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/rolfswave.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut114.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/GeorgianShuffle",
+        "3balltricks/KingstonShuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Romeo'sRevenge",
+      "name": "Romeo's Revenge",
+      "props": 3,
+      "siteswap": "52233",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Romeo%27sRevenge.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/romeosrevenge.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=UX9GZKa6rqg",
+          "label": "eMretsiM (video)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=3wvqC4iWuh0",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Rubenstein'sRevenge"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Rubenstein'sRevenge",
+      "name": "Rubenstein's Revenge",
+      "props": 3,
+      "siteswap": "52233",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Rubenstein%27sRevenge.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/rubensteinsrevenge.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=lIbO8_WPxzo",
+          "label": "TheOmnipotentJuggler (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/MillsMess"
+      ],
+      "related": [
+        "3balltricks/Romeo'sRevenge"
+      ]
+    },
+    {
+      "slug": "3balltricks/SandboxShuffle",
+      "name": "Sandbox Shuffle",
+      "props": 3,
+      "siteswap": "(4x,2x)(2,4x)(4,2)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/SandboxShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/sandboxshuffle.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=WTZkV8yZEiE",
+          "label": "Roma76811 (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": [
+        "3balltricks/Penman'sPandemonium",
+        "3balltricks/Frances"
+      ]
+    },
+    {
+      "slug": "3balltricks/Frances",
+      "name": "Frances",
+      "props": 3,
+      "siteswap": "(4x,2x)(2,4x)(4,2)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Frances.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/gnomevariation.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=Yozjod7z3fU",
+          "label": "Guillaume Riesen (wrong name)"
+        }
+      ],
+      "variationOf": "3balltricks/SandboxShuffle",
+      "prerequisites": [
+        "3balltricks/Romeo'sRevenge",
+        "3balltricks/SandboxShuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Shower",
+      "name": "Shower",
+      "props": 3,
+      "siteswap": "51",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Shower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/shower.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=mG15Qra2hE4",
+          "label": "Roma76811 (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Half-Shower",
+        "3balltricks/Half-Box(441)"
+      ],
+      "related": [
+        "4balltricks/FourBallShower"
+      ]
+    },
+    {
+      "slug": "3balltricks/BrokenShower",
+      "name": "Broken Shower",
+      "props": 3,
+      "siteswap": "(4x,2x)",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/BrokenShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/brokenshower.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/Shower",
+      "prerequisites": [
+        "3balltricks/Shower",
+        "3balltricks/Shower-Cascade"
+      ],
+      "related": [
+        "3balltricks/BrokenBox"
+      ]
+    },
+    {
+      "slug": "3balltricks/CrossedArmShower",
+      "name": "Crossed-Arm Shower",
+      "props": 3,
+      "siteswap": "(4x,2x)",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/CrossedArmShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/crossedarmshower.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/Shower",
+      "prerequisites": [
+        "3balltricks/Shower"
+      ],
+      "related": [
+        "3balltricks/ReverseCrossedArmShower"
+      ]
+    },
+    {
+      "slug": "3balltricks/High-LowShower",
+      "name": "High-Low Shower",
+      "props": 3,
+      "siteswap": "7131",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/High-LowShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/high-lowshower.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=HSnl8FrmF20",
+          "label": "billi billert (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Shower",
+      "prerequisites": [
+        "3balltricks/Shower"
+      ],
+      "related": [
+        "3balltricks/531"
+      ]
+    },
+    {
+      "slug": "3balltricks/ReverseCrossedArmShower",
+      "name": "Reverse Crossed-Arm Shower",
+      "props": 3,
+      "siteswap": "(4x,2x)",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ReverseCrossedArmShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/reversecrossedarmshower.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/Shower",
+      "prerequisites": [
+        "3balltricks/Shower"
+      ],
+      "related": [
+        "3balltricks/CrossedArmShower"
+      ]
+    },
+    {
+      "slug": "3balltricks/ShowerSwapVariation",
+      "name": "Shower: Swap Variation",
+      "props": 3,
+      "siteswap": "(6x,2x)(2x,2x)",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ShowerSwapVariation.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/showerswap.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=t6U3IQ4VJUg",
+          "label": "asf360 (first trick)"
+        }
+      ],
+      "variationOf": "3balltricks/Shower",
+      "prerequisites": [
+        "3balltricks/Shower",
+        "3balltricks/Shuffle-Switch"
+      ],
+      "related": [
+        "3balltricks/SwapBox"
+      ]
+    },
+    {
+      "slug": "3balltricks/UnderarmShower",
+      "name": "Underarm Shower",
+      "props": 3,
+      "siteswap": "(4x,2x)",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/UnderarmShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/underarmshower.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/Shower",
+      "prerequisites": [
+        "3balltricks/Shower"
+      ],
+      "related": [
+        "3balltricks/UnderarmBox"
+      ]
+    },
+    {
+      "slug": "3balltricks/Shower-Cascade",
+      "name": "Shower Cascade",
+      "props": 3,
+      "siteswap": "51",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Shower-Cascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/showercascade.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut109.html",
+          "label": "TWJ Club (text-based)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=-afp-2FL4Dw",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Shuffle",
+      "name": "Shuffle",
+      "props": 3,
+      "siteswap": "51",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Shuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/shuffle.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut121.html",
+          "label": "TWJ Club (text-based)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=GeL1xbG0S3g",
+          "label": "TheGnome54 (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shower",
+        "3balltricks/Box"
+      ],
+      "related": [
+        "3balltricks/LowShuffle"
+      ]
+    },
+    {
+      "slug": "3balltricks/LowShuffle",
+      "name": "Low Shuffle",
+      "props": 3,
+      "siteswap": "51",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/LowShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/lowshuffle.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/Shuffle",
+      "prerequisites": [
+        "3balltricks/Shuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Shuffler'sMess",
+      "name": "Shuffler's Mess",
+      "props": 3,
+      "siteswap": "53133",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Shuffler%27sMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/shufflersmess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=EJfLU2j__WQ&",
+          "label": "Idiosensory (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/531",
+        "3balltricks/MillsMess",
+        "3balltricks/531MillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Snake",
+      "name": "Snake",
+      "props": 3,
+      "siteswap": "50505",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Snake.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/snake.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=GmWduPjtIcg",
+          "label": "TriWaZe (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/StatueofLiberty",
+      "name": "Statue of Liberty",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/StatueofLiberty.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/statueofliberty.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=AVKnIjnvk7c",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Half-Shower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Takearound",
+      "name": "Takearound",
+      "props": 3,
+      "siteswap": "42342T3",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Takearound.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/takearound.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=cUfOLJbIMQ4#t=174",
+          "label": "Andrew Olson (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Takeouts",
+        "3balltricks/FlyingDiscoDrop"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/ThreeInOne",
+      "name": "Three In One",
+      "props": 3,
+      "siteswap": "60",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ThreeInOne.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/threeinone.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=z2k3ugex7Kw",
+          "label": "Chris Taibbi (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Tom'sTrick",
+      "name": "Tom's Trick",
+      "props": 3,
+      "siteswap": "(4x,2x)(2,4x)(4x,2)(2,4x)*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Tom%27sTrick.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/tomstrick.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=Aq6au8YFsKs",
+          "label": "Thomas Wood (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Chops",
+        "3balltricks/BostonShuffle"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Triazzle",
+      "name": "Triazzle",
+      "props": 3,
+      "siteswap": "(4,2)(4x,2)(4x,2x)*",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Triazzle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/triazzle.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=hXuvWsv7faY",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/TruffleShuffle",
+      "name": "Truffle Shuffle",
+      "props": 3,
+      "siteswap": "(6,2)(2x,2x)",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/TruffleShuffle.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/truffleshuffle.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=kFxv-uQFHeU",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shuffle-Switch"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Weave",
+      "name": "Weave",
+      "props": 3,
+      "siteswap": "432",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Weave.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/weave.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=1bxJ5Ejw848",
+          "label": "Guillaume Riesen (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/423",
+        "3balltricks/Burke'sBarrage"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/OrinocoFlow",
+      "name": "Orinoco Flow",
+      "props": 3,
+      "siteswap": "42423",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/OrinocoFlow.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/orinocoflow.gif",
+      "tutorials": [
+        {
+          "url": "http://www.twjc.co.uk/tut079.html",
+          "label": "TWJ Club (text-based)"
+        }
+      ],
+      "variationOf": "3balltricks/Weave",
+      "prerequisites": [
+        "3balltricks/Weave"
+      ],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/Windmill",
+      "name": "Windmill",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Windmill.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/windmill.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=841vSdqx9d8",
+          "label": "ashomsky (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/ReverseCascade",
+        "3balltricks/MillsMess"
+      ],
+      "related": [
+        "4balltricks/FourBallWindmill"
+      ]
+    },
+    {
+      "slug": "3balltricks/ChopShower",
+      "name": "Chop Shower",
+      "props": 3,
+      "siteswap": "3",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/ChopShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/chopshower.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=ifrtHqa0d2g",
+          "label": "Andrew Olson (video)"
+        }
+      ],
+      "variationOf": "3balltricks/Windmill",
+      "prerequisites": [
+        "3balltricks/Windmill",
+        "3balltricks/CrossedArmReverseCascade"
+      ],
+      "related": [
+        "3balltricks/Chops",
+        "3balltricks/FranticCascade",
+        "3balltricks/StatueofLiberty"
+      ]
+    },
+    {
+      "slug": "3balltricks/423",
+      "name": "423",
+      "props": 3,
+      "siteswap": "423",
+      "difficulty": 2,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/423.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/423.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=EuVXcusqV8A",
+          "label": "ieuan111 (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [],
+      "related": []
+    },
+    {
+      "slug": "3balltricks/TheW",
+      "name": "The W",
+      "props": 3,
+      "siteswap": "423",
+      "difficulty": 2,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/TheW.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/thew.gif",
+      "tutorials": [],
+      "variationOf": "3balltricks/423",
+      "prerequisites": [
+        "3balltricks/423"
+      ],
+      "related": [
+        "3balltricks/BostonMess"
+      ]
+    },
+    {
+      "slug": "3balltricks/Half-Box(441)",
+      "name": "441 (Half-Box)",
+      "props": 3,
+      "siteswap": "441",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Half-Box%28441%29.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/441.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=PX_pwp0tdWk",
+          "label": "Expert Village (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [],
+      "related": [
+        "3balltricks/Box"
+      ]
+    },
+    {
+      "slug": "3balltricks/Reverse441(Half-Box)",
+      "name": "Reverse 441",
+      "props": 3,
+      "siteswap": "441",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/Reverse441%28Half-Box%29.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/reverse441.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=7ftzJw6dEXI",
+          "label": "UploaderTVNet (demonstration)"
+        }
+      ],
+      "variationOf": "3balltricks/Half-Box(441)",
+      "prerequisites": [
+        "3balltricks/Half-Box(441)"
+      ],
+      "related": [
+        "3balltricks/441MillsMess"
+      ]
+    },
+    {
+      "slug": "3balltricks/531",
+      "name": "531",
+      "props": 3,
+      "siteswap": "531",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/3balltricks/531.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/3balltricks/531.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=NfxOJv_mBfI",
+          "label": "Expert Village (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/FourBallBox",
+      "name": "Four Ball Box",
+      "props": 4,
+      "siteswap": "(6,2x)(6,2x)*",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/FourBallBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fourballbox.gif",
+      "tutorials": [],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Box",
+        "3balltricks/ThreeInOne",
+        "4balltricks/SprungCascade"
+      ],
+      "related": [
+        "4balltricks/FourBallStackedBox"
+      ]
+    },
+    {
+      "slug": "4balltricks/FourBallStackedBox",
+      "name": "Four Ball Stacked Box",
+      "props": 4,
+      "siteswap": "(8,2x)(4,2x)*",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/FourBallStackedBox.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fourballstackedbox.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=MWFWk4EDycA",
+          "label": "Roma76811 (video)"
+        }
+      ],
+      "variationOf": "4balltricks/FourBallBox",
+      "prerequisites": [
+        "3balltricks/Box",
+        "3balltricks/High-LowShower"
+      ],
+      "related": [
+        "4balltricks/FourBallBox"
+      ]
+    },
+    {
+      "slug": "4balltricks/Cliff'sConfusion",
+      "name": "Cliff's Confusion",
+      "props": 4,
+      "siteswap": "3[43]2",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/Cliff%27sConfusion.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/cliffsconfusion.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/cliffsconfusion.php",
+          "label": "Todd Strong (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/MillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/FourBallColumns",
+      "name": "Four Ball Columns",
+      "props": 4,
+      "siteswap": "(4,4)",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/FourBallColumns.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fourballcolumns.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/4bsyncolumns.php",
+          "label": "Todd Strong (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "4balltricks/SynchFountain",
+        "3balltricks/Columns"
+      ],
+      "related": [
+        "4balltricks/FourBallRainbowCross"
+      ]
+    },
+    {
+      "slug": "4balltricks/FourBallRainbowCross",
+      "name": "Four Ball Rainbow Cross",
+      "props": 4,
+      "siteswap": "(4,4)(4x,4x)",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/FourBallRainbowCross.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fourballrainbowcross.gif",
+      "tutorials": [],
+      "variationOf": "4balltricks/FourBallColumns",
+      "prerequisites": [
+        "4balltricks/FourBallColumns",
+        "3balltricks/RainbowArches"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/Dancey'sDevilment",
+      "name": "Dancey's Devilment",
+      "props": 4,
+      "siteswap": "3[51][22]2[32]",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/Dancey%27sDevilment.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/danceysdevilment.gif",
+      "tutorials": [
+        {
+          "url": "http://members.tripod.com/~colin_e/dancey.html",
+          "label": "Colin Eberhardt (demonstration)"
+        },
+        {
+          "url": "http://www.olalofberg.se/aqua/dancey.avi",
+          "label": "Ola Löfberg (video clip)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Rubenstein'sRevenge"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/Fountain",
+      "name": "Fountain",
+      "props": 4,
+      "siteswap": "4",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/Fountain.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fountain.gif",
+      "tutorials": [
+        {
+          "url": "http://www.jugglingpoet.com/crju/jugfour.html",
+          "label": "Juggling Poet (text-based)"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=MEWq_5I3eXc",
+          "label": "JugglingStein (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Half-Box(441)"
+      ],
+      "related": [
+        "4balltricks/ReverseFountain"
+      ]
+    },
+    {
+      "slug": "4balltricks/ReverseFountain",
+      "name": "Reverse Fountain",
+      "props": 4,
+      "siteswap": "4",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/ReverseFountain.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/reversefountain.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=qLZ5O-Dgp-c",
+          "label": "RTJCH (demonstration)"
+        }
+      ],
+      "variationOf": "4balltricks/Fountain",
+      "prerequisites": [
+        "4balltricks/Fountain"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/FourBallHalfShower",
+      "name": "Four Ball Half-Shower",
+      "props": 4,
+      "siteswap": "(4x,4x)",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/FourBallHalfShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fourballhalfshower.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=IpIYh_459SE",
+          "label": "JugglingStein (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Half-Shower",
+        "4balltricks/Wimpy"
+      ],
+      "related": [
+        "4balltricks/Arches"
+      ]
+    },
+    {
+      "slug": "4balltricks/Arches",
+      "name": "Arches",
+      "props": 4,
+      "siteswap": "(4x,4x)",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/Arches.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/arches.gif",
+      "tutorials": [],
+      "variationOf": "4balltricks/FourBallHalfShower",
+      "prerequisites": [
+        "4balltricks/FourBallHalfShower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/Lisa",
+      "name": "Lisa",
+      "props": 4,
+      "siteswap": "(4,2)(2x,[4x4])*",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/Lisa.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/lisa.gif",
+      "tutorials": [
+        {
+          "url": "http://unknownjuggling.tripod.com/november/lisa.wmv",
+          "label": "William Penman (video clip)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Half-Box(441)",
+        "4balltricks/FourBallColumns"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/FourBallMillsMess",
+      "name": "Four Ball Mills Mess",
+      "props": 4,
+      "siteswap": "4",
+      "difficulty": 8,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/FourBallMillsMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fourballmillsmess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=N2c8uo5cGkM",
+          "label": "ashomsky (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/MillsMess",
+        "4balltricks/ReverseFountain"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/FourBallHalf-Mess",
+      "name": "Four Ball Half-Mess",
+      "props": 4,
+      "siteswap": "4",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/FourBallHalf-Mess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fourballhalfmess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=VFvmEGdXWI8",
+          "label": "MiFraDeLa88 (demonstration)"
+        }
+      ],
+      "variationOf": "4balltricks/FourBallMillsMess",
+      "prerequisites": [
+        "3balltricks/Half-Mess",
+        "4balltricks/FourBallMillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/534MillsMess",
+      "name": "534 Mills Mess",
+      "props": 4,
+      "siteswap": "534",
+      "difficulty": 8,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/534MillsMess.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/534millsmess.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=ki7xH3L-NqI",
+          "label": "Steve Hoggan (video)"
+        }
+      ],
+      "variationOf": "4balltricks/FourBallMillsMess",
+      "prerequisites": [
+        "4balltricks/FourBallMillsMess",
+        "4balltricks/534",
+        "3balltricks/531MillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/Pistons",
+      "name": "Pistons",
+      "props": 4,
+      "siteswap": "4",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/Pistons.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/pistons.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=CUZogxnpLFA",
+          "label": "panos juggler (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "4balltricks/Fountain"
+      ],
+      "related": [
+        "4balltricks/SynchPistons"
+      ]
+    },
+    {
+      "slug": "4balltricks/SynchPistons",
+      "name": "Synchronous Pistons",
+      "props": 4,
+      "siteswap": "(4,4)",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/SynchPistons.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/synchpistons.gif",
+      "tutorials": [
+        {
+          "url": "http://www.kingscascade.com/4BallPistons.html",
+          "label": "ExpertVillage (called Columns)"
+        }
+      ],
+      "variationOf": "4balltricks/Pistons",
+      "prerequisites": [
+        "4balltricks/FourBallColumns"
+      ],
+      "related": [
+        "4balltricks/Pistons"
+      ]
+    },
+    {
+      "slug": "4balltricks/FourBallShower",
+      "name": "Four Ball Shower",
+      "props": 4,
+      "siteswap": "71",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/FourBallShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fourballshower.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=3MWWjouSgXI",
+          "label": "Roma76811 (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Shower"
+      ],
+      "related": [
+        "5balltricks/FiveBallShower"
+      ]
+    },
+    {
+      "slug": "4balltricks/SprungCascade",
+      "name": "Sprung Cascade",
+      "props": 4,
+      "siteswap": "(6x,2x)*",
+      "difficulty": 8,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/SprungCascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/sprungcascade.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=sMhMY5npHAI",
+          "label": "eMretsiM (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Box",
+        "4balltricks/5551"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/SynchFountain",
+      "name": "Synchronous Fountain",
+      "props": 4,
+      "siteswap": "(4,4)",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/SynchFountain.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/synchfountain.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=BvpfCWMoBhc",
+          "label": "MrJugglr (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "4balltricks/Fountain"
+      ],
+      "related": [
+        "4balltricks/ReverseSynchFountain"
+      ]
+    },
+    {
+      "slug": "4balltricks/ReverseSynchFountain",
+      "name": "Reverse Synchronous Fountain",
+      "props": 4,
+      "siteswap": "(4,4)",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/ReverseSynchFountain.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/reversesynchfountain.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/4bsynrevfountain.php",
+          "label": "Todd Strong (demonstration)"
+        }
+      ],
+      "variationOf": "4balltricks/SynchFountain",
+      "prerequisites": [],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/FourBallTakeouts",
+      "name": "Four Ball Takeouts",
+      "props": 4,
+      "siteswap": "[43]23",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/FourBallTakeouts.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fourballtakeouts.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=CUe6s5hH2y4",
+          "label": "eMretsiM (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Takeouts",
+        "4balltricks/Cliff'sConfusion"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/TennesseeWaltz",
+      "name": "Tennessee Waltz",
+      "props": 4,
+      "siteswap": "3[32T]",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/TennesseeWaltz.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/tennesseewaltz.gif",
+      "tutorials": [
+        {
+          "url": "http://www.toddstrong.com/balljuggling/tennessee_waltz.php",
+          "label": "Cliff Wurst (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade",
+        "4balltricks/Cliff'sConfusion"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/Tsunami",
+      "name": "Tsunami",
+      "props": 4,
+      "siteswap": "72416",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/Tsunami.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/tsunami.gif",
+      "tutorials": [],
+      "variationOf": null,
+      "prerequisites": [
+        "4balltricks/FourBallMillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/Wimpy",
+      "name": "Wimpy",
+      "props": 4,
+      "siteswap": "(4x,4x)",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/Wimpy.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/wimpy.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=zjJASnvfn-I",
+          "label": "craig6244 (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": [
+        "4balltricks/FourBallColumns"
+      ]
+    },
+    {
+      "slug": "4balltricks/FourBallWindmill",
+      "name": "Four Ball Windmill",
+      "props": 4,
+      "siteswap": "4",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/FourBallWindmill.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/fourballwindmill.gif",
+      "tutorials": [],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Windmill",
+        "4balltricks/Fountain",
+        "4balltricks/FourBallMillsMess"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/534",
+      "name": "534",
+      "props": 4,
+      "siteswap": "534",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/534.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/534.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=CHqt7ZdN51U",
+          "label": "MetalJuggler1417 (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/531",
+        "4balltricks/Fountain"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/552",
+      "name": "552",
+      "props": 4,
+      "siteswap": "552",
+      "difficulty": 4,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/552.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/552.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=ez3YlwAQkh4",
+          "label": "Micah Rowe (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade",
+        "3balltricks/Snake"
+      ],
+      "related": []
+    },
+    {
+      "slug": "4balltricks/5551",
+      "name": "5551",
+      "props": 4,
+      "siteswap": "5551",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/5551.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/5551.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=M8tUdMERBxU",
+          "label": "ctjuggles (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade",
+        "3balltricks/Shower"
+      ],
+      "related": [
+        "4balltricks/SprungCascade"
+      ]
+    },
+    {
+      "slug": "4balltricks/55550",
+      "name": "55550",
+      "props": 4,
+      "siteswap": "55550",
+      "difficulty": 5,
+      "url": "https://libraryofjuggling.com/Tricks/4balltricks/55550.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/4balltricks/55550.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=GaZe_11SFHU",
+          "label": "JuugEnterprise (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "4balltricks/5551"
+      ],
+      "related": [
+        "5balltricks/FiveBallCascade"
+      ]
+    },
+    {
+      "slug": "5balltricks/FiveBallCascade",
+      "name": "Five Ball Cascade",
+      "props": 5,
+      "siteswap": "5",
+      "difficulty": 9,
+      "url": "https://libraryofjuggling.com/Tricks/5balltricks/FiveBallCascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/5balltricks/fiveballcascade.gif",
+      "tutorials": [
+        {
+          "url": "http://www.juggling.org/help/numbers/5-balls/learning.html",
+          "label": "Rick Moll"
+        },
+        {
+          "url": "http://www.juggling.org/help/numbers/5-balls/advice.html",
+          "label": "others"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=8SZR6USF8s4",
+          "label": "Chris Taibbi (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade",
+        "4balltricks/552",
+        "4balltricks/5551",
+        "4balltricks/55550"
+      ],
+      "related": [
+        "5balltricks/FiveBallReverseCascade"
+      ]
+    },
+    {
+      "slug": "5balltricks/FiveBallReverseCascade",
+      "name": "Five Ball Reverse Cascade",
+      "props": 5,
+      "siteswap": "5",
+      "difficulty": 9,
+      "url": "https://libraryofjuggling.com/Tricks/5balltricks/FiveBallReverseCascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/5balltricks/fiveballreversecascadefull.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=YwXD0UySBN8",
+          "label": "MadJuggler97531 (video)"
+        }
+      ],
+      "variationOf": "5balltricks/FiveBallCascade",
+      "prerequisites": [
+        "5balltricks/FiveBallCascade"
+      ],
+      "related": []
+    },
+    {
+      "slug": "5balltricks/FiveBallHalf-Shower",
+      "name": "Five Ball Half-Shower",
+      "props": 5,
+      "siteswap": "73, 5, or (6x,4x)",
+      "difficulty": 9,
+      "url": "https://libraryofjuggling.com/Tricks/5balltricks/FiveBallHalf-Shower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/5balltricks/fiveballhalfshower.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=Y_e-tE-zmlU",
+          "label": "MrJugglr (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "5balltricks/FiveBallCascade",
+        "4balltricks/FourBallHalfShower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "5balltricks/Martin",
+      "name": "Martin",
+      "props": 5,
+      "siteswap": "[62]25",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/5balltricks/Martin.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/5balltricks/martin.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=sic7vlztqxI",
+          "label": "EncicloJuggling (video"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/TheW",
+        "3balltricks/ThreeInOne"
+      ],
+      "related": []
+    },
+    {
+      "slug": "5balltricks/FiveBallMultiplexColumns",
+      "name": "Five Ball Multiplex Columns",
+      "props": 5,
+      "siteswap": "(4,0)([44],[44])",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/5balltricks/FiveBallMultiplexColumns.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/5balltricks/fiveballmultiplexcolumns.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=zxhAPd9gcQU",
+          "label": "MrJugglr (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Columns"
+      ],
+      "related": []
+    },
+    {
+      "slug": "5balltricks/FiveBallShower",
+      "name": "Five Ball Shower",
+      "props": 5,
+      "siteswap": "91",
+      "difficulty": 9,
+      "url": "https://libraryofjuggling.com/Tricks/5balltricks/FiveBallShower.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/5balltricks/fiveballshower.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=cIr8N0cfLcc",
+          "label": "Roma76811 (demonstration)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "4balltricks/FourBallShower"
+      ],
+      "related": []
+    },
+    {
+      "slug": "5balltricks/FiveBallSplitMultiplexCascade",
+      "name": "Five Ball Split Multiplex Cascade",
+      "props": 5,
+      "siteswap": "[32T]",
+      "difficulty": 6,
+      "url": "https://libraryofjuggling.com/Tricks/5balltricks/FiveBallSplitMultiplexCascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/5balltricks/fiveballsplitmultiplexcascade.gif",
+      "tutorials": [],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": [
+        "5balltricks/FiveBallStackedMultiplexCascade"
+      ]
+    },
+    {
+      "slug": "5balltricks/FiveBallStackedMultiplexCascade",
+      "name": "Five Ball Stacked Multiplex Cascade",
+      "props": 5,
+      "siteswap": "3[33][33]",
+      "difficulty": 7,
+      "url": "https://libraryofjuggling.com/Tricks/5balltricks/FiveBallStackedMultiplexCascade.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/5balltricks/fiveballstackedmultiplexcascade.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=Ztf3MGt4sYQ",
+          "label": "Zendays (third trick)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "3balltricks/Cascade"
+      ],
+      "related": []
+    },
+    {
+      "slug": "6balltricks/SixBallFountain",
+      "name": "Six Ball Fountain",
+      "props": 6,
+      "siteswap": "6",
+      "difficulty": 9,
+      "url": "https://libraryofjuggling.com/Tricks/6balltricks/SixBallFountain.html",
+      "gif": "https://libraryofjuggling.com/JugglingGifs/6balltricks/sixballfountain.gif",
+      "tutorials": [
+        {
+          "url": "https://www.youtube.com/watch?v=9d7Q2sMAps8",
+          "label": "Steve Hoggan (video)"
+        }
+      ],
+      "variationOf": null,
+      "prerequisites": [
+        "4balltricks/Fountain",
+        "3balltricks/ThreeInOne",
+        "5balltricks/FiveBallCascade"
+      ],
+      "related": []
+    }
+  ]
+}

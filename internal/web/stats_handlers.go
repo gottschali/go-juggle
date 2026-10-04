@@ -4,16 +4,16 @@ import (
 	"context"
 
 	"github.com/danielgtaylor/huma/v2"
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
 )
 
 type metricStatsBody struct {
 	Metric          string   `json:"metric"`
 	TotalAttempts   int64    `json:"totalAttempts"`
-	TotalValue      *float64 `json:"totalValue" doc:"Cumulative sum of logged values (e.g. total catches); nil for the qualify metric, which has no summable value"`
+	TotalValue      *float64 `json:"totalValue" doc:"Cumulative sum of logged values (e.g. total catches); nil when no log recorded a value"`
 	Best            *float64 `json:"best"`
 	Mean            *float64 `json:"mean"`
-	Consistency     *float64 `json:"consistency"`
 	LongestRun      *float64 `json:"longestRun"`
 	LastPracticedAt *string  `json:"lastPracticedAt"`
 }
@@ -25,7 +25,6 @@ func toMetricStatsBody(m service.MetricStats) metricStatsBody {
 		TotalValue:      m.TotalValue,
 		Best:            m.Best,
 		Mean:            m.Mean,
-		Consistency:     m.Consistency,
 		LongestRun:      m.LongestRun,
 		LastPracticedAt: pgTimeOptional(m.LastPracticedAt),
 	}
@@ -37,7 +36,7 @@ type suggestedTrickBody struct {
 }
 
 func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
-	tricks := service.NewTrickService(deps.Queries)
+	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	stats := service.NewStatsService(deps.Queries)
 
 	huma.Get(api, "/tricks/{id}/stats", func(ctx context.Context, input *struct {
@@ -48,7 +47,7 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.Get(ctx, user.ID, trickID); err != nil {
+		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
 			return nil, serviceErrStatus(err)
 		}
 		rows, err := stats.TrickStats(ctx, user.ID, trickID)
@@ -74,10 +73,18 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to load practice suggestions", err)
 		}
+		list := make([]dbgen.Trick, len(rows))
+		for i, r := range rows {
+			list[i] = r.Trick
+		}
+		views, err := tricks.Views(ctx, list)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to load practice suggestions", err)
+		}
 		body := make([]suggestedTrickBody, len(rows))
 		for i, r := range rows {
 			body[i] = suggestedTrickBody{
-				Trick:           toTrickBody(r.Trick),
+				Trick:           toTrickBody(views[i], user.ID),
 				LastPracticedAt: pgTimeOptional(r.LastPracticedAt),
 			}
 		}

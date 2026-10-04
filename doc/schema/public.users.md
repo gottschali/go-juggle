@@ -4,8 +4,10 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | uuid |  | false | [public.sessions](public.sessions.md) [public.tricks](public.tricks.md) [public.trick_lists](public.trick_lists.md) [public.trick_list_items](public.trick_list_items.md) [public.tags](public.tags.md) [public.trick_tags](public.trick_tags.md) [public.trick_references](public.trick_references.md) [public.practice_session](public.practice_session.md) [public.practice_log](public.practice_log.md) [public.goal](public.goal.md) |  |  |
+| id | uuid |  | false | [public.sessions](public.sessions.md) [public.tricks](public.tricks.md) [public.trick_lists](public.trick_lists.md) [public.trick_list_items](public.trick_list_items.md) [public.tags](public.tags.md) [public.trick_tags](public.trick_tags.md) [public.trick_references](public.trick_references.md) [public.trick_links](public.trick_links.md) [public.trick_notes](public.trick_notes.md) [public.practice_session](public.practice_session.md) [public.practice_log](public.practice_log.md) [public.goal](public.goal.md) |  |  |
 | email | citext |  | false |  |  |  |
+| password_hash | text |  | true |  |  |  |
+| is_system | boolean | false | false |  |  |  |
 | created_at | timestamp with time zone | now() | false |  |  |  |
 | updated_at | timestamp with time zone | now() | false |  |  |  |
 
@@ -47,6 +49,8 @@ erDiagram
 "public.trick_tags" }o--|| "public.users" : "FOREIGN KEY (tagged_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_references" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_references" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_links" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_notes" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.practice_session" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.practice_session" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.practice_session" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
@@ -63,6 +67,8 @@ erDiagram
 "public.users" {
   uuid id
   citext email
+  text password_hash
+  boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
 }
@@ -78,6 +84,9 @@ erDiagram
   uuid owner_id FK
   text name
   uuid siteswap_id FK
+  text description
+  smallint difficulty
+  smallint num_props
   timestamp_with_time_zone created_at
   uuid created_by FK
   timestamp_with_time_zone updated_at
@@ -89,6 +98,9 @@ erDiagram
   uuid id
   uuid user_id FK
   text name
+  text description
+  text icon
+  list_visibility visibility
   timestamp_with_time_zone created_at
   uuid created_by FK
   timestamp_with_time_zone updated_at
@@ -135,6 +147,23 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
 }
+"public.trick_links" {
+  uuid id
+  uuid trick_id FK
+  link_kind kind
+  text url
+  text label
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+}
+"public.trick_notes" {
+  uuid user_id FK
+  uuid trick_id FK
+  text note
+  smallint difficulty
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
+}
 "public.practice_session" {
   uuid id
   uuid user_id FK
@@ -160,7 +189,6 @@ erDiagram
   numeric sum_value
   numeric max_value
   numeric min_value
-  integer successes
   timestamp_with_time_zone performed_at
   timestamp_with_time_zone created_at
   uuid created_by FK

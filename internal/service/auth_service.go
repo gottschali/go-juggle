@@ -12,20 +12,38 @@ import (
 	"github.com/google/uuid"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/crypto/bcrypt"
 )
 
-// ErrUnauthenticated means the given token doesn't match a live session.
-var ErrUnauthenticated = errors.New("auth: no valid session")
+var (
+	// ErrUnauthenticated means the given token doesn't match a live session.
+	ErrUnauthenticated = errors.New("auth: no valid session")
+	// ErrInvalidCredentials is returned by Login for an unknown email and a
+	// wrong password alike, so callers can't probe which accounts exist.
+	ErrInvalidCredentials = errors.New("auth: invalid email or password")
+	// ErrEmailTaken is returned by Register when the email already has an
+	// account.
+	ErrEmailTaken = errors.New("auth: email already registered")
+	// ErrWeakPassword is returned by Register for a password outside
+	// [MinPasswordLength, MaxPasswordLength].
+	ErrWeakPassword = errors.New("password must be 8 to 72 bytes long")
+)
 
-// SessionTTL is deliberately generous: this is a dev-only login flow, not
-// production auth, and there's no refresh mechanism yet.
-const SessionTTL = 30 * 24 * time.Hour
+const (
+	// SessionTTL is generous because there's no refresh mechanism yet.
+	SessionTTL = 30 * 24 * time.Hour
+	// MinPasswordLength is the shortest password Register accepts.
+	MinPasswordLength = 8
+	// MaxPasswordLength is bcrypt's input limit: bytes past it are ignored,
+	// so a longer password would be silently truncated rather than checked.
+	MaxPasswordLength = 72
+)
 
-// AuthService backs the dev-only login flow: get-or-create a user by email,
-// mint an opaque session token, and authenticate that token on later
-// requests. The real auth mechanism (password/OAuth/magic link) is a
-// separate, not-yet-scoped issue.
+// AuthService handles email/password accounts and the opaque session
+// tokens issued on login: the plaintext token lives only in the client's
+// cookie, the database stores its sha256.
 type AuthService struct {
 	q *dbgen.Queries
 }
@@ -35,8 +53,83 @@ func NewAuthService(q *dbgen.Queries) *AuthService {
 	return &AuthService{q: q}
 }
 
-// DevLogin gets or creates a user by email and mints a new session for it.
-// Callers must gate this behind an env flag disabled in production.
+// Register creates an account and logs it in.
+func (s *AuthService) Register(ctx context.Context, email, password string) (dbgen.User, string, error) {
+	hash, err := HashPassword(password)
+	if err != nil {
+		return dbgen.User{}, "", err
+	}
+	id, err := uuid.NewV7()
+	if err != nil {
+		return dbgen.User{}, "", fmt.Errorf("auth: generate user id: %w", err)
+	}
+	user, err := s.q.CreateUser(ctx, dbgen.CreateUserParams{
+		ID:           pgtype.UUID{Bytes: id, Valid: true},
+		Email:        email,
+		PasswordHash: pgtype.Text{String: hash, Valid: true},
+	})
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return dbgen.User{}, "", ErrEmailTaken
+		}
+		return dbgen.User{}, "", fmt.Errorf("auth: create user: %w", err)
+	}
+	token, err := s.newSession(ctx, user.ID)
+	if err != nil {
+		return dbgen.User{}, "", err
+	}
+	return user, token, nil
+}
+
+// Login checks an email/password pair and mints a session for it.
+func (s *AuthService) Login(ctx context.Context, email, password string) (dbgen.User, string, error) {
+	user, err := s.q.GetUserByEmail(ctx, email)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return dbgen.User{}, "", fmt.Errorf("auth: look up user: %w", err)
+		}
+		// Burn the same bcrypt work as a real check, so response timing
+		// doesn't reveal whether the account exists either.
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
+		return dbgen.User{}, "", ErrInvalidCredentials
+	}
+	if !user.PasswordHash.Valid {
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
+		return dbgen.User{}, "", ErrInvalidCredentials
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash.String), []byte(password)); err != nil {
+		return dbgen.User{}, "", ErrInvalidCredentials
+	}
+	token, err := s.newSession(ctx, user.ID)
+	if err != nil {
+		return dbgen.User{}, "", err
+	}
+	return user, token, nil
+}
+
+// HashPassword bcrypt-hashes a password, enforcing the length bounds.
+func HashPassword(password string) (string, error) {
+	if len(password) < MinPasswordLength || len(password) > MaxPasswordLength {
+		return "", ErrWeakPassword
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return "", fmt.Errorf("auth: hash password: %w", err)
+	}
+	return string(hash), nil
+}
+
+// dummyHash is compared against when there's no real hash to check, so a
+// failed login costs the same whether or not the account exists.
+var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("not-a-real-password"), bcrypt.DefaultCost)
+
+// DevLogin gets or creates a user by email and mints a new session for it,
+// no password needed.
+//
+// Deprecated: the dev seed creates test users with passwords (see
+// internal/devseed); log in as one of them instead. Kept behind
+// DEV_LOGIN_ENABLED until nothing relies on it.
 func (s *AuthService) DevLogin(ctx context.Context, email string) (dbgen.User, string, error) {
 	user, err := s.q.GetUserByEmail(ctx, email)
 	if err != nil {
@@ -56,24 +149,33 @@ func (s *AuthService) DevLogin(ctx context.Context, email string) (dbgen.User, s
 		}
 	}
 
-	token, tokenHash, err := newSessionToken()
+	token, err := s.newSession(ctx, user.ID)
 	if err != nil {
 		return dbgen.User{}, "", err
 	}
+	return user, token, nil
+}
+
+// newSession mints a session for userID and returns its plaintext token.
+func (s *AuthService) newSession(ctx context.Context, userID pgtype.UUID) (string, error) {
+	token, tokenHash, err := newSessionToken()
+	if err != nil {
+		return "", err
+	}
 	sessionID, err := uuid.NewV7()
 	if err != nil {
-		return dbgen.User{}, "", fmt.Errorf("auth: generate session id: %w", err)
+		return "", fmt.Errorf("auth: generate session id: %w", err)
 	}
 	_, err = s.q.CreateSession(ctx, dbgen.CreateSessionParams{
 		ID:        pgtype.UUID{Bytes: sessionID, Valid: true},
-		UserID:    user.ID,
+		UserID:    userID,
 		TokenHash: tokenHash,
 		ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(SessionTTL), Valid: true},
 	})
 	if err != nil {
-		return dbgen.User{}, "", fmt.Errorf("auth: create session: %w", err)
+		return "", fmt.Errorf("auth: create session: %w", err)
 	}
-	return user, token, nil
+	return token, nil
 }
 
 // Authenticate resolves a plaintext session token to its user, or

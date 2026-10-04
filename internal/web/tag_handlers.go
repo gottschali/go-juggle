@@ -19,7 +19,7 @@ func toTagBody(t dbgen.Tag) tagBody {
 }
 
 func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
-	tricks := service.NewTrickService(deps.Queries)
+	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	tags := service.NewTagService(deps.Queries)
 
 	huma.Get(api, "/tags", func(ctx context.Context, _ *struct{}) (*struct{ Body []tagBody }, error) {
@@ -61,10 +61,10 @@ func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.Get(ctx, user.ID, trickID); err != nil {
+		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		list, err := tags.ListForTrick(ctx, trickID)
+		list, err := tags.ListForTrick(ctx, trickID, user.ID)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to list trick tags", err)
 		}
@@ -88,7 +88,7 @@ func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.Get(ctx, user.ID, trickID); err != nil {
+		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
 			return nil, serviceErrStatus(err)
 		}
 		if err := tags.AssignToTrick(ctx, trickID, tagID, user.ID); err != nil {
@@ -110,7 +110,7 @@ func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.Get(ctx, user.ID, trickID); err != nil {
+		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
 			return nil, serviceErrStatus(err)
 		}
 		if err := tags.RemoveFromTrick(ctx, trickID, tagID, user.ID); err != nil {

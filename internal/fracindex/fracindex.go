@@ -16,7 +16,7 @@
 // distinct existing keys, or repeatedly calling After, this does not come
 // up: those directions are effectively unbounded. If ErrExhausted occurs,
 // the caller should rebalance: regenerate positions for the whole sequence
-// with fresh, even spacing (not implemented by this package). This mirrors
+// with fresh, even spacing (see Spread). This mirrors
 // how production fractional-indexing implementations (e.g. LexoRank) handle
 // exhaustion.
 package fracindex
@@ -73,6 +73,38 @@ func Between(prev, next *string) (string, error) {
 		return "", fmt.Errorf("fracindex: prev %q must be less than next %q", lo, hi)
 	}
 	return midpoint(lo, hi)
+}
+
+// Spread returns n keys in ascending order, evenly spaced with room
+// between and after them. Use it to rebalance a sequence after
+// ErrExhausted, or to lay out a sequence in one go.
+//
+// The keys occupy the upper half of the key space, so the first one starts
+// at First()'s digit and the head regains First()'s full budget of Before
+// calls (see the package doc).
+func Spread(n int) []string {
+	if n <= 0 {
+		return nil
+	}
+	// The narrowest fixed width (at least two digits) leaving ~62 free keys
+	// per gap within the upper half.
+	width, space := 2, len(digits)*len(digits)
+	for space/2/(n+1) < len(digits) {
+		width++
+		space *= len(digits)
+	}
+	half := space / 2
+	keys := make([]string, n)
+	for i := range keys {
+		v := half + i*(space-half)/n
+		b := make([]byte, width)
+		for j := width - 1; j >= 0; j-- {
+			b[j] = digits[v%len(digits)]
+			v /= len(digits)
+		}
+		keys[i] = string(b)
+	}
+	return keys
 }
 
 func validate(s string) error {

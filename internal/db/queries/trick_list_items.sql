@@ -6,10 +6,32 @@ ON CONFLICT (trick_list_id, trick_id) DO UPDATE
         deleted_at = NULL, deleted_by = NULL
 RETURNING *;
 
+-- name: GetTrickListItem :one
+SELECT * FROM trick_list_items WHERE trick_list_id = $1 AND trick_id = $2 AND deleted_at IS NULL;
+
 -- name: ListTrickListItems :many
 SELECT * FROM trick_list_items
 WHERE trick_list_id = $1 AND deleted_at IS NULL
 ORDER BY position;
+
+-- name: ListTrickListEntries :many
+-- A list's live items with their tricks, in list order. An item whose
+-- trick was deleted drops out rather than showing a dangling row.
+SELECT i.position, sqlc.embed(t)
+FROM trick_list_items i
+JOIN tricks t ON t.id = i.trick_id
+WHERE i.trick_list_id = $1 AND i.deleted_at IS NULL AND t.deleted_at IS NULL
+ORDER BY i.position;
+
+-- name: LastTrickListPosition :one
+SELECT position FROM trick_list_items
+WHERE trick_list_id = $1 AND deleted_at IS NULL
+ORDER BY position DESC
+LIMIT 1;
+
+-- name: SetTrickListItemPosition :exec
+UPDATE trick_list_items SET position = $3, updated_at = $4, updated_by = $5
+WHERE trick_list_id = $1 AND trick_id = $2 AND deleted_at IS NULL;
 
 -- name: RemoveTrickListItem :exec
 UPDATE trick_list_items SET deleted_at = $3, deleted_by = $4, updated_at = $3, updated_by = $4

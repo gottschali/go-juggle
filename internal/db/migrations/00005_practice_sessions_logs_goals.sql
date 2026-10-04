@@ -1,7 +1,7 @@
 -- +goose Up
-CREATE TYPE metric AS ENUM ('catches', 'duration', 'qualify');
+CREATE TYPE metric AS ENUM ('catches', 'duration');
 CREATE TYPE grain AS ENUM ('observation', 'summary');
-CREATE TYPE goal_stat AS ENUM ('best', 'mean', 'consistency', 'total');
+CREATE TYPE goal_stat AS ENUM ('best', 'mean', 'total');
 CREATE TYPE comparator AS ENUM ('gte', 'lte');
 
 CREATE TABLE practice_session (
@@ -25,12 +25,14 @@ CREATE TABLE practice_session (
 CREATE INDEX practice_session_user_id_idx ON practice_session (user_id);
 
 -- Hybrid grain: a log row is one tuple regardless of how it was entered.
--- attempts (n), optional sum_value/max_value/min_value, optional
--- successes. An observation is the n=1 case; a summary is n=N with
--- pre-aggregated values. Stats fold the same columns either way --
--- best=MAX(max_value), mean=SUM(sum_value)/SUM(attempts),
--- consistency=SUM(successes)/SUM(attempts) -- all associative, so rollups
--- mix observations and summaries with no branching. Never store avg.
+-- attempts (n) and optional sum_value/max_value/min_value. An observation
+-- is the n=1 case; a summary is n=N with pre-aggregated values. Stats fold
+-- the same columns either way -- best=MAX(max_value),
+-- mean=SUM(sum_value)/SUM(attempts) -- all associative, so rollups mix
+-- observations and summaries with no branching. Never store avg.
+--
+-- There's no pass/fail metric: a "qualifying run" is a catches goal with
+-- a threshold, so it needs no column of its own.
 CREATE TABLE practice_log (
     id           uuid PRIMARY KEY,
     -- Denormalized copy of practice_session.user_id (kept in sync by the
@@ -45,7 +47,6 @@ CREATE TABLE practice_log (
     sum_value    numeric,
     max_value    numeric,
     min_value    numeric,
-    successes    integer,
     -- Always client-supplied, same reasoning as practice_session.started_at
     -- -- no now() default.
     performed_at timestamptz NOT NULL,
@@ -56,14 +57,9 @@ CREATE TABLE practice_log (
     deleted_at   timestamptz,
     deleted_by   uuid REFERENCES users (id) ON DELETE CASCADE,
     CHECK (attempts >= 1),
-    CHECK (successes IS NULL OR successes <= attempts),
     -- An observation is always a single attempt; a summary is the only
     -- grain allowed to roll up more than one.
     CHECK (grain <> 'observation' OR attempts = 1),
-    -- qualify is pass/fail (a "qualifying run" of catches, threshold
-    -- depending on prop count), so it's the only metric that records
-    -- successes; catches/duration stay raw counts/durations.
-    CHECK ((metric = 'qualify') = (successes IS NOT NULL)),
     CHECK ((deleted_at IS NULL) = (deleted_by IS NULL))
 );
 
@@ -139,8 +135,8 @@ CREATE TABLE goal (
     trick_id        uuid NOT NULL REFERENCES tricks (id) ON DELETE CASCADE,
     metric          metric NOT NULL,
     stat            goal_stat NOT NULL,
-    -- Direction isn't derivable from stat alone -- best/mean/consistency/
-    -- total are almost always "higher is better" today, but this keeps
+    -- Direction isn't derivable from stat alone -- best/mean/total are
+    -- almost always "higher is better" today, but this keeps
     -- achievement a single generic `stat_value <comparator> target` check
     -- instead of hardcoding gte per stat.
     comparator      comparator NOT NULL,
@@ -155,8 +151,6 @@ CREATE TABLE goal (
     updated_by      uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     deleted_at      timestamptz,
     deleted_by      uuid REFERENCES users (id) ON DELETE CASCADE,
-    -- consistency is only meaningful for pass/fail (qualify) attempts.
-    CHECK ((stat = 'consistency') = (metric = 'qualify')),
     CHECK ((deleted_at IS NULL) = (deleted_by IS NULL))
 );
 
