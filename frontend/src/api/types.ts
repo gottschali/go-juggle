@@ -100,19 +100,28 @@ export interface GraphJSON {
   edges: GraphEdge[]
 }
 
-// Trick, Tag, and User are generated from the server's OpenAPI spec
-// (frontend/src/api/schema.ts, `pnpm run gen:api-types`) rather than
-// hand-maintained, so a response-shape change fails the build instead of
-// silently drifting.
-export type Trick = components['schemas']['TrickBody']
-export type Tag = components['schemas']['TagBody']
-export type User = components['schemas']['UserOutputBody']
-export type PracticeSession = components['schemas']['PracticeSessionBody']
-export type PracticeLog = components['schemas']['PracticeLogBody']
-export type Goal = components['schemas']['GoalBody']
-export type MetricStats = components['schemas']['MetricStatsBody']
-export type SuggestedTrick = components['schemas']['SuggestedTrickBody']
-export type Metric = 'catches' | 'duration' | 'qualify'
-export type GoalStat = 'best' | 'mean' | 'consistency' | 'total'
-export type Comparator = 'gte' | 'lte'
+// API response types are generated from the server's OpenAPI spec
+// (frontend/src/api/schema.ts, `make ts-types`) rather than hand-maintained,
+// so a response-shape change fails the build instead of silently drifting.
+type Schemas = components['schemas']
 
+export type Trick = Schemas['TrickBody']
+export type TrickInput = Omit<Schemas['TrickInput'], '$schema'>
+export type TrickLink = Schemas['LinkBody']
+export type LinkKind = TrickLink['kind']
+export type TrickReference = Schemas['ReferenceBody']
+export type ReferenceKind = TrickReference['kind']
+export type TrickNote = Schemas['NoteBody']
+export type TrickList = Schemas['ListBody']
+export type ListVisibility = TrickList['visibility']
+export type ListEntry = Schemas['ListEntryBody']
+export type Tag = Schemas['TagBody']
+export type User = Schemas['UserOutputBody']
+export type PracticeSession = Schemas['PracticeSessionBody']
+export type PracticeLog = Schemas['PracticeLogBody']
+export type Goal = Schemas['GoalBody']
+export type MetricStats = Schemas['MetricStatsBody']
+export type SuggestedTrick = Schemas['SuggestedTrickBody']
+export type Metric = 'catches' | 'duration'
+export type GoalStat = 'best' | 'mean' | 'total'
+export type Comparator = 'gte' | 'lte'

@@ -14,7 +14,7 @@ import {
   fetchSessionLogs,
   updatePracticeSession,
 } from '../api/practice'
-import { fetchTricks } from '../api/tricks'
+import { trickLabel } from '../api/tricks'
 import type { PracticeSession } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { LogPracticeForm } from './LogPracticeForm'
@@ -45,7 +45,7 @@ function Suggestions() {
         <Group key={s.trick.id} gap="xs" wrap="nowrap" align="flex-start">
           <Link to={`/apps/tricks?trick=${s.trick.id}`} style={{ width: 140 }}>
             <Text size="sm" truncate>
-              {s.trick.name ?? '(unnamed)'}
+              {trickLabel(s.trick)}
             </Text>
           </Link>
           <LogPracticeForm trickId={s.trick.id} />
@@ -178,8 +178,10 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
   const sessionsQuery = useQuery({ queryKey: ['practice-sessions'], queryFn: fetchPracticeSessions })
   const session = sessionsQuery.data?.find((s) => s.id === sessionId)
   const logsQuery = useQuery({ queryKey: ['session-logs', sessionId], queryFn: () => fetchSessionLogs(sessionId) })
-  const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
-  const trickNames = new Map((tricksQuery.data ?? []).map((t) => [t.id, t.name ?? '(unnamed)']))
+  // Owned tricks plus any readable trick the user has logged, so logs
+  // against built-in tricks get a name too.
+  const tricksQuery = useQuery({ queryKey: ['tricks-least-recent', 500], queryFn: () => fetchLeastRecentlyPracticed(500) })
+  const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
 
   const [noteDraft, setNoteDraft] = useState<string | null>(null)
   const noteValue = noteDraft ?? session?.note ?? ''
@@ -249,7 +251,7 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
                 {new Date(l.performedAt).toLocaleTimeString()}
               </Text>
               <Text size="sm">
-                {l.metric === 'qualify' ? (l.successes ? 'Qualified' : 'Missed') : `${l.metric}: ${l.maxValue}`}
+                {`${l.metric}: ${l.maxValue}`}
               </Text>
               <Link to={`/apps/tricks?trick=${l.trickId}`}>
                 <Text size="xs" c="blue">

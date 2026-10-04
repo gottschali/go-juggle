@@ -1,14 +1,72 @@
 import { apiClient } from './client'
-import type { Trick } from './types'
+import type { LinkKind, ReferenceKind, Trick, TrickInput, TrickLink, TrickNote, TrickReference } from './types'
 
+/** The current user's own tricks. */
 export const fetchTricks = async (): Promise<Trick[]> => apiClient.get('tricks').json<Trick[]>()
 
-export const createTrick = async (id: string, name: string): Promise<Trick> =>
-  apiClient.post('tricks', { json: { id, name } }).json<Trick>()
+/** The current user's tricks plus those on public lists and their own lists. */
+export const fetchReadableTricks = async (): Promise<Trick[]> =>
+  apiClient.get('tricks', { searchParams: { scope: 'readable' } }).json<Trick[]>()
+
+/** Any trick the current user can read: their own, or one on a public or own list. */
+export const fetchTrick = async (id: string): Promise<Trick> => apiClient.get(`tricks/${id}`).json<Trick>()
+
+export const createTrick = async (id: string, fields: TrickInput): Promise<Trick> =>
+  apiClient.post('tricks', { json: { id, ...fields } }).json<Trick>()
 
 export const renameTrick = async (id: string, name: string): Promise<Trick> =>
   apiClient.patch(`tricks/${id}`, { json: { name } }).json<Trick>()
 
+/** Replaces every editable field; omitted fields are cleared. */
+export const updateTrick = async (id: string, fields: TrickInput): Promise<Trick> =>
+  apiClient.put(`tricks/${id}`, { json: fields }).json<Trick>()
+
 export const deleteTrick = async (id: string): Promise<void> => {
   await apiClient.delete(`tricks/${id}`)
 }
+
+/** Copies a readable trick, with its links, into the current user's library. */
+export const copyTrick = async (id: string, copyId: string): Promise<Trick> =>
+  apiClient.post(`tricks/${id}/copy`, { json: { id: copyId } }).json<Trick>()
+
+export const fetchTrickLinks = async (trickId: string): Promise<TrickLink[]> =>
+  apiClient.get(`tricks/${trickId}/links`).json<TrickLink[]>()
+
+export const addTrickLink = async (
+  trickId: string,
+  link: { id: string; kind: LinkKind; url: string; label?: string },
+): Promise<TrickLink> => apiClient.post(`tricks/${trickId}/links`, { json: link }).json<TrickLink>()
+
+export const removeTrickLink = async (trickId: string, linkId: string): Promise<void> => {
+  await apiClient.delete(`tricks/${trickId}/links/${linkId}`)
+}
+
+export const fetchTrickReferences = async (trickId: string): Promise<TrickReference[]> =>
+  apiClient.get(`tricks/${trickId}/references`).json<TrickReference[]>()
+
+export const addTrickReference = async (
+  trickId: string,
+  ref: { id: string; toTrickId: string; kind: ReferenceKind },
+): Promise<TrickReference> =>
+  apiClient.post(`tricks/${trickId}/references`, { json: ref }).json<TrickReference>()
+
+export const removeTrickReference = async (trickId: string, refId: string): Promise<void> => {
+  await apiClient.delete(`tricks/${trickId}/references/${refId}`)
+}
+
+export const fetchTrickNote = async (trickId: string): Promise<TrickNote> =>
+  apiClient.get(`tricks/${trickId}/note`).json<TrickNote>()
+
+/** Saves the current user's private note; a blank note and no difficulty deletes it. */
+export const saveTrickNote = async (
+  trickId: string,
+  note: { note?: string; difficulty?: number },
+): Promise<TrickNote> => apiClient.put(`tricks/${trickId}/note`, { json: note }).json<TrickNote>()
+
+/** Ids of the current user's lists that hold this trick. */
+export const fetchListsContaining = async (trickId: string): Promise<string[]> =>
+  apiClient.get(`tricks/${trickId}/lists`).json<string[]>()
+
+/** A trick's display name: its name, else its siteswap. */
+export const trickLabel = (trick: Pick<Trick, 'name' | 'siteswap'>): string =>
+  trick.name ?? trick.siteswap ?? '(unnamed)'
