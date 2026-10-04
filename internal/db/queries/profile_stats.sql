@@ -1,5 +1,5 @@
 -- Associative rollups, per #87: best=MAX(max_value),
--- mean=SUM(sum_value)/SUM(attempts), consistency=SUM(successes)/SUM(attempts).
+-- mean=SUM(sum_value)/SUM(attempts).
 -- Never a stored avg -- these mix observations and summaries with no
 -- branching. GROUP BY guarantees at least one row per group, and attempts
 -- is CHECKed >= 1, so SUM(attempts) is never zero/null within a group --
@@ -16,16 +16,13 @@
 -- total_value is the cumulative sum_value across all logs for a metric
 -- (e.g. total catches) -- distinct from total_attempts, which is just a
 -- count of logged entries and is always 1-per-log for observation-grain
--- rows. Only catches/duration have a real sum_value to add up; qualify
--- logs never set it, so total_value is NULL there (the "Total" goal
--- stat falls back to total_attempts for qualify on the frontend).
+-- rows. NULL only when no log for the metric recorded a value.
 SELECT
     metric,
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
     MAX(max_value)::numeric AS best,
-    (SUM(sum_value) / SUM(attempts))::numeric AS mean,
-    (SUM(successes)::numeric / SUM(attempts))::numeric AS consistency
+    (SUM(sum_value) / SUM(attempts))::numeric AS mean
 FROM practice_log
 WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL
 GROUP BY metric;
@@ -47,26 +44,16 @@ SELECT
 FROM practice_log
 WHERE trick_id = $1 AND user_id = $2 AND metric = $3 AND deleted_at IS NULL;
 
--- name: RollingConsistency :many
--- Per-session consistency for a qualify-metric trick, most recent session
--- first. Sessionless logs are excluded -- there's no session to roll up by.
-SELECT
-    session_id,
-    MAX(performed_at)::timestamptz AS performed_at,
-    (SUM(successes)::numeric / SUM(attempts))::numeric AS consistency
-FROM practice_log
-WHERE trick_id = $1 AND user_id = $2 AND metric = 'qualify' AND session_id IS NOT NULL AND deleted_at IS NULL
-GROUP BY session_id
-ORDER BY MAX(performed_at) DESC
-LIMIT $3;
-
 -- name: LeastRecentlyPracticedTricks :many
--- Tricks ordered by staleness: never-logged tricks first, then oldest
--- last-practiced. Backs the practice-suggestions widget.
+-- The user's tricks ordered by staleness: never-logged first, then oldest
+-- last-practiced. "The user's tricks" covers the ones they own plus any
+-- readable trick they've logged (a built-in one, say). Backs the
+-- practice-suggestions widget and the log form's trick picker.
 SELECT sqlc.embed(t), MAX(pl.performed_at)::timestamptz AS last_practiced_at
 FROM tricks t
-LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.deleted_at IS NULL
-WHERE t.owner_id = $1 AND t.deleted_at IS NULL
+LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.user_id = sqlc.arg(user_id) AND pl.deleted_at IS NULL
+WHERE t.deleted_at IS NULL
+  AND (t.owner_id = sqlc.arg(user_id) OR pl.id IS NOT NULL)
 GROUP BY t.id
 ORDER BY last_practiced_at ASC NULLS FIRST
-LIMIT $2;
+LIMIT sqlc.arg(row_limit);

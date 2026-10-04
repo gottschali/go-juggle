@@ -71,7 +71,6 @@ erDiagram
   numeric sum_value
   numeric max_value
   numeric min_value
-  integer successes
   timestamp_with_time_zone performed_at
   timestamp_with_time_zone created_at
   uuid created_by FK
@@ -83,6 +82,8 @@ erDiagram
 "public.users" {
   uuid id
   citext email
+  text password_hash
+  boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
 }

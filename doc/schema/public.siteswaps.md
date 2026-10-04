@@ -53,6 +53,9 @@ erDiagram
   uuid owner_id FK
   text name
   uuid siteswap_id FK
+  text description
+  smallint difficulty
+  smallint num_props
   timestamp_with_time_zone created_at
   uuid created_by FK
   timestamp_with_time_zone updated_at

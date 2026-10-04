@@ -60,6 +60,9 @@ erDiagram
   uuid id
   uuid user_id FK
   text name
+  text description
+  text icon
+  list_visibility visibility
   timestamp_with_time_zone created_at
   uuid created_by FK
   timestamp_with_time_zone updated_at
@@ -72,6 +75,9 @@ erDiagram
   uuid owner_id FK
   text name
   uuid siteswap_id FK
+  text description
+  smallint difficulty
+  smallint num_props
   timestamp_with_time_zone created_at
   uuid created_by FK
   timestamp_with_time_zone updated_at
@@ -82,6 +88,8 @@ erDiagram
 "public.users" {
   uuid id
   citext email
+  text password_hash
+  boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
 }

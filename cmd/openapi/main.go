@@ -1,8 +1,9 @@
 // Command openapi prints the application's OpenAPI spec (JSON) to stdout.
 // Used to generate the frontend's TypeScript API types without needing a
-// live Postgres: the DB-backed routes are registered with dbgen.New(nil),
-// which is safe here because building the spec only walks each handler's
-// request/response types via reflection — it never executes a query.
+// live Postgres: the DB-backed routes are registered with dbgen.New(nil)
+// and no transaction starter, which is safe here because building the spec
+// only walks each handler's request/response types via reflection — it
+// never executes a query.
 package main
 
 import (

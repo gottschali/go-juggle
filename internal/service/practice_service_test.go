@@ -44,14 +44,14 @@ func TestPracticeSessionService_OwnershipEnforced(t *testing.T) {
 }
 
 func TestPracticeLogService_OwnershipEnforced(t *testing.T) {
-	q := newTestQueries(t)
-	tricks := NewTrickService(q)
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
 	logs := NewPracticeLogService(q)
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "log-target"))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "log-target")))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}

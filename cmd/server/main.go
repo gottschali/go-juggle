@@ -67,6 +67,9 @@ func main() {
 	deps := web.Deps{
 		DevLoginEnabled: os.Getenv("DEV_LOGIN_ENABLED") != "",
 	}
+	if deps.DevLoginEnabled {
+		log.Print("DEV_LOGIN_ENABLED is deprecated: log in as a seeded test user instead (see internal/devseed)")
+	}
 
 	// DATABASE_URL is optional: without it, the server still serves the
 	// siteswap-only endpoints, just none of the DB-backed routes. Local dev
@@ -92,6 +95,7 @@ func main() {
 		defer pool.Close()
 
 		deps.Queries = dbgen.New(pool)
+		deps.DB = pool
 		go runSessionCleanup(ctx, service.NewAuthService(deps.Queries))
 	}
 

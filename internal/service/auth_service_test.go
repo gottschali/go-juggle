@@ -4,14 +4,88 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 )
+
+func testEmail(t *testing.T) string {
+	t.Helper()
+	return fmt.Sprintf("%x@example.test", newTestUUID(t).Bytes)
+}
+
+func TestAuthService_RegisterAndLogin(t *testing.T) {
+	q := newTestQueries(t)
+	auth := NewAuthService(q)
+	ctx := context.Background()
+	email := testEmail(t)
+
+	registered, _, err := auth.Register(ctx, email, "correct horse")
+	if err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	if !registered.PasswordHash.Valid || registered.PasswordHash.String == "correct horse" {
+		t.Fatal("Register should store a hash, not the plaintext password")
+	}
+
+	if _, _, err := auth.Register(ctx, email, "another password"); !errors.Is(err, ErrEmailTaken) {
+		t.Errorf("second Register with the same email = %v, want ErrEmailTaken", err)
+	}
+
+	user, token, err := auth.Login(ctx, email, "correct horse")
+	if err != nil {
+		t.Fatalf("Login: %v", err)
+	}
+	if user.ID != registered.ID || token == "" {
+		t.Errorf("Login returned user %v (token %q), want %v", user.ID, token, registered.ID)
+	}
+
+	// Email lookups are case-insensitive (citext).
+	if _, _, err := auth.Login(ctx, strings.ToUpper(email), "correct horse"); err != nil {
+		t.Errorf("Login with an upper-cased email: %v", err)
+	}
+
+	// A wrong password and an unknown email fail identically, so a caller
+	// can't tell which accounts exist.
+	if _, _, err := auth.Login(ctx, email, "wrong password"); !errors.Is(err, ErrInvalidCredentials) {
+		t.Errorf("Login with a wrong password = %v, want ErrInvalidCredentials", err)
+	}
+	if _, _, err := auth.Login(ctx, testEmail(t), "correct horse"); !errors.Is(err, ErrInvalidCredentials) {
+		t.Errorf("Login with an unknown email = %v, want ErrInvalidCredentials", err)
+	}
+}
+
+func TestAuthService_RegisterRejectsWeakPasswords(t *testing.T) {
+	q := newTestQueries(t)
+	auth := NewAuthService(q)
+	ctx := context.Background()
+
+	for _, pw := range []string{"", "short", strings.Repeat("x", MaxPasswordLength+1)} {
+		if _, _, err := auth.Register(ctx, testEmail(t), pw); !errors.Is(err, ErrWeakPassword) {
+			t.Errorf("Register with a %d-byte password = %v, want ErrWeakPassword", len(pw), err)
+		}
+	}
+}
+
+func TestAuthService_PasswordlessAccountsCantLogIn(t *testing.T) {
+	q := newTestQueries(t)
+	auth := NewAuthService(q)
+	ctx := context.Background()
+
+	// A dev-login account (and the system account) has no password hash.
+	user, _, err := auth.DevLogin(ctx, testEmail(t))
+	if err != nil {
+		t.Fatalf("DevLogin: %v", err)
+	}
+	if _, _, err := auth.Login(ctx, user.Email, ""); !errors.Is(err, ErrInvalidCredentials) {
+		t.Errorf("Login to a passwordless account = %v, want ErrInvalidCredentials", err)
+	}
+}
 
 func TestAuthService_DevLogin(t *testing.T) {
 	q := newTestQueries(t)
 	auth := NewAuthService(q)
 	ctx := context.Background()
-	email := fmt.Sprintf("%x@example.test", newTestUUID(t).Bytes)
+	email := testEmail(t)
 
 	user1, token1, err := auth.DevLogin(ctx, email)
 	if err != nil {
@@ -36,9 +110,9 @@ func TestAuthService_AuthenticateRoundTrip(t *testing.T) {
 	auth := NewAuthService(q)
 	ctx := context.Background()
 
-	user, token, err := auth.DevLogin(ctx, fmt.Sprintf("%x@example.test", newTestUUID(t).Bytes))
+	user, token, err := auth.Register(ctx, testEmail(t), "correct horse")
 	if err != nil {
-		t.Fatalf("DevLogin: %v", err)
+		t.Fatalf("Register: %v", err)
 	}
 
 	got, err := auth.Authenticate(ctx, token)
@@ -59,9 +133,9 @@ func TestAuthService_Logout(t *testing.T) {
 	auth := NewAuthService(q)
 	ctx := context.Background()
 
-	_, token, err := auth.DevLogin(ctx, fmt.Sprintf("%x@example.test", newTestUUID(t).Bytes))
+	_, token, err := auth.Register(ctx, testEmail(t), "correct horse")
 	if err != nil {
-		t.Fatalf("DevLogin: %v", err)
+		t.Fatalf("Register: %v", err)
 	}
 	if err := auth.Logout(ctx, token); err != nil {
 		t.Fatalf("Logout: %v", err)

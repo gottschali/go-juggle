@@ -188,3 +188,40 @@ func TestOrderingProperty(t *testing.T) {
 		seen[k] = true
 	}
 }
+
+func TestSpread(t *testing.T) {
+	for _, n := range []int{1, 2, 10, 61, 62, 63, 174, 4000} {
+		keys := Spread(n)
+		if len(keys) != n {
+			t.Fatalf("Spread(%d) returned %d keys", n, len(keys))
+		}
+		for i, k := range keys {
+			if err := validate(k); err != nil {
+				t.Fatalf("Spread(%d)[%d] = %q: %v", n, i, k, err)
+			}
+			if i > 0 && keys[i-1] >= k {
+				t.Fatalf("Spread(%d) not strictly ascending at %d: %q >= %q", n, i, keys[i-1], k)
+			}
+			if i > 0 {
+				if _, err := Between(&keys[i-1], &k); err != nil {
+					t.Fatalf("Spread(%d): no room between %q and %q: %v", n, keys[i-1], k, err)
+				}
+			}
+		}
+		// Room for a run of inserts at the head, the case that exhausts.
+		if keys[0][0] != First()[0] {
+			t.Fatalf("Spread(%d) starts at %q, want First()'s digit %q", n, keys[0], First())
+		}
+		head := keys[0]
+		for range 25 {
+			var err error
+			head, err = Before(head)
+			if err != nil {
+				t.Fatalf("Spread(%d): Before exhausted early: %v", n, err)
+			}
+		}
+	}
+	if Spread(0) != nil {
+		t.Fatal("Spread(0) should be nil")
+	}
+}

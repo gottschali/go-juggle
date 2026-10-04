@@ -51,6 +51,96 @@ func (q *Queries) AddTrickListItem(ctx context.Context, arg AddTrickListItemPara
 	return i, err
 }
 
+const getTrickListItem = `-- name: GetTrickListItem :one
+SELECT trick_list_id, trick_id, position, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_list_items WHERE trick_list_id = $1 AND trick_id = $2 AND deleted_at IS NULL
+`
+
+type GetTrickListItemParams struct {
+	TrickListID pgtype.UUID `json:"trick_list_id"`
+	TrickID     pgtype.UUID `json:"trick_id"`
+}
+
+func (q *Queries) GetTrickListItem(ctx context.Context, arg GetTrickListItemParams) (TrickListItem, error) {
+	row := q.db.QueryRow(ctx, getTrickListItem, arg.TrickListID, arg.TrickID)
+	var i TrickListItem
+	err := row.Scan(
+		&i.TrickListID,
+		&i.TrickID,
+		&i.Position,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+	)
+	return i, err
+}
+
+const lastTrickListPosition = `-- name: LastTrickListPosition :one
+SELECT position FROM trick_list_items
+WHERE trick_list_id = $1 AND deleted_at IS NULL
+ORDER BY position DESC
+LIMIT 1
+`
+
+func (q *Queries) LastTrickListPosition(ctx context.Context, trickListID pgtype.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lastTrickListPosition, trickListID)
+	var position string
+	err := row.Scan(&position)
+	return position, err
+}
+
+const listTrickListEntries = `-- name: ListTrickListEntries :many
+SELECT i.position, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by
+FROM trick_list_items i
+JOIN tricks t ON t.id = i.trick_id
+WHERE i.trick_list_id = $1 AND i.deleted_at IS NULL AND t.deleted_at IS NULL
+ORDER BY i.position
+`
+
+type ListTrickListEntriesRow struct {
+	Position string `json:"position"`
+	Trick    Trick  `json:"trick"`
+}
+
+// A list's live items with their tricks, in list order. An item whose
+// trick was deleted drops out rather than showing a dangling row.
+func (q *Queries) ListTrickListEntries(ctx context.Context, trickListID pgtype.UUID) ([]ListTrickListEntriesRow, error) {
+	rows, err := q.db.Query(ctx, listTrickListEntries, trickListID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTrickListEntriesRow{}
+	for rows.Next() {
+		var i ListTrickListEntriesRow
+		if err := rows.Scan(
+			&i.Position,
+			&i.Trick.ID,
+			&i.Trick.OwnerID,
+			&i.Trick.Name,
+			&i.Trick.SiteswapID,
+			&i.Trick.Description,
+			&i.Trick.Difficulty,
+			&i.Trick.NumProps,
+			&i.Trick.CreatedAt,
+			&i.Trick.CreatedBy,
+			&i.Trick.UpdatedAt,
+			&i.Trick.UpdatedBy,
+			&i.Trick.DeletedAt,
+			&i.Trick.DeletedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTrickListItems = `-- name: ListTrickListItems :many
 SELECT trick_list_id, trick_id, position, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_list_items
 WHERE trick_list_id = $1 AND deleted_at IS NULL
@@ -105,6 +195,30 @@ func (q *Queries) RemoveTrickListItem(ctx context.Context, arg RemoveTrickListIt
 		arg.TrickID,
 		arg.DeletedAt,
 		arg.DeletedBy,
+	)
+	return err
+}
+
+const setTrickListItemPosition = `-- name: SetTrickListItemPosition :exec
+UPDATE trick_list_items SET position = $3, updated_at = $4, updated_by = $5
+WHERE trick_list_id = $1 AND trick_id = $2 AND deleted_at IS NULL
+`
+
+type SetTrickListItemPositionParams struct {
+	TrickListID pgtype.UUID        `json:"trick_list_id"`
+	TrickID     pgtype.UUID        `json:"trick_id"`
+	Position    string             `json:"position"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+}
+
+func (q *Queries) SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error {
+	_, err := q.db.Exec(ctx, setTrickListItemPosition,
+		arg.TrickListID,
+		arg.TrickID,
+		arg.Position,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
 	)
 	return err
 }

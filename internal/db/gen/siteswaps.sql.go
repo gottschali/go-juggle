@@ -78,3 +78,32 @@ func (q *Queries) GetSiteswapByNotation(ctx context.Context, notation string) (S
 	)
 	return i, err
 }
+
+const listSiteswapNotations = `-- name: ListSiteswapNotations :many
+SELECT id, notation FROM siteswaps WHERE id = ANY($1::uuid[])
+`
+
+type ListSiteswapNotationsRow struct {
+	ID       pgtype.UUID `json:"id"`
+	Notation string      `json:"notation"`
+}
+
+func (q *Queries) ListSiteswapNotations(ctx context.Context, ids []pgtype.UUID) ([]ListSiteswapNotationsRow, error) {
+	rows, err := q.db.Query(ctx, listSiteswapNotations, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSiteswapNotationsRow{}
+	for rows.Next() {
+		var i ListSiteswapNotationsRow
+		if err := rows.Scan(&i.ID, &i.Notation); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

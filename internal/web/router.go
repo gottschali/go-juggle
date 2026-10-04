@@ -36,10 +36,15 @@ var pwaRootFiles = []string{
 
 // Deps bundles the optional, DB-backed dependencies SetupRoutes needs.
 // Queries is nil when no DATABASE_URL is configured, in which case the
-// DB-backed route groups (auth, tricks, tags) are not registered at all —
-// the siteswap-only endpoints work standalone.
+// DB-backed route groups (auth, tricks, tags, lists, ...) are not
+// registered at all — the siteswap-only endpoints work standalone.
 type Deps struct {
-	Queries         *dbgen.Queries
+	Queries *dbgen.Queries
+	// DB starts the transactions a few operations need (moving a list
+	// item, forking a trick). The pool behind Queries.
+	DB service.TxBeginner
+	// DevLoginEnabled registers the deprecated passwordless
+	// /auth/dev-login endpoint.
 	DevLoginEnabled bool
 }
 
@@ -239,14 +244,13 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		return &graphOutput{Body: *res}, nil
 	})
 
-	// DB-backed route groups (auth, tricks, tags) only make sense with a
-	// database configured.
+	// DB-backed route groups (auth, tricks, tags, lists, ...) only make
+	// sense with a database configured.
 	if deps.Queries != nil {
 		auth := service.NewAuthService(deps.Queries)
-		if deps.DevLoginEnabled {
-			registerAuthRoutes(api, auth)
-		}
+		registerAuthRoutes(api, auth, deps.DevLoginEnabled)
 		registerTrickRoutes(api, deps, auth)
+		registerListRoutes(api, deps, auth)
 		registerTagRoutes(api, deps, auth)
 		registerPracticeRoutes(api, deps, auth)
 		registerGoalRoutes(api, deps, auth)

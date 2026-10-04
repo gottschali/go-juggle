@@ -35,8 +35,7 @@ type CreateGoalParams struct {
 	Deadline       *time.Time
 }
 
-// Create adds a goal owned by owner. The (stat = consistency) = (metric =
-// qualify) CHECK surfaces as a *pgconn.PgError the handler maps to a 422.
+// Create adds a goal owned by owner.
 func (s *GoalService) Create(ctx context.Context, owner pgtype.UUID, p CreateGoalParams) (dbgen.Goal, error) {
 	target, err := numericFromFloat64(p.Target)
 	if err != nil {

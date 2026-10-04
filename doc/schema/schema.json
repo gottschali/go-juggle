@@ -16,6 +16,17 @@
           "nullable": false
         },
         {
+          "name": "password_hash",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "is_system",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
+        },
+        {
           "name": "created_at",
           "type": "timestamp with time zone",
           "nullable": false,
@@ -292,6 +303,21 @@
           "nullable": true
         },
         {
+          "name": "description",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "difficulty",
+          "type": "smallint",
+          "nullable": true
+        },
+        {
+          "name": "num_props",
+          "type": "smallint",
+          "nullable": true
+        },
+        {
           "name": "created_at",
           "type": "timestamp with time zone",
           "nullable": false
@@ -340,18 +366,20 @@
           ]
         },
         {
-          "name": "tricks_name_unique_idx",
-          "def": "CREATE UNIQUE INDEX tricks_name_unique_idx ON public.tricks USING btree (name) WHERE (deleted_at IS NULL)",
+          "name": "tricks_owner_name_unique_idx",
+          "def": "CREATE UNIQUE INDEX tricks_owner_name_unique_idx ON public.tricks USING btree (owner_id, name) WHERE (deleted_at IS NULL)",
           "table": "public.tricks",
           "columns": [
+            "owner_id",
             "name"
           ]
         },
         {
-          "name": "tricks_nameless_siteswap_unique_idx",
-          "def": "CREATE UNIQUE INDEX tricks_nameless_siteswap_unique_idx ON public.tricks USING btree (siteswap_id) WHERE ((name IS NULL) AND (deleted_at IS NULL))",
+          "name": "tricks_owner_nameless_siteswap_unique_idx",
+          "def": "CREATE UNIQUE INDEX tricks_owner_nameless_siteswap_unique_idx ON public.tricks USING btree (owner_id, siteswap_id) WHERE ((name IS NULL) AND (deleted_at IS NULL))",
           "table": "public.tricks",
           "columns": [
+            "owner_id",
             "siteswap_id"
           ]
         }
@@ -377,6 +405,26 @@
           "columns": [
             "deleted_at",
             "deleted_by"
+          ]
+        },
+        {
+          "name": "tricks_difficulty_check",
+          "type": "CHECK",
+          "def": "CHECK (((difficulty \u003e= 1) AND (difficulty \u003c= 10)))",
+          "table": "public.tricks",
+          "referenced_table": "",
+          "columns": [
+            "difficulty"
+          ]
+        },
+        {
+          "name": "tricks_num_props_check",
+          "type": "CHECK",
+          "def": "CHECK ((num_props \u003e= 1))",
+          "table": "public.tricks",
+          "referenced_table": "",
+          "columns": [
+            "num_props"
           ]
         },
         {
@@ -476,6 +524,22 @@
           "nullable": false
         },
         {
+          "name": "description",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "icon",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "visibility",
+          "type": "list_visibility",
+          "nullable": false,
+          "default": "'private'::list_visibility"
+        },
+        {
           "name": "created_at",
           "type": "timestamp with time zone",
           "nullable": false
@@ -521,6 +585,14 @@
           "table": "public.trick_lists",
           "columns": [
             "user_id"
+          ]
+        },
+        {
+          "name": "trick_lists_public_name_idx",
+          "def": "CREATE INDEX trick_lists_public_name_idx ON public.trick_lists USING btree (name) WHERE ((visibility = 'public'::list_visibility) AND (deleted_at IS NULL))",
+          "table": "public.trick_lists",
+          "columns": [
+            "name"
           ]
         }
       ],
@@ -1197,6 +1269,231 @@
       ]
     },
     {
+      "name": "public.trick_links",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "trick_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "kind",
+          "type": "link_kind",
+          "nullable": false
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "trick_links_pkey",
+          "def": "CREATE UNIQUE INDEX trick_links_pkey ON public.trick_links USING btree (id)",
+          "table": "public.trick_links",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_links_trick_id_kind_url_key",
+          "def": "CREATE UNIQUE INDEX trick_links_trick_id_kind_url_key ON public.trick_links USING btree (trick_id, kind, url)",
+          "table": "public.trick_links",
+          "columns": [
+            "trick_id",
+            "kind",
+            "url"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "trick_links_url_check",
+          "type": "CHECK",
+          "def": "CHECK ((url ~ '^https?://'::text))",
+          "table": "public.trick_links",
+          "referenced_table": "",
+          "columns": [
+            "url"
+          ]
+        },
+        {
+          "name": "trick_links_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_links",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_links_trick_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE",
+          "table": "public.trick_links",
+          "referenced_table": "public.tricks",
+          "columns": [
+            "trick_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_links_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.trick_links",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_links_trick_id_kind_url_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (trick_id, kind, url)",
+          "table": "public.trick_links",
+          "referenced_table": "",
+          "columns": [
+            "trick_id",
+            "kind",
+            "url"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.trick_notes",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "trick_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "difficulty",
+          "type": "smallint",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "trick_notes_pkey",
+          "def": "CREATE UNIQUE INDEX trick_notes_pkey ON public.trick_notes USING btree (user_id, trick_id)",
+          "table": "public.trick_notes",
+          "columns": [
+            "user_id",
+            "trick_id"
+          ]
+        },
+        {
+          "name": "trick_notes_trick_id_idx",
+          "def": "CREATE INDEX trick_notes_trick_id_idx ON public.trick_notes USING btree (trick_id)",
+          "table": "public.trick_notes",
+          "columns": [
+            "trick_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "trick_notes_difficulty_check",
+          "type": "CHECK",
+          "def": "CHECK (((difficulty \u003e= 1) AND (difficulty \u003c= 10)))",
+          "table": "public.trick_notes",
+          "referenced_table": "",
+          "columns": [
+            "difficulty"
+          ]
+        },
+        {
+          "name": "trick_notes_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_notes",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_notes_trick_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE",
+          "table": "public.trick_notes",
+          "referenced_table": "public.tricks",
+          "columns": [
+            "trick_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_notes_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (user_id, trick_id)",
+          "table": "public.trick_notes",
+          "referenced_table": "",
+          "columns": [
+            "user_id",
+            "trick_id"
+          ]
+        }
+      ]
+    },
+    {
       "name": "public.practice_session",
       "type": "BASE TABLE",
       "columns": [
@@ -1410,11 +1707,6 @@
           "nullable": true
         },
         {
-          "name": "successes",
-          "type": "integer",
-          "nullable": true
-        },
-        {
           "name": "performed_at",
           "type": "timestamp with time zone",
           "nullable": false
@@ -1509,17 +1801,6 @@
         {
           "name": "practice_log_check",
           "type": "CHECK",
-          "def": "CHECK (((successes IS NULL) OR (successes \u003c= attempts)))",
-          "table": "public.practice_log",
-          "referenced_table": "",
-          "columns": [
-            "successes",
-            "attempts"
-          ]
-        },
-        {
-          "name": "practice_log_check1",
-          "type": "CHECK",
           "def": "CHECK (((grain \u003c\u003e 'observation'::grain) OR (attempts = 1)))",
           "table": "public.practice_log",
           "referenced_table": "",
@@ -1529,18 +1810,7 @@
           ]
         },
         {
-          "name": "practice_log_check2",
-          "type": "CHECK",
-          "def": "CHECK (((metric = 'qualify'::metric) = (successes IS NOT NULL)))",
-          "table": "public.practice_log",
-          "referenced_table": "",
-          "columns": [
-            "metric",
-            "successes"
-          ]
-        },
-        {
-          "name": "practice_log_check3",
+          "name": "practice_log_check1",
           "type": "CHECK",
           "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
           "table": "public.practice_log",
@@ -1760,17 +2030,6 @@
       "constraints": [
         {
           "name": "goal_check",
-          "type": "CHECK",
-          "def": "CHECK (((stat = 'consistency'::goal_stat) = (metric = 'qualify'::metric)))",
-          "table": "public.goal",
-          "referenced_table": "",
-          "columns": [
-            "stat",
-            "metric"
-          ]
-        },
-        {
-          "name": "goal_check1",
           "type": "CHECK",
           "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
           "table": "public.goal",
@@ -2198,6 +2457,58 @@
       "def": "FOREIGN KEY (to_trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
     },
     {
+      "table": "public.trick_links",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_links",
+      "columns": [
+        "trick_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tricks",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_notes",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_notes",
+      "columns": [
+        "trick_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tricks",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    },
+    {
       "table": "public.practice_session",
       "columns": [
         "created_by"
@@ -2557,7 +2868,6 @@
       "name": "public.goal_stat",
       "values": [
         "best",
-        "consistency",
         "mean",
         "total"
       ]
@@ -2570,11 +2880,24 @@
       ]
     },
     {
+      "name": "public.link_kind",
+      "values": [
+        "media",
+        "source"
+      ]
+    },
+    {
+      "name": "public.list_visibility",
+      "values": [
+        "private",
+        "public"
+      ]
+    },
+    {
       "name": "public.metric",
       "values": [
         "catches",
-        "duration",
-        "qualify"
+        "duration"
       ]
     },
     {

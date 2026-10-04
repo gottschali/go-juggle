@@ -48,9 +48,11 @@ func (s *TagService) ListForOwner(ctx context.Context, owner pgtype.UUID) ([]dbg
 	return tags, nil
 }
 
-// ListForTrick lists the live tags assigned to a trick.
-func (s *TagService) ListForTrick(ctx context.Context, trickID pgtype.UUID) ([]dbgen.Tag, error) {
-	tags, err := s.q.ListTagsForTrick(ctx, trickID)
+// ListForTrick lists the live tags taggedBy assigned to a trick. A shared
+// trick (one on a public list) carries every reader's tags, but each user
+// only ever sees their own.
+func (s *TagService) ListForTrick(ctx context.Context, trickID, taggedBy pgtype.UUID) ([]dbgen.Tag, error) {
+	tags, err := s.q.ListTagsForTrick(ctx, dbgen.ListTagsForTrickParams{TrickID: trickID, TaggedBy: taggedBy})
 	if err != nil {
 		return nil, fmt.Errorf("tag: list for trick: %w", err)
 	}

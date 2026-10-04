@@ -29,7 +29,6 @@ type MetricStats struct {
 	TotalValue      *float64
 	Best            *float64
 	Mean            *float64
-	Consistency     *float64
 	LongestRun      *float64
 	LastPracticedAt pgtype.Timestamptz
 }
@@ -52,7 +51,6 @@ func (s *StatsService) TrickStats(ctx context.Context, owner, trickID pgtype.UUI
 			TotalValue:      numericToFloat64(r.TotalValue),
 			Best:            numericToFloat64(r.Best),
 			Mean:            numericToFloat64(r.Mean),
-			Consistency:     numericToFloat64(r.Consistency),
 			LongestRun:      numericToFloat64(rec.LongestRun),
 			LastPracticedAt: rec.LastPracticedAt,
 		}
@@ -70,10 +68,11 @@ func (s *StatsService) GlobalStats(ctx context.Context, owner pgtype.UUID) (dbge
 	return row, nil
 }
 
-// LeastRecentlyPracticed returns owner's tricks ordered by staleness
-// (never-logged first), for the practice-suggestions widget.
+// LeastRecentlyPracticed returns owner's tricks (owned, or readable and
+// logged) ordered by staleness, never-logged first, for the
+// practice-suggestions widget.
 func (s *StatsService) LeastRecentlyPracticed(ctx context.Context, owner pgtype.UUID, limit int32) ([]dbgen.LeastRecentlyPracticedTricksRow, error) {
-	rows, err := s.q.LeastRecentlyPracticedTricks(ctx, dbgen.LeastRecentlyPracticedTricksParams{OwnerID: owner, Limit: limit})
+	rows, err := s.q.LeastRecentlyPracticedTricks(ctx, dbgen.LeastRecentlyPracticedTricksParams{UserID: owner, RowLimit: limit})
 	if err != nil {
 		return nil, fmt.Errorf("stats: least recently practiced: %w", err)
 	}

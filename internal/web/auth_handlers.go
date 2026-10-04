@@ -2,10 +2,12 @@ package web
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
 )
 
@@ -24,25 +26,69 @@ type loginOutput struct {
 	}
 }
 
-// registerAuthRoutes registers the dev-only login flow. Only called when
-// DevLoginEnabled is set (see Deps) — this is not a real auth mechanism,
-// just enough to unblock building/testing ownership.
-func registerAuthRoutes(api huma.API, auth *service.AuthService) {
-	huma.Post(api, "/auth/dev-login", func(ctx context.Context, input *struct {
-		Body struct {
-			Email string `json:"email" format:"email" doc:"Email to log in as; creates the user if it doesn't exist yet"`
+type credentialsInput struct {
+	Body struct {
+		Email    string `json:"email" format:"email" doc:"Account email"`
+		Password string `json:"password" doc:"Account password"`
+	}
+}
+
+func loginResponse(user dbgen.User, token string) *loginOutput {
+	resp := &loginOutput{}
+	resp.SetCookie = sessionCookie(token, time.Now().Add(service.SessionTTL))
+	resp.Body.ID = pgUUID(user.ID)
+	resp.Body.Email = user.Email
+	return resp
+}
+
+// registerAuthRoutes registers email/password auth, plus the deprecated
+// passwordless dev login when devLogin is set.
+func registerAuthRoutes(api huma.API, auth *service.AuthService, devLogin bool) {
+	huma.Post(api, "/auth/register", func(ctx context.Context, input *credentialsInput) (*loginOutput, error) {
+		user, token, err := auth.Register(ctx, input.Body.Email, input.Body.Password)
+		switch {
+		case errors.Is(err, service.ErrEmailTaken):
+			return nil, huma.Error409Conflict("an account with this email already exists")
+		case errors.Is(err, service.ErrWeakPassword):
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		case err != nil:
+			return nil, huma.Error500InternalServerError("failed to register", err)
 		}
-	}) (*loginOutput, error) {
-		user, token, err := auth.DevLogin(ctx, input.Body.Email)
-		if err != nil {
+		return loginResponse(user, token), nil
+	})
+
+	huma.Post(api, "/auth/login", func(ctx context.Context, input *credentialsInput) (*loginOutput, error) {
+		user, token, err := auth.Login(ctx, input.Body.Email, input.Body.Password)
+		switch {
+		case errors.Is(err, service.ErrInvalidCredentials):
+			return nil, huma.Error401Unauthorized("invalid email or password")
+		case err != nil:
 			return nil, huma.Error500InternalServerError("failed to log in", err)
 		}
-		resp := &loginOutput{}
-		resp.SetCookie = sessionCookie(token, time.Now().Add(service.SessionTTL))
-		resp.Body.ID = pgUUID(user.ID)
-		resp.Body.Email = user.Email
-		return resp, nil
+		return loginResponse(user, token), nil
 	})
+
+	if devLogin {
+		huma.Register(api, huma.Operation{
+			OperationID: "post-auth-dev-login",
+			Method:      http.MethodPost,
+			Path:        "/auth/dev-login",
+			Summary:     "Passwordless dev login",
+			Description: "Deprecated: log in with one of the seeded test users instead " +
+				"(see internal/devseed). Only registered when DEV_LOGIN_ENABLED is set.",
+			Deprecated: true,
+		}, func(ctx context.Context, input *struct {
+			Body struct {
+				Email string `json:"email" format:"email" doc:"Email to log in as; creates the user if it doesn't exist yet"`
+			}
+		}) (*loginOutput, error) {
+			user, token, err := auth.DevLogin(ctx, input.Body.Email) //nolint:staticcheck // the deprecated endpoint's own implementation
+			if err != nil {
+				return nil, huma.Error500InternalServerError("failed to log in", err)
+			}
+			return loginResponse(user, token), nil
+		})
+	}
 
 	type logoutOutput struct {
 		SetCookie http.Cookie `header:"Set-Cookie"`

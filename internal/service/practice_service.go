@@ -146,7 +146,6 @@ type CreateLogParams struct {
 	SumValue    *float64
 	MaxValue    *float64
 	MinValue    *float64
-	Successes   *int32
 	PerformedAt time.Time
 }
 
@@ -178,7 +177,6 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 		SumValue:    sumValue,
 		MaxValue:    maxValue,
 		MinValue:    minValue,
-		Successes:   optionalInt4(p.Successes),
 		PerformedAt: requiredTimestamptz(p.PerformedAt),
 		CreatedAt:   now,
 		CreatedBy:   owner,
@@ -214,7 +212,6 @@ type UpdateLogParams struct {
 	SumValue    *float64
 	MaxValue    *float64
 	MinValue    *float64
-	Successes   *int32
 	PerformedAt time.Time
 }
 
@@ -241,7 +238,6 @@ func (s *PracticeLogService) Update(ctx context.Context, owner, id pgtype.UUID, 
 		SumValue:    sumValue,
 		MaxValue:    maxValue,
 		MinValue:    minValue,
-		Successes:   optionalInt4(p.Successes),
 		PerformedAt: requiredTimestamptz(p.PerformedAt),
 		UpdatedAt:   requiredTimestamptz(time.Now()),
 		UpdatedBy:   owner,

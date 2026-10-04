@@ -10,14 +10,14 @@ import (
 )
 
 func TestGoalService_OwnershipEnforced(t *testing.T) {
-	q := newTestQueries(t)
-	tricks := NewTrickService(q)
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
 	goals := NewGoalService(q)
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "goal-target"))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "goal-target")))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}

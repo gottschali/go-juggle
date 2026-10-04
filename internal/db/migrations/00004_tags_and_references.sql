@@ -52,7 +52,44 @@ CREATE TABLE trick_references (
 CREATE UNIQUE INDEX trick_references_unique_idx ON trick_references (from_trick_id, to_trick_id, kind) WHERE deleted_at IS NULL;
 CREATE INDEX trick_references_to_trick_id_idx ON trick_references (to_trick_id);
 
+-- A trick cites several sources (its tutorial pages) and several media
+-- items (animations, videos), so links are rows rather than columns. Like
+-- trick_tags, a link carries no history worth keeping: removal is a hard
+-- delete.
+CREATE TYPE link_kind AS ENUM ('source', 'media');
+
+CREATE TABLE trick_links (
+    id         uuid PRIMARY KEY,
+    trick_id   uuid NOT NULL REFERENCES tricks (id) ON DELETE CASCADE,
+    kind       link_kind NOT NULL,
+    url        text NOT NULL CHECK (url ~ '^https?://'),
+    label      text,
+    created_at timestamptz NOT NULL,
+    created_by uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    UNIQUE (trick_id, kind, url)
+);
+
+-- A user's private take on a trick they can read: free-text notes and a
+-- subjective difficulty. Kept apart from tricks.description/difficulty so
+-- a personal rating never overwrites the trick's published one, and so a
+-- note can be attached to a built-in trick the user doesn't own. One row
+-- per (user, trick); clearing both fields deletes it.
+CREATE TABLE trick_notes (
+    user_id    uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    trick_id   uuid NOT NULL REFERENCES tricks (id) ON DELETE CASCADE,
+    note       text,
+    difficulty smallint CHECK (difficulty BETWEEN 1 AND 10),
+    created_at timestamptz NOT NULL,
+    updated_at timestamptz NOT NULL,
+    PRIMARY KEY (user_id, trick_id)
+);
+
+CREATE INDEX trick_notes_trick_id_idx ON trick_notes (trick_id);
+
 -- +goose Down
+DROP TABLE trick_notes;
+DROP TABLE trick_links;
+DROP TYPE link_kind;
 DROP TABLE trick_references;
 DROP TABLE trick_tags;
 DROP TABLE tags;

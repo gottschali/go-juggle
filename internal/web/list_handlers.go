@@ -1,0 +1,238 @@
+package web
+
+import (
+	"context"
+
+	"github.com/danielgtaylor/huma/v2"
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+type listBody struct {
+	ID          string  `json:"id"`
+	Name        string  `json:"name"`
+	Description *string `json:"description"`
+	Icon        *string `json:"icon" doc:"Phosphor icon name"`
+	Visibility  string  `json:"visibility" enum:"private,public"`
+	Owned       bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this list"`
+	BuiltIn     bool    `json:"builtIn" doc:"One of the app's built-in lists"`
+	ItemCount   int64   `json:"itemCount"`
+	CreatedAt   string  `json:"createdAt"`
+	UpdatedAt   string  `json:"updatedAt"`
+}
+
+func toListBody(l service.ListView, viewer pgtype.UUID) listBody {
+	return listBody{
+		ID:          pgUUID(l.ID),
+		Name:        l.Name,
+		Description: pgText(l.Description),
+		Icon:        pgText(l.Icon),
+		Visibility:  string(l.Visibility),
+		Owned:       l.UserID == viewer,
+		BuiltIn:     l.BuiltIn,
+		ItemCount:   l.ItemCount,
+		CreatedAt:   pgTime(l.CreatedAt),
+		UpdatedAt:   pgTime(l.UpdatedAt),
+	}
+}
+
+type listEntryBody struct {
+	Position string    `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
+	Trick    trickBody `json:"trick"`
+}
+
+func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
+	lists := service.NewListService(deps.Queries, deps.DB)
+
+	// respond renders a list for the current user, re-reading it so the
+	// item count and built-in flag are current.
+	respond := func(ctx context.Context, user dbgen.User, id pgtype.UUID) (*struct{ Body listBody }, error) {
+		view, err := lists.GetReadable(ctx, user.ID, id)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{ Body listBody }{Body: toListBody(view, user.ID)}, nil
+	}
+
+	huma.Get(api, "/lists", func(ctx context.Context, _ *struct{}) (*struct{ Body []listBody }, error) {
+		user, _ := UserFromContext(ctx)
+		views, err := lists.ListReadable(ctx, user.ID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to list lists", err)
+		}
+		body := make([]listBody, len(views))
+		for i, v := range views {
+			body[i] = toListBody(v, user.ID)
+		}
+		return &struct{ Body []listBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	huma.Post(api, "/lists", func(ctx context.Context, input *struct {
+		Body struct {
+			ID          string  `json:"id" doc:"Client-generated UUIDv7"`
+			Name        string  `json:"name" minLength:"1"`
+			Description *string `json:"description,omitempty"`
+			Icon        *string `json:"icon,omitempty"`
+			Visibility  string  `json:"visibility" enum:"private,public" default:"private"`
+		}
+	}) (*struct{ Body listBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.Body.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		list, err := lists.Create(ctx, user.ID, id, service.ListFields{
+			Name:        input.Body.Name,
+			Description: input.Body.Description,
+			Icon:        input.Body.Icon,
+			Visibility:  dbgen.ListVisibility(input.Body.Visibility),
+		})
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(ctx, user, list.ID)
+	}, requireAuth(api, auth))
+
+	huma.Get(api, "/lists/{id}", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{ Body listBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return respond(ctx, user, id)
+	}, requireAuth(api, auth))
+
+	huma.Patch(api, "/lists/{id}", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			Name        *string `json:"name,omitempty" minLength:"1"`
+			Description *string `json:"description,omitempty" doc:"Empty clears it"`
+			Icon        *string `json:"icon,omitempty" doc:"Empty clears it"`
+			Visibility  *string `json:"visibility,omitempty" enum:"private,public"`
+		}
+	}) (*struct{ Body listBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		patch := service.ListPatch{Name: input.Body.Name, Description: input.Body.Description, Icon: input.Body.Icon}
+		if input.Body.Visibility != nil {
+			v := dbgen.ListVisibility(*input.Body.Visibility)
+			patch.Visibility = &v
+		}
+		if _, err := lists.Update(ctx, user.ID, id, patch); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(ctx, user, id)
+	}, requireAuth(api, auth))
+
+	huma.Delete(api, "/lists/{id}", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{}, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if err := lists.Delete(ctx, user.ID, id); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{}{}, nil
+	}, requireAuth(api, auth))
+
+	huma.Get(api, "/lists/{id}/items", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{ Body []listEntryBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		entries, err := lists.Entries(ctx, user.ID, id)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		body := make([]listEntryBody, len(entries))
+		for i, e := range entries {
+			body[i] = listEntryBody{Position: e.Position, Trick: toTrickBody(e.Trick, user.ID)}
+		}
+		return &struct{ Body []listEntryBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	huma.Put(api, "/lists/{id}/items/{trickId}", func(ctx context.Context, input *struct {
+		ID      string `path:"id"`
+		TrickID string `path:"trickId"`
+	}) (*struct{}, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		trickID, err := parseUUID(input.TrickID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if err := lists.AddTrick(ctx, user.ID, id, trickID); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{}{}, nil
+	}, requireAuth(api, auth))
+
+	huma.Delete(api, "/lists/{id}/items/{trickId}", func(ctx context.Context, input *struct {
+		ID      string `path:"id"`
+		TrickID string `path:"trickId"`
+	}) (*struct{}, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		trickID, err := parseUUID(input.TrickID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if err := lists.RemoveTrick(ctx, user.ID, id, trickID); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{}{}, nil
+	}, requireAuth(api, auth))
+
+	huma.Post(api, "/lists/{id}/items/{trickId}/move", func(ctx context.Context, input *struct {
+		ID      string `path:"id"`
+		TrickID string `path:"trickId"`
+		Body    struct {
+			After  *string `json:"after,omitempty" doc:"Position of the item it should follow; omit to move to the start"`
+			Before *string `json:"before,omitempty" doc:"Position of the item it should precede; omit to move to the end"`
+		}
+	}) (*struct {
+		Body struct {
+			Position string `json:"position"`
+		}
+	}, error,
+	) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		trickID, err := parseUUID(input.TrickID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		position, err := lists.Move(ctx, user.ID, id, trickID, input.Body.After, input.Body.Before)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		resp := &struct {
+			Body struct {
+				Position string `json:"position"`
+			}
+		}{}
+		resp.Body.Position = position
+		return resp, nil
+	}, requireAuth(api, auth))
+}

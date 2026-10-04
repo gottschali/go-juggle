@@ -1,10 +1,10 @@
 -- name: CreateLog :one
 INSERT INTO practice_log (
     id, user_id, session_id, trick_id, metric, grain, attempts,
-    sum_value, max_value, min_value, successes, performed_at,
+    sum_value, max_value, min_value, performed_at,
     created_at, created_by, updated_at, updated_by
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $13, $14)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13)
 RETURNING *;
 
 -- name: GetLog :one
@@ -21,8 +21,8 @@ LIMIT $3;
 
 -- name: UpdateLog :one
 UPDATE practice_log
-SET attempts = $2, sum_value = $3, max_value = $4, min_value = $5, successes = $6, performed_at = $7,
-    updated_at = $8, updated_by = $9
+SET attempts = $2, sum_value = $3, max_value = $4, min_value = $5, performed_at = $6,
+    updated_at = $7, updated_by = $8
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 

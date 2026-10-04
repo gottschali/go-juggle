@@ -20,11 +20,14 @@ type Querier interface {
 	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (Siteswap, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
 	CreateTrick(ctx context.Context, arg CreateTrickParams) (Trick, error)
+	CreateTrickLink(ctx context.Context, arg CreateTrickLinkParams) (TrickLink, error)
 	CreateTrickList(ctx context.Context, arg CreateTrickListParams) (TrickList, error)
 	CreateTrickReference(ctx context.Context, arg CreateTrickReferenceParams) (TrickReference, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteExpiredSessions(ctx context.Context) error
 	DeleteSession(ctx context.Context, id pgtype.UUID) error
+	DeleteTrickLink(ctx context.Context, id pgtype.UUID) error
+	DeleteTrickNote(ctx context.Context, arg DeleteTrickNoteParams) error
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
 	GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error)
@@ -34,40 +37,74 @@ type Querier interface {
 	GetSiteswapByNotation(ctx context.Context, notation string) (Siteswap, error)
 	GetTag(ctx context.Context, id pgtype.UUID) (Tag, error)
 	GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
+	GetTrickByOwnerName(ctx context.Context, arg GetTrickByOwnerNameParams) (Trick, error)
+	GetTrickLink(ctx context.Context, id pgtype.UUID) (TrickLink, error)
 	GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
+	GetTrickListByOwnerName(ctx context.Context, arg GetTrickListByOwnerNameParams) (TrickList, error)
+	GetTrickListItem(ctx context.Context, arg GetTrickListItemParams) (TrickListItem, error)
+	GetTrickListWithOwner(ctx context.Context, id pgtype.UUID) (GetTrickListWithOwnerRow, error)
+	GetTrickNote(ctx context.Context, arg GetTrickNoteParams) (TrickNote, error)
+	GetTrickReference(ctx context.Context, id pgtype.UUID) (TrickReference, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalStatsRow, error)
-	// Tricks ordered by staleness: never-logged tricks first, then oldest
-	// last-practiced. Backs the practice-suggestions widget.
+	// A user can read a trick they own, or any trick on a live list that is
+	// public or theirs. Writing stays owner-only; this only gates reads (and
+	// the per-user data hanging off a trick: notes, logs, goals, tags).
+	IsTrickReadable(ctx context.Context, arg IsTrickReadableParams) (bool, error)
+	LastTrickListPosition(ctx context.Context, trickListID pgtype.UUID) (string, error)
+	// The user's tricks ordered by staleness: never-logged first, then oldest
+	// last-practiced. "The user's tricks" covers the ones they own plus any
+	// readable trick they've logged (a built-in one, say). Backs the
+	// practice-suggestions widget and the log form's trick picker.
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
 	ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickParams) ([]Goal, error)
 	ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
 	ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error)
 	ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams) ([]PracticeLog, error)
 	ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
+	// The user's own lists plus everyone's public ones, own first. is_built_in
+	// marks the system account's lists; other owners stay anonymous.
+	ListReadableTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListReadableTrickListsRow, error)
+	// Every trick the user can read (see IsTrickReadable): their own plus
+	// those on public lists and their own lists. Pickers use it to offer
+	// built-in tricks alongside the user's.
+	ListReadableTricks(ctx context.Context, userID pgtype.UUID) ([]Trick, error)
+	// A trick's outgoing references with the trick each one points at. Targets
+	// that were deleted drop out.
+	ListReferenceTargets(ctx context.Context, fromTrickID pgtype.UUID) ([]ListReferenceTargetsRow, error)
 	ListReferencesForTrick(ctx context.Context, fromTrickID pgtype.UUID) ([]TrickReference, error)
+	ListSiteswapNotations(ctx context.Context, ids []pgtype.UUID) ([]ListSiteswapNotationsRow, error)
 	// A user's own tags plus every fixed (system, owner_id NULL) tag.
 	ListTagsForOwner(ctx context.Context, ownerID pgtype.UUID) ([]Tag, error)
-	ListTagsForTrick(ctx context.Context, trickID pgtype.UUID) ([]Tag, error)
+	// Only the tags tagged_by applied: a trick on a public list is shared, but
+	// each user's tags on it stay their own.
+	ListTagsForTrick(ctx context.Context, arg ListTagsForTrickParams) ([]Tag, error)
+	ListTrickLinks(ctx context.Context, trickID pgtype.UUID) ([]TrickLink, error)
+	// A list's live items with their tricks, in list order. An item whose
+	// trick was deleted drops out rather than showing a dangling row.
+	ListTrickListEntries(ctx context.Context, trickListID pgtype.UUID) ([]ListTrickListEntriesRow, error)
 	ListTrickListItems(ctx context.Context, trickListID pgtype.UUID) ([]TrickListItem, error)
 	ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) ([]TrickList, error)
+	// Which of a user's own lists hold a trick: backs the trick page's save
+	// control.
+	ListTrickListsContaining(ctx context.Context, arg ListTrickListsContainingParams) ([]pgtype.UUID, error)
 	ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error)
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
-	// Per-session consistency for a qualify-metric trick, most recent session
-	// first. Sessionless logs are excluded -- there's no session to roll up by.
-	RollingConsistency(ctx context.Context, arg RollingConsistencyParams) ([]RollingConsistencyRow, error)
+	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
+	SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error
 	SoftDeleteGoal(ctx context.Context, arg SoftDeleteGoalParams) error
 	SoftDeleteLog(ctx context.Context, arg SoftDeleteLogParams) error
 	SoftDeletePracticeSession(ctx context.Context, arg SoftDeletePracticeSessionParams) error
 	SoftDeleteTag(ctx context.Context, arg SoftDeleteTagParams) error
 	SoftDeleteTrick(ctx context.Context, arg SoftDeleteTrickParams) error
 	SoftDeleteTrickList(ctx context.Context, arg SoftDeleteTrickListParams) error
+	SoftDeleteTrickReference(ctx context.Context, arg SoftDeleteTrickReferenceParams) error
 	TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error)
 	// Associative rollups, per #87: best=MAX(max_value),
-	// mean=SUM(sum_value)/SUM(attempts), consistency=SUM(successes)/SUM(attempts).
+	// mean=SUM(sum_value)/SUM(attempts).
 	// Never a stored avg -- these mix observations and summaries with no
 	// branching. GROUP BY guarantees at least one row per group, and attempts
 	// is CHECKed >= 1, so SUM(attempts) is never zero/null within a group --
@@ -82,15 +119,16 @@ type Querier interface {
 	// total_value is the cumulative sum_value across all logs for a metric
 	// (e.g. total catches) -- distinct from total_attempts, which is just a
 	// count of logged entries and is always 1-per-log for observation-grain
-	// rows. Only catches/duration have a real sum_value to add up; qualify
-	// logs never set it, so total_value is NULL there (the "Total" goal
-	// stat falls back to total_attempts for qualify on the frontend).
+	// rows. NULL only when no log for the metric recorded a value.
 	TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error)
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, error)
 	UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error)
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)
 	UpdateTagName(ctx context.Context, arg UpdateTagNameParams) (Tag, error)
+	UpdateTrick(ctx context.Context, arg UpdateTrickParams) (Trick, error)
+	UpdateTrickList(ctx context.Context, arg UpdateTrickListParams) (TrickList, error)
 	UpdateTrickName(ctx context.Context, arg UpdateTrickNameParams) (Trick, error)
+	UpsertTrickNote(ctx context.Context, arg UpsertTrickNoteParams) (TrickNote, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -61,7 +61,6 @@ type practiceLogBody struct {
 	SumValue    *float64 `json:"sumValue"`
 	MaxValue    *float64 `json:"maxValue"`
 	MinValue    *float64 `json:"minValue"`
-	Successes   *int32   `json:"successes"`
 	PerformedAt string   `json:"performedAt"`
 	CreatedAt   string   `json:"createdAt"`
 	UpdatedAt   string   `json:"updatedAt"`
@@ -78,7 +77,6 @@ func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
 		SumValue:    pgNumeric(l.SumValue),
 		MaxValue:    pgNumeric(l.MaxValue),
 		MinValue:    pgNumeric(l.MinValue),
-		Successes:   pgInt4Optional(l.Successes),
 		PerformedAt: pgTime(l.PerformedAt),
 		CreatedAt:   pgTime(l.CreatedAt),
 		UpdatedAt:   pgTime(l.UpdatedAt),
@@ -86,7 +84,7 @@ func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
 }
 
 func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) {
-	tricks := service.NewTrickService(deps.Queries)
+	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	sessions := service.NewPracticeSessionService(deps.Queries)
 	logs := service.NewPracticeLogService(deps.Queries)
 
@@ -224,13 +222,12 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			ID          string   `json:"id" doc:"Client-generated UUIDv7"`
 			SessionID   *string  `json:"sessionId,omitempty"`
 			TrickID     string   `json:"trickId"`
-			Metric      string   `json:"metric" enum:"catches,duration,qualify"`
+			Metric      string   `json:"metric" enum:"catches,duration"`
 			Grain       string   `json:"grain" enum:"observation,summary"`
 			Attempts    int32    `json:"attempts" minimum:"1"`
 			SumValue    *float64 `json:"sumValue,omitempty"`
 			MaxValue    *float64 `json:"maxValue,omitempty"`
 			MinValue    *float64 `json:"minValue,omitempty"`
-			Successes   *int32   `json:"successes,omitempty"`
 			PerformedAt string   `json:"performedAt" format:"date-time"`
 		}
 	}) (*struct{ Body practiceLogBody }, error) {
@@ -243,7 +240,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.Get(ctx, user.ID, trickID); err != nil {
+		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
 			return nil, serviceErrStatus(err)
 		}
 		var sessionID pgtype.UUID
@@ -271,7 +268,6 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			SumValue:    input.Body.SumValue,
 			MaxValue:    input.Body.MaxValue,
 			MinValue:    input.Body.MinValue,
-			Successes:   input.Body.Successes,
 			PerformedAt: performedAt,
 		})
 		if err != nil {
@@ -289,7 +285,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.Get(ctx, user.ID, trickID); err != nil {
+		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
 			return nil, serviceErrStatus(err)
 		}
 		list, err := logs.ListByTrick(ctx, user.ID, trickID, input.Limit)
@@ -310,7 +306,6 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			SumValue    *float64 `json:"sumValue,omitempty"`
 			MaxValue    *float64 `json:"maxValue,omitempty"`
 			MinValue    *float64 `json:"minValue,omitempty"`
-			Successes   *int32   `json:"successes,omitempty"`
 			PerformedAt string   `json:"performedAt" format:"date-time"`
 		}
 	}) (*struct{ Body practiceLogBody }, error) {
@@ -328,7 +323,6 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			SumValue:    input.Body.SumValue,
 			MaxValue:    input.Body.MaxValue,
 			MinValue:    input.Body.MinValue,
-			Successes:   input.Body.Successes,
 			PerformedAt: performedAt,
 		})
 		if err != nil {
