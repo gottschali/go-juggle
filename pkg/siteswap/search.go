@@ -12,13 +12,21 @@ package siteswap
 // state `start` marks every lower numbered state as used, so each cycle is
 // found exactly once, from its lowest numbered state.
 //
-// Not ported (yet): the work-stealing split across threads, the CUDA back end,
-// SUPER mode for superprime patterns, and the single-period graph. This search
-// is single threaded, and the iterative variants of gen_loops() are left out
+// The search runs on several goroutines that balance the work between them by
+// stealing it from each other, as jprime's worker threads do; see
+// search_work.go.
+//
+// Not ported (yet): the CUDA back end, SUPER mode for superprime patterns, and
+// the single-period graph. The iterative variants of gen_loops() are left out
 // because the recursive ones compute the same thing.
 
 import (
+	"cmp"
 	"fmt"
+	"runtime"
+	"slices"
+	"sync"
+	"sync/atomic"
 )
 
 // PrimeAlgorithm selects the depth first search variant used by a PrimeSearch.
@@ -76,6 +84,7 @@ type PrimeSearch struct {
 	algorithm      PrimeAlgorithm
 	countOnly      bool
 	dual           *bool // nil means "decide automatically"
+	workers        int   // 0 means runtime.GOMAXPROCS
 	patternFunc    func(*VanillaSiteswap) bool
 }
 
@@ -140,10 +149,24 @@ func (s PrimeSearch) WithDualGraph(dual bool) PrimeSearch {
 	return s
 }
 
+// WithWorkers sets how many goroutines share the search. The default of 0 means
+// runtime.GOMAXPROCS(0), and 1 runs the search on the calling goroutine alone.
+//
+// The patterns, counts and node count do not depend on the number of workers;
+// only the order in which WithPatternFunc sees the patterns does.
+func (s PrimeSearch) WithWorkers(n int) PrimeSearch {
+	s.workers = n
+	return s
+}
+
 // WithPatternFunc streams every pattern to fn as it is found, instead of
 // collecting them into PrimeSearchResult.Patterns (which stays empty).
 // Returning false from fn stops the search, leaving PrimeSearchResult.Stopped
 // set; the counts then only cover the part of the graph that was walked.
+//
+// fn is never called concurrently, but with more than one worker it may be
+// called from several goroutines, and the order of the patterns varies from
+// run to run.
 func (s PrimeSearch) WithPatternFunc(fn func(*VanillaSiteswap) bool) PrimeSearch {
 	s.patternFunc = fn
 	return s
@@ -155,6 +178,9 @@ type PrimeSearchResult struct {
 	// rooted at the lowest numbered state of its cycle in the graph that was
 	// searched, so when Dual is set the rotation is the dual of that rather
 	// than canonical. Empty when the search was count only.
+	//
+	// They are in the order a single worker finds them, whatever the number
+	// of workers.
 	Patterns []*VanillaSiteswap
 
 	// Counts is indexed by period: Counts[n] is the number of prime patterns
@@ -179,6 +205,11 @@ type PrimeSearchResult struct {
 	// Stopped reports that the callback installed by WithPatternFunc asked the
 	// search to stop, so the walk is incomplete.
 	Stopped bool
+
+	// Workers is the number of goroutines that shared the search, and Splits
+	// how many times one of them handed part of its work to an idle one.
+	Workers int
+	Splits  int
 }
 
 // GraphStates reports how many states the search would walk, which is what its
@@ -267,23 +298,6 @@ func (s PrimeSearch) Run() (*PrimeSearchResult, error) {
 
 	res.Algorithm = s.selectAlgorithm(res.Bound, fullStates == graph.numStates)
 
-	w := &primeWorker{
-		graph:       graph,
-		dual:        dual,
-		nMin:        s.periodMin,
-		nMax:        nMax,
-		marking:     res.Algorithm == PrimeAlgorithmMarking,
-		countOnly:   s.countOnly,
-		patternFunc: s.patternFunc,
-		pattern:     make([]Height, nMax+1),
-		used:        make([]int, graph.numStates+1),
-		counts:      make([]uint64, nMax+1),
-	}
-	if w.marking {
-		w.excludeTail, w.excludeHead = graph.excludeStates()
-		w.deadStates = make([]int, graph.numCycles)
-	}
-
 	first, last := 1, graph.numStates
 	if s.ground == PrimeExcitedOnly {
 		first = 2
@@ -292,27 +306,62 @@ func (s PrimeSearch) Run() (*PrimeSearchResult, error) {
 		last = 1
 	}
 
-	for start := first; start <= last && !w.stopped; start++ {
-		if maxLength[start] == -1 {
-			continue // no prime pattern can be rooted here
+	res.Workers = s.workers
+	if res.Workers <= 0 {
+		res.Workers = runtime.GOMAXPROCS(0)
+	}
+	pool := newPrimePool(primeWork{startState: first, endState: last})
+	var excludeTail, excludeHead [][]int
+	if res.Algorithm == PrimeAlgorithmMarking {
+		excludeTail, excludeHead = graph.excludeStates()
+	}
+	for range res.Workers {
+		w := &primeWorker{
+			graph:       graph,
+			pool:        pool,
+			maxLength:   maxLength,
+			dual:        dual,
+			nMin:        s.periodMin,
+			nMax:        nMax,
+			marking:     res.Algorithm == PrimeAlgorithmMarking,
+			countOnly:   s.countOnly,
+			patternFunc: s.patternFunc,
+			pattern:     isolated[Height](nMax + 1),
+			used:        isolated[int](graph.numStates + 1),
+			counts:      isolated[uint64](nMax + 1),
 		}
-		if maxLength[start] < s.periodMin {
-			// the bound only falls as `start` rises, so we are done
-			break
+		if w.marking {
+			w.excludeTail, w.excludeHead = excludeTail, excludeHead
+			w.deadStates = isolated[int](graph.numCycles)
 		}
-		w.startState = start
-		w.maxPossible = maxLength[start]
-		w.initializeWorkingVariables()
-		w.genLoops()
+		pool.workers = append(pool.workers, w)
 	}
 
-	res.Counts = w.counts
-	res.Nodes = w.nodes
-	res.Stopped = w.stopped
-	if w.err != nil {
-		return nil, w.err
+	// the calling goroutine is the first worker
+	var wg sync.WaitGroup
+	for _, w := range pool.workers[1:] {
+		wg.Go(w.run)
 	}
-	res.Patterns, err = w.patterns()
+	pool.workers[0].run()
+	wg.Wait()
+
+	res.Counts = make([]uint64, nMax+1)
+	var found []primeFind
+	for _, w := range pool.workers {
+		if w.err != nil {
+			return nil, w.err
+		}
+		for period, n := range w.counts {
+			res.Counts[period] += n
+		}
+		// a worker that split its work off discounted the nodes both it and
+		// the taker walk, possibly below zero; the total comes out right
+		res.Nodes += w.nodes
+		found = append(found, w.found...)
+	}
+	res.Stopped = pool.stopped
+	res.Splits = pool.splits
+	res.Patterns, err = buildPrimePatterns(found, graph, dual)
 	if err != nil {
 		return nil, err
 	}
@@ -390,9 +439,14 @@ func (s PrimeSearch) selectAlgorithm(bound int, fullGraph bool) PrimeAlgorithm {
 // The search itself
 //------------------------------------------------------------------------------
 
-// primeWorker holds the working state of one depth first search.
+// primeWorker holds the working state of one depth first search, and carries
+// out the share of the search that its pool hands it (see search_work.go).
 type primeWorker struct {
+	_ cacheLinePad // the worker writes its fields all the time; see isolated
+
 	graph     *primeGraph
+	pool      *primePool
+	maxLength []int // longest pattern rootable at each start state, or -1
 	nMin      int
 	nMax      int
 	marking   bool
@@ -403,8 +457,26 @@ type primeWorker struct {
 	// as they are found rather than recorded in `found`
 	patternFunc func(*VanillaSiteswap) bool
 
-	// set per start state
+	// the current work assignment: the start states still to search from, and
+	// how much of the tree below startState belongs to it
 	startState int
+	endState   int
+	rootPos    int  // levels below this take the one throw in `pattern` only
+	loadLen    int  // length of the path in `pattern` to replay on the way down
+	loading    bool // still replaying it
+
+	// signal is how the pool reaches the worker in the middle of a search: it
+	// is polled in the search loops and holds signalSplit and signalStop bits
+	signal atomic.Uint32
+
+	// guarded by pool.mu
+	idle         bool
+	splitPending bool
+
+	// published for the pool to pick whom to split work off: the number of
+	// start states the worker has left after the current one, and rootPos
+	statesLeft atomic.Int64
+	shownRoot  atomic.Int64
 
 	// working variables
 	pattern     []Height // throw value at each position
@@ -419,15 +491,23 @@ type primeWorker struct {
 	deadStates  []int // excluded state count, by shift cycle number
 
 	// results
-	counts  []uint64
-	nodes   uint64
-	found   [][]Height
-	founder []int // start state of each entry in `found`
+	counts []uint64
+	nodes  uint64
+	found  []primeFind
 
-	// stopped unwinds the recursion: set when patternFunc asked to stop, or
-	// when building a pattern for it failed (the failure is kept in err)
+	// stopped unwinds the recursion: set when the pool stops the search, or
+	// when building a pattern for patternFunc failed (the failure is kept in
+	// err)
 	stopped bool
 	err     error
+
+	_ cacheLinePad
+}
+
+// primeFind is a pattern as the search records it, before it is built.
+type primeFind struct {
+	heights []Height
+	founder int // the start state it was found from
 }
 
 // initializeWorkingVariables prepares `used`, and in marking mode `deadStates`,
@@ -478,8 +558,12 @@ func (w *primeWorker) genLoopsNormal() {
 	om := w.graph.outMatrix[w.from]
 	ov := w.graph.outThrowVal[w.from]
 	oldFrom := w.from
+	col := 0
+	if w.loading {
+		col = w.loadColumn()
+	}
 
-	for col := range om {
+	for ; col < len(om); col++ {
 		if w.stopped {
 			break
 		}
@@ -497,6 +581,13 @@ func (w *primeWorker) genLoopsNormal() {
 			continue
 		}
 
+		if w.signal.Load() != 0 {
+			w.answerSignal(col+1 < len(om))
+			if w.stopped {
+				break
+			}
+		}
+
 		w.used[to]++
 		w.pos++
 		w.from = to
@@ -504,6 +595,11 @@ func (w *primeWorker) genLoopsNormal() {
 		w.from = oldFrom
 		w.pos--
 		w.used[to]--
+
+		// the rest of this level belongs to some other assignment
+		if w.pos < w.rootPos {
+			break
+		}
 	}
 
 	w.nodes++
@@ -518,8 +614,12 @@ func (w *primeWorker) genLoopsNormalMarking() {
 	ov := w.graph.outThrowVal[w.from]
 	oldFrom := w.from
 	didMarkTail := false
+	col := 0
+	if w.loading {
+		col = w.loadColumn()
+	}
 
-	for col := range om {
+	for ; col < len(om); col++ {
 		if w.stopped {
 			break
 		}
@@ -565,6 +665,16 @@ func (w *primeWorker) genLoopsNormalMarking() {
 			w.unmarkHead(to)
 		} else {
 			w.pattern[w.pos] = throwval
+
+			// as in jprime, only shift throws answer the pool, which keeps
+			// the link branch free of the check
+			if w.signal.Load() != 0 {
+				w.answerSignal(col+1 < len(om))
+				if w.stopped {
+					break
+				}
+			}
+
 			w.used[to]++
 			w.pos++
 			w.from = to
@@ -572,6 +682,10 @@ func (w *primeWorker) genLoopsNormalMarking() {
 			w.from = oldFrom
 			w.pos--
 			w.used[to]--
+		}
+
+		if w.pos < w.rootPos {
+			break
 		}
 	}
 
@@ -649,17 +763,17 @@ func (w *primeWorker) handleFinishedPattern() {
 	heights := make([]Height, period)
 	copy(heights, w.pattern[:period])
 	if w.patternFunc == nil {
-		w.found = append(w.found, heights)
-		w.founder = append(w.founder, w.startState)
+		w.found = append(w.found, primeFind{heights, w.startState})
 		return
 	}
-	ss, err := w.build(heights, w.startState)
+	ss, err := buildPrimePattern(primeFind{heights, w.startState}, w.graph, w.dual)
 	if err != nil {
 		w.err = err
 		w.stopped = true
+		w.pool.stop()
 		return
 	}
-	if !w.patternFunc(ss) {
+	if !w.pool.emit(w.patternFunc, ss) {
 		w.stopped = true
 	}
 }
@@ -674,11 +788,21 @@ func dualHeights(heights []Height, h int) []Height {
 	return dual
 }
 
-// patterns turns the recorded throw sequences into validated siteswaps.
-func (w *primeWorker) patterns() ([]*VanillaSiteswap, error) {
-	res := make([]*VanillaSiteswap, 0, len(w.found))
-	for i, heights := range w.found {
-		ss, err := w.build(heights, w.founder[i])
+// buildPrimePatterns turns the recorded throw sequences into validated
+// siteswaps, in the order a single worker would have found them: by start
+// state, and then by the throws, biggest first, because that is the order the
+// columns of the graph are tried in. No pattern is a prefix of another found
+// from the same start state, as it would have had to pass through it.
+func buildPrimePatterns(found []primeFind, graph *primeGraph, dual bool) ([]*VanillaSiteswap, error) {
+	slices.SortFunc(found, func(a, b primeFind) int {
+		if c := cmp.Compare(a.founder, b.founder); c != 0 {
+			return c
+		}
+		return slices.Compare(b.heights, a.heights)
+	})
+	res := make([]*VanillaSiteswap, 0, len(found))
+	for _, f := range found {
+		ss, err := buildPrimePattern(f, graph, dual)
 		if err != nil {
 			return nil, err
 		}
@@ -687,16 +811,18 @@ func (w *primeWorker) patterns() ([]*VanillaSiteswap, error) {
 	return res, nil
 }
 
-// build turns one recorded throw sequence into a validated siteswap, mapping it
-// out of the dual graph first when that is the one that was walked.
-func (w *primeWorker) build(heights []Height, founder int) (*VanillaSiteswap, error) {
-	if w.dual {
-		heights = dualHeights(heights, w.graph.height)
+// buildPrimePattern turns one recorded throw sequence into a validated
+// siteswap, mapping it out of the dual graph first when that is the one that
+// was walked.
+func buildPrimePattern(f primeFind, graph *primeGraph, dual bool) (*VanillaSiteswap, error) {
+	heights := f.heights
+	if dual {
+		heights = dualHeights(heights, graph.height)
 	}
 	ss := Vanilla(heights...)
 	if err := ss.Validate(); err != nil {
 		return nil, fmt.Errorf("prime search: pattern %v from state %s is invalid: %w",
-			Heights(heights), w.graph.stateString(founder), err)
+			Heights(heights), graph.stateString(f.founder), err)
 	}
 	return ss, nil
 }

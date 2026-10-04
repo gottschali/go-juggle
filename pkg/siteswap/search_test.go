@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -507,7 +508,30 @@ func atoi(t *testing.T, s string) int {
 // The runs named `<objects>_<max throw>_x<throws>_count` exclude throw values
 // with jprime's -x flag, which also exercises the dual graph's remapping of
 // them.
+//
+// Each run is repeated with several workers, more of them than there are
+// CPUs, so that they split work between them: the counts and node counts must
+// come out exactly the same however the tree was divided.
 func TestPrimeSearchAgainstJprime(t *testing.T) {
+	splits := make(map[int]int)
+	for _, workers := range []int{1, 2, 3, 16} {
+		t.Run(fmt.Sprintf("workers=%d", workers), func(t *testing.T) {
+			splits[workers] = replayJprimeRuns(t, workers)
+		})
+	}
+	if splits[1] != 0 {
+		t.Errorf("a single worker split its work %d times", splits[1])
+	}
+	if splits[16] == 0 {
+		t.Error("16 workers never split work between them, so splitting went untested")
+	}
+}
+
+// replayJprimeRuns checks every jprime run with the given number of workers,
+// and returns how many times they split work in all.
+func replayJprimeRuns(t *testing.T, workers int) int {
+	t.Helper()
+	splits := 0
 	files, err := filepath.Glob(filepath.Join("testdata", "jprime", "*_count.txt"))
 	if err != nil {
 		t.Fatalf("glob: %v", err)
@@ -521,7 +545,7 @@ func TestPrimeSearchAgainstJprime(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			run := parseJprimeRun(t, path)
 
-			search := NewPrimeSearch(run.props, run.maxHeight).WithCountOnly()
+			search := NewPrimeSearch(run.props, run.maxHeight).WithCountOnly().WithWorkers(workers)
 			if len(run.excluded) > 0 {
 				search = search.WithHeights(run.allowedHeights())
 			}
@@ -565,8 +589,13 @@ func TestPrimeSearchAgainstJprime(t *testing.T) {
 			if res.Nodes != run.nodes {
 				t.Errorf("nodes completed = %d, want %d", res.Nodes, run.nodes)
 			}
+			if res.Workers != workers {
+				t.Errorf("workers = %d, want %d", res.Workers, workers)
+			}
+			splits += res.Splits
 		})
 	}
+	return splits
 }
 
 // TestPrimeSearchDualGraphAgrees checks that searching the dual graph, which
@@ -597,8 +626,9 @@ func notationsOfPatterns(patterns []*VanillaSiteswap) []string {
 	return res
 }
 
-// WithPatternFunc must find exactly what Search collects, in the same order -
-// the streaming path is only useful if it is the same search.
+// WithPatternFunc must find exactly what Search collects - the streaming path
+// is only useful if it is the same search. A single worker finds them in the
+// same order too; several find them in an order of their own.
 func TestPrimeSearchWithPatternFunc(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -609,58 +639,122 @@ func TestPrimeSearchWithPatternFunc(t *testing.T) {
 		{"dual graph", NewPrimeSearch(2, 7).WithPeriodRange(1, 0)},
 		{"marking", NewPrimeSearch(3, 6).WithAlgorithm(PrimeAlgorithmMarking).WithPeriodRange(1, 0)},
 		{"restricted heights", NewPrimeSearch(3, 6).WithHeights([]Height{0, 3, 4, 5, 6})},
+		{"large", NewPrimeSearch(4, 7).WithPeriodRange(1, 8)},
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			want, err := tt.search.Search()
+		for _, workers := range []int{1, 4} {
+			t.Run(fmt.Sprintf("%s/workers=%d", tt.name, workers), func(t *testing.T) {
+				search := tt.search.WithWorkers(workers)
+				want, err := search.Search()
+				if err != nil {
+					t.Fatalf("Search(): %v", err)
+				}
+				var got []*VanillaSiteswap
+				res, err := search.WithPatternFunc(func(p *VanillaSiteswap) bool {
+					got = append(got, p)
+					return true
+				}).Run()
+				if err != nil {
+					t.Fatalf("Run() with a pattern func: %v", err)
+				}
+				if res.Stopped {
+					t.Error("the search reported itself stopped although the callback never declined")
+				}
+				if len(res.Patterns) != 0 {
+					t.Errorf("Run() collected %d patterns although they were streamed", len(res.Patterns))
+				}
+				wantNotations, gotNotations := notationsOfPatterns(want), notationsOfPatterns(got)
+				if workers > 1 {
+					slices.Sort(wantNotations)
+					slices.Sort(gotNotations)
+				}
+				if diff := cmp.Diff(wantNotations, gotNotations); diff != "" {
+					t.Errorf("streamed patterns differ (-want +got):\n%s", diff)
+				}
+			})
+		}
+	}
+}
+
+// Declining a pattern stops the walk, so a caller that only wants the first
+// few does not pay for the rest of the graph. However many workers there are,
+// the callback is not called again once it has declined.
+func TestPrimeSearchPatternFuncStops(t *testing.T) {
+	const want = 3
+	full, err := NewPrimeSearch(4, 8).WithPeriodRange(1, 10).WithWorkers(1).Run()
+	if err != nil {
+		t.Fatalf("Run(): %v", err)
+	}
+	for _, workers := range []int{1, 4} {
+		t.Run(fmt.Sprintf("workers=%d", workers), func(t *testing.T) {
+			var got int
+			res, err := NewPrimeSearch(4, 8).WithPeriodRange(1, 10).WithWorkers(workers).
+				WithPatternFunc(func(*VanillaSiteswap) bool {
+					got++
+					return got < want
+				}).Run()
 			if err != nil {
-				t.Fatalf("Search(): %v", err)
+				t.Fatalf("Run(): %v", err)
 			}
-			var got []*VanillaSiteswap
-			res, err := tt.search.WithPatternFunc(func(p *VanillaSiteswap) bool {
-				got = append(got, p)
-				return true
-			}).Run()
-			if err != nil {
-				t.Fatalf("Run() with a pattern func: %v", err)
+			if got != want {
+				t.Errorf("the callback saw %d patterns after declining at %d", got, want)
 			}
-			if res.Stopped {
-				t.Error("the search reported itself stopped although the callback never declined")
+			if !res.Stopped {
+				t.Error("Stopped is not set although the callback declined")
 			}
-			if len(res.Patterns) != 0 {
-				t.Errorf("Run() collected %d patterns although they were streamed", len(res.Patterns))
-			}
-			if diff := cmp.Diff(notationsOfPatterns(want), notationsOfPatterns(got)); diff != "" {
-				t.Errorf("streamed patterns differ (-want +got):\n%s", diff)
+			if res.Nodes >= full.Nodes {
+				t.Errorf("the stopped search visited %d nodes, no fewer than the full %d", res.Nodes, full.Nodes)
 			}
 		})
 	}
 }
 
-// Declining a pattern stops the walk, so a caller that only wants the first
-// few does not pay for the rest of the graph.
-func TestPrimeSearchPatternFuncStops(t *testing.T) {
-	const want = 3
-	var got int
-	res, err := NewPrimeSearch(3, 6).WithPatternFunc(func(*VanillaSiteswap) bool {
-		got++
-		return got < want
-	}).Run()
+// Collected patterns come out in the order a single worker finds them, however
+// many workers there are, so results do not change from run to run.
+func TestPrimeSearchWorkersKeepOrder(t *testing.T) {
+	tests := []struct {
+		name   string
+		search PrimeSearch
+	}{
+		{"all", NewPrimeSearch(4, 7).WithPeriodRange(1, 9)},
+		{"excited", NewPrimeSearch(4, 7).WithPeriodRange(1, 9).WithGroundMode(PrimeExcitedOnly)},
+		{"dual graph", NewPrimeSearch(2, 9).WithPeriodRange(1, 0)},
+		{"marking", NewPrimeSearch(3, 7).WithAlgorithm(PrimeAlgorithmMarking).WithPeriodRange(12, 0)},
+		{"restricted heights", NewPrimeSearch(4, 8).WithPeriodRange(1, 8).WithHeights([]Height{0, 2, 4, 5, 7, 8})},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			want, err := tt.search.WithWorkers(1).Run()
+			if err != nil {
+				t.Fatalf("Run(): %v", err)
+			}
+			for _, workers := range []int{2, 5, 16} {
+				got, err := tt.search.WithWorkers(workers).Run()
+				if err != nil {
+					t.Fatalf("Run() with %d workers: %v", workers, err)
+				}
+				if diff := cmp.Diff(notationsOfPatterns(want.Patterns), notationsOfPatterns(got.Patterns)); diff != "" {
+					t.Errorf("%d workers found different patterns (-1 worker +%d):\n%s", workers, workers, diff)
+				}
+				if diff := cmp.Diff(want.Counts, got.Counts); diff != "" {
+					t.Errorf("%d workers counted differently (-1 worker +%d):\n%s", workers, workers, diff)
+				}
+				if got.Nodes != want.Nodes {
+					t.Errorf("%d workers completed %d nodes, 1 worker %d", workers, got.Nodes, want.Nodes)
+				}
+			}
+		})
+	}
+}
+
+// The default is a worker per CPU the Go runtime may use.
+func TestPrimeSearchDefaultWorkers(t *testing.T) {
+	res, err := NewPrimeSearch(3, 5).Run()
 	if err != nil {
 		t.Fatalf("Run(): %v", err)
 	}
-	if got != want {
-		t.Errorf("the callback saw %d patterns after declining at %d", got, want)
-	}
-	if !res.Stopped {
-		t.Error("Stopped is not set although the callback declined")
-	}
-	full, err := NewPrimeSearch(3, 6).Run()
-	if err != nil {
-		t.Fatalf("Run(): %v", err)
-	}
-	if res.Nodes >= full.Nodes {
-		t.Errorf("the stopped search visited %d nodes, no fewer than the full %d", res.Nodes, full.Nodes)
+	if want := runtime.GOMAXPROCS(0); res.Workers != want {
+		t.Errorf("workers = %d, want GOMAXPROCS = %d", res.Workers, want)
 	}
 }

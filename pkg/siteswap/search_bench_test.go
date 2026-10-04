@@ -2,6 +2,7 @@ package siteswap
 
 import (
 	"fmt"
+	"runtime"
 	"testing"
 )
 
@@ -52,5 +53,36 @@ func BenchmarkPrimeGenerator(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+// BenchmarkPrimeSearchWorkers measures how the search scales with the number of
+// workers sharing it, on searches big enough for that to matter: compare the
+// workers=1 line with the others. Each search is count only, so building the
+// patterns does not drown out the walk.
+func BenchmarkPrimeSearchWorkers(b *testing.B) {
+	cases := []struct {
+		name   string
+		search PrimeSearch
+	}{
+		{"5_8_all", NewPrimeSearch(5, 8)},
+		{"4_10_p1-14", NewPrimeSearch(4, 10).WithPeriodRange(1, 14)},
+		{"3_8_p34+_marking", NewPrimeSearch(3, 8).WithPeriodRange(34, 0)},
+	}
+	workerCounts := []int{1}
+	for n := 2; n <= runtime.GOMAXPROCS(0); n *= 2 {
+		workerCounts = append(workerCounts, n)
+	}
+	for _, tc := range cases {
+		for _, workers := range workerCounts {
+			b.Run(fmt.Sprintf("%s/workers=%d", tc.name, workers), func(b *testing.B) {
+				search := tc.search.WithCountOnly().WithWorkers(workers)
+				for b.Loop() {
+					if _, err := search.Run(); err != nil {
+						b.Fatal(err)
+					}
+				}
+			})
+		}
 	}
 }
