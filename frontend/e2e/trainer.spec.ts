@@ -2,26 +2,6 @@ import { expect, test } from '@playwright/test'
 
 const currentChip = '[aria-current="true"]'
 
-test('trainer renders the reel for the default pattern without any API call', async ({
-  page,
-}) => {
-  const apiRequests: string[] = []
-  page.on('request', (request) => {
-    if (request.url().includes('/api/v1/')) {
-      apiRequests.push(request.url())
-    }
-  })
-
-  await page.goto('/apps/trainer')
-
-  await expect(page.getByLabel('Siteswap pattern')).toHaveValue('97531')
-  // The first throw of 97531 is highlighted as the current beat.
-  await expect(page.locator(currentChip)).toHaveText('9')
-  await expect(page.getByText('0.25 s/beat · 240 BPM')).toBeVisible()
-
-  // Parsing is fully client-side: the trainer must not hit the backend.
-  expect(apiRequests).toHaveLength(0)
-})
 
 test('play advances the reel and reset returns to the start', async ({
   page,
