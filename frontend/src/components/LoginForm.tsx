@@ -1,0 +1,80 @@
+import { Alert, Button, Group, PasswordInput, SegmentedControl, Stack, Text, TextInput } from '@mantine/core'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { errorMessage, login, register } from '../api/auth'
+
+type Mode = 'login' | 'register'
+
+/**
+ * Email/password login, with a switch to create an account. In development,
+ * `make seed` creates dev@example.com / devpassword123.
+ */
+export function LoginForm() {
+  const queryClient = useQueryClient()
+  const [mode, setMode] = useState<Mode>('login')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: () => (mode === 'login' ? login(email, password) : register(email, password)),
+    onSuccess: () => {
+      setError(null)
+      queryClient.invalidateQueries({ queryKey: ['me'] })
+    },
+    onError: async (err) => setError(await errorMessage(err)),
+  })
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    mutation.mutate()
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <Stack gap="xs" maw={360}>
+        <SegmentedControl
+          size="xs"
+          value={mode}
+          onChange={(v) => {
+            setMode(v as Mode)
+            setError(null)
+          }}
+          data={[
+            { value: 'login', label: 'Log in' },
+            { value: 'register', label: 'Create account' },
+          ]}
+        />
+        <TextInput
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.currentTarget.value)}
+          required
+        />
+        <PasswordInput
+          label="Password"
+          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+          description={mode === 'register' ? '8 to 72 characters' : undefined}
+          value={password}
+          onChange={(e) => setPassword(e.currentTarget.value)}
+          required
+        />
+        <Group>
+          <Button type="submit" loading={mutation.isPending} disabled={!email.trim() || !password}>
+            {mode === 'login' ? 'Log in' : 'Create account'}
+          </Button>
+        </Group>
+        {error ? (
+          <Alert color="red" title={mode === 'login' ? 'Login failed' : 'Could not create account'}>
+            {error}
+          </Alert>
+        ) : null}
+        <Text size="xs" c="dimmed">
+          Your tricks, lists, and practice logs are stored on the server under this account.
+        </Text>
+      </Stack>
+    </form>
+  )
+}

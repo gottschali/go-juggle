@@ -12,6 +12,7 @@ import { MapPinIcon } from "@phosphor-icons/react/dist/icons/MapPin";
 import { FilmSlateIcon } from "@phosphor-icons/react/dist/icons/FilmSlate";
 import { BookOpenIcon } from "@phosphor-icons/react/dist/icons/BookOpen";
 import { TargetIcon } from "@phosphor-icons/react/dist/icons/Target";
+import { ListBulletsIcon } from "@phosphor-icons/react/dist/icons/ListBullets";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
 import { AudioCounterPanel } from "./components/AudioCounterPanel";
@@ -28,6 +29,7 @@ import { SiteswapInfoPanel } from "./components/SiteswapInfoPanel";
 import { SiteswapMatrixPanel } from "./components/SiteswapMatrixPanel";
 import { SiteswapTrainerPanel } from "./components/SiteswapTrainerPanel";
 import { TrickLibraryPanel } from "./components/TrickLibraryPanel";
+import { TrickListsPanel } from "./components/TrickListsPanel";
 
 /**
  * Single source of truth for the mini apps: label, route, icon, descriptions,
@@ -162,6 +164,16 @@ export const apps: AppMeta[] = [
     description: "Create and organize your tricks.",
     pageDescription: "Keep track of your trick inventory and the tricks you are learning.",
     page: <TrickLibraryPanel />,
+  },
+  {
+    id: "lists",
+    label: "Trick Lists",
+    to: "/apps/lists",
+    Icon: ListBulletsIcon,
+    description: "Collect tricks into ordered lists, and browse built-in ones.",
+    pageDescription:
+      "Collect tricks into ordered lists you can keep private or share, and browse the built-in lists such as the Library of Juggling.",
+    page: <TrickListsPanel />,
   },
   {
     id: "practice-log",

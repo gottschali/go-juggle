@@ -3,7 +3,7 @@ import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { fetchLeastRecentlyPracticed, logPractice } from '../api/practice'
-import { createTrick } from '../api/tricks'
+import { createTrick, trickLabel } from '../api/tricks'
 import type { Metric } from '../api/types'
 import { CreatableSelect } from './CreatableSelect'
 import { uuidv7 } from '../lib/uuid'
@@ -11,7 +11,6 @@ import { uuidv7 } from '../lib/uuid'
 const metricOptions: { value: Metric; label: string }[] = [
   { value: 'catches', label: 'Catches' },
   { value: 'duration', label: 'Duration (s)' },
-  { value: 'qualify', label: 'Qualify' },
 ]
 
 interface LogPracticeFormProps {
@@ -26,9 +25,8 @@ interface LogPracticeFormProps {
  * The primary "log a practice attempt" flow: as few fields as the hybrid-
  * grain model allows for the common case. Always creates a single
  * observation (attempts=1) -- entering pre-aggregated summaries isn't a UI
- * flow here. catches/duration ask for one numeric value (stored as
- * sum=max=min, since n=1 means they're all the same reading); qualify is
- * pass/fail instead of a number.
+ * flow here. Each metric asks for one numeric value, stored as
+ * sum=max=min since n=1 means they're all the same reading.
  */
 export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: LogPracticeFormProps) {
   const queryClient = useQueryClient()
@@ -40,7 +38,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
   const [trickId, setTrickId] = useState(fixedTrickId ?? '')
 
   const createTrickMutation = useMutation({
-    mutationFn: (name: string) => createTrick(uuidv7(), name),
+    mutationFn: (name: string) => createTrick(uuidv7(), { name }),
     onSuccess: (trick) => {
       setTrickId(trick.id)
       queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })
@@ -49,7 +47,6 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
   })
   const [metric, setMetric] = useState<Metric>('catches')
   const [value, setValue] = useState<number | ''>('')
-  const [qualified, setQualified] = useState<'yes' | 'no'>('yes')
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -59,10 +56,9 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
         sessionId,
         metric,
         attempts: 1,
-        sumValue: metric === 'qualify' ? undefined : Number(value),
-        maxValue: metric === 'qualify' ? undefined : Number(value),
-        minValue: metric === 'qualify' ? undefined : Number(value),
-        successes: metric === 'qualify' ? (qualified === 'yes' ? 1 : 0) : undefined,
+        sumValue: Number(value),
+        maxValue: Number(value),
+        minValue: Number(value),
         performedAt: new Date().toISOString(),
       }),
     onSuccess: () => {
@@ -70,19 +66,20 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
       queryClient.invalidateQueries({ queryKey: ['trick-stats', trickId] })
       queryClient.invalidateQueries({ queryKey: ['trick-logs', trickId] })
       queryClient.invalidateQueries({ queryKey: ['least-recent'] })
+      queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })
       if (sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', sessionId] })
       onLogged?.()
     },
   })
 
-  const canSubmit = trickId !== '' && (metric === 'qualify' || value !== '')
+  const canSubmit = trickId !== '' && value !== ''
 
   return (
     <Stack gap="xs">
       {fixedTrickId ? null : (
         <CreatableSelect
           placeholder="Which trick?"
-          data={(tricksQuery.data ?? []).map((s) => ({ value: s.trick.id, label: s.trick.name ?? '(unnamed)' }))}
+          data={(tricksQuery.data ?? []).map((s) => ({ value: s.trick.id, label: trickLabel(s.trick) }))}
           value={trickId || null}
           onSelect={setTrickId}
           onCreate={(name) => createTrickMutation.mutate(name)}
@@ -96,26 +93,14 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
           onChange={(v) => setMetric(v as Metric)}
           data={metricOptions}
         />
-        {metric === 'qualify' ? (
-          <SegmentedControl
-            size="xs"
-            value={qualified}
-            onChange={(v) => setQualified(v as 'yes' | 'no')}
-            data={[
-              { value: 'yes', label: 'Qualified' },
-              { value: 'no', label: 'Missed' },
-            ]}
-          />
-        ) : (
-          <NumberInput
-            size="xs"
-            placeholder={metric === 'catches' ? 'Catches' : 'Seconds'}
-            value={value}
-            onChange={(v) => setValue(typeof v === 'number' ? v : '')}
-            min={0}
-            w={120}
-          />
-        )}
+        <NumberInput
+          size="xs"
+          placeholder={metric === 'catches' ? 'Catches' : 'Seconds'}
+          value={value}
+          onChange={(v) => setValue(typeof v === 'number' ? v : '')}
+          min={0}
+          w={120}
+        />
         <Button
           size="xs"
           leftSection={<CheckIcon size={14} />}

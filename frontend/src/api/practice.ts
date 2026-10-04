@@ -40,7 +40,6 @@ export interface LogPracticeInput {
   sumValue?: number
   maxValue?: number
   minValue?: number
-  successes?: number
   performedAt: string
 }
 
