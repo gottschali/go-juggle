@@ -68,6 +68,10 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
       queryClient.invalidateQueries({ queryKey: ['trick-logs', trickId] })
       queryClient.invalidateQueries({ queryKey: ['least-recent'] })
       queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })
+      // Goals (and the projects made of them) measure progress from logs.
+      queryClient.invalidateQueries({ queryKey: ['goals'] })
+      queryClient.invalidateQueries({ queryKey: ['projects'] })
+      queryClient.invalidateQueries({ queryKey: ['project'] })
       if (sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', sessionId] })
       onLogged?.()
     },

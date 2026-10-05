@@ -60,7 +60,7 @@ func forkedFrom(l service.ListView) *listRefBody {
 }
 
 type discoverBody struct {
-	Lists []listBody `json:"lists"`
+	Lists []listBody `json:"lists" nullable:"false"`
 	Total int64      `json:"total" doc:"How many lists match, across all pages"`
 }
 

@@ -2263,6 +2263,234 @@
           ]
         }
       ]
+    },
+    {
+      "name": "public.project",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "deleted_by",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "project_pkey",
+          "def": "CREATE UNIQUE INDEX project_pkey ON public.project USING btree (id)",
+          "table": "public.project",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "project_user_id_idx",
+          "def": "CREATE INDEX project_user_id_idx ON public.project USING btree (user_id)",
+          "table": "public.project",
+          "columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "project_check",
+          "type": "CHECK",
+          "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
+          "table": "public.project",
+          "referenced_table": "",
+          "columns": [
+            "deleted_at",
+            "deleted_by"
+          ]
+        },
+        {
+          "name": "project_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.project",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "project_deleted_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.project",
+          "referenced_table": "public.users",
+          "columns": [
+            "deleted_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "project_updated_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.project",
+          "referenced_table": "public.users",
+          "columns": [
+            "updated_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "project_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.project",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "project_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.project",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.project_goal",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "goal_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "project_goal_pkey",
+          "def": "CREATE UNIQUE INDEX project_goal_pkey ON public.project_goal USING btree (project_id, goal_id)",
+          "table": "public.project_goal",
+          "columns": [
+            "project_id",
+            "goal_id"
+          ]
+        },
+        {
+          "name": "project_goal_goal_id_idx",
+          "def": "CREATE INDEX project_goal_goal_id_idx ON public.project_goal USING btree (goal_id)",
+          "table": "public.project_goal",
+          "columns": [
+            "goal_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "project_goal_goal_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (goal_id) REFERENCES goal(id) ON DELETE CASCADE",
+          "table": "public.project_goal",
+          "referenced_table": "public.goal",
+          "columns": [
+            "goal_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "project_goal_project_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE",
+          "table": "public.project_goal",
+          "referenced_table": "public.project",
+          "columns": [
+            "project_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "project_goal_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (project_id, goal_id)",
+          "table": "public.project_goal",
+          "referenced_table": "",
+          "columns": [
+            "project_id",
+            "goal_id"
+          ]
+        }
+      ]
     }
   ],
   "relations": [
@@ -2889,6 +3117,84 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.project",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.project",
+      "columns": [
+        "deleted_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.project",
+      "columns": [
+        "updated_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.project",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.project_goal",
+      "columns": [
+        "goal_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.goal",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (goal_id) REFERENCES goal(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.project_goal",
+      "columns": [
+        "project_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.project",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE"
     }
   ],
   "functions": [

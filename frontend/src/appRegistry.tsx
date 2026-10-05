@@ -13,6 +13,7 @@ import { FilmSlateIcon } from "@phosphor-icons/react/dist/icons/FilmSlate";
 import { BookOpenIcon } from "@phosphor-icons/react/dist/icons/BookOpen";
 import { TargetIcon } from "@phosphor-icons/react/dist/icons/Target";
 import { ListBulletsIcon } from "@phosphor-icons/react/dist/icons/ListBullets";
+import { FolderSimpleIcon } from "@phosphor-icons/react/dist/icons/FolderSimple";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
 import { AudioCounterPanel } from "./components/AudioCounterPanel";
@@ -21,6 +22,7 @@ import { PatternAnimatorHarness } from "./components/PatternAnimatorHarness";
 import { PlaceholderPanel } from "./components/PlaceholderPanel";
 import { PlzSiteswapsPanel } from "./components/PlzSiteswapsPanel";
 import { PracticeLogPanel } from "./components/PracticeLogPanel";
+import { ProjectsPanel } from "./components/ProjectsPanel";
 import { SiteswapDiagramPanel } from "./components/SiteswapDiagramPanel";
 import { SiteswapExplorerPanel } from "./components/SiteswapExplorerPanel";
 import { SiteswapGeneratorPanel } from "./components/SiteswapGeneratorPanel";
@@ -183,6 +185,16 @@ export const apps: AppMeta[] = [
     description: "Log practice attempts, track goals, and see your progress.",
     pageDescription: "Log practice sessions and attempts, track goals per trick, and see personal records.",
     page: <PracticeLogPanel />,
+  },
+  {
+    id: "projects",
+    label: "Projects",
+    to: "/apps/projects",
+    Icon: FolderSimpleIcon,
+    description: "Group goals into projects and track how close you are.",
+    pageDescription:
+      "Group goals into projects. A project is done once all its goals are; the bar shows both the goals achieved and how far along you are on the rest.",
+    page: <ProjectsPanel />,
   },
 ];
 

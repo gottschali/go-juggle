@@ -1,13 +1,15 @@
-import { Anchor, Badge, Container, Group, Loader, Paper, SimpleGrid, Stack, Table, Tabs, Text, Title } from '@mantine/core'
+import { Anchor, Badge, Container, Group, Loader, Paper, Progress, SimpleGrid, Stack, Table, Tabs, Text, Title } from '@mantine/core'
 import { UserCircleIcon } from '@phosphor-icons/react/dist/icons/UserCircle'
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchGoals } from '../api/goals'
 import { fetchLists } from '../api/lists'
 import { fetchStatsSummary } from '../api/stats'
-import { fetchTrick, fetchTricks, trickLabel } from '../api/tricks'
+import { fetchProjects } from '../api/projects'
+import { fetchTricks, trickLabel } from '../api/tricks'
 import { goalSummary } from '../lib/goals'
+import { ProjectGrid } from '../components/ProjectsPanel'
 import { RequireSession } from '../components/RequireSession'
 import { ListGroup } from '../components/TrickListsPanel'
 import { useCurrentUser } from '../hooks/useCurrentUser'
@@ -105,11 +107,6 @@ function ListsTab() {
 function GoalsTab() {
   const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
   const goals = goalsQuery.data ?? []
-  const trickIds = [...new Set(goals.map((g) => g.trickId))]
-  const trickQueries = useQueries({
-    queries: trickIds.map((id) => ({ queryKey: ['trick', id], queryFn: () => fetchTrick(id) })),
-  })
-  const labels = new Map(trickQueries.flatMap((q) => (q.data ? [[q.data.id, trickLabel(q.data)] as const] : [])))
 
   if (goalsQuery.isLoading) return <Loader size="sm" />
   if (goals.length === 0) {
@@ -126,21 +123,24 @@ function GoalsTab() {
           <Table.Tr key={g.id}>
             <Table.Td>
               <Anchor component={Link} to={trickHref(g.trickId)} size="sm">
-                {labels.get(g.trickId) ?? '...'}
+                {g.trick.name ?? g.trick.siteswap ?? 'Trick'}
               </Anchor>
             </Table.Td>
             <Table.Td>
               <Text size="sm">{goalSummary(g)}</Text>
             </Table.Td>
+            <Table.Td w={160}>
+              <Progress value={g.progress * 100} size="sm" color={g.achieved ? 'teal' : 'blue'} />
+            </Table.Td>
             <Table.Td ta="right">
-              {g.achievedAt ? (
-                <Badge color="green" variant="light">
-                  Achieved {new Date(g.achievedAt).toLocaleDateString()}
+              {g.achieved ? (
+                <Badge color="teal" variant="light">
+                  Achieved
                 </Badge>
               ) : (
-                <Badge color="gray" variant="light">
-                  Open
-                </Badge>
+                <Text size="xs" c="dimmed">
+                  {Math.round(g.progress * 100)}%
+                </Text>
               )}
             </Table.Td>
           </Table.Tr>
@@ -150,7 +150,20 @@ function GoalsTab() {
   )
 }
 
-const tabs = ['overview', 'tricks', 'lists', 'goals'] as const
+function ProjectsTab() {
+  const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
+  if (projectsQuery.isLoading) return <Loader size="sm" />
+  if ((projectsQuery.data ?? []).length === 0) {
+    return (
+      <Text size="sm" c="dimmed">
+        No projects yet. Group goals into one in <Anchor component={Link} to="/apps/projects">Projects</Anchor>.
+      </Text>
+    )
+  }
+  return <ProjectGrid projects={projectsQuery.data ?? []} />
+}
+
+const tabs = ['overview', 'tricks', 'lists', 'goals', 'projects'] as const
 type Tab = (typeof tabs)[number]
 
 function Profile() {
@@ -179,6 +192,7 @@ function Profile() {
           <Tabs.Tab value="tricks">Tricks</Tabs.Tab>
           <Tabs.Tab value="lists">Lists</Tabs.Tab>
           <Tabs.Tab value="goals">Goals</Tabs.Tab>
+          <Tabs.Tab value="projects">Projects</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="overview" pt="md">
           <Overview />
@@ -191,6 +205,9 @@ function Profile() {
         </Tabs.Panel>
         <Tabs.Panel value="goals" pt="md">
           <GoalsTab />
+        </Tabs.Panel>
+        <Tabs.Panel value="projects" pt="md">
+          <ProjectsTab />
         </Tabs.Panel>
       </Tabs>
     </Stack>

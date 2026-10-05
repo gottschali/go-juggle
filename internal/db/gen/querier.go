@@ -11,11 +11,13 @@ import (
 )
 
 type Querier interface {
+	AddProjectGoal(ctx context.Context, arg AddProjectGoalParams) error
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
 	AddTrickTag(ctx context.Context, arg AddTrickTagParams) (TrickTag, error)
 	CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, error)
 	CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error)
 	CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error)
+	CreateProject(ctx context.Context, arg CreateProjectParams) (Project, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (Siteswap, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
@@ -40,6 +42,7 @@ type Querier interface {
 	// duplicating a trick the user already has.
 	GetOwnedTrickForSiteswap(ctx context.Context, arg GetOwnedTrickForSiteswapParams) (Trick, error)
 	GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error)
+	GetProject(ctx context.Context, id pgtype.UUID) (Project, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetSiteswap(ctx context.Context, id pgtype.UUID) (Siteswap, error)
 	GetSiteswapByNotation(ctx context.Context, notation string) (Siteswap, error)
@@ -75,6 +78,11 @@ type Querier interface {
 	ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error)
 	ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams) ([]PracticeLog, error)
 	ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
+	// Every (project, live goal) pair of a user's live projects, oldest
+	// membership first: one query for the whole projects page. A deleted
+	// goal drops out of its projects.
+	ListProjectGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]ListProjectGoalsByUserRow, error)
+	ListProjectsByUser(ctx context.Context, userID pgtype.UUID) ([]Project, error)
 	// One page of other users' public lists (built-in ones are listed in every
 	// library already), filtered by a name search and ordered by popularity
 	// (followers plus forks) or recency. total_count is the unpaged count.
@@ -102,12 +110,14 @@ type Querier interface {
 	// Which of a user's own lists hold a trick: backs the trick page's save
 	// control.
 	ListTrickListsContaining(ctx context.Context, arg ListTrickListsContainingParams) ([]pgtype.UUID, error)
+	ListTricksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Trick, error)
 	ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error)
 	// Transaction-scoped: concurrently starting servers (a rolling deploy)
 	// take turns loading the built-in data instead of racing on its unique
 	// indexes. The key is arbitrary but fixed.
 	LockBuiltinSeed(ctx context.Context) error
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)
+	RemoveProjectGoal(ctx context.Context, arg RemoveProjectGoalParams) error
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
@@ -116,6 +126,7 @@ type Querier interface {
 	SoftDeleteGoal(ctx context.Context, arg SoftDeleteGoalParams) error
 	SoftDeleteLog(ctx context.Context, arg SoftDeleteLogParams) error
 	SoftDeletePracticeSession(ctx context.Context, arg SoftDeletePracticeSessionParams) error
+	SoftDeleteProject(ctx context.Context, arg SoftDeleteProjectParams) error
 	SoftDeleteTag(ctx context.Context, arg SoftDeleteTagParams) error
 	SoftDeleteTrick(ctx context.Context, arg SoftDeleteTrickParams) error
 	SoftDeleteTrickList(ctx context.Context, arg SoftDeleteTrickListParams) error
@@ -143,6 +154,7 @@ type Querier interface {
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, error)
 	UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error)
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)
+	UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error)
 	UpdateTagName(ctx context.Context, arg UpdateTagNameParams) (Tag, error)
 	UpdateTrick(ctx context.Context, arg UpdateTrickParams) (Trick, error)
 	UpdateTrickList(ctx context.Context, arg UpdateTrickListParams) (TrickList, error)

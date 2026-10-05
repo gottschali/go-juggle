@@ -20,6 +20,8 @@
 | [public.goal](public.goal.md) | 16 |  | BASE TABLE |
 | [public.builtin_seed](public.builtin_seed.md) | 3 |  | BASE TABLE |
 | [public.trick_list_follows](public.trick_list_follows.md) | 3 |  | BASE TABLE |
+| [public.project](public.project.md) | 10 |  | BASE TABLE |
+| [public.project_goal](public.project_goal.md) | 3 |  | BASE TABLE |
 
 ## Stored procedures and functions
 
@@ -116,6 +118,12 @@ erDiagram
 "public.goal" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.trick_list_follows" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_list_follows" }o--|| "public.trick_lists" : "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE"
+"public.project" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.project" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.project" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.project" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.project_goal" }o--|| "public.goal" : "FOREIGN KEY (goal_id) REFERENCES goal(id) ON DELETE CASCADE"
+"public.project_goal" }o--|| "public.project" : "FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE"
 
 "public.users" {
   uuid id
@@ -289,6 +297,23 @@ erDiagram
 "public.trick_list_follows" {
   uuid user_id FK
   uuid trick_list_id FK
+  timestamp_with_time_zone created_at
+}
+"public.project" {
+  uuid id
+  uuid user_id FK
+  text name
+  text description
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.project_goal" {
+  uuid project_id FK
+  uuid goal_id FK
   timestamp_with_time_zone created_at
 }
 ```

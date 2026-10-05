@@ -4,7 +4,7 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | uuid |  | false |  |  |  |
+| id | uuid |  | false | [public.project_goal](public.project_goal.md) |  |  |
 | user_id | uuid |  | false |  | [public.users](public.users.md) |  |
 | trick_id | uuid |  | false |  | [public.tricks](public.tricks.md) |  |
 | metric | metric |  | false |  |  |  |
@@ -46,6 +46,7 @@
 ```mermaid
 erDiagram
 
+"public.project_goal" }o--|| "public.goal" : "FOREIGN KEY (goal_id) REFERENCES goal(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
@@ -69,6 +70,11 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+}
+"public.project_goal" {
+  uuid project_id FK
+  uuid goal_id FK
+  timestamp_with_time_zone created_at
 }
 "public.users" {
   uuid id

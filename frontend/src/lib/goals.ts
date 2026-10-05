@@ -7,3 +7,9 @@ export function goalSummary(goal: Pick<Goal, 'stat' | 'comparator' | 'target' | 
   if (goal.metric === 'duration') return `${goal.stat} ${op} ${formatDuration(goal.target)}`
   return `${goal.stat} ${op} ${goal.target} ${goal.metric}`
 }
+
+/** A goal with its trick, e.g. "753: best ≥ 100 catches". */
+export function goalLabel(goal: Goal): string {
+  const trick = goal.trick.name ?? goal.trick.siteswap ?? 'Trick'
+  return `${trick}: ${goalSummary(goal)}`
+}

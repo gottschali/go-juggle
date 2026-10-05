@@ -547,6 +547,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List projects */
+        get: operations["list-projects"];
+        put?: never;
+        /** Post projects */
+        post: operations["post-projects"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get projects by ID */
+        get: operations["get-projects-by-id"];
+        put?: never;
+        post?: never;
+        /** Delete projects by ID */
+        delete: operations["delete-projects-by-id"];
+        options?: never;
+        head?: never;
+        /** Patch projects by ID */
+        patch: operations["patch-projects-by-id"];
+        trace?: never;
+    };
+    "/projects/{id}/goals/{goalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put projects by ID goals by goal ID */
+        put: operations["put-projects-by-id-goals-by-goal-id"];
+        post?: never;
+        /** Delete projects by ID goals by goal ID */
+        delete: operations["delete-projects-by-id-goals-by-goal-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stats/summary": {
         parameters: {
             query?: never;
@@ -977,7 +1032,7 @@ export interface components {
              * @example /api/v1/schemas/DiscoverBody.json
              */
             readonly $schema?: string;
-            lists: components["schemas"]["ListBody"][] | null;
+            lists: components["schemas"]["ListBody"][];
             /**
              * Format: int64
              * @description How many lists match, across all pages
@@ -1079,19 +1134,36 @@ export interface components {
              * @example /api/v1/schemas/GoalBody.json
              */
             readonly $schema?: string;
+            /** @description Marked achieved, or the current value meets the target */
+            achieved: boolean;
             achievedAt: string | null;
             comparator: string;
             createdAt: string;
+            /**
+             * Format: double
+             * @description The goal's stat over all of the user's logs, null before any log
+             */
+            current: number | null;
             deadline: string | null;
             id: string;
             metric: string;
+            /**
+             * Format: double
+             * @description How close the goal is, from 0 to 1 (1 once achieved)
+             */
+            progress: number;
             stat: string;
             /** Format: double */
             target: number;
+            trick: components["schemas"]["GoalTrickBody"];
             trickId: string;
             updatedAt: string;
             /** Format: int32 */
             windowSessions: number | null;
+        };
+        GoalTrickBody: {
+            name: string | null;
+            siteswap: string | null;
         };
         GraphEdge: {
             /**
@@ -1331,6 +1403,17 @@ export interface components {
             location?: string;
             note?: string;
         };
+        "Patch-projects-by-idRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Patch-projects-by-idRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Empty clears it */
+            description?: string;
+            name?: string;
+        };
         "Patch-tags-by-idRequest": {
             /**
              * Format: uri
@@ -1499,6 +1582,20 @@ export interface components {
             /** Format: date-time */
             startedAt: string;
         };
+        "Post-projectsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-projectsRequest.json
+             */
+            readonly $schema?: string;
+            description?: string;
+            /** @description The user's goals to start the project with */
+            goalIds: string[] | null;
+            /** @description Client-generated UUIDv7 */
+            id: string;
+            name: string;
+        };
         "Post-tagsRequest": {
             /**
              * Format: uri
@@ -1606,6 +1703,33 @@ export interface components {
             location: string | null;
             note: string | null;
             startedAt: string;
+            updatedAt: string;
+        };
+        ProjectBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ProjectBody.json
+             */
+            readonly $schema?: string;
+            /** @description Every goal is achieved */
+            completed: boolean;
+            createdAt: string;
+            description: string | null;
+            /** @description In the order they were added */
+            goals: components["schemas"]["GoalBody"][];
+            id: string;
+            name: string;
+            /**
+             * Format: double
+             * @description Mean of the goals' progress, 0 to 1
+             */
+            relativeCompletion: number;
+            /**
+             * Format: double
+             * @description Share of goals achieved, 0 to 1
+             */
+            totalCompletion: number;
             updatedAt: string;
         };
         "Put-tricks-by-id-noteRequest": {
@@ -3300,6 +3424,227 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeLogBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-projectsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-projects-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-projects-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-projects-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch-projects-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-projects-by-id-goals-by-goal-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                goalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-projects-by-id-goals-by-goal-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                goalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBody"];
                 };
             };
             /** @description Error */

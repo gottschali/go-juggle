@@ -157,6 +157,24 @@ func (s *TrickService) Views(ctx context.Context, tricks []dbgen.Trick) ([]Trick
 	return views, nil
 }
 
+// ViewsByID loads tricks by id (deleted ones included, so old references
+// still get a name) and returns their views keyed by id.
+func (s *TrickService) ViewsByID(ctx context.Context, ids []pgtype.UUID) (map[pgtype.UUID]TrickView, error) {
+	tricks, err := s.q.ListTricksByIDs(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("trick: by ids: %w", err)
+	}
+	views, err := s.Views(ctx, tricks)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[pgtype.UUID]TrickView, len(views))
+	for _, v := range views {
+		byID[v.ID] = v
+	}
+	return byID, nil
+}
+
 // View is Views for a single trick.
 func (s *TrickService) View(ctx context.Context, trick dbgen.Trick) (TrickView, error) {
 	views, err := s.Views(ctx, []dbgen.Trick{trick})
