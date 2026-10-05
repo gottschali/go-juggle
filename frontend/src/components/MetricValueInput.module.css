@@ -1,0 +1,37 @@
+/* One input-like box holding the metric toggle and the value field(s). */
+.box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--input-height-xs);
+  padding: 0 8px 0 2px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-default);
+  background: var(--mantine-color-body);
+}
+
+.box:focus-within {
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.toggle {
+  background: transparent;
+  padding: 0;
+}
+
+/* The chosen metric, tinted so it reads against the box's own background. */
+.indicator {
+  background: var(--mantine-primary-color-light);
+  box-shadow: none;
+}
+
+.label[data-active] {
+  color: var(--mantine-primary-color-light-color);
+}
+
+.divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 0;
+  background: var(--mantine-color-default-border);
+}

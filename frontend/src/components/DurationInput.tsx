@@ -12,6 +12,8 @@ interface DurationInputProps {
   /** Show an hours field (default true); without it, minutes may exceed 59. */
   withHours?: boolean
   disabled?: boolean
+  /** 'unstyled' drops the fields' borders, for embedding in another input-like box. */
+  variant?: 'default' | 'unstyled'
   'aria-label'?: string
 }
 
@@ -44,6 +46,7 @@ export function DurationInput({
   size = 'sm',
   withHours = true,
   disabled,
+  variant = 'default',
   'aria-label': ariaLabel,
 }: DurationInputProps) {
   const [parts, setParts] = useState<Parts>(() => toParts(value, withHours))
@@ -66,7 +69,8 @@ export function DurationInput({
     <Group gap={2} wrap="nowrap">
       <NumberInput
         size={size}
-        w={size === 'xs' ? 48 : 60}
+        variant={variant}
+        w={variant === 'unstyled' ? 28 : size === 'xs' ? 48 : 60}
         min={0}
         hideControls
         allowDecimal={false}
