@@ -1,4 +1,5 @@
-import { Combobox, InputBase, Loader, useCombobox } from '@mantine/core'
+import { Button, Combobox, Group, InputBase, Loader, Text, useCombobox } from '@mantine/core'
+import { SearchIcon } from '../icons'
 import { useState } from 'react'
 
 interface CreatableSelectOption {
@@ -14,6 +15,10 @@ interface CreatableSelectProps {
   placeholder?: string
   creating?: boolean
   size?: 'xs' | 'sm' | 'md'
+  /** Before anything is typed, offer only the first this many options (data's order). */
+  initialLimit?: number
+  /** Adds an "Advanced search" entry under the options. */
+  onAdvancedSearch?: () => void
 }
 
 const CREATE_VALUE = '$create'
@@ -32,6 +37,8 @@ export function CreatableSelect({
   placeholder,
   creating,
   size,
+  initialLimit,
+  onAdvancedSearch,
 }: CreatableSelectProps) {
   const combobox = useCombobox({
     onDropdownClose: () => combobox.resetSelectedOption(),
@@ -41,7 +48,9 @@ export function CreatableSelect({
   const selected = data.find((o) => o.value === value)
   const trimmed = search.trim()
   const exactMatch = data.some((o) => o.label.toLowerCase() === trimmed.toLowerCase())
-  const filtered = data.filter((o) => o.label.toLowerCase().includes(trimmed.toLowerCase()))
+  const matching = data.filter((o) => o.label.toLowerCase().includes(trimmed.toLowerCase()))
+  const limited = !trimmed && initialLimit !== undefined && matching.length > initialLimit
+  const filtered = limited ? matching.slice(0, initialLimit) : matching
 
   return (
     <Combobox
@@ -91,6 +100,30 @@ export function CreatableSelect({
             <Combobox.Empty>Nothing found</Combobox.Empty>
           ) : null}
         </Combobox.Options>
+        {limited || onAdvancedSearch ? (
+          <Combobox.Footer>
+            <Group justify="space-between" gap="xs" wrap="nowrap">
+              <Text size="xs" c="dimmed">
+                {limited ? `${initialLimit} of ${matching.length}, type to search all` : null}
+              </Text>
+              {onAdvancedSearch ? (
+                <Button
+                  size="compact-xs"
+                  variant="subtle"
+                  leftSection={<SearchIcon size={12} />}
+                  // Keep focus in the input, so the dropdown's blur doesn't eat the click.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    combobox.closeDropdown()
+                    onAdvancedSearch()
+                  }}
+                >
+                  Advanced search
+                </Button>
+              ) : null}
+            </Group>
+          </Combobox.Footer>
+        ) : null}
       </Combobox.Dropdown>
     </Combobox>
   )

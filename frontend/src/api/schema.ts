@@ -740,6 +740,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tags/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tags assignments */
+        get: operations["list-tags-assignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tags/{id}": {
         parameters: {
             query?: never;
@@ -2122,6 +2139,10 @@ export interface components {
             lastPracticedAt: string | null;
             trick: components["schemas"]["TrickBody"];
         };
+        TagAssignmentBody: {
+            tagId: string;
+            trickId: string;
+        };
         TagBody: {
             /**
              * Format: uri
@@ -2154,6 +2175,11 @@ export interface components {
             numProps: number | null;
             /** @description Whether the current user owns, and so can edit, this trick */
             owned: boolean;
+            /**
+             * Format: int32
+             * @description How many props the trick takes: numProps if set, else its siteswap's prop count
+             */
+            props: number | null;
             /** @description Siteswap notation, if the trick is linked to one */
             siteswap: string | null;
             updatedAt: string;
@@ -4186,6 +4212,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TagBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-tags-assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagAssignmentBody"][] | null;
                 };
             };
             /** @description Error */

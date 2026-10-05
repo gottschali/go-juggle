@@ -102,12 +102,13 @@ func (q *Queries) GetSiteswapByNotation(ctx context.Context, notation string) (S
 }
 
 const listSiteswapNotations = `-- name: ListSiteswapNotations :many
-SELECT id, notation FROM siteswaps WHERE id = ANY($1::uuid[])
+SELECT id, notation, num_props FROM siteswaps WHERE id = ANY($1::uuid[])
 `
 
 type ListSiteswapNotationsRow struct {
 	ID       pgtype.UUID `json:"id"`
 	Notation string      `json:"notation"`
+	NumProps int32       `json:"num_props"`
 }
 
 func (q *Queries) ListSiteswapNotations(ctx context.Context, ids []pgtype.UUID) ([]ListSiteswapNotationsRow, error) {
@@ -119,7 +120,7 @@ func (q *Queries) ListSiteswapNotations(ctx context.Context, ids []pgtype.UUID) 
 	items := []ListSiteswapNotationsRow{}
 	for rows.Next() {
 		var i ListSiteswapNotationsRow
-		if err := rows.Scan(&i.ID, &i.Notation); err != nil {
+		if err := rows.Scan(&i.ID, &i.Notation, &i.NumProps); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

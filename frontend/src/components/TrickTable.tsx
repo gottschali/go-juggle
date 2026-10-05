@@ -1,0 +1,246 @@
+import { Anchor, Badge, Button, Group, MultiSelect, RangeSlider, Stack, Text, TextInput } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
+import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { fetchTagAssignments, fetchTags } from '../api/tags'
+import { trickLabel } from '../api/tricks'
+import type { Tag, Trick } from '../api/types'
+import { SearchIcon } from '../icons'
+import { timeAgo } from '../lib/relativeTime'
+import { applyDirection, compareBy } from '../lib/tableSort'
+import { tagColor } from '../lib/tagColor'
+import { emptyTrickFilter, filterTricks, isFiltering, type TrickFilter, type TrickRow } from '../lib/trickFilter'
+
+const trickHref = (id: string) => `/apps/tricks?trick=${id}`
+
+type SortKey = 'name' | 'siteswap' | 'props' | 'difficulty' | 'lastPracticedAt'
+
+const sortKeys: Record<SortKey, (r: TrickRow) => string | number> = {
+  name: (r) => trickLabel(r.trick).toLowerCase(),
+  siteswap: (r) => r.trick.siteswap ?? '',
+  props: (r) => r.trick.props ?? 0,
+  difficulty: (r) => r.trick.difficulty ?? 0,
+  // Never practiced sorts as the longest ago.
+  lastPracticedAt: (r) => (r.lastPracticedAt ? Date.parse(r.lastPracticedAt) : 0),
+}
+
+function TagBadges({ tags }: { tags: Tag[] }) {
+  return (
+    <Group gap={4} wrap="wrap">
+      {tags.map((tag) => (
+        <Badge key={tag.id} size="sm" variant="light" color={tagColor(tag.id)}>
+          {tag.name}
+        </Badge>
+      ))}
+    </Group>
+  )
+}
+
+interface TrickFilterBarProps {
+  filter: TrickFilter
+  onChange: (filter: TrickFilter) => void
+  propOptions: number[]
+  tags: Tag[]
+}
+
+/** Search, prop count, tag, and difficulty filters over a table of tricks. */
+function TrickFilterBar({ filter, onChange, propOptions, tags }: TrickFilterBarProps) {
+  const set = (patch: Partial<TrickFilter>) => onChange({ ...filter, ...patch })
+  return (
+    <Group gap="sm" align="flex-end" wrap="wrap">
+      <TextInput
+        size="xs"
+        label="Search"
+        placeholder="Name or siteswap"
+        leftSection={<SearchIcon size={14} />}
+        value={filter.search}
+        onChange={(e) => set({ search: e.currentTarget.value })}
+        w={200}
+        data-autofocus
+      />
+      <MultiSelect
+        size="xs"
+        label="Props"
+        placeholder={filter.props.length ? undefined : 'Any'}
+        data={propOptions.map((n) => ({ value: String(n), label: String(n) }))}
+        value={filter.props.map(String)}
+        onChange={(values) => set({ props: values.map(Number) })}
+        w={140}
+        clearable
+      />
+      <MultiSelect
+        size="xs"
+        label="Tags"
+        placeholder={filter.tagIds.length ? undefined : 'Any'}
+        data={tags.map((t) => ({ value: t.id, label: t.name }))}
+        value={filter.tagIds}
+        onChange={(tagIds) => set({ tagIds })}
+        w={200}
+        searchable
+        clearable
+      />
+      <Stack gap={2} w={160} pb={6}>
+        <Text size="xs" fw={500}>
+          Difficulty {filter.difficulty[0]}-{filter.difficulty[1]}
+        </Text>
+        <RangeSlider
+          size="sm"
+          min={1}
+          max={10}
+          minRange={0}
+          value={filter.difficulty}
+          onChange={(difficulty) => set({ difficulty })}
+          label={null}
+        />
+      </Stack>
+      {isFiltering(filter) ? (
+        <Button size="xs" variant="subtle" onClick={() => onChange(emptyTrickFilter)}>
+          Clear filters
+        </Button>
+      ) : null}
+    </Group>
+  )
+}
+
+interface TrickTableProps {
+  rows: TrickRow[]
+  /** Picks a trick by clicking its row (a search dialog); without it, names link to the trick's page. */
+  onPick?: (trick: Trick) => void
+  /** Renders a row's tags; plain badges by default. */
+  renderTags?: (trick: Trick, tags: Tag[]) => ReactNode
+  /** Leaves out the last-practiced column, for rows that don't know it. */
+  withoutLastPracticed?: boolean
+  defaultSort?: DataTableSortStatus<TrickRow>
+  fetching?: boolean
+  noRecordsText?: string
+}
+
+const pageSizes = [10, 25, 50, 100]
+
+/**
+ * A searchable, filterable, sortable, paginated table of tricks: the trick
+ * library and the trick picker's advanced search. Tags come from the
+ * user's tag assignments, fetched once for the whole table.
+ */
+export function TrickTable({
+  rows,
+  onPick,
+  renderTags,
+  withoutLastPracticed,
+  defaultSort = { columnAccessor: 'name', direction: 'asc' },
+  fetching,
+  noRecordsText = 'No tricks',
+}: TrickTableProps) {
+  const [filter, setFilter] = useState<TrickFilter>(emptyTrickFilter)
+  const [sortStatus, setSortStatus] = useState<DataTableSortStatus<TrickRow>>(defaultSort)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
+  const tagsQuery = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
+  const assignmentsQuery = useQuery({ queryKey: ['tag-assignments'], queryFn: fetchTagAssignments })
+
+  const tagsById = useMemo(() => new Map((tagsQuery.data ?? []).map((t) => [t.id, t])), [tagsQuery.data])
+  const tagsByTrick = useMemo(() => {
+    const map = new Map<string, string[]>()
+    for (const a of assignmentsQuery.data ?? []) map.set(a.trickId, [...(map.get(a.trickId) ?? []), a.tagId])
+    return map
+  }, [assignmentsQuery.data])
+  const tagsOf = (trick: Trick) =>
+    (tagsByTrick.get(trick.id) ?? []).map((id) => tagsById.get(id)).filter((t): t is Tag => t !== undefined)
+
+  const propOptions = useMemo(
+    () => [...new Set(rows.map((r) => r.trick.props).filter((n): n is number => n != null))].sort((a, b) => a - b),
+    [rows],
+  )
+  const filtered = useMemo(() => {
+    const key = sortKeys[sortStatus.columnAccessor as SortKey] ?? sortKeys.name
+    return filterTricks(rows, filter, tagsByTrick).sort((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
+  }, [rows, filter, tagsByTrick, sortStatus])
+  const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const currentPage = Math.min(page, lastPage)
+  const shown = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+
+  return (
+    <Stack gap="xs">
+      <TrickFilterBar
+        filter={filter}
+        onChange={(next) => {
+          setFilter(next)
+          setPage(1)
+        }}
+        propOptions={propOptions}
+        tags={tagsQuery.data ?? []}
+      />
+      <DataTable<TrickRow>
+        idAccessor={(r) => r.trick.id}
+        records={shown}
+        fetching={fetching}
+        sortStatus={sortStatus}
+        onSortStatusChange={setSortStatus}
+        totalRecords={filtered.length}
+        recordsPerPage={pageSize}
+        page={currentPage}
+        onPageChange={setPage}
+        recordsPerPageOptions={pageSizes}
+        onRecordsPerPageChange={(size) => {
+          setPageSize(size)
+          setPage(1)
+        }}
+        withTableBorder
+        highlightOnHover
+        verticalSpacing="xs"
+        minHeight={filtered.length === 0 ? 150 : undefined}
+        noRecordsText={isFiltering(filter) ? 'No tricks match these filters' : noRecordsText}
+        onRowClick={onPick ? ({ record }) => onPick(record.trick) : undefined}
+        rowStyle={onPick ? () => ({ cursor: 'pointer' }) : undefined}
+        columns={[
+          {
+            accessor: 'name',
+            title: 'Name',
+            sortable: true,
+            render: ({ trick }) =>
+              onPick ? (
+                <Text size="sm" fw={500}>
+                  {trickLabel(trick)}
+                </Text>
+              ) : (
+                <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500}>
+                  {trickLabel(trick)}
+                </Anchor>
+              ),
+          },
+          {
+            accessor: 'siteswap',
+            title: 'Siteswap',
+            sortable: true,
+            render: ({ trick }) =>
+              trick.siteswap ? (
+                <Badge variant="outline" size="sm" style={{ textTransform: 'none' }}>
+                  {trick.siteswap}
+                </Badge>
+              ) : null,
+          },
+          { accessor: 'props', title: 'Props', sortable: true, textAlign: 'right', render: ({ trick }) => trick.props ?? '' },
+          { accessor: 'difficulty', title: 'Difficulty', sortable: true, textAlign: 'right', render: ({ trick }) => trick.difficulty ?? '' },
+          {
+            accessor: 'tags',
+            title: 'Tags',
+            width: 170,
+            render: ({ trick }) => (renderTags ? renderTags(trick, tagsOf(trick)) : <TagBadges tags={tagsOf(trick)} />),
+          },
+          {
+            accessor: 'lastPracticedAt',
+            title: 'Last practiced',
+            sortable: true,
+            hidden: withoutLastPracticed,
+            render: ({ lastPracticedAt }) => (
+              <Text size="xs" c="dimmed">
+                {lastPracticedAt ? timeAgo(lastPracticedAt) : 'never'}
+              </Text>
+            ),
+          },
+        ]}
+      />
+    </Stack>
+  )
+}

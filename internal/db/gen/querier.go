@@ -112,6 +112,9 @@ type Querier interface {
 	ListReferenceTargets(ctx context.Context, fromTrickID pgtype.UUID) ([]ListReferenceTargetsRow, error)
 	ListReferencesForTrick(ctx context.Context, fromTrickID pgtype.UUID) ([]TrickReference, error)
 	ListSiteswapNotations(ctx context.Context, ids []pgtype.UUID) ([]ListSiteswapNotationsRow, error)
+	// Every live tag the user put on a live trick, as (trick, tag) pairs: one
+	// query for a whole table's tags, to show and filter by.
+	ListTagAssignments(ctx context.Context, taggedBy pgtype.UUID) ([]ListTagAssignmentsRow, error)
 	// A user's own tags plus every fixed (system, owner_id NULL) tag.
 	ListTagsForOwner(ctx context.Context, ownerID pgtype.UUID) ([]Tag, error)
 	// Only the tags tagged_by applied: a trick on a public list is shared, but

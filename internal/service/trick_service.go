@@ -80,11 +80,12 @@ func (f TrickFields) unidentified() bool {
 	return (f.Name == nil || strings.TrimSpace(*f.Name) == "") && strings.TrimSpace(f.Siteswap) == ""
 }
 
-// TrickView is a trick plus its siteswap's notation ("" for none), the
-// shape the API serves.
+// TrickView is a trick plus its siteswap's notation ("" for none) and
+// prop count (0 for none), the shape the API serves.
 type TrickView struct {
 	dbgen.Trick
-	Siteswap string
+	Siteswap      string
+	SiteswapProps int32
 }
 
 // Create adds a new trick owned by owner.
@@ -140,19 +141,20 @@ func (s *TrickService) Views(ctx context.Context, tricks []dbgen.Trick) ([]Trick
 			ids = append(ids, t.SiteswapID)
 		}
 	}
-	notations := map[pgtype.UUID]string{}
+	siteswaps := map[pgtype.UUID]dbgen.ListSiteswapNotationsRow{}
 	if len(ids) > 0 {
 		rows, err := s.q.ListSiteswapNotations(ctx, ids)
 		if err != nil {
 			return nil, fmt.Errorf("trick: siteswap notations: %w", err)
 		}
 		for _, r := range rows {
-			notations[r.ID] = r.Notation
+			siteswaps[r.ID] = r
 		}
 	}
 	views := make([]TrickView, len(tricks))
 	for i, t := range tricks {
-		views[i] = TrickView{Trick: t, Siteswap: notations[t.SiteswapID]}
+		ss := siteswaps[t.SiteswapID]
+		views[i] = TrickView{Trick: t, Siteswap: ss.Notation, SiteswapProps: ss.NumProps}
 	}
 	return views, nil
 }

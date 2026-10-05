@@ -26,6 +26,7 @@ function TrickTags({ trick }: { trick: Trick }) {
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['trick-tags', trick.id] })
+    queryClient.invalidateQueries({ queryKey: ['tag-assignments'] })
     queryClient.invalidateQueries({ queryKey: ['tags'] })
   }
 

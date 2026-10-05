@@ -59,6 +59,16 @@ func (s *TagService) ListForTrick(ctx context.Context, trickID, taggedBy pgtype.
 	return tags, nil
 }
 
+// Assignments lists every tag user put on a live trick, as (trick, tag)
+// pairs.
+func (s *TagService) Assignments(ctx context.Context, user pgtype.UUID) ([]dbgen.ListTagAssignmentsRow, error) {
+	rows, err := s.q.ListTagAssignments(ctx, user)
+	if err != nil {
+		return nil, fmt.Errorf("tag: list assignments: %w", err)
+	}
+	return rows, nil
+}
+
 // AssignToTrick tags a trick, or refreshes a previously removed and
 // re-added assignment (upsert on the (trick, tag, tagged_by) key).
 func (s *TagService) AssignToTrick(ctx context.Context, trickID, tagID, taggedBy pgtype.UUID) error {

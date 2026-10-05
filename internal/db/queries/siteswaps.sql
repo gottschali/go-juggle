@@ -7,7 +7,7 @@ RETURNING *;
 SELECT * FROM siteswaps WHERE notation = $1;
 
 -- name: ListSiteswapNotations :many
-SELECT id, notation FROM siteswaps WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+SELECT id, notation, num_props FROM siteswaps WHERE id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: GetSiteswap :one
 SELECT * FROM siteswaps WHERE id = $1;

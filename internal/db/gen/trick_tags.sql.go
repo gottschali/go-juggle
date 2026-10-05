@@ -43,6 +43,42 @@ func (q *Queries) AddTrickTag(ctx context.Context, arg AddTrickTagParams) (Trick
 	return i, err
 }
 
+const listTagAssignments = `-- name: ListTagAssignments :many
+SELECT tt.trick_id, tt.tag_id
+FROM trick_tags tt
+JOIN tags t ON t.id = tt.tag_id AND t.deleted_at IS NULL
+JOIN tricks tr ON tr.id = tt.trick_id AND tr.deleted_at IS NULL
+WHERE tt.tagged_by = $1
+ORDER BY tt.trick_id, t.name
+`
+
+type ListTagAssignmentsRow struct {
+	TrickID pgtype.UUID `json:"trick_id"`
+	TagID   pgtype.UUID `json:"tag_id"`
+}
+
+// Every live tag the user put on a live trick, as (trick, tag) pairs: one
+// query for a whole table's tags, to show and filter by.
+func (q *Queries) ListTagAssignments(ctx context.Context, taggedBy pgtype.UUID) ([]ListTagAssignmentsRow, error) {
+	rows, err := q.db.Query(ctx, listTagAssignments, taggedBy)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTagAssignmentsRow{}
+	for rows.Next() {
+		var i ListTagAssignmentsRow
+		if err := rows.Scan(&i.TrickID, &i.TagID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTagsForTrick = `-- name: ListTagsForTrick :many
 SELECT t.id, t.owner_id, t.name, t.is_fixed, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by FROM tags t
 JOIN trick_tags tt ON tt.tag_id = t.id

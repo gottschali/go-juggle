@@ -482,7 +482,7 @@ function TrickHeader({ trick }: { trick: Trick }) {
   const navigate = useNavigate()
   const infoQuery = useTrickSiteswapInfo(trick)
   // The trick's own prop count wins; else the pattern's.
-  const props = trick.numProps ?? (infoQuery.data?.valid ? infoQuery.data.props : undefined)
+  const props = trick.props ?? (infoQuery.data?.valid ? infoQuery.data.props : undefined)
   const copy = useMutation({
     mutationFn: () => copyTrick(trick.id, uuidv7()),
     onSuccess: (copied) => {
