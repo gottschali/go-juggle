@@ -10,11 +10,9 @@ import {
   Modal,
   Pagination,
   SegmentedControl,
-  Select,
   SimpleGrid,
   Stack,
   Text,
-  Textarea,
   TextInput,
   Title,
   Tooltip,
@@ -30,7 +28,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { AddIcon, BackIcon, DeleteIcon, DragHandleIcon, EditIcon, FollowersIcon, ForkIcon, PublicIcon, SearchIcon, listIcons } from '../icons'
+import { AddIcon, BackIcon, DeleteIcon, DragHandleIcon, EditIcon, FollowersIcon, ForkIcon, PublicIcon, SearchIcon } from '../icons'
 import { useDebouncedValue } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
@@ -39,7 +37,6 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { errorMessage } from '../api/auth'
 import {
   addToList,
-  createList,
   deleteList,
   discoverLists,
   fetchList,
@@ -59,12 +56,11 @@ import type { ListEntry, TrickList } from '../api/types'
 import { ListIcon } from './ListIcon'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
+import { ListForm, NewListModal } from './ListForm'
 import { PrivateBadge } from './PrivateBadge'
 import { RequireSession } from './RequireSession'
 import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
-
-const iconOptions = Object.keys(listIcons).map((name) => ({ value: name, label: name.replace(/([a-z])([A-Z])/g, '$1 $2') }))
 
 function VisibilityBadge({ list }: { list: TrickList }) {
   if (list.builtIn) return <Badge variant="light">Built-in</Badge>
@@ -74,87 +70,6 @@ function VisibilityBadge({ list }: { list: TrickList }) {
     </Badge>
   ) : (
     <PrivateBadge />
-  )
-}
-
-/** Name, description, icon, and visibility: used to create a list and to edit one. */
-function ListForm({
-  initial,
-  submitLabel,
-  pending,
-  error,
-  onSubmit,
-}: {
-  initial?: TrickList
-  submitLabel: string
-  pending: boolean
-  error: string | null
-  onSubmit: (fields: ListFields) => void
-}) {
-  const [name, setName] = useState(initial?.name ?? '')
-  const [description, setDescription] = useState(initial?.description ?? '')
-  const [icon, setIcon] = useState<string | null>(initial?.icon ?? 'ListBullets')
-  const [visibility, setVisibility] = useState<ListFields['visibility']>(initial?.visibility ?? 'private')
-
-  return (
-    <Stack gap="xs">
-      <TextInput label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus required />
-      <Textarea
-        label="Description"
-        autosize
-        minRows={2}
-        value={description}
-        onChange={(e) => setDescription(e.currentTarget.value)}
-      />
-      <Select
-        label="Icon"
-        data={iconOptions}
-        value={icon}
-        onChange={setIcon}
-        leftSection={<ListIcon name={icon} size={16} />}
-        renderOption={({ option, checked }) => (
-          <Group gap="xs" wrap="nowrap">
-            <ListIcon name={option.value} size={16} />
-            <Text size="sm" fw={checked ? 600 : undefined}>
-              {option.label}
-            </Text>
-          </Group>
-        )}
-        allowDeselect={false}
-      />
-      <Stack gap={2}>
-        <Text size="sm" fw={500}>
-          Visibility
-        </Text>
-        <SegmentedControl
-          value={visibility}
-          onChange={(v) => setVisibility(v as ListFields['visibility'])}
-          data={[
-            { value: 'private', label: 'Private' },
-            { value: 'public', label: 'Public' },
-          ]}
-        />
-        <Text size="xs" c="dimmed">
-          {visibility === 'public'
-            ? 'Anyone signed in can see this list and the tricks on it.'
-            : 'Only you can see this list.'}
-        </Text>
-      </Stack>
-      {error ? (
-        <Alert color="red" title="Could not save list">
-          {error}
-        </Alert>
-      ) : null}
-      <Group justify="flex-end">
-        <Button
-          onClick={() => onSubmit({ name: name.trim(), description: description.trim(), icon: icon ?? '', visibility })}
-          loading={pending}
-          disabled={!name.trim()}
-        >
-          {submitLabel}
-        </Button>
-      </Group>
-    </Stack>
   )
 }
 
@@ -327,20 +242,8 @@ function DiscoverLists() {
 }
 
 function ListsOverview() {
-  const queryClient = useQueryClient()
   const [creating, setCreating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
-
-  const create = useMutation({
-    mutationFn: (fields: ListFields) => createList(uuidv7(), fields),
-    onSuccess: () => {
-      setCreating(false)
-      setError(null)
-      queryClient.invalidateQueries({ queryKey: ['lists'] })
-    },
-    onError: async (err) => setError(await errorMessage(err)),
-  })
 
   const lists = listsQuery.data ?? []
   return (
@@ -351,9 +254,7 @@ function ListsOverview() {
           New list
         </Button>
       </Group>
-      <Modal opened={creating} onClose={() => setCreating(false)} title="New list">
-        <ListForm submitLabel="Create list" pending={create.isPending} error={error} onSubmit={(f) => create.mutate(f)} />
-      </Modal>
+      <NewListModal opened={creating} onClose={() => setCreating(false)} />
 
       {listsQuery.isLoading ? <Loader size="sm" /> : null}
       {listsQuery.error ? (

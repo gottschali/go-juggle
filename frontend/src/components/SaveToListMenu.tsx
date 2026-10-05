@@ -1,19 +1,19 @@
-import { Button, Checkbox, Group, Menu, Modal, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import { Button, Checkbox, Menu, Tooltip } from '@mantine/core'
 import { AddIcon, SaveToListIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { errorMessage } from '../api/auth'
-import { addSiteswapsToList, addToList, createList, fetchLists, removeFromList } from '../api/lists'
+import { addSiteswapsToList, addToList, fetchLists, removeFromList } from '../api/lists'
 import { fetchListsContaining, fetchTrickForSiteswap } from '../api/tricks'
-import { uuidv7 } from '../lib/uuid'
+import type { TrickList } from '../api/types'
 import { ListIcon } from './ListIcon'
+import { NewListModal } from './ListForm'
 
 interface ListMembershipMenuProps {
   /** Ids of the user's lists that already hold the item. */
   containing: Set<string>
   onToggle: (listId: string, add: boolean) => void
-  /** Creates a list with the item on it. */
-  onCreate: (name: string) => Promise<void>
+  /** Puts the item on a list just created for it. */
+  onCreate: (list: TrickList) => Promise<void>
 }
 
 /** A menu of the user's own lists, each a checkbox toggling membership, plus "New list". */
@@ -22,17 +22,6 @@ function ListMembershipMenu({ containing, onToggle, onCreate }: ListMembershipMe
   const own = (listsQuery.data ?? []).filter((l) => l.owned)
   const [creating, setCreating] = useState(false)
   const [menuOpened, setMenuOpened] = useState(false)
-  const [name, setName] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const create = useMutation({
-    mutationFn: () => onCreate(name.trim()),
-    onSuccess: () => {
-      setCreating(false)
-      setName('')
-      setError(null)
-    },
-    onError: async (err) => setError(await errorMessage(err)),
-  })
 
   return (
     <>
@@ -68,27 +57,10 @@ function ListMembershipMenu({ containing, onToggle, onCreate }: ListMembershipMe
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
-      <Modal opened={creating} onClose={() => setCreating(false)} title="New list">
-        <Stack gap="xs">
-          <TextInput label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
-          {error ? (
-            <Text size="xs" c="red">
-              {error}
-            </Text>
-          ) : null}
-          <Group justify="flex-end">
-            <Button onClick={() => create.mutate()} loading={create.isPending} disabled={!name.trim()}>
-              Create and save
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+      <NewListModal opened={creating} onClose={() => setCreating(false)} onCreated={onCreate} submitLabel="Create and save" />
     </>
   )
 }
-
-const newPrivateList = (name: string) =>
-  createList(uuidv7(), { name, icon: 'ListBullets', visibility: 'private' })
 
 /** Toggles a trick's membership in the user's lists. */
 export function SaveToListMenu({ trickId }: { trickId: string }) {
@@ -109,8 +81,7 @@ export function SaveToListMenu({ trickId }: { trickId: string }) {
     <ListMembershipMenu
       containing={new Set(containingQuery.data ?? [])}
       onToggle={(listId, add) => toggle.mutate({ listId, add })}
-      onCreate={async (name) => {
-        const list = await newPrivateList(name)
+      onCreate={async (list) => {
         await addToList(list.id, trickId)
         invalidate(list.id)
       }}
@@ -154,8 +125,7 @@ export function SaveSiteswapToListMenu({ notation }: { notation: string }) {
     <ListMembershipMenu
       containing={new Set(trickId ? (containingQuery.data ?? []) : [])}
       onToggle={(listId, add) => toggle.mutate({ listId, add })}
-      onCreate={async (name) => {
-        const list = await newPrivateList(name)
+      onCreate={async (list) => {
         await addSiteswapsToList(list.id, [notation])
         invalidate(list.id)
       }}
