@@ -1,9 +1,10 @@
-import { ActionIcon, Alert, Anchor, Badge, Button, Group, Loader, Stack, Table, Text, TextInput, Title, Tooltip } from '@mantine/core'
-import { RemoveIcon, SettingsIcon, UploadIcon } from '../icons'
+import { ActionIcon, Alert, Badge, Button, Group, Loader, Popover, Stack, Text, TextInput, Title, Tooltip } from '@mantine/core'
+import { AddIcon, RemoveIcon, SettingsIcon, UploadIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { assignTag, createTag, fetchTags, fetchTagsForTrick, removeTag } from '../api/tags'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { fetchLeastRecentlyPracticed } from '../api/practice'
+import { assignTag, createTag, fetchTags, removeTag } from '../api/tags'
 import { errorMessage } from '../api/auth'
 import { createTrick, fetchTricks, trickLabel } from '../api/tricks'
 import type { Tag, Trick } from '../api/types'
@@ -15,14 +16,12 @@ import { ImportTricksWizard } from './ImportTricksWizard'
 import { ManageTagsModal } from './ManageTagsModal'
 import { RequireSession } from './RequireSession'
 import { TrickDetail } from './TrickDetail'
+import { TrickTable } from './TrickTable'
 
-function TrickTags({ trick }: { trick: Trick }) {
+/** A library row's tags: each removable, plus a small add button opening a tag picker that can create tags too. */
+function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }) {
   const queryClient = useQueryClient()
-
-  const assignedQuery = useQuery({
-    queryKey: ['trick-tags', trick.id],
-    queryFn: () => fetchTagsForTrick(trick.id),
-  })
+  const [adding, setAdding] = useState(false)
   const allTagsQuery = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
 
   const invalidate = () => {
@@ -47,66 +46,59 @@ function TrickTags({ trick }: { trick: Trick }) {
     onSuccess: invalidate,
   })
 
-  const assigned = assignedQuery.data ?? []
   const assignedIds = new Set(assigned.map((t) => t.id))
   const available = (allTagsQuery.data ?? []).filter((t: Tag) => !assignedIds.has(t.id))
 
   return (
-    <Stack gap={4}>
-      <Group gap={4} wrap="wrap">
-        {assigned.map((tag) => (
-          <Badge
-            key={tag.id}
-            variant="light"
-            color={tagColor(tag.id)}
-            rightSection={
-              <ActionIcon
-                size="xs"
-                variant="transparent"
-                color="gray"
-                aria-label={`Remove ${tag.name}`}
-                onClick={() => removeMutation.mutate(tag.id)}
-              >
-                <RemoveIcon size={10} />
-              </ActionIcon>
-            }
-          >
-            {tag.name}
-          </Badge>
-        ))}
-      </Group>
-      <CreatableSelect
-        placeholder="Add tag"
-        size="xs"
-        data={available.map((t: Tag) => ({ value: t.id, label: t.name }))}
-        value={null}
-        onSelect={(tagId) => assignMutation.mutate(tagId)}
-        onCreate={(name) => createAndAssignMutation.mutate(name)}
-        creating={createAndAssignMutation.isPending}
-      />
-    </Stack>
-  )
-}
-
-function TrickRow({ trick }: { trick: Trick }) {
-  return (
-    <Table.Tr>
-      <Table.Td>
-        <Anchor component={Link} to={`?trick=${trick.id}`} fw={500}>
-          {trickLabel(trick)}
-        </Anchor>
-      </Table.Td>
-      <Table.Td>
-        {trick.siteswap && trick.name ? (
-          <Badge variant="outline" style={{ textTransform: 'none' }}>
-            {trick.siteswap}
-          </Badge>
-        ) : null}
-      </Table.Td>
-      <Table.Td>
-        <TrickTags trick={trick} />
-      </Table.Td>
-    </Table.Tr>
+    <Group gap={4} wrap="wrap">
+      {assigned.map((tag) => (
+        <Badge
+          key={tag.id}
+          size="sm"
+          variant="light"
+          color={tagColor(tag.id)}
+          rightSection={
+            <ActionIcon
+              size="xs"
+              variant="transparent"
+              color="gray"
+              aria-label={`Remove ${tag.name}`}
+              onClick={() => removeMutation.mutate(tag.id)}
+            >
+              <RemoveIcon size={10} />
+            </ActionIcon>
+          }
+        >
+          {tag.name}
+        </Badge>
+      ))}
+      <Popover opened={adding} onChange={setAdding} position="bottom-start" shadow="md" trapFocus>
+        <Popover.Target>
+          <Tooltip label="Add a tag" disabled={adding}>
+            <ActionIcon size="sm" variant="subtle" color="gray" aria-label={`Tag ${trickLabel(trick)}`} onClick={() => setAdding((o) => !o)}>
+              <AddIcon size={12} />
+            </ActionIcon>
+          </Tooltip>
+        </Popover.Target>
+        <Popover.Dropdown p="xs">
+          <CreatableSelect
+            placeholder="Tag name"
+            size="xs"
+            data={available.map((t: Tag) => ({ value: t.id, label: t.name }))}
+            value={null}
+            onSelect={(tagId) => {
+              assignMutation.mutate(tagId)
+              setAdding(false)
+            }}
+            onCreate={(name) => {
+              createAndAssignMutation.mutate(name)
+              setAdding(false)
+            }}
+            creating={createAndAssignMutation.isPending}
+          />
+        </Popover.Dropdown>
+      </Popover>
+    </Group>
   )
 }
 
@@ -120,6 +112,12 @@ function TrickLibrary() {
   useTrickAutofill({ name: newTrickName, siteswap: newSiteswap, setName: setNewTrickName })
 
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
+  // When each trick was last practiced; shares the trick picker's cache.
+  const recencyQuery = useQuery({ queryKey: ['tricks-least-recent', 500], queryFn: () => fetchLeastRecentlyPracticed(500) })
+  const rows = useMemo(() => {
+    const lastPracticed = new Map((recencyQuery.data ?? []).map((s) => [s.trick.id, s.lastPracticedAt]))
+    return (tricksQuery.data ?? []).map((trick) => ({ trick, lastPracticedAt: lastPracticed.get(trick.id) ?? null }))
+  }, [tricksQuery.data, recencyQuery.data])
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -192,23 +190,10 @@ function TrickLibrary() {
       ) : null}
 
       {tricksQuery.data && tricksQuery.data.length > 0 ? (
-        <Table verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Name</Table.Th>
-              <Table.Th>Siteswap</Table.Th>
-              <Table.Th>Tags</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {tricksQuery.data.map((trick) => (
-              <TrickRow key={trick.id} trick={trick} />
-            ))}
-          </Table.Tbody>
-        </Table>
+        <TrickTable rows={rows} renderTags={(trick, tags) => <TrickTags trick={trick} assigned={tags} />} />
       ) : tricksQuery.data ? (
         <Text size="sm" c="dimmed">
-          No tricks yet. Add one above, or copy one from a list in Trick Lists.
+          No tricks yet. Add one above, import your records, or copy one from a list in Trick Lists.
         </Text>
       ) : null}
     </Stack>
