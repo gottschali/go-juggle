@@ -69,8 +69,8 @@ export const fetchListsContaining = async (trickId: string): Promise<string[]> =
 
 /** The current user's own trick for a pattern, or null if they have none. */
 export const fetchTrickForSiteswap = async (siteswap: string): Promise<Trick | null> => {
-  const body = await apiClient.get('tricks/for-siteswap', { searchParams: { siteswap } }).json<{ trick: Trick | null }>()
-  return body.trick
+  const body = await apiClient.get('tricks/for-siteswap', { searchParams: { siteswap } }).json<{ trick?: Trick }>()
+  return body.trick ?? null
 }
 
 /** A trick's display name: its name, else its siteswap. */

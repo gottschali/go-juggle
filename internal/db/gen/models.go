@@ -428,18 +428,25 @@ type TrickLink struct {
 }
 
 type TrickList struct {
-	ID          pgtype.UUID        `json:"id"`
+	ID           pgtype.UUID        `json:"id"`
+	UserID       pgtype.UUID        `json:"user_id"`
+	Name         string             `json:"name"`
+	Description  pgtype.Text        `json:"description"`
+	Icon         pgtype.Text        `json:"icon"`
+	Visibility   ListVisibility     `json:"visibility"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	CreatedBy    pgtype.UUID        `json:"created_by"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy    pgtype.UUID        `json:"updated_by"`
+	DeletedAt    pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy    pgtype.UUID        `json:"deleted_by"`
+	ForkedFromID pgtype.UUID        `json:"forked_from_id"`
+}
+
+type TrickListFollow struct {
 	UserID      pgtype.UUID        `json:"user_id"`
-	Name        string             `json:"name"`
-	Description pgtype.Text        `json:"description"`
-	Icon        pgtype.Text        `json:"icon"`
-	Visibility  ListVisibility     `json:"visibility"`
+	TrickListID pgtype.UUID        `json:"trick_list_id"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	CreatedBy   pgtype.UUID        `json:"created_by"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy   pgtype.UUID        `json:"updated_by"`
-	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy   pgtype.UUID        `json:"deleted_by"`
 }
 
 type TrickListItem struct {

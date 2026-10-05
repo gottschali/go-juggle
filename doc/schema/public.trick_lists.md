@@ -4,7 +4,7 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | uuid |  | false | [public.trick_list_items](public.trick_list_items.md) |  |  |
+| id | uuid |  | false | [public.trick_lists](public.trick_lists.md) [public.trick_list_items](public.trick_list_items.md) [public.trick_list_follows](public.trick_list_follows.md) |  |  |
 | user_id | uuid |  | false |  | [public.users](public.users.md) |  |
 | name | text |  | false |  |  |  |
 | description | text |  | true |  |  |  |
@@ -16,6 +16,7 @@
 | updated_by | uuid |  | false |  | [public.users](public.users.md) |  |
 | deleted_at | timestamp with time zone |  | true |  |  |  |
 | deleted_by | uuid |  | true |  | [public.users](public.users.md) |  |
+| forked_from_id | uuid |  | true |  | [public.trick_lists](public.trick_lists.md) |  |
 
 ## Constraints
 
@@ -26,6 +27,7 @@
 | trick_lists_deleted_by_fkey | FOREIGN KEY | FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE |
 | trick_lists_updated_by_fkey | FOREIGN KEY | FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE |
 | trick_lists_user_id_fkey | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |
+| trick_lists_forked_from_id_fkey | FOREIGN KEY | FOREIGN KEY (forked_from_id) REFERENCES trick_lists(id) ON DELETE SET NULL |
 | trick_lists_pkey | PRIMARY KEY | PRIMARY KEY (id) |
 
 ## Indexes
@@ -35,13 +37,16 @@
 | trick_lists_pkey | CREATE UNIQUE INDEX trick_lists_pkey ON public.trick_lists USING btree (id) |
 | trick_lists_user_id_idx | CREATE INDEX trick_lists_user_id_idx ON public.trick_lists USING btree (user_id) |
 | trick_lists_public_name_idx | CREATE INDEX trick_lists_public_name_idx ON public.trick_lists USING btree (name) WHERE ((visibility = 'public'::list_visibility) AND (deleted_at IS NULL)) |
+| trick_lists_forked_from_id_idx | CREATE INDEX trick_lists_forked_from_id_idx ON public.trick_lists USING btree (forked_from_id) WHERE (forked_from_id IS NOT NULL) |
 
 ## Relations
 
 ```mermaid
 erDiagram
 
+"public.trick_lists" }o--o| "public.trick_lists" : "FOREIGN KEY (forked_from_id) REFERENCES trick_lists(id) ON DELETE SET NULL"
 "public.trick_list_items" }o--|| "public.trick_lists" : "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE"
+"public.trick_list_follows" }o--|| "public.trick_lists" : "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE"
 "public.trick_lists" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_lists" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_lists" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
@@ -60,6 +65,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  uuid forked_from_id FK
 }
 "public.trick_list_items" {
   uuid trick_list_id FK
@@ -71,6 +77,11 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+}
+"public.trick_list_follows" {
+  uuid user_id FK
+  uuid trick_list_id FK
+  timestamp_with_time_zone created_at
 }
 "public.users" {
   uuid id

@@ -12,20 +12,21 @@ import (
 )
 
 const createTrickList = `-- name: CreateTrickList :one
-INSERT INTO trick_lists (id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $7, $8)
-RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+INSERT INTO trick_lists (id, user_id, name, description, icon, visibility, forked_from_id, created_at, created_by, updated_at, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $9, $7, $8, $7, $8)
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id
 `
 
 type CreateTrickListParams struct {
-	ID          pgtype.UUID        `json:"id"`
-	UserID      pgtype.UUID        `json:"user_id"`
-	Name        string             `json:"name"`
-	Description pgtype.Text        `json:"description"`
-	Icon        pgtype.Text        `json:"icon"`
-	Visibility  ListVisibility     `json:"visibility"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	CreatedBy   pgtype.UUID        `json:"created_by"`
+	ID           pgtype.UUID        `json:"id"`
+	UserID       pgtype.UUID        `json:"user_id"`
+	Name         string             `json:"name"`
+	Description  pgtype.Text        `json:"description"`
+	Icon         pgtype.Text        `json:"icon"`
+	Visibility   ListVisibility     `json:"visibility"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	CreatedBy    pgtype.UUID        `json:"created_by"`
+	ForkedFromID pgtype.UUID        `json:"forked_from_id"`
 }
 
 func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams) (TrickList, error) {
@@ -38,6 +39,7 @@ func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams
 		arg.Visibility,
 		arg.CreatedAt,
 		arg.CreatedBy,
+		arg.ForkedFromID,
 	)
 	var i TrickList
 	err := row.Scan(
@@ -53,12 +55,30 @@ func (q *Queries) CreateTrickList(ctx context.Context, arg CreateTrickListParams
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.ForkedFromID,
 	)
 	return i, err
 }
 
+const followTrickList = `-- name: FollowTrickList :exec
+INSERT INTO trick_list_follows (user_id, trick_list_id, created_at)
+VALUES ($1, $2, $3)
+ON CONFLICT (user_id, trick_list_id) DO NOTHING
+`
+
+type FollowTrickListParams struct {
+	UserID      pgtype.UUID        `json:"user_id"`
+	TrickListID pgtype.UUID        `json:"trick_list_id"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+func (q *Queries) FollowTrickList(ctx context.Context, arg FollowTrickListParams) error {
+	_, err := q.db.Exec(ctx, followTrickList, arg.UserID, arg.TrickListID, arg.CreatedAt)
+	return err
+}
+
 const getTrickList = `-- name: GetTrickList :one
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_lists WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id FROM trick_lists WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error) {
@@ -77,12 +97,13 @@ func (q *Queries) GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, 
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.ForkedFromID,
 	)
 	return i, err
 }
 
 const getTrickListByOwnerName = `-- name: GetTrickListByOwnerName :one
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_lists WHERE user_id = $1 AND name = $2 AND deleted_at IS NULL
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id FROM trick_lists WHERE user_id = $1 AND name = $2 AND deleted_at IS NULL
 `
 
 type GetTrickListByOwnerNameParams struct {
@@ -106,30 +127,47 @@ func (q *Queries) GetTrickListByOwnerName(ctx context.Context, arg GetTrickListB
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.ForkedFromID,
 	)
 	return i, err
 }
 
 const getTrickListWithOwner = `-- name: GetTrickListWithOwner :one
 SELECT
-    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by,
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id,
     u.is_system AS is_built_in,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
-     WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count
+     WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
+    EXISTS (SELECT 1 FROM trick_list_follows f WHERE f.trick_list_id = l.id AND f.user_id = $1)::boolean AS following,
+    (SELECT COUNT(*) FROM trick_list_follows f WHERE f.trick_list_id = l.id)::bigint AS follower_count,
+    (SELECT COUNT(*) FROM trick_lists c WHERE c.forked_from_id = l.id AND c.deleted_at IS NULL)::bigint AS fork_count,
+    -- '' when it isn't a fork, or its source is gone or no longer readable.
+    COALESCE((SELECT src.name FROM trick_lists src
+     WHERE src.id = l.forked_from_id AND src.deleted_at IS NULL
+       AND (src.visibility = 'public' OR src.user_id = $1)), '')::text AS forked_from_name
 FROM trick_lists l
 JOIN users u ON u.id = l.user_id
-WHERE l.id = $1 AND l.deleted_at IS NULL
+WHERE l.id = $2 AND l.deleted_at IS NULL
 `
 
-type GetTrickListWithOwnerRow struct {
-	TrickList TrickList `json:"trick_list"`
-	IsBuiltIn bool      `json:"is_built_in"`
-	ItemCount int64     `json:"item_count"`
+type GetTrickListWithOwnerParams struct {
+	UserID pgtype.UUID `json:"user_id"`
+	ID     pgtype.UUID `json:"id"`
 }
 
-func (q *Queries) GetTrickListWithOwner(ctx context.Context, id pgtype.UUID) (GetTrickListWithOwnerRow, error) {
-	row := q.db.QueryRow(ctx, getTrickListWithOwner, id)
+type GetTrickListWithOwnerRow struct {
+	TrickList      TrickList `json:"trick_list"`
+	IsBuiltIn      bool      `json:"is_built_in"`
+	ItemCount      int64     `json:"item_count"`
+	Following      bool      `json:"following"`
+	FollowerCount  int64     `json:"follower_count"`
+	ForkCount      int64     `json:"fork_count"`
+	ForkedFromName string    `json:"forked_from_name"`
+}
+
+func (q *Queries) GetTrickListWithOwner(ctx context.Context, arg GetTrickListWithOwnerParams) (GetTrickListWithOwnerRow, error) {
+	row := q.db.QueryRow(ctx, getTrickListWithOwner, arg.UserID, arg.ID)
 	var i GetTrickListWithOwnerRow
 	err := row.Scan(
 		&i.TrickList.ID,
@@ -144,42 +182,66 @@ func (q *Queries) GetTrickListWithOwner(ctx context.Context, id pgtype.UUID) (Ge
 		&i.TrickList.UpdatedBy,
 		&i.TrickList.DeletedAt,
 		&i.TrickList.DeletedBy,
+		&i.TrickList.ForkedFromID,
 		&i.IsBuiltIn,
 		&i.ItemCount,
+		&i.Following,
+		&i.FollowerCount,
+		&i.ForkCount,
+		&i.ForkedFromName,
 	)
 	return i, err
 }
 
-const listReadableTrickLists = `-- name: ListReadableTrickLists :many
+const listLibraryTrickLists = `-- name: ListLibraryTrickLists :many
 SELECT
-    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by,
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id,
     u.is_system AS is_built_in,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
-     WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count
+     WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
+    EXISTS (SELECT 1 FROM trick_list_follows f WHERE f.trick_list_id = l.id AND f.user_id = $1)::boolean AS following,
+    (SELECT COUNT(*) FROM trick_list_follows f WHERE f.trick_list_id = l.id)::bigint AS follower_count,
+    (SELECT COUNT(*) FROM trick_lists c WHERE c.forked_from_id = l.id AND c.deleted_at IS NULL)::bigint AS fork_count,
+    -- '' when it isn't a fork, or its source is gone or no longer readable.
+    COALESCE((SELECT src.name FROM trick_lists src
+     WHERE src.id = l.forked_from_id AND src.deleted_at IS NULL
+       AND (src.visibility = 'public' OR src.user_id = $1)), '')::text AS forked_from_name
 FROM trick_lists l
 JOIN users u ON u.id = l.user_id
-WHERE l.deleted_at IS NULL AND (l.user_id = $1 OR l.visibility = 'public')
+WHERE l.deleted_at IS NULL
+  AND (
+    l.user_id = $1
+    OR (l.visibility = 'public' AND (
+        u.is_system
+        OR EXISTS (SELECT 1 FROM trick_list_follows f WHERE f.trick_list_id = l.id AND f.user_id = $1)
+    ))
+  )
 ORDER BY (l.user_id = $1) DESC, u.is_system DESC, l.name
 `
 
-type ListReadableTrickListsRow struct {
-	TrickList TrickList `json:"trick_list"`
-	IsBuiltIn bool      `json:"is_built_in"`
-	ItemCount int64     `json:"item_count"`
+type ListLibraryTrickListsRow struct {
+	TrickList      TrickList `json:"trick_list"`
+	IsBuiltIn      bool      `json:"is_built_in"`
+	ItemCount      int64     `json:"item_count"`
+	Following      bool      `json:"following"`
+	FollowerCount  int64     `json:"follower_count"`
+	ForkCount      int64     `json:"fork_count"`
+	ForkedFromName string    `json:"forked_from_name"`
 }
 
-// The user's own lists plus everyone's public ones, own first. is_built_in
-// marks the system account's lists; other owners stay anonymous.
-func (q *Queries) ListReadableTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListReadableTrickListsRow, error) {
-	rows, err := q.db.Query(ctx, listReadableTrickLists, userID)
+// A user's library: their own lists, the public lists they follow, and the
+// built-in ones, own first. is_built_in marks the system account's lists;
+// other owners stay anonymous.
+func (q *Queries) ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error) {
+	rows, err := q.db.Query(ctx, listLibraryTrickLists, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListReadableTrickListsRow{}
+	items := []ListLibraryTrickListsRow{}
 	for rows.Next() {
-		var i ListReadableTrickListsRow
+		var i ListLibraryTrickListsRow
 		if err := rows.Scan(
 			&i.TrickList.ID,
 			&i.TrickList.UserID,
@@ -193,8 +255,114 @@ func (q *Queries) ListReadableTrickLists(ctx context.Context, userID pgtype.UUID
 			&i.TrickList.UpdatedBy,
 			&i.TrickList.DeletedAt,
 			&i.TrickList.DeletedBy,
+			&i.TrickList.ForkedFromID,
 			&i.IsBuiltIn,
 			&i.ItemCount,
+			&i.Following,
+			&i.FollowerCount,
+			&i.ForkCount,
+			&i.ForkedFromName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPublicTrickLists = `-- name: ListPublicTrickLists :many
+SELECT
+    l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id,
+    u.is_system AS is_built_in,
+    (SELECT COUNT(*) FROM trick_list_items i
+     JOIN tricks t ON t.id = i.trick_id
+     WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
+    EXISTS (SELECT 1 FROM trick_list_follows f WHERE f.trick_list_id = l.id AND f.user_id = $1)::boolean AS following,
+    (SELECT COUNT(*) FROM trick_list_follows f WHERE f.trick_list_id = l.id)::bigint AS follower_count,
+    (SELECT COUNT(*) FROM trick_lists c WHERE c.forked_from_id = l.id AND c.deleted_at IS NULL)::bigint AS fork_count,
+    -- '' when it isn't a fork, or its source is gone or no longer readable.
+    COALESCE((SELECT src.name FROM trick_lists src
+     WHERE src.id = l.forked_from_id AND src.deleted_at IS NULL
+       AND (src.visibility = 'public' OR src.user_id = $1)), '')::text AS forked_from_name,
+    COUNT(*) OVER ()::bigint AS total_count
+FROM trick_lists l
+JOIN users u ON u.id = l.user_id
+WHERE l.deleted_at IS NULL
+  AND l.visibility = 'public'
+  AND l.user_id <> $1
+  AND NOT u.is_system
+  AND ($2::text = '' OR l.name ILIKE '%' || $2::text || '%')
+ORDER BY
+    CASE WHEN $3::text = 'popular' THEN
+        (SELECT COUNT(*) FROM trick_list_follows f WHERE f.trick_list_id = l.id)
+        + (SELECT COUNT(*) FROM trick_lists c WHERE c.forked_from_id = l.id AND c.deleted_at IS NULL)
+    END DESC NULLS LAST,
+    l.created_at DESC,
+    l.id
+LIMIT $5 OFFSET $4
+`
+
+type ListPublicTrickListsParams struct {
+	UserID    pgtype.UUID `json:"user_id"`
+	Search    string      `json:"search"`
+	Sort      string      `json:"sort"`
+	RowOffset int32       `json:"row_offset"`
+	RowLimit  int32       `json:"row_limit"`
+}
+
+type ListPublicTrickListsRow struct {
+	TrickList      TrickList `json:"trick_list"`
+	IsBuiltIn      bool      `json:"is_built_in"`
+	ItemCount      int64     `json:"item_count"`
+	Following      bool      `json:"following"`
+	FollowerCount  int64     `json:"follower_count"`
+	ForkCount      int64     `json:"fork_count"`
+	ForkedFromName string    `json:"forked_from_name"`
+	TotalCount     int64     `json:"total_count"`
+}
+
+// One page of other users' public lists (built-in ones are listed in every
+// library already), filtered by a name search and ordered by popularity
+// (followers plus forks) or recency. total_count is the unpaged count.
+func (q *Queries) ListPublicTrickLists(ctx context.Context, arg ListPublicTrickListsParams) ([]ListPublicTrickListsRow, error) {
+	rows, err := q.db.Query(ctx, listPublicTrickLists,
+		arg.UserID,
+		arg.Search,
+		arg.Sort,
+		arg.RowOffset,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPublicTrickListsRow{}
+	for rows.Next() {
+		var i ListPublicTrickListsRow
+		if err := rows.Scan(
+			&i.TrickList.ID,
+			&i.TrickList.UserID,
+			&i.TrickList.Name,
+			&i.TrickList.Description,
+			&i.TrickList.Icon,
+			&i.TrickList.Visibility,
+			&i.TrickList.CreatedAt,
+			&i.TrickList.CreatedBy,
+			&i.TrickList.UpdatedAt,
+			&i.TrickList.UpdatedBy,
+			&i.TrickList.DeletedAt,
+			&i.TrickList.DeletedBy,
+			&i.TrickList.ForkedFromID,
+			&i.IsBuiltIn,
+			&i.ItemCount,
+			&i.Following,
+			&i.FollowerCount,
+			&i.ForkCount,
+			&i.ForkedFromName,
+			&i.TotalCount,
 		); err != nil {
 			return nil, err
 		}
@@ -207,7 +375,7 @@ func (q *Queries) ListReadableTrickLists(ctx context.Context, userID pgtype.UUID
 }
 
 const listTrickListsByUser = `-- name: ListTrickListsByUser :many
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) ([]TrickList, error) {
@@ -232,6 +400,7 @@ func (q *Queries) ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) 
 			&i.UpdatedBy,
 			&i.DeletedAt,
 			&i.DeletedBy,
+			&i.ForkedFromID,
 		); err != nil {
 			return nil, err
 		}
@@ -291,11 +460,25 @@ func (q *Queries) SoftDeleteTrickList(ctx context.Context, arg SoftDeleteTrickLi
 	return err
 }
 
+const unfollowTrickList = `-- name: UnfollowTrickList :exec
+DELETE FROM trick_list_follows WHERE user_id = $1 AND trick_list_id = $2
+`
+
+type UnfollowTrickListParams struct {
+	UserID      pgtype.UUID `json:"user_id"`
+	TrickListID pgtype.UUID `json:"trick_list_id"`
+}
+
+func (q *Queries) UnfollowTrickList(ctx context.Context, arg UnfollowTrickListParams) error {
+	_, err := q.db.Exec(ctx, unfollowTrickList, arg.UserID, arg.TrickListID)
+	return err
+}
+
 const updateTrickList = `-- name: UpdateTrickList :one
 UPDATE trick_lists
 SET name = $2, description = $3, icon = $4, visibility = $5, updated_at = $6, updated_by = $7
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, forked_from_id
 `
 
 type UpdateTrickListParams struct {
@@ -332,6 +515,7 @@ func (q *Queries) UpdateTrickList(ctx context.Context, arg UpdateTrickListParams
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.ForkedFromID,
 	)
 	return i, err
 }

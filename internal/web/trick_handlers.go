@@ -172,14 +172,14 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		Siteswap string `query:"siteswap" required:"true" minLength:"1" doc:"Siteswap notation"`
 	}) (*struct {
 		Body struct {
-			Trick *trickBody `json:"trick" doc:"Null when the user has no trick for this pattern"`
+			Trick *trickBody `json:"trick,omitempty" doc:"Absent when the user has no trick for this pattern"`
 		}
 	}, error,
 	) {
 		user, _ := UserFromContext(ctx)
 		resp := &struct {
 			Body struct {
-				Trick *trickBody `json:"trick" doc:"Null when the user has no trick for this pattern"`
+				Trick *trickBody `json:"trick,omitempty" doc:"Absent when the user has no trick for this pattern"`
 			}
 		}{}
 		trick, err := tricks.FindForSiteswap(ctx, user.ID, input.Siteswap)

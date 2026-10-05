@@ -300,6 +300,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lists/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get lists discover */
+        get: operations["get-lists-discover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lists/{id}": {
         parameters: {
             query?: never;
@@ -317,6 +334,41 @@ export interface paths {
         head?: never;
         /** Patch lists by ID */
         patch: operations["patch-lists-by-id"];
+        trace?: never;
+    };
+    "/lists/{id}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put lists by ID follow */
+        put: operations["put-lists-by-id-follow"];
+        post?: never;
+        /** Delete lists by ID follow */
+        delete: operations["delete-lists-by-id-follow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lists/{id}/fork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post lists by ID fork */
+        post: operations["post-lists-by-id-fork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/lists/{id}/items": {
@@ -901,6 +953,20 @@ export interface components {
              */
             props: number;
         };
+        DiscoverBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/DiscoverBody.json
+             */
+            readonly $schema?: string;
+            lists: components["schemas"]["ListBody"][] | null;
+            /**
+             * Format: int64
+             * @description How many lists match, across all pages
+             */
+            total: number;
+        };
         ErrorDetail: {
             /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
             location?: string;
@@ -986,8 +1052,8 @@ export interface components {
              * @example /api/v1/schemas/Get-tricks-for-siteswapResponse.json
              */
             readonly $schema?: string;
-            /** @description Null when the user has no trick for this pattern */
-            trick: components["schemas"]["TrickBody"];
+            /** @description Absent when the user has no trick for this pattern */
+            trick?: components["schemas"]["TrickBody"];
         };
         GoalBody: {
             /**
@@ -1104,6 +1170,14 @@ export interface components {
             builtIn: boolean;
             createdAt: string;
             description: string | null;
+            /** Format: int64 */
+            followerCount: number;
+            /** @description Whether the current user follows this list */
+            following: boolean;
+            /** Format: int64 */
+            forkCount: number;
+            /** @description The list this one was forked from, if the current user can still read it */
+            forkedFrom?: components["schemas"]["ListRefBody"];
             /** @description Phosphor icon name */
             icon: string | null;
             id: string;
@@ -1120,6 +1194,10 @@ export interface components {
             /** @description Opaque sort key; send a neighbour's key back to move an item next to it */
             position: string;
             trick: components["schemas"]["TrickBody"];
+        };
+        ListRefBody: {
+            id: string;
+            name: string;
         };
         LoginOutputBody: {
             /**
@@ -1291,6 +1369,16 @@ export interface components {
             trickId: string;
             /** Format: int32 */
             windowSessions?: number;
+        };
+        "Post-lists-by-id-forkRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-lists-by-id-forkRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Client-generated UUIDv7 for the copy */
+            id: string;
         };
         "Post-lists-by-id-items-by-trick-id-moveRequest": {
             /**
@@ -2438,6 +2526,42 @@ export interface operations {
             };
         };
     };
+    "get-lists-discover": {
+        parameters: {
+            query?: {
+                /** @description Matches list names, case-insensitively */
+                q?: string;
+                /** @description popular: most followers plus forks first; recent: newest first */
+                sort?: "popular" | "recent";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-lists-by-id": {
         parameters: {
             query?: never;
@@ -2510,6 +2634,101 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Patch-lists-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-lists-by-id-follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-lists-by-id-follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-lists-by-id-fork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-lists-by-id-forkRequest"];
             };
         };
         responses: {

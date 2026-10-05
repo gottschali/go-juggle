@@ -8,7 +8,7 @@
 | [public.sessions](public.sessions.md) | 5 |  | BASE TABLE |
 | [public.siteswaps](public.siteswaps.md) | 10 |  | BASE TABLE |
 | [public.tricks](public.tricks.md) | 13 |  | BASE TABLE |
-| [public.trick_lists](public.trick_lists.md) | 12 |  | BASE TABLE |
+| [public.trick_lists](public.trick_lists.md) | 13 |  | BASE TABLE |
 | [public.trick_list_items](public.trick_list_items.md) | 9 |  | BASE TABLE |
 | [public.tags](public.tags.md) | 10 |  | BASE TABLE |
 | [public.trick_tags](public.trick_tags.md) | 4 |  | BASE TABLE |
@@ -19,6 +19,7 @@
 | [public.practice_log](public.practice_log.md) | 17 |  | BASE TABLE |
 | [public.goal](public.goal.md) | 16 |  | BASE TABLE |
 | [public.builtin_seed](public.builtin_seed.md) | 3 |  | BASE TABLE |
+| [public.trick_list_follows](public.trick_list_follows.md) | 3 |  | BASE TABLE |
 
 ## Stored procedures and functions
 
@@ -77,6 +78,7 @@ erDiagram
 "public.trick_lists" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_lists" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_lists" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_lists" }o--o| "public.trick_lists" : "FOREIGN KEY (forked_from_id) REFERENCES trick_lists(id) ON DELETE SET NULL"
 "public.trick_list_items" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_list_items" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_list_items" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
@@ -112,6 +114,8 @@ erDiagram
 "public.goal" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+"public.trick_list_follows" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_list_follows" }o--|| "public.trick_lists" : "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE"
 
 "public.users" {
   uuid id
@@ -168,6 +172,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  uuid forked_from_id FK
 }
 "public.trick_list_items" {
   uuid trick_list_id FK
@@ -280,6 +285,11 @@ erDiagram
   text name
   text checksum
   timestamp_with_time_zone applied_at
+}
+"public.trick_list_follows" {
+  uuid user_id FK
+  uuid trick_list_id FK
+  timestamp_with_time_zone created_at
 }
 ```
 

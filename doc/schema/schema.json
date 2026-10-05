@@ -568,6 +568,11 @@
           "name": "deleted_by",
           "type": "uuid",
           "nullable": true
+        },
+        {
+          "name": "forked_from_id",
+          "type": "uuid",
+          "nullable": true
         }
       ],
       "indexes": [
@@ -593,6 +598,14 @@
           "table": "public.trick_lists",
           "columns": [
             "name"
+          ]
+        },
+        {
+          "name": "trick_lists_forked_from_id_idx",
+          "def": "CREATE INDEX trick_lists_forked_from_id_idx ON public.trick_lists USING btree (forked_from_id) WHERE (forked_from_id IS NOT NULL)",
+          "table": "public.trick_lists",
+          "columns": [
+            "forked_from_id"
           ]
         }
       ],
@@ -655,6 +668,19 @@
           "referenced_table": "public.users",
           "columns": [
             "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_lists_forked_from_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (forked_from_id) REFERENCES trick_lists(id) ON DELETE SET NULL",
+          "table": "public.trick_lists",
+          "referenced_table": "public.trick_lists",
+          "columns": [
+            "forked_from_id"
           ],
           "referenced_columns": [
             "id"
@@ -2158,6 +2184,85 @@
           ]
         }
       ]
+    },
+    {
+      "name": "public.trick_list_follows",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "trick_list_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "trick_list_follows_pkey",
+          "def": "CREATE UNIQUE INDEX trick_list_follows_pkey ON public.trick_list_follows USING btree (user_id, trick_list_id)",
+          "table": "public.trick_list_follows",
+          "columns": [
+            "user_id",
+            "trick_list_id"
+          ]
+        },
+        {
+          "name": "trick_list_follows_list_idx",
+          "def": "CREATE INDEX trick_list_follows_list_idx ON public.trick_list_follows USING btree (trick_list_id)",
+          "table": "public.trick_list_follows",
+          "columns": [
+            "trick_list_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "trick_list_follows_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_list_follows",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_list_follows_trick_list_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE",
+          "table": "public.trick_list_follows",
+          "referenced_table": "public.trick_lists",
+          "columns": [
+            "trick_list_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_list_follows_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (user_id, trick_list_id)",
+          "table": "public.trick_list_follows",
+          "referenced_table": "",
+          "columns": [
+            "user_id",
+            "trick_list_id"
+          ]
+        }
+      ]
     }
   ],
   "relations": [
@@ -2290,6 +2395,19 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_lists",
+      "columns": [
+        "forked_from_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.trick_lists",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (forked_from_id) REFERENCES trick_lists(id) ON DELETE SET NULL"
     },
     {
       "table": "public.trick_list_items",
@@ -2745,6 +2863,32 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_list_follows",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_list_follows",
+      "columns": [
+        "trick_list_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.trick_lists",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE"
     }
   ],
   "functions": [
