@@ -1,8 +1,10 @@
-import { Anchor, Badge, Container, Group, Loader, Paper, Progress, SimpleGrid, Stack, Table, Tabs, Text, Title } from '@mantine/core'
+import { Anchor, Badge, Button, Container, Group, Loader, Paper, Progress, SimpleGrid, Stack, Table, Tabs, Text, Title, Tooltip } from '@mantine/core'
+import { DownloadSimpleIcon } from '@phosphor-icons/react/dist/icons/DownloadSimple'
 import { UserCircleIcon } from '@phosphor-icons/react/dist/icons/UserCircle'
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { apiUrl } from '../api/client'
 import { fetchGoals } from '../api/goals'
 import { fetchLists } from '../api/lists'
 import { fetchActivity, fetchStatsSummary, isoDate } from '../api/stats'
@@ -206,16 +208,30 @@ function Profile() {
 
   return (
     <Stack gap="md">
-      <Group gap="sm">
-        <UserCircleIcon size={48} weight="thin" />
-        <div>
-          <Title order={2}>{me?.email}</Title>
-          {me?.createdAt ? (
-            <Text size="sm" c="dimmed">
-              Member since {new Date(me.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long' })}
-            </Text>
-          ) : null}
-        </div>
+      <Group justify="space-between" align="flex-start">
+        <Group gap="sm">
+          <UserCircleIcon size={48} weight="thin" />
+          <div>
+            <Title order={2}>{me?.email}</Title>
+            {me?.createdAt ? (
+              <Text size="sm" c="dimmed">
+                Member since {new Date(me.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long' })}
+              </Text>
+            ) : null}
+          </div>
+        </Group>
+        <Tooltip label="Every practice log, with its trick and session, as a spreadsheet">
+          <Button
+            component="a"
+            href={apiUrl('export/practice-logs.csv')}
+            download
+            variant="light"
+            size="xs"
+            leftSection={<DownloadSimpleIcon size={14} />}
+          >
+            Export CSV
+          </Button>
+        </Tooltip>
       </Group>
       <Tabs value={tab} onChange={(v) => setSearchParams(v && v !== 'overview' ? { tab: v } : {})} keepMounted={false}>
         <Tabs.List>

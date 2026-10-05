@@ -28,3 +28,18 @@ RETURNING *;
 
 -- name: SoftDeleteLog :exec
 UPDATE practice_log SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1;
+
+-- name: ListLogsForExport :many
+-- Every live log of a user with its trick and session, oldest first: the
+-- rows of the practice CSV export.
+SELECT
+    pl.id, pl.performed_at, pl.metric, pl.grain, pl.attempts,
+    pl.sum_value, pl.max_value, pl.min_value,
+    t.name AS trick_name, s.notation AS siteswap,
+    pl.session_id, ps.started_at AS session_started_at, ps.location AS session_location
+FROM practice_log pl
+JOIN tricks t ON t.id = pl.trick_id
+LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+LEFT JOIN practice_session ps ON ps.id = pl.session_id
+WHERE pl.user_id = $1 AND pl.deleted_at IS NULL
+ORDER BY pl.performed_at, pl.id;

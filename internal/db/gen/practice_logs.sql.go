@@ -198,6 +198,72 @@ func (q *Queries) ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams
 	return items, nil
 }
 
+const listLogsForExport = `-- name: ListLogsForExport :many
+SELECT
+    pl.id, pl.performed_at, pl.metric, pl.grain, pl.attempts,
+    pl.sum_value, pl.max_value, pl.min_value,
+    t.name AS trick_name, s.notation AS siteswap,
+    pl.session_id, ps.started_at AS session_started_at, ps.location AS session_location
+FROM practice_log pl
+JOIN tricks t ON t.id = pl.trick_id
+LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+LEFT JOIN practice_session ps ON ps.id = pl.session_id
+WHERE pl.user_id = $1 AND pl.deleted_at IS NULL
+ORDER BY pl.performed_at, pl.id
+`
+
+type ListLogsForExportRow struct {
+	ID               pgtype.UUID        `json:"id"`
+	PerformedAt      pgtype.Timestamptz `json:"performed_at"`
+	Metric           Metric             `json:"metric"`
+	Grain            Grain              `json:"grain"`
+	Attempts         int32              `json:"attempts"`
+	SumValue         pgtype.Numeric     `json:"sum_value"`
+	MaxValue         pgtype.Numeric     `json:"max_value"`
+	MinValue         pgtype.Numeric     `json:"min_value"`
+	TrickName        pgtype.Text        `json:"trick_name"`
+	Siteswap         pgtype.Text        `json:"siteswap"`
+	SessionID        pgtype.UUID        `json:"session_id"`
+	SessionStartedAt pgtype.Timestamptz `json:"session_started_at"`
+	SessionLocation  pgtype.Text        `json:"session_location"`
+}
+
+// Every live log of a user with its trick and session, oldest first: the
+// rows of the practice CSV export.
+func (q *Queries) ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]ListLogsForExportRow, error) {
+	rows, err := q.db.Query(ctx, listLogsForExport, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLogsForExportRow{}
+	for rows.Next() {
+		var i ListLogsForExportRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PerformedAt,
+			&i.Metric,
+			&i.Grain,
+			&i.Attempts,
+			&i.SumValue,
+			&i.MaxValue,
+			&i.MinValue,
+			&i.TrickName,
+			&i.Siteswap,
+			&i.SessionID,
+			&i.SessionStartedAt,
+			&i.SessionLocation,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const softDeleteLog = `-- name: SoftDeleteLog :exec
 UPDATE practice_log SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1
 `

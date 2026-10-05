@@ -1,8 +1,11 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -346,5 +349,28 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			return nil, serviceErrStatus(err)
 		}
 		return &struct{}{}, nil
+	}, requireAuth(api, auth))
+
+	// Every practice log as CSV, for keeping or analysing elsewhere.
+	huma.Get(api, "/export/practice-logs.csv", func(ctx context.Context, _ *struct{}) (*struct {
+		ContentType        string `header:"Content-Type"`
+		ContentDisposition string `header:"Content-Disposition"`
+		Body               []byte
+	}, error,
+	) {
+		user, _ := UserFromContext(ctx)
+		var buf bytes.Buffer
+		if err := service.WritePracticeCSV(ctx, deps.Queries, user.ID, &buf); err != nil {
+			return nil, huma.Error500InternalServerError("failed to export practice logs", err)
+		}
+		return &struct {
+			ContentType        string `header:"Content-Type"`
+			ContentDisposition string `header:"Content-Disposition"`
+			Body               []byte
+		}{
+			ContentType:        "text/csv; charset=utf-8",
+			ContentDisposition: fmt.Sprintf(`attachment; filename="go-juggle-practice-%s.csv"`, time.Now().Format(time.DateOnly)),
+			Body:               buf.Bytes(),
+		}, nil
 	}, requireAuth(api, auth))
 }
