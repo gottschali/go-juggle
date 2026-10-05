@@ -28,6 +28,7 @@ import {
   addTrickLink,
   addTrickReference,
   copyTrick,
+  deleteTrick,
   fetchReadableTricks,
   fetchTrick,
   fetchTrickLinks,
@@ -42,6 +43,7 @@ import {
 import type { LinkKind, ReferenceKind, Trick, TrickLink, TrickNote } from '../api/types'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { DifficultyPicker } from './DifficultyPicker'
+import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { PrivateBadge } from './PrivateBadge'
 import mediaClasses from './TrickMedia.module.css'
 import { SaveToListMenu } from './SaveToListMenu'
@@ -559,6 +561,43 @@ function TrickSiteswap({ trick }: { trick: Trick }) {
   )
 }
 
+/** The end of an owned trick's page: deleting it, set apart in red, behind the generic confirmation. */
+function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void }) {
+  const queryClient = useQueryClient()
+  const [confirming, setConfirming] = useState(false)
+  const remove = async () => {
+    await deleteTrick(trick.id)
+    queryClient.invalidateQueries({ queryKey: ['tricks'] })
+    queryClient.invalidateQueries({ queryKey: ['tricks-readable'] })
+    queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })
+    queryClient.invalidateQueries({ queryKey: ['least-recent'] })
+    queryClient.invalidateQueries({ queryKey: ['lists'] })
+    queryClient.removeQueries({ queryKey: ['trick', trick.id] })
+    onDeleted()
+  }
+
+  return (
+    <Paper withBorder p="sm" radius="md" style={{ borderColor: 'var(--mantine-color-red-filled)' }}>
+      <Group justify="space-between" gap="sm">
+        <Stack gap={0}>
+          <Text size="sm" fw={500}>
+            Delete this trick
+          </Text>
+          <Text size="xs" c="dimmed">
+            It leaves your library and your lists.
+          </Text>
+        </Stack>
+        <Button size="xs" color="red" variant="light" leftSection={<DeleteIcon size={14} />} onClick={() => setConfirming(true)}>
+          Delete trick
+        </Button>
+      </Group>
+      <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what={`"${trickLabel(trick)}"`} onConfirm={remove}>
+        <Text size="sm">The trick leaves your library and every list it's on, with its links and related tricks.</Text>
+      </DeleteConfirmModal>
+    </Paper>
+  )
+}
+
 /**
  * One trick's page, reached via ?trick=<id>: what it is (metadata, links,
  * related tricks), the user's private notes and lists, and their practice.
@@ -601,6 +640,7 @@ export function TrickDetail({ trickId, onBack }: { trickId: string; onBack: () =
           <TrickNoteSection trickId={trick.id} />
           <TrickProgress trickId={trick.id} />
           <TrickSiteswap trick={trick} />
+          {trick.owned ? <DangerZone trick={trick} onDeleted={onBack} /> : null}
         </>
       ) : null}
     </Stack>
