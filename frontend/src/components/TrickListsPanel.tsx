@@ -121,6 +121,14 @@ function ListForm({
         value={icon}
         onChange={setIcon}
         leftSection={<ListIcon name={icon} size={16} />}
+        renderOption={({ option, checked }) => (
+          <Group gap="xs" wrap="nowrap">
+            <ListIcon name={option.value} size={16} />
+            <Text size="sm" fw={checked ? 600 : undefined}>
+              {option.label}
+            </Text>
+          </Group>
+        )}
         allowDeselect={false}
       />
       <Stack gap={2}>
