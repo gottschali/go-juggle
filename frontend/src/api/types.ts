@@ -131,3 +131,6 @@ export type DayActivity = Schemas['DayActivityBody']
 export type Metric = 'catches' | 'duration'
 export type GoalStat = 'best' | 'mean' | 'total'
 export type Comparator = 'gte' | 'lte'
+export type ImportPlan = Omit<Schemas['ImportPlanBody'], '$schema'>
+export type ImportTrick = Schemas['ImportTrickBody']
+export type ImportResult = Omit<Schemas['ImportResultBody'], '$schema'>

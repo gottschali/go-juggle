@@ -282,6 +282,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/import/practice-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post import practice csv */
+        post: operations["post-import-practice-csv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/import/practice-csv/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post import practice csv preview */
+        post: operations["post-import-practice-csv-preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/info/{pattern}": {
         parameters: {
             query?: never;
@@ -1376,6 +1410,67 @@ export interface components {
              */
             status: string;
         };
+        ImportLogBody: {
+            /** @description The trick already has this result logged (same metric, value, and day); ignored on import */
+            duplicate?: boolean;
+            /** @enum {string} */
+            metric: "catches" | "duration";
+            /** Format: date-time */
+            performedAt: string;
+            /**
+             * Format: double
+             * @description Catches, or a duration in seconds
+             */
+            value: number;
+        };
+        ImportPlanBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ImportPlanBody.json
+             */
+            readonly $schema?: string;
+            /** @description Rows that couldn't be read, and why */
+            skipped: components["schemas"]["ImportSkipBody"][];
+            tricks: components["schemas"]["ImportTrickBody"][];
+        };
+        ImportResultBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ImportResultBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            linksAdded: number;
+            /** Format: int64 */
+            logsAdded: number;
+            /** Format: int64 */
+            tricksCreated: number;
+            /**
+             * Format: int64
+             * @description Existing tricks that got logs
+             */
+            tricksUpdated: number;
+        };
+        ImportSkipBody: {
+            /** Format: int64 */
+            line: number;
+            reason: string;
+        };
+        ImportTrickBody: {
+            existingName?: string;
+            /** @description The user's trick the records go to; absent to create a new trick */
+            existingTrickId?: string;
+            logs: components["schemas"]["ImportLogBody"][];
+            name: string;
+            /** @description Notes, added to the user's private note on the trick */
+            notes: string[];
+            /** @description Best-effort guess from the name; empty for none */
+            siteswap: string;
+            /** @description Video links, added as media links */
+            videos: string[];
+        };
         LinkBody: {
             /**
              * Format: uri
@@ -1665,6 +1760,29 @@ export interface components {
             trickId: string;
             /** Format: int32 */
             windowSessions?: number;
+        };
+        "Post-import-practice-csv-previewRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-import-practice-csv-previewRequest.json
+             */
+            readonly $schema?: string;
+            /** @description The CSV file's contents */
+            csv: string;
+            /** @description IANA time zone the records' dates are in; UTC by default */
+            tz?: string;
+        };
+        "Post-import-practice-csvRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-import-practice-csvRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Tag for the new tricks, created if the user has none of that name; empty for none */
+            tag?: string;
+            tricks: components["schemas"]["ImportTrickBody"][] | null;
         };
         "Post-lists-by-id-forkRequest": {
             /**
@@ -2860,6 +2978,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-import-practice-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-import-practice-csvRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResultBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-import-practice-csv-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-import-practice-csv-previewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPlanBody"];
                 };
             };
             /** @description Error */
