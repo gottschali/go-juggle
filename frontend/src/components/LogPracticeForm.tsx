@@ -1,12 +1,11 @@
 import { Button, Group, NumberInput, SegmentedControl, Stack, Text } from '@mantine/core'
 import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { fetchLeastRecentlyPracticed, logPractice } from '../api/practice'
-import { createTrick, trickLabel } from '../api/tricks'
+import { logPractice } from '../api/practice'
 import type { Metric } from '../api/types'
-import { CreatableSelect } from './CreatableSelect'
 import { DurationInput } from './DurationInput'
+import { TrickPicker } from './TrickPicker'
 import { uuidv7 } from '../lib/uuid'
 
 const metricOptions: { value: Metric; label: string }[] = [
@@ -31,21 +30,7 @@ interface LogPracticeFormProps {
  */
 export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: LogPracticeFormProps) {
   const queryClient = useQueryClient()
-  const tricksQuery = useQuery({
-    queryKey: ['tricks-least-recent', 500],
-    queryFn: () => fetchLeastRecentlyPracticed(500),
-    enabled: !fixedTrickId,
-  })
   const [trickId, setTrickId] = useState(fixedTrickId ?? '')
-
-  const createTrickMutation = useMutation({
-    mutationFn: (name: string) => createTrick(uuidv7(), { name }),
-    onSuccess: (trick) => {
-      setTrickId(trick.id)
-      queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })
-      queryClient.invalidateQueries({ queryKey: ['tricks'] })
-    },
-  })
   const [metric, setMetric] = useState<Metric>('catches')
   const [value, setValue] = useState<number | ''>('')
 
@@ -83,16 +68,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
 
   return (
     <Stack gap="xs">
-      {fixedTrickId ? null : (
-        <CreatableSelect
-          placeholder="Which trick?"
-          data={(tricksQuery.data ?? []).map((s) => ({ value: s.trick.id, label: trickLabel(s.trick) }))}
-          value={trickId || null}
-          onSelect={setTrickId}
-          onCreate={(name) => createTrickMutation.mutate(name)}
-          creating={createTrickMutation.isPending}
-        />
-      )}
+      {fixedTrickId ? null : <TrickPicker value={trickId} onChange={(id) => setTrickId(id)} />}
       <Group gap="xs" wrap="nowrap">
         <SegmentedControl
           size="xs"

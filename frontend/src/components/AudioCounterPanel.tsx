@@ -7,15 +7,21 @@ import { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
 import { TableIcon } from '@phosphor-icons/react/dist/icons/Table'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { useAudioCounter } from '@gojuggle/audio-tracker-react'
+import { useCurrentUser } from '../hooks/useCurrentUser'
+import { useAudioPracticeLog } from '../hooks/useAudioPracticeLog'
+import { AudioPracticeMode, RunLogCell } from './AudioPracticeMode'
 import classes from './AudioCounterPanel.module.css'
 
 /**
  * Real-time juggling catch counter, driven from the microphone. Grant mic
  * access and start juggling; the tracker locks onto the rhythm and keeps
  * counting through quiet catches. A recording can also be uploaded for the
- * same offline analysis.
+ * same offline analysis. Logged in, completed runs can be logged to the
+ * user's practice as they finish (see AudioPracticeMode).
  */
 export function AudioCounterPanel() {
+  const loggedIn = Boolean(useCurrentUser().data)
+  const practice = useAudioPracticeLog(loggedIn)
   const {
     count,
     isRecording,
@@ -28,21 +34,24 @@ export function AudioCounterPanel() {
     toggle,
     analyzeFile,
     removeSequence,
-  } = useAudioCounter()
+  } = useAudioCounter({ onSequence: practice.onRun })
 
   return (
     <Stack gap="md">
-      {/* TODO: search existing patterns the user has logs for (or a
-          learning list) instead of free text. */}
-      <TextInput
-        label="Pattern"
-        placeholder="e.g. 5 ball cascade"
-        value={pattern}
-        onChange={(e) => setPattern(e.currentTarget.value)}
-        maw={320}
-      />
-      {/* TODO: sync completed runs to the user's own practice logs (requires
-          being logged in), with an option to do it automatically. */}
+      {loggedIn ? (
+        <AudioPracticeMode
+          practice={practice}
+          onTrick={(label) => setPattern(label)}
+        />
+      ) : (
+        <TextInput
+          label="Pattern"
+          placeholder="e.g. 5 ball cascade"
+          value={pattern}
+          onChange={(e) => setPattern(e.currentTarget.value)}
+          maw={320}
+        />
+      )}
 
       <Group>
         <Button
@@ -119,6 +128,7 @@ export function AudioCounterPanel() {
                 <Table.Th>Pattern</Table.Th>
                 <Table.Th>Catches</Table.Th>
                 <Table.Th>Logged at</Table.Th>
+                {loggedIn ? <Table.Th>Practice log</Table.Th> : null}
                 <Table.Th />
               </Table.Tr>
             </Table.Thead>
@@ -129,12 +139,21 @@ export function AudioCounterPanel() {
                   <Table.Td>{s.pattern || '-'}</Table.Td>
                   <Table.Td>{s.length}</Table.Td>
                   <Table.Td>{s.endTime.toLocaleTimeString()}</Table.Td>
+                  {loggedIn ? (
+                    <Table.Td>
+                      <RunLogCell seq={s} practice={practice} />
+                    </Table.Td>
+                  ) : null}
                   <Table.Td>
                     <ActionIcon
                       variant="subtle"
                       color="red"
                       aria-label="Remove run"
-                      onClick={() => removeSequence(i)}
+                      onClick={() => {
+                        // A logged run goes from the practice log too.
+                        void practice.unlog(s)
+                        removeSequence(i)
+                      }}
                     >
                       <TrashIcon size={16} />
                     </ActionIcon>

@@ -16,6 +16,9 @@ export interface UseAudioCounterOptions {
   sampleRate?: number;
   /** Overrides for the tracker's parameters. */
   trackerConfig?: Partial<TrackerConfig>;
+  /** Called once per completed run (live or from an uploaded file), after
+   *  it is tagged with the current pattern. */
+  onSequence?: (sequence: Sequence) => void;
 }
 
 export interface AudioCounterState {
@@ -46,7 +49,7 @@ export interface AudioCounterState {
 }
 
 export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounterState {
-  const { batchSize = 512, sampleRate = 48000, trackerConfig } = opts;
+  const { batchSize = 512, sampleRate = 48000, trackerConfig, onSequence } = opts;
 
   const [count, setCount] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
@@ -62,6 +65,12 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
   const rafRef = useRef(-1);
   const recordingRef = useRef(false);
   const patternRef = useRef("");
+  // The latest callback, so a run completing mid-recording reaches the
+  // caller's current state rather than the one from when recording began.
+  const onSequenceRef = useRef(onSequence);
+  useEffect(() => {
+    onSequenceRef.current = onSequence;
+  });
 
   const setPattern = useCallback((p: string) => {
     patternRef.current = p;
@@ -90,6 +99,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
         (seq) => {
           seq.pattern = patternRef.current;
           setSequences((prev) => [...prev, seq]);
+          onSequenceRef.current?.(seq);
         },
         batchSize / sampleRate,
         trackerConfig ?? {},
@@ -130,6 +140,7 @@ export function useAudioCounter(opts: UseAudioCounterOptions = {}): AudioCounter
         const runs = await analyzeAudioFile(file, { batchSize, sampleRate, trackerConfig });
         for (const run of runs) run.pattern = patternRef.current;
         setSequences((prev) => [...prev, ...runs]);
+        for (const run of runs) onSequenceRef.current?.(run);
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
       } finally {
