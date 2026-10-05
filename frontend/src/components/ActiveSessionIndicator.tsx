@@ -2,28 +2,36 @@ import { Group, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sessionHref, useActiveSession } from '../context/activeSession'
+import type { PracticeSession } from '../api/types'
 import { formatClock } from '../lib/duration'
+import { isPaused, practicedSeconds } from '../lib/practiceSession'
 import classes from './ActiveSessionIndicator.module.css'
 
-/** Seconds since an ISO time, ticking once a second. */
-function useElapsed(since: string): number {
+/** The current time, ticking once a second. */
+function useNow(): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
-  return Math.max(0, (now - new Date(since).getTime()) / 1000)
+  return now
 }
 
-function RunningSession({ id, startedAt }: { id: string; startedAt: string }) {
-  const elapsed = useElapsed(startedAt)
+const clockTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+function RunningSession({ session }: { session: PracticeSession }) {
+  const now = useNow()
+  const paused = isPaused(session)
+  const label = paused
+    ? `Practice session paused since ${clockTime(session.pausedAt!)}`
+    : `Practice session running since ${clockTime(session.startedAt)}`
   return (
-    <Tooltip label={`Practice session running since ${new Date(startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}>
-      <UnstyledButton component={Link} to={sessionHref(id)} aria-label="Go to the running practice session">
+    <Tooltip label={label}>
+      <UnstyledButton component={Link} to={sessionHref(session.id)} aria-label="Go to the running practice session">
         <Group gap={6} wrap="nowrap">
-          <span className={classes.dot} />
-          <Text size="sm" fw={500} style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {formatClock(elapsed)}
+          <span className={paused ? classes.pausedDot : classes.dot} />
+          <Text size="sm" fw={500} c={paused ? 'dimmed' : undefined} style={{ fontVariantNumeric: 'tabular-nums' }}>
+            {formatClock(practicedSeconds(session, now))}
           </Text>
         </Group>
       </UnstyledButton>
@@ -31,9 +39,12 @@ function RunningSession({ id, startedAt }: { id: string; startedAt: string }) {
   )
 }
 
-/** A pulsing red dot and the session's running time while a practice session is on; links to it. */
+/**
+ * A pulsing red dot and the time practiced while a practice session is on
+ * (a still gray one while it's paused); links to the session.
+ */
 export function ActiveSessionIndicator() {
   const { session } = useActiveSession()
   if (!session) return null
-  return <RunningSession id={session.id} startedAt={session.startedAt} />
+  return <RunningSession session={session} />
 }

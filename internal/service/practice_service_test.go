@@ -43,6 +43,59 @@ func TestPracticeSessionService_OwnershipEnforced(t *testing.T) {
 	}
 }
 
+func TestPracticeSessionService_PauseResume(t *testing.T) {
+	q := newTestQueries(t)
+	sessions := NewPracticeSessionService(q)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+
+	start := time.Now().Add(-time.Hour).Truncate(time.Second)
+	session, err := sessions.Create(ctx, owner.ID, newTestUUID(t), start, nil, nil)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	paused, err := sessions.Pause(ctx, owner.ID, session.ID, start.Add(10*time.Minute))
+	if err != nil {
+		t.Fatalf("Pause: %v", err)
+	}
+	if !paused.PausedAt.Valid {
+		t.Fatal("Pause did not stick: paused_at still NULL")
+	}
+	// Pausing again keeps the first pause's start.
+	again, err := sessions.Pause(ctx, owner.ID, session.ID, start.Add(20*time.Minute))
+	if err != nil || !again.PausedAt.Time.Equal(paused.PausedAt.Time) {
+		t.Errorf("second Pause = %v, %v; want the first pause kept", again.PausedAt.Time, err)
+	}
+
+	resumed, err := sessions.Resume(ctx, owner.ID, session.ID, start.Add(15*time.Minute))
+	if err != nil {
+		t.Fatalf("Resume: %v", err)
+	}
+	if resumed.PausedAt.Valid || resumed.PausedSeconds != 5*60 {
+		t.Errorf("after Resume: paused_at=%v paused_seconds=%d, want NULL and 300", resumed.PausedAt, resumed.PausedSeconds)
+	}
+
+	// Ending while paused counts the open pause too.
+	if _, err := sessions.Pause(ctx, owner.ID, session.ID, start.Add(30*time.Minute)); err != nil {
+		t.Fatalf("Pause: %v", err)
+	}
+	ended, err := sessions.End(ctx, owner.ID, session.ID, start.Add(40*time.Minute))
+	if err != nil {
+		t.Fatalf("End: %v", err)
+	}
+	if ended.PausedAt.Valid || ended.PausedSeconds != 15*60 {
+		t.Errorf("after End: paused_at=%v paused_seconds=%d, want NULL and 900", ended.PausedAt, ended.PausedSeconds)
+	}
+
+	if _, err := sessions.Pause(ctx, owner.ID, session.ID, time.Now()); !errors.Is(err, ErrSessionEnded) {
+		t.Errorf("Pause of an ended session = %v, want ErrSessionEnded", err)
+	}
+	if _, err := sessions.Resume(ctx, owner.ID, session.ID, time.Now()); !errors.Is(err, ErrSessionEnded) {
+		t.Errorf("Resume of an ended session = %v, want ErrSessionEnded", err)
+	}
+}
+
 func TestPracticeLogService_OwnershipEnforced(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)

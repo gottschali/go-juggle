@@ -71,6 +71,63 @@ func (s *PracticeSessionService) End(ctx context.Context, owner, id pgtype.UUID,
 	return updated, nil
 }
 
+// ErrSessionEnded is returned for pausing or resuming a session that has
+// already ended.
+var ErrSessionEnded = errors.New("practice session has already ended")
+
+// Pause pauses a running session at pausedAt. Pausing a paused session
+// changes nothing.
+func (s *PracticeSessionService) Pause(ctx context.Context, owner, id pgtype.UUID, pausedAt time.Time) (dbgen.PracticeSession, error) {
+	current, err := s.getOwned(ctx, owner, id)
+	if err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	if current.EndedAt.Valid {
+		return dbgen.PracticeSession{}, ErrSessionEnded
+	}
+	if current.PausedAt.Valid {
+		return current, nil
+	}
+	if pausedAt.Before(current.StartedAt.Time) {
+		pausedAt = current.StartedAt.Time
+	}
+	updated, err := s.q.PausePracticeSession(ctx, dbgen.PausePracticeSessionParams{
+		ID:        id,
+		PausedAt:  requiredTimestamptz(pausedAt),
+		UpdatedAt: requiredTimestamptz(time.Now()),
+		UpdatedBy: owner,
+	})
+	if err != nil {
+		return dbgen.PracticeSession{}, fmt.Errorf("practice session: pause: %w", err)
+	}
+	return updated, nil
+}
+
+// Resume resumes a paused session at resumedAt, adding the pause to the
+// session's paused time. Resuming a running session changes nothing.
+func (s *PracticeSessionService) Resume(ctx context.Context, owner, id pgtype.UUID, resumedAt time.Time) (dbgen.PracticeSession, error) {
+	current, err := s.getOwned(ctx, owner, id)
+	if err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	if current.EndedAt.Valid {
+		return dbgen.PracticeSession{}, ErrSessionEnded
+	}
+	if !current.PausedAt.Valid {
+		return current, nil
+	}
+	updated, err := s.q.ResumePracticeSession(ctx, dbgen.ResumePracticeSessionParams{
+		ID:        id,
+		ResumedAt: requiredTimestamptz(resumedAt),
+		UpdatedAt: requiredTimestamptz(time.Now()),
+		UpdatedBy: owner,
+	})
+	if err != nil {
+		return dbgen.PracticeSession{}, fmt.Errorf("practice session: resume: %w", err)
+	}
+	return updated, nil
+}
+
 // UpdateDetails updates a session's location/note.
 func (s *PracticeSessionService) UpdateDetails(ctx context.Context, owner, id pgtype.UUID, location, note *string) (dbgen.PracticeSession, error) {
 	if _, err := s.getOwned(ctx, owner, id); err != nil {

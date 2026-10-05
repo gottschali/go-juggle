@@ -38,19 +38,24 @@ type practiceSessionBody struct {
 	EndedAt   *string `json:"endedAt"`
 	Location  *string `json:"location"`
 	Note      *string `json:"note"`
-	CreatedAt string  `json:"createdAt"`
-	UpdatedAt string  `json:"updatedAt"`
+	PausedAt  *string `json:"pausedAt" doc:"Set while the session is paused"`
+	// Pauses already over; practiced time is endedAt - startedAt - pausedSeconds.
+	PausedSeconds int32  `json:"pausedSeconds" doc:"Total length of the session's finished pauses"`
+	CreatedAt     string `json:"createdAt"`
+	UpdatedAt     string `json:"updatedAt"`
 }
 
 func toPracticeSessionBody(s dbgen.PracticeSession) practiceSessionBody {
 	return practiceSessionBody{
-		ID:        pgUUID(s.ID),
-		StartedAt: pgTime(s.StartedAt),
-		EndedAt:   pgTimeOptional(s.EndedAt),
-		Location:  pgText(s.Location),
-		Note:      pgText(s.Note),
-		CreatedAt: pgTime(s.CreatedAt),
-		UpdatedAt: pgTime(s.UpdatedAt),
+		ID:            pgUUID(s.ID),
+		StartedAt:     pgTime(s.StartedAt),
+		EndedAt:       pgTimeOptional(s.EndedAt),
+		Location:      pgText(s.Location),
+		Note:          pgText(s.Note),
+		PausedAt:      pgTimeOptional(s.PausedAt),
+		PausedSeconds: s.PausedSeconds,
+		CreatedAt:     pgTime(s.CreatedAt),
+		UpdatedAt:     pgTime(s.UpdatedAt),
 	}
 }
 
@@ -186,6 +191,36 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		}
 		return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
 	}, requireAuth(api, auth))
+
+	for _, action := range []struct {
+		path string
+		do   func(context.Context, pgtype.UUID, pgtype.UUID, time.Time) (dbgen.PracticeSession, error)
+	}{
+		{"/practice-sessions/{id}/pause", sessions.Pause},
+		{"/practice-sessions/{id}/resume", sessions.Resume},
+	} {
+		huma.Patch(api, action.path, func(ctx context.Context, input *struct {
+			ID   string `path:"id"`
+			Body struct {
+				At string `json:"at" format:"date-time" doc:"When the session was paused or resumed"`
+			}
+		}) (*struct{ Body practiceSessionBody }, error) {
+			user, _ := UserFromContext(ctx)
+			id, err := parseUUID(input.ID)
+			if err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+			at, err := parseTime(input.Body.At)
+			if err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+			session, err := action.do(ctx, user.ID, id, at)
+			if err != nil {
+				return nil, serviceErrStatus(err)
+			}
+			return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
+		}, requireAuth(api, auth))
+	}
 
 	huma.Patch(api, "/practice-sessions/{id}", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`

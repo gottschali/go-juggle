@@ -353,18 +353,20 @@ type PracticeLog struct {
 }
 
 type PracticeSession struct {
-	ID        pgtype.UUID        `json:"id"`
-	UserID    pgtype.UUID        `json:"user_id"`
-	StartedAt pgtype.Timestamptz `json:"started_at"`
-	EndedAt   pgtype.Timestamptz `json:"ended_at"`
-	Location  pgtype.Text        `json:"location"`
-	Note      pgtype.Text        `json:"note"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	CreatedBy pgtype.UUID        `json:"created_by"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy pgtype.UUID        `json:"updated_by"`
-	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy pgtype.UUID        `json:"deleted_by"`
+	ID            pgtype.UUID        `json:"id"`
+	UserID        pgtype.UUID        `json:"user_id"`
+	StartedAt     pgtype.Timestamptz `json:"started_at"`
+	EndedAt       pgtype.Timestamptz `json:"ended_at"`
+	Location      pgtype.Text        `json:"location"`
+	Note          pgtype.Text        `json:"note"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	CreatedBy     pgtype.UUID        `json:"created_by"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy     pgtype.UUID        `json:"updated_by"`
+	DeletedAt     pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy     pgtype.UUID        `json:"deleted_by"`
+	PausedAt      pgtype.Timestamptz `json:"paused_at"`
+	PausedSeconds int32              `json:"paused_seconds"`
 }
 
 type Project struct {

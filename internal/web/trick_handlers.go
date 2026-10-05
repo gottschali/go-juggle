@@ -104,6 +104,8 @@ func serviceErrStatus(err error) error {
 		return huma.Error403Forbidden("not owned by this user")
 	case errors.Is(err, service.ErrInvalidSiteswap), errors.Is(err, service.ErrUnidentifiedTrick):
 		return huma.Error422UnprocessableEntity(err.Error())
+	case errors.Is(err, service.ErrSessionEnded):
+		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, service.ErrStaleNeighbours):
 		return huma.Error409Conflict("the list changed since it was loaded; reload and try again")
 	default:

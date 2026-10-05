@@ -184,6 +184,8 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  timestamp_with_time_zone paused_at
+  integer paused_seconds
 }
 "public.practice_log" {
   uuid id

@@ -1,5 +1,5 @@
 {
-  "name": "juggle",
+  "name": "juggle_qol",
   "tables": [
     {
       "name": "public.users",
@@ -1582,6 +1582,17 @@
           "name": "deleted_by",
           "type": "uuid",
           "nullable": true
+        },
+        {
+          "name": "paused_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "paused_seconds",
+          "type": "integer",
+          "nullable": false,
+          "default": "0"
         }
       ],
       "indexes": [
@@ -1612,6 +1623,27 @@
           "columns": [
             "deleted_at",
             "deleted_by"
+          ]
+        },
+        {
+          "name": "practice_session_check1",
+          "type": "CHECK",
+          "def": "CHECK (((paused_at IS NULL) OR (ended_at IS NULL)))",
+          "table": "public.practice_session",
+          "referenced_table": "",
+          "columns": [
+            "paused_at",
+            "ended_at"
+          ]
+        },
+        {
+          "name": "practice_session_paused_seconds_check",
+          "type": "CHECK",
+          "def": "CHECK ((paused_seconds \u003e= 0))",
+          "table": "public.practice_session",
+          "referenced_table": "",
+          "columns": [
+            "paused_seconds"
           ]
         },
         {

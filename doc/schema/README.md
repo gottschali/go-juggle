@@ -1,4 +1,4 @@
-# juggle
+# juggle_qol
 
 ## Tables
 
@@ -15,7 +15,7 @@
 | [public.trick_references](public.trick_references.md) | 8 |  | BASE TABLE |
 | [public.trick_links](public.trick_links.md) | 7 |  | BASE TABLE |
 | [public.trick_notes](public.trick_notes.md) | 6 |  | BASE TABLE |
-| [public.practice_session](public.practice_session.md) | 12 |  | BASE TABLE |
+| [public.practice_session](public.practice_session.md) | 14 |  | BASE TABLE |
 | [public.practice_log](public.practice_log.md) | 17 |  | BASE TABLE |
 | [public.goal](public.goal.md) | 16 |  | BASE TABLE |
 | [public.builtin_seed](public.builtin_seed.md) | 3 |  | BASE TABLE |
@@ -253,6 +253,8 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  timestamp_with_time_zone paused_at
+  integer paused_seconds
 }
 "public.practice_log" {
   uuid id

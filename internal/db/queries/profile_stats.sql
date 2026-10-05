@@ -74,7 +74,7 @@ WITH logs AS (
 ), sessions AS (
     SELECT (started_at AT TIME ZONE sqlc.arg(tz)::text)::date AS day,
            COUNT(*) AS sessions,
-           COALESCE(SUM(EXTRACT(EPOCH FROM ended_at - started_at)) FILTER (WHERE ended_at IS NOT NULL), 0) AS session_seconds
+           COALESCE(SUM(EXTRACT(EPOCH FROM ended_at - started_at) - paused_seconds) FILTER (WHERE ended_at IS NOT NULL), 0) AS session_seconds
     FROM practice_session ps
     WHERE ps.user_id = sqlc.arg(owner_id) AND ps.deleted_at IS NULL
       AND ps.started_at >= sqlc.arg(from_time) AND ps.started_at < sqlc.arg(to_time)
