@@ -17,7 +17,8 @@ function goalProgressLabel(stat: string, value: number): string {
 function GoalRow({ goal, stats }: { goal: Goal; stats: MetricStats[] }) {
   const queryClient = useQueryClient()
   const [confirmingAchieve, setConfirmingAchieve] = useState(false)
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['goals', goal.trickId] })
+  // The ['goals'] prefix also covers the profile's list of every goal.
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['goals'] })
 
   const achieveMutation = useMutation({
     mutationFn: () => achieveGoal(goal.id),
@@ -110,7 +111,7 @@ function CreateGoalForm({ trickId }: { trickId: string }) {
       createGoal({ id: uuidv7(), trickId, metric, stat, comparator: 'gte', target: Number(target) }),
     onSuccess: () => {
       setTarget('')
-      queryClient.invalidateQueries({ queryKey: ['goals', trickId] })
+      queryClient.invalidateQueries({ queryKey: ['goals'] })
     },
   })
 

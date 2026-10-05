@@ -122,6 +122,7 @@ export type PracticeLog = Schemas['PracticeLogBody']
 export type Goal = Schemas['GoalBody']
 export type MetricStats = Schemas['MetricStatsBody']
 export type SuggestedTrick = Schemas['SuggestedTrickBody']
+export type StatsSummary = Schemas['StatsSummaryBody']
 export type Metric = 'catches' | 'duration'
 export type GoalStat = 'best' | 'mean' | 'total'
 export type Comparator = 'gte' | 'lte'

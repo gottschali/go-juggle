@@ -14,6 +14,7 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { FlaskIcon } from "@phosphor-icons/react/dist/icons/Flask";
 import { SignOutIcon } from "@phosphor-icons/react/dist/icons/SignOut";
+import { UserIcon } from "@phosphor-icons/react/dist/icons/User";
 import { UserCircleIcon } from "@phosphor-icons/react/dist/icons/UserCircle";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -98,6 +99,13 @@ function App() {
                 </Menu.Target>
                 <Menu.Dropdown>
                   <Menu.Label>{meQuery.data.email}</Menu.Label>
+                  <Menu.Item
+                    component={Link}
+                    to="/profile"
+                    leftSection={<UserIcon size={14} />}
+                  >
+                    Profile
+                  </Menu.Item>
                   <Menu.Item
                     leftSection={<SignOutIcon size={14} />}
                     onClick={() => logoutMutation.mutate()}

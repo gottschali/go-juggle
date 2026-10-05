@@ -547,6 +547,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stats/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get stats summary */
+        get: operations["get-stats-summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tags": {
         parameters: {
             query?: never;
@@ -1733,6 +1750,34 @@ export interface components {
              */
             valid: boolean;
         };
+        StatsSummaryBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/StatsSummaryBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Practice sessions with at least one log
+             */
+            sessionsWithLogs: number;
+            /**
+             * Format: int64
+             * @description Attempts across all entries (a summary entry counts its attempts)
+             */
+            totalAttempts: number;
+            /**
+             * Format: int64
+             * @description Practice log entries
+             */
+            totalLogs: number;
+            /**
+             * Format: int64
+             * @description Distinct tricks with at least one log
+             */
+            tricksPracticed: number;
+        };
         SuggestedTrickBody: {
             lastPracticedAt: string | null;
             trick: components["schemas"]["TrickBody"];
@@ -1797,6 +1842,8 @@ export interface components {
              * @example /api/v1/schemas/UserOutputBody.json
              */
             readonly $schema?: string;
+            /** @description When the account was created */
+            createdAt: string;
             /** @description User email */
             email: string;
             /** @description User id */
@@ -3253,6 +3300,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeLogBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-stats-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsSummaryBody"];
                 };
             };
             /** @description Error */

@@ -30,6 +30,13 @@ func toMetricStatsBody(m service.MetricStats) metricStatsBody {
 	}
 }
 
+type statsSummaryBody struct {
+	TotalLogs        int64 `json:"totalLogs" doc:"Practice log entries"`
+	TotalAttempts    int64 `json:"totalAttempts" doc:"Attempts across all entries (a summary entry counts its attempts)"`
+	TricksPracticed  int64 `json:"tricksPracticed" doc:"Distinct tricks with at least one log"`
+	SessionsWithLogs int64 `json:"sessionsWithLogs" doc:"Practice sessions with at least one log"`
+}
+
 type suggestedTrickBody struct {
 	Trick           trickBody `json:"trick"`
 	LastPracticedAt *string   `json:"lastPracticedAt"`
@@ -38,6 +45,21 @@ type suggestedTrickBody struct {
 func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	stats := service.NewStatsService(deps.Queries)
+
+	// Profile-level totals across all of the user's practice.
+	huma.Get(api, "/stats/summary", func(ctx context.Context, _ *struct{}) (*struct{ Body statsSummaryBody }, error) {
+		user, _ := UserFromContext(ctx)
+		row, err := stats.GlobalStats(ctx, user.ID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to load stats", err)
+		}
+		return &struct{ Body statsSummaryBody }{Body: statsSummaryBody{
+			TotalLogs:        row.TotalLogs,
+			TotalAttempts:    row.TotalAttempts,
+			TricksPracticed:  row.TricksPracticed,
+			SessionsWithLogs: row.SessionsWithLogs,
+		}}, nil
+	}, requireAuth(api, auth))
 
 	huma.Get(api, "/tricks/{id}/stats", func(ctx context.Context, input *struct {
 		ID string `path:"id"`

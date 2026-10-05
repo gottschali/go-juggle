@@ -1,6 +1,9 @@
 import { apiClient } from './client'
 import type { Comparator, Goal, GoalStat, Metric } from './types'
 
+/** All of the current user's goals, newest first. */
+export const fetchGoals = async (): Promise<Goal[]> => apiClient.get('goals').json<Goal[]>()
+
 export const fetchGoalsForTrick = async (trickId: string): Promise<Goal[]> =>
   apiClient.get('goals', { searchParams: { trickId } }).json<Goal[]>()
 
