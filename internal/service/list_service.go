@@ -233,6 +233,64 @@ func (s *ListService) AddTrick(ctx context.Context, owner, listID, trickID pgtyp
 	return nil
 }
 
+// AddSiteswaps appends patterns to a list owner owns, in the given order,
+// as owner's tricks for them (see TrickService.ForSiteswap): an existing
+// trick for the pattern is reused, otherwise a siteswap-only one is
+// created. Patterns already on the list, and repeats, are skipped. All or
+// nothing: an invalid notation fails the whole batch. Returns how many
+// tricks were added.
+func (s *ListService) AddSiteswaps(ctx context.Context, owner, listID pgtype.UUID, notations []string) (int, error) {
+	if _, err := s.getOwned(ctx, owner, listID); err != nil {
+		return 0, err
+	}
+	added := 0
+	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		items, err := q.ListTrickListItems(ctx, listID)
+		if err != nil {
+			return fmt.Errorf("list: items: %w", err)
+		}
+		onList := make(map[pgtype.UUID]bool, len(items))
+		last := ""
+		for _, it := range items {
+			onList[it.TrickID] = true
+			last = it.Position
+		}
+		now := requiredTimestamptz(time.Now())
+		for _, notation := range notations {
+			trick, _, err := trickForSiteswap(ctx, q, owner, notation)
+			if err != nil {
+				return err
+			}
+			if onList[trick.ID] {
+				continue
+			}
+			position := fracindex.First()
+			if last != "" {
+				if position, err = fracindex.After(last); err != nil {
+					return fmt.Errorf("list: next position: %w", err)
+				}
+			}
+			if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
+				TrickListID: listID,
+				TrickID:     trick.ID,
+				Position:    position,
+				CreatedAt:   now,
+				CreatedBy:   owner,
+			}); err != nil {
+				return fmt.Errorf("list: add item: %w", err)
+			}
+			onList[trick.ID] = true
+			last = position
+			added++
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return added, nil
+}
+
 // RemoveTrick takes a trick off a list owner owns.
 func (s *ListService) RemoveTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error {
 	if _, err := s.getOwned(ctx, owner, listID); err != nil {

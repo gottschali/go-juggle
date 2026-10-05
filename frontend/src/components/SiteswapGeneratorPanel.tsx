@@ -20,6 +20,7 @@ import { TableIcon } from '@phosphor-icons/react/dist/icons/Table'
 import { ListIcon } from '@phosphor-icons/react/dist/icons/List'
 import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/icons/MagnifyingGlass'
 import { CodeIcon } from '@phosphor-icons/react/dist/icons/Code'
+import { BookmarkSimpleIcon } from '@phosphor-icons/react/dist/icons/BookmarkSimple'
 import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { useEffect, useMemo, useState } from 'react'
@@ -40,6 +41,8 @@ import { SortOrderInput } from './SortOrderInput'
 import { GeneratorResultsTable } from './GeneratorResultsTable'
 import { DEFAULT_SORTERS, parseSorters, serializeSorters } from '../lib/sortOrder'
 import type { SortCriterion } from '../lib/sortOrder'
+import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
 
 type FilterMode = 'include' | 'exclude' | 'only'
@@ -187,6 +190,8 @@ export function SiteswapGeneratorPanel() {
 
   const [submittedParams, setSubmittedParams] = useState<GenerateParams | null>(null)
   const [copied, setCopied] = useState(false)
+  const [savingToList, setSavingToList] = useState(false)
+  const meQuery = useCurrentUser()
 
   const query = useQuery({
     queryKey: ['siteswap-generator', submittedParams],
@@ -383,6 +388,19 @@ export function SiteswapGeneratorPanel() {
                       </ActionIcon>
                     </Tooltip>
                     <ShareButton content={shareResults} className={classes.printButton} />
+                    {meQuery.data ? (
+                      <Tooltip label="Save to a list">
+                        <ActionIcon
+                          className={classes.printButton}
+                          variant="subtle"
+                          aria-label="Save results to a list"
+                          onClick={() => setSavingToList(true)}
+                          disabled={filteredSiteswaps.length === 0}
+                        >
+                          <BookmarkSimpleIcon size={32} />
+                        </ActionIcon>
+                      </Tooltip>
+                    ) : null}
                   </Group>
                 ) : null}
               </Group>
@@ -428,6 +446,15 @@ export function SiteswapGeneratorPanel() {
                 </ScrollArea.Autosize>
               )}
             </Stack>
+            {savingToList && submittedParams ? (
+              <SaveSiteswapsToListModal
+                opened
+                onClose={() => setSavingToList(false)}
+                notations={filteredSiteswaps.map((s) => s.notation)}
+                defaultName={`${submittedParams.props} props, height ${submittedParams.height}, period ${submittedParams.period}`}
+                defaultDescription="Saved from the Siteswap Generator."
+              />
+            ) : null}
           </Paper>
         ) : null}
       </Stack>

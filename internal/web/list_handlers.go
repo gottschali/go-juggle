@@ -182,6 +182,35 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		return &struct{}{}, nil
 	}, requireAuth(api, auth))
 
+	huma.Post(api, "/lists/{id}/siteswaps", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			Notations []string `json:"notations" minItems:"1" maxItems:"2000" doc:"Patterns to append, in order"`
+		}
+	}) (*struct {
+		Body struct {
+			Added int `json:"added" doc:"How many tricks were appended; patterns already on the list are skipped"`
+		}
+	}, error,
+	) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		added, err := lists.AddSiteswaps(ctx, user.ID, id, input.Body.Notations)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		resp := &struct {
+			Body struct {
+				Added int `json:"added" doc:"How many tricks were appended; patterns already on the list are skipped"`
+			}
+		}{}
+		resp.Body.Added = added
+		return resp, nil
+	}, requireAuth(api, auth))
+
 	huma.Delete(api, "/lists/{id}/items/{trickId}", func(ctx context.Context, input *struct {
 		ID      string `path:"id"`
 		TrickID string `path:"trickId"`

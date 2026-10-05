@@ -371,6 +371,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lists/{id}/siteswaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post lists by ID siteswaps */
+        post: operations["post-lists-by-id-siteswaps"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice-logs": {
         parameters: {
             query?: never;
@@ -1268,6 +1285,29 @@ export interface components {
              */
             readonly $schema?: string;
             position: string;
+        };
+        "Post-lists-by-id-siteswapsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-lists-by-id-siteswapsRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Patterns to append, in order */
+            notations: string[] | null;
+        };
+        "Post-lists-by-id-siteswapsResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-lists-by-id-siteswapsResponse.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description How many tricks were appended; patterns already on the list are skipped
+             */
+            added: number;
         };
         "Post-listsRequest": {
             /**
@@ -2580,6 +2620,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Post-lists-by-id-items-by-trick-id-moveResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-lists-by-id-siteswaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-lists-by-id-siteswapsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Post-lists-by-id-siteswapsResponse"];
                 };
             };
             /** @description Error */

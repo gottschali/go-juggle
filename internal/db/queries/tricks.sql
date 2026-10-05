@@ -64,3 +64,13 @@ RETURNING *;
 
 -- name: SoftDeleteTrick :exec
 UPDATE tricks SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1;
+
+-- name: GetOwnedTrickForSiteswap :one
+-- The owner's trick for a siteswap, preferring the siteswap-only one (the
+-- one saving a bare pattern creates) over a named trick that happens to
+-- use the same pattern. Backs saving patterns to lists without
+-- duplicating a trick the user already has.
+SELECT * FROM tricks
+WHERE owner_id = $1 AND siteswap_id = $2 AND deleted_at IS NULL
+ORDER BY (name IS NULL) DESC, created_at
+LIMIT 1;

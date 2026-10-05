@@ -33,8 +33,14 @@ type Querier interface {
 	GetBuiltinSeedChecksum(ctx context.Context, name string) (string, error)
 	GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error)
 	GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error)
+	// The owner's trick for a siteswap, preferring the siteswap-only one (the
+	// one saving a bare pattern creates) over a named trick that happens to
+	// use the same pattern. Backs saving patterns to lists without
+	// duplicating a trick the user already has.
+	GetOwnedTrickForSiteswap(ctx context.Context, arg GetOwnedTrickForSiteswapParams) (Trick, error)
 	GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
+	GetSiteswap(ctx context.Context, id pgtype.UUID) (Siteswap, error)
 	GetSiteswapByNotation(ctx context.Context, notation string) (Siteswap, error)
 	GetTag(ctx context.Context, id pgtype.UUID) (Tag, error)
 	GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
