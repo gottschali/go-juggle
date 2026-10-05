@@ -43,6 +43,7 @@ import {
   updateTrick,
 } from '../api/tricks'
 import type { LinkKind, ReferenceKind, Trick, TrickLink, TrickNote } from '../api/types'
+import { DifficultyPicker } from './DifficultyPicker'
 import { SaveToListMenu } from './SaveToListMenu'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { uuidv7 } from '../lib/uuid'
@@ -113,17 +114,12 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
         value={description}
         onChange={(e) => setDescription(e.currentTarget.value)}
       />
-      <Group grow>
-        <NumberInput
-          label="Difficulty (1-10)"
-          min={1}
-          max={10}
-          value={difficulty}
-          onChange={(v) => setDifficulty(typeof v === 'number' ? v : '')}
-        />
+      <Group align="flex-end">
+        <DifficultyPicker value={difficulty} onChange={setDifficulty} />
         <NumberInput
           label="Props"
           min={1}
+          w={100}
           value={numProps}
           onChange={(v) => setNumProps(typeof v === 'number' ? v : '')}
         />
@@ -416,15 +412,11 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
           }}
           flex={1}
         />
-        <NumberInput
+        <DifficultyPicker
           label="My difficulty"
-          size="xs"
-          min={1}
-          max={10}
-          w={110}
+          height={18}
           value={difficulty}
-          onChange={(v) => {
-            const value = typeof v === 'number' ? v : ''
+          onChange={(value) => {
             setDifficulty(value)
             debouncedSave({ note, difficulty: value })
           }}
