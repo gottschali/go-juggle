@@ -44,7 +44,7 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { useState, type MouseEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import {
   addToList,
@@ -70,6 +70,8 @@ import { ListIcon } from './ListIcon'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { RequireSession } from './RequireSession'
+import { TemporaryListView } from './TemporaryListView'
+import { temporaryListFromState } from '../lib/temporaryList'
 
 const iconOptions = Object.keys(listIcons).map((name) => ({ value: name, label: name.replace(/([a-z])([A-Z])/g, '$1 $2') }))
 
@@ -714,9 +716,16 @@ function ListsOrDetail() {
  * Trick lists (#9): the user's library (own, followed, and built-in lists),
  * a paginated directory of other users' public lists to follow or fork,
  * and a per-list page (?list=<id>) to add, remove, and drag tricks into
- * order. Only the owner can change a list.
+ * order. Only the owner can change a list. Other apps can also show
+ * results here as an unsaved, temporary list (?view=temporary).
  */
 export function TrickListsPanel() {
+  // A temporary list (#92) needs no account: it's never stored.
+  const location = useLocation()
+  const temporary = temporaryListFromState(location.state)
+  if (new URLSearchParams(location.search).get('view') === 'temporary' && temporary) {
+    return <TemporaryListView list={temporary} />
+  }
   return (
     <RequireSession>
       <ListsOrDetail />
