@@ -1,0 +1,139 @@
+import { Alert, Button, Group, Modal, SegmentedControl, Select, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { errorMessage } from '../api/auth'
+import { createList, type ListFields } from '../api/lists'
+import type { TrickList } from '../api/types'
+import { listIcons } from '../icons'
+import { uuidv7 } from '../lib/uuid'
+import { ListIcon } from './ListIcon'
+
+const iconOptions = Object.keys(listIcons).map((name) => ({ value: name, label: name.replace(/([a-z])([A-Z])/g, '$1 $2') }))
+
+/** What a list form starts from: an existing list, or suggestions for a new one. */
+export interface ListFormInitial {
+  name?: string
+  description?: string | null
+  icon?: string | null
+  visibility?: ListFields['visibility']
+}
+
+/** Name, description, icon, and visibility: used to create a list and to edit one. */
+export function ListForm({
+  initial,
+  submitLabel,
+  pending,
+  error,
+  onSubmit,
+}: {
+  initial?: ListFormInitial
+  submitLabel: string
+  pending: boolean
+  error: string | null
+  onSubmit: (fields: ListFields) => void
+}) {
+  const [name, setName] = useState(initial?.name ?? '')
+  const [description, setDescription] = useState(initial?.description ?? '')
+  const [icon, setIcon] = useState<string | null>(initial?.icon ?? 'ListBullets')
+  const [visibility, setVisibility] = useState<ListFields['visibility']>(initial?.visibility ?? 'private')
+
+  return (
+    <Stack gap="xs">
+      <TextInput label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus required />
+      <Textarea
+        label="Description"
+        autosize
+        minRows={2}
+        value={description}
+        onChange={(e) => setDescription(e.currentTarget.value)}
+      />
+      <Select
+        label="Icon"
+        data={iconOptions}
+        value={icon}
+        onChange={setIcon}
+        leftSection={<ListIcon name={icon} size={16} />}
+        renderOption={({ option, checked }) => (
+          <Group gap="xs" wrap="nowrap">
+            <ListIcon name={option.value} size={16} />
+            <Text size="sm" fw={checked ? 600 : undefined}>
+              {option.label}
+            </Text>
+          </Group>
+        )}
+        allowDeselect={false}
+      />
+      <Stack gap={2}>
+        <Text size="sm" fw={500}>
+          Visibility
+        </Text>
+        <SegmentedControl
+          value={visibility}
+          onChange={(v) => setVisibility(v as ListFields['visibility'])}
+          data={[
+            { value: 'private', label: 'Private' },
+            { value: 'public', label: 'Public' },
+          ]}
+        />
+        <Text size="xs" c="dimmed">
+          {visibility === 'public'
+            ? 'Anyone signed in can see this list and the tricks on it.'
+            : 'Only you can see this list.'}
+        </Text>
+      </Stack>
+      {error ? (
+        <Alert color="red" title="Could not save list">
+          {error}
+        </Alert>
+      ) : null}
+      <Group justify="flex-end">
+        <Button
+          onClick={() => onSubmit({ name: name.trim(), description: description.trim(), icon: icon ?? '', visibility })}
+          loading={pending}
+          disabled={!name.trim()}
+        >
+          {submitLabel}
+        </Button>
+      </Group>
+    </Stack>
+  )
+}
+
+
+interface NewListModalProps {
+  opened: boolean
+  onClose: () => void
+  /** Runs once the list exists, before the modal closes: e.g. putting the item being saved on it. */
+  onCreated?: (list: TrickList) => Promise<unknown> | void
+  /** Suggested name, description, ... */
+  initial?: ListFormInitial
+  submitLabel?: string
+}
+
+/**
+ * Creates a list with the full list form, from the Trick Lists page or
+ * straight from a "Save to list" menu (which puts the item on it too).
+ */
+export function NewListModal({ opened, onClose, onCreated, initial, submitLabel = 'Create list' }: NewListModalProps) {
+  const queryClient = useQueryClient()
+  const [error, setError] = useState<string | null>(null)
+  const create = useMutation({
+    mutationFn: async (fields: ListFields) => {
+      const list = await createList(uuidv7(), fields)
+      await onCreated?.(list)
+      return list
+    },
+    onSuccess: () => {
+      setError(null)
+      queryClient.invalidateQueries({ queryKey: ['lists'] })
+      onClose()
+    },
+    onError: async (err) => setError(await errorMessage(err)),
+  })
+
+  return (
+    <Modal opened={opened} onClose={onClose} title="New list">
+      <ListForm initial={initial} submitLabel={submitLabel} pending={create.isPending} error={error} onSubmit={(f) => create.mutate(f)} />
+    </Modal>
+  )
+}

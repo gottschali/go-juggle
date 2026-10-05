@@ -1,10 +1,11 @@
-import { Alert, Anchor, Button, Group, Modal, SegmentedControl, Select, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Anchor, Button, Group, Modal, SegmentedControl, Select, Stack, Text } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
-import { addSiteswapsToList, createList, fetchLists } from '../api/lists'
+import { addSiteswapsToList, createList, fetchLists, type ListFields } from '../api/lists'
 import { uuidv7 } from '../lib/uuid'
+import { ListForm } from './ListForm'
 import { ListIcon } from './ListIcon'
 
 /** The most patterns one save sends; the API caps a batch at this size. */
@@ -30,23 +31,18 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
   const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists, enabled: opened })
   const own = (listsQuery.data ?? []).filter((l) => l.owned)
   const [target, setTarget] = useState<'new' | 'existing'>('new')
-  const [name, setName] = useState(defaultName)
   const [listId, setListId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<{ listId: string; listName: string; added: number } | null>(null)
 
   const batch = notations.slice(0, MAX_SAVED_SITESWAPS)
   const save = useMutation({
-    mutationFn: async () => {
+    // A new list's fields come from the list form; an existing list is picked.
+    mutationFn: async (fields?: ListFields) => {
       let id = listId
       let listName = own.find((l) => l.id === listId)?.name ?? ''
-      if (target === 'new') {
-        const list = await createList(uuidv7(), {
-          name: name.trim(),
-          description: defaultDescription,
-          icon: 'ListBullets',
-          visibility: 'private',
-        })
+      if (fields) {
+        const list = await createList(uuidv7(), fields)
         id = list.id
         listName = list.name
       }
@@ -69,7 +65,7 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
     setError(null)
     onClose()
   }
-  const canSave = batch.length > 0 && (target === 'new' ? name.trim() !== '' : listId !== null)
+  const saveLabel = `Save ${batch.length} ${batch.length === 1 ? 'pattern' : 'patterns'}`
 
   return (
     <Modal opened={opened} onClose={close} title="Save patterns to a list">
@@ -107,34 +103,42 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
             ]}
           />
           {target === 'new' ? (
-            <TextInput label="List name" value={name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
-          ) : (
-            <Select
-              label="List"
-              placeholder="Pick one of your lists"
-              data={own.map((l) => ({ value: l.id, label: l.name }))}
-              value={listId}
-              onChange={setListId}
-              searchable
-              leftSection={<ListIcon name={own.find((l) => l.id === listId)?.icon} size={16} />}
-              renderOption={({ option }) => (
-                <Group gap="xs" wrap="nowrap">
-                  <ListIcon name={own.find((l) => l.id === option.value)?.icon} size={16} />
-                  <Text size="sm">{option.label}</Text>
-                </Group>
-              )}
+            <ListForm
+              initial={{ name: defaultName, description: defaultDescription }}
+              submitLabel={saveLabel}
+              pending={save.isPending}
+              error={error}
+              onSubmit={(fields) => save.mutate(fields)}
             />
+          ) : (
+            <>
+              <Select
+                label="List"
+                placeholder="Pick one of your lists"
+                data={own.map((l) => ({ value: l.id, label: l.name }))}
+                value={listId}
+                onChange={setListId}
+                searchable
+                leftSection={<ListIcon name={own.find((l) => l.id === listId)?.icon} size={16} />}
+                renderOption={({ option }) => (
+                  <Group gap="xs" wrap="nowrap">
+                    <ListIcon name={own.find((l) => l.id === option.value)?.icon} size={16} />
+                    <Text size="sm">{option.label}</Text>
+                  </Group>
+                )}
+              />
+              {error ? (
+                <Alert color="red" title="Could not save">
+                  {error}
+                </Alert>
+              ) : null}
+              <Group justify="flex-end">
+                <Button onClick={() => save.mutate(undefined)} loading={save.isPending} disabled={batch.length === 0 || listId === null}>
+                  {saveLabel}
+                </Button>
+              </Group>
+            </>
           )}
-          {error ? (
-            <Alert color="red" title="Could not save">
-              {error}
-            </Alert>
-          ) : null}
-          <Group justify="flex-end">
-            <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!canSave}>
-              Save {batch.length} {batch.length === 1 ? 'pattern' : 'patterns'}
-            </Button>
-          </Group>
         </Stack>
       )}
     </Modal>
