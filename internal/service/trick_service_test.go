@@ -286,8 +286,47 @@ func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListReferences as the owner: %v", err)
 	}
-	if len(refs) != 1 || refs[0].Target.ID != prereq.ID || refs[0].Kind != dbgen.RefKindPrerequisite {
+	if len(refs) != 1 || refs[0].Target.ID != prereq.ID || refs[0].Kind != dbgen.RefKindPrerequisite || refs[0].Incoming {
 		t.Errorf("owner's references = %+v, want the prerequisite", refs)
+	}
+}
+
+func TestTrickService_ReferencesShowOnBothTricks(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+
+	mills, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "mills-mess")))
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	reverse, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "reverse-cascade")))
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	ref, err := tricks.AddReference(ctx, owner.ID, mills.ID, newTestUUID(t), reverse.ID, dbgen.RefKindPrerequisite)
+	if err != nil {
+		t.Fatalf("AddReference: %v", err)
+	}
+
+	// The prerequisite sees it as a backlink.
+	refs, err := tricks.ListReferences(ctx, owner.ID, reverse.ID)
+	if err != nil {
+		t.Fatalf("ListReferences: %v", err)
+	}
+	if len(refs) != 1 || !refs[0].Incoming || refs[0].Target.ID != mills.ID || refs[0].Kind != dbgen.RefKindPrerequisite {
+		t.Fatalf("prerequisite's references = %+v, want an incoming prerequisite from the mills mess", refs)
+	}
+
+	// Removing it (through the trick that holds it) removes both sides.
+	if err := tricks.RemoveReference(ctx, owner.ID, mills.ID, ref.ID); err != nil {
+		t.Fatalf("RemoveReference: %v", err)
+	}
+	for _, id := range []pgtype.UUID{mills.ID, reverse.ID} {
+		if refs, err := tricks.ListReferences(ctx, owner.ID, id); err != nil || len(refs) != 0 {
+			t.Errorf("references after removal = %+v, %v; want none", refs, err)
+		}
 	}
 }
 

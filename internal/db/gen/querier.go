@@ -104,6 +104,9 @@ type Querier interface {
 	// those on public lists and their own lists. Pickers use it to offer
 	// built-in tricks alongside the user's.
 	ListReadableTricks(ctx context.Context, userID pgtype.UUID) ([]Trick, error)
+	// A trick's incoming references (the backlinks) with the trick each one
+	// comes from. Sources that were deleted drop out.
+	ListReferenceSources(ctx context.Context, toTrickID pgtype.UUID) ([]ListReferenceSourcesRow, error)
 	// A trick's outgoing references with the trick each one points at. Targets
 	// that were deleted drop out.
 	ListReferenceTargets(ctx context.Context, fromTrickID pgtype.UUID) ([]ListReferenceTargetsRow, error)

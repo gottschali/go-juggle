@@ -79,9 +79,10 @@ func toLinkBody(l dbgen.TrickLink) linkBody {
 }
 
 type referenceBody struct {
-	ID    string    `json:"id"`
-	Kind  string    `json:"kind" enum:"variation,prerequisite,related"`
-	Trick trickBody `json:"trick" doc:"The trick this one refers to"`
+	ID        string    `json:"id"`
+	Kind      string    `json:"kind" enum:"variation,prerequisite,related"`
+	Direction string    `json:"direction" enum:"outgoing,incoming" doc:"outgoing: this trick refers to the other (its prerequisite, variation, ...); incoming: the other trick refers to this one"`
+	Trick     trickBody `json:"trick" doc:"The trick at the reference's other end"`
 }
 
 type noteBody struct {
@@ -366,7 +367,11 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 		body := make([]referenceBody, len(refs))
 		for i, r := range refs {
-			body[i] = referenceBody{ID: pgUUID(r.ID), Kind: string(r.Kind), Trick: toTrickBody(r.Target, user.ID)}
+			direction := "outgoing"
+			if r.Incoming {
+				direction = "incoming"
+			}
+			body[i] = referenceBody{ID: pgUUID(r.ID), Kind: string(r.Kind), Direction: direction, Trick: toTrickBody(r.Target, user.ID)}
 		}
 		return &struct{ Body []referenceBody }{Body: body}, nil
 	}, requireAuth(api, auth))
