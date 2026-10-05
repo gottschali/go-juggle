@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatMetricValue, splitDuration } from './duration'
+import { formatClock, formatDuration, formatMetricValue, splitDuration } from './duration'
 
 describe('splitDuration', () => {
   it('splits seconds into hours, minutes, and seconds', () => {
@@ -27,5 +27,13 @@ describe('formatMetricValue', () => {
     expect(formatMetricValue('duration', 90)).toBe('1m 30s')
     expect(formatMetricValue('catches', 41.6)).toBe('42')
     expect(formatMetricValue('catches', 41.66, 1)).toBe('41.7')
+  })
+})
+
+describe('formatClock', () => {
+  it('shows minutes and seconds, and hours once there are any', () => {
+    expect(formatClock(5)).toBe('0:05')
+    expect(formatClock(245)).toBe('4:05')
+    expect(formatClock(3725)).toBe('1:02:05')
   })
 })

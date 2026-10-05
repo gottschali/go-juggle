@@ -22,7 +22,9 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { logout } from "./api/auth";
 import { apiDocsUrl } from "./api/client";
 import { apps, dashboardLink, devApps } from "./appRegistry";
+import { ActiveSessionIndicator } from "./components/ActiveSessionIndicator";
 import { BuildInfo } from "./components/BuildInfo";
+import { ActiveSessionProvider } from "./context/ActiveSessionProvider";
 import { PracticeReminder } from "./components/PracticeReminder";
 import { useCurrentUser } from "./hooks/useCurrentUser";
 import { useDetectedSiteswap } from "./hooks/useDetectedSiteswap";
@@ -81,154 +83,157 @@ function App() {
   };
 
   return (
-    <AppShell
-      header={{ height: 64 }}
-      navbar={{ width: 260, breakpoint: "sm", collapsed: { mobile: !opened } }}
-      padding="md"
-    >
-      <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between">
-          <Group>
-            <Burger
-              opened={opened}
-              onClick={toggle}
-              hiddenFrom="sm"
-              size="sm"
-            />
-            <Group gap="xs">
-              <Anchor component={Link} to="/" c="inherit" underline="never">
-                <Group gap="xs">
-                  <img
-                    src={faviconUrl}
-                    alt="Go Juggle"
-                    width={24}
-                    height={24}
-                  />
-                  <Title order={3}>Go Juggle</Title>
-                </Group>
-              </Anchor>
+    <ActiveSessionProvider>
+      <AppShell
+        header={{ height: 64 }}
+        navbar={{ width: 260, breakpoint: "sm", collapsed: { mobile: !opened } }}
+        padding="md"
+      >
+        <AppShell.Header>
+          <Group h="100%" px="md" justify="space-between">
+            <Group>
+              <Burger
+                opened={opened}
+                onClick={toggle}
+                hiddenFrom="sm"
+                size="sm"
+              />
+              <Group gap="xs">
+                <Anchor component={Link} to="/" c="inherit" underline="never">
+                  <Group gap="xs">
+                    <img
+                      src={faviconUrl}
+                      alt="Go Juggle"
+                      width={24}
+                      height={24}
+                    />
+                    <Title order={3}>Go Juggle</Title>
+                  </Group>
+                </Anchor>
+                <ActiveSessionIndicator />
+              </Group>
+            </Group>
+
+            <Group gap="md">
+              <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: "nowrap" }}>
+                Juggling, Algorithms, and Math.
+              </Text>
+              {meQuery.data ? (
+                <Menu shadow="md" position="bottom-end">
+                  <Menu.Target>
+                    <ActionIcon variant="subtle" aria-label={`Account: ${meQuery.data.email}`}>
+                      <UserCircleIcon size={22} />
+                    </ActionIcon>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Label>{meQuery.data.email}</Menu.Label>
+                    <Menu.Item
+                      component={Link}
+                      to="/profile"
+                      leftSection={<UserIcon size={14} />}
+                    >
+                      Profile
+                    </Menu.Item>
+                    <Menu.Item
+                      leftSection={<SignOutIcon size={14} />}
+                      onClick={() => logoutMutation.mutate()}
+                    >
+                      Log out
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+              ) : null}
             </Group>
           </Group>
+        </AppShell.Header>
 
-          <Group gap="md">
-            <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: "nowrap" }}>
-              Juggling, Algorithms, and Math.
-            </Text>
-            {meQuery.data ? (
-              <Menu shadow="md" position="bottom-end">
-                <Menu.Target>
-                  <ActionIcon variant="subtle" aria-label={`Account: ${meQuery.data.email}`}>
-                    <UserCircleIcon size={22} />
-                  </ActionIcon>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  <Menu.Label>{meQuery.data.email}</Menu.Label>
-                  <Menu.Item
-                    component={Link}
-                    to="/profile"
-                    leftSection={<UserIcon size={14} />}
-                  >
-                    Profile
-                  </Menu.Item>
-                  <Menu.Item
-                    leftSection={<SignOutIcon size={14} />}
-                    onClick={() => logoutMutation.mutate()}
-                  >
-                    Log out
-                  </Menu.Item>
-                </Menu.Dropdown>
-              </Menu>
+        <AppShell.Navbar p="md">
+          <AppShell.Section mb="sm">
+            <TextInput
+              size="sm"
+              placeholder="Search navigation"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") openFirstMatch();
+              }}
+            />
+          </AppShell.Section>
+          <AppShell.Section component={ScrollArea} grow>
+            {searchedSiteswap ? (
+              <NavLink
+                component={Link}
+                to={siteswapInfoHref(searchTerm.trim())}
+                label={`Siteswap Info: ${searchTerm.trim()}`}
+                description={
+                  searchedSiteswap.name ||
+                  `${searchedSiteswap.props} ${searchedSiteswap.props === 1 ? "prop" : "props"}`
+                }
+                leftSection={<siteswapInfoApp.Icon size={18} />}
+                onClick={leaveSearch}
+                variant="light"
+                active
+              />
             ) : null}
-          </Group>
-        </Group>
-      </AppShell.Header>
+            {filteredNavItems.map((item) => (
+              <NavLink
+                key={item.to}
+                component={Link}
+                to={item.to}
+                label={item.label}
+                leftSection={<item.Icon size={18} />}
+                onClick={close}
+                active={
+                  location.pathname === item.to ||
+                  (item.to !== "/" && location.pathname.startsWith(item.to))
+                }
+              />
+            ))}
+            {filteredDevItems.length > 0 ? (
+              <NavLink
+                label="Dev"
+                leftSection={<FlaskIcon size={18} />}
+                childrenOffset={16}
+                defaultOpened={devApps.some((item) =>
+                  location.pathname.startsWith(item.to),
+                )}
+              >
+                {filteredDevItems.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    component={Link}
+                    to={item.to}
+                    label={item.label}
+                    leftSection={<item.Icon size={18} />}
+                    onClick={close}
+                    active={location.pathname.startsWith(item.to)}
+                  />
+                ))}
+              </NavLink>
+            ) : null}
+            {externalLinks.map((item) => (
+              <NavLink
+                key={item.href}
+                component="a"
+                href={item.href}
+                label={item.label}
+                target="_blank"
+                rel="noreferrer"
+                onClick={close}
+              />
+            ))}
+          </AppShell.Section>
+          <AppShell.Section pt="xs">
+            <BuildInfo />
+          </AppShell.Section>
+        </AppShell.Navbar>
 
-      <AppShell.Navbar p="md">
-        <AppShell.Section mb="sm">
-          <TextInput
-            size="sm"
-            placeholder="Search navigation"
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") openFirstMatch();
-            }}
-          />
-        </AppShell.Section>
-        <AppShell.Section component={ScrollArea} grow>
-          {searchedSiteswap ? (
-            <NavLink
-              component={Link}
-              to={siteswapInfoHref(searchTerm.trim())}
-              label={`Siteswap Info: ${searchTerm.trim()}`}
-              description={
-                searchedSiteswap.name ||
-                `${searchedSiteswap.props} ${searchedSiteswap.props === 1 ? "prop" : "props"}`
-              }
-              leftSection={<siteswapInfoApp.Icon size={18} />}
-              onClick={leaveSearch}
-              variant="light"
-              active
-            />
-          ) : null}
-          {filteredNavItems.map((item) => (
-            <NavLink
-              key={item.to}
-              component={Link}
-              to={item.to}
-              label={item.label}
-              leftSection={<item.Icon size={18} />}
-              onClick={close}
-              active={
-                location.pathname === item.to ||
-                (item.to !== "/" && location.pathname.startsWith(item.to))
-              }
-            />
-          ))}
-          {filteredDevItems.length > 0 ? (
-            <NavLink
-              label="Dev"
-              leftSection={<FlaskIcon size={18} />}
-              childrenOffset={16}
-              defaultOpened={devApps.some((item) =>
-                location.pathname.startsWith(item.to),
-              )}
-            >
-              {filteredDevItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  component={Link}
-                  to={item.to}
-                  label={item.label}
-                  leftSection={<item.Icon size={18} />}
-                  onClick={close}
-                  active={location.pathname.startsWith(item.to)}
-                />
-              ))}
-            </NavLink>
-          ) : null}
-          {externalLinks.map((item) => (
-            <NavLink
-              key={item.href}
-              component="a"
-              href={item.href}
-              label={item.label}
-              target="_blank"
-              rel="noreferrer"
-              onClick={close}
-            />
-          ))}
-        </AppShell.Section>
-        <AppShell.Section pt="xs">
-          <BuildInfo />
-        </AppShell.Section>
-      </AppShell.Navbar>
-
-      <AppShell.Main>
-        <PracticeReminder />
-        <Outlet />
-      </AppShell.Main>
-    </AppShell>
+        <AppShell.Main>
+          <PracticeReminder />
+          <Outlet />
+        </AppShell.Main>
+      </AppShell>
+    </ActiveSessionProvider>
   );
 }
 
