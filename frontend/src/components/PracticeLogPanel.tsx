@@ -1,4 +1,4 @@
-import { ActionIcon, Anchor, Badge, Button, Group, Stack, Table, Text, Textarea, TextInput, Title, Tooltip } from '@mantine/core'
+import { ActionIcon, Alert, Anchor, Badge, Button, Group, Stack, Table, Text, Textarea, TextInput, Title, Tooltip } from '@mantine/core'
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
 import { ClockIcon } from '@phosphor-icons/react/dist/icons/Clock'
 import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
@@ -21,7 +21,9 @@ import { formatDuration, formatMetricValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { isPaused, practicedSeconds } from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
+import { useActiveSession } from '../context/activeSession'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { EndSessionDialog } from './EndSessionDialog'
 import { LogPracticeForm } from './LogPracticeForm'
 import { RequireSession } from './RequireSession'
 import { SessionControls } from './SessionControls'
@@ -91,7 +93,10 @@ function SessionList() {
   const setSearchParams = useSearchParams()[1]
   const [location, setLocation] = useState('')
   const sessionsQuery = useQuery({ queryKey: ['practice-sessions'], queryFn: fetchPracticeSessions })
-  const activeSession = sessionsQuery.data?.find((s) => !s.endedAt)
+  const running = useActiveSession()
+  // A forgotten session takes no new logs: it's asked about instead.
+  const activeSession = running.forgotten ? null : running.session
+  const [endingForgotten, setEndingForgotten] = useState<'end' | 'start' | null>(null)
 
   const startMutation = useMutation({
     mutationFn: (id: string) => createPracticeSession(id, new Date().toISOString(), location || undefined),
@@ -102,8 +107,40 @@ function SessionList() {
     },
   })
 
+  const start = () => {
+    if (running.forgotten) setEndingForgotten('start')
+    else startMutation.mutate(uuidv7())
+  }
+
   return (
     <Stack gap="sm">
+      {running.forgotten && running.session && running.suggestedEnd ? (
+        <>
+          <Alert color="yellow" variant="light" title="A session was never ended">
+            <Group justify="space-between" gap="xs">
+              <Text size="sm">
+                Your session from {new Date(running.session.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} is
+                still running. Starting a new one asks when it ended.
+              </Text>
+              <Button size="xs" variant="light" color="yellow" onClick={() => setEndingForgotten('end')}>
+                Set when it ended
+              </Button>
+            </Group>
+          </Alert>
+          <EndSessionDialog
+            key={running.session.id}
+            session={running.session}
+            suggestedEnd={running.suggestedEnd}
+            opened={endingForgotten !== null}
+            onClose={() => setEndingForgotten(null)}
+            confirmLabel={endingForgotten === 'start' ? 'End it and start a new one' : 'End session'}
+            onEnded={() => {
+              if (endingForgotten === 'start') startMutation.mutate(uuidv7())
+            }}
+          />
+        </>
+      ) : null}
+
       <Suggestions />
 
       <Stack gap={4}>
@@ -132,7 +169,7 @@ function SessionList() {
               <Button
                 size="xs"
                 leftSection={<PlayIcon size={14} />}
-                onClick={() => startMutation.mutate(uuidv7())}
+                onClick={start}
                 loading={startMutation.isPending}
               >
                 Start session

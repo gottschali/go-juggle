@@ -3,9 +3,12 @@ import { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
 import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
 import { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { endPracticeSession, pausePracticeSession, resumePracticeSession } from '../api/practice'
 import type { PracticeSession } from '../api/types'
+import { useActiveSession } from '../context/activeSession'
 import { isPaused } from '../lib/practiceSession'
+import { EndSessionDialog } from './EndSessionDialog'
 
 /** Pause/resume and end buttons for a running session. */
 export function SessionControls({ session }: { session: PracticeSession }) {
@@ -21,6 +24,11 @@ export function SessionControls({ session }: { session: PracticeSession }) {
     mutationFn: () => endPracticeSession(session.id, new Date().toISOString()),
     onSuccess,
   })
+  // A forgotten session isn't ended now (hours after the practice), but
+  // when the user says it ended.
+  const running = useActiveSession()
+  const forgotten = running.forgotten && running.session?.id === session.id ? running.suggestedEnd : null
+  const [asking, setAsking] = useState(false)
 
   if (session.endedAt) return null
   const failed = pauseOrResume.error ?? end.error
@@ -45,11 +53,14 @@ export function SessionControls({ session }: { session: PracticeSession }) {
         variant="light"
         color="red"
         leftSection={<StopIcon size={14} />}
-        onClick={() => end.mutate()}
+        onClick={() => (forgotten ? setAsking(true) : end.mutate())}
         loading={end.isPending}
       >
         End session
       </Button>
+      {forgotten ? (
+        <EndSessionDialog session={session} suggestedEnd={forgotten} opened={asking} onClose={() => setAsking(false)} />
+      ) : null}
     </Group>
   )
 }

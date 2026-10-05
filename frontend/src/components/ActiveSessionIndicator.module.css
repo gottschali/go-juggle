@@ -41,3 +41,11 @@
   background: var(--mantine-color-gray-5);
   flex-shrink: 0;
 }
+
+.forgottenDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mantine-color-yellow-6);
+  flex-shrink: 0;
+}

@@ -19,6 +19,23 @@ function useNow(): number {
 
 const clockTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
+/** A session left running: no clock (it would only count idle hours), a call to set its end. */
+function ForgottenSession({ session }: { session: PracticeSession }) {
+  const started = new Date(session.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+  return (
+    <Tooltip label={`Your session from ${started} was never ended: set when it ended`}>
+      <UnstyledButton component={Link} to={sessionHref(session.id)} aria-label="Go to the session that was never ended">
+        <Group gap={6} wrap="nowrap">
+          <span className={classes.forgottenDot} />
+          <Text size="sm" fw={500} c="yellow.8">
+            Unended session
+          </Text>
+        </Group>
+      </UnstyledButton>
+    </Tooltip>
+  )
+}
+
 function RunningSession({ session }: { session: PracticeSession }) {
   const now = useNow()
   const paused = isPaused(session)
@@ -41,10 +58,11 @@ function RunningSession({ session }: { session: PracticeSession }) {
 
 /**
  * A pulsing red dot and the time practiced while a practice session is on
- * (a still gray one while it's paused); links to the session.
+ * (a still gray one while it's paused, a yellow one for a session left
+ * running); links to the session.
  */
 export function ActiveSessionIndicator() {
-  const { session } = useActiveSession()
+  const { session, forgotten } = useActiveSession()
   if (!session) return null
-  return <RunningSession session={session} />
+  return forgotten ? <ForgottenSession session={session} /> : <RunningSession session={session} />
 }
