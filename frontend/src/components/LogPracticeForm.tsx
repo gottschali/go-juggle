@@ -1,4 +1,4 @@
-import { Button, Group, NumberInput, SegmentedControl, Stack, Text } from '@mantine/core'
+import { Button, Group, NumberInput, Stack, Text } from '@mantine/core'
 import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -6,13 +6,9 @@ import { logPractice } from '../api/practice'
 import type { Metric } from '../api/types'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { DurationInput } from './DurationInput'
+import { MetricToggle } from './MetricToggle'
 import { TrickPicker } from './TrickPicker'
 import { uuidv7 } from '../lib/uuid'
-
-const metricOptions: { value: Metric; label: string }[] = [
-  { value: 'catches', label: 'Catches' },
-  { value: 'duration', label: 'Duration' },
-]
 
 interface LogPracticeFormProps {
   /** Fixes the trick (e.g. opened from a trick's detail page). Omit to show a trick picker. */
@@ -62,12 +58,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
     <Stack gap="xs">
       {fixedTrickId ? null : <TrickPicker value={trickId} onChange={(id) => setTrickId(id)} />}
       <Group gap="xs" wrap="nowrap">
-        <SegmentedControl
-          size="xs"
-          value={metric}
-          onChange={(v) => setMetric(v as Metric)}
-          data={metricOptions}
-        />
+        <MetricToggle value={metric} onChange={setMetric} />
         {metric === 'duration' ? (
           <DurationInput size="xs" value={value} onChange={setValue} aria-label="Duration" />
         ) : (
