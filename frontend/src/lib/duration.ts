@@ -1,0 +1,27 @@
+/** Hours, minutes, and seconds of a duration given in seconds. */
+export function splitDuration(totalSeconds: number): { hours: number; minutes: number; seconds: number } {
+  const total = Math.max(0, Math.round(totalSeconds))
+  return {
+    hours: Math.floor(total / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+    seconds: total % 60,
+  }
+}
+
+/**
+ * A duration in seconds as "1h 02m 05s", "2m 05s", or "45s": leading zero
+ * units are dropped, later ones padded so a column of them lines up.
+ */
+export function formatDuration(totalSeconds: number): string {
+  const { hours, minutes, seconds } = splitDuration(totalSeconds)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  if (hours > 0) return `${hours}h ${pad(minutes)}m ${pad(seconds)}s`
+  if (minutes > 0) return `${minutes}m ${pad(seconds)}s`
+  return `${seconds}s`
+}
+
+/** A metric's value for display: durations as h/m/s, counts as numbers. */
+export function formatMetricValue(metric: string, value: number, decimals = 0): string {
+  if (metric === 'duration') return formatDuration(value)
+  return decimals > 0 ? value.toFixed(decimals) : String(Math.round(value))
+}

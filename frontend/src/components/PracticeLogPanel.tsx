@@ -16,15 +16,13 @@ import {
 } from '../api/practice'
 import { trickLabel } from '../api/tricks'
 import type { PracticeSession } from '../api/types'
+import { formatDuration, formatMetricValue } from '../lib/duration'
 import { uuidv7 } from '../lib/uuid'
 import { LogPracticeForm } from './LogPracticeForm'
 import { RequireSession } from './RequireSession'
 
-function formatDuration(startedAt: string, endedAt: string): string {
-  const totalMinutes = Math.max(0, Math.round((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 60000))
-  const hours = Math.floor(totalMinutes / 60)
-  const minutes = totalMinutes % 60
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`
+function sessionLength(startedAt: string, endedAt: string): string {
+  return formatDuration((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 1000)
 }
 
 /** Tricks that haven't been logged in a while, each with an inline quick-log form. */
@@ -68,7 +66,7 @@ function SessionRow({ session }: { session: PracticeSession }) {
       </Table.Td>
       <Table.Td>{session.endedAt ? 'ended' : <Badge size="xs">ongoing</Badge>}</Table.Td>
       <Table.Td>{session.location ?? 'no location'}</Table.Td>
-      <Table.Td>{session.endedAt ? formatDuration(session.startedAt, session.endedAt) : '–'}</Table.Td>
+      <Table.Td>{session.endedAt ? sessionLength(session.startedAt, session.endedAt) : '–'}</Table.Td>
       <Table.Td>
         <SessionLogCount sessionId={session.id} />
       </Table.Td>
@@ -251,7 +249,7 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
                 {new Date(l.performedAt).toLocaleTimeString()}
               </Text>
               <Text size="sm">
-                {`${l.metric}: ${l.maxValue}`}
+                {`${l.metric}: ${l.maxValue != null ? formatMetricValue(l.metric, l.maxValue) : ''}`}
               </Text>
               <Link to={`/apps/tricks?trick=${l.trickId}`}>
                 <Text size="xs" c="blue">
