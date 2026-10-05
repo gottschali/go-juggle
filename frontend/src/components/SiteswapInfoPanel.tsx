@@ -6,7 +6,6 @@ import {
   Group,
   Loader,
   SegmentedControl,
-  SimpleGrid,
   Stack,
   Text,
   Title,
@@ -16,7 +15,6 @@ import { useQuery } from '@tanstack/react-query'
 import { lazy, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
-import type { SiteswapInfo } from '../api/types'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
@@ -28,28 +26,14 @@ import { PermutationCircle } from './PermutationCircle'
 import { SaveSiteswapToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
 import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
-import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
-import { SiteswapStatesSequence } from './SiteswapStatesSequence'
+import { SiteswapInfoTable } from './SiteswapInfoTable'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
 )
 
-const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
-
 const na_ize = (value?: string | number | boolean) => (value === undefined ? 'n/a' : value.toString())
-
-const getInfoItems = (info: SiteswapInfo) => [
-  { label: 'Valid', value: formatBoolean(info.valid) },
-  { label: 'Props', value: na_ize(info.props) },
-  { label: 'Jugglers', value: na_ize(info.jugglers) },
-  { label: 'Period', value: na_ize(info.period) },
-  { label: 'Max height', value: na_ize(info.max_height) },
-  { label: 'Prime', value: formatBoolean(info.is_prime) },
-  { label: 'Excited', value: formatBoolean(info.is_excited) },
-  { label: 'Multiplex', value: na_ize(info.multiplex) },
-]
 
 interface SiteswapInfoPanelProps {
   /** When true, only the pattern input and info grid are shown (dashboard card). */
@@ -68,11 +52,6 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
     queryFn: () => fetchSiteswapInfo(debouncedPattern.trim()),
     enabled: debouncedPattern.trim().length > 0,
   })
-
-  const infoItems = useMemo(
-    () => (query.data ? getInfoItems(query.data) : []),
-    [query.data],
-  )
 
   const patternTrimmed = debouncedPattern.trim()
   const info = query.data
@@ -179,69 +158,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             </Alert>
           ) : null}
 
-          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xs">
-            {infoItems.map((item) => (
-              <Group key={item.label} justify="space-between">
-                <Text size="sm" c="dimmed">{item.label}</Text>
-                <Text size="sm" fw={500}>{item.value}</Text>
-              </Group>
-            ))}
-          </SimpleGrid>
-
-          {/* States, decomposition, orbits (full view only) */}
-          {!compact && info.valid ? (
-            <>
-              {info.is_excited && info.entry ? (
-                <Group justify="space-between" align="flex-start">
-                  <Text size="sm" c="dimmed">Entry</Text>
-                  <Text size="sm">{info.entry}</Text>
-                </Group>
-              ) : null}
-              {/* TODO: add a link to a transition app that allows to
-                  calculate arbitrary transition from/to of this pattern */}
-              {info.is_excited && info.exit ? (
-                <Group justify="space-between" align="flex-start">
-                  <Text size="sm" c="dimmed">Exit</Text>
-                  <Text size="sm">{info.exit}</Text>
-                </Group>
-              ) : null}
-              {info.states && info.states.length > 0 ? (
-                <Group justify="space-between" align="flex-start">
-                  <Text size="sm" c="dimmed">States</Text>
-                  <SiteswapStatesSequence states={info.states} />
-                </Group>
-              ) : null}
-
-              {info.composition && info.composition.length > 0 ? (
-                <Group justify="space-between" align="flex-start">
-                  <Text size="sm" c="dimmed">Decomposition</Text>
-                  <Group gap="xs" wrap="wrap" justify="flex-end">
-                    {info.composition.map((p, i) => (
-                      <SiteswapLink key={i} pattern={p} />
-                    ))}
-                  </Group>
-                </Group>
-              ) : null}
-
-              {info.orbits && info.orbits.length > 0 ? (
-                <Group justify="space-between" align="flex-start">
-                  <Text size="sm" c="dimmed">Orbits</Text>
-                  <Group gap="xs" wrap="wrap" justify="flex-end">
-                    {info.orbits.map((p, i) => (
-                      <SiteswapLink key={i} pattern={p} />
-                    ))}
-                  </Group>
-                </Group>
-              ) : null}
-
-              {info.inverse ? (
-                <Group justify="space-between" align="flex-start">
-                  <Text size="sm" c="dimmed">Inverse</Text>
-                  <SiteswapLink pattern={info.inverse} />
-                </Group>
-              ) : null}
-            </>
-          ) : null}
+          <SiteswapInfoTable info={info} details={!compact && info.valid} />
 
           {/* Full-page extras: ladder diagram (vanilla-only, like the
               permutation circle: it cannot draw multiplex or sync throws) */}
