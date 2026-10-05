@@ -306,3 +306,45 @@ func (q *Queries) UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePr
 	)
 	return i, err
 }
+
+const updatePracticeSessionTimes = `-- name: UpdatePracticeSessionTimes :one
+UPDATE practice_session SET started_at = $2, ended_at = $3, updated_at = $4, updated_by = $5
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds
+`
+
+type UpdatePracticeSessionTimesParams struct {
+	ID        pgtype.UUID        `json:"id"`
+	StartedAt pgtype.Timestamptz `json:"started_at"`
+	EndedAt   pgtype.Timestamptz `json:"ended_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+}
+
+func (q *Queries) UpdatePracticeSessionTimes(ctx context.Context, arg UpdatePracticeSessionTimesParams) (PracticeSession, error) {
+	row := q.db.QueryRow(ctx, updatePracticeSessionTimes,
+		arg.ID,
+		arg.StartedAt,
+		arg.EndedAt,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+	)
+	var i PracticeSession
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.Location,
+		&i.Note,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.PausedAt,
+		&i.PausedSeconds,
+	)
+	return i, err
+}

@@ -305,7 +305,11 @@ func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksB
 		if _, err := sessions.Create(ctx, owner, id, start, nil, nil); err != nil {
 			return fmt.Errorf("create session: %w", err)
 		}
-		if _, err := sessions.End(ctx, owner, id, start.Add(time.Duration(minutes)*time.Minute)); err != nil {
+		end := start.Add(time.Duration(minutes) * time.Minute)
+		if end.After(today) {
+			end = today // a session can't end in the future
+		}
+		if _, err := sessions.End(ctx, owner, id, end); err != nil {
 			return fmt.Errorf("end session: %w", err)
 		}
 		for i := range 1 + rng.IntN(4) {

@@ -23,8 +23,10 @@
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
+| practice_session_at_most_a_day | CHECK | CHECK ((ended_at <= (started_at + '1 day'::interval))) |
 | practice_session_check | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
 | practice_session_check1 | CHECK | CHECK (((paused_at IS NULL) OR (ended_at IS NULL))) |
+| practice_session_ends_after_start | CHECK | CHECK ((ended_at > started_at)) |
 | practice_session_paused_seconds_check | CHECK | CHECK ((paused_seconds >= 0)) |
 | practice_session_created_by_fkey | FOREIGN KEY | FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE |
 | practice_session_deleted_by_fkey | FOREIGN KEY | FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE |
@@ -38,6 +40,12 @@
 | ---- | ---------- |
 | practice_session_pkey | CREATE UNIQUE INDEX practice_session_pkey ON public.practice_session USING btree (id) |
 | practice_session_user_id_idx | CREATE INDEX practice_session_user_id_idx ON public.practice_session USING btree (user_id) |
+
+## Triggers
+
+| Name | Definition |
+| ---- | ---------- |
+| practice_session_times_guard_trigger | CREATE TRIGGER practice_session_times_guard_trigger BEFORE INSERT OR UPDATE OF started_at, ended_at ON public.practice_session FOR EACH ROW EXECUTE FUNCTION practice_session_times_guard() |
 
 ## Relations
 

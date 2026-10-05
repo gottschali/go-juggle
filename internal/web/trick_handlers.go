@@ -102,7 +102,7 @@ func serviceErrStatus(err error) error {
 		return huma.Error404NotFound("not found")
 	case errors.Is(err, service.ErrForbidden):
 		return huma.Error403Forbidden("not owned by this user")
-	case errors.Is(err, service.ErrInvalidSiteswap), errors.Is(err, service.ErrUnidentifiedTrick):
+	case errors.Is(err, service.ErrInvalidSiteswap), errors.Is(err, service.ErrUnidentifiedTrick), errors.Is(err, service.ErrInvalidSessionTimes):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrSessionEnded), errors.Is(err, service.ErrSessionNotEmpty):
 		return huma.Error409Conflict(err.Error())

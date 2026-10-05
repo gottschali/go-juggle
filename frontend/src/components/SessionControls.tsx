@@ -1,4 +1,4 @@
-import { Button, Group } from '@mantine/core'
+import { Button, Group, Text } from '@mantine/core'
 import { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
 import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
 import { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
@@ -23,8 +23,14 @@ export function SessionControls({ session }: { session: PracticeSession }) {
   })
 
   if (session.endedAt) return null
+  const failed = pauseOrResume.error ?? end.error
   return (
     <Group gap="xs" wrap="nowrap">
+      {failed ? (
+        <Text size="xs" c="red">
+          {failed.message}
+        </Text>
+      ) : null}
       <Button
         size="xs"
         variant="light"

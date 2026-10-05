@@ -425,3 +425,31 @@ func TestTrickNoteConstraints(t *testing.T) {
 		VALUES ($1, $2, 0, $3, $3)`, owner, trick, time.Now())
 	wantPgErrorCode(t, err, checkViolation)
 }
+
+func TestPracticeSessionTimeConstraints(t *testing.T) {
+	db := openTestDB(t)
+	owner := createTestUser(t, db)
+	session := createTestPracticeSession(t, db, owner)
+	setTimes := func(start, end time.Time) error {
+		_, err := db.Exec(`UPDATE practice_session SET started_at = $2, ended_at = $3 WHERE id = $1`, session, start, end)
+		return err
+	}
+	now := time.Now()
+
+	if err := setTimes(now.Add(-2*time.Hour), now.Add(-time.Hour)); err != nil {
+		t.Fatalf("a valid hour-long session: %v", err)
+	}
+	t.Run("ends before it starts", func(t *testing.T) {
+		wantPgErrorCode(t, setTimes(now.Add(-time.Hour), now.Add(-2*time.Hour)), checkViolation)
+	})
+	t.Run("longer than a day", func(t *testing.T) {
+		wantPgErrorCode(t, setTimes(now.Add(-26*time.Hour), now.Add(-time.Hour)), checkViolation)
+	})
+	t.Run("ends in the future", func(t *testing.T) {
+		wantPgErrorCode(t, setTimes(now.Add(-time.Hour), now.Add(time.Hour)), checkViolation)
+	})
+	t.Run("starts in the future", func(t *testing.T) {
+		_, err := db.Exec(`UPDATE practice_session SET started_at = $2, ended_at = NULL WHERE id = $1`, session, now.Add(time.Hour))
+		wantPgErrorCode(t, err, checkViolation)
+	})
+}

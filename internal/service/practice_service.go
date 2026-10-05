@@ -24,6 +24,9 @@ func NewPracticeSessionService(q *dbgen.Queries) *PracticeSessionService {
 
 // Create starts a new practice session owned by owner.
 func (s *PracticeSessionService) Create(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time, location, note *string) (dbgen.PracticeSession, error) {
+	if err := checkSessionTimes(startedAt, nil, time.Now()); err != nil {
+		return dbgen.PracticeSession{}, err
+	}
 	now := requiredTimestamptz(time.Now())
 	session, err := s.q.CreatePracticeSession(ctx, dbgen.CreatePracticeSessionParams{
 		ID:        id,
@@ -56,7 +59,11 @@ func (s *PracticeSessionService) Get(ctx context.Context, owner, id pgtype.UUID)
 
 // End records a session's end time.
 func (s *PracticeSessionService) End(ctx context.Context, owner, id pgtype.UUID, endedAt time.Time) (dbgen.PracticeSession, error) {
-	if _, err := s.getOwned(ctx, owner, id); err != nil {
+	current, err := s.getOwned(ctx, owner, id)
+	if err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	if err := checkSessionTimes(current.StartedAt.Time, &endedAt, time.Now()); err != nil {
 		return dbgen.PracticeSession{}, err
 	}
 	updated, err := s.q.EndPracticeSession(ctx, dbgen.EndPracticeSessionParams{
@@ -126,6 +133,68 @@ func (s *PracticeSessionService) Resume(ctx context.Context, owner, id pgtype.UU
 		return dbgen.PracticeSession{}, fmt.Errorf("practice session: resume: %w", err)
 	}
 	return updated, nil
+}
+
+// MaxSessionLength is the longest a practice session may last; the
+// database enforces it too.
+const MaxSessionLength = 24 * time.Hour
+
+// ErrInvalidSessionTimes wraps why a session's start and end were refused.
+var ErrInvalidSessionTimes = errors.New("invalid session times")
+
+// UpdateTimes corrects when a session started and, for an ended one, when
+// it ended. endedAt must be given exactly when the session has ended: a
+// running session is ended through End.
+func (s *PracticeSessionService) UpdateTimes(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time, endedAt *time.Time) (dbgen.PracticeSession, error) {
+	current, err := s.getOwned(ctx, owner, id)
+	if err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	if current.EndedAt.Valid != (endedAt != nil) {
+		if endedAt == nil {
+			return dbgen.PracticeSession{}, fmt.Errorf("%w: an ended session needs an end time", ErrInvalidSessionTimes)
+		}
+		return dbgen.PracticeSession{}, fmt.Errorf("%w: end a running session before setting its end time", ErrInvalidSessionTimes)
+	}
+	if err := checkSessionTimes(startedAt, endedAt, time.Now()); err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	ended := pgtype.Timestamptz{}
+	if endedAt != nil {
+		ended = requiredTimestamptz(*endedAt)
+	}
+	updated, err := s.q.UpdatePracticeSessionTimes(ctx, dbgen.UpdatePracticeSessionTimesParams{
+		ID:        id,
+		StartedAt: requiredTimestamptz(startedAt),
+		EndedAt:   ended,
+		UpdatedAt: requiredTimestamptz(time.Now()),
+		UpdatedBy: owner,
+	})
+	if err != nil {
+		return dbgen.PracticeSession{}, fmt.Errorf("practice session: update times: %w", err)
+	}
+	return updated, nil
+}
+
+// checkSessionTimes mirrors the database's rules for a session's times,
+// for a clear message before the write: no time in the future (with the
+// same minute of slack for client clocks), the end after the start, and
+// at most MaxSessionLength between them.
+func checkSessionTimes(startedAt time.Time, endedAt *time.Time, now time.Time) error {
+	slack := now.Add(time.Minute)
+	switch {
+	case startedAt.After(slack):
+		return fmt.Errorf("%w: a session cannot start in the future", ErrInvalidSessionTimes)
+	case endedAt == nil:
+		return nil
+	case endedAt.After(slack):
+		return fmt.Errorf("%w: a session cannot end in the future", ErrInvalidSessionTimes)
+	case !endedAt.After(startedAt):
+		return fmt.Errorf("%w: a session has to end after it starts", ErrInvalidSessionTimes)
+	case endedAt.Sub(startedAt) > MaxSessionLength:
+		return fmt.Errorf("%w: a session can last at most a day", ErrInvalidSessionTimes)
+	}
+	return nil
 }
 
 // UpdateDetails updates a session's location/note.

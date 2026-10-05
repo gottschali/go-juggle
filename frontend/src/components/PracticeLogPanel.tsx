@@ -25,6 +25,7 @@ import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { LogPracticeForm } from './LogPracticeForm'
 import { RequireSession } from './RequireSession'
 import { SessionControls } from './SessionControls'
+import { SessionTimesEditor } from './SessionTimesEditor'
 
 /** Tricks that haven't been logged in a while, each with an inline quick-log form. */
 function Suggestions() {
@@ -284,6 +285,8 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
           </Group>
         ) : null}
       </Group>
+
+      {session ? <SessionTimesEditor key={session.updatedAt} session={session} /> : null}
 
       <Stack gap={4}>
         <Text size="sm" fw={500}>

@@ -53,6 +53,7 @@
 | public.split_part | text | citext, citext, integer | FUNCTION |
 | public.translate | text | citext, citext, text | FUNCTION |
 | public.practice_log_guard | trigger |  | FUNCTION |
+| public.practice_session_times_guard | trigger |  | FUNCTION |
 
 ## Enums
 
