@@ -1,10 +1,13 @@
 import { ActionIcon, Badge, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core'
-import { DeleteIcon, DoneIcon, EditIcon } from '../icons'
+import { AddIcon, DeleteIcon, EditIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { deleteTag, fetchTags, renameTag } from '../api/tags'
+import { errorMessage } from '../api/auth'
+import { createTag, deleteTag, fetchTags, renameTag } from '../api/tags'
 import type { Tag } from '../api/types'
 import { tagColor } from '../lib/tagColor'
+import { uuidv7 } from '../lib/uuid'
+import { DeleteConfirmModal } from './DeleteConfirmModal'
 
 function TagManageRow({ tag }: { tag: Tag }) {
   const queryClient = useQueryClient()
@@ -23,10 +26,6 @@ function TagManageRow({ tag }: { tag: Tag }) {
       setEditing(false)
       invalidate()
     },
-  })
-  const deleteMutation = useMutation({
-    mutationFn: () => deleteTag(tag.id),
-    onSuccess: invalidate,
   })
 
   return (
@@ -51,36 +50,26 @@ function TagManageRow({ tag }: { tag: Tag }) {
           <ActionIcon size="sm" variant="subtle" aria-label={`Rename ${tag.name}`} onClick={() => setEditing(true)}>
             <EditIcon size={14} />
           </ActionIcon>
-          {confirmingDelete ? (
-            <Group gap={4} wrap="nowrap">
-              <Text size="xs" c="red">
-                Delete?
-              </Text>
-              <ActionIcon
-                size="sm"
-                color="red"
-                variant="filled"
-                aria-label={`Confirm delete ${tag.name}`}
-                onClick={() => deleteMutation.mutate()}
-                loading={deleteMutation.isPending}
-              >
-                <DoneIcon size={14} />
-              </ActionIcon>
-              <Button size="xs" variant="subtle" onClick={() => setConfirmingDelete(false)}>
-                Cancel
-              </Button>
-            </Group>
-          ) : (
-            <ActionIcon
-              size="sm"
-              color="red"
-              variant="subtle"
-              aria-label={`Delete ${tag.name}`}
-              onClick={() => setConfirmingDelete(true)}
-            >
-              <DeleteIcon size={14} />
-            </ActionIcon>
-          )}
+          <ActionIcon
+            size="sm"
+            color="red"
+            variant="subtle"
+            aria-label={`Delete ${tag.name}`}
+            onClick={() => setConfirmingDelete(true)}
+          >
+            <DeleteIcon size={14} />
+          </ActionIcon>
+          <DeleteConfirmModal
+            opened={confirmingDelete}
+            onClose={() => setConfirmingDelete(false)}
+            what={`the tag "${tag.name}"`}
+            onConfirm={async () => {
+              await deleteTag(tag.id)
+              invalidate()
+            }}
+          >
+            <Text size="sm">It comes off every trick it's on; the tricks themselves stay.</Text>
+          </DeleteConfirmModal>
         </Group>
       )}
       {tag.isFixed && !editing ? (
@@ -92,18 +81,63 @@ function TagManageRow({ tag }: { tag: Tag }) {
   )
 }
 
+/** Creates a tag, to assign to tricks afterwards. */
+function AddTagForm({ existing }: { existing: Tag[] }) {
+  const queryClient = useQueryClient()
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const trimmed = name.trim()
+  const taken = existing.some((t) => t.name.toLowerCase() === trimmed.toLowerCase())
+
+  const create = useMutation({
+    mutationFn: () => createTag(uuidv7(), trimmed),
+    onSuccess: () => {
+      setName('')
+      setError(null)
+      queryClient.invalidateQueries({ queryKey: ['tags'] })
+    },
+    onError: async (err) => setError(await errorMessage(err)),
+  })
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (trimmed && !taken) create.mutate()
+      }}
+    >
+      <Group gap="xs" wrap="nowrap" align="flex-start">
+        <TextInput
+          size="xs"
+          placeholder="New tag"
+          aria-label="New tag name"
+          value={name}
+          onChange={(e) => setName(e.currentTarget.value)}
+          error={taken ? 'There is already a tag with this name' : error}
+          flex={1}
+        />
+        <Button size="xs" type="submit" leftSection={<AddIcon size={14} />} loading={create.isPending} disabled={!trimmed || taken}>
+          Add tag
+        </Button>
+      </Group>
+    </form>
+  )
+}
+
 export function ManageTagsModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   const tagsQuery = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
+  const tags = tagsQuery.data ?? []
 
   return (
     <Modal opened={opened} onClose={onClose} title="Manage tags">
       <Stack gap="xs">
-        {(tagsQuery.data ?? []).length === 0 ? (
+        <AddTagForm existing={tags} />
+        {tags.length === 0 ? (
           <Text size="sm" c="dimmed">
-            No tags yet -- add one from a trick's tag field.
+            No tags yet.
           </Text>
         ) : (
-          (tagsQuery.data ?? []).map((tag) => <TagManageRow key={tag.id} tag={tag} />)
+          tags.map((tag) => <TagManageRow key={tag.id} tag={tag} />)
         )}
       </Stack>
     </Modal>
