@@ -134,3 +134,5 @@ export type Comparator = 'gte' | 'lte'
 export type ImportPlan = Omit<Schemas['ImportPlanBody'], '$schema'>
 export type ImportTrick = Schemas['ImportTrickBody']
 export type ImportResult = Omit<Schemas['ImportResultBody'], '$schema'>
+export type TrickGraph = Omit<Schemas['TrickGraphBody'], '$schema'>
+export type TrickGraphEdge = Schemas['TrickGraphEdgeBody']

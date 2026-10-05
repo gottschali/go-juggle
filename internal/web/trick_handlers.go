@@ -92,6 +92,18 @@ type referenceBody struct {
 	Trick     trickBody `json:"trick" doc:"The trick at the reference's other end"`
 }
 
+type trickGraphEdgeBody struct {
+	ID   string `json:"id"`
+	From string `json:"from" doc:"The trick holding the reference"`
+	To   string `json:"to" doc:"The trick it refers to: from's prerequisite, variation, or related trick"`
+	Kind string `json:"kind" enum:"variation,prerequisite,related"`
+}
+
+type trickGraphBody struct {
+	Tricks []trickBody          `json:"tricks" nullable:"false"`
+	Edges  []trickGraphEdgeBody `json:"edges" nullable:"false"`
+}
+
 type noteBody struct {
 	Note       *string `json:"note"`
 	Difficulty *int16  `json:"difficulty" doc:"The user's own difficulty rating, 1-10"`
@@ -206,6 +218,26 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		body := toTrickBody(view, user.ID)
 		resp.Body.Trick = &body
 		return resp, nil
+	}, requireAuth(api, auth))
+
+	// The relations between tricks, as a graph: prerequisites,
+	// variations, and related tricks.
+	huma.Get(api, "/tricks/graph", func(ctx context.Context, input *struct {
+		Scope string `query:"scope" enum:"owned,readable" default:"owned" doc:"owned: relations touching the user's own tricks; readable: also those among the built-in and shared lists' tricks"`
+	}) (*struct{ Body trickGraphBody }, error) {
+		user, _ := UserFromContext(ctx)
+		graph, err := tricks.Graph(ctx, user.ID, input.Scope == "readable")
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to load the trick graph", err)
+		}
+		body := trickGraphBody{Tricks: make([]trickBody, len(graph.Tricks)), Edges: make([]trickGraphEdgeBody, len(graph.Edges))}
+		for i, t := range graph.Tricks {
+			body.Tricks[i] = toTrickBody(t, user.ID)
+		}
+		for i, e := range graph.Edges {
+			body.Edges[i] = trickGraphEdgeBody{ID: pgUUID(e.ID), From: pgUUID(e.FromTrickID), To: pgUUID(e.ToTrickID), Kind: string(e.Kind)}
+		}
+		return &struct{ Body trickGraphBody }{Body: body}, nil
 	}, requireAuth(api, auth))
 
 	huma.Get(api, "/tricks/{id}", func(ctx context.Context, input *struct {

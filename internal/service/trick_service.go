@@ -448,6 +448,58 @@ func (s *TrickService) ListReferences(ctx context.Context, user, trickID pgtype.
 	return refs, nil
 }
 
+// TrickGraph is tricks and the references between them.
+type TrickGraph struct {
+	Tricks []TrickView
+	Edges  []dbgen.ListReferencesTouchingRow
+}
+
+// Graph returns the relations between tricks user can read: with
+// everyReadable, all of them (the built-in lists' too); otherwise those
+// touching a trick user owns. A trick is in the graph if a relation is.
+func (s *TrickService) Graph(ctx context.Context, user pgtype.UUID, everyReadable bool) (TrickGraph, error) {
+	readable, err := s.q.ListReadableTricks(ctx, user)
+	if err != nil {
+		return TrickGraph{}, fmt.Errorf("trick: graph: list tricks: %w", err)
+	}
+	byID := make(map[pgtype.UUID]dbgen.Trick, len(readable))
+	var ids []pgtype.UUID
+	for _, t := range readable {
+		byID[t.ID] = t
+		if everyReadable || t.OwnerID == user {
+			ids = append(ids, t.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return TrickGraph{Tricks: []TrickView{}, Edges: []dbgen.ListReferencesTouchingRow{}}, nil
+	}
+	rows, err := s.q.ListReferencesTouching(ctx, ids)
+	if err != nil {
+		return TrickGraph{}, fmt.Errorf("trick: graph: list references: %w", err)
+	}
+	graph := TrickGraph{Edges: []dbgen.ListReferencesTouchingRow{}}
+	inGraph := map[pgtype.UUID]bool{}
+	var tricks []dbgen.Trick
+	for _, r := range rows {
+		from, fromOK := byID[r.FromTrickID]
+		to, toOK := byID[r.ToTrickID]
+		if !fromOK || !toOK {
+			continue // one end isn't the user's to see
+		}
+		graph.Edges = append(graph.Edges, r)
+		for _, t := range []dbgen.Trick{from, to} {
+			if !inGraph[t.ID] {
+				inGraph[t.ID] = true
+				tricks = append(tricks, t)
+			}
+		}
+	}
+	if graph.Tricks, err = s.Views(ctx, tricks); err != nil {
+		return TrickGraph{}, err
+	}
+	return graph, nil
+}
+
 // AddReference records that a trick owner owns relates to another trick
 // owner can read.
 func (s *TrickService) AddReference(ctx context.Context, owner, fromID, id, toID pgtype.UUID, kind dbgen.RefKind) (dbgen.TrickReference, error) {

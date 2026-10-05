@@ -434,3 +434,50 @@ func TestTrickService_ForSiteswap(t *testing.T) {
 		t.Errorf("invalid pattern: err = %v, want ErrInvalidSiteswap", err)
 	}
 }
+
+func TestTrickService_Graph(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	other := createTestUser(t, q)
+
+	mills, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "mills-mess")))
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	reverse, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "reverse-cascade")))
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if _, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "unrelated"))); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if _, err := tricks.AddReference(ctx, owner.ID, mills.ID, newTestUUID(t), reverse.ID, dbgen.RefKindPrerequisite); err != nil {
+		t.Fatalf("AddReference: %v", err)
+	}
+
+	graph, err := tricks.Graph(ctx, owner.ID, false)
+	if err != nil {
+		t.Fatalf("Graph: %v", err)
+	}
+	if len(graph.Edges) != 1 || graph.Edges[0].FromTrickID != mills.ID || graph.Edges[0].ToTrickID != reverse.ID {
+		t.Errorf("edges = %+v, want the one prerequisite", graph.Edges)
+	}
+	if len(graph.Tricks) != 2 {
+		t.Errorf("graph has %d tricks, want the two related ones", len(graph.Tricks))
+	}
+	// Another user's graph doesn't show these private tricks.
+	if g, err := tricks.Graph(ctx, other.ID, true); err != nil || len(g.Edges) != 0 && containsEdge(g, mills.ID) {
+		t.Errorf("another user's graph = %+v, %v; want none of the owner's private relations", g.Edges, err)
+	}
+}
+
+func containsEdge(g TrickGraph, trickID pgtype.UUID) bool {
+	for _, e := range g.Edges {
+		if e.FromTrickID == trickID || e.ToTrickID == trickID {
+			return true
+		}
+	}
+	return false
+}
