@@ -188,3 +188,68 @@ func TestPracticeLogService_OwnershipEnforced(t *testing.T) {
 		t.Fatalf("Delete by the owner: %v", err)
 	}
 }
+
+func TestCheckSessionTimes(t *testing.T) {
+	now := time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC)
+	at := func(d time.Duration) *time.Time { v := now.Add(d); return &v }
+	tests := []struct {
+		name  string
+		start time.Time
+		end   *time.Time
+		ok    bool
+	}{
+		{"running", now.Add(-time.Hour), nil, true},
+		{"an hour", now.Add(-2 * time.Hour), at(-time.Hour), true},
+		{"a whole day", now.Add(-25 * time.Hour), at(-time.Hour), true},
+		{"within the clock slack", now.Add(30 * time.Second), nil, true},
+		{"starts in the future", now.Add(time.Hour), nil, false},
+		{"ends in the future", now.Add(-time.Hour), at(time.Hour), false},
+		{"ends before it starts", now.Add(-time.Hour), at(-2 * time.Hour), false},
+		{"ends as it starts", now.Add(-time.Hour), at(-time.Hour), false},
+		{"longer than a day", now.Add(-26 * time.Hour), at(-time.Hour), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := checkSessionTimes(tt.start, tt.end, now)
+			if tt.ok && err != nil {
+				t.Errorf("checkSessionTimes = %v, want ok", err)
+			}
+			if !tt.ok && !errors.Is(err, ErrInvalidSessionTimes) {
+				t.Errorf("checkSessionTimes = %v, want ErrInvalidSessionTimes", err)
+			}
+		})
+	}
+}
+
+func TestPracticeSessionService_UpdateTimes(t *testing.T) {
+	q := newTestQueries(t)
+	sessions := NewPracticeSessionService(q)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+
+	start := time.Now().Add(-3 * time.Hour).Truncate(time.Second)
+	session, err := sessions.Create(ctx, owner.ID, newTestUUID(t), start, nil, nil)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	end := start.Add(time.Hour)
+	if _, err := sessions.UpdateTimes(ctx, owner.ID, session.ID, start, &end); !errors.Is(err, ErrInvalidSessionTimes) {
+		t.Errorf("UpdateTimes with an end on a running session = %v, want ErrInvalidSessionTimes", err)
+	}
+	earlier := start.Add(-30 * time.Minute)
+	updated, err := sessions.UpdateTimes(ctx, owner.ID, session.ID, earlier, nil)
+	if err != nil || !updated.StartedAt.Time.Equal(earlier) {
+		t.Fatalf("UpdateTimes of a running session's start = %v, %v", updated.StartedAt.Time, err)
+	}
+	if _, err := sessions.End(ctx, owner.ID, session.ID, end); err != nil {
+		t.Fatalf("End: %v", err)
+	}
+	if _, err := sessions.UpdateTimes(ctx, owner.ID, session.ID, earlier, nil); !errors.Is(err, ErrInvalidSessionTimes) {
+		t.Errorf("UpdateTimes without an end on an ended session = %v, want ErrInvalidSessionTimes", err)
+	}
+	later := end.Add(15 * time.Minute)
+	updated, err = sessions.UpdateTimes(ctx, owner.ID, session.ID, earlier, &later)
+	if err != nil || !updated.EndedAt.Time.Equal(later) {
+		t.Fatalf("UpdateTimes of an ended session = %v, %v", updated.EndedAt.Time, err)
+	}
+}

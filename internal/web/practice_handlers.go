@@ -115,7 +115,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		}
 		session, err := sessions.Create(ctx, user.ID, id, startedAt, input.Body.Location, input.Body.Note)
 		if err != nil {
-			return nil, dbConstraintStatus(err)
+			return nil, serviceErrStatus(err)
 		}
 		return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
 	}, requireAuth(api, auth))
@@ -221,6 +221,37 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
 		}, requireAuth(api, auth))
 	}
+
+	huma.Patch(api, "/practice-sessions/{id}/times", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			StartedAt string  `json:"startedAt" format:"date-time"`
+			EndedAt   *string `json:"endedAt,omitempty" format:"date-time" doc:"Required for an ended session, absent for a running one"`
+		}
+	}) (*struct{ Body practiceSessionBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		startedAt, err := parseTime(input.Body.StartedAt)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		var endedAt *time.Time
+		if input.Body.EndedAt != nil {
+			parsed, err := parseTime(*input.Body.EndedAt)
+			if err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+			endedAt = &parsed
+		}
+		session, err := sessions.UpdateTimes(ctx, user.ID, id, startedAt, endedAt)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
+	}, requireAuth(api, auth))
 
 	huma.Patch(api, "/practice-sessions/{id}", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`

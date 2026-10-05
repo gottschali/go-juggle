@@ -21,6 +21,13 @@ export const pausePracticeSession = async (id: string, at: string): Promise<Prac
 export const resumePracticeSession = async (id: string, at: string): Promise<PracticeSession> =>
   apiClient.patch(`practice-sessions/${id}/resume`, { json: { at } }).json<PracticeSession>()
 
+/** Corrects a session's start, and for an ended session its end. */
+export const updatePracticeSessionTimes = async (
+  id: string,
+  times: { startedAt: string; endedAt?: string },
+): Promise<PracticeSession> =>
+  apiClient.patch(`practice-sessions/${id}/times`, { json: times }).json<PracticeSession>()
+
 export const updatePracticeSession = async (
   id: string,
   fields: { location?: string; note?: string },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { practicedSeconds } from './practiceSession'
+import { fromLocalInput, practicedSeconds, sessionTimesProblem, toLocalInput } from './practiceSession'
 
 const start = '2026-10-05T10:00:00Z'
 const at = (minutes: number) => new Date(Date.parse(start) + minutes * 60_000).toISOString()
@@ -13,5 +13,28 @@ describe('practicedSeconds', () => {
   })
   it('stops counting while paused', () => {
     expect(practicedSeconds({ startedAt: start, endedAt: null, pausedAt: at(30), pausedSeconds: 300 }, Date.parse(at(90)))).toBe(25 * 60)
+  })
+})
+
+describe('sessionTimesProblem', () => {
+  const now = new Date('2026-10-05T12:00:00Z')
+  const t = (iso: string) => new Date(iso)
+  it('accepts a running session and an ended one within a day', () => {
+    expect(sessionTimesProblem(t('2026-10-05T10:00:00Z'), null, now)).toBeNull()
+    expect(sessionTimesProblem(t('2026-10-04T12:00:00Z'), t('2026-10-05T12:00:00Z'), now)).toBeNull()
+  })
+  it('names what is wrong', () => {
+    expect(sessionTimesProblem(t('2026-10-05T13:00:00Z'), null, now)).toMatch(/start in the future/)
+    expect(sessionTimesProblem(t('2026-10-05T10:00:00Z'), t('2026-10-05T13:00:00Z'), now)).toMatch(/end in the future/)
+    expect(sessionTimesProblem(t('2026-10-05T10:00:00Z'), t('2026-10-05T09:00:00Z'), now)).toMatch(/end after it starts/)
+    expect(sessionTimesProblem(t('2026-10-03T10:00:00Z'), t('2026-10-05T11:00:00Z'), now)).toMatch(/at most a day/)
+    expect(sessionTimesProblem(t('nope'), null, now)).toMatch(/date and time/)
+  })
+})
+
+describe('toLocalInput', () => {
+  it('round-trips through a datetime-local value to the minute', () => {
+    const iso = '2026-10-05T10:42:00.000Z'
+    expect(fromLocalInput(toLocalInput(iso)).toISOString()).toBe(iso)
   })
 })

@@ -39,3 +39,8 @@ RETURNING *;
 
 -- name: SoftDeletePracticeSession :exec
 UPDATE practice_session SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1;
+
+-- name: UpdatePracticeSessionTimes :one
+UPDATE practice_session SET started_at = $2, ended_at = $3, updated_at = $4, updated_by = $5
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING *;

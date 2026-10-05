@@ -598,6 +598,23 @@ export interface paths {
         patch: operations["patch-practice-sessions-by-id-resume"];
         trace?: never;
     };
+    "/practice-sessions/{id}/times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch practice sessions by ID times */
+        patch: operations["patch-practice-sessions-by-id-times"];
+        trace?: never;
+    };
     "/projects": {
         parameters: {
             query?: never;
@@ -1528,6 +1545,21 @@ export interface components {
              * @description When the session was paused or resumed
              */
             at: string;
+        };
+        "Patch-practice-sessions-by-id-timesRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Patch-practice-sessions-by-id-timesRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description Required for an ended session, absent for a running one
+             */
+            endedAt?: string;
+            /** Format: date-time */
+            startedAt: string;
         };
         "Patch-practice-sessions-by-idRequest": {
             /**
@@ -3687,6 +3719,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Patch-practice-sessions-by-id-resumeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-practice-sessions-by-id-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch-practice-sessions-by-id-timesRequest"];
             };
         };
         responses: {

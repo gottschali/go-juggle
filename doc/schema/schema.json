@@ -1615,6 +1615,17 @@
       ],
       "constraints": [
         {
+          "name": "practice_session_at_most_a_day",
+          "type": "CHECK",
+          "def": "CHECK ((ended_at \u003c= (started_at + '1 day'::interval)))",
+          "table": "public.practice_session",
+          "referenced_table": "",
+          "columns": [
+            "ended_at",
+            "started_at"
+          ]
+        },
+        {
           "name": "practice_session_check",
           "type": "CHECK",
           "def": "CHECK (((deleted_at IS NULL) = (deleted_by IS NULL)))",
@@ -1634,6 +1645,17 @@
           "columns": [
             "paused_at",
             "ended_at"
+          ]
+        },
+        {
+          "name": "practice_session_ends_after_start",
+          "type": "CHECK",
+          "def": "CHECK ((ended_at \u003e started_at))",
+          "table": "public.practice_session",
+          "referenced_table": "",
+          "columns": [
+            "ended_at",
+            "started_at"
           ]
         },
         {
@@ -1707,6 +1729,12 @@
           "columns": [
             "id"
           ]
+        }
+      ],
+      "triggers": [
+        {
+          "name": "practice_session_times_guard_trigger",
+          "def": "CREATE TRIGGER practice_session_times_guard_trigger BEFORE INSERT OR UPDATE OF started_at, ended_at ON public.practice_session FOR EACH ROW EXECUTE FUNCTION practice_session_times_guard()"
         }
       ]
     },
@@ -3446,6 +3474,12 @@
     },
     {
       "name": "public.practice_log_guard",
+      "return_type": "trigger",
+      "arguments": "",
+      "type": "FUNCTION"
+    },
+    {
+      "name": "public.practice_session_times_guard",
       "return_type": "trigger",
       "arguments": "",
       "type": "FUNCTION"
