@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, Menu, Modal, Stack, Text, TextInput } from '@mantine/core'
+import { Button, Checkbox, Group, Menu, Modal, Stack, Text, TextInput, Tooltip } from '@mantine/core'
 import { AddIcon, SaveToListIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -21,6 +21,7 @@ function ListMembershipMenu({ containing, onToggle, onCreate }: ListMembershipMe
   const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
   const own = (listsQuery.data ?? []).filter((l) => l.owned)
   const [creating, setCreating] = useState(false)
+  const [menuOpened, setMenuOpened] = useState(false)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const create = useMutation({
@@ -35,12 +36,21 @@ function ListMembershipMenu({ containing, onToggle, onCreate }: ListMembershipMe
 
   return (
     <>
-      <Menu shadow="md" position="bottom-end" closeOnItemClick={false}>
-        <Menu.Target>
-          <Button size="xs" variant="light" leftSection={<SaveToListIcon size={14} />}>
-            Save to list{containing.size > 0 ? ` (${containing.size})` : ''}
-          </Button>
-        </Menu.Target>
+      <Menu shadow="md" position="bottom-end" closeOnItemClick={false} opened={menuOpened} onChange={setMenuOpened}>
+        <Tooltip
+          label="Collect it in your lists, to keep a set of tricks to learn, a routine, or one to share. Tick a list to add it, untick to take it off."
+          multiline
+          w={280}
+          openDelay={400}
+          position="left"
+          disabled={menuOpened}
+        >
+          <Menu.Target>
+            <Button size="xs" variant="light" leftSection={<SaveToListIcon size={14} />}>
+              Save to list{containing.size > 0 ? ` (${containing.size})` : ''}
+            </Button>
+          </Menu.Target>
+        </Tooltip>
         <Menu.Dropdown>
           {own.map((list) => (
             <Menu.Item
