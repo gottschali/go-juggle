@@ -135,6 +135,7 @@ type Querier interface {
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
 	ResumePracticeSession(ctx context.Context, arg ResumePracticeSessionParams) (PracticeSession, error)
+	SessionHasLogs(ctx context.Context, sessionID pgtype.UUID) (bool, error)
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error

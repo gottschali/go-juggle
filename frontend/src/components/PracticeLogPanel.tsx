@@ -9,6 +9,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   createPracticeSession,
   deletePracticeLog,
+  deletePracticeSession,
   fetchLeastRecentlyPracticed,
   fetchPracticeSessions,
   fetchSessionLogs,
@@ -211,6 +212,43 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
   )
 }
 
+/** Deletes a session once it's empty; one with logs has to be emptied first, so no practice goes with it. */
+function DeleteSessionButton({ session, logCount, onDeleted }: { session: PracticeSession; logCount?: number; onDeleted: () => void }) {
+  const queryClient = useQueryClient()
+  const [confirming, setConfirming] = useState(false)
+  const empty = logCount === 0
+  const remove = async () => {
+    await deletePracticeSession(session.id)
+    queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
+    queryClient.invalidateQueries({ queryKey: ['activity'] })
+    onDeleted()
+  }
+
+  return (
+    <>
+      <Tooltip label={empty ? 'Delete session' : 'Only an empty session can be deleted: delete its logs first'}>
+        <ActionIcon
+          variant="subtle"
+          color="red"
+          aria-label="Delete session"
+          // data-disabled rather than disabled: a disabled button gets no
+          // hover, so the tooltip explaining why would never show.
+          data-disabled={!empty || undefined}
+          onClick={() => empty && setConfirming(true)}
+        >
+          <TrashIcon size={16} />
+        </ActionIcon>
+      </Tooltip>
+      <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this session" onConfirm={remove}>
+        <Text size="sm">
+          The session started {new Date(session.startedAt).toLocaleString()}
+          {session.location ? ` at ${session.location}` : ''}. It has no logs.
+        </Text>
+      </DeleteConfirmModal>
+    </>
+  )
+}
+
 /** Session detail: its logs (linking back to each trick), reached via ?session=<id>. */
 function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () => void }) {
   const queryClient = useQueryClient()
@@ -239,7 +277,12 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
           </ActionIcon>
           <Title order={4}>{session ? new Date(session.startedAt).toLocaleString() : 'Session'}</Title>
         </Group>
-        {session ? <SessionControls session={session} /> : null}
+        {session ? (
+          <Group gap="xs" wrap="nowrap">
+            <SessionControls session={session} />
+            <DeleteSessionButton session={session} logCount={logsQuery.data?.length} onDeleted={onBack} />
+          </Group>
+        ) : null}
       </Group>
 
       <Stack gap={4}>

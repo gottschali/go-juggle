@@ -146,10 +146,23 @@ func (s *PracticeSessionService) UpdateDetails(ctx context.Context, owner, id pg
 	return updated, nil
 }
 
-// Delete soft-deletes a practice session owner owns.
+// ErrSessionNotEmpty is returned for deleting a session that still has
+// logs: a session is only deleted once it's empty, so no practice is lost
+// with it.
+var ErrSessionNotEmpty = errors.New("practice session still has logs; delete them first")
+
+// Delete soft-deletes a practice session owner owns. Only an empty session
+// (no live logs) can be deleted.
 func (s *PracticeSessionService) Delete(ctx context.Context, owner, id pgtype.UUID) error {
 	if _, err := s.getOwned(ctx, owner, id); err != nil {
 		return err
+	}
+	hasLogs, err := s.q.SessionHasLogs(ctx, id)
+	if err != nil {
+		return fmt.Errorf("practice session: check logs: %w", err)
+	}
+	if hasLogs {
+		return ErrSessionNotEmpty
 	}
 	now := requiredTimestamptz(time.Now())
 	if err := s.q.SoftDeletePracticeSession(ctx, dbgen.SoftDeletePracticeSessionParams{
