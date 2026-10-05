@@ -13,6 +13,8 @@ import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/ty
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
 import { goalSummary } from '../lib/goals'
+import { invalidatePracticeData } from '../lib/practiceQueries'
+import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { DurationInput } from './DurationInput'
 import { LogPracticeForm } from './LogPracticeForm'
 import { ProjectForm } from './ProjectsPanel'
@@ -212,32 +214,27 @@ function CreateGoalForm({ trickId }: { trickId: string }) {
 
 function LogRow({ log }: { log: PracticeLog }) {
   const queryClient = useQueryClient()
-  const deleteMutation = useMutation({
-    mutationFn: () => deletePracticeLog(log.id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['trick-logs', log.trickId] })
-      queryClient.invalidateQueries({ queryKey: ['trick-stats', log.trickId] })
-      queryClient.invalidateQueries({ queryKey: ['goals'] })
-      queryClient.invalidateQueries({ queryKey: ['projects'] })
-      queryClient.invalidateQueries({ queryKey: ['project'] })
-    },
-  })
+  const [confirming, setConfirming] = useState(false)
+  const value = log.maxValue != null ? formatMetricValue(log.metric, log.maxValue) : ''
+  const remove = async () => {
+    await deletePracticeLog(log.id)
+    if (log.sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', log.sessionId] })
+    invalidatePracticeData(queryClient, log.trickId)
+  }
   return (
     <Table.Tr>
       <Table.Td>{new Date(log.performedAt).toLocaleString()}</Table.Td>
       <Table.Td>{log.metric}</Table.Td>
-      <Table.Td>{log.maxValue != null ? formatMetricValue(log.metric, log.maxValue) : ''}</Table.Td>
+      <Table.Td>{value}</Table.Td>
       <Table.Td>
-        <ActionIcon
-          size="sm"
-          color="red"
-          variant="subtle"
-          aria-label="Delete log"
-          onClick={() => deleteMutation.mutate()}
-          loading={deleteMutation.isPending}
-        >
+        <ActionIcon size="sm" color="red" variant="subtle" aria-label="Delete log" onClick={() => setConfirming(true)}>
           <TrashIcon size={14} />
         </ActionIcon>
+        <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this log" onConfirm={remove}>
+          <Text size="sm">
+            {log.metric === 'catches' ? `${value} catches` : value}, logged {new Date(log.performedAt).toLocaleString()}.
+          </Text>
+        </DeleteConfirmModal>
       </Table.Td>
     </Table.Tr>
   )

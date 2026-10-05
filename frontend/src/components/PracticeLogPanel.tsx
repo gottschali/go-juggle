@@ -1,22 +1,26 @@
-import { ActionIcon, Badge, Button, Group, Stack, Table, Text, Textarea, TextInput, Title } from '@mantine/core'
+import { ActionIcon, Anchor, Badge, Button, Group, Stack, Table, Text, Textarea, TextInput, Title, Tooltip } from '@mantine/core'
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
 import { ClockIcon } from '@phosphor-icons/react/dist/icons/Clock'
 import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
+import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   createPracticeSession,
+  deletePracticeLog,
   fetchLeastRecentlyPracticed,
   fetchPracticeSessions,
   fetchSessionLogs,
   updatePracticeSession,
 } from '../api/practice'
 import { trickLabel } from '../api/tricks'
-import type { PracticeSession } from '../api/types'
+import type { PracticeLog, PracticeSession } from '../api/types'
 import { formatDuration, formatMetricValue } from '../lib/duration'
+import { invalidatePracticeData } from '../lib/practiceQueries'
 import { isPaused, practicedSeconds } from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
+import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { LogPracticeForm } from './LogPracticeForm'
 import { RequireSession } from './RequireSession'
 import { SessionControls } from './SessionControls'
@@ -162,6 +166,51 @@ function SessionList() {
   )
 }
 
+const logValue = (log: PracticeLog) =>
+  log.maxValue == null ? '' : `${formatMetricValue(log.metric, log.maxValue)}${log.metric === 'catches' ? ' catches' : ''}`
+
+/** One of a session's logs: when, which trick, what was logged, and a delete button. */
+function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: string }) {
+  const queryClient = useQueryClient()
+  const [confirming, setConfirming] = useState(false)
+  const name = trickName ?? 'view trick'
+  const remove = async () => {
+    await deletePracticeLog(log.id)
+    if (log.sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', log.sessionId] })
+    invalidatePracticeData(queryClient, log.trickId)
+  }
+
+  return (
+    <Table.Tr>
+      <Table.Td w={90}>
+        <Text size="xs" c="dimmed">
+          {new Date(log.performedAt).toLocaleTimeString()}
+        </Text>
+      </Table.Td>
+      <Table.Td>
+        <Anchor component={Link} to={`/apps/tricks?trick=${log.trickId}`} size="sm">
+          {name}
+        </Anchor>
+      </Table.Td>
+      <Table.Td>
+        <Text size="sm">{logValue(log)}</Text>
+      </Table.Td>
+      <Table.Td w={40}>
+        <Tooltip label="Delete log">
+          <ActionIcon variant="subtle" color="red" aria-label={`Delete the ${name} log`} onClick={() => setConfirming(true)}>
+            <TrashIcon size={16} />
+          </ActionIcon>
+        </Tooltip>
+        <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this log" onConfirm={remove}>
+          <Text size="sm">
+            {name}: {logValue(log)}, logged at {new Date(log.performedAt).toLocaleTimeString()}.
+          </Text>
+        </DeleteConfirmModal>
+      </Table.Td>
+    </Table.Tr>
+  )
+}
+
 /** Session detail: its logs (linking back to each trick), reached via ?session=<id>. */
 function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () => void }) {
   const queryClient = useQueryClient()
@@ -219,21 +268,13 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
           Logs
         </Text>
         {logsQuery.data && logsQuery.data.length > 0 ? (
-          logsQuery.data.map((l) => (
-            <Group key={l.id} gap="xs" wrap="nowrap">
-              <Text size="xs" c="dimmed" w={70}>
-                {new Date(l.performedAt).toLocaleTimeString()}
-              </Text>
-              <Text size="sm">
-                {`${l.metric}: ${l.maxValue != null ? formatMetricValue(l.metric, l.maxValue) : ''}`}
-              </Text>
-              <Link to={`/apps/tricks?trick=${l.trickId}`}>
-                <Text size="xs" c="blue">
-                  {trickNames.get(l.trickId) ?? 'view trick'}
-                </Text>
-              </Link>
-            </Group>
-          ))
+          <Table verticalSpacing={4} highlightOnHover>
+            <Table.Tbody>
+              {logsQuery.data.map((l) => (
+                <SessionLogRow key={l.id} log={l} trickName={trickNames.get(l.trickId)} />
+              ))}
+            </Table.Tbody>
+          </Table>
         ) : (
           <Text size="xs" c="dimmed">
             No logs yet.
