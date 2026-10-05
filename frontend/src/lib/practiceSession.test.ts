@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromLocalInput, practicedSeconds, sessionTimesProblem, toLocalInput } from './practiceSession'
+import { fromLocalInput, lastActivity, practicedSeconds, sessionTimesProblem, suggestedEnd, toLocalInput } from './practiceSession'
 
 const start = '2026-10-05T10:00:00Z'
 const at = (minutes: number) => new Date(Date.parse(start) + minutes * 60_000).toISOString()
@@ -36,5 +36,31 @@ describe('toLocalInput', () => {
   it('round-trips through a datetime-local value to the minute', () => {
     const iso = '2026-10-05T10:42:00.000Z'
     expect(fromLocalInput(toLocalInput(iso)).toISOString()).toBe(iso)
+  })
+})
+
+describe('forgotten sessions', () => {
+  const running = { startedAt: start, endedAt: null, pausedAt: null, pausedSeconds: 0, updatedAt: start }
+  const logs = [{ performedAt: at(10) }, { performedAt: at(40) }]
+
+  it('takes the latest of start, change, and log as the last activity', () => {
+    expect(lastActivity(running, [])).toBe(Date.parse(start))
+    expect(lastActivity(running, logs)).toBe(Date.parse(at(40)))
+    expect(lastActivity({ ...running, updatedAt: at(50) }, logs)).toBe(Date.parse(at(50)))
+  })
+
+  it('guesses half an hour after the last log, or the start', () => {
+    const now = Date.parse(at(600))
+    expect(suggestedEnd(running, logs, now).toISOString()).toBe(at(70))
+    expect(suggestedEnd(running, [], now).toISOString()).toBe(at(30))
+  })
+
+  it('takes a paused session to have ended when it was paused', () => {
+    expect(suggestedEnd({ ...running, pausedAt: at(45) }, logs, Date.parse(at(600))).toISOString()).toBe(at(45))
+  })
+
+  it('never suggests the future, nor more than a day', () => {
+    expect(suggestedEnd(running, logs, Date.parse(at(55))).toISOString()).toBe(at(55))
+    expect(suggestedEnd(running, [{ performedAt: at(24 * 60 + 5) }], Date.parse(at(3000))).toISOString()).toBe(at(24 * 60))
   })
 })

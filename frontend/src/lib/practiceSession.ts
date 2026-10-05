@@ -1,4 +1,4 @@
-import type { PracticeSession } from '../api/types'
+import type { PracticeLog, PracticeSession } from '../api/types'
 
 type SessionTimes = Pick<PracticeSession, 'startedAt' | 'endedAt' | 'pausedAt' | 'pausedSeconds'>
 
@@ -42,3 +42,35 @@ export function toLocalInput(iso: string): string {
 
 /** A datetime-local input's value (local time) as a Date. */
 export const fromLocalInput = (value: string): Date => new Date(value)
+
+/** A running session nobody has touched for this long is considered forgotten. */
+export const INACTIVITY_LIMIT_MS = 60 * 60 * 1000
+
+/** How long after the last log a forgotten session is guessed to have ended. */
+export const END_AFTER_LAST_LOG_MS = 30 * 60 * 1000
+
+type SessionActivity = SessionTimes & Pick<PracticeSession, 'updatedAt'>
+
+/** When a session's last log was made, or null without logs. */
+export function lastLogAt(logs: Pick<PracticeLog, 'performedAt'>[]): number | null {
+  return logs.length === 0 ? null : Math.max(...logs.map((l) => ms(l.performedAt)))
+}
+
+/** The last sign of life of a session: its start, last change (a pause, a resume, ...), or last log. */
+export function lastActivity(session: SessionActivity, logs: Pick<PracticeLog, 'performedAt'>[]): number {
+  return Math.max(ms(session.startedAt), ms(session.updatedAt), lastLogAt(logs) ?? 0)
+}
+
+/**
+ * The best guess for when a forgotten session ended: when it was paused,
+ * else half an hour after its last log (or its start), kept within what
+ * the server accepts (after the start, at most a day, not in the future).
+ */
+export function suggestedEnd(session: SessionTimes, logs: Pick<PracticeLog, 'performedAt'>[], now = Date.now()): Date {
+  const start = ms(session.startedAt)
+  const guess = session.pausedAt ? ms(session.pausedAt) : (lastLogAt(logs) ?? start) + END_AFTER_LAST_LOG_MS
+  const latest = Math.min(now, start + MAX_SESSION_MS)
+  // Whole minutes, like the datetime-local inputs it's edited in.
+  const minute = 60_000
+  return new Date(Math.floor(Math.max(start + minute, Math.min(guess, latest)) / minute) * minute)
+}
