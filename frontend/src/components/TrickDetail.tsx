@@ -513,9 +513,17 @@ function TrickHeader({ trick }: { trick: Trick }) {
       ) : null}
       {trick.owned ? null : (
         <Group>
-          <Button size="xs" variant="light" leftSection={<CopyIcon size={14} />} onClick={() => copy.mutate()} loading={copy.isPending}>
-            Copy to my library
-          </Button>
+          <Tooltip
+            label="Makes your own copy of this shared trick, with its links, that you can edit: rename it, change its description, link related tricks. Your notes and practice on it are yours either way."
+            multiline
+            w={300}
+            openDelay={400}
+            position="bottom-start"
+          >
+            <Button size="xs" variant="light" leftSection={<CopyIcon size={14} />} onClick={() => copy.mutate()} loading={copy.isPending}>
+              Copy to my library
+            </Button>
+          </Tooltip>
           {copy.isError ? (
             <Text size="xs" c="red">
               {(copy.error as Error).message}
