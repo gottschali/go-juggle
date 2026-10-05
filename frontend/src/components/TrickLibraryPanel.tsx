@@ -10,6 +10,7 @@ import { assignTag, createTag, fetchTags, fetchTagsForTrick, removeTag } from '.
 import { errorMessage } from '../api/auth'
 import { createTrick, deleteTrick, fetchTricks, trickLabel } from '../api/tricks'
 import type { Tag, Trick } from '../api/types'
+import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
@@ -147,6 +148,7 @@ function TrickLibrary() {
   const [newSiteswap, setNewSiteswap] = useState('')
   const [createError, setCreateError] = useState<string | null>(null)
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
+  useTrickAutofill({ name: newTrickName, siteswap: newSiteswap, setName: setNewTrickName })
 
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
 

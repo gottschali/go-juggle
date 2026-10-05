@@ -43,6 +43,7 @@ import {
   updateTrick,
 } from '../api/tricks'
 import type { LinkKind, ReferenceKind, Trick, TrickLink, TrickNote } from '../api/types'
+import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { DifficultyPicker } from './DifficultyPicker'
 import { SaveToListMenu } from './SaveToListMenu'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
@@ -78,6 +79,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
   const [difficulty, setDifficulty] = useState<number | ''>(trick.difficulty ?? '')
   const [numProps, setNumProps] = useState<number | ''>(trick.numProps ?? '')
   const [error, setError] = useState<string | null>(null)
+  useTrickAutofill({ name, siteswap, setName })
 
   const mutation = useMutation({
     mutationFn: () =>
