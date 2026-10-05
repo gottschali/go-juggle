@@ -12,6 +12,7 @@ import { RouterErrorPage } from './components/RouterErrorPage'
 import './index.css'
 import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
+import { ProfilePage } from './pages/ProfilePage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,7 +48,7 @@ const router = createBrowserRouter(
       path: '/',
       element: <App />,
       errorElement: <RouterErrorPage />,
-      children: [{ index: true, element: <Dashboard /> }, ...appRoutes],
+      children: [{ index: true, element: <Dashboard /> }, { path: 'profile', element: <ProfilePage /> }, ...appRoutes],
     },
   ],
   { basename: routerBasename },

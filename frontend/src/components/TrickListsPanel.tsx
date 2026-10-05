@@ -204,10 +204,10 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
   )
 }
 
-function ListCard({ list }: { list: TrickList }) {
+export function ListCard({ list }: { list: TrickList }) {
   const canFollow = !list.owned && !list.builtIn
   return (
-    <Card withBorder padding="sm" component={Link} to={`?list=${list.id}`} style={{ textDecoration: 'none' }}>
+    <Card withBorder padding="sm" component={Link} to={`/apps/lists?list=${list.id}`} style={{ textDecoration: 'none' }}>
       <Stack gap={4}>
         <Group gap="xs" wrap="nowrap" justify="space-between">
           <Group gap="xs" wrap="nowrap" miw={0}>
@@ -234,7 +234,7 @@ function ListCard({ list }: { list: TrickList }) {
   )
 }
 
-function ListGroup({ title, lists, empty }: { title: string; lists: TrickList[]; empty?: string }) {
+export function ListGroup({ title, lists, empty }: { title: string; lists: TrickList[]; empty?: string }) {
   if (lists.length === 0 && !empty) return null
   return (
     <Stack gap="xs">

@@ -13,8 +13,9 @@ import (
 
 type userOutput struct {
 	Body struct {
-		ID    string `json:"id" doc:"User id"`
-		Email string `json:"email" doc:"User email"`
+		ID        string `json:"id" doc:"User id"`
+		Email     string `json:"email" doc:"User email"`
+		CreatedAt string `json:"createdAt" doc:"When the account was created"`
 	}
 }
 
@@ -114,6 +115,7 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, devLogin bool) 
 		resp := &userOutput{}
 		resp.Body.ID = pgUUID(user.ID)
 		resp.Body.Email = user.Email
+		resp.Body.CreatedAt = pgTime(user.CreatedAt)
 		return resp, nil
 	}, requireAuth(api, auth))
 }

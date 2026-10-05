@@ -1,0 +1,209 @@
+import { Anchor, Badge, Container, Group, Loader, Paper, SimpleGrid, Stack, Table, Tabs, Text, Title } from '@mantine/core'
+import { UserCircleIcon } from '@phosphor-icons/react/dist/icons/UserCircle'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { fetchGoals } from '../api/goals'
+import { fetchLists } from '../api/lists'
+import { fetchStatsSummary } from '../api/stats'
+import { fetchTrick, fetchTricks, trickLabel } from '../api/tricks'
+import { goalSummary } from '../lib/goals'
+import { RequireSession } from '../components/RequireSession'
+import { ListGroup } from '../components/TrickListsPanel'
+import { useCurrentUser } from '../hooks/useCurrentUser'
+
+const trickHref = (id: string) => `/apps/tricks?trick=${id}`
+
+function StatTile({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <Paper withBorder p="sm" radius="md">
+      <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+        {label}
+      </Text>
+      <Text size="xl" fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {value}
+      </Text>
+    </Paper>
+  )
+}
+
+function Overview() {
+  const summaryQuery = useQuery({ queryKey: ['stats-summary'], queryFn: fetchStatsSummary })
+  const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
+  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
+  const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
+  const summary = summaryQuery.data
+  const goals = goalsQuery.data ?? []
+  const achieved = goals.filter((g) => g.achievedAt != null).length
+  const count = (n: number | undefined) => (n == null ? <Loader size="xs" /> : n)
+
+  return (
+    <Stack gap="md">
+      <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
+        <StatTile label="Tricks" value={count(tricksQuery.data?.length)} />
+        <StatTile label="Lists" value={count(listsQuery.data?.filter((l) => l.owned).length)} />
+        <StatTile label="Goals achieved" value={goalsQuery.data ? `${achieved} / ${goals.length}` : <Loader size="xs" />} />
+        <StatTile label="Practice logs" value={count(summary?.totalLogs)} />
+        <StatTile label="Tricks practiced" value={count(summary?.tricksPracticed)} />
+        <StatTile label="Sessions" value={count(summary?.sessionsWithLogs)} />
+      </SimpleGrid>
+    </Stack>
+  )
+}
+
+function TricksTab() {
+  const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
+  if (tricksQuery.isLoading) return <Loader size="sm" />
+  const tricks = tricksQuery.data ?? []
+  if (tricks.length === 0) {
+    return (
+      <Text size="sm" c="dimmed">
+        No tricks yet. Add some in the <Anchor component={Link} to="/apps/tricks">Trick Library</Anchor>.
+      </Text>
+    )
+  }
+  return (
+    <Table verticalSpacing={4} highlightOnHover>
+      <Table.Thead>
+        <Table.Tr>
+          <Table.Th>Trick</Table.Th>
+          <Table.Th>Siteswap</Table.Th>
+          <Table.Th ta="right">Props</Table.Th>
+          <Table.Th ta="right">Difficulty</Table.Th>
+        </Table.Tr>
+      </Table.Thead>
+      <Table.Tbody>
+        {tricks.map((t) => (
+          <Table.Tr key={t.id}>
+            <Table.Td>
+              <Anchor component={Link} to={trickHref(t.id)} size="sm">
+                {trickLabel(t)}
+              </Anchor>
+            </Table.Td>
+            <Table.Td>{t.siteswap ?? ''}</Table.Td>
+            <Table.Td ta="right">{t.numProps ?? ''}</Table.Td>
+            <Table.Td ta="right">{t.difficulty ?? ''}</Table.Td>
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </Table>
+  )
+}
+
+function ListsTab() {
+  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
+  if (listsQuery.isLoading) return <Loader size="sm" />
+  const lists = listsQuery.data ?? []
+  return (
+    <Stack gap="md">
+      <ListGroup title="Your lists" lists={lists.filter((l) => l.owned)} empty="No lists yet." />
+      <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
+    </Stack>
+  )
+}
+
+function GoalsTab() {
+  const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
+  const goals = goalsQuery.data ?? []
+  const trickIds = [...new Set(goals.map((g) => g.trickId))]
+  const trickQueries = useQueries({
+    queries: trickIds.map((id) => ({ queryKey: ['trick', id], queryFn: () => fetchTrick(id) })),
+  })
+  const labels = new Map(trickQueries.flatMap((q) => (q.data ? [[q.data.id, trickLabel(q.data)] as const] : [])))
+
+  if (goalsQuery.isLoading) return <Loader size="sm" />
+  if (goals.length === 0) {
+    return (
+      <Text size="sm" c="dimmed">
+        No goals yet. Set one from a trick's page.
+      </Text>
+    )
+  }
+  return (
+    <Table verticalSpacing={4}>
+      <Table.Tbody>
+        {goals.map((g) => (
+          <Table.Tr key={g.id}>
+            <Table.Td>
+              <Anchor component={Link} to={trickHref(g.trickId)} size="sm">
+                {labels.get(g.trickId) ?? '...'}
+              </Anchor>
+            </Table.Td>
+            <Table.Td>
+              <Text size="sm">{goalSummary(g)}</Text>
+            </Table.Td>
+            <Table.Td ta="right">
+              {g.achievedAt ? (
+                <Badge color="green" variant="light">
+                  Achieved {new Date(g.achievedAt).toLocaleDateString()}
+                </Badge>
+              ) : (
+                <Badge color="gray" variant="light">
+                  Open
+                </Badge>
+              )}
+            </Table.Td>
+          </Table.Tr>
+        ))}
+      </Table.Tbody>
+    </Table>
+  )
+}
+
+const tabs = ['overview', 'tricks', 'lists', 'goals'] as const
+type Tab = (typeof tabs)[number]
+
+function Profile() {
+  const meQuery = useCurrentUser()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = searchParams.get('tab')
+  const tab: Tab = tabs.includes(requested as Tab) ? (requested as Tab) : 'overview'
+  const me = meQuery.data
+
+  return (
+    <Stack gap="md">
+      <Group gap="sm">
+        <UserCircleIcon size={48} weight="thin" />
+        <div>
+          <Title order={2}>{me?.email}</Title>
+          {me?.createdAt ? (
+            <Text size="sm" c="dimmed">
+              Member since {new Date(me.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long' })}
+            </Text>
+          ) : null}
+        </div>
+      </Group>
+      <Tabs value={tab} onChange={(v) => setSearchParams(v && v !== 'overview' ? { tab: v } : {})} keepMounted={false}>
+        <Tabs.List>
+          <Tabs.Tab value="overview">Overview</Tabs.Tab>
+          <Tabs.Tab value="tricks">Tricks</Tabs.Tab>
+          <Tabs.Tab value="lists">Lists</Tabs.Tab>
+          <Tabs.Tab value="goals">Goals</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="overview" pt="md">
+          <Overview />
+        </Tabs.Panel>
+        <Tabs.Panel value="tricks" pt="md">
+          <TricksTab />
+        </Tabs.Panel>
+        <Tabs.Panel value="lists" pt="md">
+          <ListsTab />
+        </Tabs.Panel>
+        <Tabs.Panel value="goals" pt="md">
+          <GoalsTab />
+        </Tabs.Panel>
+      </Tabs>
+    </Stack>
+  )
+}
+
+/** The signed-in user's profile: their tricks, lists, goals, and practice totals. */
+export function ProfilePage() {
+  return (
+    <Container size="lg">
+      <RequireSession>
+        <Profile />
+      </RequireSession>
+    </Container>
+  )
+}
