@@ -159,13 +159,6 @@ function SessionList() {
             <SessionControls session={activeSession} />
           ) : (
             <>
-              <TextInput
-                size="xs"
-                placeholder="Location (optional)"
-                value={location}
-                onChange={(e) => setLocation(e.currentTarget.value)}
-                w={160}
-              />
               <Button
                 size="xs"
                 leftSection={<PlayIcon size={14} />}
@@ -174,6 +167,14 @@ function SessionList() {
               >
                 Start session
               </Button>
+              <TextInput
+                size="xs"
+                placeholder="Location (optional)"
+                aria-label="Location"
+                value={location}
+                onChange={(e) => setLocation(e.currentTarget.value)}
+                w={160}
+              />
             </>
           )}
         </Group>
