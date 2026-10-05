@@ -18,6 +18,7 @@ describe('formatDuration', () => {
     expect(formatDuration(125)).toBe('2m 05s')
     expect(formatDuration(3725)).toBe('1h 02m 05s')
     expect(formatDuration(0)).toBe('0s')
+    expect(formatDuration(58 * 3600 + 21 * 60)).toBe('58h 21m')
   })
 })
 

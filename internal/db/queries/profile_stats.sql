@@ -57,3 +57,46 @@ WHERE t.deleted_at IS NULL
 GROUP BY t.id
 ORDER BY last_practiced_at ASC NULLS FIRST
 LIMIT sqlc.arg(row_limit);
+
+-- name: DailyActivity :many
+-- Per local day (in time zone tz) between from_time and to_time: how many
+-- logs and sessions there were and roughly how long was practiced. Time
+-- is whichever is larger of the ended sessions' lengths and the logged
+-- durations, since a session usually contains its duration logs.
+WITH logs AS (
+    SELECT (performed_at AT TIME ZONE sqlc.arg(tz)::text)::date AS day,
+           COUNT(*) AS logs,
+           COALESCE(SUM(sum_value) FILTER (WHERE metric = 'duration'), 0) AS duration_seconds
+    FROM practice_log pl
+    WHERE pl.user_id = sqlc.arg(owner_id) AND pl.deleted_at IS NULL
+      AND pl.performed_at >= sqlc.arg(from_time) AND pl.performed_at < sqlc.arg(to_time)
+    GROUP BY 1
+), sessions AS (
+    SELECT (started_at AT TIME ZONE sqlc.arg(tz)::text)::date AS day,
+           COUNT(*) AS sessions,
+           COALESCE(SUM(EXTRACT(EPOCH FROM ended_at - started_at)) FILTER (WHERE ended_at IS NOT NULL), 0) AS session_seconds
+    FROM practice_session ps
+    WHERE ps.user_id = sqlc.arg(owner_id) AND ps.deleted_at IS NULL
+      AND ps.started_at >= sqlc.arg(from_time) AND ps.started_at < sqlc.arg(to_time)
+    GROUP BY 1
+)
+SELECT
+    COALESCE(l.day, s.day)::date AS day,
+    COALESCE(l.logs, 0)::bigint AS logs,
+    COALESCE(s.sessions, 0)::bigint AS sessions,
+    GREATEST(COALESCE(l.duration_seconds, 0), COALESCE(s.session_seconds, 0))::float8 AS seconds
+FROM logs l
+FULL OUTER JOIN sessions s ON s.day = l.day
+ORDER BY 1;
+
+-- name: ActiveDays :many
+-- Every local day (in time zone tz) with a log or a session, newest
+-- first: what streaks are counted from.
+SELECT DISTINCT day::date AS day FROM (
+    SELECT (performed_at AT TIME ZONE sqlc.arg(tz)::text)::date AS day
+    FROM practice_log pl WHERE pl.user_id = sqlc.arg(owner_id) AND pl.deleted_at IS NULL
+    UNION
+    SELECT (started_at AT TIME ZONE sqlc.arg(tz)::text)::date AS day
+    FROM practice_session ps WHERE ps.user_id = sqlc.arg(owner_id) AND ps.deleted_at IS NULL
+) d
+ORDER BY 1 DESC;
