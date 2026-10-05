@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -316,4 +317,64 @@ func containsList(lists []ListView, id pgtype.UUID) bool {
 		}
 	}
 	return false
+}
+
+func TestListService_AddSiteswapsReusesTricksAndSkipsMembers(t *testing.T) {
+	f := newListFixture(t, 0)
+	ctx := context.Background()
+
+	// A named trick for 441 already exists: saving the pattern reuses it.
+	name := uniqueName(t, "shower")
+	named441, err := f.tricks.Create(ctx, f.owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "441"})
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+
+	added, err := f.lists.AddSiteswaps(ctx, f.owner.ID, f.list.ID, []string{"531", "441", "531", "3"})
+	if err != nil {
+		t.Fatalf("AddSiteswaps: %v", err)
+	}
+	if added != 3 {
+		t.Fatalf("added = %d, want 3 (the repeated 531 is skipped)", added)
+	}
+	entries, err := f.lists.Entries(ctx, f.owner.ID, f.list.ID)
+	if err != nil {
+		t.Fatalf("Entries: %v", err)
+	}
+	var got []string
+	for _, e := range entries {
+		got = append(got, e.Trick.Siteswap)
+	}
+	if want := []string{"531", "441", "3"}; !slices.Equal(got, want) {
+		t.Fatalf("list order = %v, want %v", got, want)
+	}
+	if entries[1].Trick.ID != named441.ID {
+		t.Errorf("441 should reuse the existing trick %v, got %v", named441.ID, entries[1].Trick.ID)
+	}
+	if entries[0].Trick.Name.Valid || !entries[0].Trick.NumProps.Valid || entries[0].Trick.NumProps.Int16 != 3 {
+		t.Errorf("created trick = %+v, want siteswap-only with 3 props", entries[0].Trick.Trick)
+	}
+
+	// A second save only appends what's missing.
+	added, err = f.lists.AddSiteswaps(ctx, f.owner.ID, f.list.ID, []string{"3", "51"})
+	if err != nil {
+		t.Fatalf("AddSiteswaps again: %v", err)
+	}
+	if added != 1 {
+		t.Errorf("second added = %d, want 1", added)
+	}
+
+	// An invalid pattern fails the whole batch.
+	if _, err := f.lists.AddSiteswaps(ctx, f.owner.ID, f.list.ID, []string{"423", "54"}); !errors.Is(err, ErrInvalidSiteswap) {
+		t.Fatalf("invalid batch err = %v, want ErrInvalidSiteswap", err)
+	}
+	if entries, _ := f.lists.Entries(ctx, f.owner.ID, f.list.ID); len(entries) != 4 {
+		t.Errorf("after failed batch the list has %d entries, want 4", len(entries))
+	}
+
+	// Someone else can't add to the list.
+	other := createTestUser(t, f.q)
+	if _, err := f.lists.AddSiteswaps(ctx, other.ID, f.list.ID, []string{"3"}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("other user's add err = %v, want ErrNotFound", err)
+	}
 }

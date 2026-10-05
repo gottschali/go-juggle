@@ -57,6 +57,28 @@ func (q *Queries) CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) 
 	return i, err
 }
 
+const getSiteswap = `-- name: GetSiteswap :one
+SELECT id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync, created_at FROM siteswaps WHERE id = $1
+`
+
+func (q *Queries) GetSiteswap(ctx context.Context, id pgtype.UUID) (Siteswap, error) {
+	row := q.db.QueryRow(ctx, getSiteswap, id)
+	var i Siteswap
+	err := row.Scan(
+		&i.ID,
+		&i.Notation,
+		&i.NumProps,
+		&i.Period,
+		&i.MaxThrow,
+		&i.IsExcited,
+		&i.IsPrime,
+		&i.IsMultiplex,
+		&i.IsSync,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getSiteswapByNotation = `-- name: GetSiteswapByNotation :one
 SELECT id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync, created_at FROM siteswaps WHERE notation = $1
 `

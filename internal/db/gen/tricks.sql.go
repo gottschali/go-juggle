@@ -63,6 +63,43 @@ func (q *Queries) CreateTrick(ctx context.Context, arg CreateTrickParams) (Trick
 	return i, err
 }
 
+const getOwnedTrickForSiteswap = `-- name: GetOwnedTrickForSiteswap :one
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tricks
+WHERE owner_id = $1 AND siteswap_id = $2 AND deleted_at IS NULL
+ORDER BY (name IS NULL) DESC, created_at
+LIMIT 1
+`
+
+type GetOwnedTrickForSiteswapParams struct {
+	OwnerID    pgtype.UUID `json:"owner_id"`
+	SiteswapID pgtype.UUID `json:"siteswap_id"`
+}
+
+// The owner's trick for a siteswap, preferring the siteswap-only one (the
+// one saving a bare pattern creates) over a named trick that happens to
+// use the same pattern. Backs saving patterns to lists without
+// duplicating a trick the user already has.
+func (q *Queries) GetOwnedTrickForSiteswap(ctx context.Context, arg GetOwnedTrickForSiteswapParams) (Trick, error) {
+	row := q.db.QueryRow(ctx, getOwnedTrickForSiteswap, arg.OwnerID, arg.SiteswapID)
+	var i Trick
+	err := row.Scan(
+		&i.ID,
+		&i.OwnerID,
+		&i.Name,
+		&i.SiteswapID,
+		&i.Description,
+		&i.Difficulty,
+		&i.NumProps,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+	)
+	return i, err
+}
+
 const getTrick = `-- name: GetTrick :one
 SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tricks WHERE id = $1 AND deleted_at IS NULL
 `

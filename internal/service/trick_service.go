@@ -510,6 +510,72 @@ func (s *TrickService) getOwned(ctx context.Context, owner, id pgtype.UUID) (dbg
 	return trick, nil
 }
 
+// ForSiteswap returns owner's trick for a siteswap notation, creating a
+// siteswap-only one (with the pattern's prop count) when they have none.
+// created reports which happened.
+func (s *TrickService) ForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (trick dbgen.Trick, created bool, err error) {
+	return trickForSiteswap(ctx, s.q, owner, notation)
+}
+
+// FindForSiteswap is ForSiteswap without the create: ErrNotFound when
+// owner has no trick for the notation (or it isn't a known siteswap).
+func (s *TrickService) FindForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (dbgen.Trick, error) {
+	ss, err := s.q.GetSiteswapByNotation(ctx, strings.TrimSpace(notation))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return dbgen.Trick{}, ErrNotFound
+		}
+		return dbgen.Trick{}, fmt.Errorf("trick: look up siteswap: %w", err)
+	}
+	trick, err := s.q.GetOwnedTrickForSiteswap(ctx, dbgen.GetOwnedTrickForSiteswapParams{OwnerID: owner, SiteswapID: ss.ID})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return dbgen.Trick{}, ErrNotFound
+		}
+		return dbgen.Trick{}, fmt.Errorf("trick: look up by siteswap: %w", err)
+	}
+	return trick, nil
+}
+
+// trickForSiteswap is ForSiteswap against q, so callers can run it inside
+// their own transaction.
+func trickForSiteswap(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, notation string) (dbgen.Trick, bool, error) {
+	if strings.TrimSpace(notation) == "" {
+		return dbgen.Trick{}, false, ErrUnidentifiedTrick
+	}
+	siteswapID, err := GetOrCreateSiteswap(ctx, q, notation)
+	if err != nil {
+		return dbgen.Trick{}, false, err
+	}
+	trick, err := q.GetOwnedTrickForSiteswap(ctx, dbgen.GetOwnedTrickForSiteswapParams{OwnerID: owner, SiteswapID: siteswapID})
+	if err == nil {
+		return trick, false, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.Trick{}, false, fmt.Errorf("trick: look up by siteswap: %w", err)
+	}
+	ss, err := q.GetSiteswap(ctx, siteswapID)
+	if err != nil {
+		return dbgen.Trick{}, false, fmt.Errorf("trick: get siteswap: %w", err)
+	}
+	id, err := newV7()
+	if err != nil {
+		return dbgen.Trick{}, false, err
+	}
+	trick, err = q.CreateTrick(ctx, dbgen.CreateTrickParams{
+		ID:         id,
+		OwnerID:    owner,
+		SiteswapID: siteswapID,
+		NumProps:   pgtype.Int2{Int16: int16(ss.NumProps), Valid: ss.NumProps > 0},
+		CreatedAt:  requiredTimestamptz(time.Now()),
+		CreatedBy:  owner,
+	})
+	if err != nil {
+		return dbgen.Trick{}, false, fmt.Errorf("trick: create for siteswap: %w", err)
+	}
+	return trick, true, nil
+}
+
 // GetOrCreateSiteswap returns the siteswaps row for notation, creating it
 // from the siteswap library's analysis on first use. An empty notation is
 // "no siteswap" (the zero, invalid UUID); an invalid one is

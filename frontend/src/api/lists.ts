@@ -51,3 +51,13 @@ export const moveInList = async (
     .json<{ position: string }>()
   return body.position
 }
+
+/**
+ * Appends patterns to a list, as the user's tricks for them (an existing
+ * trick for a pattern is reused, else a siteswap-only one is created).
+ * Patterns already on the list are skipped. Returns how many were added.
+ */
+export const addSiteswapsToList = async (listId: string, notations: string[]): Promise<number> => {
+  const body = await apiClient.post(`lists/${listId}/siteswaps`, { json: { notations } }).json<{ added: number }>()
+  return body.added
+}
