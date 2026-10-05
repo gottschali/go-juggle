@@ -12,9 +12,11 @@ import {
 } from "@mantine/core";
 import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/icons/ArrowsLeftRight";
 import { PlayIcon } from "@phosphor-icons/react/dist/icons/Play";
+import { ListBulletsIcon } from "@phosphor-icons/react/dist/icons/ListBullets";
 import { SparkleIcon } from "@phosphor-icons/react/dist/icons/Sparkle";
 import { StopIcon } from "@phosphor-icons/react/dist/icons/Stop";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ballCount,
   canonicalRotation,
@@ -38,6 +40,7 @@ import { PermutationCircle, type SwapAnimation } from "./PermutationCircle";
 import { SiteswapArcTimeline } from "./SiteswapArcTimeline";
 import { SiteswapExplorerGraph } from "./SiteswapExplorerGraph";
 import { SiteswapPatternInput } from "./SiteswapPatternInput";
+import { TEMPORARY_LIST_PATH, type TemporaryList } from "../lib/temporaryList";
 
 type ViewMode = "circle" | "arc";
 
@@ -98,6 +101,9 @@ export function SiteswapExplorerPanel() {
   const [anim, setAnim] = useState<SwapAnimation | null>(null);
   const [animT, setAnimT] = useState(0);
   const [playback, setPlayback] = useState<Playback | null>(null);
+  // The last derive or fill, to show as a temporary list (#92).
+  const [result, setResult] = useState<Pick<TemporaryList, "title" | "description" | "patterns"> | null>(null);
+  const navigate = useNavigate();
 
   // Drive the swap animation with requestAnimationFrame.
   useEffect(() => {
@@ -218,6 +224,17 @@ export function SiteswapExplorerPanel() {
     setAnim(null);
     setMessage(`${formatThrows(canonicalRotation(throws))}: ${steps.length} step${steps.length !== 1 ? "s" : ""}`);
     setPlayback({ steps, index: 0, playing: true });
+    // The derivation's patterns in order, from the start to the target.
+    const path = [formatThrows(rootThrows)];
+    for (const step of steps) {
+      const p = formatThrows(canonicalRotation(step.after));
+      if (path[path.length - 1] !== p) path.push(p);
+    }
+    setResult({
+      title: `Derivation of ${formatThrows(canonicalRotation(throws))}`,
+      description: `From ${formatThrows(rootThrows)} in ${steps.length} step${steps.length !== 1 ? "s" : ""} of swaps and repeats, found with the Siteswap Explorer.`,
+      patterns: path,
+    });
   };
 
   const stopPlayback = () => setPlayback((p) => (p ? { ...p, playing: false } : null));
@@ -271,6 +288,14 @@ export function SiteswapExplorerPanel() {
     setAnim(null);
     const { graph: filled, skippedPeriods, cap } = fillGraph(graph, rootThrows);
     setGraph(filled);
+    const patterns = Object.values(filled.nodes)
+      .sort((a, b) => a.period - b.period || formatThrows(a.throws).localeCompare(formatThrows(b.throws)))
+      .map((n) => formatThrows(n.throws));
+    setResult({
+      title: `Patterns reachable from ${formatThrows(rootThrows)}`,
+      description: `Every pattern up to period ${cap} the Siteswap Explorer reaches from ${formatThrows(rootThrows)} by swaps and repeats.`,
+      patterns,
+    });
     setMessage(
       `Filled periods up to ${cap}: ${Object.keys(filled.nodes).length} patterns, ${filled.edges.length} edges` +
         (skippedPeriods.length ? ` (skipped ${skippedPeriods.join(", ")}: too large)` : ""),
@@ -509,6 +534,22 @@ export function SiteswapExplorerPanel() {
             <Text size="xs" c="dimmed" ff="monospace" ml="auto">
               {Object.keys(graph.nodes).length} patterns
             </Text>
+            <Tooltip label={result ? "Show the last derive or fill as a list, to browse or save" : "Derive or fill first"}>
+              <Button
+                size="compact-xs"
+                variant="light"
+                leftSection={<ListBulletsIcon size={12} />}
+                disabled={!result || playing}
+                onClick={() =>
+                  result &&
+                  navigate(TEMPORARY_LIST_PATH, {
+                    state: { temporaryList: { ...result, source: { label: "Siteswap Explorer", href: "/apps/explorer" } } },
+                  })
+                }
+              >
+                Open as list
+              </Button>
+            </Tooltip>
           </Group>
         </Stack>
       </Card>

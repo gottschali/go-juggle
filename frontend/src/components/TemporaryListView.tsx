@@ -1,0 +1,121 @@
+import { ActionIcon, Anchor, Badge, Button, Group, Stack, Table, Text, Title, Tooltip } from '@mantine/core'
+import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
+import { BookmarkSimpleIcon } from '@phosphor-icons/react/dist/icons/BookmarkSimple'
+import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
+import { CopyIcon } from '@phosphor-icons/react/dist/icons/Copy'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useCurrentUser } from '../hooks/useCurrentUser'
+import { parseVanillaThrows } from '../lib/siteswapNotation'
+import type { TemporaryList } from '../lib/temporaryList'
+import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
+import { SiteswapLink } from './SiteswapLink'
+
+/** "3 balls, period 5" for a vanilla pattern, '' for anything else. */
+function describePattern(pattern: string): string {
+  const throws = parseVanillaThrows(pattern)
+  if (!throws?.length) return ''
+  const balls = throws.reduce((a, b) => a + b, 0) / throws.length
+  return `${balls} ${balls === 1 ? 'ball' : 'balls'}, period ${throws.length}`
+}
+
+/**
+ * A temporary list's page: its patterns, linking to Siteswap Info, with
+ * actions to save them as a real list (when logged in) or copy them.
+ */
+export function TemporaryListView({ list }: { list: TemporaryList }) {
+  const loggedIn = Boolean(useCurrentUser().data)
+  const [saving, setSaving] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(list.patterns.join('\n'))
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+
+  return (
+    <Stack gap="md">
+      <Group justify="space-between" wrap="nowrap">
+        <Group gap="xs" wrap="nowrap">
+          {list.source ? (
+            <Tooltip label={`Back to ${list.source.label}`}>
+              <ActionIcon component={Link} to={list.source.href} variant="subtle" aria-label={`Back to ${list.source.label}`}>
+                <ArrowLeftIcon size={16} />
+              </ActionIcon>
+            </Tooltip>
+          ) : null}
+          <Title order={4}>{list.title}</Title>
+          <Tooltip label="Not saved: save it as a list to keep it">
+            <Badge variant="light" color="yellow">
+              Unsaved
+            </Badge>
+          </Tooltip>
+        </Group>
+        <Group gap={4} wrap="nowrap">
+          <Button size="xs" variant="subtle" leftSection={copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />} onClick={() => void copy()}>
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+          {loggedIn ? (
+            <Button size="xs" leftSection={<BookmarkSimpleIcon size={14} />} onClick={() => setSaving(true)} disabled={list.patterns.length === 0}>
+              Save as list
+            </Button>
+          ) : (
+            <Tooltip label="Log in to save it as a list">
+              <Button size="xs" component={Link} to="/apps/lists" variant="light" leftSection={<BookmarkSimpleIcon size={14} />}>
+                Save as list
+              </Button>
+            </Tooltip>
+          )}
+        </Group>
+      </Group>
+      {list.description ? (
+        <Text size="sm" c="dimmed">
+          {list.description}
+        </Text>
+      ) : null}
+      <Text size="xs" c="dimmed">
+        {list.patterns.length} {list.patterns.length === 1 ? 'pattern' : 'patterns'}
+        {list.source ? (
+          <>
+            {' '}
+            from{' '}
+            <Anchor component={Link} to={list.source.href} size="xs">
+              {list.source.label}
+            </Anchor>
+          </>
+        ) : null}
+      </Text>
+      <Table verticalSpacing={4} highlightOnHover>
+        <Table.Tbody>
+          {list.patterns.map((p, i) => (
+            <Table.Tr key={`${i}-${p}`}>
+              <Table.Td w={40} ta="right">
+                <Text size="xs" c="dimmed">
+                  {i + 1}
+                </Text>
+              </Table.Td>
+              <Table.Td>
+                <SiteswapLink pattern={p} />
+              </Table.Td>
+              <Table.Td>
+                <Text size="xs" c="dimmed">
+                  {describePattern(p)}
+                </Text>
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+      {saving ? (
+        <SaveSiteswapsToListModal
+          opened
+          onClose={() => setSaving(false)}
+          notations={list.patterns}
+          defaultName={list.title}
+          defaultDescription={list.description}
+        />
+      ) : null}
+    </Stack>
+  )
+}
