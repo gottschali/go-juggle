@@ -43,6 +43,7 @@ import type { LinkKind, ReferenceKind, Trick, TrickLink, TrickNote } from '../ap
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { DifficultyPicker } from './DifficultyPicker'
 import { PrivateBadge } from './PrivateBadge'
+import mediaClasses from './TrickMedia.module.css'
 import { SaveToListMenu } from './SaveToListMenu'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { uuidv7 } from '../lib/uuid'
@@ -52,6 +53,9 @@ const trickHref = (id: string) => `/apps/tricks?trick=${id}`
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
 const isImageUrl = (url: string) => /\.(gif|png|jpe?g|webp)(\?.*)?$/i.test(url)
+
+/** Animations known to be drawn on plain white, which can be blended into the page (see TrickMedia.module.css). */
+const isOnWhite = (url: string) => /^https?:\/\/(www\.)?libraryofjuggling\.com\//i.test(url)
 
 const referenceKinds: { value: ReferenceKind; label: string }[] = [
   { value: 'prerequisite', label: 'Prerequisites' },
@@ -156,7 +160,14 @@ function LinkItem({ trickId, link, editable }: { trickId: string; link: TrickLin
   if (link.kind === 'media' && isImageUrl(link.url)) {
     return (
       <Stack gap={2}>
-        <Image src={link.url} alt={link.label ?? 'Animation'} fit="contain" mah={220} radius="sm" />
+        <Image
+          src={link.url}
+          alt={link.label ?? 'Animation'}
+          fit="contain"
+          mah={220}
+          radius="sm"
+          className={isOnWhite(link.url) ? mediaClasses.onWhite : undefined}
+        />
         <Group gap={4} justify="space-between" wrap="nowrap">
           <Text size="xs" c="dimmed" truncate>
             {link.label ?? link.url}

@@ -1,0 +1,16 @@
+/*
+ * Animations drawn on plain white (the Library of Juggling's gifs): blend
+ * the white away so they sit on the page's own background. In light mode
+ * multiplying does it directly. In dark mode the picture is inverted
+ * first (white page, black lines become black page, white lines; the
+ * hue turn keeps red balls red) and lightened onto the page, so the black
+ * shows the page's color.
+ */
+.onWhite {
+  mix-blend-mode: multiply;
+}
+
+:global([data-mantine-color-scheme='dark']) .onWhite {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: lighten;
+}
