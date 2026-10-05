@@ -85,6 +85,9 @@ type Querier interface {
 	ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error)
 	ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error)
 	ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams) ([]PracticeLog, error)
+	// Every live log of a user with its trick and session, oldest first: the
+	// rows of the practice CSV export.
+	ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]ListLogsForExportRow, error)
 	ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
 	// Every (project, live goal) pair of a user's live projects, oldest
 	// membership first: one query for the whole projects page. A deleted
