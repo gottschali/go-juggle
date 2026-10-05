@@ -1,25 +1,97 @@
-import { ActionIcon, Badge, Button, Group, NumberInput, Progress, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Badge, Button, Checkbox, Group, Menu, Modal, NumberInput, Progress, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core'
 import { FlagIcon } from '@phosphor-icons/react/dist/icons/Flag'
+import { FolderSimpleIcon } from '@phosphor-icons/react/dist/icons/FolderSimple'
+import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { errorMessage } from '../api/auth'
 import { achieveGoal, createGoal, deleteGoal, fetchGoalsForTrick } from '../api/goals'
+import { addGoalToProject, fetchProjects, removeGoalFromProject } from '../api/projects'
 import { deletePracticeLog, fetchTrickLogs, fetchTrickStats } from '../api/practice'
 import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
+import { goalSummary } from '../lib/goals'
 import { DurationInput } from './DurationInput'
 import { LogPracticeForm } from './LogPracticeForm'
+import { ProjectForm } from './ProjectsPanel'
 
 function goalProgressLabel(goal: Goal, value: number): string {
   return formatMetricValue(goal.metric, value, goal.stat === 'mean' ? 1 : 0)
 }
 
-function GoalRow({ goal, stats }: { goal: Goal; stats: MetricStats[] }) {
+/** Toggles a goal's membership in the user's projects, or starts a project with it. */
+function GoalProjectsMenu({ goal }: { goal: Goal }) {
+  const queryClient = useQueryClient()
+  const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
+  const [creating, setCreating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const projects = projectsQuery.data ?? []
+  const inProjects = projects.filter((p) => p.goals.some((g) => g.id === goal.id))
+  const toggle = useMutation({
+    mutationFn: ({ projectId, add }: { projectId: string; add: boolean }) =>
+      add ? addGoalToProject(projectId, goal.id) : removeGoalFromProject(projectId, goal.id),
+    onSuccess: () => {
+      setError(null)
+      queryClient.invalidateQueries({ queryKey: ['projects'] })
+      queryClient.invalidateQueries({ queryKey: ['project'] })
+    },
+    onError: async (err) => setError(await errorMessage(err)),
+  })
+
+  return (
+    <>
+      <Menu shadow="md" position="bottom-end" closeOnItemClick={false} onClose={() => setError(null)}>
+        <Menu.Target>
+          <Tooltip label={inProjects.length > 0 ? `In ${inProjects.map((p) => p.name).join(', ')}` : 'Add to a project'}>
+            <ActionIcon size="sm" variant={inProjects.length > 0 ? 'light' : 'subtle'} aria-label="Projects">
+              <FolderSimpleIcon size={14} />
+            </ActionIcon>
+          </Tooltip>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Label>Projects</Menu.Label>
+          {projects.map((p) => {
+            const member = inProjects.includes(p)
+            return (
+              <Menu.Item
+                key={p.id}
+                rightSection={<Checkbox size="xs" checked={member} readOnly tabIndex={-1} />}
+                onClick={() => toggle.mutate({ projectId: p.id, add: !member })}
+              >
+                {p.name}
+              </Menu.Item>
+            )
+          })}
+          {error ? (
+            <Text size="xs" c="red" px="sm" maw={220}>
+              {error}
+            </Text>
+          ) : null}
+          {projects.length > 0 ? <Menu.Divider /> : null}
+          <Menu.Item leftSection={<PlusIcon size={14} />} closeMenuOnClick onClick={() => setCreating(true)}>
+            New project...
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+      <Modal opened={creating} onClose={() => setCreating(false)} title="New project">
+        <ProjectForm withGoals initialGoalIds={[goal.id]} submitLabel="Create project" onDone={() => setCreating(false)} />
+      </Modal>
+    </>
+  )
+}
+
+function GoalRow({ goal }: { goal: Goal }) {
   const queryClient = useQueryClient()
   const [confirmingAchieve, setConfirmingAchieve] = useState(false)
-  // The ['goals'] prefix also covers the profile's list of every goal.
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['goals'] })
+  // The ['goals'] prefix also covers the profile's list of every goal;
+  // projects show goals' progress too.
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['goals'] })
+    queryClient.invalidateQueries({ queryKey: ['projects'] })
+    queryClient.invalidateQueries({ queryKey: ['project'] })
+  }
 
   const achieveMutation = useMutation({
     mutationFn: () => achieveGoal(goal.id),
@@ -30,27 +102,13 @@ function GoalRow({ goal, stats }: { goal: Goal; stats: MetricStats[] }) {
   })
   const deleteMutation = useMutation({ mutationFn: () => deleteGoal(goal.id), onSuccess: invalidate })
 
-  const metricStats = stats.find((s) => s.metric === goal.metric)
-  const current =
-    goal.stat === 'best'
-      ? metricStats?.best
-      : goal.stat === 'mean'
-        ? metricStats?.mean
-        : (metricStats?.totalValue ?? metricStats?.totalAttempts)
-
-  const achieved =
-    goal.achievedAt != null ||
-    (current != null && (goal.comparator === 'gte' ? current >= goal.target : current <= goal.target))
-  const progressPct =
-    current == null
-      ? 0
-      : Math.min(100, Math.max(0, goal.comparator === 'gte' ? (current / goal.target) * 100 : 100))
+  const { current, achieved } = goal
 
   return (
     <Stack gap={4}>
       <Group justify="space-between" wrap="nowrap">
         <Text size="sm">
-          {goal.stat} {goal.comparator === 'gte' ? '≥' : '≤'} {formatMetricValue(goal.metric, goal.target)} {goal.metric === 'duration' ? '' : goal.metric}
+          {goalSummary(goal)}
           {current != null ? ` (now ${goalProgressLabel(goal, current)})` : ' (no data yet)'}
         </Text>
         <Group gap={4} wrap="nowrap">
@@ -82,6 +140,7 @@ function GoalRow({ goal, stats }: { goal: Goal; stats: MetricStats[] }) {
               </ActionIcon>
             </Tooltip>
           )}
+          <GoalProjectsMenu goal={goal} />
           <Tooltip label="Delete goal">
             <ActionIcon
               size="sm"
@@ -96,7 +155,7 @@ function GoalRow({ goal, stats }: { goal: Goal; stats: MetricStats[] }) {
           </Tooltip>
         </Group>
       </Group>
-      <Progress value={progressPct} size="sm" color={achieved ? 'green' : 'blue'} />
+      <Progress value={goal.progress * 100} size="sm" color={achieved ? 'green' : 'blue'} />
     </Stack>
   )
 }
@@ -155,7 +214,13 @@ function LogRow({ log }: { log: PracticeLog }) {
   const queryClient = useQueryClient()
   const deleteMutation = useMutation({
     mutationFn: () => deletePracticeLog(log.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trick-logs', log.trickId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trick-logs', log.trickId] })
+      queryClient.invalidateQueries({ queryKey: ['trick-stats', log.trickId] })
+      queryClient.invalidateQueries({ queryKey: ['goals'] })
+      queryClient.invalidateQueries({ queryKey: ['projects'] })
+      queryClient.invalidateQueries({ queryKey: ['project'] })
+    },
   })
   return (
     <Table.Tr>
@@ -235,7 +300,7 @@ export function TrickProgress({ trickId }: { trickId: string }) {
           Goals
         </Text>
         {(goalsQuery.data ?? []).map((g) => (
-          <GoalRow key={g.id} goal={g} stats={stats} />
+          <GoalRow key={g.id} goal={g} />
         ))}
         <CreateGoalForm trickId={trickId} />
       </Stack>

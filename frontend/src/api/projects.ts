@@ -1,0 +1,29 @@
+import { apiClient } from './client'
+import type { Project } from './types'
+
+/** The current user's projects, newest first, with their goals' progress. */
+export const fetchProjects = async (): Promise<Project[]> => apiClient.get('projects').json<Project[]>()
+
+export const fetchProject = async (id: string): Promise<Project> => apiClient.get(`projects/${id}`).json<Project>()
+
+export const createProject = async (input: {
+  id: string
+  name: string
+  description?: string
+  goalIds: string[]
+}): Promise<Project> => apiClient.post('projects', { json: input }).json<Project>()
+
+/** Omitted fields are kept; an empty description clears it. */
+export const updateProject = async (id: string, patch: { name?: string; description?: string }): Promise<Project> =>
+  apiClient.patch(`projects/${id}`, { json: patch }).json<Project>()
+
+export const deleteProject = async (id: string): Promise<void> => {
+  await apiClient.delete(`projects/${id}`)
+}
+
+export const addGoalToProject = async (projectId: string, goalId: string): Promise<Project> =>
+  apiClient.put(`projects/${projectId}/goals/${goalId}`).json<Project>()
+
+/** Fails with 422 for the project's last goal: a project keeps at least one. */
+export const removeGoalFromProject = async (projectId: string, goalId: string): Promise<Project> =>
+  apiClient.delete(`projects/${projectId}/goals/${goalId}`).json<Project>()

@@ -1,0 +1,362 @@
+import {
+  ActionIcon,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Modal,
+  MultiSelect,
+  Progress,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+  Tooltip,
+} from '@mantine/core'
+import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
+import { CheckCircleIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
+import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
+import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
+import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
+import { XIcon } from '@phosphor-icons/react/dist/icons/X'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { errorMessage } from '../api/auth'
+import { fetchGoals } from '../api/goals'
+import {
+  addGoalToProject,
+  createProject,
+  deleteProject,
+  fetchProject,
+  fetchProjects,
+  removeGoalFromProject,
+  updateProject,
+} from '../api/projects'
+import type { Goal, Project } from '../api/types'
+import { formatMetricValue } from '../lib/duration'
+import { goalLabel, goalSummary } from '../lib/goals'
+import { uuidv7 } from '../lib/uuid'
+import { ProjectProgress } from './ProjectProgress'
+import { RequireSession } from './RequireSession'
+
+const trickHref = (id: string) => `/apps/tricks?trick=${id}`
+
+/** Refreshes everything that shows projects or goals' project membership. */
+function useInvalidateProjects() {
+  const queryClient = useQueryClient()
+  return () => {
+    queryClient.invalidateQueries({ queryKey: ['projects'] })
+    queryClient.invalidateQueries({ queryKey: ['project'] })
+  }
+}
+
+/** Name, description, and (for a new project) its starting goals. */
+export function ProjectForm({
+  initial,
+  initialGoalIds = [],
+  withGoals,
+  submitLabel,
+  onDone,
+}: {
+  initial?: Project
+  initialGoalIds?: string[]
+  withGoals: boolean
+  submitLabel: string
+  onDone: (project: Project) => void
+}) {
+  const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals, enabled: withGoals })
+  const invalidate = useInvalidateProjects()
+  const [name, setName] = useState(initial?.name ?? '')
+  const [description, setDescription] = useState(initial?.description ?? '')
+  const [goalIds, setGoalIds] = useState<string[]>(initialGoalIds)
+  const [error, setError] = useState<string | null>(null)
+
+  const save = useMutation({
+    mutationFn: () =>
+      initial
+        ? updateProject(initial.id, { name: name.trim(), description: description.trim() })
+        : createProject({ id: uuidv7(), name: name.trim(), description: description.trim() || undefined, goalIds }),
+    onSuccess: (project) => {
+      invalidate()
+      onDone(project)
+    },
+    onError: async (err) => setError(await errorMessage(err)),
+  })
+
+  return (
+    <Stack gap="xs">
+      <TextInput label="Name" required value={name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
+      <Textarea label="Description" autosize minRows={2} value={description} onChange={(e) => setDescription(e.currentTarget.value)} />
+      {withGoals ? (
+        <MultiSelect
+          label="Goals"
+          description="A project needs at least one goal. Set goals on a trick's page."
+          placeholder={goalIds.length === 0 ? 'Pick goals' : undefined}
+          data={(goalsQuery.data ?? []).map((g) => ({ value: g.id, label: goalLabel(g) }))}
+          value={goalIds}
+          onChange={setGoalIds}
+          searchable
+          nothingFoundMessage={goalsQuery.data?.length === 0 ? 'No goals yet' : 'No matching goal'}
+        />
+      ) : null}
+      {error ? (
+        <Alert color="red" title="Could not save project">
+          {error}
+        </Alert>
+      ) : null}
+      <Group justify="flex-end">
+        <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!name.trim() || (withGoals && goalIds.length === 0)}>
+          {submitLabel}
+        </Button>
+      </Group>
+    </Stack>
+  )
+}
+
+function ProjectCard({ project }: { project: Project }) {
+  return (
+    <Card withBorder padding="sm" component={Link} to={`/apps/projects?project=${project.id}`} style={{ textDecoration: 'none' }}>
+      <Stack gap={6}>
+        <Group justify="space-between" wrap="nowrap">
+          <Text fw={500} truncate>
+            {project.name}
+          </Text>
+          {project.completed ? (
+            <Badge color="teal" leftSection={<CheckCircleIcon size={12} />}>
+              Done
+            </Badge>
+          ) : (
+            <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+              {project.goals.filter((g) => g.achieved).length}/{project.goals.length} goals
+            </Text>
+          )}
+        </Group>
+        {project.description ? (
+          <Text size="xs" c="dimmed" lineClamp={2}>
+            {project.description}
+          </Text>
+        ) : null}
+        <ProjectProgress total={project.totalCompletion} relative={project.relativeCompletion} size="sm" />
+      </Stack>
+    </Card>
+  )
+}
+
+/** The user's projects as cards, in progress first. */
+export function ProjectGrid({ projects }: { projects: Project[] }) {
+  const sorted = [...projects].sort((a, b) => Number(a.completed) - Number(b.completed))
+  return (
+    <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
+      {sorted.map((p) => (
+        <ProjectCard key={p.id} project={p} />
+      ))}
+    </SimpleGrid>
+  )
+}
+
+function ProjectsOverview() {
+  const [creating, setCreating] = useState(false)
+  const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
+  const projects = projectsQuery.data ?? []
+
+  return (
+    <Stack gap="md">
+      <Group justify="space-between">
+        <Title order={4}>Projects</Title>
+        <Button size="xs" leftSection={<PlusIcon size={14} />} onClick={() => setCreating(true)}>
+          New project
+        </Button>
+      </Group>
+      <Modal opened={creating} onClose={() => setCreating(false)} title="New project">
+        <ProjectForm withGoals submitLabel="Create project" onDone={() => setCreating(false)} />
+      </Modal>
+      {projectsQuery.isLoading ? <Loader size="sm" /> : null}
+      {projectsQuery.error ? (
+        <Alert color="red" title="Unable to load projects">
+          {(projectsQuery.error as Error).message}
+        </Alert>
+      ) : null}
+      {projectsQuery.data && projects.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          No projects yet. A project groups goals, like 100 catches each of 753 and 744, and is done once all of them are.
+        </Text>
+      ) : null}
+      <ProjectGrid projects={projects} />
+    </Stack>
+  )
+}
+
+function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
+  const invalidate = useInvalidateProjects()
+  const remove = useMutation({ mutationFn: () => removeGoalFromProject(project.id, goal.id), onSuccess: invalidate })
+  const last = project.goals.length === 1
+  return (
+    <Stack gap={2}>
+      <Group justify="space-between" wrap="nowrap">
+        <Group gap="xs" wrap="nowrap" miw={0}>
+          <Anchor component={Link} to={trickHref(goal.trickId)} size="sm" truncate>
+            {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
+          </Anchor>
+          <Text size="sm" c="dimmed" truncate>
+            {goalSummary(goal)}
+            {goal.current != null ? ` (now ${formatMetricValue(goal.metric, goal.current, goal.stat === 'mean' ? 1 : 0)})` : ''}
+          </Text>
+        </Group>
+        <Group gap={4} wrap="nowrap">
+          {goal.achieved ? (
+            <Badge color="teal" variant="light">
+              Achieved
+            </Badge>
+          ) : (
+            <Text size="xs" c="dimmed">
+              {Math.round(goal.progress * 100)}%
+            </Text>
+          )}
+          <Tooltip label={last ? 'A project keeps at least one goal' : 'Remove from project'}>
+            <ActionIcon
+              size="sm"
+              variant="subtle"
+              color="gray"
+              aria-label={`Remove ${goalLabel(goal)} from project`}
+              disabled={last}
+              onClick={() => remove.mutate()}
+              loading={remove.isPending}
+            >
+              <XIcon size={14} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+      </Group>
+      <Progress value={goal.progress * 100} size="xs" color={goal.achieved ? 'teal' : 'teal.3'} />
+    </Stack>
+  )
+}
+
+function AddGoalPicker({ project }: { project: Project }) {
+  const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
+  const invalidate = useInvalidateProjects()
+  const add = useMutation({ mutationFn: (goalId: string) => addGoalToProject(project.id, goalId), onSuccess: invalidate })
+  const inProject = new Set(project.goals.map((g) => g.id))
+  const options = (goalsQuery.data ?? []).filter((g) => !inProject.has(g.id)).map((g) => ({ value: g.id, label: goalLabel(g) }))
+  return (
+    <Select
+      size="sm"
+      placeholder={options.length === 0 ? 'All your goals are in this project' : 'Add a goal...'}
+      data={options}
+      value={null}
+      onChange={(id) => id && add.mutate(id)}
+      searchable
+      disabled={options.length === 0}
+    />
+  )
+}
+
+function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () => void }) {
+  const invalidate = useInvalidateProjects()
+  const projectQuery = useQuery({ queryKey: ['project', projectId], queryFn: () => fetchProject(projectId) })
+  const [editing, setEditing] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const remove = useMutation({
+    mutationFn: () => deleteProject(projectId),
+    onSuccess: () => {
+      invalidate()
+      onBack()
+    },
+  })
+  const project = projectQuery.data
+
+  return (
+    <Stack gap="md">
+      <Group justify="space-between" wrap="nowrap">
+        <Group gap="xs" wrap="nowrap">
+          <ActionIcon variant="subtle" aria-label="Back to projects" onClick={onBack}>
+            <ArrowLeftIcon size={16} />
+          </ActionIcon>
+          {project ? <Title order={4}>{project.name}</Title> : null}
+          {project?.completed ? (
+            <Badge color="teal" leftSection={<CheckCircleIcon size={12} />}>
+              Done
+            </Badge>
+          ) : null}
+        </Group>
+        {project ? (
+          <Group gap={4} wrap="nowrap">
+            <Button size="xs" variant="subtle" leftSection={<PencilSimpleIcon size={14} />} onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+            {confirmingDelete ? (
+              <>
+                <Button size="xs" color="red" onClick={() => remove.mutate()} loading={remove.isPending}>
+                  Delete project
+                </Button>
+                <Button size="xs" variant="subtle" onClick={() => setConfirmingDelete(false)}>
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <Tooltip label="Delete project (its goals stay)">
+                <ActionIcon color="red" variant="subtle" aria-label="Delete project" onClick={() => setConfirmingDelete(true)}>
+                  <TrashIcon size={16} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </Group>
+        ) : null}
+      </Group>
+      {projectQuery.error ? (
+        <Alert color="red" title="Unable to load project">
+          {(projectQuery.error as Error).message}
+        </Alert>
+      ) : null}
+      {project ? (
+        <>
+          {project.description ? (
+            <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+              {project.description}
+            </Text>
+          ) : null}
+          <ProjectProgress total={project.totalCompletion} relative={project.relativeCompletion} size="lg" />
+          <Stack gap="sm">
+            <Text size="sm" fw={500}>
+              Goals
+            </Text>
+            {project.goals.map((g) => (
+              <ProjectGoalRow key={g.id} project={project} goal={g} />
+            ))}
+            <AddGoalPicker project={project} />
+          </Stack>
+          <Modal opened={editing} onClose={() => setEditing(false)} title="Edit project">
+            <ProjectForm key={project.updatedAt} initial={project} withGoals={false} submitLabel="Save" onDone={() => setEditing(false)} />
+          </Modal>
+        </>
+      ) : null}
+    </Stack>
+  )
+}
+
+function ProjectsOrDetail() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const projectId = searchParams.get('project')
+  if (projectId) return <ProjectDetail key={projectId} projectId={projectId} onBack={() => setSearchParams({})} />
+  return <ProjectsOverview />
+}
+
+/**
+ * Projects: named groups of goals, done once every goal is. Each shows
+ * two completions in one bar: goals achieved, and how far along all of
+ * them are counting partial progress.
+ */
+export function ProjectsPanel() {
+  return (
+    <RequireSession>
+      <ProjectsOrDetail />
+    </RequireSession>
+  )
+}

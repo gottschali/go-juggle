@@ -7,30 +7,47 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type goalBody struct {
-	ID             string  `json:"id"`
-	TrickID        string  `json:"trickId"`
-	Metric         string  `json:"metric"`
-	Stat           string  `json:"stat"`
-	Comparator     string  `json:"comparator"`
-	Target         float64 `json:"target"`
-	WindowSessions *int32  `json:"windowSessions"`
-	Deadline       *string `json:"deadline"`
-	AchievedAt     *string `json:"achievedAt"`
-	CreatedAt      string  `json:"createdAt"`
-	UpdatedAt      string  `json:"updatedAt"`
+	ID             string        `json:"id"`
+	TrickID        string        `json:"trickId"`
+	Trick          goalTrickBody `json:"trick"`
+	Metric         string        `json:"metric"`
+	Stat           string        `json:"stat"`
+	Comparator     string        `json:"comparator"`
+	Target         float64       `json:"target"`
+	WindowSessions *int32        `json:"windowSessions"`
+	Deadline       *string       `json:"deadline"`
+	AchievedAt     *string       `json:"achievedAt"`
+	Current        *float64      `json:"current" doc:"The goal's stat over all of the user's logs, null before any log"`
+	Progress       float64       `json:"progress" doc:"How close the goal is, from 0 to 1 (1 once achieved)"`
+	Achieved       bool          `json:"achieved" doc:"Marked achieved, or the current value meets the target"`
+	CreatedAt      string        `json:"createdAt"`
+	UpdatedAt      string        `json:"updatedAt"`
 }
 
-func toGoalBody(g dbgen.Goal) goalBody {
+// goalTrickBody names a goal's trick, so goal lists needn't fetch every
+// trick to label them.
+type goalTrickBody struct {
+	Name     *string `json:"name"`
+	Siteswap *string `json:"siteswap"`
+}
+
+func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 	target := 0.0
 	if v := pgNumeric(g.Target); v != nil {
 		target = *v
 	}
+	var siteswap *string
+	if trick.Siteswap != "" {
+		siteswap = &trick.Siteswap
+	}
 	return goalBody{
 		ID:             pgUUID(g.ID),
 		TrickID:        pgUUID(g.TrickID),
+		Trick:          goalTrickBody{Name: pgText(trick.Name), Siteswap: siteswap},
 		Metric:         string(g.Metric),
 		Stat:           string(g.Stat),
 		Comparator:     string(g.Comparator),
@@ -38,14 +55,51 @@ func toGoalBody(g dbgen.Goal) goalBody {
 		WindowSessions: pgInt4Optional(g.WindowSessions),
 		Deadline:       pgTimeOptional(g.Deadline),
 		AchievedAt:     pgTimeOptional(g.AchievedAt),
+		Current:        g.Current,
+		Progress:       g.Progress,
+		Achieved:       g.Achieved,
 		CreatedAt:      pgTime(g.CreatedAt),
 		UpdatedAt:      pgTime(g.UpdatedAt),
 	}
 }
 
+// goalBodies renders goals with their progress and trick names.
+func goalBodies(ctx context.Context, tricks *service.TrickService, list []service.GoalView) ([]goalBody, error) {
+	ids := make([]pgtype.UUID, len(list))
+	for i, g := range list {
+		ids[i] = g.TrickID
+	}
+	views, err := tricks.ViewsByID(ctx, ids)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("failed to load goals", err)
+	}
+	body := make([]goalBody, len(list))
+	for i, g := range list {
+		body[i] = toGoalBody(g, views[g.TrickID])
+	}
+	return body, nil
+}
+
+// respondGoals renders goals for user with their progress.
+func respondGoals(ctx context.Context, goals *service.GoalService, tricks *service.TrickService, user pgtype.UUID, list []dbgen.Goal) ([]goalBody, error) {
+	withProgress, err := goals.WithProgress(ctx, user, list)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("failed to load goal progress", err)
+	}
+	return goalBodies(ctx, tricks, withProgress)
+}
+
 func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	goals := service.NewGoalService(deps.Queries)
+
+	respondGoal := func(ctx context.Context, user pgtype.UUID, goal dbgen.Goal) (*struct{ Body goalBody }, error) {
+		body, err := respondGoals(ctx, goals, tricks, user, []dbgen.Goal{goal})
+		if err != nil {
+			return nil, err
+		}
+		return &struct{ Body goalBody }{Body: body[0]}, nil
+	}
 
 	huma.Post(api, "/goals", func(ctx context.Context, input *struct {
 		Body struct {
@@ -88,7 +142,7 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, dbConstraintStatus(err)
 		}
-		return &struct{ Body goalBody }{Body: toGoalBody(goal)}, nil
+		return respondGoal(ctx, user.ID, goal)
 	}, requireAuth(api, auth))
 
 	huma.Get(api, "/goals", func(ctx context.Context, input *struct {
@@ -109,9 +163,9 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to list goals", err)
 		}
-		body := make([]goalBody, len(list))
-		for i, g := range list {
-			body[i] = toGoalBody(g)
+		body, err := respondGoals(ctx, goals, tricks, user.ID, list)
+		if err != nil {
+			return nil, err
 		}
 		return &struct{ Body []goalBody }{Body: body}, nil
 	}, requireAuth(api, auth))
@@ -145,7 +199,7 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, dbConstraintStatus(err)
 		}
-		return &struct{ Body goalBody }{Body: toGoalBody(goal)}, nil
+		return respondGoal(ctx, user.ID, goal)
 	}, requireAuth(api, auth))
 
 	huma.Post(api, "/goals/{id}/achieve", func(ctx context.Context, input *struct {
@@ -160,7 +214,7 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		return &struct{ Body goalBody }{Body: toGoalBody(goal)}, nil
+		return respondGoal(ctx, user.ID, goal)
 	}, requireAuth(api, auth))
 
 	huma.Delete(api, "/goals/{id}", func(ctx context.Context, input *struct {

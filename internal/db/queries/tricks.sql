@@ -74,3 +74,6 @@ SELECT * FROM tricks
 WHERE owner_id = $1 AND siteswap_id = $2 AND deleted_at IS NULL
 ORDER BY (name IS NULL) DESC, created_at
 LIMIT 1;
+
+-- name: ListTricksByIDs :many
+SELECT * FROM tricks WHERE id = ANY(sqlc.arg(ids)::uuid[]);

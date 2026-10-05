@@ -238,6 +238,44 @@ func (q *Queries) ListReadableTricks(ctx context.Context, userID pgtype.UUID) ([
 	return items, nil
 }
 
+const listTricksByIDs = `-- name: ListTricksByIDs :many
+SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tricks WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) ListTricksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Trick, error) {
+	rows, err := q.db.Query(ctx, listTricksByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Trick{}
+	for rows.Next() {
+		var i Trick
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerID,
+			&i.Name,
+			&i.SiteswapID,
+			&i.Description,
+			&i.Difficulty,
+			&i.NumProps,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.DeletedAt,
+			&i.DeletedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTricksByOwner = `-- name: ListTricksByOwner :many
 SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tricks WHERE owner_id = $1 AND deleted_at IS NULL ORDER BY name
 `
