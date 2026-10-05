@@ -19,7 +19,7 @@ import { trickLabel } from '../api/tricks'
 import type { PracticeLog, PracticeSession } from '../api/types'
 import { formatDuration, formatMetricValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/practiceQueries'
-import { isPaused, practicedSeconds } from '../lib/practiceSession'
+import { isPaused, practicedSeconds, startedOverADayAgo } from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
 import { useActiveSession } from '../context/activeSession'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
@@ -329,7 +329,16 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
         <Text size="sm" fw={500}>
           Log practice
         </Text>
-        <LogPracticeForm sessionId={sessionId} />
+        {session && startedOverADayAgo(session) ? (
+          <Alert color="yellow" variant="light" p="xs">
+            <Text size="xs">
+              This session started {new Date(session.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}, over a
+              day ago. Logs added here go into it{session.endedAt ? ', dated to when it ended' : ''}.
+            </Text>
+          </Alert>
+        ) : null}
+        {/* Logged after an ended session, a log is dated to its end so it counts on the session's day. */}
+        <LogPracticeForm sessionId={sessionId} performedAt={session?.endedAt ?? undefined} />
       </Stack>
 
       <Textarea

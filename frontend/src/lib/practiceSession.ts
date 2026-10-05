@@ -74,3 +74,7 @@ export function suggestedEnd(session: SessionTimes, logs: Pick<PracticeLog, 'per
   const minute = 60_000
   return new Date(Math.floor(Math.max(start + minute, Math.min(guess, latest)) / minute) * minute)
 }
+
+/** Whether a session started more than a day ago: logging into it is worth a warning. */
+export const startedOverADayAgo = (session: Pick<PracticeSession, 'startedAt'>, now = Date.now()) =>
+  now - ms(session.startedAt) > 24 * 60 * 60 * 1000

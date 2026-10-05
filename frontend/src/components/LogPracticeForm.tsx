@@ -16,6 +16,8 @@ interface LogPracticeFormProps {
   /** Attaches the log to a session (e.g. opened from a session's detail page). */
   sessionId?: string
   onLogged?: () => void
+  /** When the logs are dated, as an ISO time; now by default. */
+  performedAt?: string
 }
 
 /**
@@ -25,7 +27,7 @@ interface LogPracticeFormProps {
  * flow here. Each metric asks for one numeric value, stored as
  * sum=max=min since n=1 means they're all the same reading.
  */
-export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: LogPracticeFormProps) {
+export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged, performedAt }: LogPracticeFormProps) {
   const queryClient = useQueryClient()
   const [trickId, setTrickId] = useState(fixedTrickId ?? '')
   const [metric, setMetric] = useState<Metric>('catches')
@@ -42,7 +44,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
         sumValue: Number(value),
         maxValue: Number(value),
         minValue: Number(value),
-        performedAt: new Date().toISOString(),
+        performedAt: performedAt ?? new Date().toISOString(),
       }),
     onSuccess: () => {
       setValue('')
