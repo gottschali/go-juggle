@@ -39,6 +39,7 @@ type Querier interface {
 	DeleteTrickLink(ctx context.Context, id pgtype.UUID) error
 	DeleteTrickNote(ctx context.Context, arg DeleteTrickNoteParams) error
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
+	// Ending a paused session closes its pause first.
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
 	FollowTrickList(ctx context.Context, arg FollowTrickListParams) error
 	GetBuiltinSeedChecksum(ctx context.Context, name string) (string, error)
@@ -129,9 +130,11 @@ type Querier interface {
 	// indexes. The key is arbitrary but fixed.
 	LockBuiltinSeed(ctx context.Context) error
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)
+	PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error)
 	RemoveProjectGoal(ctx context.Context, arg RemoveProjectGoalParams) error
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
+	ResumePracticeSession(ctx context.Context, arg ResumePracticeSessionParams) (PracticeSession, error)
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error

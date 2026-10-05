@@ -16,12 +16,16 @@
 | updated_by | uuid |  | false |  | [public.users](public.users.md) |  |
 | deleted_at | timestamp with time zone |  | true |  |  |  |
 | deleted_by | uuid |  | true |  | [public.users](public.users.md) |  |
+| paused_at | timestamp with time zone |  | true |  |  |  |
+| paused_seconds | integer | 0 | false |  |  |  |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | practice_session_check | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
+| practice_session_check1 | CHECK | CHECK (((paused_at IS NULL) OR (ended_at IS NULL))) |
+| practice_session_paused_seconds_check | CHECK | CHECK ((paused_seconds >= 0)) |
 | practice_session_created_by_fkey | FOREIGN KEY | FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE |
 | practice_session_deleted_by_fkey | FOREIGN KEY | FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE |
 | practice_session_updated_by_fkey | FOREIGN KEY | FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE |
@@ -59,6 +63,8 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  timestamp_with_time_zone paused_at
+  integer paused_seconds
 }
 "public.practice_log" {
   uuid id

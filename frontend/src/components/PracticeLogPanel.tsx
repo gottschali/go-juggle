@@ -2,13 +2,11 @@ import { ActionIcon, Badge, Button, Group, Stack, Table, Text, Textarea, TextInp
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
 import { ClockIcon } from '@phosphor-icons/react/dist/icons/Clock'
 import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
-import { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   createPracticeSession,
-  endPracticeSession,
   fetchLeastRecentlyPracticed,
   fetchPracticeSessions,
   fetchSessionLogs,
@@ -17,13 +15,11 @@ import {
 import { trickLabel } from '../api/tricks'
 import type { PracticeSession } from '../api/types'
 import { formatDuration, formatMetricValue } from '../lib/duration'
+import { isPaused, practicedSeconds } from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
 import { LogPracticeForm } from './LogPracticeForm'
 import { RequireSession } from './RequireSession'
-
-function sessionLength(startedAt: string, endedAt: string): string {
-  return formatDuration((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 1000)
-}
+import { SessionControls } from './SessionControls'
 
 /** Tricks that haven't been logged in a while, each with an inline quick-log form. */
 function Suggestions() {
@@ -64,9 +60,19 @@ function SessionRow({ session }: { session: PracticeSession }) {
       <Table.Td>
         <Link to={`?session=${session.id}`}>{new Date(session.startedAt).toLocaleString()}</Link>
       </Table.Td>
-      <Table.Td>{session.endedAt ? 'ended' : <Badge size="xs">ongoing</Badge>}</Table.Td>
+      <Table.Td>
+        {session.endedAt ? (
+          'ended'
+        ) : isPaused(session) ? (
+          <Badge size="xs" color="gray">
+            paused
+          </Badge>
+        ) : (
+          <Badge size="xs">ongoing</Badge>
+        )}
+      </Table.Td>
       <Table.Td>{session.location ?? 'no location'}</Table.Td>
-      <Table.Td>{session.endedAt ? sessionLength(session.startedAt, session.endedAt) : '–'}</Table.Td>
+      <Table.Td>{session.endedAt ? formatDuration(practicedSeconds(session)) : '–'}</Table.Td>
       <Table.Td>
         <SessionLogCount sessionId={session.id} />
       </Table.Td>
@@ -90,11 +96,6 @@ function SessionList() {
     },
   })
 
-  const endActiveMutation = useMutation({
-    mutationFn: (id: string) => endPracticeSession(id, new Date().toISOString()),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] }),
-  })
-
   return (
     <Stack gap="sm">
       <Suggestions />
@@ -112,16 +113,7 @@ function SessionList() {
         </Text>
         <Group gap="xs" wrap="nowrap">
           {activeSession ? (
-            <Button
-              size="xs"
-              color="red"
-              variant="light"
-              leftSection={<StopIcon size={14} />}
-              onClick={() => endActiveMutation.mutate(activeSession.id)}
-              loading={endActiveMutation.isPending}
-            >
-              End session
-            </Button>
+            <SessionControls session={activeSession} />
           ) : (
             <>
               <TextInput
@@ -184,11 +176,6 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
   const [noteDraft, setNoteDraft] = useState<string | null>(null)
   const noteValue = noteDraft ?? session?.note ?? ''
 
-  const endMutation = useMutation({
-    mutationFn: () => endPracticeSession(sessionId, new Date().toISOString()),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] }),
-  })
-
   const noteMutation = useMutation({
     mutationFn: (note: string) => updatePracticeSession(sessionId, { note }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] }),
@@ -203,18 +190,7 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
           </ActionIcon>
           <Title order={4}>{session ? new Date(session.startedAt).toLocaleString() : 'Session'}</Title>
         </Group>
-        {session && !session.endedAt ? (
-          <Button
-            size="xs"
-            variant="light"
-            color="red"
-            leftSection={<StopIcon size={14} />}
-            onClick={() => endMutation.mutate()}
-            loading={endMutation.isPending}
-          >
-            End session
-          </Button>
-        ) : null}
+        {session ? <SessionControls session={session} /> : null}
       </Group>
 
       <Stack gap={4}>

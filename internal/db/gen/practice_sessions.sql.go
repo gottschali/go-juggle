@@ -14,7 +14,7 @@ import (
 const createPracticeSession = `-- name: CreatePracticeSession :one
 INSERT INTO practice_session (id, user_id, started_at, location, note, created_at, created_by, updated_at, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $6, $7)
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds
 `
 
 type CreatePracticeSessionParams struct {
@@ -51,29 +51,36 @@ func (q *Queries) CreatePracticeSession(ctx context.Context, arg CreatePracticeS
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.PausedAt,
+		&i.PausedSeconds,
 	)
 	return i, err
 }
 
 const endPracticeSession = `-- name: EndPracticeSession :one
-UPDATE practice_session SET ended_at = $2, updated_at = $3, updated_by = $4
-WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+UPDATE practice_session
+SET ended_at = $1,
+    paused_seconds = paused_seconds + COALESCE(GREATEST(0, EXTRACT(EPOCH FROM $1 - paused_at))::integer, 0),
+    paused_at = NULL,
+    updated_at = $2, updated_by = $3
+WHERE id = $4 AND deleted_at IS NULL
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds
 `
 
 type EndPracticeSessionParams struct {
-	ID        pgtype.UUID        `json:"id"`
 	EndedAt   pgtype.Timestamptz `json:"ended_at"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	ID        pgtype.UUID        `json:"id"`
 }
 
+// Ending a paused session closes its pause first.
 func (q *Queries) EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error) {
 	row := q.db.QueryRow(ctx, endPracticeSession,
-		arg.ID,
 		arg.EndedAt,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.ID,
 	)
 	var i PracticeSession
 	err := row.Scan(
@@ -89,12 +96,14 @@ func (q *Queries) EndPracticeSession(ctx context.Context, arg EndPracticeSession
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.PausedAt,
+		&i.PausedSeconds,
 	)
 	return i, err
 }
 
 const getPracticeSession = `-- name: GetPracticeSession :one
-SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM practice_session WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds FROM practice_session WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error) {
@@ -113,12 +122,14 @@ func (q *Queries) GetPracticeSession(ctx context.Context, id pgtype.UUID) (Pract
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.PausedAt,
+		&i.PausedSeconds,
 	)
 	return i, err
 }
 
 const listPracticeSessionsByUser = `-- name: ListPracticeSessionsByUser :many
-SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM practice_session WHERE user_id = $1 AND deleted_at IS NULL ORDER BY started_at DESC
+SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds FROM practice_session WHERE user_id = $1 AND deleted_at IS NULL ORDER BY started_at DESC
 `
 
 func (q *Queries) ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error) {
@@ -143,6 +154,8 @@ func (q *Queries) ListPracticeSessionsByUser(ctx context.Context, userID pgtype.
 			&i.UpdatedBy,
 			&i.DeletedAt,
 			&i.DeletedBy,
+			&i.PausedAt,
+			&i.PausedSeconds,
 		); err != nil {
 			return nil, err
 		}
@@ -152,6 +165,89 @@ func (q *Queries) ListPracticeSessionsByUser(ctx context.Context, userID pgtype.
 		return nil, err
 	}
 	return items, nil
+}
+
+const pausePracticeSession = `-- name: PausePracticeSession :one
+UPDATE practice_session SET paused_at = $2, updated_at = $3, updated_by = $4
+WHERE id = $1 AND deleted_at IS NULL AND ended_at IS NULL AND paused_at IS NULL
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds
+`
+
+type PausePracticeSessionParams struct {
+	ID        pgtype.UUID        `json:"id"`
+	PausedAt  pgtype.Timestamptz `json:"paused_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+}
+
+func (q *Queries) PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error) {
+	row := q.db.QueryRow(ctx, pausePracticeSession,
+		arg.ID,
+		arg.PausedAt,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+	)
+	var i PracticeSession
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.Location,
+		&i.Note,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.PausedAt,
+		&i.PausedSeconds,
+	)
+	return i, err
+}
+
+const resumePracticeSession = `-- name: ResumePracticeSession :one
+UPDATE practice_session
+SET paused_seconds = paused_seconds + GREATEST(0, EXTRACT(EPOCH FROM $1::timestamptz - paused_at))::integer,
+    paused_at = NULL,
+    updated_at = $2, updated_by = $3
+WHERE id = $4 AND deleted_at IS NULL AND ended_at IS NULL AND paused_at IS NOT NULL
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds
+`
+
+type ResumePracticeSessionParams struct {
+	ResumedAt pgtype.Timestamptz `json:"resumed_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	ID        pgtype.UUID        `json:"id"`
+}
+
+func (q *Queries) ResumePracticeSession(ctx context.Context, arg ResumePracticeSessionParams) (PracticeSession, error) {
+	row := q.db.QueryRow(ctx, resumePracticeSession,
+		arg.ResumedAt,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+		arg.ID,
+	)
+	var i PracticeSession
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.Location,
+		&i.Note,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.PausedAt,
+		&i.PausedSeconds,
+	)
+	return i, err
 }
 
 const softDeletePracticeSession = `-- name: SoftDeletePracticeSession :exec
@@ -172,7 +268,7 @@ func (q *Queries) SoftDeletePracticeSession(ctx context.Context, arg SoftDeleteP
 const updatePracticeSessionDetails = `-- name: UpdatePracticeSessionDetails :one
 UPDATE practice_session SET location = $2, note = $3, updated_at = $4, updated_by = $5
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds
 `
 
 type UpdatePracticeSessionDetailsParams struct {
@@ -205,6 +301,8 @@ func (q *Queries) UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePr
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.PausedAt,
+		&i.PausedSeconds,
 	)
 	return i, err
 }

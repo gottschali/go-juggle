@@ -10,8 +10,26 @@ SELECT * FROM practice_session WHERE id = $1 AND deleted_at IS NULL;
 SELECT * FROM practice_session WHERE user_id = $1 AND deleted_at IS NULL ORDER BY started_at DESC;
 
 -- name: EndPracticeSession :one
-UPDATE practice_session SET ended_at = $2, updated_at = $3, updated_by = $4
-WHERE id = $1 AND deleted_at IS NULL
+-- Ending a paused session closes its pause first.
+UPDATE practice_session
+SET ended_at = sqlc.arg(ended_at),
+    paused_seconds = paused_seconds + COALESCE(GREATEST(0, EXTRACT(EPOCH FROM sqlc.arg(ended_at) - paused_at))::integer, 0),
+    paused_at = NULL,
+    updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(updated_by)
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL
+RETURNING *;
+
+-- name: PausePracticeSession :one
+UPDATE practice_session SET paused_at = $2, updated_at = $3, updated_by = $4
+WHERE id = $1 AND deleted_at IS NULL AND ended_at IS NULL AND paused_at IS NULL
+RETURNING *;
+
+-- name: ResumePracticeSession :one
+UPDATE practice_session
+SET paused_seconds = paused_seconds + GREATEST(0, EXTRACT(EPOCH FROM sqlc.arg(resumed_at)::timestamptz - paused_at))::integer,
+    paused_at = NULL,
+    updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(updated_by)
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL AND ended_at IS NULL AND paused_at IS NOT NULL
 RETURNING *;
 
 -- name: UpdatePracticeSessionDetails :one
