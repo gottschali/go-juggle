@@ -42,7 +42,15 @@ interface SiteswapInfoPanelProps {
 
 export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
   const [searchParams] = useSearchParams()
-  const [pattern, setPattern] = useState(() => searchParams.get('pattern') ?? '531')
+  const urlPattern = searchParams.get('pattern')
+  const [pattern, setPattern] = useState(() => urlPattern ?? '531')
+  // Follow ?pattern= when it changes under a mounted page (e.g. picked from
+  // the navigation search while already here).
+  const [seenUrlPattern, setSeenUrlPattern] = useState(urlPattern)
+  if (urlPattern !== seenUrlPattern) {
+    setSeenUrlPattern(urlPattern)
+    if (urlPattern) setPattern(urlPattern)
+  }
   const [debouncedPattern] = useDebouncedValue(pattern, 350)
   const [graphMode, setGraphMode] = useState<'full' | 'condensed'>('full')
   const meQuery = useCurrentUser()
