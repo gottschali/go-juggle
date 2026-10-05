@@ -22,6 +22,7 @@
 | [public.trick_list_follows](public.trick_list_follows.md) | 3 |  | BASE TABLE |
 | [public.project](public.project.md) | 10 |  | BASE TABLE |
 | [public.project_goal](public.project_goal.md) | 3 |  | BASE TABLE |
+| [public.user_settings](public.user_settings.md) | 3 |  | BASE TABLE |
 
 ## Stored procedures and functions
 
@@ -124,6 +125,7 @@ erDiagram
 "public.project" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.project_goal" }o--|| "public.goal" : "FOREIGN KEY (goal_id) REFERENCES goal(id) ON DELETE CASCADE"
 "public.project_goal" }o--|| "public.project" : "FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE"
+"public.user_settings" |o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 
 "public.users" {
   uuid id
@@ -315,6 +317,11 @@ erDiagram
   uuid project_id FK
   uuid goal_id FK
   timestamp_with_time_zone created_at
+}
+"public.user_settings" {
+  uuid user_id FK
+  boolean practice_reminders
+  timestamp_with_time_zone updated_at
 }
 ```
 

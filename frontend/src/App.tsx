@@ -23,6 +23,7 @@ import { logout } from "./api/auth";
 import { apiDocsUrl } from "./api/client";
 import { apps, dashboardLink, devApps } from "./appRegistry";
 import { BuildInfo } from "./components/BuildInfo";
+import { PracticeReminder } from "./components/PracticeReminder";
 import { useCurrentUser } from "./hooks/useCurrentUser";
 
 const navItems = [dashboardLink, ...apps];
@@ -184,6 +185,7 @@ function App() {
       </AppShell.Navbar>
 
       <AppShell.Main>
+        <PracticeReminder />
         <Outlet />
       </AppShell.Main>
     </AppShell>

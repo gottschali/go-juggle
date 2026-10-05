@@ -1,7 +1,7 @@
-import { Anchor, Badge, Button, Container, Group, Loader, Paper, Progress, SimpleGrid, Stack, Table, Tabs, Text, Title, Tooltip } from '@mantine/core'
+import { Anchor, Badge, Button, Container, Group, Loader, Paper, Progress, SimpleGrid, Stack, Switch, Table, Tabs, Text, Title, Tooltip } from '@mantine/core'
 import { DownloadSimpleIcon } from '@phosphor-icons/react/dist/icons/DownloadSimple'
 import { UserCircleIcon } from '@phosphor-icons/react/dist/icons/UserCircle'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api/client'
@@ -9,6 +9,7 @@ import { fetchGoals } from '../api/goals'
 import { fetchLists } from '../api/lists'
 import { fetchActivity, fetchStatsSummary, isoDate } from '../api/stats'
 import { fetchProjects } from '../api/projects'
+import { fetchSettings, updateSettings } from '../api/settings'
 import { fetchTricks, trickLabel } from '../api/tricks'
 import { formatDuration } from '../lib/duration'
 import { goalSummary } from '../lib/goals'
@@ -196,7 +197,40 @@ function ProjectsTab() {
   return <ProjectGrid projects={projectsQuery.data ?? []} />
 }
 
-const tabs = ['overview', 'tricks', 'lists', 'goals', 'projects'] as const
+/** Settings, grouped by topic. */
+function SettingsTab() {
+  const queryClient = useQueryClient()
+  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: fetchSettings })
+  const update = useMutation({
+    mutationFn: updateSettings,
+    onSuccess: (settings) => queryClient.setQueryData(['settings'], settings),
+  })
+  const settings = settingsQuery.data
+  if (!settings) return <Loader size="sm" />
+  return (
+    <Stack gap="md" maw={640}>
+      <Paper withBorder p="md" radius="md">
+        <Stack gap="sm">
+          <Title order={5}>Practice</Title>
+          <Switch
+            label="Practice reminders"
+            description="On days you haven't practiced yet, show a reminder in the app and a badge on the installed app's icon, so your streak doesn't slip."
+            checked={settings.practiceReminders}
+            disabled={update.isPending}
+            onChange={(e) => update.mutate({ practiceReminders: e.currentTarget.checked })}
+          />
+          {update.isError ? (
+            <Text size="xs" c="red">
+              Could not save: {(update.error as Error).message}
+            </Text>
+          ) : null}
+        </Stack>
+      </Paper>
+    </Stack>
+  )
+}
+
+const tabs = ['overview', 'tricks', 'lists', 'goals', 'projects', 'settings'] as const
 type Tab = (typeof tabs)[number]
 
 function Profile() {
@@ -240,6 +274,7 @@ function Profile() {
           <Tabs.Tab value="lists">Lists</Tabs.Tab>
           <Tabs.Tab value="goals">Goals</Tabs.Tab>
           <Tabs.Tab value="projects">Projects</Tabs.Tab>
+          <Tabs.Tab value="settings">Settings</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="overview" pt="md">
           <Overview />
@@ -255,6 +290,9 @@ function Profile() {
         </Tabs.Panel>
         <Tabs.Panel value="projects" pt="md">
           <ProjectsTab />
+        </Tabs.Panel>
+        <Tabs.Panel value="settings" pt="md">
+          <SettingsTab />
         </Tabs.Panel>
       </Tabs>
     </Stack>

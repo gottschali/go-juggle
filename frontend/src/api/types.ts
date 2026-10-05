@@ -121,6 +121,7 @@ export type PracticeSession = Schemas['PracticeSessionBody']
 export type PracticeLog = Schemas['PracticeLogBody']
 export type Goal = Schemas['GoalBody']
 export type Project = Schemas['ProjectBody']
+export type Settings = Omit<Schemas['SettingsBody'], '$schema'>
 export type MetricStats = Schemas['MetricStatsBody']
 export type SuggestedTrick = Schemas['SuggestedTrickBody']
 export type StatsSummary = Schemas['StatsSummaryBody']

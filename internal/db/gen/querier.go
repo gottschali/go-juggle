@@ -66,6 +66,7 @@ type Querier interface {
 	GetTrickReference(ctx context.Context, id pgtype.UUID) (TrickReference, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
+	GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error)
 	GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalStatsRow, error)
 	// A user can read a trick they own, or any trick on a live list that is
 	// public or theirs. Writing stays owner-only; this only gates reads (and
@@ -171,6 +172,7 @@ type Querier interface {
 	UpdateTrickList(ctx context.Context, arg UpdateTrickListParams) (TrickList, error)
 	UpdateTrickName(ctx context.Context, arg UpdateTrickNameParams) (Trick, error)
 	UpsertTrickNote(ctx context.Context, arg UpsertTrickNoteParams) (TrickNote, error)
+	UpsertUserSettings(ctx context.Context, arg UpsertUserSettingsParams) (UserSetting, error)
 }
 
 var _ Querier = (*Queries)(nil)
