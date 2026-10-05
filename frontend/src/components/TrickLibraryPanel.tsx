@@ -1,5 +1,5 @@
-import { ActionIcon, Alert, Anchor, Badge, Button, Group, Loader, Stack, Table, Text, TextInput, Title } from '@mantine/core'
-import { RemoveIcon, SettingsIcon } from '../icons'
+import { ActionIcon, Alert, Anchor, Badge, Button, Group, Loader, Stack, Table, Text, TextInput, Title, Tooltip } from '@mantine/core'
+import { RemoveIcon, SettingsIcon, UploadIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -11,6 +11,7 @@ import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
+import { ImportTricksWizard } from './ImportTricksWizard'
 import { ManageTagsModal } from './ManageTagsModal'
 import { RequireSession } from './RequireSession'
 import { TrickDetail } from './TrickDetail'
@@ -115,6 +116,7 @@ function TrickLibrary() {
   const [newSiteswap, setNewSiteswap] = useState('')
   const [createError, setCreateError] = useState<string | null>(null)
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
+  const [importing, setImporting] = useState(false)
   useTrickAutofill({ name: newTrickName, siteswap: newSiteswap, setName: setNewTrickName })
 
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
@@ -135,12 +137,20 @@ function TrickLibrary() {
     <Stack gap="sm">
       <Group justify="space-between">
         <Title order={4}>Your tricks</Title>
-        <Button size="xs" variant="subtle" leftSection={<SettingsIcon size={14} />} onClick={() => setManageTagsOpened(true)}>
-          Manage tags
-        </Button>
+        <Group gap="xs">
+          <Tooltip label="Bring in your records from juggling-records.com or The Juggling Edge">
+            <Button size="xs" variant="subtle" leftSection={<UploadIcon size={14} />} onClick={() => setImporting(true)}>
+              Import
+            </Button>
+          </Tooltip>
+          <Button size="xs" variant="subtle" leftSection={<SettingsIcon size={14} />} onClick={() => setManageTagsOpened(true)}>
+            Manage tags
+          </Button>
+        </Group>
       </Group>
 
       <ManageTagsModal opened={manageTagsOpened} onClose={() => setManageTagsOpened(false)} />
+      <ImportTricksWizard opened={importing} onClose={() => setImporting(false)} />
 
       <Group gap="xs" wrap="nowrap">
         <TextInput
