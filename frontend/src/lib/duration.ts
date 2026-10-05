@@ -26,3 +26,10 @@ export function formatMetricValue(metric: string, value: number, decimals = 0): 
   if (metric === 'duration') return formatDuration(value)
   return decimals > 0 ? value.toFixed(decimals) : String(Math.round(value))
 }
+
+/** A running time as a stopwatch shows it: "4:05", "1:02:05". */
+export function formatClock(totalSeconds: number): string {
+  const { hours, minutes, seconds } = splitDuration(totalSeconds)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`
+}
