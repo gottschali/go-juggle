@@ -22,6 +22,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { logout } from "./api/auth";
 import { apiDocsUrl } from "./api/client";
 import { apps, dashboardLink, devApps } from "./appRegistry";
+import { BuildInfo } from "./components/BuildInfo";
 import { useCurrentUser } from "./hooks/useCurrentUser";
 
 const navItems = [dashboardLink, ...apps];
@@ -176,6 +177,9 @@ function App() {
               onClick={close}
             />
           ))}
+        </AppShell.Section>
+        <AppShell.Section pt="xs">
+          <BuildInfo />
         </AppShell.Section>
       </AppShell.Navbar>
 

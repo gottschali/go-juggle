@@ -11,6 +11,11 @@ RUN mkdir -p /out && \
     cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" /out/wasm_exec.js
 # Build stage - frontend
 FROM node:22-alpine AS frontend-builder
+# The build's identity, shown in the app's sidebar. .git isn't in the build
+# context, so CI passes these in (see .github/workflows/ci.yml).
+ARG APP_VERSION=""
+ARG GIT_SHA=""
+ENV APP_VERSION=$APP_VERSION GIT_SHA=$GIT_SHA
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
