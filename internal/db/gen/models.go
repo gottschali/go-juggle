@@ -11,6 +11,49 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ColorScheme string
+
+const (
+	ColorSchemeAuto  ColorScheme = "auto"
+	ColorSchemeLight ColorScheme = "light"
+	ColorSchemeDark  ColorScheme = "dark"
+)
+
+func (e *ColorScheme) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ColorScheme(s)
+	case string:
+		*e = ColorScheme(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ColorScheme: %T", src)
+	}
+	return nil
+}
+
+type NullColorScheme struct {
+	ColorScheme ColorScheme `json:"color_scheme"`
+	Valid       bool        `json:"valid"` // Valid is true if ColorScheme is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullColorScheme) Scan(value interface{}) error {
+	if value == nil {
+		ns.ColorScheme, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ColorScheme.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullColorScheme) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ColorScheme), nil
+}
+
 type Comparator string
 
 const (
@@ -522,4 +565,5 @@ type UserSetting struct {
 	UserID            pgtype.UUID        `json:"user_id"`
 	PracticeReminders bool               `json:"practice_reminders"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	ColorScheme       ColorScheme        `json:"color_scheme"`
 }

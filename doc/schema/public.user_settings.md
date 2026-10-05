@@ -7,6 +7,7 @@
 | user_id | uuid |  | false |  | [public.users](public.users.md) |  |
 | practice_reminders | boolean | false | false |  |  |  |
 | updated_at | timestamp with time zone |  | false |  |  |  |
+| color_scheme | color_scheme | 'auto'::color_scheme | false |  |  |  |
 
 ## Constraints
 
@@ -32,6 +33,7 @@ erDiagram
   uuid user_id FK
   boolean practice_reminders
   timestamp_with_time_zone updated_at
+  color_scheme color_scheme
 }
 "public.users" {
   uuid id

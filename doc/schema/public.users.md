@@ -245,6 +245,7 @@ erDiagram
   uuid user_id FK
   boolean practice_reminders
   timestamp_with_time_zone updated_at
+  color_scheme color_scheme
 }
 ```
 

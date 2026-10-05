@@ -2571,6 +2571,12 @@
           "name": "updated_at",
           "type": "timestamp with time zone",
           "nullable": false
+        },
+        {
+          "name": "color_scheme",
+          "type": "color_scheme",
+          "nullable": false,
+          "default": "'auto'::color_scheme"
         }
       ],
       "indexes": [
@@ -3486,6 +3492,14 @@
     }
   ],
   "enums": [
+    {
+      "name": "public.color_scheme",
+      "values": [
+        "auto",
+        "dark",
+        "light"
+      ]
+    },
     {
       "name": "public.comparator",
       "values": [
