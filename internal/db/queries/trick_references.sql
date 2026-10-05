@@ -31,3 +31,14 @@ FROM trick_references r
 JOIN tricks t ON t.id = r.from_trick_id
 WHERE r.to_trick_id = $1 AND r.deleted_at IS NULL AND t.deleted_at IS NULL
 ORDER BY r.kind, t.name;
+
+-- name: ListReferencesTouching :many
+-- Every live reference between live tricks with at least one end among
+-- ids: the edges of a graph of those tricks' relations.
+SELECT r.id, r.from_trick_id, r.to_trick_id, r.kind
+FROM trick_references r
+JOIN tricks f ON f.id = r.from_trick_id AND f.deleted_at IS NULL
+JOIN tricks t ON t.id = r.to_trick_id AND t.deleted_at IS NULL
+WHERE r.deleted_at IS NULL
+  AND (r.from_trick_id = ANY(sqlc.arg(ids)::uuid[]) OR r.to_trick_id = ANY(sqlc.arg(ids)::uuid[]))
+ORDER BY r.created_at, r.id;

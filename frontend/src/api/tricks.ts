@@ -1,7 +1,7 @@
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
 import { apiClient } from './client'
 import { fetchSiteswapInfo } from './siteswap'
-import type { LinkKind, ReferenceKind, Trick, TrickInput, TrickLink, TrickNote, TrickReference } from './types'
+import type { LinkKind, ReferenceKind, Trick, TrickGraph, TrickInput, TrickLink, TrickNote, TrickReference } from './types'
 
 /** The current user's own tricks. */
 export const fetchTricks = async (): Promise<Trick[]> => apiClient.get('tricks').json<Trick[]>()
@@ -88,3 +88,7 @@ export async function trickFieldsFromName(name: string): Promise<TrickInput> {
   const info = await fetchSiteswapInfo(name.trim())
   return info.valid ? { name, siteswap: name.trim() } : { name }
 }
+
+/** The relations between tricks: those touching the user's own ('owned'), or among every trick they can read. */
+export const fetchTrickGraph = async (scope: 'owned' | 'readable'): Promise<TrickGraph> =>
+  apiClient.get('tricks/graph', { searchParams: { scope } }).json<TrickGraph>()

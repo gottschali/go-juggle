@@ -1,5 +1,5 @@
 import { ActionIcon, Alert, Badge, Button, Group, Loader, Popover, Stack, Text, TextInput, Title, Tooltip } from '@mantine/core'
-import { AddIcon, RemoveIcon, SettingsIcon, UploadIcon } from '../icons'
+import { AddIcon, RemoveIcon, SettingsIcon, TrickGraphIcon, UploadIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -16,6 +16,7 @@ import { ImportTricksWizard } from './ImportTricksWizard'
 import { ManageTagsModal } from './ManageTagsModal'
 import { RequireSession } from './RequireSession'
 import { TrickDetail } from './TrickDetail'
+import { TrickGraphModal } from './TrickGraphModal'
 import { TrickTable } from './TrickTable'
 
 /** A library row's tags: each removable, plus a small add button opening a tag picker that can create tags too. */
@@ -109,6 +110,8 @@ function TrickLibrary() {
   const [createError, setCreateError] = useState<string | null>(null)
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [graphOpened, setGraphOpened] = useState(false)
+  const setSearchParams = useSearchParams()[1]
   useTrickAutofill({ name: newTrickName, siteswap: newSiteswap, setName: setNewTrickName, setSiteswap: setNewSiteswap })
 
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
@@ -136,6 +139,11 @@ function TrickLibrary() {
       <Group justify="space-between">
         <Title order={4}>Your tricks</Title>
         <Group gap="xs">
+          <Tooltip label="How your tricks connect: prerequisites, variations, and related tricks">
+            <Button size="xs" variant="subtle" leftSection={<TrickGraphIcon size={14} />} onClick={() => setGraphOpened(true)}>
+              Graph
+            </Button>
+          </Tooltip>
           <Tooltip label="Bring in your records from juggling-records.com or The Juggling Edge">
             <Button size="xs" variant="subtle" leftSection={<UploadIcon size={14} />} onClick={() => setImporting(true)}>
               Import
@@ -149,6 +157,14 @@ function TrickLibrary() {
 
       <ManageTagsModal opened={manageTagsOpened} onClose={() => setManageTagsOpened(false)} />
       <ImportTricksWizard opened={importing} onClose={() => setImporting(false)} />
+      <TrickGraphModal
+        opened={graphOpened}
+        onClose={() => setGraphOpened(false)}
+        onPick={(trickId) => {
+          setGraphOpened(false)
+          setSearchParams({ trick: trickId })
+        }}
+      />
 
       <Group gap="xs" wrap="nowrap">
         <TextInput

@@ -844,6 +844,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get tricks graph */
+        get: operations["get-tricks-graph"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/least-recent": {
         parameters: {
             query?: never;
@@ -2301,6 +2318,25 @@ export interface components {
             /** @description Siteswap notation, if the trick is linked to one */
             siteswap: string | null;
             updatedAt: string;
+        };
+        TrickGraphBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TrickGraphBody.json
+             */
+            readonly $schema?: string;
+            edges: components["schemas"]["TrickGraphEdgeBody"][];
+            tricks: components["schemas"]["TrickBody"][];
+        };
+        TrickGraphEdgeBody: {
+            /** @description The trick holding the reference */
+            from: string;
+            id: string;
+            /** @enum {string} */
+            kind: "variation" | "prerequisite" | "related";
+            /** @description The trick it refers to: from's prerequisite, variation, or related trick */
+            to: string;
         };
         TrickInput: {
             /**
@@ -4586,6 +4622,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Get-tricks-for-siteswapResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-tricks-graph": {
+        parameters: {
+            query?: {
+                /** @description owned: relations touching the user's own tricks; readable: also those among the built-in and shared lists' tricks */
+                scope?: "owned" | "readable";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickGraphBody"];
                 };
             };
             /** @description Error */

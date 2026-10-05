@@ -111,6 +111,9 @@ type Querier interface {
 	// that were deleted drop out.
 	ListReferenceTargets(ctx context.Context, fromTrickID pgtype.UUID) ([]ListReferenceTargetsRow, error)
 	ListReferencesForTrick(ctx context.Context, fromTrickID pgtype.UUID) ([]TrickReference, error)
+	// Every live reference between live tricks with at least one end among
+	// ids: the edges of a graph of those tricks' relations.
+	ListReferencesTouching(ctx context.Context, ids []pgtype.UUID) ([]ListReferencesTouchingRow, error)
 	ListSiteswapNotations(ctx context.Context, ids []pgtype.UUID) ([]ListSiteswapNotationsRow, error)
 	// Every live tag the user put on a live trick, as (trick, tag) pairs: one
 	// query for a whole table's tags, to show and filter by.

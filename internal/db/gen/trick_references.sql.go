@@ -208,6 +208,50 @@ func (q *Queries) ListReferencesForTrick(ctx context.Context, fromTrickID pgtype
 	return items, nil
 }
 
+const listReferencesTouching = `-- name: ListReferencesTouching :many
+SELECT r.id, r.from_trick_id, r.to_trick_id, r.kind
+FROM trick_references r
+JOIN tricks f ON f.id = r.from_trick_id AND f.deleted_at IS NULL
+JOIN tricks t ON t.id = r.to_trick_id AND t.deleted_at IS NULL
+WHERE r.deleted_at IS NULL
+  AND (r.from_trick_id = ANY($1::uuid[]) OR r.to_trick_id = ANY($1::uuid[]))
+ORDER BY r.created_at, r.id
+`
+
+type ListReferencesTouchingRow struct {
+	ID          pgtype.UUID `json:"id"`
+	FromTrickID pgtype.UUID `json:"from_trick_id"`
+	ToTrickID   pgtype.UUID `json:"to_trick_id"`
+	Kind        RefKind     `json:"kind"`
+}
+
+// Every live reference between live tricks with at least one end among
+// ids: the edges of a graph of those tricks' relations.
+func (q *Queries) ListReferencesTouching(ctx context.Context, ids []pgtype.UUID) ([]ListReferencesTouchingRow, error) {
+	rows, err := q.db.Query(ctx, listReferencesTouching, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReferencesTouchingRow{}
+	for rows.Next() {
+		var i ListReferencesTouchingRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.FromTrickID,
+			&i.ToTrickID,
+			&i.Kind,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const softDeleteTrickReference = `-- name: SoftDeleteTrickReference :exec
 UPDATE trick_references SET deleted_at = $2, deleted_by = $3 WHERE id = $1
 `

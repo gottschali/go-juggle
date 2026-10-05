@@ -97,6 +97,9 @@ export { ListBulletsIcon as OpenAsListIcon } from '@phosphor-icons/react/dist/ic
 export { ListBulletsIcon as DefaultListIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
 export { CodeIcon } from '@phosphor-icons/react/dist/icons/Code'
 
+// Tricks
+export { GraphIcon as TrickGraphIcon } from '@phosphor-icons/react/dist/icons/Graph'
+
 // Siteswap tools
 export { ArrowsLeftRightIcon as SwapSitesIcon } from '@phosphor-icons/react/dist/icons/ArrowsLeftRight'
 export { SparkleIcon as FillIcon } from '@phosphor-icons/react/dist/icons/Sparkle'
