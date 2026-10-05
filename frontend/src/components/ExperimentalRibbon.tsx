@@ -1,6 +1,6 @@
 import { Badge, Box } from "@mantine/core";
 import type { ReactNode } from "react";
-import { FlaskIcon } from "@phosphor-icons/react";
+import { ExperimentalIcon } from "../icons";
 import classes from "./ExperimentalRibbon.module.css";
 
 interface ExperimentalRibbonProps {
@@ -22,7 +22,7 @@ export function ExperimentalRibbon({
     <Box className={classes.wrapper}>
       <Badge
         className={classes.ribbon}
-        leftSection={<FlaskIcon size={12} />}
+        leftSection={<ExperimentalIcon size={12} />}
         color="yellow"
         variant="filled"
         size="xs"

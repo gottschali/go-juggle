@@ -10,8 +10,7 @@ import {
   useComputedColorScheme,
 } from '@mantine/core'
 import { useMemo, useState } from 'react'
-import { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
-import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
+import { PauseIcon, PlayIcon } from '../icons'
 import { PatternAnimator } from '@gojuggle/animator-react'
 import type { Layers } from '@gojuggle/animator-three'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'

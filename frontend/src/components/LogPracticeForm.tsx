@@ -1,5 +1,5 @@
 import { Button, Group, Stack, Text } from '@mantine/core'
-import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
+import { DoneIcon } from '../icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { logPractice } from '../api/practice'
@@ -62,7 +62,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged, pe
         <MetricValueInput metric={metric} onMetricChange={setMetric} value={value} onValueChange={setValue} />
         <Button
           size="xs"
-          leftSection={<CheckIcon size={14} />}
+          leftSection={<DoneIcon size={14} />}
           onClick={() => mutation.mutate()}
           loading={mutation.isPending}
           disabled={!canSubmit}

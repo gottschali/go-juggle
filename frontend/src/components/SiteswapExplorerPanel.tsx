@@ -10,11 +10,7 @@ import {
   Text,
   Tooltip,
 } from "@mantine/core";
-import { ArrowsLeftRightIcon } from "@phosphor-icons/react/dist/icons/ArrowsLeftRight";
-import { PlayIcon } from "@phosphor-icons/react/dist/icons/Play";
-import { ListBulletsIcon } from "@phosphor-icons/react/dist/icons/ListBullets";
-import { SparkleIcon } from "@phosphor-icons/react/dist/icons/Sparkle";
-import { StopIcon } from "@phosphor-icons/react/dist/icons/Stop";
+import { FillIcon, OpenAsListIcon, PlayIcon, StopIcon, SwapSitesIcon } from "../icons";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -407,7 +403,7 @@ export function SiteswapExplorerPanel() {
                 onClick={doSwap}
                 aria-label="Switch landing sites"
               >
-                <ArrowsLeftRightIcon size={18} />
+                <SwapSitesIcon size={18} />
               </ActionIcon>
             </Tooltip>
             <Text size="xs" c="dimmed" component="div">
@@ -469,7 +465,7 @@ export function SiteswapExplorerPanel() {
             )}
             <Button
               variant="default"
-              leftSection={<SparkleIcon size={13} />}
+              leftSection={<FillIcon size={13} />}
               disabled={playing}
               onClick={doFill}
               ml="auto"
@@ -538,7 +534,7 @@ export function SiteswapExplorerPanel() {
               <Button
                 size="compact-xs"
                 variant="light"
-                leftSection={<ListBulletsIcon size={12} />}
+                leftSection={<OpenAsListIcon size={12} />}
                 disabled={!result || playing}
                 onClick={() =>
                   result &&

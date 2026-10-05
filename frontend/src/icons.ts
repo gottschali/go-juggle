@@ -1,0 +1,156 @@
+// The app's icons, under names that say what they mean rather than what
+// they show, so the same meaning always gets the same picture: DeleteIcon
+// everywhere something is deleted, PrivateIcon wherever something is
+// private, ... Components import icons from here only (an ESLint rule
+// enforces it); to use a new Phosphor icon, add it below under a semantic
+// name. Each one comes from its own module so the bundle only carries
+// the icons actually used.
+
+import type { Icon } from '@phosphor-icons/react'
+import { BookOpenIcon } from '@phosphor-icons/react/dist/icons/BookOpen'
+import { FireIcon } from '@phosphor-icons/react/dist/icons/Fire'
+import { HeartIcon } from '@phosphor-icons/react/dist/icons/Heart'
+import { LightningIcon } from '@phosphor-icons/react/dist/icons/Lightning'
+import { ListBulletsIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
+import { NumberThreeIcon } from '@phosphor-icons/react/dist/icons/NumberThree'
+import { SparkleIcon } from '@phosphor-icons/react/dist/icons/Sparkle'
+import { StarIcon } from '@phosphor-icons/react/dist/icons/Star'
+import { TargetIcon } from '@phosphor-icons/react/dist/icons/Target'
+import { TrophyIcon } from '@phosphor-icons/react/dist/icons/Trophy'
+
+export type { Icon, IconProps } from '@phosphor-icons/react'
+
+// Actions
+export { PlusIcon as AddIcon } from '@phosphor-icons/react/dist/icons/Plus'
+export { PencilSimpleIcon as EditIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
+export { TrashIcon as DeleteIcon } from '@phosphor-icons/react/dist/icons/Trash'
+export { XIcon as RemoveIcon } from '@phosphor-icons/react/dist/icons/X'
+export { CheckIcon as DoneIcon } from '@phosphor-icons/react/dist/icons/Check'
+export { CopyIcon } from '@phosphor-icons/react/dist/icons/Copy'
+export { FloppyDiskIcon as SaveIcon } from '@phosphor-icons/react/dist/icons/FloppyDisk'
+export { ArrowCounterClockwiseIcon as ResetIcon } from '@phosphor-icons/react/dist/icons/ArrowCounterClockwise'
+export { EraserIcon as ClearIcon } from '@phosphor-icons/react/dist/icons/Eraser'
+export { MagnifyingGlassIcon as SearchIcon } from '@phosphor-icons/react/dist/icons/MagnifyingGlass'
+export { ShareNetworkIcon as ShareIcon } from '@phosphor-icons/react/dist/icons/ShareNetwork'
+export { ExportIcon } from '@phosphor-icons/react/dist/icons/Export'
+export { DownloadSimpleIcon as DownloadIcon } from '@phosphor-icons/react/dist/icons/DownloadSimple'
+export { UploadSimpleIcon as UploadIcon } from '@phosphor-icons/react/dist/icons/UploadSimple'
+export { PrinterIcon as PrintIcon } from '@phosphor-icons/react/dist/icons/Printer'
+export { GearSixIcon as SettingsIcon } from '@phosphor-icons/react/dist/icons/GearSix'
+export { DotsSixVerticalIcon as DragHandleIcon } from '@phosphor-icons/react/dist/icons/DotsSixVertical'
+export { ArrowLeftIcon as BackIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
+export { CaretUpIcon as MoveUpIcon } from '@phosphor-icons/react/dist/icons/CaretUp'
+export { CaretDownIcon as MoveDownIcon } from '@phosphor-icons/react/dist/icons/CaretDown'
+export { ArrowUpIcon as CardUpIcon } from '@phosphor-icons/react/dist/icons/ArrowUp'
+export { ArrowDownIcon as CardDownIcon } from '@phosphor-icons/react/dist/icons/ArrowDown'
+export { ArrowsInLineVerticalIcon as CollapseIcon } from '@phosphor-icons/react/dist/icons/ArrowsInLineVertical'
+export { CornersOutIcon as FullscreenIcon } from '@phosphor-icons/react/dist/icons/CornersOut'
+export { CornersInIcon as ExitFullscreenIcon } from '@phosphor-icons/react/dist/icons/CornersIn'
+export { SortAscendingIcon } from '@phosphor-icons/react/dist/icons/SortAscending'
+export { SortDescendingIcon } from '@phosphor-icons/react/dist/icons/SortDescending'
+export { EyeIcon as ViewIcon } from '@phosphor-icons/react/dist/icons/Eye'
+
+// Playback and recording
+export { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
+export { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
+export { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
+export { RecordIcon } from '@phosphor-icons/react/dist/icons/Record'
+export { CaretLeftIcon as FrameBackIcon } from '@phosphor-icons/react/dist/icons/CaretLeft'
+export { CaretRightIcon as FrameForwardIcon } from '@phosphor-icons/react/dist/icons/CaretRight'
+export { SkipBackIcon as BeatBackIcon } from '@phosphor-icons/react/dist/icons/SkipBack'
+export { SkipForwardIcon as BeatForwardIcon } from '@phosphor-icons/react/dist/icons/SkipForward'
+
+// Status
+export { CheckCircleIcon as ValidIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
+export { CheckCircleIcon as CompletedIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
+export { SealWarningIcon as InvalidIcon } from '@phosphor-icons/react/dist/icons/SealWarning'
+export { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
+export { ShieldCheckIcon as PrivacyIcon } from '@phosphor-icons/react/dist/icons/ShieldCheck'
+export { FlaskIcon as ExperimentalIcon } from '@phosphor-icons/react/dist/icons/Flask'
+
+// Sharing and visibility
+export { LockIcon as PrivateIcon } from '@phosphor-icons/react/dist/icons/Lock'
+export { GlobeIcon as PublicIcon } from '@phosphor-icons/react/dist/icons/Globe'
+export { UsersIcon as FollowersIcon } from '@phosphor-icons/react/dist/icons/Users'
+export { GitForkIcon as ForkIcon } from '@phosphor-icons/react/dist/icons/GitFork'
+export { BookmarkSimpleIcon as SaveToListIcon } from '@phosphor-icons/react/dist/icons/BookmarkSimple'
+
+// Account
+export { UserCircleIcon as AccountIcon } from '@phosphor-icons/react/dist/icons/UserCircle'
+export { UserIcon as ProfileIcon } from '@phosphor-icons/react/dist/icons/User'
+export { SignOutIcon as LogOutIcon } from '@phosphor-icons/react/dist/icons/SignOut'
+
+// Practice
+export { HashIcon as CatchesIcon } from '@phosphor-icons/react/dist/icons/Hash'
+export { WatchIcon as DurationIcon } from '@phosphor-icons/react/dist/icons/Watch'
+export { ClockIcon as StaleIcon } from '@phosphor-icons/react/dist/icons/Clock'
+export { FireIcon as StreakIcon } from '@phosphor-icons/react/dist/icons/Fire'
+export { TargetIcon as GoalIcon } from '@phosphor-icons/react/dist/icons/Target'
+export { FlagIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Flag'
+export { CirclesThreeIcon as PropsIcon } from '@phosphor-icons/react/dist/icons/CirclesThree'
+export { MetronomeIcon } from '@phosphor-icons/react/dist/icons/Metronome'
+export { MicrophoneIcon } from '@phosphor-icons/react/dist/icons/Microphone'
+
+// Views
+export { TableIcon as TableViewIcon } from '@phosphor-icons/react/dist/icons/Table'
+export { ListIcon as ListViewIcon } from '@phosphor-icons/react/dist/icons/List'
+export { ListBulletsIcon as OpenAsListIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
+export { ListBulletsIcon as DefaultListIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
+export { CodeIcon } from '@phosphor-icons/react/dist/icons/Code'
+
+// Siteswap tools
+export { ArrowsLeftRightIcon as SwapSitesIcon } from '@phosphor-icons/react/dist/icons/ArrowsLeftRight'
+export { SparkleIcon as FillIcon } from '@phosphor-icons/react/dist/icons/Sparkle'
+
+// The pattern animator's controls
+export { SpeedometerIcon as SpeedIcon } from '@phosphor-icons/react/dist/icons/Speedometer'
+export { PersonSimpleWalkIcon as SlowMotionIcon } from '@phosphor-icons/react/dist/icons/PersonSimpleWalk'
+export { LightningIcon as VeryFastIcon } from '@phosphor-icons/react/dist/icons/Lightning'
+export { HandGrabbingIcon as DwellIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
+export { ThermometerHotIcon as HotPotatoIcon } from '@phosphor-icons/react/dist/icons/ThermometerHot'
+export { ThermometerColdIcon as ColdPotatoIcon } from '@phosphor-icons/react/dist/icons/ThermometerCold'
+export { StackIcon as LayersIcon } from '@phosphor-icons/react/dist/icons/Stack'
+export { PaletteIcon as PropColorsIcon } from '@phosphor-icons/react/dist/icons/Palette'
+export { PaintBrushIcon as TrailsIcon } from '@phosphor-icons/react/dist/icons/PaintBrush'
+export { CrosshairIcon as ResetCameraIcon } from '@phosphor-icons/react/dist/icons/Crosshair'
+export { CameraIcon as SnapshotIcon } from '@phosphor-icons/react/dist/icons/Camera'
+export { VideoCameraIcon as FrontViewIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
+export { BirdIcon as BirdViewIcon } from '@phosphor-icons/react/dist/icons/Bird'
+export { ArrowFatLineUpIcon as FrogViewIcon } from '@phosphor-icons/react/dist/icons/ArrowFatLineUp'
+export { EyeIcon as JugglersViewIcon } from '@phosphor-icons/react/dist/icons/Eye'
+
+// The mini apps, one each
+export { HouseIcon as DashboardIcon } from '@phosphor-icons/react/dist/icons/House'
+export { InfoIcon as SiteswapInfoIcon } from '@phosphor-icons/react/dist/icons/Info'
+export { WrenchIcon as GeneratorIcon } from '@phosphor-icons/react/dist/icons/Wrench'
+export { GraphIcon as StateGraphIcon } from '@phosphor-icons/react/dist/icons/Graph'
+export { MapTrifoldIcon as DiagramIcon } from '@phosphor-icons/react/dist/icons/MapTrifold'
+export { GridNineIcon as MatrixIcon } from '@phosphor-icons/react/dist/icons/GridNine'
+export { SwapIcon as ExplorerIcon } from '@phosphor-icons/react/dist/icons/Swap'
+export { MetronomeIcon as TrainerIcon } from '@phosphor-icons/react/dist/icons/Metronome'
+export { MicrophoneIcon as AudioCounterIcon } from '@phosphor-icons/react/dist/icons/Microphone'
+export { CardsThreeIcon as JugglingCardsIcon } from '@phosphor-icons/react/dist/icons/CardsThree'
+export { BookOpenIcon as TrickLibraryIcon } from '@phosphor-icons/react/dist/icons/BookOpen'
+export { ListBulletsIcon as TrickListsIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
+export { TargetIcon as PracticeLogIcon } from '@phosphor-icons/react/dist/icons/Target'
+export { FolderSimpleIcon as ProjectsIcon } from '@phosphor-icons/react/dist/icons/FolderSimple'
+export { MapPinIcon as PlzIcon } from '@phosphor-icons/react/dist/icons/MapPin'
+export { FilmSlateIcon as AnimatorIcon } from '@phosphor-icons/react/dist/icons/FilmSlate'
+
+/**
+ * The icons a list can pick, keyed by the Phosphor name stored in
+ * trick_lists.icon. A curated set rather than every Phosphor icon, so the
+ * bundle only carries these.
+ */
+export const listIcons: Record<string, Icon> = {
+  ListBullets: ListBulletsIcon,
+  Star: StarIcon,
+  Fire: FireIcon,
+  Heart: HeartIcon,
+  Lightning: LightningIcon,
+  Trophy: TrophyIcon,
+  Target: TargetIcon,
+  Sparkle: SparkleIcon,
+  BookOpen: BookOpenIcon,
+  NumberThree: NumberThreeIcon,
+}

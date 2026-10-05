@@ -1,7 +1,5 @@
 import { Button, Group, Text } from '@mantine/core'
-import { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
-import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
-import { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
+import { PauseIcon, PlayIcon, StopIcon } from '../icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { endPracticeSession, pausePracticeSession, resumePracticeSession } from '../api/practice'

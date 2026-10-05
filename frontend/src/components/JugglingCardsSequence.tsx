@@ -1,7 +1,5 @@
 import { ActionIcon, Button, Group, Loader, Paper, Stack, Text } from '@mantine/core'
-import { DotsSixVerticalIcon } from '@phosphor-icons/react/dist/icons/DotsSixVertical'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
-import { XIcon } from '@phosphor-icons/react/dist/icons/X'
+import { DeleteIcon, DragHandleIcon, RemoveIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import {
@@ -99,7 +97,7 @@ export function JugglingCardsSequence({
         <Text fw={600}>
           Sequence <Text component="span" size="sm" c="dimmed">(drag to reorder)</Text>
         </Text>
-        <Button size="compact-sm" variant="light" color="red" leftSection={<TrashIcon size={14} />} onClick={onClear}>
+        <Button size="compact-sm" variant="light" color="red" leftSection={<DeleteIcon size={14} />} onClick={onClear}>
           Clear
         </Button>
       </Group>
@@ -197,7 +195,7 @@ function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowC
           data-testid={`sequence-chip-${index}`}
           {...handleProps}
         >
-          <DotsSixVerticalIcon size={16} />
+          <DragHandleIcon size={16} />
         </ActionIcon>
         <Text size="sm" ff="monospace">
           C{index + 1}: {compositionLabel(card.arrival)}&rarr;{compositionLabel(card.departure)}
@@ -205,7 +203,7 @@ function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowC
       </Group>
       {onRemove && (
         <ActionIcon size="sm" color="red" variant="transparent" onClick={onRemove} aria-label={`Remove card ${index + 1}`}>
-          <XIcon size={14} />
+          <RemoveIcon size={14} />
         </ActionIcon>
       )}
     </Group>

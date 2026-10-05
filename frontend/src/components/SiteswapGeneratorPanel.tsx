@@ -13,14 +13,7 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
-import { PrinterIcon } from '@phosphor-icons/react/dist/icons/Printer'
-import { CopyIcon } from '@phosphor-icons/react/dist/icons/Copy'
-import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
-import { TableIcon } from '@phosphor-icons/react/dist/icons/Table'
-import { ListIcon } from '@phosphor-icons/react/dist/icons/List'
-import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/icons/MagnifyingGlass'
-import { CodeIcon } from '@phosphor-icons/react/dist/icons/Code'
-import { BookmarkSimpleIcon } from '@phosphor-icons/react/dist/icons/BookmarkSimple'
+import { CodeIcon, CopyIcon, DoneIcon, ListViewIcon, PrintIcon, SaveToListIcon, SearchIcon, TableViewIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { useEffect, useMemo, useState } from 'react'
@@ -364,7 +357,7 @@ export function SiteswapGeneratorPanel() {
                         aria-label={viewMode === 'list' ? 'Switch to table view' : 'Switch to list view'}
                         onClick={() => setViewMode(viewMode === 'list' ? 'table' : 'list')}
                       >
-                        {viewMode === 'list' ? <TableIcon size={32} /> : <ListIcon size={32} />}
+                        {viewMode === 'list' ? <TableViewIcon size={32} /> : <ListViewIcon size={32} />}
                       </ActionIcon>
                     </Tooltip>
                     <Tooltip label={copied ? 'Copied!' : 'Copy results'}>
@@ -374,7 +367,7 @@ export function SiteswapGeneratorPanel() {
                         aria-label="Copy results"
                         onClick={handleCopy}
                       >
-                        {copied ? <CheckIcon size={32} /> : <CopyIcon size={32} />}
+                        {copied ? <DoneIcon size={32} /> : <CopyIcon size={32} />}
                       </ActionIcon>
                     </Tooltip>
                     <Tooltip label="Print results">
@@ -384,7 +377,7 @@ export function SiteswapGeneratorPanel() {
                         aria-label="Print results"
                         onClick={() => window.print()}
                       >
-                        <PrinterIcon size={32} />
+                        <PrintIcon size={32} />
                       </ActionIcon>
                     </Tooltip>
                     <ShareButton content={shareResults} className={classes.printButton} />
@@ -397,7 +390,7 @@ export function SiteswapGeneratorPanel() {
                           onClick={() => setSavingToList(true)}
                           disabled={filteredSiteswaps.length === 0}
                         >
-                          <BookmarkSimpleIcon size={32} />
+                          <SaveToListIcon size={32} />
                         </ActionIcon>
                       </Tooltip>
                     ) : null}
@@ -410,7 +403,7 @@ export function SiteswapGeneratorPanel() {
                   <TextInput
                     placeholder="Filter by notation"
                     aria-label="Filter by notation"
-                    leftSection={<MagnifyingGlassIcon size={16} />}
+                    leftSection={<SearchIcon size={16} />}
                     value={search}
                     onChange={(event) => setSearch(event.currentTarget.value)}
                     error={regexError}

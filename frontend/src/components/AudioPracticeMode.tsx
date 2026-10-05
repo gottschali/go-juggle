@@ -1,8 +1,5 @@
 import { ActionIcon, Badge, Button, Group, NumberInput, Paper, Stack, Text, Tooltip } from '@mantine/core'
-import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/dist/icons/ArrowCounterClockwise'
-import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
-import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
-import { TargetIcon } from '@phosphor-icons/react/dist/icons/Target'
+import { DoneIcon, GoalIcon, PlayIcon, ResetIcon } from '../icons'
 import type { Sequence } from '@gojuggle/audio-tracker-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createPracticeSession } from '../api/practice'
@@ -36,12 +33,12 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
     case 'logged':
       return (
         <Group gap={4} wrap="nowrap">
-          <Badge size="sm" color="teal" variant="light" leftSection={<CheckIcon size={10} />}>
+          <Badge size="sm" color="teal" variant="light" leftSection={<DoneIcon size={10} />}>
             {entry.trickLabel}
           </Badge>
           <Tooltip label="Undo: delete this log">
             <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Undo log" onClick={() => void practice.unlog(seq)}>
-              <ArrowCounterClockwiseIcon size={14} />
+              <ResetIcon size={14} />
             </ActionIcon>
           </Tooltip>
         </Group>
@@ -91,7 +88,7 @@ export function AudioPracticeMode({ practice, onTrick }: { practice: PracticeLog
     <Paper withBorder p="sm" radius="md">
       <Stack gap="xs">
         <Group gap="xs">
-          <TargetIcon size={18} />
+          <GoalIcon size={18} />
           <Text fw={600} size="sm">
             Log runs to your practice
           </Text>

@@ -1,8 +1,5 @@
 import { ActionIcon, Alert, Anchor, Badge, Button, Group, Loader, Stack, Table, Text, TextInput, Title, Tooltip } from '@mantine/core'
-import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
-import { GearSixIcon } from '@phosphor-icons/react/dist/icons/GearSix'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
-import { XIcon } from '@phosphor-icons/react/dist/icons/X'
+import { DeleteIcon, RemoveIcon, SettingsIcon, ViewIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -68,7 +65,7 @@ function TrickTags({ trick }: { trick: Trick }) {
                 aria-label={`Remove ${tag.name}`}
                 onClick={() => removeMutation.mutate(tag.id)}
               >
-                <XIcon size={10} />
+                <RemoveIcon size={10} />
               </ActionIcon>
             }
           >
@@ -122,7 +119,7 @@ function TrickRow({ trick }: { trick: Trick }) {
               variant="subtle"
               aria-label={`View ${trickLabel(trick)}`}
             >
-              <EyeIcon size={16} />
+              <ViewIcon size={16} />
             </ActionIcon>
           </Tooltip>
           <Tooltip label="Delete trick">
@@ -133,7 +130,7 @@ function TrickRow({ trick }: { trick: Trick }) {
               onClick={() => deleteMutation.mutate()}
               loading={deleteMutation.isPending}
             >
-              <TrashIcon size={16} />
+              <DeleteIcon size={16} />
             </ActionIcon>
           </Tooltip>
         </Group>
@@ -168,7 +165,7 @@ function TrickLibrary() {
     <Stack gap="sm">
       <Group justify="space-between">
         <Title order={4}>Your tricks</Title>
-        <Button size="xs" variant="subtle" leftSection={<GearSixIcon size={14} />} onClick={() => setManageTagsOpened(true)}>
+        <Button size="xs" variant="subtle" leftSection={<SettingsIcon size={14} />} onClick={() => setManageTagsOpened(true)}>
           Manage tags
         </Button>
       </Group>

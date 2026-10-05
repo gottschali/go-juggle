@@ -1,6 +1,5 @@
 import { Tooltip } from "@mantine/core";
-import { CheckCircleIcon } from "@phosphor-icons/react/dist/icons/CheckCircle";
-import { SealWarningIcon } from "@phosphor-icons/react/dist/icons/SealWarning";
+import { InvalidIcon, ValidIcon } from "../icons";
 
 interface PatternValidityIconProps {
   valid: boolean;
@@ -15,7 +14,7 @@ interface PatternValidityIconProps {
 export function PatternValidityIcon({ valid, error }: PatternValidityIconProps) {
   if (valid) {
     return (
-      <CheckCircleIcon
+      <ValidIcon
         size={20}
         color="var(--mantine-color-green-6)"
         aria-label="Valid siteswap"
@@ -24,7 +23,7 @@ export function PatternValidityIcon({ valid, error }: PatternValidityIconProps) 
   }
   return (
     <Tooltip label={error ?? "Invalid siteswap"} withArrow color="orange">
-      <SealWarningIcon
+      <InvalidIcon
         size={20}
         color="var(--mantine-color-orange-5)"
         aria-label="Invalid siteswap"

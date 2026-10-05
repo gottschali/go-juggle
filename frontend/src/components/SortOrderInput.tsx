@@ -1,10 +1,5 @@
 import { ActionIcon, Button, Group, Select, Stack, Text, Tooltip } from '@mantine/core'
-import { CaretUpIcon } from '@phosphor-icons/react/dist/icons/CaretUp'
-import { CaretDownIcon } from '@phosphor-icons/react/dist/icons/CaretDown'
-import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
-import { SortAscendingIcon } from '@phosphor-icons/react/dist/icons/SortAscending'
-import { SortDescendingIcon } from '@phosphor-icons/react/dist/icons/SortDescending'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
+import { AddIcon, DeleteIcon, MoveDownIcon, MoveUpIcon, SortAscendingIcon, SortDescendingIcon } from '../icons'
 import { SORT_KEYS, SORT_KEY_LABELS } from '../lib/sortOrder'
 import type { SortCriterion, SortKey } from '../lib/sortOrder'
 import { ExperimentalRibbon } from './ExperimentalRibbon'
@@ -84,7 +79,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                   disabled={index === 0}
                   onClick={() => move(index, -1)}
                 >
-                  <CaretUpIcon size={16} />
+                  <MoveUpIcon size={16} />
                 </ActionIcon>
                 <ActionIcon
                   variant="subtle"
@@ -93,7 +88,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                   disabled={index === value.length - 1}
                   onClick={() => move(index, 1)}
                 >
-                  <CaretDownIcon size={16} />
+                  <MoveDownIcon size={16} />
                 </ActionIcon>
               </Group>
 
@@ -134,7 +129,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                   aria-label="Remove criterion"
                   onClick={() => removeAt(index)}
                 >
-                  <TrashIcon size={18} />
+                  <DeleteIcon size={18} />
                 </ActionIcon>
               </Tooltip>
             </Group>
@@ -146,7 +141,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
         <Button
           variant="subtle"
           size="compact-sm"
-          leftSection={<PlusIcon size={16} />}
+          leftSection={<AddIcon size={16} />}
           onClick={addCriterion}
           disabled={!firstUnusedKey}
         >

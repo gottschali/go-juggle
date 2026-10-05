@@ -60,6 +60,23 @@ export default defineConfig([
     },
     rules: {
       'local/no-em-dash': 'error',
+      // Icons come from src/icons.ts, under semantic names, so one meaning
+      // always gets one picture. Add a new icon there.
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@phosphor-icons/react', '@phosphor-icons/react/*'],
+              message: 'Import icons from src/icons.ts (add one there under a semantic name).',
+            },
+          ],
+        },
+      ],
     },
+  },
+  {
+    files: ['src/icons.ts'],
+    rules: { 'no-restricted-imports': 'off' },
   },
 ])

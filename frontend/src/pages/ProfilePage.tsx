@@ -1,6 +1,5 @@
 import { Anchor, Badge, Button, Container, Group, Loader, Paper, Progress, SimpleGrid, Stack, Switch, Table, Tabs, Text, Title, Tooltip } from '@mantine/core'
-import { DownloadSimpleIcon } from '@phosphor-icons/react/dist/icons/DownloadSimple'
-import { UserCircleIcon } from '@phosphor-icons/react/dist/icons/UserCircle'
+import { AccountIcon, DownloadIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -244,7 +243,7 @@ function Profile() {
     <Stack gap="md">
       <Group justify="space-between" align="flex-start">
         <Group gap="sm">
-          <UserCircleIcon size={48} weight="thin" />
+          <AccountIcon size={48} weight="thin" />
           <div>
             <Title order={2}>{me?.email}</Title>
             {me?.createdAt ? (
@@ -261,7 +260,7 @@ function Profile() {
             download
             variant="light"
             size="xs"
-            leftSection={<DownloadSimpleIcon size={14} />}
+            leftSection={<DownloadIcon size={14} />}
           >
             Export CSV
           </Button>

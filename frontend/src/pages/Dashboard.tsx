@@ -10,8 +10,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { MiniAppCard } from "../components/MiniAppCard";
 import { PlaceholderPanel } from "../components/PlaceholderPanel";
-import { ArrowUpIcon } from "@phosphor-icons/react/dist/icons/ArrowUp";
-import { ArrowDownIcon } from "@phosphor-icons/react/dist/icons/ArrowDown";
+import { CardDownIcon, CardUpIcon } from "../icons";
 import { apps } from "../appRegistry";
 
 interface DashboardCard {
@@ -137,7 +136,7 @@ export function Dashboard() {
                       aria-label={`Move ${title} up`}
                       onClick={() => moveCard(index, -1)}
                     >
-                      <ArrowUpIcon size={8} />
+                      <CardUpIcon size={8} />
                       <VisuallyHidden>Move up</VisuallyHidden>
                     </ActionIcon>
                   )}
@@ -148,7 +147,7 @@ export function Dashboard() {
                       aria-label={`Move ${title} down`}
                       onClick={() => moveCard(index, 1)}
                     >
-                      <ArrowDownIcon size={8} />
+                      <CardDownIcon size={8} />
                       <VisuallyHidden>Move down</VisuallyHidden>
                     </ActionIcon>
                   )}

@@ -7,6 +7,7 @@ import {
   Group,
   Image,
   NumberInput,
+  Paper,
   Select,
   SimpleGrid,
   Stack,
@@ -17,11 +18,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useDebouncedCallback } from '@mantine/hooks'
-import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
-import { CirclesThreeIcon } from '@phosphor-icons/react/dist/icons/CirclesThree'
-import { CopyIcon } from '@phosphor-icons/react/dist/icons/Copy'
-import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
+import { BackIcon, CopyIcon, DeleteIcon, EditIcon, PropsIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -45,6 +42,7 @@ import {
 import type { LinkKind, ReferenceKind, Trick, TrickLink, TrickNote } from '../api/types'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { DifficultyPicker } from './DifficultyPicker'
+import { PrivateBadge } from './PrivateBadge'
 import { SaveToListMenu } from './SaveToListMenu'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { uuidv7 } from '../lib/uuid'
@@ -151,7 +149,7 @@ function LinkItem({ trickId, link, editable }: { trickId: string; link: TrickLin
   })
   const removeButton = editable ? (
     <ActionIcon size="sm" color="red" variant="subtle" aria-label="Remove link" onClick={() => remove.mutate()} loading={remove.isPending}>
-      <TrashIcon size={14} />
+      <DeleteIcon size={14} />
     </ActionIcon>
   ) : null
 
@@ -344,7 +342,7 @@ function TrickReferences({ trick }: { trick: Trick }) {
                 rightSection={
                   trick.owned ? (
                     <ActionIcon size="xs" variant="transparent" color="gray" aria-label={`Remove ${trickLabel(r.trick)}`} onClick={() => remove.mutate(r.id)}>
-                      <TrashIcon size={10} />
+                      <DeleteIcon size={10} />
                     </ActionIcon>
                   ) : null
                 }
@@ -394,37 +392,44 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
   )
 
   return (
-    <Stack gap={4}>
-      <Group gap="xs" justify="space-between">
-        <SectionTitle>My notes</SectionTitle>
-        <Text size="xs" c={status === 'error' ? 'red' : 'dimmed'}>
-          {status === 'saving' ? 'Saving...' : status === 'saved' ? 'Saved' : status === 'error' ? 'Could not save' : 'Only you can see these'}
-        </Text>
-      </Group>
-      <Group align="flex-start" wrap="nowrap">
-        <Textarea
-          placeholder="Cues, what to work on, how it felt..."
-          autosize
-          minRows={2}
-          value={note}
-          onChange={(e) => {
-            const value = e.currentTarget.value
-            setNote(value)
-            debouncedSave({ note: value, difficulty })
-          }}
-          flex={1}
-        />
-        <DifficultyPicker
-          label="My difficulty"
-          height={18}
-          value={difficulty}
-          onChange={(value) => {
-            setDifficulty(value)
-            debouncedSave({ note, difficulty: value })
-          }}
-        />
-      </Group>
-    </Stack>
+    // Set apart from the trick's published details above: a tinted,
+    // dashed box marked private, since only the user sees what's in it.
+    <Paper p="sm" radius="md" withBorder bg="var(--mantine-color-gray-light)" style={{ borderStyle: 'dashed' }}>
+      <Stack gap={4}>
+        <Group gap="xs" justify="space-between">
+          <Group gap="xs">
+            <SectionTitle>My notes</SectionTitle>
+            <PrivateBadge tooltip="Your notes and difficulty rating are yours alone, even on a shared trick" />
+          </Group>
+          <Text size="xs" c={status === 'error' ? 'red' : 'dimmed'}>
+            {status === 'saving' ? 'Saving...' : status === 'saved' ? 'Saved' : status === 'error' ? 'Could not save' : 'Only you can see these'}
+          </Text>
+        </Group>
+        <Group align="flex-start" wrap="nowrap">
+          <Textarea
+            placeholder="Cues, what to work on, how it felt..."
+            autosize
+            minRows={2}
+            value={note}
+            onChange={(e) => {
+              const value = e.currentTarget.value
+              setNote(value)
+              debouncedSave({ note: value, difficulty })
+            }}
+            flex={1}
+          />
+          <DifficultyPicker
+            label="My difficulty"
+            height={18}
+            value={difficulty}
+            onChange={(value) => {
+              setDifficulty(value)
+              debouncedSave({ note, difficulty: value })
+            }}
+          />
+        </Group>
+      </Stack>
+    </Paper>
   )
 }
 
@@ -462,7 +467,7 @@ function TrickHeader({ trick }: { trick: Trick }) {
       <Group gap="xs" align="center">
         {props != null ? (
           <Tooltip label={`${props} ${props === 1 ? 'prop' : 'props'}`}>
-            <Badge size="xl" radius="sm" variant="filled" leftSection={<CirclesThreeIcon size={16} />}>
+            <Badge size="xl" radius="sm" variant="filled" leftSection={<PropsIcon size={16} />}>
               {props}
             </Badge>
           </Tooltip>
@@ -549,12 +554,12 @@ export function TrickDetail({ trickId, onBack }: { trickId: string; onBack: () =
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
         <ActionIcon variant="subtle" aria-label="Back to trick list" onClick={onBack}>
-          <ArrowLeftIcon size={16} />
+          <BackIcon size={16} />
         </ActionIcon>
         {trick ? (
           <Group gap="xs">
             {trick.owned && !editing ? (
-              <Button size="xs" variant="subtle" leftSection={<PencilSimpleIcon size={14} />} onClick={() => setEditing(true)}>
+              <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
                 Edit
               </Button>
             ) : null}

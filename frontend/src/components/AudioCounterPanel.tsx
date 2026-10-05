@@ -1,11 +1,5 @@
 import { Alert, ActionIcon, Button, FileButton, Group, Loader, Stack, Table, Text, TextInput } from '@mantine/core'
-import { RecordIcon } from '@phosphor-icons/react/dist/icons/Record'
-import { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
-import { UploadSimpleIcon } from '@phosphor-icons/react/dist/icons/UploadSimple'
-import { ShieldCheckIcon } from '@phosphor-icons/react/dist/icons/ShieldCheck'
-import { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
-import { TableIcon } from '@phosphor-icons/react/dist/icons/Table'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
+import { DeleteIcon, PrivacyIcon, RecordIcon, StopIcon, TableViewIcon, UploadIcon, WarningIcon } from '../icons'
 import { useAudioCounter } from '@gojuggle/audio-tracker-react'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useAudioPracticeLog } from '../hooks/useAudioPracticeLog'
@@ -71,7 +65,7 @@ export function AudioCounterPanel() {
               variant="default"
               disabled={isRecording || isAnalyzing}
               leftSection={
-                isAnalyzing ? <Loader size={16} /> : <UploadSimpleIcon size={18} />
+                isAnalyzing ? <Loader size={16} /> : <UploadIcon size={18} />
               }
             >
               {isAnalyzing ? 'Analyzing…' : 'Upload a recording'}
@@ -99,7 +93,7 @@ export function AudioCounterPanel() {
         </Alert>
       ) : null}
 
-      <Alert color="gray" variant="light" icon={<ShieldCheckIcon size={18} />}>
+      <Alert color="gray" variant="light" icon={<PrivacyIcon size={18} />}>
         <Text size="sm">
           This is an early experiment with a very naive tracker: counts can
           be inaccurate. We're working on making it more robust.
@@ -116,7 +110,7 @@ export function AudioCounterPanel() {
       {sequences.length > 0 ? (
         <Stack gap={6}>
           <Group gap="xs">
-            <TableIcon size={18} />
+            <TableViewIcon size={18} />
             <Text fw={600} size="sm">
               Completed runs
             </Text>
@@ -155,7 +149,7 @@ export function AudioCounterPanel() {
                         removeSequence(i)
                       }}
                     >
-                      <TrashIcon size={16} />
+                      <DeleteIcon size={16} />
                     </ActionIcon>
                   </Table.Td>
                 </Table.Tr>

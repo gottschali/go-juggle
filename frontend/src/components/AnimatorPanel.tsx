@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Group, Progress, Slider, Stack, Text } from '@mantine/core'
-import { DownloadIcon } from '@phosphor-icons/react/dist/icons/Download'
+import { DownloadIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { fetchGraphJSON } from '../api/siteswap'
 import {
