@@ -18,6 +18,7 @@ import {
 } from '@mantine/core'
 import { useDebouncedCallback } from '@mantine/hooks'
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
+import { CirclesThreeIcon } from '@phosphor-icons/react/dist/icons/CirclesThree'
 import { CopyIcon } from '@phosphor-icons/react/dist/icons/Copy'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
@@ -25,6 +26,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
+import { fetchSiteswapInfo } from '../api/siteswap'
 import {
   addTrickLink,
   addTrickReference,
@@ -42,10 +44,12 @@ import {
 } from '../api/tricks'
 import type { LinkKind, ReferenceKind, Trick, TrickLink, TrickNote } from '../api/types'
 import { SaveToListMenu } from './SaveToListMenu'
+import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
 
 const trickHref = (id: string) => `/apps/tricks?trick=${id}`
+const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
 const isImageUrl = (url: string) => /\.(gif|png|jpe?g|webp)(\?.*)?$/i.test(url)
 
@@ -436,9 +440,21 @@ function TrickNoteSection({ trickId }: { trickId: string }) {
   return <NoteEditor trickId={trickId} saved={noteQuery.data} />
 }
 
+/** A trick's siteswap analysed locally (WASM), or nothing for a trick without one. */
+function useTrickSiteswapInfo(trick: Trick) {
+  return useQuery({
+    queryKey: ['siteswap-info', trick.siteswap],
+    queryFn: () => fetchSiteswapInfo(trick.siteswap!),
+    enabled: Boolean(trick.siteswap),
+  })
+}
+
 function TrickHeader({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const infoQuery = useTrickSiteswapInfo(trick)
+  // The trick's own prop count wins; else the pattern's.
+  const props = trick.numProps ?? (infoQuery.data?.valid ? infoQuery.data.props : undefined)
   const copy = useMutation({
     mutationFn: () => copyTrick(trick.id, uuidv7()),
     onSuccess: (copied) => {
@@ -449,14 +465,28 @@ function TrickHeader({ trick }: { trick: Trick }) {
 
   return (
     <Stack gap={4}>
-      <Group gap="xs">
-        <Title order={4}>{trickLabel(trick)}</Title>
-        {trick.name && trick.siteswap ? (
-          <Badge variant="outline" style={{ textTransform: 'none' }}>
-            {trick.siteswap}
-          </Badge>
+      <Group gap="xs" align="center">
+        {props != null ? (
+          <Tooltip label={`${props} ${props === 1 ? 'prop' : 'props'}`}>
+            <Badge size="xl" radius="sm" variant="filled" leftSection={<CirclesThreeIcon size={16} />}>
+              {props}
+            </Badge>
+          </Tooltip>
         ) : null}
-        {trick.numProps != null ? <Badge variant="light">{trick.numProps} props</Badge> : null}
+        <Title order={3}>{trickLabel(trick)}</Title>
+        {trick.siteswap ? (
+          <Tooltip label="Open in Siteswap Info">
+            <Badge
+              component={Link}
+              to={siteswapHref(trick.siteswap)}
+              size="lg"
+              variant="outline"
+              style={{ textTransform: 'none', cursor: 'pointer' }}
+            >
+              {trick.siteswap}
+            </Badge>
+          </Tooltip>
+        ) : null}
         {trick.difficulty != null ? <Badge variant="light" color="orange">Difficulty {trick.difficulty}/10</Badge> : null}
         {trick.owned ? null : (
           <Tooltip label="Shared through a public or built-in list; copy it to edit your own version">
@@ -482,6 +512,30 @@ function TrickHeader({ trick }: { trick: Trick }) {
             </Text>
           ) : null}
         </Group>
+      )}
+    </Stack>
+  )
+}
+
+/** The trick's siteswap, analysed: the same table as the Siteswap Info page. */
+function TrickSiteswap({ trick }: { trick: Trick }) {
+  const infoQuery = useTrickSiteswapInfo(trick)
+  const info = infoQuery.data
+  if (!trick.siteswap || !info) return null
+  return (
+    <Stack gap={4}>
+      <Group justify="space-between">
+        <SectionTitle>Siteswap</SectionTitle>
+        <Anchor component={Link} to={siteswapHref(trick.siteswap)} size="xs">
+          Open in Siteswap Info
+        </Anchor>
+      </Group>
+      {info.valid ? (
+        <SiteswapInfoTable info={info} />
+      ) : (
+        <Text size="xs" c="dimmed">
+          {info.error ?? 'Not a valid siteswap.'}
+        </Text>
       )}
     </Stack>
   )
@@ -528,6 +582,7 @@ export function TrickDetail({ trickId, onBack }: { trickId: string; onBack: () =
           <TrickReferences trick={trick} />
           <TrickNoteSection trickId={trick.id} />
           <TrickProgress trickId={trick.id} />
+          <TrickSiteswap trick={trick} />
         </>
       ) : null}
     </Stack>
