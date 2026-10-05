@@ -21,6 +21,7 @@ import { apiDocsUrl } from "./api/client";
 import { apps, dashboardLink, devApps } from "./appRegistry";
 import { ActiveSessionIndicator } from "./components/ActiveSessionIndicator";
 import { BuildInfo } from "./components/BuildInfo";
+import { ColorSchemeSync } from "./components/ColorSchemeSync";
 import { ActiveSessionProvider } from "./context/ActiveSessionProvider";
 import { PracticeReminder } from "./components/PracticeReminder";
 import { useCurrentUser } from "./hooks/useCurrentUser";
@@ -81,6 +82,7 @@ function App() {
 
   return (
     <ActiveSessionProvider>
+      <ColorSchemeSync />
       <AppShell
         header={{ height: 64 }}
         navbar={{ width: 260, breakpoint: "sm", collapsed: { mobile: !opened } }}

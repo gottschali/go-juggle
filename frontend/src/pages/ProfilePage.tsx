@@ -1,4 +1,23 @@
-import { Anchor, Badge, Button, Container, Group, Loader, Paper, Progress, SimpleGrid, Stack, Switch, Table, Tabs, Text, Title, Tooltip } from '@mantine/core'
+import {
+  Anchor,
+  Badge,
+  Button,
+  Container,
+  Group,
+  Loader,
+  Paper,
+  Progress,
+  SegmentedControl,
+  SimpleGrid,
+  Stack,
+  Switch,
+  Table,
+  Tabs,
+  Text,
+  Title,
+  Tooltip,
+  useMantineColorScheme,
+} from '@mantine/core'
 import { AccountIcon, DownloadIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
@@ -9,6 +28,7 @@ import { fetchLists } from '../api/lists'
 import { fetchActivity, fetchStatsSummary, isoDate } from '../api/stats'
 import { fetchProjects } from '../api/projects'
 import { fetchSettings, updateSettings } from '../api/settings'
+import type { Settings } from '../api/types'
 import { fetchTricks, trickLabel } from '../api/tricks'
 import { formatDuration } from '../lib/duration'
 import { goalSummary } from '../lib/goals'
@@ -204,10 +224,40 @@ function SettingsTab() {
     mutationFn: updateSettings,
     onSuccess: (settings) => queryClient.setQueryData(['settings'], settings),
   })
+  const { setColorScheme } = useMantineColorScheme()
   const settings = settingsQuery.data
   if (!settings) return <Loader size="sm" />
   return (
     <Stack gap="md" maw={640}>
+      <Paper withBorder p="md" radius="md">
+        <Stack gap="sm">
+          <Title order={5}>Appearance</Title>
+          <Stack gap={4}>
+            <Text size="sm" fw={500}>
+              Color scheme
+            </Text>
+            <SegmentedControl
+              value={settings.colorScheme}
+              onChange={(value) => {
+                const colorScheme = value as Settings['colorScheme']
+                // Optimistic, so ColorSchemeSync doesn't switch back while saving.
+                queryClient.setQueryData(['settings'], { ...settings, colorScheme })
+                setColorScheme(colorScheme)
+                update.mutate({ colorScheme })
+              }}
+              data={[
+                { value: 'auto', label: 'System' },
+                { value: 'light', label: 'Light' },
+                { value: 'dark', label: 'Dark' },
+              ]}
+              w={300}
+            />
+            <Text size="xs" c="dimmed">
+              System follows your device's light or dark mode.
+            </Text>
+          </Stack>
+        </Stack>
+      </Paper>
       <Paper withBorder p="md" radius="md">
         <Stack gap="sm">
           <Title order={5}>Practice</Title>

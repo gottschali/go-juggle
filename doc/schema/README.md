@@ -22,7 +22,7 @@
 | [public.trick_list_follows](public.trick_list_follows.md) | 3 |  | BASE TABLE |
 | [public.project](public.project.md) | 10 |  | BASE TABLE |
 | [public.project_goal](public.project_goal.md) | 3 |  | BASE TABLE |
-| [public.user_settings](public.user_settings.md) | 3 |  | BASE TABLE |
+| [public.user_settings](public.user_settings.md) | 4 |  | BASE TABLE |
 
 ## Stored procedures and functions
 
@@ -59,6 +59,7 @@
 
 | Name | Values |
 | ---- | ------- |
+| public.color_scheme | auto, dark, light |
 | public.comparator | gte, lte |
 | public.goal_stat | best, mean, total |
 | public.grain | observation, summary |
@@ -325,6 +326,7 @@ erDiagram
   uuid user_id FK
   boolean practice_reminders
   timestamp_with_time_zone updated_at
+  color_scheme color_scheme
 }
 ```
 

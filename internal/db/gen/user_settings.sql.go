@@ -12,33 +12,51 @@ import (
 )
 
 const getUserSettings = `-- name: GetUserSettings :one
-SELECT user_id, practice_reminders, updated_at FROM user_settings WHERE user_id = $1
+SELECT user_id, practice_reminders, updated_at, color_scheme FROM user_settings WHERE user_id = $1
 `
 
 func (q *Queries) GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error) {
 	row := q.db.QueryRow(ctx, getUserSettings, userID)
 	var i UserSetting
-	err := row.Scan(&i.UserID, &i.PracticeReminders, &i.UpdatedAt)
+	err := row.Scan(
+		&i.UserID,
+		&i.PracticeReminders,
+		&i.UpdatedAt,
+		&i.ColorScheme,
+	)
 	return i, err
 }
 
 const upsertUserSettings = `-- name: UpsertUserSettings :one
-INSERT INTO user_settings (user_id, practice_reminders, updated_at)
-VALUES ($1, $2, $3)
+INSERT INTO user_settings (user_id, practice_reminders, color_scheme, updated_at)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT (user_id) DO UPDATE
-    SET practice_reminders = excluded.practice_reminders, updated_at = excluded.updated_at
-RETURNING user_id, practice_reminders, updated_at
+    SET practice_reminders = excluded.practice_reminders,
+        color_scheme = excluded.color_scheme,
+        updated_at = excluded.updated_at
+RETURNING user_id, practice_reminders, updated_at, color_scheme
 `
 
 type UpsertUserSettingsParams struct {
 	UserID            pgtype.UUID        `json:"user_id"`
 	PracticeReminders bool               `json:"practice_reminders"`
+	ColorScheme       ColorScheme        `json:"color_scheme"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 }
 
 func (q *Queries) UpsertUserSettings(ctx context.Context, arg UpsertUserSettingsParams) (UserSetting, error) {
-	row := q.db.QueryRow(ctx, upsertUserSettings, arg.UserID, arg.PracticeReminders, arg.UpdatedAt)
+	row := q.db.QueryRow(ctx, upsertUserSettings,
+		arg.UserID,
+		arg.PracticeReminders,
+		arg.ColorScheme,
+		arg.UpdatedAt,
+	)
 	var i UserSetting
-	err := row.Scan(&i.UserID, &i.PracticeReminders, &i.UpdatedAt)
+	err := row.Scan(
+		&i.UserID,
+		&i.PracticeReminders,
+		&i.UpdatedAt,
+		&i.ColorScheme,
+	)
 	return i, err
 }

@@ -1589,6 +1589,8 @@ export interface components {
              * @example /api/v1/schemas/Patch-settingsRequest.json
              */
             readonly $schema?: string;
+            /** @enum {string} */
+            colorScheme?: "auto" | "light" | "dark";
             practiceReminders?: boolean;
         };
         "Patch-tags-by-idRequest": {
@@ -1945,6 +1947,11 @@ export interface components {
              * @example /api/v1/schemas/SettingsBody.json
              */
             readonly $schema?: string;
+            /**
+             * @description Light or dark mode, or auto to follow the system
+             * @enum {string}
+             */
+            colorScheme: "auto" | "light" | "dark";
             /** @description Remind the user, in the app and on the installed app's icon, on days they haven't practiced yet */
             practiceReminders: boolean;
         };

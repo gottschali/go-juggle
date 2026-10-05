@@ -4,11 +4,17 @@ import (
 	"context"
 
 	"github.com/danielgtaylor/huma/v2"
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
 )
 
 type settingsBody struct {
-	PracticeReminders bool `json:"practiceReminders" doc:"Remind the user, in the app and on the installed app's icon, on days they haven't practiced yet"`
+	PracticeReminders bool   `json:"practiceReminders" doc:"Remind the user, in the app and on the installed app's icon, on days they haven't practiced yet"`
+	ColorScheme       string `json:"colorScheme" enum:"auto,light,dark" doc:"Light or dark mode, or auto to follow the system"`
+}
+
+func toSettingsBody(s service.Settings) settingsBody {
+	return settingsBody{PracticeReminders: s.PracticeReminders, ColorScheme: string(s.ColorScheme)}
 }
 
 func registerSettingsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
@@ -20,19 +26,25 @@ func registerSettingsRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to load settings", err)
 		}
-		return &struct{ Body settingsBody }{Body: settingsBody{PracticeReminders: s.PracticeReminders}}, nil
+		return &struct{ Body settingsBody }{Body: toSettingsBody(s)}, nil
 	}, requireAuth(api, auth))
 
 	huma.Patch(api, "/settings", func(ctx context.Context, input *struct {
 		Body struct {
-			PracticeReminders *bool `json:"practiceReminders,omitempty"`
+			PracticeReminders *bool   `json:"practiceReminders,omitempty"`
+			ColorScheme       *string `json:"colorScheme,omitempty" enum:"auto,light,dark"`
 		}
 	}) (*struct{ Body settingsBody }, error) {
 		user, _ := UserFromContext(ctx)
-		s, err := settings.Update(ctx, user.ID, service.SettingsPatch{PracticeReminders: input.Body.PracticeReminders})
+		patch := service.SettingsPatch{PracticeReminders: input.Body.PracticeReminders}
+		if input.Body.ColorScheme != nil {
+			scheme := dbgen.ColorScheme(*input.Body.ColorScheme)
+			patch.ColorScheme = &scheme
+		}
+		s, err := settings.Update(ctx, user.ID, patch)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to save settings", err)
 		}
-		return &struct{ Body settingsBody }{Body: settingsBody{PracticeReminders: s.PracticeReminders}}, nil
+		return &struct{ Body settingsBody }{Body: toSettingsBody(s)}, nil
 	}, requireAuth(api, auth))
 }
