@@ -9,6 +9,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/gottschali/go-juggle/internal/builtin"
 	"github.com/gottschali/go-juggle/internal/db"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
@@ -96,6 +97,12 @@ func main() {
 
 		deps.Queries = dbgen.New(pool)
 		deps.DB = pool
+		// The built-in lists are nice to have, not load-bearing: a failure
+		// is logged and retried on the next boot rather than keeping the
+		// server down.
+		if err := builtin.Seed(ctx, pool, deps.Queries); err != nil {
+			log.Printf("Failed to load built-in lists: %v", err)
+		}
 		go runSessionCleanup(ctx, service.NewAuthService(deps.Queries))
 	}
 

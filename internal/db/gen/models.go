@@ -307,6 +307,12 @@ func (ns NullRefKind) Value() (driver.Value, error) {
 	return string(ns.RefKind), nil
 }
 
+type BuiltinSeed struct {
+	Name      string             `json:"name"`
+	Checksum  string             `json:"checksum"`
+	AppliedAt pgtype.Timestamptz `json:"applied_at"`
+}
+
 type Goal struct {
 	ID             pgtype.UUID        `json:"id"`
 	UserID         pgtype.UUID        `json:"user_id"`
