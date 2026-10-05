@@ -17,6 +17,7 @@ import { lazy, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
 import { AnimatorSlot } from './AnimatorSlot'
@@ -24,6 +25,7 @@ import { JugglingCardDiagram } from './JugglingCardDiagram'
 import classes from './JugglingCardsSequence.module.css'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { PermutationCircle } from './PermutationCircle'
+import { SaveSiteswapToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
 import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
 import { SiteswapLink } from './SiteswapLink'
@@ -59,6 +61,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
   const [pattern, setPattern] = useState(() => searchParams.get('pattern') ?? '531')
   const [debouncedPattern] = useDebouncedValue(pattern, 350)
   const [graphMode, setGraphMode] = useState<'full' | 'condensed'>('full')
+  const meQuery = useCurrentUser()
 
   const query = useQuery({
     queryKey: ['siteswap-info', debouncedPattern],
@@ -156,7 +159,12 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
               </Badge>
               {info.normalized ? <Badge variant="outline">Normalized</Badge> : null}
             </Group>
-            {!compact && info.valid ? <ShareButton content={shareContent} size={22} /> : null}
+            {!compact && info.valid ? (
+              <Group gap="xs" wrap="nowrap">
+                {meQuery.data ? <SaveSiteswapToListMenu notation={info.notation} /> : null}
+                <ShareButton content={shareContent} size={22} />
+              </Group>
+            ) : null}
           </Group>
 
           {info.name ? (

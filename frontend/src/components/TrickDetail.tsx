@@ -4,10 +4,8 @@ import {
   Anchor,
   Badge,
   Button,
-  Checkbox,
   Group,
   Image,
-  Menu,
   NumberInput,
   Select,
   SimpleGrid,
@@ -20,7 +18,6 @@ import {
 } from '@mantine/core'
 import { useDebouncedCallback } from '@mantine/hooks'
 import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
-import { BookmarkSimpleIcon } from '@phosphor-icons/react/dist/icons/BookmarkSimple'
 import { CopyIcon } from '@phosphor-icons/react/dist/icons/Copy'
 import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
 import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
@@ -28,12 +25,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
-import { addToList, fetchLists, removeFromList } from '../api/lists'
 import {
   addTrickLink,
   addTrickReference,
   copyTrick,
-  fetchListsContaining,
   fetchReadableTricks,
   fetchTrick,
   fetchTrickLinks,
@@ -46,7 +41,7 @@ import {
   updateTrick,
 } from '../api/tricks'
 import type { LinkKind, ReferenceKind, Trick, TrickLink, TrickNote } from '../api/types'
-import { ListIcon } from './ListIcon'
+import { SaveToListMenu } from './SaveToListMenu'
 import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
 
@@ -143,53 +138,6 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
         </Button>
       </Group>
     </Stack>
-  )
-}
-
-/** A menu of the user's own lists, each a checkbox toggling the trick's membership. */
-function SaveToListMenu({ trickId }: { trickId: string }) {
-  const queryClient = useQueryClient()
-  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
-  const containingQuery = useQuery({ queryKey: ['trick-lists', trickId], queryFn: () => fetchListsContaining(trickId) })
-  const own = (listsQuery.data ?? []).filter((l) => l.owned)
-  const containing = new Set(containingQuery.data ?? [])
-
-  const toggle = useMutation({
-    mutationFn: ({ listId, add }: { listId: string; add: boolean }) =>
-      add ? addToList(listId, trickId) : removeFromList(listId, trickId),
-    onSuccess: (_, { listId }) => {
-      queryClient.invalidateQueries({ queryKey: ['trick-lists', trickId] })
-      queryClient.invalidateQueries({ queryKey: ['lists'] })
-      queryClient.invalidateQueries({ queryKey: ['list-entries', listId] })
-    },
-  })
-
-  return (
-    <Menu shadow="md" position="bottom-end" closeOnItemClick={false}>
-      <Menu.Target>
-        <Button size="xs" variant="light" leftSection={<BookmarkSimpleIcon size={14} />}>
-          Save to list{containing.size > 0 ? ` (${containing.size})` : ''}
-        </Button>
-      </Menu.Target>
-      <Menu.Dropdown>
-        {own.length === 0 ? (
-          <Menu.Item component={Link} to="/apps/lists">
-            No lists yet. Create one in Trick Lists.
-          </Menu.Item>
-        ) : (
-          own.map((list) => (
-            <Menu.Item
-              key={list.id}
-              leftSection={<ListIcon name={list.icon} size={14} />}
-              rightSection={<Checkbox size="xs" checked={containing.has(list.id)} readOnly tabIndex={-1} />}
-              onClick={() => toggle.mutate({ listId: list.id, add: !containing.has(list.id) })}
-            >
-              {list.name}
-            </Menu.Item>
-          ))
-        )}
-      </Menu.Dropdown>
-    </Menu>
   )
 }
 

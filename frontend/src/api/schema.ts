@@ -549,6 +549,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/for-siteswap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get tricks for siteswap */
+        get: operations["get-tricks-for-siteswap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/least-recent": {
         parameters: {
             query?: never;
@@ -961,6 +978,16 @@ export interface components {
             reason?: string;
             /** @description List of generated siteswaps with entries */
             siteswaps: components["schemas"]["Siteswap"][] | null;
+        };
+        "Get-tricks-for-siteswapResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Get-tricks-for-siteswapResponse.json
+             */
+            readonly $schema?: string;
+            /** @description Null when the user has no trick for this pattern */
+            trick: components["schemas"]["TrickBody"];
         };
         GoalBody: {
             /**
@@ -3198,6 +3225,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrickBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-tricks-for-siteswap": {
+        parameters: {
+            query: {
+                /** @description Siteswap notation */
+                siteswap: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Get-tricks-for-siteswapResponse"];
                 };
             };
             /** @description Error */
