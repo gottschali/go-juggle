@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
@@ -14,12 +15,30 @@ const normalizeBase = (value?: string) => {
     : `${withLeadingSlash}/`;
 };
 
+// The build's identity, shown in the app's sidebar. Builds without git
+// (the Docker image: .git isn't in its context) pass APP_VERSION and
+// GIT_SHA in; everything else asks git, falling back to "dev".
+const git = (args: string) => {
+  try {
+    return execSync(`git ${args}`, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return "";
+  }
+};
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const base = normalizeBase(env.VITE_BASE_PATH);
+  const commit = env.GIT_SHA || git("rev-parse HEAD");
+  const version = env.APP_VERSION || git("describe --tags --always --dirty") || commit.slice(0, 7) || "dev";
 
   return {
     base,
+    define: {
+      __APP_VERSION__: JSON.stringify(version),
+      __APP_COMMIT__: JSON.stringify(commit),
+      __APP_BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    },
     plugins: [
       react(),
       VitePWA({

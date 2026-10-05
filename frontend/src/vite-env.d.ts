@@ -7,3 +7,10 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** The build's version: a git tag description such as "v1.2.0-3-gabc1234", or "dev". */
+declare const __APP_VERSION__: string
+/** The full commit SHA the build was made from, "" when unknown. */
+declare const __APP_COMMIT__: string
+/** When the bundle was built, as an ISO timestamp. */
+declare const __APP_BUILD_TIME__: string
