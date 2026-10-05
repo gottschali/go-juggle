@@ -2,7 +2,7 @@ import { Chip, Group, Stack } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { fetchLeastRecentlyPracticed } from '../api/practice'
-import { createTrick, trickLabel } from '../api/tricks'
+import { createTrick, trickFieldsFromName, trickLabel } from '../api/tricks'
 import type { SuggestedTrick } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
@@ -47,7 +47,7 @@ export function TrickPicker({ value, onChange, recent = 6, size = 'xs', placehol
 
   const [searching, setSearching] = useState(false)
   const create = useMutation({
-    mutationFn: (name: string) => createTrick(uuidv7(), { name }),
+    mutationFn: async (name: string) => createTrick(uuidv7(), await trickFieldsFromName(name)),
     onSuccess: (trick) => {
       onChange(trick.id, trickLabel(trick))
       queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })

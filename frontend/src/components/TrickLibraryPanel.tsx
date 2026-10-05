@@ -109,7 +109,7 @@ function TrickLibrary() {
   const [createError, setCreateError] = useState<string | null>(null)
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
   const [importing, setImporting] = useState(false)
-  useTrickAutofill({ name: newTrickName, siteswap: newSiteswap, setName: setNewTrickName })
+  useTrickAutofill({ name: newTrickName, siteswap: newSiteswap, setName: setNewTrickName, setSiteswap: setNewSiteswap })
 
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
   // When each trick was last practiced; shares the trick picker's cache.

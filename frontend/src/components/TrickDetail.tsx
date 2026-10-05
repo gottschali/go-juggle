@@ -91,7 +91,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
   const [difficulty, setDifficulty] = useState<number | ''>(trick.difficulty ?? '')
   const [numProps, setNumProps] = useState<number | ''>(trick.numProps ?? '')
   const [error, setError] = useState<string | null>(null)
-  useTrickAutofill({ name, siteswap, setName })
+  useTrickAutofill({ name, siteswap, setName, setSiteswap })
 
   const mutation = useMutation({
     mutationFn: () =>

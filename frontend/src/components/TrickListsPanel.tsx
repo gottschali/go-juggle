@@ -51,7 +51,7 @@ import {
   type DiscoverSort,
   type ListFields,
 } from '../api/lists'
-import { createTrick, fetchReadableTricks, trickLabel } from '../api/tricks'
+import { createTrick, trickFieldsFromName, fetchReadableTricks, trickLabel } from '../api/tricks'
 import type { ListEntry, TrickList } from '../api/types'
 import { ListIcon } from './ListIcon'
 import { uuidv7 } from '../lib/uuid'
@@ -346,7 +346,7 @@ function AddTrickPicker({ listId, entries }: { listId: string; entries: ListEntr
   const add = useMutation({ mutationFn: (trickId: string) => addToList(listId, trickId), onSuccess: invalidate })
   const createAndAdd = useMutation({
     mutationFn: async (name: string) => {
-      const trick = await createTrick(uuidv7(), { name })
+      const trick = await createTrick(uuidv7(), await trickFieldsFromName(name))
       await addToList(listId, trick.id)
     },
     onSuccess: () => {
