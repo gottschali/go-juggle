@@ -1,5 +1,5 @@
-import { ActionIcon, Alert, Anchor, Badge, Button, Group, Loader, Stack, Table, Text, TextInput, Title, Tooltip } from '@mantine/core'
-import { RemoveIcon, SettingsIcon, ViewIcon } from '../icons'
+import { ActionIcon, Alert, Anchor, Badge, Button, Group, Loader, Stack, Table, Text, TextInput, Title } from '@mantine/core'
+import { RemoveIcon, SettingsIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -104,20 +104,6 @@ function TrickRow({ trick }: { trick: Trick }) {
       <Table.Td>
         <TrickTags trick={trick} />
       </Table.Td>
-      <Table.Td>
-        <Group gap={4} wrap="nowrap">
-          <Tooltip label="View details">
-            <ActionIcon
-              component={Link}
-              to={`?trick=${trick.id}`}
-              variant="subtle"
-              aria-label={`View ${trickLabel(trick)}`}
-            >
-              <ViewIcon size={16} />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
-      </Table.Td>
     </Table.Tr>
   )
 }
@@ -201,7 +187,6 @@ function TrickLibrary() {
               <Table.Th>Name</Table.Th>
               <Table.Th>Siteswap</Table.Th>
               <Table.Th>Tags</Table.Th>
-              <Table.Th />
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
