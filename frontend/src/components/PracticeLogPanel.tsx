@@ -18,6 +18,7 @@ import {
 import { trickLabel } from '../api/tricks'
 import type { PracticeLog, PracticeSession } from '../api/types'
 import { formatDuration, formatMetricValue } from '../lib/duration'
+import { truncate } from '../lib/text'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { isPaused, practicedSeconds, startedOverADayAgo } from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
@@ -28,6 +29,9 @@ import { LogPracticeForm } from './LogPracticeForm'
 import { RequireSession } from './RequireSession'
 import { SessionControls } from './SessionControls'
 import { SessionTimesEditor } from './SessionTimesEditor'
+
+/** Longer trick names are cut short so the quick-log forms line up. */
+const SUGGESTION_NAME_LENGTH = 25
 
 /** Tricks that haven't been logged in a while, each with an inline quick-log form. */
 function Suggestions() {
@@ -43,16 +47,28 @@ function Suggestions() {
           Haven't practiced in a while
         </Text>
       </Group>
-      {suggestions.map((s) => (
-        <Group key={s.trick.id} gap="xs" wrap="nowrap" align="flex-start">
-          <Link to={`/apps/tricks?trick=${s.trick.id}`} style={{ width: 140 }}>
-            <Text size="sm" truncate>
-              {trickLabel(s.trick)}
-            </Text>
-          </Link>
-          <LogPracticeForm trickId={s.trick.id} />
-        </Group>
-      ))}
+      <Table verticalSpacing={4} horizontalSpacing="xs" withRowBorders={false} layout="fixed" maw={560}>
+        <Table.Tbody>
+          {suggestions.map((s) => {
+            const name = trickLabel(s.trick)
+            const short = truncate(name, SUGGESTION_NAME_LENGTH)
+            return (
+              <Table.Tr key={s.trick.id}>
+                <Table.Td w={200} pl={0}>
+                  <Tooltip label={name} disabled={short === name}>
+                    <Anchor component={Link} to={`/apps/tricks?trick=${s.trick.id}`} size="sm" style={{ whiteSpace: 'nowrap' }}>
+                      {short}
+                    </Anchor>
+                  </Tooltip>
+                </Table.Td>
+                <Table.Td>
+                  <LogPracticeForm trickId={s.trick.id} />
+                </Table.Td>
+              </Table.Tr>
+            )
+          })}
+        </Table.Tbody>
+      </Table>
     </Stack>
   )
 }
