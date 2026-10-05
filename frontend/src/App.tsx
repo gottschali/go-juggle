@@ -18,15 +18,20 @@ import { UserIcon } from "@phosphor-icons/react/dist/icons/User";
 import { UserCircleIcon } from "@phosphor-icons/react/dist/icons/UserCircle";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { logout } from "./api/auth";
 import { apiDocsUrl } from "./api/client";
 import { apps, dashboardLink, devApps } from "./appRegistry";
 import { BuildInfo } from "./components/BuildInfo";
 import { PracticeReminder } from "./components/PracticeReminder";
 import { useCurrentUser } from "./hooks/useCurrentUser";
+import { useDetectedSiteswap } from "./hooks/useDetectedSiteswap";
 
 const navItems = [dashboardLink, ...apps];
+
+const siteswapInfoApp = apps.find((app) => app.to === "/apps/info")!;
+const siteswapInfoHref = (pattern: string) =>
+  `${siteswapInfoApp.to}?pattern=${encodeURIComponent(pattern)}`;
 
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 
@@ -42,6 +47,9 @@ function App() {
     mutationFn: logout,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
   });
+  const navigate = useNavigate();
+  // A siteswap typed into the search offers its Siteswap Info page.
+  const searchedSiteswap = useDetectedSiteswap(searchTerm, 150).info;
   const normalizedSearch = searchTerm.trim().toLowerCase();
   const filteredNavItems = useMemo(
     () =>
@@ -57,6 +65,20 @@ function App() {
       ),
     [normalizedSearch],
   );
+
+  const leaveSearch = () => {
+    setSearchTerm("");
+    close();
+  };
+  // Enter opens the first match: the siteswap, else the first page.
+  const openFirstMatch = () => {
+    const first = searchedSiteswap
+      ? siteswapInfoHref(searchTerm.trim())
+      : (filteredNavItems[0] ?? filteredDevItems[0])?.to;
+    if (!first) return;
+    navigate(first);
+    leaveSearch();
+  };
 
   return (
     <AppShell
@@ -128,9 +150,27 @@ function App() {
             placeholder="Search navigation"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") openFirstMatch();
+            }}
           />
         </AppShell.Section>
         <AppShell.Section component={ScrollArea} grow>
+          {searchedSiteswap ? (
+            <NavLink
+              component={Link}
+              to={siteswapInfoHref(searchTerm.trim())}
+              label={`Siteswap Info: ${searchTerm.trim()}`}
+              description={
+                searchedSiteswap.name ||
+                `${searchedSiteswap.props} ${searchedSiteswap.props === 1 ? "prop" : "props"}`
+              }
+              leftSection={<siteswapInfoApp.Icon size={18} />}
+              onClick={leaveSearch}
+              variant="light"
+              active
+            />
+          ) : null}
           {filteredNavItems.map((item) => (
             <NavLink
               key={item.to}
