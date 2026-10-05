@@ -1,5 +1,5 @@
 import { ActionIcon, Alert, Button, Group, Stack, Text, TextInput, Tooltip } from '@mantine/core'
-import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
+import { EditIcon } from '../icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
@@ -80,7 +80,7 @@ export function SessionTimesEditor({ session }: { session: PracticeSession }) {
       </Text>
       <Tooltip label="Edit start and end">
         <ActionIcon size="sm" variant="subtle" aria-label="Edit start and end" onClick={() => setEditing(true)}>
-          <PencilSimpleIcon size={14} />
+          <EditIcon size={14} />
         </ActionIcon>
       </Tooltip>
     </Group>

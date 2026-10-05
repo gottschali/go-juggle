@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 import { Anchor, Group, Text, UnstyledButton } from "@mantine/core";
-import { CheckIcon } from "@phosphor-icons/react/dist/icons/Check";
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/icons/ArrowCounterClockwise";
+import { DoneIcon, ResetIcon } from "../icons";
 import { throwToChar } from "../lib/siteswapNotation";
 import {
   HEIGHT_EXCLUDE,
@@ -96,7 +95,7 @@ export function HeightFilter({
             >
               {throwToChar(h)}
               {state === HEIGHT_MUST ? (
-                <CheckIcon size={13} style={{ verticalAlign: "middle" }} />
+                <DoneIcon size={13} style={{ verticalAlign: "middle" }} />
               ) : null}
             </UnstyledButton>
           );
@@ -127,7 +126,7 @@ export function HeightFilter({
               opacity: canReset ? 1 : 0.5,
             }}
           >
-            <ArrowCounterClockwiseIcon size={12} />
+            <ResetIcon size={12} />
             Reset
           </Anchor>
         )}

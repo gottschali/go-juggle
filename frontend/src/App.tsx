@@ -12,10 +12,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { FlaskIcon } from "@phosphor-icons/react/dist/icons/Flask";
-import { SignOutIcon } from "@phosphor-icons/react/dist/icons/SignOut";
-import { UserIcon } from "@phosphor-icons/react/dist/icons/User";
-import { UserCircleIcon } from "@phosphor-icons/react/dist/icons/UserCircle";
+import { AccountIcon, ExperimentalIcon, LogOutIcon, ProfileIcon } from "./icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -122,7 +119,7 @@ function App() {
                 <Menu shadow="md" position="bottom-end">
                   <Menu.Target>
                     <ActionIcon variant="subtle" aria-label={`Account: ${meQuery.data.email}`}>
-                      <UserCircleIcon size={22} />
+                      <AccountIcon size={22} />
                     </ActionIcon>
                   </Menu.Target>
                   <Menu.Dropdown>
@@ -130,12 +127,12 @@ function App() {
                     <Menu.Item
                       component={Link}
                       to="/profile"
-                      leftSection={<UserIcon size={14} />}
+                      leftSection={<ProfileIcon size={14} />}
                     >
                       Profile
                     </Menu.Item>
                     <Menu.Item
-                      leftSection={<SignOutIcon size={14} />}
+                      leftSection={<LogOutIcon size={14} />}
                       onClick={() => logoutMutation.mutate()}
                     >
                       Log out
@@ -192,7 +189,7 @@ function App() {
             {filteredDevItems.length > 0 ? (
               <NavLink
                 label="Dev"
-                leftSection={<FlaskIcon size={18} />}
+                leftSection={<ExperimentalIcon size={18} />}
                 childrenOffset={16}
                 defaultOpened={devApps.some((item) =>
                   location.pathname.startsWith(item.to),

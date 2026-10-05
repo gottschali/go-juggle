@@ -1,8 +1,5 @@
 import { ActionIcon, Badge, Button, Checkbox, Group, Menu, Modal, NumberInput, Progress, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core'
-import { FlagIcon } from '@phosphor-icons/react/dist/icons/Flag'
-import { FolderSimpleIcon } from '@phosphor-icons/react/dist/icons/FolderSimple'
-import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
+import { AchievedIcon, AddIcon, DeleteIcon, ProjectsIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
@@ -48,7 +45,7 @@ function GoalProjectsMenu({ goal }: { goal: Goal }) {
         <Menu.Target>
           <Tooltip label={inProjects.length > 0 ? `In ${inProjects.map((p) => p.name).join(', ')}` : 'Add to a project'}>
             <ActionIcon size="sm" variant={inProjects.length > 0 ? 'light' : 'subtle'} aria-label="Projects">
-              <FolderSimpleIcon size={14} />
+              <ProjectsIcon size={14} />
             </ActionIcon>
           </Tooltip>
         </Menu.Target>
@@ -72,7 +69,7 @@ function GoalProjectsMenu({ goal }: { goal: Goal }) {
             </Text>
           ) : null}
           {projects.length > 0 ? <Menu.Divider /> : null}
-          <Menu.Item leftSection={<PlusIcon size={14} />} closeMenuOnClick onClick={() => setCreating(true)}>
+          <Menu.Item leftSection={<AddIcon size={14} />} closeMenuOnClick onClick={() => setCreating(true)}>
             New project...
           </Menu.Item>
         </Menu.Dropdown>
@@ -115,7 +112,7 @@ function GoalRow({ goal }: { goal: Goal }) {
         </Text>
         <Group gap={4} wrap="nowrap">
           {achieved ? (
-            <Badge color="green" leftSection={<FlagIcon size={10} />}>
+            <Badge color="green" leftSection={<AchievedIcon size={10} />}>
               Achieved
             </Badge>
           ) : confirmingAchieve ? (
@@ -138,7 +135,7 @@ function GoalRow({ goal }: { goal: Goal }) {
                 aria-label="Mark achieved"
                 onClick={() => setConfirmingAchieve(true)}
               >
-                <FlagIcon size={14} />
+                <AchievedIcon size={14} />
               </ActionIcon>
             </Tooltip>
           )}
@@ -152,7 +149,7 @@ function GoalRow({ goal }: { goal: Goal }) {
               onClick={() => deleteMutation.mutate()}
               loading={deleteMutation.isPending}
             >
-              <TrashIcon size={14} />
+              <DeleteIcon size={14} />
             </ActionIcon>
           </Tooltip>
         </Group>
@@ -228,7 +225,7 @@ function LogRow({ log }: { log: PracticeLog }) {
       <Table.Td>{value}</Table.Td>
       <Table.Td>
         <ActionIcon size="sm" color="red" variant="subtle" aria-label="Delete log" onClick={() => setConfirming(true)}>
-          <TrashIcon size={14} />
+          <DeleteIcon size={14} />
         </ActionIcon>
         <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this log" onConfirm={remove}>
           <Text size="sm">

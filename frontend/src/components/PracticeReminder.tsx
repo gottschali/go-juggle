@@ -1,5 +1,5 @@
 import { Alert, Anchor, Text } from '@mantine/core'
-import { FireIcon } from '@phosphor-icons/react/dist/icons/Fire'
+import { StreakIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -58,7 +58,7 @@ export function PracticeReminder() {
     <Alert
       color="orange"
       variant="light"
-      icon={<FireIcon size={18} weight="fill" />}
+      icon={<StreakIcon size={18} weight="fill" />}
       title={streak.current > 0 ? `Keep your ${streak.current}-day streak going` : 'Time to practice?'}
       withCloseButton
       closeButtonLabel="Dismiss for today"

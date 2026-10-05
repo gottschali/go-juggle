@@ -1,19 +1,4 @@
-import { WrenchIcon, type Icon } from "@phosphor-icons/react";
-import { HouseIcon } from "@phosphor-icons/react/dist/icons/House";
-import { GraphIcon } from "@phosphor-icons/react/dist/icons/Graph";
-import { MapTrifoldIcon } from "@phosphor-icons/react/dist/icons/MapTrifold";
-import { InfoIcon } from "@phosphor-icons/react/dist/icons/Info";
-import { GridNineIcon } from "@phosphor-icons/react/dist/icons/GridNine";
-import { MetronomeIcon } from "@phosphor-icons/react/dist/icons/Metronome";
-import { SwapIcon } from "@phosphor-icons/react/dist/icons/Swap";
-import { MicrophoneIcon } from "@phosphor-icons/react/dist/icons/Microphone";
-import { CardsThreeIcon } from "@phosphor-icons/react/dist/icons/CardsThree";
-import { MapPinIcon } from "@phosphor-icons/react/dist/icons/MapPin";
-import { FilmSlateIcon } from "@phosphor-icons/react/dist/icons/FilmSlate";
-import { BookOpenIcon } from "@phosphor-icons/react/dist/icons/BookOpen";
-import { TargetIcon } from "@phosphor-icons/react/dist/icons/Target";
-import { ListBulletsIcon } from "@phosphor-icons/react/dist/icons/ListBullets";
-import { FolderSimpleIcon } from "@phosphor-icons/react/dist/icons/FolderSimple";
+import { AnimatorIcon, AudioCounterIcon, DashboardIcon, DiagramIcon, ExplorerIcon, GeneratorIcon, JugglingCardsIcon, MatrixIcon, PlzIcon, PracticeLogIcon, ProjectsIcon, SiteswapInfoIcon, StateGraphIcon, TrainerIcon, TrickLibraryIcon, TrickListsIcon, type Icon } from "./icons";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
 import { AudioCounterPanel } from "./components/AudioCounterPanel";
@@ -61,7 +46,7 @@ export const dashboardLink: AppMeta = {
   id: "dashboard",
   label: "Dashboard",
   to: "/",
-  Icon: HouseIcon,
+  Icon: DashboardIcon,
   description: "Overview of all the mini apps.",
 };
 
@@ -71,7 +56,7 @@ export const apps: AppMeta[] = [
     id: "info",
     label: "Siteswap Info",
     to: "/apps/info",
-    Icon: InfoIcon,
+    Icon: SiteswapInfoIcon,
     description: "Inspect siteswap properties and validation details.",
     pageDescription: "Analyze siteswap patterns, computed locally in your browser.",
     page: <SiteswapInfoPanel />,
@@ -81,7 +66,7 @@ export const apps: AppMeta[] = [
     id: "generator",
     label: "Siteswap Generator",
     to: "/apps/generator",
-    Icon: WrenchIcon,
+    Icon: GeneratorIcon,
     description: "Generate siteswap patterns from constraints.",
     pageDescription: "Generate siteswap patterns from constraints, computed locally in your browser.",
     page: <SiteswapGeneratorPanel />,
@@ -90,7 +75,7 @@ export const apps: AppMeta[] = [
     id: "graph",
     label: "Siteswap Graph",
     to: "/apps/graph",
-    Icon: GraphIcon,
+    Icon: StateGraphIcon,
     description: "Render a state graph for a props/height configuration.",
     pageDescription: "Render the full state graph for a props/height configuration.",
     page: <SiteswapGraphPanel />,
@@ -99,7 +84,7 @@ export const apps: AppMeta[] = [
     id: "diagram",
     label: "Siteswap Diagram",
     to: "/apps/diagram",
-    Icon: MapTrifoldIcon,
+    Icon: DiagramIcon,
     description: "Generate transition tables.",
     pageDescription:
       "Explore the state-transition diagram: highlight a siteswap's path or walk the corridors to discover patterns.",
@@ -109,7 +94,7 @@ export const apps: AppMeta[] = [
     id: "matrix",
     label: "Siteswap Matrix",
     to: "/apps/matrix",
-    Icon: GridNineIcon,
+    Icon: MatrixIcon,
     description: "Pick a pattern from a matrix.",
     pageDescription:
       "Pick a pattern by highlighting one cell per column (Probert's matrix).",
@@ -119,7 +104,7 @@ export const apps: AppMeta[] = [
     id: "explorer",
     label: "Siteswap Explorer",
     to: "/apps/explorer",
-    Icon: SwapIcon,
+    Icon: ExplorerIcon,
     description: "Build new patterns by swapping landing sites.",
     pageDescription:
       "Build new patterns by swapping landing sites, derive any target, and map the pattern graph.",
@@ -129,7 +114,7 @@ export const apps: AppMeta[] = [
     id: "trainer",
     label: "Siteswap Trainer",
     to: "/apps/trainer",
-    Icon: MetronomeIcon,
+    Icon: TrainerIcon,
     description: "Practise a pattern as a sliding reel of throws.",
     pageDescription:
       "Practise a pattern as a sliding reel of throws with adjustable tempo and an optional metronome.",
@@ -139,7 +124,7 @@ export const apps: AppMeta[] = [
     id: "audio",
     label: "Audio Counter",
     to: "/apps/audio",
-    Icon: MicrophoneIcon,
+    Icon: AudioCounterIcon,
     description: "Count juggling catches in real time from the microphone.",
     pageDescription:
       "Counts juggling catches in real time from the microphone. Grant mic access and start juggling; the tracker locks onto the rhythm and keeps counting through quiet catches.",
@@ -152,7 +137,7 @@ export const apps: AppMeta[] = [
     id: "cards",
     label: "Juggling Cards",
     to: "/apps/cards",
-    Icon: CardsThreeIcon,
+    Icon: JugglingCardsIcon,
     description: "Create juggling patterns using cards.",
     pageDescription:
       "Build multiplex juggling patterns from Butler-Choi-Kim-Seo cards, or import a siteswap to see its cards.",
@@ -162,7 +147,7 @@ export const apps: AppMeta[] = [
     id: "tricks",
     label: "Trick Library",
     to: "/apps/tricks",
-    Icon: BookOpenIcon,
+    Icon: TrickLibraryIcon,
     description: "Create and organize your tricks.",
     pageDescription: "Keep track of your trick inventory and the tricks you are learning.",
     page: <TrickLibraryPanel />,
@@ -171,7 +156,7 @@ export const apps: AppMeta[] = [
     id: "lists",
     label: "Trick Lists",
     to: "/apps/lists",
-    Icon: ListBulletsIcon,
+    Icon: TrickListsIcon,
     description: "Collect tricks into ordered lists, and browse built-in ones.",
     pageDescription:
       "Collect tricks into ordered lists you can keep private or share, and browse the built-in lists such as the Library of Juggling.",
@@ -181,7 +166,7 @@ export const apps: AppMeta[] = [
     id: "practice-log",
     label: "Practice Log",
     to: "/apps/practice-log",
-    Icon: TargetIcon,
+    Icon: PracticeLogIcon,
     description: "Log practice attempts, track goals, and see your progress.",
     pageDescription: "Log practice sessions and attempts, track goals per trick, and see personal records.",
     page: <PracticeLogPanel />,
@@ -190,7 +175,7 @@ export const apps: AppMeta[] = [
     id: "projects",
     label: "Projects",
     to: "/apps/projects",
-    Icon: FolderSimpleIcon,
+    Icon: ProjectsIcon,
     description: "Group goals into projects and track how close you are.",
     pageDescription:
       "Group goals into projects. A project is done once all its goals are; the bar shows both the goals achieved and how far along you are on the rest.",
@@ -207,7 +192,7 @@ export const devApps: AppMeta[] = [
     id: "plz",
     label: "PLZ Siteswaps",
     to: "/apps/plz",
-    Icon: MapPinIcon,
+    Icon: PlzIcon,
     description: "Swiss postal codes that are valid siteswaps.",
     pageDescription: "Swiss postal codes that are valid siteswaps. Collect them all!",
     page: <PlzSiteswapsPanel />,
@@ -216,7 +201,7 @@ export const devApps: AppMeta[] = [
     id: "animator",
     label: "Graph Animator",
     to: "/apps/animator",
-    Icon: FilmSlateIcon,
+    Icon: AnimatorIcon,
     description: "Preview and export a state-graph walk animation.",
     pageDescription:
       "Preview and export a state-graph walk animation for a siteswap pattern.",
@@ -226,7 +211,7 @@ export const devApps: AppMeta[] = [
     id: "pattern-animator",
     label: "Pattern Animator (proto)",
     to: "/apps/pattern-animator",
-    Icon: FilmSlateIcon,
+    Icon: AnimatorIcon,
     description: "3D juggler animation engine prototype -- dev harness, not production.",
     pageDescription:
       "3D juggler animation engine prototype (docs/ANIMATOR_WORKPLAN.md M0/M3 dev harness).",

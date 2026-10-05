@@ -9,7 +9,7 @@ import {
   Title,
   VisuallyHidden,
 } from "@mantine/core";
-import { ArrowsInLineVerticalIcon } from "@phosphor-icons/react/dist/icons/ArrowsInLineVertical";
+import { CollapseIcon } from "../icons";
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -62,7 +62,7 @@ export function MiniAppCard({
               <VisuallyHidden>
                 {collapsed ? "Expand" : "Collapse"}
               </VisuallyHidden>
-              <ArrowsInLineVerticalIcon size={8} />
+              <CollapseIcon size={8} />
             </ActionIcon>
           </Group>
         </Group>

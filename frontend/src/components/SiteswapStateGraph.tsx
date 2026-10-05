@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import {
   ActionIcon, Badge, Box, Code, Group, Paper, Stack, Text, Tooltip,
 } from '@mantine/core'
-import { EraserIcon } from '@phosphor-icons/react/dist/icons/Eraser'
+import { ClearIcon } from '../icons'
 import {
   buildPatternOverlay,
   derivePattern,
@@ -340,7 +340,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                           </Badge>
                           <Tooltip label="Remove">
                             <ActionIcon size="xs" variant="subtle" color="red" onClick={() => removeSegment(segIdx)}>
-                              <EraserIcon size={11} weight="fill" />
+                              <ClearIcon size={11} weight="fill" />
                             </ActionIcon>
                           </Tooltip>
                         </Group>
@@ -379,7 +379,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                                   color="gray"
                                   onClick={() => eraseStep(segIdx, item.keyIdx)}
                                 >
-                                  <EraserIcon size={11} />
+                                  <ClearIcon size={11} />
                                 </ActionIcon>
                               </Tooltip>
                             </Group>
@@ -387,7 +387,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                         )}
                         <Tooltip label="Remove this path">
                           <ActionIcon size="sm" variant="subtle" color="red" onClick={() => removeSegment(segIdx)}>
-                            <EraserIcon size={14} weight="fill" />
+                            <ClearIcon size={14} weight="fill" />
                           </ActionIcon>
                         </Tooltip>
                       </Group>

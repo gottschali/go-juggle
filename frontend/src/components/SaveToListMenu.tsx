@@ -1,6 +1,5 @@
 import { Button, Checkbox, Group, Menu, Modal, Stack, Text, TextInput } from '@mantine/core'
-import { BookmarkSimpleIcon } from '@phosphor-icons/react/dist/icons/BookmarkSimple'
-import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
+import { AddIcon, SaveToListIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
@@ -38,7 +37,7 @@ function ListMembershipMenu({ containing, onToggle, onCreate }: ListMembershipMe
     <>
       <Menu shadow="md" position="bottom-end" closeOnItemClick={false}>
         <Menu.Target>
-          <Button size="xs" variant="light" leftSection={<BookmarkSimpleIcon size={14} />}>
+          <Button size="xs" variant="light" leftSection={<SaveToListIcon size={14} />}>
             Save to list{containing.size > 0 ? ` (${containing.size})` : ''}
           </Button>
         </Menu.Target>
@@ -54,7 +53,7 @@ function ListMembershipMenu({ containing, onToggle, onCreate }: ListMembershipMe
             </Menu.Item>
           ))}
           {own.length > 0 ? <Menu.Divider /> : null}
-          <Menu.Item leftSection={<PlusIcon size={14} />} closeMenuOnClick onClick={() => setCreating(true)}>
+          <Menu.Item leftSection={<AddIcon size={14} />} closeMenuOnClick onClick={() => setCreating(true)}>
             New list...
           </Menu.Item>
         </Menu.Dropdown>

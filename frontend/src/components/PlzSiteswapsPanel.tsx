@@ -1,5 +1,5 @@
 import { Alert, Group, SegmentedControl, Stack, TextInput } from '@mantine/core'
-import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/icons/MagnifyingGlass'
+import { SearchIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useMemo, useState } from 'react'
 import { createLocalStorageCompletionStore } from '../lib/completionStore'
@@ -54,7 +54,7 @@ export function PlzSiteswapsPanel() {
         <TextInput
           placeholder="Search PLZ, town, canton, siteswap"
           aria-label="Search"
-          leftSection={<MagnifyingGlassIcon size={16} />}
+          leftSection={<SearchIcon size={16} />}
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
           w={260}

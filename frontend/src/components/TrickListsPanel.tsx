@@ -30,16 +30,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
-import { DotsSixVerticalIcon } from '@phosphor-icons/react/dist/icons/DotsSixVertical'
-import { GitForkIcon } from '@phosphor-icons/react/dist/icons/GitFork'
-import { GlobeIcon } from '@phosphor-icons/react/dist/icons/Globe'
-import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/icons/MagnifyingGlass'
-import { LockIcon } from '@phosphor-icons/react/dist/icons/Lock'
-import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
-import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
-import { UsersIcon } from '@phosphor-icons/react/dist/icons/Users'
+import { AddIcon, BackIcon, DeleteIcon, DragHandleIcon, EditIcon, FollowersIcon, ForkIcon, PublicIcon, SearchIcon, listIcons } from '../icons'
 import { useDebouncedValue } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
@@ -65,10 +56,10 @@ import {
 } from '../api/lists'
 import { createTrick, fetchReadableTricks, trickLabel } from '../api/tricks'
 import type { ListEntry, TrickList } from '../api/types'
-import { listIcons } from '../lib/listIcons'
 import { ListIcon } from './ListIcon'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
+import { PrivateBadge } from './PrivateBadge'
 import { RequireSession } from './RequireSession'
 import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
@@ -78,13 +69,11 @@ const iconOptions = Object.keys(listIcons).map((name) => ({ value: name, label: 
 function VisibilityBadge({ list }: { list: TrickList }) {
   if (list.builtIn) return <Badge variant="light">Built-in</Badge>
   return list.visibility === 'public' ? (
-    <Badge variant="light" color="teal" leftSection={<GlobeIcon size={10} />}>
+    <Badge variant="light" color="teal" leftSection={<PublicIcon size={10} />}>
       Public
     </Badge>
   ) : (
-    <Badge variant="light" color="gray" leftSection={<LockIcon size={10} />}>
-      Private
-    </Badge>
+    <PrivateBadge />
   )
 }
 
@@ -192,7 +181,7 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
     <Button
       size={size}
       variant={list.following ? 'light' : 'filled'}
-      leftSection={<UsersIcon size={12} />}
+      leftSection={<FollowersIcon size={12} />}
       loading={toggle.isPending}
       onClick={(e: MouseEvent) => {
         // Cards are links: following from one must not open it.
@@ -289,7 +278,7 @@ function DiscoverLists() {
             size="xs"
             placeholder="Search by name"
             aria-label="Search public lists"
-            leftSection={<MagnifyingGlassIcon size={14} />}
+            leftSection={<SearchIcon size={14} />}
             value={search}
             onChange={(e) => {
               setSearch(e.currentTarget.value)
@@ -358,7 +347,7 @@ function ListsOverview() {
     <Stack gap="md">
       <Group justify="space-between">
         <Title order={4}>Trick lists</Title>
-        <Button size="xs" leftSection={<PlusIcon size={14} />} onClick={() => setCreating(true)}>
+        <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
           New list
         </Button>
       </Group>
@@ -415,7 +404,7 @@ function EntryRow({
     >
       {editable ? (
         <ActionIcon variant="subtle" color="gray" aria-label="Drag to reorder" style={{ cursor: 'grab' }} {...attributes} {...listeners}>
-          <DotsSixVerticalIcon size={16} />
+          <DragHandleIcon size={16} />
         </ActionIcon>
       ) : null}
       <Text size="xs" c="dimmed" w={24} ta="right">
@@ -432,7 +421,7 @@ function EntryRow({
       {editable ? (
         <Tooltip label="Remove from list">
           <ActionIcon size="sm" color="red" variant="subtle" aria-label={`Remove ${trickLabel(entry.trick)}`} onClick={onRemove}>
-            <TrashIcon size={14} />
+            <DeleteIcon size={14} />
           </ActionIcon>
         </Tooltip>
       ) : null}
@@ -582,7 +571,7 @@ function ForkButton({ list }: { list: TrickList }) {
   })
   return (
     <Tooltip label="Copy this list into your own lists, to change it as you like">
-      <Button size="xs" variant="light" leftSection={<GitForkIcon size={14} />} onClick={() => fork.mutate()} loading={fork.isPending}>
+      <Button size="xs" variant="light" leftSection={<ForkIcon size={14} />} onClick={() => fork.mutate()} loading={fork.isPending}>
         Fork
       </Button>
     </Tooltip>
@@ -620,7 +609,7 @@ function ListDetail({ listId, onBack }: { listId: string; onBack: () => void }) 
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap">
           <ActionIcon variant="subtle" aria-label="Back to lists" onClick={onBack}>
-            <ArrowLeftIcon size={16} />
+            <BackIcon size={16} />
           </ActionIcon>
           {list ? (
             <>
@@ -638,7 +627,7 @@ function ListDetail({ listId, onBack }: { listId: string; onBack: () => void }) 
         ) : null}
         {list?.owned ? (
           <Group gap={4} wrap="nowrap">
-            <Button size="xs" variant="subtle" leftSection={<PencilSimpleIcon size={14} />} onClick={() => setEditing(true)}>
+            <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
               Edit
             </Button>
             {confirmingDelete ? (
@@ -653,7 +642,7 @@ function ListDetail({ listId, onBack }: { listId: string; onBack: () => void }) 
             ) : (
               <Tooltip label="Delete list">
                 <ActionIcon color="red" variant="subtle" aria-label="Delete list" onClick={() => setConfirmingDelete(true)}>
-                  <TrashIcon size={16} />
+                  <DeleteIcon size={16} />
                 </ActionIcon>
               </Tooltip>
             )}

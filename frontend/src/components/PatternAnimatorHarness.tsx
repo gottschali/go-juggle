@@ -31,37 +31,7 @@ import {
   Tooltip,
   useComputedColorScheme,
 } from '@mantine/core'
-import { ArrowFatLineUpIcon } from '@phosphor-icons/react/dist/icons/ArrowFatLineUp'
-import { BirdIcon } from '@phosphor-icons/react/dist/icons/Bird'
-import { CameraIcon } from '@phosphor-icons/react/dist/icons/Camera'
-import { CaretLeftIcon } from '@phosphor-icons/react/dist/icons/CaretLeft'
-import { CaretRightIcon } from '@phosphor-icons/react/dist/icons/CaretRight'
-import { CornersInIcon } from '@phosphor-icons/react/dist/icons/CornersIn'
-import { CornersOutIcon } from '@phosphor-icons/react/dist/icons/CornersOut'
-import { CrosshairIcon } from '@phosphor-icons/react/dist/icons/Crosshair'
-import { EyeIcon } from '@phosphor-icons/react/dist/icons/Eye'
-import { ExportIcon } from '@phosphor-icons/react/dist/icons/Export'
-import { FloppyDiskIcon } from '@phosphor-icons/react/dist/icons/FloppyDisk'
-import { HandGrabbingIcon } from '@phosphor-icons/react/dist/icons/HandGrabbing'
-import { LightningIcon } from '@phosphor-icons/react/dist/icons/Lightning'
-import { MetronomeIcon } from '@phosphor-icons/react/dist/icons/Metronome'
-import { PaintBrushIcon } from '@phosphor-icons/react/dist/icons/PaintBrush'
-import { PaletteIcon } from '@phosphor-icons/react/dist/icons/Palette'
-import { PauseIcon } from '@phosphor-icons/react/dist/icons/Pause'
-import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
-import { PersonSimpleWalkIcon } from '@phosphor-icons/react/dist/icons/PersonSimpleWalk'
-import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
-import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
-import { RecordIcon } from '@phosphor-icons/react/dist/icons/Record'
-import { SkipBackIcon } from '@phosphor-icons/react/dist/icons/SkipBack'
-import { SkipForwardIcon } from '@phosphor-icons/react/dist/icons/SkipForward'
-import { SpeedometerIcon } from '@phosphor-icons/react/dist/icons/Speedometer'
-import { StackIcon } from '@phosphor-icons/react/dist/icons/Stack'
-import { StopIcon } from '@phosphor-icons/react/dist/icons/Stop'
-import { ThermometerColdIcon } from '@phosphor-icons/react/dist/icons/ThermometerCold'
-import { ThermometerHotIcon } from '@phosphor-icons/react/dist/icons/ThermometerHot'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
-import { VideoCameraIcon } from '@phosphor-icons/react/dist/icons/VideoCamera'
+import { AddIcon, BeatBackIcon, BeatForwardIcon, BirdViewIcon, ColdPotatoIcon, DeleteIcon, DwellIcon, EditIcon, ExitFullscreenIcon, ExportIcon, FrameBackIcon, FrameForwardIcon, FrogViewIcon, FrontViewIcon, FullscreenIcon, HotPotatoIcon, JugglersViewIcon, LayersIcon, MetronomeIcon, PauseIcon, PlayIcon, PropColorsIcon, RecordIcon, ResetCameraIcon, SaveIcon, SlowMotionIcon, SnapshotIcon, SpeedIcon, StopIcon, TrailsIcon, VeryFastIcon } from '../icons'
 import {
   PatternAnimator,
   dwellBeatsToPct,
@@ -121,11 +91,11 @@ const CLUB_AXIS_OPTS: { value: SpinAxis; label: string }[] = [
 
 // Fixed camera viewpoints the transport-bar button cycles through, in order.
 // The icon shown is the *current* view; clicking advances to the next.
-const CAM_VIEWS: { value: CameraView; label: string; Icon: typeof BirdIcon }[] = [
-  { value: 'front', label: 'Front view', Icon: VideoCameraIcon },
-  { value: 'bird', label: 'Bird view (from above)', Icon: BirdIcon },
-  { value: 'frog', label: 'Frog view (from below)', Icon: ArrowFatLineUpIcon },
-  { value: 'pov', label: "Juggler's view (looking up at the apex)", Icon: EyeIcon },
+const CAM_VIEWS: { value: CameraView; label: string; Icon: typeof BirdViewIcon }[] = [
+  { value: 'front', label: 'Front view', Icon: FrontViewIcon },
+  { value: 'bird', label: 'Bird view (from above)', Icon: BirdViewIcon },
+  { value: 'frog', label: 'Frog view (from below)', Icon: FrogViewIcon },
+  { value: 'pov', label: "Juggler's view (looking up at the apex)", Icon: JugglersViewIcon },
 ]
 
 // Default color for a prop with no override: its orbit's palette entry (so
@@ -625,7 +595,7 @@ export function PatternAnimatorHarness() {
                   aria-pressed={editDoc !== null}
                   onClick={toggleEditor}
                 >
-                  <PencilSimpleIcon size={16} />
+                  <EditIcon size={16} />
                 </ActionIcon>
               </Tooltip>
             </Group>
@@ -645,7 +615,7 @@ export function PatternAnimatorHarness() {
 
           <Stack gap={2} style={{ minWidth: 110 }}>
             <Group gap={4} wrap="nowrap">
-              <SpeedometerIcon size={13} />
+              <SpeedIcon size={13} />
               <Text size="xs" c="dimmed">
                 Speed: {speed.toFixed(2)}x
               </Text>
@@ -660,7 +630,7 @@ export function PatternAnimatorHarness() {
               aria-pressed={speed <= 0.25}
               onClick={() => setSpeed(0.25)}
             >
-              <PersonSimpleWalkIcon size={16} />
+              <SlowMotionIcon size={16} />
             </ActionIcon>
           </Tooltip>
           <Tooltip label="Very fast">
@@ -671,13 +641,13 @@ export function PatternAnimatorHarness() {
               aria-pressed={speed >= 2}
               onClick={() => setSpeed(2)}
             >
-              <LightningIcon size={16} />
+              <VeryFastIcon size={16} />
             </ActionIcon>
           </Tooltip>
 
           <Stack gap={2} style={{ minWidth: 90 }}>
             <Group gap={4} wrap="nowrap">
-              <HandGrabbingIcon size={13} />
+              <DwellIcon size={13} />
               <Text size="xs" c="dimmed">
                 Dwell: {dwellPct.toFixed(0)}%
               </Text>
@@ -692,7 +662,7 @@ export function PatternAnimatorHarness() {
               aria-pressed={dwellPct <= 15}
               onClick={() => changeDwell(15)}
             >
-              <ThermometerHotIcon size={16} />
+              <HotPotatoIcon size={16} />
             </ActionIcon>
           </Tooltip>
           <Tooltip label="Cold potato (long dwell)">
@@ -703,7 +673,7 @@ export function PatternAnimatorHarness() {
               aria-pressed={dwellPct >= 90}
               onClick={() => changeDwell(90)}
             >
-              <ThermometerColdIcon size={16} />
+              <ColdPotatoIcon size={16} />
             </ActionIcon>
           </Tooltip>
 
@@ -711,7 +681,7 @@ export function PatternAnimatorHarness() {
             <Popover.Target>
               <Tooltip label="Layers & view">
                 <ActionIcon size="lg" variant="default" aria-label="Layers & view settings">
-                  <StackIcon size={18} />
+                  <LayersIcon size={18} />
                 </ActionIcon>
               </Tooltip>
             </Popover.Target>
@@ -774,7 +744,7 @@ export function PatternAnimatorHarness() {
             <Popover.Target>
               <Tooltip label="Props: shapes, colors & spin">
                 <ActionIcon size="lg" variant="default" aria-label="Prop settings">
-                  <PaletteIcon size={18} />
+                  <PropColorsIcon size={18} />
                 </ActionIcon>
               </Tooltip>
             </Popover.Target>
@@ -1030,7 +1000,7 @@ export function PatternAnimatorHarness() {
                   <Button
                     size="xs"
                     variant="light"
-                    leftSection={<PlusIcon size={12} />}
+                    leftSection={<AddIcon size={12} />}
                     onClick={() => addViaAfter(editSel)}
                   >
                     {editSel.kind === 'cat' ? 'Add carry via' : editSel.kind === 'thr' ? 'Add empty via' : 'Add point'}
@@ -1040,7 +1010,7 @@ export function PatternAnimatorHarness() {
                       size="xs"
                       variant="subtle"
                       color="red"
-                      leftSection={<TrashIcon size={12} />}
+                      leftSection={<DeleteIcon size={12} />}
                       onClick={() => removeVia(editSel)}
                     >
                       Remove
@@ -1072,7 +1042,7 @@ export function PatternAnimatorHarness() {
                   disabled={!presetName.trim()}
                   onClick={saveCurrentPreset}
                 >
-                  <FloppyDiskIcon size={16} />
+                  <SaveIcon size={16} />
                 </ActionIcon>
               </Tooltip>
               {savedSel ? (
@@ -1084,7 +1054,7 @@ export function PatternAnimatorHarness() {
                     aria-label="Delete saved preset"
                     onClick={() => deleteSavedPreset(savedSel)}
                   >
-                    <TrashIcon size={16} />
+                    <DeleteIcon size={16} />
                   </ActionIcon>
                 </Tooltip>
               ) : null}
@@ -1137,7 +1107,7 @@ export function PatternAnimatorHarness() {
               aria-label="Step back one frame"
               onClick={() => animatorRef.current?.stepFrame(-1)}
             >
-              <CaretLeftIcon size={14} />
+              <FrameBackIcon size={14} />
             </ActionIcon>
           </Tooltip>
           <Tooltip label="Step back one beat">
@@ -1148,7 +1118,7 @@ export function PatternAnimatorHarness() {
               aria-label="Step back one beat"
               onClick={() => animatorRef.current?.stepBeats(-1)}
             >
-              <SkipBackIcon size={18} />
+              <BeatBackIcon size={18} />
             </ActionIcon>
           </Tooltip>
           <Tooltip label={playing ? 'Pause' : 'Play'}>
@@ -1169,7 +1139,7 @@ export function PatternAnimatorHarness() {
               aria-label="Step forward one beat"
               onClick={() => animatorRef.current?.stepBeats(1)}
             >
-              <SkipForwardIcon size={18} />
+              <BeatForwardIcon size={18} />
             </ActionIcon>
           </Tooltip>
           <Tooltip label="Step forward one frame">
@@ -1180,7 +1150,7 @@ export function PatternAnimatorHarness() {
               aria-label="Step forward one frame"
               onClick={() => animatorRef.current?.stepFrame(1)}
             >
-              <CaretRightIcon size={14} />
+              <FrameForwardIcon size={14} />
             </ActionIcon>
           </Tooltip>
           <Divider orientation="vertical" />
@@ -1192,7 +1162,7 @@ export function PatternAnimatorHarness() {
               aria-pressed={layers.traces}
               onClick={() => setLayers((prev) => ({ ...prev, traces: !prev.traces }))}
             >
-              <PaintBrushIcon size={18} />
+              <TrailsIcon size={18} />
             </ActionIcon>
           </Tooltip>
           <Tooltip label="Reset camera">
@@ -1202,7 +1172,7 @@ export function PatternAnimatorHarness() {
               aria-label="Reset camera"
               onClick={() => animatorRef.current?.resetCamera()}
             >
-              <CrosshairIcon size={18} />
+              <ResetCameraIcon size={18} />
             </ActionIcon>
           </Tooltip>
           {(() => {
@@ -1229,7 +1199,7 @@ export function PatternAnimatorHarness() {
               aria-label="Snapshot canvas as PNG"
               onClick={takeSnapshot}
             >
-              <CameraIcon size={18} />
+              <SnapshotIcon size={18} />
             </ActionIcon>
           </Tooltip>
           <Tooltip label={recording ? 'Stop recording (download video)' : 'Record video'}>
@@ -1251,7 +1221,7 @@ export function PatternAnimatorHarness() {
               aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
               onClick={toggleFullscreen}
             >
-              {isFullscreen ? <CornersInIcon size={18} /> : <CornersOutIcon size={18} />}
+              {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
             </ActionIcon>
           </Tooltip>
         </Group>

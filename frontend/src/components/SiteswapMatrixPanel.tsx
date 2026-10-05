@@ -23,7 +23,7 @@ import {
 } from "../lib/siteswapMatrix";
 import { throwToChar } from "../lib/siteswapNotation";
 import classes from "./SiteswapMatrixPanel.module.css";
-import { TrashIcon } from "@phosphor-icons/react";
+import { DeleteIcon } from '../icons';
 
 const cellDataState = (
   selectable: boolean,
@@ -105,7 +105,7 @@ export function SiteswapMatrixPanel() {
         />
         <Button
           variant="default"
-          leftSection={<TrashIcon size={16} />}
+          leftSection={<DeleteIcon size={16} />}
           onClick={() => setSelection(createSelection(safePeriod))}
         >
           Clear

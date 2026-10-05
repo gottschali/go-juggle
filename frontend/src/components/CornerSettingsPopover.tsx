@@ -1,5 +1,5 @@
 import { ActionIcon, Box, Popover, Tooltip } from '@mantine/core'
-import { GearIcon } from '@phosphor-icons/react/dist/icons/Gear'
+import { SettingsIcon } from '../icons'
 import { useState, type ReactNode } from 'react'
 import type { ActionIconProps } from '@mantine/core'
 import classes from './CornerSettingsPopover.module.css'
@@ -48,7 +48,7 @@ export function CornerSettingsPopover({
               aria-label={label}
               onClick={() => setOpened((o) => !o)}
             >
-              <GearIcon size={15} />
+              <SettingsIcon size={15} />
             </ActionIcon>
           </Tooltip>
         </Popover.Target>

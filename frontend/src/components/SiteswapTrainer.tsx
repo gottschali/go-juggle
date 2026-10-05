@@ -7,12 +7,7 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { PauseIcon } from "@phosphor-icons/react/dist/icons/Pause";
-import { PlayIcon } from "@phosphor-icons/react/dist/icons/Play";
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/icons/ArrowCounterClockwise";
-import { ArrowsOutIcon } from "@phosphor-icons/react/dist/icons/ArrowsOut";
-import { ArrowsInIcon } from "@phosphor-icons/react/dist/icons/ArrowsIn";
-import { MetronomeIcon } from "@phosphor-icons/react/dist/icons/Metronome";
+import { ExitFullscreenIcon, FullscreenIcon, MetronomeIcon, PauseIcon, PlayIcon, ResetIcon } from "../icons";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playChord, resumeAudio } from "../lib/beatAudio";
@@ -264,7 +259,7 @@ export function SiteswapTrainer({
                 disabled={!running}
                 aria-label="Reset to start"
               >
-                <ArrowCounterClockwiseIcon size={18} />
+                <ResetIcon size={18} />
               </ActionIcon>
             </Tooltip>
             <Tooltip label={metronome ? "Mute metronome" : "Metronome"}>
@@ -286,9 +281,9 @@ export function SiteswapTrainer({
                 aria-label={maximized ? "Exit fullscreen" : "Maximize"}
               >
                 {maximized ? (
-                  <ArrowsInIcon size={18} />
+                  <ExitFullscreenIcon size={18} />
                 ) : (
-                  <ArrowsOutIcon size={18} />
+                  <FullscreenIcon size={18} />
                 )}
               </ActionIcon>
             </Tooltip>

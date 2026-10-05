@@ -1,7 +1,5 @@
 import { ActionIcon, Badge, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core'
-import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
-import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
+import { DeleteIcon, DoneIcon, EditIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { deleteTag, fetchTags, renameTag } from '../api/tags'
@@ -51,7 +49,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
       {editing || tag.isFixed ? null : (
         <Group gap={4} wrap="nowrap">
           <ActionIcon size="sm" variant="subtle" aria-label={`Rename ${tag.name}`} onClick={() => setEditing(true)}>
-            <PencilSimpleIcon size={14} />
+            <EditIcon size={14} />
           </ActionIcon>
           {confirmingDelete ? (
             <Group gap={4} wrap="nowrap">
@@ -66,7 +64,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
                 onClick={() => deleteMutation.mutate()}
                 loading={deleteMutation.isPending}
               >
-                <CheckIcon size={14} />
+                <DoneIcon size={14} />
               </ActionIcon>
               <Button size="xs" variant="subtle" onClick={() => setConfirmingDelete(false)}>
                 Cancel
@@ -80,7 +78,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
               aria-label={`Delete ${tag.name}`}
               onClick={() => setConfirmingDelete(true)}
             >
-              <TrashIcon size={14} />
+              <DeleteIcon size={14} />
             </ActionIcon>
           )}
         </Group>

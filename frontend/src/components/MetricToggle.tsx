@@ -1,11 +1,10 @@
 import { Center, SegmentedControl, Tooltip, VisuallyHidden, type SegmentedControlProps } from '@mantine/core'
-import { HashIcon } from '@phosphor-icons/react/dist/icons/Hash'
-import { WatchIcon } from '@phosphor-icons/react/dist/icons/Watch'
+import { CatchesIcon, DurationIcon } from '../icons'
 import type { Metric } from '../api/types'
 
-const metrics: { value: Metric; label: string; Icon: typeof HashIcon }[] = [
-  { value: 'catches', label: 'Catches', Icon: HashIcon },
-  { value: 'duration', label: 'Duration', Icon: WatchIcon },
+const metrics: { value: Metric; label: string; Icon: typeof CatchesIcon }[] = [
+  { value: 'catches', label: 'Catches', Icon: CatchesIcon },
+  { value: 'duration', label: 'Duration', Icon: DurationIcon },
 ]
 
 interface MetricToggleProps {

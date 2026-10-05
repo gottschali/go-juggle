@@ -19,12 +19,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
-import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
-import { CheckCircleIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
-import { PencilSimpleIcon } from '@phosphor-icons/react/dist/icons/PencilSimple'
-import { PlusIcon } from '@phosphor-icons/react/dist/icons/Plus'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
-import { XIcon } from '@phosphor-icons/react/dist/icons/X'
+import { AddIcon, BackIcon, CompletedIcon, DeleteIcon, EditIcon, RemoveIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -129,7 +124,7 @@ function ProjectCard({ project }: { project: Project }) {
             {project.name}
           </Text>
           {project.completed ? (
-            <Badge color="teal" leftSection={<CheckCircleIcon size={12} />}>
+            <Badge color="teal" leftSection={<CompletedIcon size={12} />}>
               Done
             </Badge>
           ) : (
@@ -170,7 +165,7 @@ function ProjectsOverview() {
     <Stack gap="md">
       <Group justify="space-between">
         <Title order={4}>Projects</Title>
-        <Button size="xs" leftSection={<PlusIcon size={14} />} onClick={() => setCreating(true)}>
+        <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
           New project
         </Button>
       </Group>
@@ -229,7 +224,7 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
               onClick={() => remove.mutate()}
               loading={remove.isPending}
             >
-              <XIcon size={14} />
+              <RemoveIcon size={14} />
             </ActionIcon>
           </Tooltip>
         </Group>
@@ -277,18 +272,18 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap">
           <ActionIcon variant="subtle" aria-label="Back to projects" onClick={onBack}>
-            <ArrowLeftIcon size={16} />
+            <BackIcon size={16} />
           </ActionIcon>
           {project ? <Title order={4}>{project.name}</Title> : null}
           {project?.completed ? (
-            <Badge color="teal" leftSection={<CheckCircleIcon size={12} />}>
+            <Badge color="teal" leftSection={<CompletedIcon size={12} />}>
               Done
             </Badge>
           ) : null}
         </Group>
         {project ? (
           <Group gap={4} wrap="nowrap">
-            <Button size="xs" variant="subtle" leftSection={<PencilSimpleIcon size={14} />} onClick={() => setEditing(true)}>
+            <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
               Edit
             </Button>
             {confirmingDelete ? (
@@ -303,7 +298,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
             ) : (
               <Tooltip label="Delete project (its goals stay)">
                 <ActionIcon color="red" variant="subtle" aria-label="Delete project" onClick={() => setConfirmingDelete(true)}>
-                  <TrashIcon size={16} />
+                  <DeleteIcon size={16} />
                 </ActionIcon>
               </Tooltip>
             )}

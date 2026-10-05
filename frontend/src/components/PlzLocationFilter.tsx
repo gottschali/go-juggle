@@ -1,6 +1,6 @@
 import { ActionIcon, Autocomplete, Group, NumberInput } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { XIcon } from '@phosphor-icons/react/dist/icons/X'
+import { RemoveIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { geoAdminSearchUrl, parseGeoAdminResults, type GeoLocation } from '../lib/plzGeo'
@@ -86,7 +86,7 @@ export function PlzLocationFilter({
             onChange(null)
           }}
         >
-          <XIcon size={16} />
+          <RemoveIcon size={16} />
         </ActionIcon>
       ) : null}
     </Group>

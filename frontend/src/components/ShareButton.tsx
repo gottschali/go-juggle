@@ -1,6 +1,5 @@
 import { ActionIcon, Tooltip } from '@mantine/core'
-import { CheckIcon } from '@phosphor-icons/react/dist/icons/Check'
-import { ShareNetworkIcon } from '@phosphor-icons/react/dist/icons/ShareNetwork'
+import { DoneIcon, ShareIcon } from '../icons'
 import { useState } from 'react'
 
 export interface ShareContent {
@@ -41,7 +40,7 @@ export function ShareButton({ content, size = 32, className }: ShareButtonProps)
   return (
     <Tooltip label={copied ? 'Copied!' : 'Share'}>
       <ActionIcon variant="subtle" aria-label="Share" onClick={handleShare} className={className}>
-        {copied ? <CheckIcon size={size} /> : <ShareNetworkIcon size={size} />}
+        {copied ? <DoneIcon size={size} /> : <ShareIcon size={size} />}
       </ActionIcon>
     </Tooltip>
   )

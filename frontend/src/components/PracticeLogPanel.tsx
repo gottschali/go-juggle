@@ -1,8 +1,5 @@
 import { ActionIcon, Alert, Anchor, Badge, Button, Group, Stack, Table, Text, Textarea, TextInput, Title, Tooltip } from '@mantine/core'
-import { ArrowLeftIcon } from '@phosphor-icons/react/dist/icons/ArrowLeft'
-import { ClockIcon } from '@phosphor-icons/react/dist/icons/Clock'
-import { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
-import { TrashIcon } from '@phosphor-icons/react/dist/icons/Trash'
+import { BackIcon, DeleteIcon, PlayIcon, StaleIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -42,7 +39,7 @@ function Suggestions() {
   return (
     <Stack gap={4}>
       <Group gap={4}>
-        <ClockIcon size={14} />
+        <StaleIcon size={14} />
         <Text size="sm" fw={500}>
           Haven't practiced in a while
         </Text>
@@ -254,7 +251,7 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
       <Table.Td w={40}>
         <Tooltip label="Delete log">
           <ActionIcon variant="subtle" color="red" aria-label={`Delete the ${name} log`} onClick={() => setConfirming(true)}>
-            <TrashIcon size={16} />
+            <DeleteIcon size={16} />
           </ActionIcon>
         </Tooltip>
         <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this log" onConfirm={remove}>
@@ -291,7 +288,7 @@ function DeleteSessionButton({ session, logCount, onDeleted }: { session: Practi
           data-disabled={!empty || undefined}
           onClick={() => empty && setConfirming(true)}
         >
-          <TrashIcon size={16} />
+          <DeleteIcon size={16} />
         </ActionIcon>
       </Tooltip>
       <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this session" onConfirm={remove}>
@@ -328,7 +325,7 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
       <Group gap="xs" justify="space-between">
         <Group gap="xs">
           <ActionIcon variant="subtle" aria-label="Back to sessions" onClick={onBack}>
-            <ArrowLeftIcon size={16} />
+            <BackIcon size={16} />
           </ActionIcon>
           <Title order={4}>{session ? new Date(session.startedAt).toLocaleString() : 'Session'}</Title>
         </Group>
