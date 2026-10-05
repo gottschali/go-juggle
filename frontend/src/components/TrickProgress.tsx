@@ -7,11 +7,12 @@ import { achieveGoal, createGoal, deleteGoal, fetchGoalsForTrick } from '../api/
 import { deletePracticeLog, fetchTrickLogs, fetchTrickStats } from '../api/practice'
 import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
+import { formatMetricValue } from '../lib/duration'
+import { DurationInput } from './DurationInput'
 import { LogPracticeForm } from './LogPracticeForm'
 
-function goalProgressLabel(stat: string, value: number): string {
-  if (stat === 'mean') return value.toFixed(1)
-  return String(Math.round(value))
+function goalProgressLabel(goal: Goal, value: number): string {
+  return formatMetricValue(goal.metric, value, goal.stat === 'mean' ? 1 : 0)
 }
 
 function GoalRow({ goal, stats }: { goal: Goal; stats: MetricStats[] }) {
@@ -49,8 +50,8 @@ function GoalRow({ goal, stats }: { goal: Goal; stats: MetricStats[] }) {
     <Stack gap={4}>
       <Group justify="space-between" wrap="nowrap">
         <Text size="sm">
-          {goal.stat} {goal.comparator === 'gte' ? '≥' : '≤'} {goal.target} {goal.metric}
-          {current != null ? ` (now ${goalProgressLabel(goal.stat, current)})` : ' (no data yet)'}
+          {goal.stat} {goal.comparator === 'gte' ? '≥' : '≤'} {formatMetricValue(goal.metric, goal.target)} {goal.metric === 'duration' ? '' : goal.metric}
+          {current != null ? ` (now ${goalProgressLabel(goal, current)})` : ' (no data yet)'}
         </Text>
         <Group gap={4} wrap="nowrap">
           {achieved ? (
@@ -138,7 +139,11 @@ function CreateGoalForm({ trickId }: { trickId: string }) {
         ]}
         w={110}
       />
-      <NumberInput size="xs" placeholder="Target" value={target} onChange={(v) => setTarget(typeof v === 'number' ? v : '')} w={90} />
+      {metric === 'duration' ? (
+        <DurationInput size="xs" value={target} onChange={setTarget} aria-label="Target" />
+      ) : (
+        <NumberInput size="xs" placeholder="Target" aria-label="Target" value={target} onChange={(v) => setTarget(typeof v === 'number' ? v : '')} w={90} />
+      )}
       <Button size="xs" variant="light" onClick={() => mutation.mutate()} loading={mutation.isPending} disabled={target === ''}>
         Add goal
       </Button>
@@ -156,7 +161,7 @@ function LogRow({ log }: { log: PracticeLog }) {
     <Table.Tr>
       <Table.Td>{new Date(log.performedAt).toLocaleString()}</Table.Td>
       <Table.Td>{log.metric}</Table.Td>
-      <Table.Td>{log.maxValue}</Table.Td>
+      <Table.Td>{log.maxValue != null ? formatMetricValue(log.metric, log.maxValue) : ''}</Table.Td>
       <Table.Td>
         <ActionIcon
           size="sm"
@@ -174,14 +179,15 @@ function LogRow({ log }: { log: PracticeLog }) {
 }
 
 function TrickStatCard({ stats }: { stats: MetricStats }) {
+  const fmt = (v: number, decimals = 0) => formatMetricValue(stats.metric, v, decimals)
   return (
     <Stack gap={2} p="xs" style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 4 }}>
       <Text size="xs" fw={600} tt="capitalize">
         {stats.metric}
       </Text>
-      <Text size="xs">Best: {stats.best ?? 'n/a'}</Text>
-      <Text size="xs">Mean: {stats.mean?.toFixed(1) ?? 'n/a'}</Text>
-      <Text size="xs">Total: {stats.totalValue != null ? stats.totalValue.toFixed(0) : stats.totalAttempts}</Text>
+      <Text size="xs">Best: {stats.best != null ? fmt(stats.best) : 'n/a'}</Text>
+      <Text size="xs">Mean: {stats.mean != null ? fmt(stats.mean, stats.metric === 'duration' ? 0 : 1) : 'n/a'}</Text>
+      <Text size="xs">Total: {stats.totalValue != null ? fmt(stats.totalValue) : stats.totalAttempts}</Text>
       {stats.longestRun != null ? <Text size="xs">Longest run: {stats.longestRun.toFixed(0)}</Text> : null}
       <Text size="xs" c="dimmed">
         Last practiced: {stats.lastPracticedAt ? new Date(stats.lastPracticedAt).toLocaleDateString() : 'never'}

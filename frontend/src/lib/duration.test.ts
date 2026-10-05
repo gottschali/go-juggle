@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { formatDuration, formatMetricValue, splitDuration } from './duration'
+
+describe('splitDuration', () => {
+  it('splits seconds into hours, minutes, and seconds', () => {
+    expect(splitDuration(3725)).toEqual({ hours: 1, minutes: 2, seconds: 5 })
+    expect(splitDuration(59)).toEqual({ hours: 0, minutes: 0, seconds: 59 })
+  })
+  it('rounds and clamps at zero', () => {
+    expect(splitDuration(89.6)).toEqual({ hours: 0, minutes: 1, seconds: 30 })
+    expect(splitDuration(-5)).toEqual({ hours: 0, minutes: 0, seconds: 0 })
+  })
+})
+
+describe('formatDuration', () => {
+  it('drops leading zero units and pads the rest', () => {
+    expect(formatDuration(45)).toBe('45s')
+    expect(formatDuration(125)).toBe('2m 05s')
+    expect(formatDuration(3725)).toBe('1h 02m 05s')
+    expect(formatDuration(0)).toBe('0s')
+  })
+})
+
+describe('formatMetricValue', () => {
+  it('formats durations as h/m/s and catches as numbers', () => {
+    expect(formatMetricValue('duration', 90)).toBe('1m 30s')
+    expect(formatMetricValue('catches', 41.6)).toBe('42')
+    expect(formatMetricValue('catches', 41.66, 1)).toBe('41.7')
+  })
+})

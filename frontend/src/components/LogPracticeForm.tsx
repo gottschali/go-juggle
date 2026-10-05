@@ -6,11 +6,12 @@ import { fetchLeastRecentlyPracticed, logPractice } from '../api/practice'
 import { createTrick, trickLabel } from '../api/tricks'
 import type { Metric } from '../api/types'
 import { CreatableSelect } from './CreatableSelect'
+import { DurationInput } from './DurationInput'
 import { uuidv7 } from '../lib/uuid'
 
 const metricOptions: { value: Metric; label: string }[] = [
   { value: 'catches', label: 'Catches' },
-  { value: 'duration', label: 'Duration (s)' },
+  { value: 'duration', label: 'Duration' },
 ]
 
 interface LogPracticeFormProps {
@@ -93,14 +94,19 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
           onChange={(v) => setMetric(v as Metric)}
           data={metricOptions}
         />
-        <NumberInput
-          size="xs"
-          placeholder={metric === 'catches' ? 'Catches' : 'Seconds'}
-          value={value}
-          onChange={(v) => setValue(typeof v === 'number' ? v : '')}
-          min={0}
-          w={120}
-        />
+        {metric === 'duration' ? (
+          <DurationInput size="xs" value={value} onChange={setValue} aria-label="Duration" />
+        ) : (
+          <NumberInput
+            size="xs"
+            placeholder="Catches"
+            aria-label="Catches"
+            value={value}
+            onChange={(v) => setValue(typeof v === 'number' ? v : '')}
+            min={0}
+            w={120}
+          />
+        )}
         <Button
           size="xs"
           leftSection={<CheckIcon size={14} />}

@@ -1,6 +1,9 @@
 import type { Goal } from '../api/types'
+import { formatDuration } from './duration'
 
-/** A goal in words, e.g. "best ≥ 100 catches". */
+/** A goal in words, e.g. "best ≥ 100 catches" or "total ≥ 1h 00m 00s". */
 export function goalSummary(goal: Pick<Goal, 'stat' | 'comparator' | 'target' | 'metric'>): string {
-  return `${goal.stat} ${goal.comparator === 'gte' ? '≥' : '≤'} ${goal.target} ${goal.metric}`
+  const op = goal.comparator === 'gte' ? '≥' : '≤'
+  if (goal.metric === 'duration') return `${goal.stat} ${op} ${formatDuration(goal.target)}`
+  return `${goal.stat} ${op} ${goal.target} ${goal.metric}`
 }
