@@ -382,36 +382,61 @@ func (s *TrickService) RemoveLink(ctx context.Context, owner, trickID, linkID pg
 	return nil
 }
 
-// Reference is an outgoing reference and the trick it points at.
+// Reference is a reference between two tricks, seen from one of them:
+// the trick at its other end, and whether it points away from the trick
+// (outgoing: "these are my prerequisites") or at it (incoming, a
+// backlink: "I am a prerequisite of these").
 type Reference struct {
-	ID     pgtype.UUID
-	Kind   dbgen.RefKind
+	ID       pgtype.UUID
+	Kind     dbgen.RefKind
+	Incoming bool
+	// Target is the trick at the reference's other end: what an outgoing
+	// one points at, where an incoming one comes from.
 	Target TrickView
 }
 
-// ListReferences lists the outgoing references of a trick user can read,
-// leaving out any whose target user can't read.
+// ListReferences lists the references of a trick user can read, both
+// ways: its own outgoing ones, then the incoming ones other tricks hold,
+// so a relation shows on both its tricks without being stored twice.
+// References whose other end user can't read are left out.
 func (s *TrickService) ListReferences(ctx context.Context, user, trickID pgtype.UUID) ([]Reference, error) {
 	if _, err := s.GetReadable(ctx, user, trickID); err != nil {
 		return nil, err
 	}
-	rows, err := s.q.ListReferenceTargets(ctx, trickID)
+	outgoing, err := s.q.ListReferenceTargets(ctx, trickID)
 	if err != nil {
 		return nil, fmt.Errorf("trick: list references: %w", err)
 	}
-	var targets []dbgen.Trick
+	incoming, err := s.q.ListReferenceSources(ctx, trickID)
+	if err != nil {
+		return nil, fmt.Errorf("trick: list backlinks: %w", err)
+	}
+	type end struct {
+		id       pgtype.UUID
+		kind     dbgen.RefKind
+		incoming bool
+		trick    dbgen.Trick
+	}
+	var ends []end
+	for _, r := range outgoing {
+		ends = append(ends, end{r.ID, r.Kind, false, r.Trick})
+	}
+	for _, r := range incoming {
+		ends = append(ends, end{r.ID, r.Kind, true, r.Trick})
+	}
+	var others []dbgen.Trick
 	var refs []Reference
-	for _, r := range rows {
-		if _, err := s.GetReadable(ctx, user, r.Trick.ID); err != nil {
+	for _, e := range ends {
+		if _, err := s.GetReadable(ctx, user, e.trick.ID); err != nil {
 			if errors.Is(err, ErrNotFound) {
 				continue
 			}
 			return nil, err
 		}
-		targets = append(targets, r.Trick)
-		refs = append(refs, Reference{ID: r.ID, Kind: r.Kind})
+		others = append(others, e.trick)
+		refs = append(refs, Reference{ID: e.id, Kind: e.kind, Incoming: e.incoming})
 	}
-	views, err := s.Views(ctx, targets)
+	views, err := s.Views(ctx, others)
 	if err != nil {
 		return nil, err
 	}

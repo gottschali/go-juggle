@@ -40,7 +40,7 @@ import {
   trickLabel,
   updateTrick,
 } from '../api/tricks'
-import type { LinkKind, ReferenceKind, Trick, TrickLink, TrickNote } from '../api/types'
+import type { LinkKind, ReferenceKind, Trick, TrickLink, TrickNote, TrickReference } from '../api/types'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { DifficultyPicker } from './DifficultyPicker'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
@@ -59,10 +59,18 @@ const isImageUrl = (url: string) => /\.(gif|png|jpe?g|webp)(\?.*)?$/i.test(url)
 /** Animations known to be drawn on plain white, which can be blended into the page (see TrickMedia.module.css). */
 const isOnWhite = (url: string) => /^https?:\/\/(www\.)?libraryofjuggling\.com\//i.test(url)
 
-const referenceKinds: { value: ReferenceKind; label: string }[] = [
-  { value: 'prerequisite', label: 'Prerequisites' },
-  { value: 'variation', label: 'Variations' },
-  { value: 'related', label: 'Related' },
+/**
+ * How a trick's references are grouped on its page. A reference shows on
+ * both its tricks: as stored on the one that holds it (outgoing), and as
+ * a backlink on the other (incoming), named from that side.
+ */
+const referenceGroups: { label: string; matches: (r: TrickReference) => boolean }[] = [
+  { label: 'Prerequisites', matches: (r) => r.kind === 'prerequisite' && r.direction === 'outgoing' },
+  { label: 'Leads to', matches: (r) => r.kind === 'prerequisite' && r.direction === 'incoming' },
+  { label: 'Variations', matches: (r) => r.kind === 'variation' && r.direction === 'outgoing' },
+  { label: 'Variation of', matches: (r) => r.kind === 'variation' && r.direction === 'incoming' },
+  // Symmetric: either way round, it's one relation.
+  { label: 'Related', matches: (r) => r.kind === 'related' },
 ]
 
 /** A section heading, matching the practice sections below it. */
@@ -278,7 +286,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
     onSuccess: () => {
       setTarget(null)
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['trick-refs', trickId] })
+      queryClient.invalidateQueries({ queryKey: ['trick-refs'] })
     },
     onError: async (err) => setError(await errorMessage(err)),
   })
@@ -325,36 +333,44 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
   )
 }
 
-/** Prerequisites, variations, and related tricks, each linking to that trick's page. */
+/**
+ * Prerequisites, variations, and related tricks, each linking to that
+ * trick's page, including the tricks that name this one (the backlinks).
+ * A reference can be removed by whoever owns the trick that holds it.
+ */
 function TrickReferences({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
   const refsQuery = useQuery({ queryKey: ['trick-refs', trick.id], queryFn: () => fetchTrickReferences(trick.id) })
   const remove = useMutation({
-    mutationFn: (refId: string) => removeTrickReference(trick.id, refId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trick-refs', trick.id] }),
+    mutationFn: (ref: TrickReference) =>
+      removeTrickReference(ref.direction === 'outgoing' ? trick.id : ref.trick.id, ref.id),
+    // Both tricks list it.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trick-refs'] }),
   })
   const refs = refsQuery.data ?? []
   if (refs.length === 0 && !trick.owned) return null
+  const removable = (r: TrickReference) => (r.direction === 'outgoing' ? trick.owned : r.trick.owned)
 
   return (
     <Stack gap={4}>
       <SectionTitle>Related tricks</SectionTitle>
-      {referenceKinds.map(({ value, label }) => {
-        const ofKind = refs.filter((r) => r.kind === value)
-        if (ofKind.length === 0) return null
+      {referenceGroups.map(({ label, matches }) => {
+        // A related pair stored both ways shows once.
+        const inGroup = refs.filter(matches).filter((r, i, all) => all.findIndex((o) => o.trick.id === r.trick.id) === i)
+        if (inGroup.length === 0) return null
         return (
-          <Group key={value} gap={4} align="baseline">
+          <Group key={label} gap={4} align="baseline">
             <Text size="xs" c="dimmed" w={100}>
               {label}
             </Text>
-            {ofKind.map((r) => (
+            {inGroup.map((r) => (
               <Badge
                 key={r.id}
                 variant="light"
                 style={{ textTransform: 'none' }}
                 rightSection={
-                  trick.owned ? (
-                    <ActionIcon size="xs" variant="transparent" color="gray" aria-label={`Remove ${trickLabel(r.trick)}`} onClick={() => remove.mutate(r.id)}>
+                  removable(r) ? (
+                    <ActionIcon size="xs" variant="transparent" color="gray" aria-label={`Remove ${trickLabel(r.trick)}`} onClick={() => remove.mutate(r)}>
                       <DeleteIcon size={10} />
                     </ActionIcon>
                   ) : null

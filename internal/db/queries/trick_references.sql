@@ -22,3 +22,12 @@ ORDER BY r.kind, t.name;
 
 -- name: SoftDeleteTrickReference :exec
 UPDATE trick_references SET deleted_at = $2, deleted_by = $3 WHERE id = $1;
+
+-- name: ListReferenceSources :many
+-- A trick's incoming references (the backlinks) with the trick each one
+-- comes from. Sources that were deleted drop out.
+SELECT r.id, r.kind, sqlc.embed(t)
+FROM trick_references r
+JOIN tricks t ON t.id = r.from_trick_id
+WHERE r.to_trick_id = $1 AND r.deleted_at IS NULL AND t.deleted_at IS NULL
+ORDER BY r.kind, t.name;

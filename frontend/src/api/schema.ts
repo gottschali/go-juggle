@@ -1934,10 +1934,15 @@ export interface components {
             note?: string;
         };
         ReferenceBody: {
+            /**
+             * @description outgoing: this trick refers to the other (its prerequisite, variation, ...); incoming: the other trick refers to this one
+             * @enum {string}
+             */
+            direction: "outgoing" | "incoming";
             id: string;
             /** @enum {string} */
             kind: "variation" | "prerequisite" | "related";
-            /** @description The trick this one refers to */
+            /** @description The trick at the reference's other end */
             trick: components["schemas"]["TrickBody"];
         };
         SettingsBody: {
