@@ -264,6 +264,19 @@ func (q *Queries) ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]
 	return items, nil
 }
 
+const sessionHasLogs = `-- name: SessionHasLogs :one
+SELECT EXISTS (
+    SELECT 1 FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL
+)::boolean AS has_logs
+`
+
+func (q *Queries) SessionHasLogs(ctx context.Context, sessionID pgtype.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, sessionHasLogs, sessionID)
+	var has_logs bool
+	err := row.Scan(&has_logs)
+	return has_logs, err
+}
+
 const softDeleteLog = `-- name: SoftDeleteLog :exec
 UPDATE practice_log SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1
 `

@@ -43,6 +43,46 @@ func TestPracticeSessionService_OwnershipEnforced(t *testing.T) {
 	}
 }
 
+func TestPracticeSessionService_DeleteOnlyEmpty(t *testing.T) {
+	q, pool := newTestDB(t)
+	sessions := NewPracticeSessionService(q)
+	logs := NewPracticeLogService(q)
+	tricks := NewTrickService(q, pool)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+
+	session, err := sessions.Create(ctx, owner.ID, newTestUUID(t), time.Now(), nil, nil)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "session-trick")))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	value := 10.0
+	log, err := logs.Create(ctx, owner.ID, CreateLogParams{
+		ID: newTestUUID(t), SessionID: session.ID, TrickID: trick.ID,
+		Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation, Attempts: 1,
+		SumValue: &value, MaxValue: &value, MinValue: &value, PerformedAt: time.Now(),
+	})
+	if err != nil {
+		t.Fatalf("create log: %v", err)
+	}
+
+	if err := sessions.Delete(ctx, owner.ID, session.ID); !errors.Is(err, ErrSessionNotEmpty) {
+		t.Fatalf("Delete of a session with logs = %v, want ErrSessionNotEmpty", err)
+	}
+	if err := logs.Delete(ctx, owner.ID, log.ID); err != nil {
+		t.Fatalf("delete log: %v", err)
+	}
+	if err := sessions.Delete(ctx, owner.ID, session.ID); err != nil {
+		t.Fatalf("Delete of an emptied session: %v", err)
+	}
+	if _, err := sessions.Get(ctx, owner.ID, session.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Get after Delete = %v, want ErrNotFound", err)
+	}
+}
+
 func TestPracticeSessionService_PauseResume(t *testing.T) {
 	q := newTestQueries(t)
 	sessions := NewPracticeSessionService(q)

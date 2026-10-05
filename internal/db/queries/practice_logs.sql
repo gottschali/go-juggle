@@ -43,3 +43,8 @@ LEFT JOIN siteswaps s ON s.id = t.siteswap_id
 LEFT JOIN practice_session ps ON ps.id = pl.session_id
 WHERE pl.user_id = $1 AND pl.deleted_at IS NULL
 ORDER BY pl.performed_at, pl.id;
+
+-- name: SessionHasLogs :one
+SELECT EXISTS (
+    SELECT 1 FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL
+)::boolean AS has_logs;
