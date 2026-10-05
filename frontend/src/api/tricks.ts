@@ -1,4 +1,6 @@
+import { looksLikeSiteswap } from '../lib/siteswapDetect'
 import { apiClient } from './client'
+import { fetchSiteswapInfo } from './siteswap'
 import type { LinkKind, ReferenceKind, Trick, TrickInput, TrickLink, TrickNote, TrickReference } from './types'
 
 /** The current user's own tricks. */
@@ -76,3 +78,13 @@ export const fetchTrickForSiteswap = async (siteswap: string): Promise<Trick | n
 /** A trick's display name: its name, else its siteswap. */
 export const trickLabel = (trick: Pick<Trick, 'name' | 'siteswap'>): string =>
   trick.name ?? trick.siteswap ?? '(unnamed)'
+
+/**
+ * A new trick's fields from just a typed name: a name that is itself a
+ * valid siteswap ("531") gets that siteswap too.
+ */
+export async function trickFieldsFromName(name: string): Promise<TrickInput> {
+  if (!looksLikeSiteswap(name)) return { name }
+  const info = await fetchSiteswapInfo(name.trim())
+  return info.valid ? { name, siteswap: name.trim() } : { name }
+}
