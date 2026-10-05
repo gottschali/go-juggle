@@ -1,11 +1,11 @@
 import { ActionIcon, Alert, Anchor, Badge, Button, Group, Loader, Stack, Table, Text, TextInput, Title, Tooltip } from '@mantine/core'
-import { DeleteIcon, RemoveIcon, SettingsIcon, ViewIcon } from '../icons'
+import { RemoveIcon, SettingsIcon, ViewIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { assignTag, createTag, fetchTags, fetchTagsForTrick, removeTag } from '../api/tags'
 import { errorMessage } from '../api/auth'
-import { createTrick, deleteTrick, fetchTricks, trickLabel } from '../api/tricks'
+import { createTrick, fetchTricks, trickLabel } from '../api/tricks'
 import type { Tag, Trick } from '../api/types'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { tagColor } from '../lib/tagColor'
@@ -87,12 +87,6 @@ function TrickTags({ trick }: { trick: Trick }) {
 }
 
 function TrickRow({ trick }: { trick: Trick }) {
-  const queryClient = useQueryClient()
-  const deleteMutation = useMutation({
-    mutationFn: () => deleteTrick(trick.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tricks'] }),
-  })
-
   return (
     <Table.Tr>
       <Table.Td>
@@ -120,17 +114,6 @@ function TrickRow({ trick }: { trick: Trick }) {
               aria-label={`View ${trickLabel(trick)}`}
             >
               <ViewIcon size={16} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Delete trick">
-            <ActionIcon
-              color="red"
-              variant="subtle"
-              aria-label={`Delete ${trickLabel(trick)}`}
-              onClick={() => deleteMutation.mutate()}
-              loading={deleteMutation.isPending}
-            >
-              <DeleteIcon size={16} />
             </ActionIcon>
           </Tooltip>
         </Group>
