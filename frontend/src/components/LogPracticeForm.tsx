@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { logPractice } from '../api/practice'
 import type { Metric } from '../api/types'
+import { invalidatePracticeData } from '../lib/practiceQueries'
 import { DurationInput } from './DurationInput'
 import { TrickPicker } from './TrickPicker'
 import { uuidv7 } from '../lib/uuid'
@@ -49,16 +50,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
       }),
     onSuccess: () => {
       setValue('')
-      queryClient.invalidateQueries({ queryKey: ['trick-stats', trickId] })
-      queryClient.invalidateQueries({ queryKey: ['trick-logs', trickId] })
-      queryClient.invalidateQueries({ queryKey: ['least-recent'] })
-      queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })
-      // Goals (and the projects made of them) measure progress from logs.
-      queryClient.invalidateQueries({ queryKey: ['goals'] })
-      queryClient.invalidateQueries({ queryKey: ['projects'] })
-      queryClient.invalidateQueries({ queryKey: ['project'] })
-      queryClient.invalidateQueries({ queryKey: ['activity'] })
-      queryClient.invalidateQueries({ queryKey: ['stats-summary'] })
+      invalidatePracticeData(queryClient, trickId)
       if (sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', sessionId] })
       onLogged?.()
     },
