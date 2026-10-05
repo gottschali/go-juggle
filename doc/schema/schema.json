@@ -2491,6 +2491,63 @@
           ]
         }
       ]
+    },
+    {
+      "name": "public.user_settings",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "practice_reminders",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "user_settings_pkey",
+          "def": "CREATE UNIQUE INDEX user_settings_pkey ON public.user_settings USING btree (user_id)",
+          "table": "public.user_settings",
+          "columns": [
+            "user_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "user_settings_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.user_settings",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "user_settings_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (user_id)",
+          "table": "public.user_settings",
+          "referenced_table": "",
+          "columns": [
+            "user_id"
+          ]
+        }
+      ]
     }
   ],
   "relations": [
@@ -3195,6 +3252,19 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.user_settings",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_one",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
     }
   ],
   "functions": [

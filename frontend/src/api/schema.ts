@@ -619,6 +619,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get settings */
+        get: operations["get-settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch settings */
+        patch: operations["patch-settings"];
+        trace?: never;
+    };
     "/stats/activity": {
         parameters: {
             query?: never;
@@ -1472,6 +1490,15 @@ export interface components {
             description?: string;
             name?: string;
         };
+        "Patch-settingsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Patch-settingsRequest.json
+             */
+            readonly $schema?: string;
+            practiceReminders?: boolean;
+        };
         "Patch-tags-by-idRequest": {
             /**
              * Format: uri
@@ -1811,6 +1838,16 @@ export interface components {
             kind: "variation" | "prerequisite" | "related";
             /** @description The trick this one refers to */
             trick: components["schemas"]["TrickBody"];
+        };
+        SettingsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SettingsBody.json
+             */
+            readonly $schema?: string;
+            /** @description Remind the user, in the app and on the installed app's icon, on days they haven't practiced yet */
+            practiceReminders: boolean;
         };
         Siteswap: {
             /**
@@ -3744,6 +3781,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch-settingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsBody"];
                 };
             };
             /** @description Error */

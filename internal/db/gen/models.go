@@ -515,3 +515,9 @@ type User struct {
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }
+
+type UserSetting struct {
+	UserID            pgtype.UUID        `json:"user_id"`
+	PracticeReminders bool               `json:"practice_reminders"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+}
