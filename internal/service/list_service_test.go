@@ -165,12 +165,12 @@ func TestListService_VisibilityAndOwnership(t *testing.T) {
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("Entries of a public list = %v, %v; want its one item", entries, err)
 	}
-	readable, err := f.lists.ListReadable(ctx, other.ID)
+	discovered, _, err := f.lists.Discover(ctx, other.ID, DiscoverParams{Search: f.list.Name, Sort: SortRecent, Limit: 10})
 	if err != nil {
-		t.Fatalf("ListReadable: %v", err)
+		t.Fatalf("Discover: %v", err)
 	}
-	if !containsList(readable, f.list.ID) {
-		t.Error("a public list should be in everyone's ListReadable")
+	if !containsList(discovered, f.list.ID) {
+		t.Error("a public list should be discoverable by everyone")
 	}
 
 	// Read-only to everyone but the owner.
@@ -376,5 +376,96 @@ func TestListService_AddSiteswapsReusesTricksAndSkipsMembers(t *testing.T) {
 	other := createTestUser(t, f.q)
 	if _, err := f.lists.AddSiteswaps(ctx, other.ID, f.list.ID, []string{"3"}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("other user's add err = %v, want ErrNotFound", err)
+	}
+}
+
+func TestListService_FollowForkDiscover(t *testing.T) {
+	f := newListFixture(t, 3)
+	ctx := context.Background()
+	reader := createTestUser(t, f.q)
+
+	// A private list can't be followed, forked, or discovered by others.
+	if err := f.lists.Follow(ctx, reader.ID, f.list.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("follow private: err = %v, want ErrNotFound", err)
+	}
+	if _, err := f.lists.Fork(ctx, reader.ID, f.list.ID, newTestUUID(t)); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("fork private: err = %v, want ErrNotFound", err)
+	}
+	public := dbgen.ListVisibilityPublic
+	if _, err := f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &public}); err != nil {
+		t.Fatalf("make public: %v", err)
+	}
+
+	// Discover finds it by name for others, never for its owner.
+	page, total, err := f.lists.Discover(ctx, reader.ID, DiscoverParams{Search: f.list.Name, Sort: SortPopular, Limit: 10})
+	if err != nil || total != 1 || len(page) != 1 || page[0].ID != f.list.ID {
+		t.Fatalf("Discover = %d lists (total %d), %v; want just the public list", len(page), total, err)
+	}
+	if own, _, _ := f.lists.Discover(ctx, f.owner.ID, DiscoverParams{Search: f.list.Name, Sort: SortPopular, Limit: 10}); len(own) != 0 {
+		t.Errorf("owner discovers their own list")
+	}
+
+	// Following puts it in the reader's library, once.
+	if err := f.lists.Follow(ctx, f.owner.ID, f.list.ID); !errors.Is(err, ErrOwnList) {
+		t.Errorf("follow own: err = %v, want ErrOwnList", err)
+	}
+	for range 2 {
+		if err := f.lists.Follow(ctx, reader.ID, f.list.ID); err != nil {
+			t.Fatalf("Follow: %v", err)
+		}
+	}
+	inLibrary := func(user pgtype.UUID) *ListView {
+		lib, err := f.lists.Library(ctx, user)
+		if err != nil {
+			t.Fatalf("Library: %v", err)
+		}
+		for i := range lib {
+			if lib[i].ID == f.list.ID {
+				return &lib[i]
+			}
+		}
+		return nil
+	}
+	if v := inLibrary(reader.ID); v == nil || !v.Following || v.FollowerCount != 1 {
+		t.Fatalf("reader's library entry = %+v, want followed with 1 follower", v)
+	}
+
+	// Forking copies the items in order into a private list of the reader's.
+	fork, err := f.lists.Fork(ctx, reader.ID, f.list.ID, newTestUUID(t))
+	if err != nil {
+		t.Fatalf("Fork: %v", err)
+	}
+	if fork.UserID != reader.ID || fork.Visibility != dbgen.ListVisibilityPrivate || fork.ForkedFromID != f.list.ID {
+		t.Errorf("fork = %+v, want the reader's private copy of %v", fork, f.list.ID)
+	}
+	entries, err := f.lists.Entries(ctx, reader.ID, fork.ID)
+	if err != nil {
+		t.Fatalf("fork entries: %v", err)
+	}
+	if len(entries) != 3 || entries[0].Trick.ID != f.items[0].ID || entries[2].Trick.ID != f.items[2].ID {
+		t.Fatalf("fork entries = %d, want the 3 items in order", len(entries))
+	}
+	source, err := f.lists.GetReadable(ctx, reader.ID, f.list.ID)
+	if err != nil || source.ForkCount != 1 {
+		t.Errorf("source fork count = %d, %v; want 1", source.ForkCount, err)
+	}
+	forkView, err := f.lists.GetReadable(ctx, reader.ID, fork.ID)
+	if err != nil || forkView.ForkedFromName != f.list.Name {
+		t.Errorf("fork's source name = %q, %v; want %q", forkView.ForkedFromName, err, f.list.Name)
+	}
+
+	// Going private hides it from followers; unfollowing still works.
+	private := dbgen.ListVisibilityPrivate
+	if _, err := f.lists.Update(ctx, f.owner.ID, f.list.ID, ListPatch{Visibility: &private}); err != nil {
+		t.Fatalf("make private: %v", err)
+	}
+	if v := inLibrary(reader.ID); v != nil {
+		t.Errorf("a list gone private is still in the follower's library")
+	}
+	if forkView, _ := f.lists.GetReadable(ctx, reader.ID, fork.ID); forkView.ForkedFromName != "" {
+		t.Errorf("fork still names a source that went private: %q", forkView.ForkedFromName)
+	}
+	if err := f.lists.Unfollow(ctx, reader.ID, f.list.ID); err != nil {
+		t.Errorf("Unfollow: %v", err)
 	}
 }

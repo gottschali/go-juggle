@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -18,23 +19,49 @@ type listBody struct {
 	Owned       bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this list"`
 	BuiltIn     bool    `json:"builtIn" doc:"One of the app's built-in lists"`
 	ItemCount   int64   `json:"itemCount"`
-	CreatedAt   string  `json:"createdAt"`
-	UpdatedAt   string  `json:"updatedAt"`
+	Following   bool    `json:"following" doc:"Whether the current user follows this list"`
+	// Followers plus forks rank public lists by popularity.
+	FollowerCount int64        `json:"followerCount"`
+	ForkCount     int64        `json:"forkCount"`
+	ForkedFrom    *listRefBody `json:"forkedFrom,omitempty" doc:"The list this one was forked from, if the current user can still read it"`
+	CreatedAt     string       `json:"createdAt"`
+	UpdatedAt     string       `json:"updatedAt"`
+}
+
+type listRefBody struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 func toListBody(l service.ListView, viewer pgtype.UUID) listBody {
 	return listBody{
-		ID:          pgUUID(l.ID),
-		Name:        l.Name,
-		Description: pgText(l.Description),
-		Icon:        pgText(l.Icon),
-		Visibility:  string(l.Visibility),
-		Owned:       l.UserID == viewer,
-		BuiltIn:     l.BuiltIn,
-		ItemCount:   l.ItemCount,
-		CreatedAt:   pgTime(l.CreatedAt),
-		UpdatedAt:   pgTime(l.UpdatedAt),
+		ID:            pgUUID(l.ID),
+		Name:          l.Name,
+		Description:   pgText(l.Description),
+		Icon:          pgText(l.Icon),
+		Visibility:    string(l.Visibility),
+		Owned:         l.UserID == viewer,
+		BuiltIn:       l.BuiltIn,
+		ItemCount:     l.ItemCount,
+		Following:     l.Following,
+		FollowerCount: l.FollowerCount,
+		ForkCount:     l.ForkCount,
+		ForkedFrom:    forkedFrom(l),
+		CreatedAt:     pgTime(l.CreatedAt),
+		UpdatedAt:     pgTime(l.UpdatedAt),
 	}
+}
+
+func forkedFrom(l service.ListView) *listRefBody {
+	if !l.ForkedFromID.Valid || l.ForkedFromName == "" {
+		return nil
+	}
+	return &listRefBody{ID: pgUUID(l.ForkedFromID), Name: l.ForkedFromName}
+}
+
+type discoverBody struct {
+	Lists []listBody `json:"lists"`
+	Total int64      `json:"total" doc:"How many lists match, across all pages"`
 }
 
 type listEntryBody struct {
@@ -55,9 +82,10 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		return &struct{ Body listBody }{Body: toListBody(view, user.ID)}, nil
 	}
 
+	// The user's library: own, followed, and built-in lists.
 	huma.Get(api, "/lists", func(ctx context.Context, _ *struct{}) (*struct{ Body []listBody }, error) {
 		user, _ := UserFromContext(ctx)
-		views, err := lists.ListReadable(ctx, user.ID)
+		views, err := lists.Library(ctx, user.ID)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to list lists", err)
 		}
@@ -66,6 +94,82 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			body[i] = toListBody(v, user.ID)
 		}
 		return &struct{ Body []listBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	huma.Get(api, "/lists/discover", func(ctx context.Context, input *struct {
+		Search string `query:"q" maxLength:"100" doc:"Matches list names, case-insensitively"`
+		Sort   string `query:"sort" enum:"popular,recent" default:"popular" doc:"popular: most followers plus forks first; recent: newest first"`
+		Limit  int32  `query:"limit" minimum:"1" maximum:"100" default:"12"`
+		Offset int32  `query:"offset" minimum:"0" default:"0"`
+	}) (*struct{ Body discoverBody }, error) {
+		user, _ := UserFromContext(ctx)
+		views, total, err := lists.Discover(ctx, user.ID, service.DiscoverParams{
+			Search: input.Search,
+			Sort:   service.DiscoverSort(input.Sort),
+			Limit:  input.Limit,
+			Offset: input.Offset,
+		})
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to list public lists", err)
+		}
+		body := discoverBody{Lists: make([]listBody, len(views)), Total: total}
+		for i, v := range views {
+			body.Lists[i] = toListBody(v, user.ID)
+		}
+		return &struct{ Body discoverBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	huma.Put(api, "/lists/{id}/follow", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{ Body listBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if err := lists.Follow(ctx, user.ID, id); err != nil {
+			if errors.Is(err, service.ErrOwnList) {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+			return nil, serviceErrStatus(err)
+		}
+		return respond(ctx, user, id)
+	}, requireAuth(api, auth))
+
+	huma.Delete(api, "/lists/{id}/follow", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{}, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if err := lists.Unfollow(ctx, user.ID, id); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{}{}, nil
+	}, requireAuth(api, auth))
+
+	huma.Post(api, "/lists/{id}/fork", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			ID string `json:"id" doc:"Client-generated UUIDv7 for the copy"`
+		}
+	}) (*struct{ Body listBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		newID, err := parseUUID(input.Body.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		fork, err := lists.Fork(ctx, user.ID, id, newID)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(ctx, user, fork.ID)
 	}, requireAuth(api, auth))
 
 	huma.Post(api, "/lists", func(ctx context.Context, input *struct {

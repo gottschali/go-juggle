@@ -102,6 +102,13 @@ and the API around it, so later changes can see why things are the way they are.
   built-in trick without copying it. Another user's private list reads as 404,
   not 403, so its existence isn't revealed.
 - **Write:** owner only. A reader gets 403.
+- **Following and forking public lists:** following (`trick_list_follows`) adds
+  someone else's public list to the follower's library by reference; it drops
+  out again if the owner makes it private. Forking copies a readable list into a
+  new private list of the forker's (`trick_lists.forked_from_id` records the
+  source) holding the same tricks, not copies of them. Because the fork is the
+  forker's own list, those tricks stay readable to them even if the source later
+  goes private: what was once shared stays usable by whoever saved it.
 
 ### Ordering
 

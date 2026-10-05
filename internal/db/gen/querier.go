@@ -30,6 +30,7 @@ type Querier interface {
 	DeleteTrickNote(ctx context.Context, arg DeleteTrickNoteParams) error
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
+	FollowTrickList(ctx context.Context, arg FollowTrickListParams) error
 	GetBuiltinSeedChecksum(ctx context.Context, name string) (string, error)
 	GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error)
 	GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error)
@@ -49,7 +50,7 @@ type Querier interface {
 	GetTrickList(ctx context.Context, id pgtype.UUID) (TrickList, error)
 	GetTrickListByOwnerName(ctx context.Context, arg GetTrickListByOwnerNameParams) (TrickList, error)
 	GetTrickListItem(ctx context.Context, arg GetTrickListItemParams) (TrickListItem, error)
-	GetTrickListWithOwner(ctx context.Context, id pgtype.UUID) (GetTrickListWithOwnerRow, error)
+	GetTrickListWithOwner(ctx context.Context, arg GetTrickListWithOwnerParams) (GetTrickListWithOwnerRow, error)
 	GetTrickNote(ctx context.Context, arg GetTrickNoteParams) (TrickNote, error)
 	GetTrickReference(ctx context.Context, id pgtype.UUID) (TrickReference, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
@@ -67,12 +68,17 @@ type Querier interface {
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
 	ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickParams) ([]Goal, error)
 	ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
+	// A user's library: their own lists, the public lists they follow, and the
+	// built-in ones, own first. is_built_in marks the system account's lists;
+	// other owners stay anonymous.
+	ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error)
 	ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error)
 	ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams) ([]PracticeLog, error)
 	ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
-	// The user's own lists plus everyone's public ones, own first. is_built_in
-	// marks the system account's lists; other owners stay anonymous.
-	ListReadableTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListReadableTrickListsRow, error)
+	// One page of other users' public lists (built-in ones are listed in every
+	// library already), filtered by a name search and ordered by popularity
+	// (followers plus forks) or recency. total_count is the unpaged count.
+	ListPublicTrickLists(ctx context.Context, arg ListPublicTrickListsParams) ([]ListPublicTrickListsRow, error)
 	// Every trick the user can read (see IsTrickReadable): their own plus
 	// those on public lists and their own lists. Pickers use it to offer
 	// built-in tricks alongside the user's.
@@ -133,6 +139,7 @@ type Querier interface {
 	// count of logged entries and is always 1-per-log for observation-grain
 	// rows. NULL only when no log for the metric recorded a value.
 	TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error)
+	UnfollowTrickList(ctx context.Context, arg UnfollowTrickListParams) error
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, error)
 	UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error)
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)

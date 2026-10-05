@@ -19,6 +19,10 @@ import (
 // reordered or edited it since. The client should refetch and retry.
 var ErrStaleNeighbours = errors.New("list: neighbours no longer adjacent")
 
+// ErrOwnList is returned for following one's own list: it's in the
+// library already.
+var ErrOwnList = errors.New("that list is your own")
+
 // ListService wraps trick lists: the user's own (private or public) and
 // the built-in ones, which are public lists owned by the system account.
 // Anyone can read a public list; only its owner can change it.
@@ -34,11 +38,35 @@ func NewListService(q *dbgen.Queries, db TxBeginner) *ListService {
 	return &ListService{q: q, db: db, tricks: NewTrickService(q, db)}
 }
 
-// ListView is a list plus what the API shows alongside it.
+// ListView is a list plus what the API shows alongside it, from the
+// viewing user's point of view.
 type ListView struct {
 	dbgen.TrickList
-	BuiltIn   bool
-	ItemCount int64
+	BuiltIn       bool
+	ItemCount     int64
+	Following     bool
+	FollowerCount int64
+	ForkCount     int64
+	// ForkedFromName is the source list's name, "" when it isn't a fork
+	// or the viewer can no longer read the source.
+	ForkedFromName string
+}
+
+// DiscoverSort orders Discover's results.
+type DiscoverSort string
+
+// The orders Discover supports.
+const (
+	SortPopular DiscoverSort = "popular"
+	SortRecent  DiscoverSort = "recent"
+)
+
+// DiscoverParams pages through other users' public lists.
+type DiscoverParams struct {
+	Search string
+	Sort   DiscoverSort
+	Limit  int32
+	Offset int32
 }
 
 // ListFields is a new list's metadata.
@@ -82,23 +110,60 @@ func (s *ListService) Create(ctx context.Context, owner, id pgtype.UUID, f ListF
 	return list, nil
 }
 
-// ListReadable lists user's own lists and everyone's public ones.
-func (s *ListService) ListReadable(ctx context.Context, user pgtype.UUID) ([]ListView, error) {
-	rows, err := s.q.ListReadableTrickLists(ctx, user)
+// Library lists user's own lists, the public lists they follow, and the
+// built-in ones.
+func (s *ListService) Library(ctx context.Context, user pgtype.UUID) ([]ListView, error) {
+	rows, err := s.q.ListLibraryTrickLists(ctx, user)
 	if err != nil {
-		return nil, fmt.Errorf("list: %w", err)
+		return nil, fmt.Errorf("list: library: %w", err)
 	}
 	views := make([]ListView, len(rows))
 	for i, r := range rows {
-		views[i] = ListView{TrickList: r.TrickList, BuiltIn: r.IsBuiltIn, ItemCount: r.ItemCount}
+		views[i] = ListView{
+			TrickList: r.TrickList, BuiltIn: r.IsBuiltIn, ItemCount: r.ItemCount, Following: r.Following,
+			FollowerCount: r.FollowerCount, ForkCount: r.ForkCount, ForkedFromName: r.ForkedFromName,
+		}
 	}
 	return views, nil
+}
+
+// Discover returns one page of other users' public lists and the total
+// number matching, most popular (followers plus forks) or newest first.
+func (s *ListService) Discover(ctx context.Context, user pgtype.UUID, p DiscoverParams) ([]ListView, int64, error) {
+	rows, err := s.q.ListPublicTrickLists(ctx, dbgen.ListPublicTrickListsParams{
+		UserID:    user,
+		Search:    strings.TrimSpace(p.Search),
+		Sort:      string(p.Sort),
+		RowLimit:  p.Limit,
+		RowOffset: p.Offset,
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("list: discover: %w", err)
+	}
+	views := make([]ListView, len(rows))
+	var total int64
+	for i, r := range rows {
+		views[i] = ListView{
+			TrickList: r.TrickList, BuiltIn: r.IsBuiltIn, ItemCount: r.ItemCount, Following: r.Following,
+			FollowerCount: r.FollowerCount, ForkCount: r.ForkCount, ForkedFromName: r.ForkedFromName,
+		}
+		total = r.TotalCount
+	}
+	if len(rows) == 0 && p.Offset > 0 {
+		// Past the last page: the window count isn't available, so ask
+		// for the first page's.
+		_, total, err = s.Discover(ctx, user, DiscoverParams{Search: p.Search, Sort: p.Sort, Limit: 1})
+		if err != nil {
+			return nil, 0, err
+		}
+	}
+	return views, total, nil
 }
 
 // GetReadable fetches a list user owns or that is public. Anyone else's
 // private list is ErrNotFound, so its existence doesn't leak.
 func (s *ListService) GetReadable(ctx context.Context, user, id pgtype.UUID) (ListView, error) {
-	row, err := s.q.GetTrickListWithOwner(ctx, id)
+	row, err := s.q.GetTrickListWithOwner(ctx, dbgen.GetTrickListWithOwnerParams{ID: id, UserID: user})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ListView{}, ErrNotFound
@@ -108,7 +173,85 @@ func (s *ListService) GetReadable(ctx context.Context, user, id pgtype.UUID) (Li
 	if row.TrickList.UserID != user && row.TrickList.Visibility != dbgen.ListVisibilityPublic {
 		return ListView{}, ErrNotFound
 	}
-	return ListView{TrickList: row.TrickList, BuiltIn: row.IsBuiltIn, ItemCount: row.ItemCount}, nil
+	return ListView{
+		TrickList: row.TrickList, BuiltIn: row.IsBuiltIn, ItemCount: row.ItemCount, Following: row.Following,
+		FollowerCount: row.FollowerCount, ForkCount: row.ForkCount, ForkedFromName: row.ForkedFromName,
+	}, nil
+}
+
+// Follow adds someone else's public list to user's library. Following a
+// list twice is a no-op.
+func (s *ListService) Follow(ctx context.Context, user, id pgtype.UUID) error {
+	list, err := s.GetReadable(ctx, user, id)
+	if err != nil {
+		return err
+	}
+	if list.UserID == user {
+		return ErrOwnList
+	}
+	if err := s.q.FollowTrickList(ctx, dbgen.FollowTrickListParams{
+		UserID: user, TrickListID: id, CreatedAt: requiredTimestamptz(time.Now()),
+	}); err != nil {
+		return fmt.Errorf("list: follow: %w", err)
+	}
+	return nil
+}
+
+// Unfollow takes a list out of user's library. Unfollowing a list they
+// don't follow is a no-op, and works even after the list went private.
+func (s *ListService) Unfollow(ctx context.Context, user, id pgtype.UUID) error {
+	if err := s.q.UnfollowTrickList(ctx, dbgen.UnfollowTrickListParams{UserID: user, TrickListID: id}); err != nil {
+		return fmt.Errorf("list: unfollow: %w", err)
+	}
+	return nil
+}
+
+// Fork copies a list user can read into a new private list of theirs, as
+// newID: its name, description, icon, and items in order. The copy holds
+// the same tricks (not copies of them) and is independent from then on.
+func (s *ListService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.TrickList, error) {
+	src, err := s.GetReadable(ctx, user, id)
+	if err != nil {
+		return dbgen.TrickList{}, err
+	}
+	var fork dbgen.TrickList
+	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		now := requiredTimestamptz(time.Now())
+		fork, err = q.CreateTrickList(ctx, dbgen.CreateTrickListParams{
+			ID:           newID,
+			UserID:       user,
+			Name:         src.Name,
+			Description:  src.Description,
+			Icon:         src.Icon,
+			Visibility:   dbgen.ListVisibilityPrivate,
+			ForkedFromID: src.ID,
+			CreatedAt:    now,
+			CreatedBy:    user,
+		})
+		if err != nil {
+			return fmt.Errorf("list: fork: %w", err)
+		}
+		entries, err := q.ListTrickListEntries(ctx, src.ID)
+		if err != nil {
+			return fmt.Errorf("list: fork: entries: %w", err)
+		}
+		for i, key := range fracindex.Spread(len(entries)) {
+			if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
+				TrickListID: newID,
+				TrickID:     entries[i].Trick.ID,
+				Position:    key,
+				CreatedAt:   now,
+				CreatedBy:   user,
+			}); err != nil {
+				return fmt.Errorf("list: fork: copy item: %w", err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return dbgen.TrickList{}, err
+	}
+	return fork, nil
 }
 
 // Update applies a patch to a list owner owns.

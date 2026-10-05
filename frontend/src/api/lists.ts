@@ -61,3 +61,27 @@ export const addSiteswapsToList = async (listId: string, notations: string[]): P
   const body = await apiClient.post(`lists/${listId}/siteswaps`, { json: { notations } }).json<{ added: number }>()
   return body.added
 }
+
+export type DiscoverSort = 'popular' | 'recent'
+
+/** One page of other users' public lists, plus how many match in total. */
+export const discoverLists = async (params: {
+  q?: string
+  sort: DiscoverSort
+  limit: number
+  offset: number
+}): Promise<{ lists: TrickList[]; total: number }> =>
+  apiClient
+    .get('lists/discover', { searchParams: { ...params, q: params.q ?? '' } })
+    .json<{ lists: TrickList[]; total: number }>()
+
+/** Adds someone else's public list to the current user's library. */
+export const followList = async (id: string): Promise<TrickList> => apiClient.put(`lists/${id}/follow`).json<TrickList>()
+
+export const unfollowList = async (id: string): Promise<void> => {
+  await apiClient.delete(`lists/${id}/follow`)
+}
+
+/** Copies a readable list (its items, in order) into a new private list of the current user's. */
+export const forkList = async (id: string, copyId: string): Promise<TrickList> =>
+  apiClient.post(`lists/${id}/fork`, { json: { id: copyId } }).json<TrickList>()
