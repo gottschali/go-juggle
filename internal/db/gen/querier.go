@@ -11,6 +11,9 @@ import (
 )
 
 type Querier interface {
+	// Every local day (in time zone tz) with a log or a session, newest
+	// first: what streaks are counted from.
+	ActiveDays(ctx context.Context, arg ActiveDaysParams) ([]pgtype.Date, error)
 	AddProjectGoal(ctx context.Context, arg AddProjectGoalParams) error
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
 	AddTrickTag(ctx context.Context, arg AddTrickTagParams) (TrickTag, error)
@@ -26,6 +29,11 @@ type Querier interface {
 	CreateTrickList(ctx context.Context, arg CreateTrickListParams) (TrickList, error)
 	CreateTrickReference(ctx context.Context, arg CreateTrickReferenceParams) (TrickReference, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
+	// Per local day (in time zone tz) between from_time and to_time: how many
+	// logs and sessions there were and roughly how long was practiced. Time
+	// is whichever is larger of the ended sessions' lengths and the logged
+	// durations, since a session usually contains its duration logs.
+	DailyActivity(ctx context.Context, arg DailyActivityParams) ([]DailyActivityRow, error)
 	DeleteExpiredSessions(ctx context.Context) error
 	DeleteSession(ctx context.Context, id pgtype.UUID) error
 	DeleteTrickLink(ctx context.Context, id pgtype.UUID) error

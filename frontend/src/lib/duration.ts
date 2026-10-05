@@ -10,12 +10,13 @@ export function splitDuration(totalSeconds: number): { hours: number; minutes: n
 
 /**
  * A duration in seconds as "1h 02m 05s", "2m 05s", or "45s": leading zero
- * units are dropped, later ones padded so a column of them lines up.
+ * units are dropped, later ones padded so a column of them lines up. Whole
+ * minutes of an hour or more drop the seconds ("58h 21m").
  */
 export function formatDuration(totalSeconds: number): string {
   const { hours, minutes, seconds } = splitDuration(totalSeconds)
   const pad = (n: number) => String(n).padStart(2, '0')
-  if (hours > 0) return `${hours}h ${pad(minutes)}m ${pad(seconds)}s`
+  if (hours > 0) return seconds > 0 ? `${hours}h ${pad(minutes)}m ${pad(seconds)}s` : `${hours}h ${pad(minutes)}m`
   if (minutes > 0) return `${minutes}m ${pad(seconds)}s`
   return `${seconds}s`
 }

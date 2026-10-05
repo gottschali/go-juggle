@@ -72,6 +72,8 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged }: 
       queryClient.invalidateQueries({ queryKey: ['goals'] })
       queryClient.invalidateQueries({ queryKey: ['projects'] })
       queryClient.invalidateQueries({ queryKey: ['project'] })
+      queryClient.invalidateQueries({ queryKey: ['activity'] })
+      queryClient.invalidateQueries({ queryKey: ['stats-summary'] })
       if (sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', sessionId] })
       onLogged?.()
     },

@@ -2,6 +2,11 @@ package web
 
 import (
 	"context"
+	"time"
+
+	// The server image has no system zone database; activity days are
+	// counted in the user's zone.
+	_ "time/tzdata"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -37,6 +42,24 @@ type statsSummaryBody struct {
 	SessionsWithLogs int64 `json:"sessionsWithLogs" doc:"Practice sessions with at least one log"`
 }
 
+type dayActivityBody struct {
+	Date     string  `json:"date" doc:"Local date, YYYY-MM-DD"`
+	Logs     int64   `json:"logs"`
+	Sessions int64   `json:"sessions"`
+	Seconds  float64 `json:"seconds" doc:"Time practiced: the longer of the day's ended sessions and its logged durations"`
+}
+
+type streakBody struct {
+	Current        int  `json:"current" doc:"Consecutive practice days up to today, or up to yesterday if today has none yet"`
+	Longest        int  `json:"longest"`
+	PracticedToday bool `json:"practicedToday"`
+}
+
+type activityBody struct {
+	Days   []dayActivityBody `json:"days" nullable:"false" doc:"Days with practice only, oldest first"`
+	Streak streakBody        `json:"streak"`
+}
+
 type suggestedTrickBody struct {
 	Trick           trickBody `json:"trick"`
 	LastPracticedAt *string   `json:"lastPracticedAt"`
@@ -59,6 +82,41 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			TricksPracticed:  row.TricksPracticed,
 			SessionsWithLogs: row.SessionsWithLogs,
 		}}, nil
+	}, requireAuth(api, auth))
+
+	// Practice per local day, for the profile's activity calendar, plus
+	// the current streak.
+	huma.Get(api, "/stats/activity", func(ctx context.Context, input *struct {
+		From string `query:"from" required:"true" format:"date" doc:"First day, YYYY-MM-DD"`
+		To   string `query:"to" required:"true" format:"date" doc:"Last day, YYYY-MM-DD"`
+		TZ   string `query:"tz" default:"UTC" doc:"IANA time zone the days are counted in, e.g. Europe/Zurich"`
+	}) (*struct{ Body activityBody }, error) {
+		user, _ := UserFromContext(ctx)
+		loc, err := time.LoadLocation(input.TZ)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity("unknown time zone " + input.TZ)
+		}
+		from, errFrom := time.Parse(time.DateOnly, input.From)
+		to, errTo := time.Parse(time.DateOnly, input.To)
+		if errFrom != nil || errTo != nil || to.Before(from) || to.Sub(from) > 3*366*24*time.Hour {
+			return nil, huma.Error422UnprocessableEntity("from and to must be dates, from before to, at most three years apart")
+		}
+		days, err := stats.Activity(ctx, user.ID, loc, from, to)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to load activity", err)
+		}
+		streak, err := stats.Streak(ctx, user.ID, loc, time.Now())
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to load streak", err)
+		}
+		body := activityBody{
+			Days:   make([]dayActivityBody, len(days)),
+			Streak: streakBody{Current: streak.Current, Longest: streak.Longest, PracticedToday: streak.PracticedToday},
+		}
+		for i, d := range days {
+			body.Days[i] = dayActivityBody{Date: d.Date, Logs: d.Logs, Sessions: d.Sessions, Seconds: d.Seconds}
+		}
+		return &struct{ Body activityBody }{Body: body}, nil
 	}, requireAuth(api, auth))
 
 	huma.Get(api, "/tricks/{id}/stats", func(ctx context.Context, input *struct {

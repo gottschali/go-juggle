@@ -10,6 +10,8 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"math/rand/v2"
+	"time"
 
 	"github.com/gottschali/go-juggle/internal/builtin"
 	"github.com/gottschali/go-juggle/internal/db"
@@ -143,6 +145,10 @@ func Run(ctx context.Context, dsn string) error {
 		}
 	}
 
+	if err := s.practiceHistory(ctx, dev.ID, tricksByName); err != nil {
+		return fmt.Errorf("seed practice history: %w", err)
+	}
+
 	log.Println("seed complete; log in as:")
 	for _, u := range TestUsers {
 		log.Printf("  %s / %s", u.Email, u.Password)
@@ -243,4 +249,82 @@ func (s *seeder) devTricks(
 		}
 	}
 	return ids, nil
+}
+
+// historyDays is how far back the dev user's made-up practice history
+// reaches: enough to fill most of the profile's activity calendar.
+const historyDays = 150
+
+// practiceHistory gives the dev user a few months of practice sessions
+// and catch logs on their example tricks, ending today, so the activity
+// calendar, streaks, and stats have something to show. Skipped once the
+// user has any session. Deterministic, so every dev database looks alike.
+func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksByName map[string]pgtype.UUID) error {
+	existing, err := s.Q.ListPracticeSessionsByUser(ctx, owner)
+	if err != nil {
+		return fmt.Errorf("list sessions: %w", err)
+	}
+	if len(existing) > 0 {
+		return nil
+	}
+	var tricks []pgtype.UUID
+	for _, spec := range seedTricks {
+		key := spec.name
+		if key == "" {
+			key = spec.notation
+		}
+		if id, ok := tricksByName[key]; ok {
+			tricks = append(tricks, id)
+		}
+	}
+	if len(tricks) == 0 {
+		return nil
+	}
+
+	rng := rand.New(rand.NewPCG(1, 2))
+	sessions := service.NewPracticeSessionService(s.Q)
+	logs := service.NewPracticeLogService(s.Q)
+	today := time.Now()
+	created := 0
+	for back := historyDays; back >= 0; back-- {
+		// Busier lately, and the last week every day, for a live streak.
+		chance := 0.25 + 0.4*float64(historyDays-back)/historyDays
+		if back > 7 && rng.Float64() > chance {
+			continue
+		}
+		day := today.AddDate(0, 0, -back)
+		start := time.Date(day.Year(), day.Month(), day.Day(), 17+rng.IntN(3), rng.IntN(60), 0, 0, time.Local)
+		if start.After(today) {
+			start = today.Add(-time.Hour)
+		}
+		minutes := 10 + rng.IntN(80)
+		id, err := builtin.NewUUID()
+		if err != nil {
+			return err
+		}
+		if _, err := sessions.Create(ctx, owner, id, start, nil, nil); err != nil {
+			return fmt.Errorf("create session: %w", err)
+		}
+		if _, err := sessions.End(ctx, owner, id, start.Add(time.Duration(minutes)*time.Minute)); err != nil {
+			return fmt.Errorf("end session: %w", err)
+		}
+		for i := range 1 + rng.IntN(4) {
+			logID, err := builtin.NewUUID()
+			if err != nil {
+				return err
+			}
+			catches := float64(10 + rng.IntN(60+2*(historyDays-back)))
+			if _, err := logs.Create(ctx, owner, service.CreateLogParams{
+				ID: logID, SessionID: id, TrickID: tricks[rng.IntN(len(tricks))],
+				Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation, Attempts: 1,
+				SumValue: &catches, MaxValue: &catches, MinValue: &catches,
+				PerformedAt: start.Add(time.Duration(i*5+2) * time.Minute),
+			}); err != nil {
+				return fmt.Errorf("create log: %w", err)
+			}
+		}
+		created++
+	}
+	log.Printf("created %d practice sessions for the dev user", created)
+	return nil
 }
