@@ -18,6 +18,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['tags'] })
     queryClient.invalidateQueries({ queryKey: ['trick-tags'] })
+    queryClient.invalidateQueries({ queryKey: ['tag-assignments'] })
   }
 
   const renameMutation = useMutation({

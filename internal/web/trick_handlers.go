@@ -18,6 +18,7 @@ type trickBody struct {
 	Description *string `json:"description"`
 	Difficulty  *int16  `json:"difficulty" doc:"Published difficulty, 1-10"`
 	NumProps    *int16  `json:"numProps"`
+	Props       *int16  `json:"props" doc:"How many props the trick takes: numProps if set, else its siteswap's prop count"`
 	Owned       bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this trick"`
 	CreatedAt   string  `json:"createdAt"`
 	UpdatedAt   string  `json:"updatedAt"`
@@ -28,7 +29,13 @@ func toTrickBody(t service.TrickView, viewer pgtype.UUID) trickBody {
 	if t.Siteswap != "" {
 		siteswap = &t.Siteswap
 	}
+	props := pgInt2Optional(t.NumProps)
+	if props == nil && t.SiteswapProps > 0 {
+		n := int16(t.SiteswapProps)
+		props = &n
+	}
 	return trickBody{
+		Props:       props,
 		ID:          pgUUID(t.ID),
 		Name:        pgText(t.Name),
 		Siteswap:    siteswap,

@@ -14,6 +14,11 @@ type tagBody struct {
 	IsFixed bool   `json:"isFixed" doc:"System tags (owned by no user) can't be renamed or deleted"`
 }
 
+type tagAssignmentBody struct {
+	TrickID string `json:"trickId"`
+	TagID   string `json:"tagId"`
+}
+
 func toTagBody(t dbgen.Tag) tagBody {
 	return tagBody{ID: pgUUID(t.ID), Name: t.Name, IsFixed: t.IsFixed}
 }
@@ -33,6 +38,21 @@ func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			body[i] = toTagBody(t)
 		}
 		return &struct{ Body []tagBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	// Which of the user's tags are on which tricks, all at once: for
+	// tables of tricks that show and filter by tags.
+	huma.Get(api, "/tags/assignments", func(ctx context.Context, _ *struct{}) (*struct{ Body []tagAssignmentBody }, error) {
+		user, _ := UserFromContext(ctx)
+		rows, err := tags.Assignments(ctx, user.ID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to list tag assignments", err)
+		}
+		body := make([]tagAssignmentBody, len(rows))
+		for i, r := range rows {
+			body[i] = tagAssignmentBody{TrickID: pgUUID(r.TrickID), TagID: pgUUID(r.TagID)}
+		}
+		return &struct{ Body []tagAssignmentBody }{Body: body}, nil
 	}, requireAuth(api, auth))
 
 	huma.Post(api, "/tags", func(ctx context.Context, input *struct {

@@ -136,7 +136,7 @@ function TricksTab() {
               </Anchor>
             </Table.Td>
             <Table.Td>{t.siteswap ?? ''}</Table.Td>
-            <Table.Td ta="right">{t.numProps ?? ''}</Table.Td>
+            <Table.Td ta="right">{t.props ?? ''}</Table.Td>
             <Table.Td ta="right">{t.difficulty ?? ''}</Table.Td>
           </Table.Tr>
         ))}

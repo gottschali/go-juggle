@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func TestTagService_OwnershipEnforced(t *testing.T) {
@@ -131,5 +133,46 @@ func TestTagService_ListForOwnerIncludesFixedTags(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("ListForOwner did not include the owner's own tag: %+v", list)
+	}
+}
+
+func TestTagService_Assignments(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	tags := NewTagService(q)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	other := createTestUser(t, q)
+
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "cascade")))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	kept, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "kept"))
+	if err != nil {
+		t.Fatalf("create tag: %v", err)
+	}
+	deleted, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "deleted"))
+	if err != nil {
+		t.Fatalf("create tag: %v", err)
+	}
+	for _, tag := range []pgtype.UUID{kept.ID, deleted.ID} {
+		if err := tags.AssignToTrick(ctx, trick.ID, tag, owner.ID); err != nil {
+			t.Fatalf("assign: %v", err)
+		}
+	}
+	if err := tags.Delete(ctx, owner.ID, deleted.ID); err != nil {
+		t.Fatalf("delete tag: %v", err)
+	}
+
+	rows, err := tags.Assignments(ctx, owner.ID)
+	if err != nil {
+		t.Fatalf("Assignments: %v", err)
+	}
+	if len(rows) != 1 || rows[0].TrickID != trick.ID || rows[0].TagID != kept.ID {
+		t.Errorf("Assignments = %+v, want just the live tag on the trick", rows)
+	}
+	if rows, _ := tags.Assignments(ctx, other.ID); len(rows) != 0 {
+		t.Errorf("another user's Assignments = %+v, want none", rows)
 	}
 }

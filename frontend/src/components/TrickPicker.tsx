@@ -1,10 +1,12 @@
 import { Chip, Group, Stack } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { fetchLeastRecentlyPracticed } from '../api/practice'
 import { createTrick, trickLabel } from '../api/tricks'
 import type { SuggestedTrick } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
+import { TrickSearchModal } from './TrickSearchModal'
 
 /** The user's tricks, most recently practiced first, then the never practiced by name. */
 function byRecency(tricks: SuggestedTrick[]): SuggestedTrick[] {
@@ -26,10 +28,15 @@ interface TrickPickerProps {
   placeholder?: string
 }
 
+/** How many of the most recently practiced tricks the search offers before anything is typed. */
+const RECENT_IN_SEARCH = 32
+
 /**
  * Picks one of the user's tricks: the ones they practiced last as one-tap
  * chips, everything else (their own tricks and any they have logged) in a
- * search ordered by recency, and a new trick created by typing its name.
+ * search ordered by recency, offering the 32 most recent before anything
+ * is typed, an advanced search to filter and sort them all, and a new
+ * trick created by typing its name.
  */
 export function TrickPicker({ value, onChange, recent = 6, size = 'xs', placeholder = 'Which trick?' }: TrickPickerProps) {
   const queryClient = useQueryClient()
@@ -38,6 +45,7 @@ export function TrickPicker({ value, onChange, recent = 6, size = 'xs', placehol
   const tricks = byRecency(tricksQuery.data ?? [])
   const chips = tricks.filter((t) => t.lastPracticedAt).slice(0, recent)
 
+  const [searching, setSearching] = useState(false)
   const create = useMutation({
     mutationFn: (name: string) => createTrick(uuidv7(), { name }),
     onSuccess: (trick) => {
@@ -74,6 +82,14 @@ export function TrickPicker({ value, onChange, recent = 6, size = 'xs', placehol
         }}
         onCreate={(name) => create.mutate(name)}
         creating={create.isPending}
+        initialLimit={RECENT_IN_SEARCH}
+        onAdvancedSearch={() => setSearching(true)}
+      />
+      <TrickSearchModal
+        opened={searching}
+        onClose={() => setSearching(false)}
+        rows={tricks}
+        onPick={(trick) => onChange(trick.id, trickLabel(trick))}
       />
     </Stack>
   )
