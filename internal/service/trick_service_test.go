@@ -360,3 +360,38 @@ func TestTrickService_NeedsNameOrSiteswap(t *testing.T) {
 		t.Errorf("Update clearing both = %v, want ErrUnidentifiedTrick", err)
 	}
 }
+
+func TestTrickService_ForSiteswap(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+
+	if _, err := tricks.FindForSiteswap(ctx, owner.ID, "97531"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("FindForSiteswap before any trick: err = %v, want ErrNotFound", err)
+	}
+	created, isNew, err := tricks.ForSiteswap(ctx, owner.ID, "97531")
+	if err != nil || !isNew {
+		t.Fatalf("ForSiteswap = %v, %v; want a new trick", isNew, err)
+	}
+	if created.Name.Valid || created.NumProps.Int16 != 5 {
+		t.Errorf("created = %+v, want siteswap-only with 5 props", created)
+	}
+	again, isNew, err := tricks.ForSiteswap(ctx, owner.ID, "97531")
+	if err != nil || isNew || again.ID != created.ID {
+		t.Fatalf("second ForSiteswap = %v, %v, %v; want the same trick", again.ID, isNew, err)
+	}
+	found, err := tricks.FindForSiteswap(ctx, owner.ID, "97531")
+	if err != nil || found.ID != created.ID {
+		t.Fatalf("FindForSiteswap = %v, %v; want %v", found.ID, err, created.ID)
+	}
+
+	// Another user's trick for the same pattern isn't theirs.
+	other := createTestUser(t, q)
+	if _, err := tricks.FindForSiteswap(ctx, other.ID, "97531"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("other user's FindForSiteswap: err = %v, want ErrNotFound", err)
+	}
+	if _, _, err := tricks.ForSiteswap(ctx, owner.ID, "54"); !errors.Is(err, ErrInvalidSiteswap) {
+		t.Errorf("invalid pattern: err = %v, want ErrInvalidSiteswap", err)
+	}
+}

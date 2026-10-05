@@ -165,6 +165,39 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		return &struct{ Body []trickBody }{Body: body}, nil
 	}, requireAuth(api, auth))
 
+	// The user's own trick for a pattern, if they have one: lets pattern
+	// pages (siteswap info, ...) show which lists already hold it without
+	// creating a trick just to look.
+	huma.Get(api, "/tricks/for-siteswap", func(ctx context.Context, input *struct {
+		Siteswap string `query:"siteswap" required:"true" minLength:"1" doc:"Siteswap notation"`
+	}) (*struct {
+		Body struct {
+			Trick *trickBody `json:"trick" doc:"Null when the user has no trick for this pattern"`
+		}
+	}, error,
+	) {
+		user, _ := UserFromContext(ctx)
+		resp := &struct {
+			Body struct {
+				Trick *trickBody `json:"trick" doc:"Null when the user has no trick for this pattern"`
+			}
+		}{}
+		trick, err := tricks.FindForSiteswap(ctx, user.ID, input.Siteswap)
+		if errors.Is(err, service.ErrNotFound) {
+			return resp, nil
+		}
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		view, err := tricks.View(ctx, trick)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to load trick", err)
+		}
+		body := toTrickBody(view, user.ID)
+		resp.Body.Trick = &body
+		return resp, nil
+	}, requireAuth(api, auth))
+
 	huma.Get(api, "/tricks/{id}", func(ctx context.Context, input *struct {
 		ID string `path:"id"`
 	}) (*struct{ Body trickBody }, error) {

@@ -67,6 +67,12 @@ export const saveTrickNote = async (
 export const fetchListsContaining = async (trickId: string): Promise<string[]> =>
   apiClient.get(`tricks/${trickId}/lists`).json<string[]>()
 
+/** The current user's own trick for a pattern, or null if they have none. */
+export const fetchTrickForSiteswap = async (siteswap: string): Promise<Trick | null> => {
+  const body = await apiClient.get('tricks/for-siteswap', { searchParams: { siteswap } }).json<{ trick: Trick | null }>()
+  return body.trick
+}
+
 /** A trick's display name: its name, else its siteswap. */
 export const trickLabel = (trick: Pick<Trick, 'name' | 'siteswap'>): string =>
   trick.name ?? trick.siteswap ?? '(unnamed)'
