@@ -2115,6 +2115,49 @@
           ]
         }
       ]
+    },
+    {
+      "name": "public.builtin_seed",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "checksum",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "applied_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "builtin_seed_pkey",
+          "def": "CREATE UNIQUE INDEX builtin_seed_pkey ON public.builtin_seed USING btree (name)",
+          "table": "public.builtin_seed",
+          "columns": [
+            "name"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "builtin_seed_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (name)",
+          "table": "public.builtin_seed",
+          "referenced_table": "",
+          "columns": [
+            "name"
+          ]
+        }
+      ]
     }
   ],
   "relations": [

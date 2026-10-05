@@ -18,6 +18,7 @@
 | [public.practice_session](public.practice_session.md) | 12 |  | BASE TABLE |
 | [public.practice_log](public.practice_log.md) | 17 |  | BASE TABLE |
 | [public.goal](public.goal.md) | 16 |  | BASE TABLE |
+| [public.builtin_seed](public.builtin_seed.md) | 3 |  | BASE TABLE |
 
 ## Stored procedures and functions
 
@@ -274,6 +275,11 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+}
+"public.builtin_seed" {
+  text name
+  text checksum
+  timestamp_with_time_zone applied_at
 }
 ```
 

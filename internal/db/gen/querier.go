@@ -30,6 +30,7 @@ type Querier interface {
 	DeleteTrickNote(ctx context.Context, arg DeleteTrickNoteParams) error
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
+	GetBuiltinSeedChecksum(ctx context.Context, name string) (string, error)
 	GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error)
 	GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error)
 	GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error)
@@ -90,9 +91,14 @@ type Querier interface {
 	// control.
 	ListTrickListsContaining(ctx context.Context, arg ListTrickListsContainingParams) ([]pgtype.UUID, error)
 	ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error)
+	// Transaction-scoped: concurrently starting servers (a rolling deploy)
+	// take turns loading the built-in data instead of racing on its unique
+	// indexes. The key is arbitrary but fixed.
+	LockBuiltinSeed(ctx context.Context) error
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
+	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error
 	SoftDeleteGoal(ctx context.Context, arg SoftDeleteGoalParams) error

@@ -1,0 +1,494 @@
+// Package builtin loads the data every deployment ships with: the system
+// account and the built-in public lists it owns (the Library of Juggling,
+// the common 3-ball siteswaps). The server runs Seed at startup, right
+// after migrating; dev tooling (internal/devseed) builds on the same
+// Seeder for its example data.
+package builtin
+
+import (
+	"context"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"strings"
+	"time"
+
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/fracindex"
+	"github.com/gottschali/go-juggle/internal/service"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/crypto/bcrypt"
+)
+
+// SystemEmail is the account that owns the built-in lists (and dev's fixed
+// tags). It has no password, so nobody can log in as it. .invalid is
+// reserved (RFC 2606), so it can never collide with a real address.
+const SystemEmail = "system@gojuggle.invalid"
+
+// The built-in lists' names, unique among the system account's lists.
+const (
+	LibraryOfJugglingList  = "Library of Juggling"
+	ThreeBallSiteswapsList = "3-ball siteswaps"
+)
+
+// seedName keys this data set's row in builtin_seed.
+const seedName = "builtin-lists"
+
+// seedVersion is folded into the checksum: bump it when Seed's logic
+// changes in a way existing databases should pick up even though the
+// embedded data didn't change.
+const seedVersion = "1"
+
+// threeBallSiteswaps backs the "3-ball siteswaps" built-in list: the
+// common vanilla 3-ball patterns, as siteswap-only tricks.
+var threeBallSiteswaps = []string{
+	"3", "51", "423", "441", "531", "4413", "5313", "42423", "50505", "51414",
+	"52512", "52440", "55500", "45141", "61251", "7131", "4440", "6316131",
+}
+
+//go:embed data/libraryofjuggling.json
+var libraryOfJugglingJSON []byte
+
+// lojTrick is one entry of data/libraryofjuggling.json (see
+// scripts/gen-libraryofjuggling.py). Edges refer to other entries by slug.
+type lojTrick struct {
+	Slug       string  `json:"slug"`
+	Name       string  `json:"name"`
+	Props      int16   `json:"props"`
+	Siteswap   *string `json:"siteswap"`
+	Difficulty *int16  `json:"difficulty"`
+	URL        string  `json:"url"`
+	GIF        *string `json:"gif"`
+	Tutorials  []struct {
+		URL   string  `json:"url"`
+		Label *string `json:"label"`
+	} `json:"tutorials"`
+	VariationOf   *string  `json:"variationOf"`
+	Prerequisites []string `json:"prerequisites"`
+	Related       []string `json:"related"`
+}
+
+// checksum identifies the data Seed loads, so an unchanged boot can skip it.
+func checksum() string {
+	h := sha256.New()
+	h.Write([]byte(seedVersion + "\n"))
+	h.Write(libraryOfJugglingJSON)
+	h.Write([]byte(strings.Join(threeBallSiteswaps, ",")))
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// Seed makes sure the system account and the built-in lists exist and
+// match the embedded data. It runs in one transaction under an advisory
+// lock, so concurrently starting servers don't race, and it is a no-op
+// when the data hasn't changed since the last successful run. Loading is
+// additive: rows that are already there are kept, missing ones added.
+func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("builtin: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	qtx := q.WithTx(tx)
+
+	if err := qtx.LockBuiltinSeed(ctx); err != nil {
+		return fmt.Errorf("builtin: lock: %w", err)
+	}
+	sum := checksum()
+	stored, err := qtx.GetBuiltinSeedChecksum(ctx, seedName)
+	switch {
+	case err == nil && stored == sum:
+		return nil
+	case err != nil && !errors.Is(err, pgx.ErrNoRows):
+		return fmt.Errorf("builtin: read checksum: %w", err)
+	}
+
+	s := NewSeeder(qtx)
+	system, err := s.User(ctx, SystemEmail, "", true)
+	if err != nil {
+		return fmt.Errorf("builtin: system account: %w", err)
+	}
+	if err := s.libraryOfJuggling(ctx, system.ID); err != nil {
+		return fmt.Errorf("builtin: Library of Juggling: %w", err)
+	}
+	if err := s.threeBallSiteswaps(ctx, system.ID); err != nil {
+		return fmt.Errorf("builtin: 3-ball siteswaps: %w", err)
+	}
+	if err := qtx.SetBuiltinSeedChecksum(ctx, dbgen.SetBuiltinSeedChecksumParams{
+		Name: seedName, Checksum: sum, AppliedAt: s.Now,
+	}); err != nil {
+		return fmt.Errorf("builtin: store checksum: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("builtin: commit: %w", err)
+	}
+	return nil
+}
+
+// Seeder writes rows idempotently: every insert first checks whether its
+// row already exists, so seeding can be rerun.
+type Seeder struct {
+	Q   *dbgen.Queries
+	Now pgtype.Timestamptz
+}
+
+// NewSeeder returns a Seeder stamping rows with the current time.
+func NewSeeder(q *dbgen.Queries) *Seeder {
+	return &Seeder{Q: q, Now: pgtype.Timestamptz{Time: time.Now(), Valid: true}}
+}
+
+// User gets or creates an account. A non-empty password is (re)set on it,
+// so a test account's password is always the documented one; the system
+// account has none.
+func (s *Seeder) User(ctx context.Context, email, password string, system bool) (dbgen.User, error) {
+	user, err := s.Q.GetUserByEmail(ctx, email)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.User{}, fmt.Errorf("look up user: %w", err)
+	}
+	var hash pgtype.Text
+	if password != "" {
+		if err == nil && user.PasswordHash.Valid &&
+			bcrypt.CompareHashAndPassword([]byte(user.PasswordHash.String), []byte(password)) == nil {
+			return user, nil
+		}
+		h, err := service.HashPassword(password)
+		if err != nil {
+			return dbgen.User{}, err
+		}
+		hash = pgtype.Text{String: h, Valid: true}
+	}
+	if err == nil {
+		if hash.Valid {
+			if err := s.Q.SetUserPassword(ctx, dbgen.SetUserPasswordParams{ID: user.ID, PasswordHash: hash}); err != nil {
+				return dbgen.User{}, fmt.Errorf("set password: %w", err)
+			}
+			log.Printf("set password for %s", email)
+		}
+		return user, nil
+	}
+
+	id, err := NewUUID()
+	if err != nil {
+		return dbgen.User{}, err
+	}
+	user, err = s.Q.CreateUser(ctx, dbgen.CreateUserParams{ID: id, Email: email, PasswordHash: hash, IsSystem: system})
+	if err != nil {
+		return dbgen.User{}, fmt.Errorf("create user: %w", err)
+	}
+	log.Printf("created user %s", email)
+	return user, nil
+}
+
+// Trick creates a trick owned by owner. An empty name makes it
+// siteswap-only.
+func (s *Seeder) Trick(
+	ctx context.Context, owner pgtype.UUID, name string, siteswapID pgtype.UUID, difficulty, numProps *int16,
+) (dbgen.Trick, error) {
+	id, err := NewUUID()
+	if err != nil {
+		return dbgen.Trick{}, err
+	}
+	var nameText pgtype.Text
+	if name != "" {
+		nameText = pgtype.Text{String: name, Valid: true}
+	}
+	trick, err := s.Q.CreateTrick(ctx, dbgen.CreateTrickParams{
+		ID:         id,
+		OwnerID:    owner,
+		Name:       nameText,
+		SiteswapID: siteswapID,
+		Difficulty: int2(difficulty),
+		NumProps:   int2(numProps),
+		CreatedAt:  s.Now,
+		CreatedBy:  owner,
+	})
+	if err != nil {
+		return dbgen.Trick{}, fmt.Errorf("create trick %q: %w", name, err)
+	}
+	return trick, nil
+}
+
+// List gets or creates a list and makes sure it holds tricks, in order.
+// Tricks already on it stay put; missing ones are appended.
+func (s *Seeder) List(
+	ctx context.Context, owner pgtype.UUID, name, description, icon string,
+	visibility dbgen.ListVisibility, tricks []pgtype.UUID,
+) error {
+	list, err := s.Q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: owner, Name: name})
+	if errors.Is(err, pgx.ErrNoRows) {
+		id, err := NewUUID()
+		if err != nil {
+			return err
+		}
+		list, err = s.Q.CreateTrickList(ctx, dbgen.CreateTrickListParams{
+			ID:          id,
+			UserID:      owner,
+			Name:        name,
+			Description: Text(description),
+			Icon:        Text(icon),
+			Visibility:  visibility,
+			CreatedAt:   s.Now,
+			CreatedBy:   owner,
+		})
+		if err != nil {
+			return fmt.Errorf("create list: %w", err)
+		}
+		log.Printf("created list %q", name)
+	} else if err != nil {
+		return fmt.Errorf("look up list: %w", err)
+	}
+
+	items, err := s.Q.ListTrickListItems(ctx, list.ID)
+	if err != nil {
+		return fmt.Errorf("list items: %w", err)
+	}
+	have := make(map[pgtype.UUID]bool, len(items))
+	for _, it := range items {
+		have[it.TrickID] = true
+	}
+	var missing []pgtype.UUID
+	for _, id := range tricks {
+		if !have[id] {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+
+	// An empty list gets evenly spread keys; otherwise append after the
+	// current last item.
+	var positions []string
+	if len(items) == 0 {
+		positions = fracindex.Spread(len(missing))
+	} else {
+		last := items[len(items)-1].Position
+		for range missing {
+			next, err := fracindex.After(last)
+			if err != nil {
+				return err
+			}
+			positions = append(positions, next)
+			last = next
+		}
+	}
+	for i, id := range missing {
+		if _, err := s.Q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
+			TrickListID: list.ID, TrickID: id, Position: positions[i], CreatedAt: s.Now, CreatedBy: owner,
+		}); err != nil {
+			return fmt.Errorf("add item: %w", err)
+		}
+	}
+	log.Printf("added %d tricks to list %q", len(missing), name)
+	return nil
+}
+
+// libraryOfJuggling imports data/libraryofjuggling.json as system-owned
+// tricks with their links and reference edges, and the built-in list
+// holding them. Only factual metadata is imported: the site's
+// descriptions are its authors' prose, so each trick links back to its
+// page instead.
+func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) error {
+	var data struct {
+		Tricks []lojTrick `json:"tricks"`
+	}
+	if err := json.Unmarshal(libraryOfJugglingJSON, &data); err != nil {
+		return fmt.Errorf("parse data: %w", err)
+	}
+
+	ids := make(map[string]pgtype.UUID, len(data.Tricks))
+	order := make([]pgtype.UUID, 0, len(data.Tricks))
+	created, links, refs := 0, 0, 0
+	for _, t := range data.Tricks {
+		trick, err := s.Q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{
+			OwnerID: system, Name: pgtype.Text{String: t.Name, Valid: true},
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			var siteswapID pgtype.UUID
+			if t.Siteswap != nil {
+				siteswapID, err = service.GetOrCreateSiteswap(ctx, s.Q, *t.Siteswap)
+				if errors.Is(err, service.ErrInvalidSiteswap) {
+					// The site sometimes lists alternatives ("73, 5, or
+					// ..."); keep the trick, skip the link.
+					log.Printf("%s: not linking siteswap: %v", t.Name, err)
+					siteswapID, err = pgtype.UUID{}, nil
+				}
+				if err != nil {
+					return err
+				}
+			}
+			props := t.Props
+			trick, err = s.Trick(ctx, system, t.Name, siteswapID, t.Difficulty, &props)
+			if err != nil {
+				return err
+			}
+			created++
+		} else if err != nil {
+			return fmt.Errorf("look up trick %q: %w", t.Name, err)
+		}
+		ids[t.Slug] = trick.ID
+		order = append(order, trick.ID)
+
+		existing, err := s.Q.ListTrickLinks(ctx, trick.ID)
+		if err != nil {
+			return fmt.Errorf("list links of %q: %w", t.Name, err)
+		}
+		want := []dbgen.TrickLink{{Kind: dbgen.LinkKindSource, Url: t.URL, Label: Text("Library of Juggling")}}
+		if t.GIF != nil {
+			want = append(want, dbgen.TrickLink{Kind: dbgen.LinkKindMedia, Url: *t.GIF, Label: Text("Animation")})
+		}
+		for _, tut := range t.Tutorials {
+			label := ""
+			if tut.Label != nil {
+				label = *tut.Label
+			}
+			want = append(want, dbgen.TrickLink{Kind: dbgen.LinkKindSource, Url: tut.URL, Label: Text(label)})
+		}
+		n, err := s.links(ctx, system, trick.ID, existing, want)
+		if err != nil {
+			return fmt.Errorf("links of %q: %w", t.Name, err)
+		}
+		links += n
+	}
+
+	// Edges go in once every trick exists.
+	for _, t := range data.Tricks {
+		from := ids[t.Slug]
+		existing, err := s.Q.ListReferencesForTrick(ctx, from)
+		if err != nil {
+			return fmt.Errorf("list references of %q: %w", t.Name, err)
+		}
+		have := make(map[string]bool, len(existing))
+		for _, r := range existing {
+			have[string(r.Kind)+r.ToTrickID.String()] = true
+		}
+		add := func(kind dbgen.RefKind, slug string) error {
+			to, ok := ids[slug]
+			if !ok || have[string(kind)+to.String()] {
+				return nil
+			}
+			id, err := NewUUID()
+			if err != nil {
+				return err
+			}
+			if _, err := s.Q.CreateTrickReference(ctx, dbgen.CreateTrickReferenceParams{
+				ID: id, FromTrickID: from, ToTrickID: to, Kind: kind, CreatedAt: s.Now, CreatedBy: system,
+			}); err != nil {
+				return fmt.Errorf("reference %s -> %s: %w", t.Slug, slug, err)
+			}
+			have[string(kind)+to.String()] = true
+			refs++
+			return nil
+		}
+		if t.VariationOf != nil {
+			if err := add(dbgen.RefKindVariation, *t.VariationOf); err != nil {
+				return err
+			}
+		}
+		for _, slug := range t.Prerequisites {
+			if err := add(dbgen.RefKindPrerequisite, slug); err != nil {
+				return err
+			}
+		}
+		for _, slug := range t.Related {
+			if err := add(dbgen.RefKindRelated, slug); err != nil {
+				return err
+			}
+		}
+	}
+	if created+links+refs > 0 {
+		log.Printf("Library of Juggling: created %d tricks, %d links, %d references", created, links, refs)
+	}
+
+	return s.List(ctx, system, LibraryOfJugglingList,
+		"Tricks from libraryofjuggling.com, with links to each trick's tutorial and animation.",
+		"BookOpen", dbgen.ListVisibilityPublic, order)
+}
+
+// links adds the links in want that trickID doesn't have yet.
+func (s *Seeder) links(ctx context.Context, owner, trickID pgtype.UUID, existing, want []dbgen.TrickLink) (int, error) {
+	have := make(map[string]bool, len(existing))
+	for _, l := range existing {
+		have[string(l.Kind)+l.Url] = true
+	}
+	added := 0
+	for _, l := range want {
+		if have[string(l.Kind)+l.Url] {
+			continue
+		}
+		id, err := NewUUID()
+		if err != nil {
+			return added, err
+		}
+		if _, err := s.Q.CreateTrickLink(ctx, dbgen.CreateTrickLinkParams{
+			ID: id, TrickID: trickID, Kind: l.Kind, Url: l.Url, Label: l.Label, CreatedAt: s.Now, CreatedBy: owner,
+		}); err != nil {
+			return added, err
+		}
+		have[string(l.Kind)+l.Url] = true
+		added++
+	}
+	return added, nil
+}
+
+// threeBallSiteswaps seeds the "3-ball siteswaps" built-in list: one
+// nameless, siteswap-only trick per pattern.
+func (s *Seeder) threeBallSiteswaps(ctx context.Context, system pgtype.UUID) error {
+	existing, err := s.Q.ListTricksByOwner(ctx, system)
+	if err != nil {
+		return fmt.Errorf("list system tricks: %w", err)
+	}
+	nameless := make(map[pgtype.UUID]pgtype.UUID)
+	for _, t := range existing {
+		if !t.Name.Valid && t.SiteswapID.Valid {
+			nameless[t.SiteswapID] = t.ID
+		}
+	}
+	props := int16(3)
+	var order []pgtype.UUID
+	for _, notation := range threeBallSiteswaps {
+		siteswapID, err := service.GetOrCreateSiteswap(ctx, s.Q, notation)
+		if err != nil {
+			return err
+		}
+		id, ok := nameless[siteswapID]
+		if !ok {
+			trick, err := s.Trick(ctx, system, "", siteswapID, nil, &props)
+			if err != nil {
+				return err
+			}
+			id = trick.ID
+		}
+		order = append(order, id)
+	}
+	return s.List(ctx, system, ThreeBallSiteswapsList,
+		"The common vanilla siteswaps for three balls, from the cascade up.",
+		"NumberThree", dbgen.ListVisibilityPublic, order)
+}
+
+// NewUUID returns a fresh UUIDv7, the primary key format every table uses.
+func NewUUID() (pgtype.UUID, error) {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return pgtype.UUID{}, fmt.Errorf("generate id: %w", err)
+	}
+	return pgtype.UUID{Bytes: id, Valid: true}, nil
+}
+
+// Text is a nullable text column: "" is NULL.
+func Text(s string) pgtype.Text {
+	return pgtype.Text{String: s, Valid: s != ""}
+}
+
+func int2(i *int16) pgtype.Int2 {
+	if i == nil {
+		return pgtype.Int2{}
+	}
+	return pgtype.Int2{Int16: *i, Valid: true}
+}

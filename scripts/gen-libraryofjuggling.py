@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate internal/devseed/data/libraryofjuggling.json.
+"""Regenerate internal/builtin/data/libraryofjuggling.json.
 
 Crawls https://libraryofjuggling.com/ and records the factual metadata of
 every trick it lists: name, prop count, siteswap, difficulty, the trick's
@@ -27,7 +27,7 @@ import urllib.request
 from pathlib import Path
 
 BASE = "https://libraryofjuggling.com/"
-DEFAULT_OUT = Path(__file__).resolve().parent.parent / "internal/devseed/data/libraryofjuggling.json"
+DEFAULT_OUT = Path(__file__).resolve().parent.parent / "internal/builtin/data/libraryofjuggling.json"
 USER_AGENT = "go-juggle seed generator (+https://github.com/gottschali/go-juggle)"
 
 # Section headings on the home page, mapped to their prop count.
