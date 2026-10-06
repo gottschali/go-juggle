@@ -83,6 +83,7 @@ export { SignOutIcon as LogOutIcon } from '@phosphor-icons/react/dist/icons/Sign
 export { HashIcon as CatchesIcon } from '@phosphor-icons/react/dist/icons/Hash'
 export { WatchIcon as DurationIcon } from '@phosphor-icons/react/dist/icons/Watch'
 export { ClockIcon as StaleIcon } from '@phosphor-icons/react/dist/icons/Clock'
+export { BellSimpleZIcon as SnoozeIcon } from '@phosphor-icons/react/dist/icons/BellSimpleZ'
 export { FireIcon as StreakIcon } from '@phosphor-icons/react/dist/icons/Fire'
 export { TargetIcon as GoalIcon } from '@phosphor-icons/react/dist/icons/Target'
 export { FlagIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Flag'

@@ -12,7 +12,7 @@ import (
 )
 
 const getUserSettings = `-- name: GetUserSettings :one
-SELECT user_id, practice_reminders, updated_at, color_scheme FROM user_settings WHERE user_id = $1
+SELECT user_id, practice_reminders, updated_at, color_scheme, snooze_days FROM user_settings WHERE user_id = $1
 `
 
 func (q *Queries) GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error) {
@@ -23,24 +23,27 @@ func (q *Queries) GetUserSettings(ctx context.Context, userID pgtype.UUID) (User
 		&i.PracticeReminders,
 		&i.UpdatedAt,
 		&i.ColorScheme,
+		&i.SnoozeDays,
 	)
 	return i, err
 }
 
 const upsertUserSettings = `-- name: UpsertUserSettings :one
-INSERT INTO user_settings (user_id, practice_reminders, color_scheme, updated_at)
-VALUES ($1, $2, $3, $4)
+INSERT INTO user_settings (user_id, practice_reminders, color_scheme, snooze_days, updated_at)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (user_id) DO UPDATE
     SET practice_reminders = excluded.practice_reminders,
         color_scheme = excluded.color_scheme,
+        snooze_days = excluded.snooze_days,
         updated_at = excluded.updated_at
-RETURNING user_id, practice_reminders, updated_at, color_scheme
+RETURNING user_id, practice_reminders, updated_at, color_scheme, snooze_days
 `
 
 type UpsertUserSettingsParams struct {
 	UserID            pgtype.UUID        `json:"user_id"`
 	PracticeReminders bool               `json:"practice_reminders"`
 	ColorScheme       ColorScheme        `json:"color_scheme"`
+	SnoozeDays        int32              `json:"snooze_days"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 }
 
@@ -49,6 +52,7 @@ func (q *Queries) UpsertUserSettings(ctx context.Context, arg UpsertUserSettings
 		arg.UserID,
 		arg.PracticeReminders,
 		arg.ColorScheme,
+		arg.SnoozeDays,
 		arg.UpdatedAt,
 	)
 	var i UserSetting
@@ -57,6 +61,7 @@ func (q *Queries) UpsertUserSettings(ctx context.Context, arg UpsertUserSettings
 		&i.PracticeReminders,
 		&i.UpdatedAt,
 		&i.ColorScheme,
+		&i.SnoozeDays,
 	)
 	return i, err
 }

@@ -119,6 +119,51 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		return &struct{ Body activityBody }{Body: body}, nil
 	}, requireAuth(api, auth))
 
+	// Hides a trick from the practice suggestions for the user's snooze
+	// length (a setting).
+	huma.Put(api, "/tricks/{id}/snooze", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct {
+		Body struct {
+			Until string `json:"until" doc:"When the trick comes back into the suggestions"`
+		}
+	}, error,
+	) {
+		user, _ := UserFromContext(ctx)
+		trickID, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		until, err := stats.Snooze(ctx, user.ID, trickID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to snooze", err)
+		}
+		resp := &struct {
+			Body struct {
+				Until string `json:"until" doc:"When the trick comes back into the suggestions"`
+			}
+		}{}
+		resp.Body.Until = until.UTC().Format(time.RFC3339)
+		return resp, nil
+	}, requireAuth(api, auth))
+
+	huma.Delete(api, "/tricks/{id}/snooze", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{}, error) {
+		user, _ := UserFromContext(ctx)
+		trickID, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if err := stats.Unsnooze(ctx, user.ID, trickID); err != nil {
+			return nil, huma.Error500InternalServerError("failed to unsnooze", err)
+		}
+		return &struct{}{}, nil
+	}, requireAuth(api, auth))
+
 	huma.Get(api, "/tricks/{id}/stats", func(ctx context.Context, input *struct {
 		ID string `path:"id"`
 	}) (*struct{ Body []metricStatsBody }, error) {
@@ -146,10 +191,11 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	// practice-log trick picker's least-recently-used ordering (large
 	// limit, effectively "all tricks").
 	huma.Get(api, "/tricks/least-recent", func(ctx context.Context, input *struct {
-		Limit int32 `query:"limit" default:"5" minimum:"1" maximum:"500"`
+		Limit          int32 `query:"limit" default:"5" minimum:"1" maximum:"500"`
+		ExcludeSnoozed bool  `query:"excludeSnoozed" doc:"Leave out tricks the user snoozed in their suggestions"`
 	}) (*struct{ Body []suggestedTrickBody }, error) {
 		user, _ := UserFromContext(ctx)
-		rows, err := stats.LeastRecentlyPracticed(ctx, user.ID, input.Limit)
+		rows, err := stats.LeastRecentlyPracticed(ctx, user.ID, input.Limit, input.ExcludeSnoozed)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to load practice suggestions", err)
 		}

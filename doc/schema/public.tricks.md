@@ -4,7 +4,7 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | uuid |  | false | [public.trick_list_items](public.trick_list_items.md) [public.trick_tags](public.trick_tags.md) [public.trick_references](public.trick_references.md) [public.trick_links](public.trick_links.md) [public.trick_notes](public.trick_notes.md) [public.practice_log](public.practice_log.md) [public.goal](public.goal.md) |  |  |
+| id | uuid |  | false | [public.trick_list_items](public.trick_list_items.md) [public.trick_tags](public.trick_tags.md) [public.trick_references](public.trick_references.md) [public.trick_links](public.trick_links.md) [public.trick_notes](public.trick_notes.md) [public.practice_log](public.practice_log.md) [public.goal](public.goal.md) [public.trick_snoozes](public.trick_snoozes.md) |  |  |
 | owner_id | uuid |  | false |  | [public.users](public.users.md) |  |
 | name | text |  | true |  |  |  |
 | siteswap_id | uuid |  | true |  | [public.siteswaps](public.siteswaps.md) |  |
@@ -55,6 +55,7 @@ erDiagram
 "public.trick_notes" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.practice_log" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+"public.trick_snoozes" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.tricks" }o--|| "public.users" : "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.tricks" }o--o| "public.siteswaps" : "FOREIGN KEY (siteswap_id) REFERENCES siteswaps(id)"
 "public.tricks" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
@@ -156,6 +157,12 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+}
+"public.trick_snoozes" {
+  uuid user_id FK
+  uuid trick_id FK
+  timestamp_with_time_zone until
+  timestamp_with_time_zone created_at
 }
 "public.users" {
   uuid id

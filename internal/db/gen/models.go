@@ -545,6 +545,13 @@ type TrickReference struct {
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
 }
 
+type TrickSnooze struct {
+	UserID    pgtype.UUID        `json:"user_id"`
+	TrickID   pgtype.UUID        `json:"trick_id"`
+	Until     pgtype.Timestamptz `json:"until"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
 type TrickTag struct {
 	TrickID   pgtype.UUID        `json:"trick_id"`
 	TagID     pgtype.UUID        `json:"tag_id"`
@@ -566,4 +573,5 @@ type UserSetting struct {
 	PracticeReminders bool               `json:"practice_reminders"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	ColorScheme       ColorScheme        `json:"color_scheme"`
+	SnoozeDays        int32              `json:"snooze_days"`
 }

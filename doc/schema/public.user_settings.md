@@ -8,11 +8,13 @@
 | practice_reminders | boolean | false | false |  |  |  |
 | updated_at | timestamp with time zone |  | false |  |  |  |
 | color_scheme | color_scheme | 'auto'::color_scheme | false |  |  |  |
+| snooze_days | integer | 30 | false |  |  |  |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
+| user_settings_snooze_days_check | CHECK | CHECK (((snooze_days >= 1) AND (snooze_days <= 365))) |
 | user_settings_user_id_fkey | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |
 | user_settings_pkey | PRIMARY KEY | PRIMARY KEY (user_id) |
 
@@ -34,6 +36,7 @@ erDiagram
   boolean practice_reminders
   timestamp_with_time_zone updated_at
   color_scheme color_scheme
+  integer snooze_days
 }
 "public.users" {
   uuid id

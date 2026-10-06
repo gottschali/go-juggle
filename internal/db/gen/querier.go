@@ -78,6 +78,8 @@ type Querier interface {
 	// last-practiced. "The user's tricks" covers the ones they own plus any
 	// readable trick they've logged (a built-in one, say). Backs the
 	// practice-suggestions widget and the log form's trick picker.
+	// With exclude_snoozed, tricks the user snoozed (until a time still to
+	// come) are left out: the suggestions widget, not the picker.
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
 	ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickParams) ([]Goal, error)
 	ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
@@ -148,6 +150,7 @@ type Querier interface {
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error
+	SnoozeTrick(ctx context.Context, arg SnoozeTrickParams) (TrickSnooze, error)
 	SoftDeleteGoal(ctx context.Context, arg SoftDeleteGoalParams) error
 	SoftDeleteLog(ctx context.Context, arg SoftDeleteLogParams) error
 	SoftDeletePracticeSession(ctx context.Context, arg SoftDeletePracticeSessionParams) error
@@ -176,6 +179,7 @@ type Querier interface {
 	// rows. NULL only when no log for the metric recorded a value.
 	TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error)
 	UnfollowTrickList(ctx context.Context, arg UnfollowTrickListParams) error
+	UnsnoozeTrick(ctx context.Context, arg UnsnoozeTrickParams) error
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, error)
 	UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error)
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)

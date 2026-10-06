@@ -69,7 +69,16 @@ export const deletePracticeLog = async (id: string): Promise<void> => {
 export const fetchTrickStats = async (trickId: string): Promise<MetricStats[]> =>
   apiClient.get(`tricks/${trickId}/stats`).json<MetricStats[]>()
 
-export const fetchLeastRecentlyPracticed = async (limit = 5): Promise<SuggestedTrick[]> =>
-  apiClient.get('tricks/least-recent', { searchParams: { limit } }).json<SuggestedTrick[]>()
+/** The user's tricks, least recently practiced first; excludeSnoozed leaves out those they snoozed in their suggestions. */
+export const fetchLeastRecentlyPracticed = async (limit = 5, excludeSnoozed = false): Promise<SuggestedTrick[]> =>
+  apiClient.get('tricks/least-recent', { searchParams: { limit, excludeSnoozed } }).json<SuggestedTrick[]>()
+
+/** Hides a trick from the practice suggestions for the user's snooze length; resolves to when it comes back. */
+export const snoozeTrick = async (trickId: string): Promise<string> =>
+  (await apiClient.put(`tricks/${trickId}/snooze`).json<{ until: string }>()).until
+
+export const unsnoozeTrick = async (trickId: string): Promise<void> => {
+  await apiClient.delete(`tricks/${trickId}/snooze`)
+}
 
 export type { Comparator, Metric }
