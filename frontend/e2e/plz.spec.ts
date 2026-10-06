@@ -39,7 +39,7 @@ test('page shows stats, map markers and the table', async ({ page }) => {
   await expect(page.locator('.plz-marker').nth(100)).toBeAttached()
 
   // the table lists every postal code as a link to the info page
-  const gollion = page.getByRole('link', { name: '1124' })
+  const gollion = page.getByRole('link', { name: '1124', exact: true })
   await expect(gollion).toBeVisible()
   await expect(gollion).toHaveAttribute('href', /\/apps\/info\?pattern=1124/)
 })
@@ -72,7 +72,7 @@ test('completion toggled in a marker popup syncs with the table', async ({ page 
 
 test('search filters the table and sorting flips the order', async ({ page }) => {
   // wait for the dataset to arrive before counting rows
-  await expect(page.getByRole('link', { name: '1115' })).toBeVisible({ timeout: 20000 })
+  await expect(page.getByRole('link', { name: '1115', exact: true })).toBeVisible({ timeout: 20000 })
   const rows = page.locator('tbody tr')
   // the table is paginated, so only the first page of rows is rendered
   const initialCount = await rows.count()
@@ -107,6 +107,6 @@ test('grouping by siteswap collects rotations and expands to the places', async 
 
   // expanding the group lists the member postal codes
   await groupRow.click()
-  await expect(page.getByRole('link', { name: '1124' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '1124', exact: true })).toBeVisible()
 })
 

@@ -66,5 +66,5 @@ test('importing a siteswap shows its card sequence', async ({ page }) => {
   // "3" is the classic 3-ball cascade: 3 balls, multiplex 1, one card, period 1.
   await expect(page.getByText('4 cards for these parameters.')).toBeVisible()
   await expect(page.getByTestId('sequence-chip-0')).toBeVisible()
-  await expect(page.getByRole('link', { name: '3' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '3', exact: true })).toBeVisible()
 })
