@@ -18,7 +18,7 @@ test('matrix picker builds a siteswap and links to the info page', async ({
   await page.getByRole('button', { name: 'Row 2, column 2, value 3' }).click()
   await page.getByRole('button', { name: 'Row 3, column 3, value 3' }).click()
 
-  const link = page.getByRole('link', { name: '333' })
+  const link = page.getByRole('link', { name: '333', exact: true })
   await expect(link).toBeVisible()
   await expect(link).toHaveAttribute('href', /\/apps\/info\?pattern=333/)
 
@@ -41,7 +41,7 @@ test('permutation-test view restyles cells but keeps the siteswap', async ({
   await page.getByRole('button', { name: 'Row 1, column 1, value 3' }).click()
   await page.getByRole('button', { name: 'Row 2, column 2, value 3' }).click()
   await page.getByRole('button', { name: 'Row 3, column 3, value 3' }).click()
-  await expect(page.getByRole('link', { name: '333' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '333', exact: true })).toBeVisible()
 
   await page.getByText('Permutation test', { exact: true }).click()
 
@@ -50,5 +50,5 @@ test('permutation-test view restyles cells but keeps the siteswap', async ({
     page.getByRole('button', { name: 'Row 1, column 1, value 2' }),
   ).toBeVisible()
   // ...but the selected siteswap is unchanged.
-  await expect(page.getByRole('link', { name: '333' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '333', exact: true })).toBeVisible()
 })
