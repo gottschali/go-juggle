@@ -22,7 +22,8 @@
 | [public.trick_list_follows](public.trick_list_follows.md) | 3 |  | BASE TABLE |
 | [public.project](public.project.md) | 10 |  | BASE TABLE |
 | [public.project_goal](public.project_goal.md) | 3 |  | BASE TABLE |
-| [public.user_settings](public.user_settings.md) | 4 |  | BASE TABLE |
+| [public.user_settings](public.user_settings.md) | 5 |  | BASE TABLE |
+| [public.trick_snoozes](public.trick_snoozes.md) | 4 |  | BASE TABLE |
 
 ## Stored procedures and functions
 
@@ -128,6 +129,8 @@ erDiagram
 "public.project_goal" }o--|| "public.goal" : "FOREIGN KEY (goal_id) REFERENCES goal(id) ON DELETE CASCADE"
 "public.project_goal" }o--|| "public.project" : "FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE"
 "public.user_settings" |o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_snoozes" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_snoozes" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 
 "public.users" {
   uuid id
@@ -327,6 +330,13 @@ erDiagram
   boolean practice_reminders
   timestamp_with_time_zone updated_at
   color_scheme color_scheme
+  integer snooze_days
+}
+"public.trick_snoozes" {
+  uuid user_id FK
+  uuid trick_id FK
+  timestamp_with_time_zone until
+  timestamp_with_time_zone created_at
 }
 ```
 

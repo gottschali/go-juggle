@@ -1,5 +1,5 @@
 import { ActionIcon, Alert, Anchor, Badge, Button, Group, Stack, Table, Text, Textarea, TextInput, Title, Tooltip } from '@mantine/core'
-import { BackIcon, DeleteIcon, PlayIcon, StaleIcon } from '../icons'
+import { BackIcon, DeleteIcon, PlayIcon, SnoozeIcon, StaleIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -10,10 +10,13 @@ import {
   fetchLeastRecentlyPracticed,
   fetchPracticeSessions,
   fetchSessionLogs,
+  snoozeTrick,
+  unsnoozeTrick,
   updatePracticeSession,
 } from '../api/practice'
 import { trickLabel } from '../api/tricks'
-import type { PracticeLog, PracticeSession } from '../api/types'
+import { fetchSettings } from '../api/settings'
+import type { PracticeLog, PracticeSession, Trick } from '../api/types'
 import { formatDuration, formatMetricValue } from '../lib/duration'
 import { truncate } from '../lib/text'
 import { invalidatePracticeData } from '../lib/practiceQueries'
@@ -30,11 +33,41 @@ import { SessionTimesEditor } from './SessionTimesEditor'
 /** Longer trick names are cut short so the quick-log forms line up. */
 const SUGGESTION_NAME_LENGTH = 25
 
-/** Tricks that haven't been logged in a while, each with an inline quick-log form. */
+/** "a month" for 30 days, "2 weeks" for 14, else "N days": how long a snooze lasts. */
+function snoozeLength(days: number): string {
+  if (days === 30) return 'a month'
+  if (days % 7 === 0) return days === 7 ? 'a week' : `${days / 7} weeks`
+  return days === 1 ? 'a day' : `${days} days`
+}
+
+/**
+ * Tricks that haven't been logged in a while, each with an inline
+ * quick-log form and a snooze button that hides it for a while (a month
+ * by default, set in the user's settings).
+ */
 function Suggestions() {
-  const query = useQuery({ queryKey: ['least-recent'], queryFn: () => fetchLeastRecentlyPracticed(3) })
+  const queryClient = useQueryClient()
+  const query = useQuery({ queryKey: ['least-recent', 'suggestions'], queryFn: () => fetchLeastRecentlyPracticed(3, true) })
+  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: fetchSettings })
+  const [snoozed, setSnoozed] = useState<{ trick: Trick; until: string } | null>(null)
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['least-recent'] })
+  const snooze = useMutation({
+    mutationFn: (trick: Trick) => snoozeTrick(trick.id),
+    onSuccess: (until, trick) => {
+      setSnoozed({ trick, until })
+      refresh()
+    },
+  })
+  const undo = useMutation({
+    mutationFn: (trick: Trick) => unsnoozeTrick(trick.id),
+    onSuccess: () => {
+      setSnoozed(null)
+      refresh()
+    },
+  })
   const suggestions = query.data ?? []
-  if (suggestions.length === 0) return null
+  if (suggestions.length === 0 && !snoozed) return null
+  const length = snoozeLength(settingsQuery.data?.snoozeDays ?? 30)
 
   return (
     <Stack gap={4}>
@@ -44,7 +77,7 @@ function Suggestions() {
           Haven't practiced in a while
         </Text>
       </Group>
-      <Table verticalSpacing={4} horizontalSpacing="xs" withRowBorders={false} layout="fixed" maw={560}>
+      <Table verticalSpacing={4} horizontalSpacing="xs" withRowBorders={false} layout="fixed" maw={600}>
         <Table.Tbody>
           {suggestions.map((s) => {
             const name = trickLabel(s.trick)
@@ -61,11 +94,34 @@ function Suggestions() {
                 <Table.Td>
                   <LogPracticeForm trickId={s.trick.id} />
                 </Table.Td>
+                <Table.Td w={40}>
+                  <Tooltip label={`Snooze: hide it here for ${length}`}>
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      aria-label={`Snooze ${name}`}
+                      onClick={() => snooze.mutate(s.trick)}
+                      loading={snooze.isPending && snooze.variables?.id === s.trick.id}
+                    >
+                      <SnoozeIcon size={16} />
+                    </ActionIcon>
+                  </Tooltip>
+                </Table.Td>
               </Table.Tr>
             )
           })}
         </Table.Tbody>
       </Table>
+      {snoozed ? (
+        <Group gap={6}>
+          <Text size="xs" c="dimmed">
+            Snoozed {trickLabel(snoozed.trick)} until {new Date(snoozed.until).toLocaleDateString([], { dateStyle: 'medium' })}.
+          </Text>
+          <Button size="compact-xs" variant="subtle" onClick={() => undo.mutate(snoozed.trick)} loading={undo.isPending}>
+            Undo
+          </Button>
+        </Group>
+      ) : null}
     </Stack>
   )
 }

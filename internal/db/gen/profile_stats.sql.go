@@ -160,14 +160,19 @@ FROM tricks t
 LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.user_id = $1 AND pl.deleted_at IS NULL
 WHERE t.deleted_at IS NULL
   AND (t.owner_id = $1 OR pl.id IS NOT NULL)
+  AND NOT ($2::boolean AND EXISTS (
+    SELECT 1 FROM trick_snoozes s
+    WHERE s.user_id = $1 AND s.trick_id = t.id AND s.until > now()
+  ))
 GROUP BY t.id
 ORDER BY last_practiced_at ASC NULLS FIRST
-LIMIT $2
+LIMIT $3
 `
 
 type LeastRecentlyPracticedTricksParams struct {
-	UserID   pgtype.UUID `json:"user_id"`
-	RowLimit int32       `json:"row_limit"`
+	UserID         pgtype.UUID `json:"user_id"`
+	ExcludeSnoozed bool        `json:"exclude_snoozed"`
+	RowLimit       int32       `json:"row_limit"`
 }
 
 type LeastRecentlyPracticedTricksRow struct {
@@ -179,8 +184,10 @@ type LeastRecentlyPracticedTricksRow struct {
 // last-practiced. "The user's tricks" covers the ones they own plus any
 // readable trick they've logged (a built-in one, say). Backs the
 // practice-suggestions widget and the log form's trick picker.
+// With exclude_snoozed, tricks the user snoozed (until a time still to
+// come) are left out: the suggestions widget, not the picker.
 func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error) {
-	rows, err := q.db.Query(ctx, leastRecentlyPracticedTricks, arg.UserID, arg.RowLimit)
+	rows, err := q.db.Query(ctx, leastRecentlyPracticedTricks, arg.UserID, arg.ExcludeSnoozed, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}

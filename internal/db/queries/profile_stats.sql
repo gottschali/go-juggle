@@ -49,11 +49,17 @@ WHERE trick_id = $1 AND user_id = $2 AND metric = $3 AND deleted_at IS NULL;
 -- last-practiced. "The user's tricks" covers the ones they own plus any
 -- readable trick they've logged (a built-in one, say). Backs the
 -- practice-suggestions widget and the log form's trick picker.
+-- With exclude_snoozed, tricks the user snoozed (until a time still to
+-- come) are left out: the suggestions widget, not the picker.
 SELECT sqlc.embed(t), MAX(pl.performed_at)::timestamptz AS last_practiced_at
 FROM tricks t
 LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.user_id = sqlc.arg(user_id) AND pl.deleted_at IS NULL
 WHERE t.deleted_at IS NULL
   AND (t.owner_id = sqlc.arg(user_id) OR pl.id IS NOT NULL)
+  AND NOT (sqlc.arg(exclude_snoozed)::boolean AND EXISTS (
+    SELECT 1 FROM trick_snoozes s
+    WHERE s.user_id = sqlc.arg(user_id) AND s.trick_id = t.id AND s.until > now()
+  ))
 GROUP BY t.id
 ORDER BY last_practiced_at ASC NULLS FIRST
 LIMIT sqlc.arg(row_limit);

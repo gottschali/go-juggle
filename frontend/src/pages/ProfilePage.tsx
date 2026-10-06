@@ -5,6 +5,7 @@ import {
   Container,
   Group,
   Loader,
+  NumberInput,
   Paper,
   Progress,
   SegmentedControl,
@@ -267,6 +268,21 @@ function SettingsTab() {
             checked={settings.practiceReminders}
             disabled={update.isPending}
             onChange={(e) => update.mutate({ practiceReminders: e.currentTarget.checked })}
+          />
+          <NumberInput
+            label="Snooze suggestions for"
+            description={'Snoozing a trick in "Haven\'t practiced in a while" hides it this many days.'}
+            rightSection={<Text size="xs" c="dimmed" pr="xs">days</Text>}
+            rightSectionWidth={44}
+            min={1}
+            max={365}
+            allowDecimal={false}
+            defaultValue={settings.snoozeDays}
+            onBlur={(e) => {
+              const days = Number(e.currentTarget.value)
+              if (Number.isInteger(days) && days >= 1 && days <= 365 && days !== settings.snoozeDays) update.mutate({ snoozeDays: days })
+            }}
+            w={240}
           />
           {update.isError ? (
             <Text size="xs" c="red">

@@ -1020,6 +1020,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/{id}/snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put tricks by ID snooze */
+        put: operations["put-tricks-by-id-snooze"];
+        post?: never;
+        /** Delete tricks by ID snooze */
+        delete: operations["delete-tricks-by-id-snooze"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/{id}/stats": {
         parameters: {
             query?: never;
@@ -1721,6 +1739,8 @@ export interface components {
             /** @enum {string} */
             colorScheme?: "auto" | "light" | "dark";
             practiceReminders?: boolean;
+            /** Format: int32 */
+            snoozeDays?: number;
         };
         "Patch-tags-by-idRequest": {
             /**
@@ -2085,6 +2105,16 @@ export interface components {
             /** @description Private free-text note; blank clears it */
             note?: string;
         };
+        "Put-tricks-by-id-snoozeResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Put-tricks-by-id-snoozeResponse.json
+             */
+            readonly $schema?: string;
+            /** @description When the trick comes back into the suggestions */
+            until: string;
+        };
         ReferenceBody: {
             /**
              * @description outgoing: this trick refers to the other (its prerequisite, variation, ...); incoming: the other trick refers to this one
@@ -2111,6 +2141,11 @@ export interface components {
             colorScheme: "auto" | "light" | "dark";
             /** @description Remind the user, in the app and on the installed app's icon, on days they haven't practiced yet */
             practiceReminders: boolean;
+            /**
+             * Format: int32
+             * @description How many days snoozing a practice suggestion hides it
+             */
+            snoozeDays: number;
         };
         Siteswap: {
             /**
@@ -4671,6 +4706,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description Leave out tricks the user snoozed in their suggestions */
+                excludeSnoozed?: boolean;
             };
             header?: never;
             path?: never;
@@ -5127,6 +5164,66 @@ export interface operations {
             path: {
                 id: string;
                 refId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-tricks-by-id-snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Put-tricks-by-id-snoozeResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-tricks-by-id-snooze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
             };
             cookie?: never;
         };

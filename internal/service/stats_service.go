@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -70,11 +71,36 @@ func (s *StatsService) GlobalStats(ctx context.Context, owner pgtype.UUID) (dbge
 
 // LeastRecentlyPracticed returns owner's tricks (owned, or readable and
 // logged) ordered by staleness, never-logged first, for the
-// practice-suggestions widget.
-func (s *StatsService) LeastRecentlyPracticed(ctx context.Context, owner pgtype.UUID, limit int32) ([]dbgen.LeastRecentlyPracticedTricksRow, error) {
-	rows, err := s.q.LeastRecentlyPracticedTricks(ctx, dbgen.LeastRecentlyPracticedTricksParams{UserID: owner, RowLimit: limit})
+// practice-suggestions widget, which leaves out the snoozed ones.
+func (s *StatsService) LeastRecentlyPracticed(ctx context.Context, owner pgtype.UUID, limit int32, excludeSnoozed bool) ([]dbgen.LeastRecentlyPracticedTricksRow, error) {
+	rows, err := s.q.LeastRecentlyPracticedTricks(ctx, dbgen.LeastRecentlyPracticedTricksParams{UserID: owner, RowLimit: limit, ExcludeSnoozed: excludeSnoozed})
 	if err != nil {
 		return nil, fmt.Errorf("stats: least recently practiced: %w", err)
 	}
 	return rows, nil
+}
+
+// Snooze hides a trick owner can read from their practice suggestions
+// for their configured number of days, returning until when.
+func (s *StatsService) Snooze(ctx context.Context, owner, trickID pgtype.UUID) (time.Time, error) {
+	settings, err := NewSettingsService(s.q).Get(ctx, owner)
+	if err != nil {
+		return time.Time{}, err
+	}
+	now := time.Now()
+	until := now.AddDate(0, 0, int(settings.SnoozeDays))
+	if _, err := s.q.SnoozeTrick(ctx, dbgen.SnoozeTrickParams{
+		UserID: owner, TrickID: trickID, Until: requiredTimestamptz(until), CreatedAt: requiredTimestamptz(now),
+	}); err != nil {
+		return time.Time{}, fmt.Errorf("stats: snooze: %w", err)
+	}
+	return until, nil
+}
+
+// Unsnooze brings a snoozed trick back into owner's suggestions.
+func (s *StatsService) Unsnooze(ctx context.Context, owner, trickID pgtype.UUID) error {
+	if err := s.q.UnsnoozeTrick(ctx, dbgen.UnsnoozeTrickParams{UserID: owner, TrickID: trickID}); err != nil {
+		return fmt.Errorf("stats: unsnooze: %w", err)
+	}
+	return nil
 }

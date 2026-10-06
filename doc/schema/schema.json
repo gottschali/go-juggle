@@ -2577,6 +2577,12 @@
           "type": "color_scheme",
           "nullable": false,
           "default": "'auto'::color_scheme"
+        },
+        {
+          "name": "snooze_days",
+          "type": "integer",
+          "nullable": false,
+          "default": "30"
         }
       ],
       "indexes": [
@@ -2590,6 +2596,16 @@
         }
       ],
       "constraints": [
+        {
+          "name": "user_settings_snooze_days_check",
+          "type": "CHECK",
+          "def": "CHECK (((snooze_days \u003e= 1) AND (snooze_days \u003c= 365)))",
+          "table": "public.user_settings",
+          "referenced_table": "",
+          "columns": [
+            "snooze_days"
+          ]
+        },
         {
           "name": "user_settings_user_id_fkey",
           "type": "FOREIGN KEY",
@@ -2611,6 +2627,90 @@
           "referenced_table": "",
           "columns": [
             "user_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.trick_snoozes",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "trick_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "until",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "trick_snoozes_pkey",
+          "def": "CREATE UNIQUE INDEX trick_snoozes_pkey ON public.trick_snoozes USING btree (user_id, trick_id)",
+          "table": "public.trick_snoozes",
+          "columns": [
+            "user_id",
+            "trick_id"
+          ]
+        },
+        {
+          "name": "trick_snoozes_trick_id_idx",
+          "def": "CREATE INDEX trick_snoozes_trick_id_idx ON public.trick_snoozes USING btree (trick_id)",
+          "table": "public.trick_snoozes",
+          "columns": [
+            "trick_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "trick_snoozes_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_snoozes",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_snoozes_trick_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE",
+          "table": "public.trick_snoozes",
+          "referenced_table": "public.tricks",
+          "columns": [
+            "trick_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_snoozes_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (user_id, trick_id)",
+          "table": "public.trick_snoozes",
+          "referenced_table": "",
+          "columns": [
+            "user_id",
+            "trick_id"
           ]
         }
       ]
@@ -3331,6 +3431,32 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_snoozes",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_snoozes",
+      "columns": [
+        "trick_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tricks",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
     }
   ],
   "functions": [
