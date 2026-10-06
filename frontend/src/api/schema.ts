@@ -1322,6 +1322,8 @@ export interface components {
              * @example 1,2
              */
             exclude_heights: string;
+            /** @description Notations in sorted order. Only set for streamed generation, where the patterns themselves went out in the batches: a client reorders what it already has instead of receiving every pattern twice. */
+            order?: string[] | null;
             /**
              * @description Why no siteswaps were generated, when provably infeasible
              * @example must-include heights sum to 9 but 3 props over period 2 sum to 6
@@ -1329,6 +1331,11 @@ export interface components {
             reason?: string;
             /** @description List of generated siteswaps with entries */
             siteswaps: components["schemas"]["Siteswap"][] | null;
+            /**
+             * @description Generation stopped at the requested limit, so further patterns may exist
+             * @example false
+             */
+            truncated?: boolean;
         };
         "Get-tricks-for-siteswapResponse": {
             /**
@@ -2761,6 +2768,11 @@ export interface operations {
                  * @example props=asc,excited=asc,notation=asc
                  */
                 sorters?: string;
+                /**
+                 * @description Stop after this many siteswaps (0 for no limit); the response is then marked truncated
+                 * @example 1000
+                 */
+                limit?: number;
             };
             header?: never;
             path?: never;
