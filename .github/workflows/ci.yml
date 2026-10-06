@@ -18,7 +18,8 @@ jobs:
   go-test:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # push main's coverage to the coverage branch
+      pull-requests: write # comment coverage on PRs
 
     steps:
       - name: Checkout code
@@ -39,13 +40,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-go-
 
-      - name: Install golangci-lint
+      # The action runs `golangci-lint run` itself.
+      - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v8
         with:
           version: v2.12.2
-
-      - name: Run golangci-lint
-        run: golangci-lint run ./...
 
       - name: Check generated sqlc code is up to date
         run: make sqlc-check
@@ -59,15 +58,50 @@ jobs:
       - name: Generate coverage profile (pkg/siteswap)
         run: go test -covermode=atomic -coverprofile=cover.out ./pkg/siteswap/...
 
-      - name: Publish coverage report & badge
-        uses: ncruces/go-coverage-report@v0
+      # main's latest profile and badge live on the orphan `coverage`
+      # branch (written below on every push to main); a PR compares to it.
+      - name: Fetch main's coverage
+        if: github.event_name == 'pull_request'
+        run: |
+          if git fetch --depth=1 origin coverage; then
+            git show FETCH_HEAD:cover.out > base.out
+          fi
+
+      - name: Report coverage
+        # Writes the report before failing the step on a total below -min,
+        # so the summary and the PR comment show it either way.
+        run: |
+          status=0
+          go run ./cmd/coverage-report -profile cover.out -base base.out \
+            -markdown coverage.md -badge coverage.svg -min 80 || status=$?
+          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Comment coverage on the PR
+        # Fork PRs get a read-only token.
+        if: >-
+          !cancelled() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          hashFiles('coverage.md') != ''
+        uses: marocchino/sticky-pull-request-comment@v2
         with:
-          coverage-file: cover.out
-          report: true
-          chart: true
-          amend: true
-        if: github.event_name == 'push'
-        continue-on-error: true
+          header: coverage
+          path: coverage.md
+
+      - name: Publish main's coverage
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dir=$(mktemp -d)
+          cp cover.out coverage.svg "$dir"
+          cd "$dir"
+          git init -q -b coverage
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
+          git add .
+          git commit -q -m "coverage of ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" coverage
 
   frontend:
     runs-on: ubuntu-latest

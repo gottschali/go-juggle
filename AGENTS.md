@@ -78,4 +78,5 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 
 - Go: `make test`; `make test-db` for the Postgres-backed tests in `internal/db`, `internal/service`. Most files in `pkg/siteswap` have an associated `_test.go`.
 - Frontend unit tests (vitest) need the wasm module; `make test` builds it first.
+- Coverage: CI reports `pkg/siteswap` coverage on each PR (a sticky comment with the change against `main`, per file) and fails below 80%. `cmd/coverage-report` makes the report and the README badge; each push to `main` stores its profile and badge on the orphan `coverage` branch.
 - E2E: `make e2e` runs Playwright against the Vite dev server and Go backend; the Playwright config boots both automatically and reuses already-running ones locally. First-time setup: `cd frontend && pnpm exec playwright install chromium`.

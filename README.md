@@ -1,5 +1,7 @@
 # Go Juggle
 
+[![Coverage of pkg/siteswap](https://github.com/gottschali/go-juggle/raw/coverage/coverage.svg)](https://github.com/gottschali/go-juggle/actions/workflows/ci.yml?query=branch%3Amain)
+
 Yet another siteswap library - this time as a Go cli and a modern webapp.
 
 This project serves as an outlet for my juggling programming experiments. Maybe it will be useful to you too.
