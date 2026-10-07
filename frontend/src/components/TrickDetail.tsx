@@ -49,6 +49,8 @@ import mediaClasses from './TrickMedia.module.css'
 import { LoginButton } from './LoginButton'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
+import { TrickTags } from './TrickTags'
+import { fetchTagsForTrick } from '../api/tags'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
@@ -616,6 +618,19 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
   )
 }
 
+/** The user's tags on the trick, editable like in the library. */
+function TrickTagsSection({ trick }: { trick: Trick }) {
+  const tagsQuery = useQuery({ queryKey: ['trick-tags', trick.id], queryFn: () => fetchTagsForTrick(trick.id) })
+  return (
+    <Group gap="xs" align="center">
+      <Text size="sm" fw={500}>
+        Tags
+      </Text>
+      <TrickTags trick={trick} assigned={tagsQuery.data ?? []} />
+    </Group>
+  )
+}
+
 /** Copies one of the user's own tricks, e.g. to split a trick in two, and opens the copy to edit. */
 function CopyOwnTrickButton({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
@@ -690,6 +705,7 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
       {trick ? (
         <>
           {editing ? <TrickEditForm key={trick.updatedAt} trick={trick} onDone={() => setEditing(false)} /> : <TrickHeader trick={trick} loggedIn={loggedIn} />}
+          {loggedIn ? <TrickTagsSection trick={trick} /> : null}
           <TrickLinks trick={trick} />
           <TrickReferences trick={trick} />
           {loggedIn ? (
