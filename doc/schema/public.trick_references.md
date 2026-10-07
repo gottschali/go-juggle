@@ -75,6 +75,10 @@ erDiagram
   boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
+  citext username
+  user_role role
+  timestamp_with_time_zone banned_at
+  timestamp_with_time_zone last_seen_at
 }
 ```
 

@@ -10,11 +10,16 @@
 | is_system | boolean | false | false |  |  |  |
 | created_at | timestamp with time zone | now() | false |  |  |  |
 | updated_at | timestamp with time zone | now() | false |  |  |  |
+| username | citext |  | false |  |  |  |
+| role | user_role | 'user'::user_role | false |  |  |  |
+| banned_at | timestamp with time zone |  | true |  |  |  |
+| last_seen_at | timestamp with time zone |  | true |  |  |  |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
+| users_username_format | CHECK | CHECK ((username ~ '^[A-Za-z0-9_.-]{4,20}$'::citext)) |
 | users_pkey | PRIMARY KEY | PRIMARY KEY (id) |
 | users_email_key | UNIQUE | UNIQUE (email) |
 
@@ -24,6 +29,8 @@
 | ---- | ---------- |
 | users_pkey | CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id) |
 | users_email_key | CREATE UNIQUE INDEX users_email_key ON public.users USING btree (email) |
+| users_username_unique_idx | CREATE UNIQUE INDEX users_username_unique_idx ON public.users USING btree (username) |
+| users_last_seen_at_idx | CREATE INDEX users_last_seen_at_idx ON public.users USING btree (last_seen_at) |
 
 ## Relations
 
@@ -78,6 +85,10 @@ erDiagram
   boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
+  citext username
+  user_role role
+  timestamp_with_time_zone banned_at
+  timestamp_with_time_zone last_seen_at
 }
 "public.sessions" {
   uuid id
@@ -241,6 +252,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  project_visibility visibility
 }
 "public.user_settings" {
   uuid user_id FK
@@ -248,6 +260,7 @@ erDiagram
   timestamp_with_time_zone updated_at
   color_scheme color_scheme
   integer snooze_days
+  boolean news_emails
 }
 "public.trick_snoozes" {
   uuid user_id FK
