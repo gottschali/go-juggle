@@ -19,7 +19,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
-import { AddIcon, BackIcon, CompletedIcon, DeleteIcon, EditIcon, RemoveIcon } from '../icons'
+import { AddIcon, BackIcon, CompletedIcon, DeleteIcon, EditIcon, RemoveIcon, SortDescendingIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
@@ -39,6 +39,7 @@ import {
 import type { Goal, Project } from '../api/types'
 import { formatMetricValue } from '../lib/duration'
 import { goalLabel, goalSummary } from '../lib/goals'
+import { projectOrderOptions, sortProjects, type ProjectOrder } from '../lib/projectSort'
 import { uuidv7 } from '../lib/uuid'
 import { ProjectProgress } from './ProjectProgress'
 import { RequireSession } from './RequireSession'
@@ -152,9 +153,9 @@ function goalCount(project: Project): string {
   return `${project.goals.filter((g) => g.achieved).length}/${project.goals.length} goals`
 }
 
-/** The user's projects as cards, in progress first. */
-export function ProjectGrid({ projects }: { projects: Project[] }) {
-  const sorted = [...projects].sort((a, b) => Number(a.completed) - Number(b.completed))
+/** The user's projects as cards, in progress first unless order says otherwise. */
+export function ProjectGrid({ projects, order = 'progress' }: { projects: Project[]; order?: ProjectOrder }) {
+  const sorted = sortProjects(projects, order)
   return (
     <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
       {sorted.map((p) => (
@@ -166,6 +167,7 @@ export function ProjectGrid({ projects }: { projects: Project[] }) {
 
 function ProjectsOverview() {
   const [creating, setCreating] = useState(false)
+  const [order, setOrder] = useState<ProjectOrder>('progress')
   const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
   const projects = projectsQuery.data ?? []
 
@@ -173,9 +175,21 @@ function ProjectsOverview() {
     <Stack gap="md">
       <Group justify="space-between">
         <Title order={4}>Projects</Title>
-        <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
-          New project
-        </Button>
+        <Group gap="xs">
+          <Select
+            size="xs"
+            aria-label="Sort projects"
+            leftSection={<SortDescendingIcon size={14} />}
+            data={projectOrderOptions}
+            value={order}
+            onChange={(v) => v && setOrder(v as ProjectOrder)}
+            allowDeselect={false}
+            w={170}
+          />
+          <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
+            New project
+          </Button>
+        </Group>
       </Group>
       <Modal opened={creating} onClose={() => setCreating(false)} title="New project">
         <ProjectForm withGoals submitLabel="Create project" onDone={() => setCreating(false)} />
@@ -191,7 +205,7 @@ function ProjectsOverview() {
           No projects yet. A project groups goals, like 100 catches each of 753 and 744, and is done once all of them are.
         </Text>
       ) : null}
-      <ProjectGrid projects={projects} />
+      <ProjectGrid projects={projects} order={order} />
     </Stack>
   )
 }
