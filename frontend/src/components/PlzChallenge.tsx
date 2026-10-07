@@ -17,7 +17,7 @@ import {
 import type { PlzEntry } from '../lib/plzData'
 import { projectHref, trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
-import { LoginForm } from './LoginForm'
+import { LoginButton } from './LoginButton'
 
 /**
  * Creates the challenge project (unless it exists) and sets a goal per
@@ -72,7 +72,6 @@ export function PlzChallengeBar({
 }) {
   const { stats, project, loggedIn } = challenge
   const [confirming, setConfirming] = useState(false)
-  const [loggingIn, setLoggingIn] = useState(false)
   const start = useStartChallenge(entries, project)
   const [error, setError] = useState<string | null>(null)
   // Postal codes the challenge has no goal for yet, e.g. after the dataset grew.
@@ -149,9 +148,7 @@ export function PlzChallengeBar({
               Start the PLZ Challenge
             </Button>
           ) : (
-            <Button size="xs" variant="light" onClick={() => setLoggingIn(true)}>
-              Log in to take the challenge
-            </Button>
+            <LoginButton label="Log in to take the challenge" />
           )}
         </Group>
       )}
@@ -185,9 +182,6 @@ export function PlzChallengeBar({
             </Button>
           </Group>
         </Stack>
-      </Modal>
-      <Modal opened={loggingIn && !loggedIn} onClose={() => setLoggingIn(false)} title="Log in">
-        <LoginForm />
       </Modal>
     </Paper>
   )

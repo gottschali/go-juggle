@@ -254,7 +254,7 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			return nil, serviceErrStatus(err)
 		}
 		return respond(ctx, user, trick)
-	}, requireAuth(api, auth))
+	}, optionalAuth(auth))
 
 	huma.Patch(api, "/tricks/{id}", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
@@ -343,7 +343,7 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			body[i] = toLinkBody(l)
 		}
 		return &struct{ Body []linkBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+	}, optionalAuth(auth))
 
 	huma.Post(api, "/tricks/{id}/links", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
@@ -414,7 +414,7 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			body[i] = referenceBody{ID: pgUUID(r.ID), Kind: string(r.Kind), Direction: direction, Trick: toTrickBody(r.Target, user.ID)}
 		}
 		return &struct{ Body []referenceBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+	}, optionalAuth(auth))
 
 	huma.Post(api, "/tricks/{id}/references", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
