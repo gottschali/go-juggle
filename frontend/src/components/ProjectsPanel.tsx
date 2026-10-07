@@ -131,7 +131,7 @@ function ProjectCard({ project }: { project: Project }) {
             </Badge>
           ) : (
             <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
-              {project.goals.filter((g) => g.achieved).length}/{project.goals.length} goals
+              {goalCount(project)}
             </Text>
           )}
         </Group>
@@ -144,6 +144,12 @@ function ProjectCard({ project }: { project: Project }) {
       </Stack>
     </Card>
   )
+}
+
+/** "2/5 goals", or "No goals yet" for an empty project. */
+function goalCount(project: Project): string {
+  if (project.goals.length === 0) return 'No goals yet'
+  return `${project.goals.filter((g) => g.achieved).length}/${project.goals.length} goals`
 }
 
 /** The user's projects as cards, in progress first. */
@@ -325,9 +331,16 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
           ) : null}
           <ProjectProgress total={project.totalCompletion} relative={project.relativeCompletion} size="lg" />
           <Stack gap="sm">
-            <Text size="sm" fw={500}>
-              Goals
-            </Text>
+            <Group gap="xs">
+              <Text size="sm" fw={500}>
+                Goals
+              </Text>
+              <Text size="sm" c="dimmed" data-testid="project-goal-count">
+                {project.goals.length === 0
+                  ? 'none yet'
+                  : `${project.goals.length} ${project.goals.length === 1 ? 'goal' : 'goals'}, ${project.goals.filter((g) => g.achieved).length} achieved`}
+              </Text>
+            </Group>
             {project.goals.length === 0 ? (
               <Text size="sm" c="dimmed">
                 Add one of your goals below, or set a new goal on a trick's page.
