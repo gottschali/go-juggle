@@ -21,7 +21,7 @@ import { useDebouncedCallback } from '@mantine/hooks'
 import { BackIcon, CopyIcon, DeleteIcon, EditIcon, PropsIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { fetchSiteswapInfo } from '../api/siteswap'
 import {
@@ -489,7 +489,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
     mutationFn: () => copyTrick(trick.id, uuidv7()),
     onSuccess: (copied) => {
       queryClient.invalidateQueries({ queryKey: ['tricks'] })
-      navigate(trickHref(copied.id))
+      navigate(trickHref(copied.id), { state: { editing: true } })
     },
   })
 
@@ -616,6 +616,26 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
   )
 }
 
+/** Copies one of the user's own tricks, e.g. to split a trick in two, and opens the copy to edit. */
+function CopyOwnTrickButton({ trick }: { trick: Trick }) {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const copy = useMutation({
+    mutationFn: () => copyTrick(trick.id, uuidv7()),
+    onSuccess: (copied) => {
+      queryClient.invalidateQueries({ queryKey: ['tricks'] })
+      navigate(trickHref(copied.id), { state: { editing: true } })
+    },
+  })
+  return (
+    <Tooltip label="Make a copy of this trick, with its links, to edit separately" openDelay={400}>
+      <Button size="xs" variant="subtle" leftSection={<CopyIcon size={14} />} onClick={() => copy.mutate()} loading={copy.isPending}>
+        Copy
+      </Button>
+    </Tooltip>
+  )
+}
+
 /**
  * One trick's page, at /apps/tricks/<id>: what it is (metadata, links,
  * related tricks), the user's private notes and lists, and their practice.
@@ -626,7 +646,9 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
   // A public trick can be read without an account; everything personal
   // (notes, practice, lists) needs one.
   const loggedIn = Boolean(useCurrentUser().data)
-  const [editing, setEditing] = useState(false)
+  // A fresh copy opens in edit mode: it was made to be changed.
+  const location = useLocation()
+  const [editing, setEditing] = useState(() => Boolean((location.state as { editing?: boolean } | null)?.editing))
   const trick = trickQuery.data
 
   return (
@@ -638,9 +660,12 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
         {trick ? (
           <Group gap="xs">
             {trick.owned && !editing ? (
-              <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
-                Edit
-              </Button>
+              <>
+                <CopyOwnTrickButton trick={trick} />
+                <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
+                  Edit
+                </Button>
+              </>
             ) : null}
             {loggedIn ? <SaveToListMenu trickId={trick.id} /> : <LoginButton label="Log in to save or practice it" />}
           </Group>
