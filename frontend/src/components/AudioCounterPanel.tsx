@@ -5,6 +5,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useAudioPracticeLog } from '../hooks/useAudioPracticeLog'
 import { AudioPracticeMode, RunLogCell } from './AudioPracticeMode'
 import classes from './AudioCounterPanel.module.css'
+import { dangerColor, neutralColor } from '../colors'
 
 /**
  * Real-time juggling catch counter, driven from the microphone. Grant mic
@@ -49,7 +50,7 @@ export function AudioCounterPanel() {
 
       <Group>
         <Button
-          color="red"
+          color={dangerColor}
           variant={isRecording ? 'filled' : 'light'}
           className={isRecording ? classes.pulsing : undefined}
           leftSection={isRecording ? <StopIcon size={18} weight="fill" /> : <RecordIcon size={18} weight="fill" />}
@@ -87,13 +88,13 @@ export function AudioCounterPanel() {
       ) : null}
 
       {error ? (
-        <Alert color="red" variant="light" icon={<WarningIcon size={18} />} title="Microphone unavailable">
+        <Alert color={dangerColor} variant="light" icon={<WarningIcon size={18} />} title="Microphone unavailable">
           {error}. Check that a microphone is connected and that this site is
           allowed to use it, then try again.
         </Alert>
       ) : null}
 
-      <Alert color="gray" variant="light" icon={<PrivacyIcon size={18} />}>
+      <Alert color={neutralColor} variant="light" icon={<PrivacyIcon size={18} />}>
         <Text size="sm">
           This is an early experiment with a very naive tracker: counts can
           be inaccurate. We're working on making it more robust.
@@ -141,7 +142,7 @@ export function AudioCounterPanel() {
                   <Table.Td>
                     <ActionIcon
                       variant="subtle"
-                      color="red"
+                      color={dangerColor}
                       aria-label="Remove run"
                       onClick={() => {
                         // A logged run goes from the practice log too.

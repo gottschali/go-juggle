@@ -1,9 +1,11 @@
 import { NumberInput } from '@mantine/core'
 import { useState } from 'react'
 import { Group, Text, UnstyledButton } from '@mantine/core'
+import { accentColor } from '../colors'
+import { ballColors, themeVar } from '../colors'
 
 // Phosphor "Sphere" fill icon - inline SVG (viewBox 0 0 256 256)
-function SphereIcon({ size = 28, color = 'var(--mantine-color-dark-9)' }: { size?: number; color?: string }) {
+function SphereIcon({ size = 28, color = 'var(--mantine-color-text)' }: { size?: number; color?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -102,9 +104,9 @@ function PickerBody({
                   color={
                     filled
                       ? isPreview
-                        ? 'var(--mantine-color-blue-4)'
-                        : 'var(--mantine-color-blue-6)'
-                      : 'var(--mantine-color-gray-4)'
+                        ? themeVar(ballColors.preview)
+                        : themeVar(ballColors.chosen)
+                      : themeVar(ballColors.off)
                   }
                 />
               </UnstyledButton>
@@ -112,7 +114,7 @@ function PickerBody({
           })}
         </Group>
         <Text size="sm" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums', userSelect: 'none', whiteSpace: 'nowrap' }}>
-          <Text component="span" fw={700} size="md" c="blue">
+          <Text component="span" fw={700} size="md" c={accentColor}>
             {value}
           </Text>
           {' '}prop{value !== 1 ? 's' : ''}

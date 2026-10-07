@@ -2,6 +2,7 @@ import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useState } from 'react'
 import type { JugglingCard } from '../lib/jugglingCards'
 import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
+import { dangerColor } from '../colors'
 
 interface JugglingCardsImportProps {
   onImport: (result: { balls: number; multiplex: number; cards: JugglingCard[] }) => void
@@ -53,7 +54,7 @@ export function JugglingCardsImport({ onImport }: JugglingCardsImportProps) {
         <Button onClick={handleVisualize}>Visualize</Button>
       </Group>
       {error && (
-        <Alert color="red" variant="light">
+        <Alert color={dangerColor} variant="light">
           {error}
         </Alert>
       )}

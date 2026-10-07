@@ -7,15 +7,16 @@ import type { ReferenceKind } from '../api/types'
 import { straightPath } from '../graph/renderers/edgePath'
 import { truncate } from '../lib/text'
 import { layoutTrickGraph, type TrickGraphLink, type TrickGraphNode } from '../lib/trickGraph'
+import { dangerColor, referenceColors, sharedTrickColor, themeVar } from '../colors'
 
 const WIDTH = 960
 const HEIGHT = 620
 const NODE_RADIUS = 7
 
 const kindStyles: Record<ReferenceKind, { label: string; color: string; dash?: string }> = {
-  prerequisite: { label: 'Prerequisites', color: 'var(--mantine-color-blue-6)' },
-  variation: { label: 'Variations', color: 'var(--mantine-color-orange-6)', dash: '6 4' },
-  related: { label: 'Related', color: 'var(--mantine-color-gray-6)', dash: '2 4' },
+  prerequisite: { label: 'Prerequisites', color: themeVar(referenceColors.prerequisite) },
+  variation: { label: 'Variations', color: themeVar(referenceColors.variation), dash: '6 4' },
+  related: { label: 'Related', color: themeVar(referenceColors.related), dash: '2 4' },
 }
 const allKinds = Object.keys(kindStyles) as ReferenceKind[]
 
@@ -77,7 +78,7 @@ function TrickGraphView({ nodes, links, onPick }: { nodes: TrickGraphNode[]; lin
     node
       .append('circle')
       .attr('r', NODE_RADIUS)
-      .attr('fill', (d) => (d.owned ? 'var(--mantine-primary-color-filled)' : 'var(--mantine-color-gray-5)'))
+      .attr('fill', (d) => (d.owned ? 'var(--mantine-primary-color-filled)' : themeVar(sharedTrickColor)))
       .attr('stroke', 'var(--mantine-color-body)')
       .attr('stroke-width', 1.5)
     node.append('title').text((d) => d.label)
@@ -181,7 +182,7 @@ export function TrickGraphModal({ opened, onClose, onPick }: { opened: boolean; 
           <Chip.Group multiple value={kinds} onChange={setKinds}>
             <Group gap={6}>
               {allKinds.map((kind) => (
-                <Chip key={kind} value={kind} size="xs" color={kind === 'prerequisite' ? 'blue' : kind === 'variation' ? 'orange' : 'gray'}>
+                <Chip key={kind} value={kind} size="xs" color={kind === 'prerequisite' ? referenceColors.prerequisite : kind === 'variation' ? referenceColors.variation : referenceColors.related}>
                   {kindStyles[kind].label}
                 </Chip>
               ))}
@@ -194,7 +195,7 @@ export function TrickGraphModal({ opened, onClose, onPick }: { opened: boolean; 
         </Text>
         {graphQuery.isLoading ? <Loader size="sm" /> : null}
         {graphQuery.error ? (
-          <Alert color="red" title="Could not load the graph">
+          <Alert color={dangerColor} title="Could not load the graph">
             {(graphQuery.error as Error).message}
           </Alert>
         ) : null}

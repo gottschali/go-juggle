@@ -1,5 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import './JugglingErrorPage.css';
+import { errorPageColors, themeVar } from '../colors';
+
+const errorPageColor = (key: keyof typeof errorPageColors) => themeVar(errorPageColors[key]);
 
 const BALL_COUNT = 5;
 const THROW_SPEED = 1.2;
@@ -14,10 +17,10 @@ function rng(s: number): number {
 }
 
 const PALETTE = [
-  { background: 'var(--mantine-color-red-6)', border: 'none' },
-  { background: 'var(--mantine-color-gray-9)', border: 'none' },
-  { background: 'var(--mantine-color-white)', border: '3px solid var(--mantine-color-gray-9)' },
-  { background: 'var(--mantine-color-blue-6)', border: 'none' },
+  { background: errorPageColor('ballRed'), border: 'none' },
+  { background: errorPageColor('ballDark'), border: 'none' },
+  { background: 'var(--mantine-color-white)', border: `3px solid ${errorPageColor('ballDark')}` },
+  { background: errorPageColor('ballBlue'), border: 'none' },
 ] as const;
 
 const DEFAULT_ERROR_TEXT =
@@ -71,7 +74,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
     if (colonIdx > 0) {
       return (
         <>
-          <span style={{ color: 'var(--mantine-color-red-3)', fontWeight: 700 }}>
+          <span style={{ color: errorPageColor('dangerLight'), fontWeight: 700 }}>
             {displayText.slice(0, colonIdx)}
           </span>
           {displayText.slice(colonIdx)}
@@ -90,10 +93,10 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'var(--mantine-color-gray-0)',
+        background: errorPageColor('background'),
         fontFamily:
           "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-        color: 'var(--mantine-color-gray-9)',
+        color: errorPageColor('ink'),
         padding: '40px 24px',
         boxSizing: 'border-box',
       }}
@@ -105,9 +108,9 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
           fontSize: '13px',
           fontWeight: 700,
           letterSpacing: '0.18em',
-          color: 'var(--mantine-color-red-5)',
-          background: 'var(--mantine-color-red-0)',
-          border: '1px solid var(--mantine-color-red-2)',
+          color: errorPageColor('danger'),
+          background: errorPageColor('dangerBackground'),
+          border: `1px solid ${errorPageColor('dangerBorder')}`,
           padding: '5px 12px',
           borderRadius: '6px',
           marginBottom: '18px',
@@ -174,7 +177,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
                     borderRadius: '50%',
                     background: c.background,
                     border: c.border,
-                    boxShadow: '0 4px 10px rgba(0,0,0,0.10)',
+                    boxShadow: 'var(--mantine-shadow-sm)',
                   }}
                 />
               </div>
@@ -192,7 +195,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
             fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
             fontSize: '46px',
             fontWeight: 700,
-            color: 'var(--mantine-color-gray-9)',
+            color: errorPageColor('ink'),
             whiteSpace: 'nowrap',
             userSelect: 'none',
           }}
@@ -219,7 +222,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
           margin: '12px 0 0',
           fontSize: '16px',
           lineHeight: 1.5,
-          color: 'var(--mantine-color-gray-6)',
+          color: errorPageColor('muted'),
           textAlign: 'center',
           maxWidth: '400px',
         }}
@@ -243,7 +246,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
               fontWeight: 600,
               letterSpacing: '0.04em',
               textTransform: 'uppercase',
-              color: 'var(--mantine-color-gray-5)',
+              color: errorPageColor('faint'),
             }}
           >
             Details for your developer
@@ -253,9 +256,9 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
             onMouseEnter={() => setCopyHover(true)}
             onMouseLeave={() => setCopyHover(false)}
             style={{
-              border: '1px solid var(--mantine-color-gray-3)',
-              background: copyHover ? 'var(--mantine-color-gray-1)' : 'var(--mantine-color-white)',
-              color: 'var(--mantine-color-gray-7)',
+              border: `1px solid ${errorPageColor('buttonBorder')}`,
+              background: copyHover ? errorPageColor('buttonHover') : 'var(--mantine-color-white)',
+              color: errorPageColor('button'),
               cursor: 'pointer',
               fontSize: '12px',
               fontWeight: 600,
@@ -270,8 +273,8 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
         <pre
           style={{
             margin: 0,
-            background: 'var(--mantine-color-gray-9)',
-            color: 'var(--mantine-color-gray-4)',
+            background: errorPageColor('codeBackground'),
+            color: errorPageColor('codeInk'),
             borderRadius: '8px',
             padding: '16px 18px',
             fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
@@ -294,8 +297,8 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
           border: 'none',
           cursor: 'pointer',
           background: retryHover
-            ? 'var(--mantine-color-blue-7)'
-            : 'var(--mantine-color-blue-6)',
+            ? errorPageColor('accentHover')
+            : errorPageColor('accent'),
           color: 'var(--mantine-color-white)',
           fontSize: '15px',
           fontWeight: 600,

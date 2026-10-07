@@ -55,6 +55,7 @@ import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
 import { trickHref } from '../lib/routes'
+import { dangerColor, difficultyColor, neutralColor, themeVar } from '../colors'
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
@@ -143,7 +144,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
         />
       </Group>
       {error ? (
-        <Alert color="red" title="Could not save trick">
+        <Alert color={dangerColor} title="Could not save trick">
           {error}
         </Alert>
       ) : null}
@@ -166,7 +167,7 @@ function LinkItem({ trickId, link, editable }: { trickId: string; link: TrickLin
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trick-links', trickId] }),
   })
   const removeButton = editable ? (
-    <ActionIcon size="sm" color="red" variant="subtle" aria-label="Remove link" onClick={() => remove.mutate()} loading={remove.isPending}>
+    <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label="Remove link" onClick={() => remove.mutate()} loading={remove.isPending}>
       <DeleteIcon size={14} />
     </ActionIcon>
   ) : null
@@ -239,7 +240,7 @@ function AddLinkForm({ trickId }: { trickId: string }) {
         </Button>
       </Group>
       {error ? (
-        <Text size="xs" c="red">
+        <Text size="xs" c={dangerColor}>
           {error}
         </Text>
       ) : null}
@@ -329,7 +330,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
         </Button>
       </Group>
       {error ? (
-        <Text size="xs" c="red">
+        <Text size="xs" c={dangerColor}>
           {error}
         </Text>
       ) : null}
@@ -374,7 +375,7 @@ function TrickReferences({ trick }: { trick: Trick }) {
                 style={{ textTransform: 'none' }}
                 rightSection={
                   removable(r) ? (
-                    <ActionIcon size="xs" variant="transparent" color="gray" aria-label={`Remove ${trickLabel(r.trick)}`} onClick={() => remove.mutate(r)}>
+                    <ActionIcon size="xs" variant="transparent" color={neutralColor} aria-label={`Remove ${trickLabel(r.trick)}`} onClick={() => remove.mutate(r)}>
                       <DeleteIcon size={10} />
                     </ActionIcon>
                   ) : null
@@ -427,14 +428,14 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
   return (
     // Set apart from the trick's published details above: a tinted,
     // dashed box marked private, since only the user sees what's in it.
-    <Paper p="sm" radius="md" withBorder bg="var(--mantine-color-gray-light)" style={{ borderStyle: 'dashed' }}>
+    <Paper p="sm" radius="md" withBorder bg={themeVar(neutralColor, 'light')} style={{ borderStyle: 'dashed' }}>
       <Stack gap={4}>
         <Group gap="xs" justify="space-between">
           <Group gap="xs">
             <SectionTitle>My notes</SectionTitle>
             <PrivateBadge tooltip="Your notes and difficulty rating are yours alone, even on a shared trick" />
           </Group>
-          <Text size="xs" c={status === 'error' ? 'red' : 'dimmed'}>
+          <Text size="xs" c={status === 'error' ? dangerColor : 'dimmed'}>
             {status === 'saving' ? 'Saving...' : status === 'saved' ? 'Saved' : status === 'error' ? 'Could not save' : 'Only you can see these'}
           </Text>
         </Group>
@@ -519,10 +520,10 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             </Badge>
           </Tooltip>
         ) : null}
-        {trick.difficulty != null ? <Badge variant="light" color="orange">Difficulty {trick.difficulty}/10</Badge> : null}
+        {trick.difficulty != null ? <Badge variant="light" color={difficultyColor}>Difficulty {trick.difficulty}/10</Badge> : null}
         {trick.owned ? null : (
           <Tooltip label="Shared through a public or built-in list; copy it to edit your own version">
-            <Badge variant="light" color="gray">
+            <Badge variant="light" color={neutralColor}>
               Shared
             </Badge>
           </Tooltip>
@@ -547,7 +548,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             </Button>
           </Tooltip>
           {copy.isError ? (
-            <Text size="xs" c="red">
+            <Text size="xs" c={dangerColor}>
               {(copy.error as Error).message}
             </Text>
           ) : null}
@@ -597,7 +598,7 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
   }
 
   return (
-    <Paper withBorder p="sm" radius="md" style={{ borderColor: 'var(--mantine-color-red-filled)' }}>
+    <Paper withBorder p="sm" radius="md" style={{ borderColor: themeVar(dangerColor) }}>
       <Group justify="space-between" gap="sm">
         <Stack gap={0}>
           <Text size="sm" fw={500}>
@@ -607,7 +608,7 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
             It leaves your library and your lists.
           </Text>
         </Stack>
-        <Button size="xs" color="red" variant="light" leftSection={<DeleteIcon size={14} />} onClick={() => setConfirming(true)}>
+        <Button size="xs" color={dangerColor} variant="light" leftSection={<DeleteIcon size={14} />} onClick={() => setConfirming(true)}>
           Delete trick
         </Button>
       </Group>
@@ -689,11 +690,11 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
 
       {trickQuery.error ? (
         loggedIn ? (
-          <Alert color="red" title="Unable to load trick">
+          <Alert color={dangerColor} title="Unable to load trick">
             {(trickQuery.error as Error).message}
           </Alert>
         ) : (
-          <Alert color="gray" title="This trick isn't public">
+          <Alert color={neutralColor} title="This trick isn't public">
             <Stack gap="xs" align="flex-start">
               <Text size="sm">If it's yours, log in to see it.</Text>
               <LoginButton />

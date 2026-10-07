@@ -23,6 +23,7 @@ import { commitPracticeImport, previewPracticeImport } from '../api/importing'
 import type { ImportPlan, ImportResult, ImportTrick } from '../api/types'
 import { UploadIcon } from '../icons'
 import { formatMetricValue } from '../lib/duration'
+import { achievedColor, dangerColor, neutralColor, warningColor } from '../colors'
 
 /** One trick of the plan as the user reviews it: whether to import it, and its name and siteswap as edited. */
 interface ReviewRow {
@@ -94,7 +95,7 @@ function UploadStep({ tag, onTagChange, onPlanned }: { tag: string; onTagChange:
         onChange={(e) => onTagChange(e.currentTarget.value)}
       />
       {error ? (
-        <Alert color="red" title="Could not read the file">
+        <Alert color={dangerColor} title="Could not read the file">
           {error}
         </Alert>
       ) : null}
@@ -148,7 +149,7 @@ function ReviewStep({
         {duplicates > 0 ? ` ${duplicates} ${duplicates === 1 ? 'result is' : 'results are'} logged already and left out.` : ''}
       </Text>
       {plan.skipped.length > 0 ? (
-        <Alert color="yellow" variant="light" title={`${plan.skipped.length} ${plan.skipped.length === 1 ? 'row' : 'rows'} can't be imported`}>
+        <Alert color={warningColor} variant="light" title={`${plan.skipped.length} ${plan.skipped.length === 1 ? 'row' : 'rows'} can't be imported`}>
           <List size="xs">
             {plan.skipped.slice(0, 5).map((s) => (
               <List.Item key={s.line}>
@@ -186,7 +187,7 @@ function ReviewStep({
                     {existing ? (
                       <Group gap={6} wrap="nowrap">
                         <Text size="sm">{row.trick.existingName || row.name}</Text>
-                        <Badge size="xs" variant="light" color="gray">
+                        <Badge size="xs" variant="light" color={neutralColor}>
                           In library
                         </Badge>
                       </Group>
@@ -199,7 +200,7 @@ function ReviewStep({
                           onChange={(e) => update(i, { name: e.currentTarget.value })}
                           flex={1}
                         />
-                        <Badge size="xs" variant="light" color="teal">
+                        <Badge size="xs" variant="light" color={achievedColor}>
                           New
                         </Badge>
                       </Group>
@@ -235,7 +236,7 @@ function ReviewStep({
         </Table>
       </ScrollArea.Autosize>
       {error ? (
-        <Alert color="red" title="Could not import">
+        <Alert color={dangerColor} title="Could not import">
           {error}
         </Alert>
       ) : null}

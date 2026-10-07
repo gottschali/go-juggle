@@ -59,6 +59,8 @@ import {
   type SpinSpec,
 } from '@gojuggle/animator-three'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
+import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
+import { animatorEditorColors } from '../colors'
 
 const QUICK_PATTERNS = ['3', '42', '441', '531', '51', '97531']
 
@@ -104,12 +106,12 @@ const defaultPropColor = (orbit: number) => DEFAULT_PROP_COLORS[orbit % DEFAULT_
 
 // Mirrors mount.ts's editor palette (EDITOR_KIND_COLORS / EDITOR_HAND_COLORS)
 const EDITOR_LEGEND: { label: string; color: string }[] = [
-  { label: 'throw', color: '#4ade80' },
-  { label: 'catch', color: '#ef5350' },
-  { label: 'carry via', color: '#ffb300' },
-  { label: 'empty via', color: '#90a4ae' },
-  { label: 'right-hand path', color: '#0fd6b0' },
-  { label: 'left-hand path', color: '#ff2ec4' },
+  { label: 'throw', color: animatorEditorColors.throw },
+  { label: 'catch', color: animatorEditorColors.catch },
+  { label: 'carry via', color: animatorEditorColors.carryVia },
+  { label: 'empty via', color: animatorEditorColors.emptyVia },
+  { label: 'right-hand path', color: animatorEditorColors.rightHand },
+  { label: 'left-hand path', color: animatorEditorColors.leftHand },
 ]
 
 // Plain-language help per warning kind (see animator-core/invariants.ts). The
@@ -753,7 +755,7 @@ export function PatternAnimatorHarness() {
                 <Group justify="space-between" align="center">
                   <Title order={5}>Props</Title>
                   {Object.keys(propOverrides).length > 0 ? (
-                    <Button size="compact-xs" variant="subtle" color="gray" onClick={() => setPropOverrides({})}>
+                    <Button size="compact-xs" variant="subtle" color={neutralColor} onClick={() => setPropOverrides({})}>
                       Reset props
                     </Button>
                   ) : null}
@@ -876,14 +878,14 @@ export function PatternAnimatorHarness() {
       </Paper>
 
       {error ? (
-        <Alert color="red" title="Invalid pattern" style={{ maxWidth: 320, alignSelf: 'flex-start' }}>
+        <Alert color={dangerColor} title="Invalid pattern" style={{ maxWidth: 320, alignSelf: 'flex-start' }}>
           {error}
         </Alert>
       ) : null}
 
       {!error && warnings.length > 0 && !warningsDismissed ? (
         <Alert
-          color="yellow"
+          color={warningColor}
           title={`Choreography warnings (${warningSummary})`}
           withCloseButton
           closeButtonLabel="Dismiss warnings"
@@ -1009,7 +1011,7 @@ export function PatternAnimatorHarness() {
                     <Button
                       size="xs"
                       variant="subtle"
-                      color="red"
+                      color={dangerColor}
                       leftSection={<DeleteIcon size={12} />}
                       onClick={() => removeVia(editSel)}
                     >
@@ -1050,7 +1052,7 @@ export function PatternAnimatorHarness() {
                   <ActionIcon
                     size="lg"
                     variant="subtle"
-                    color="red"
+                    color={dangerColor}
                     aria-label="Delete saved preset"
                     onClick={() => deleteSavedPreset(savedSel)}
                   >
@@ -1206,7 +1208,7 @@ export function PatternAnimatorHarness() {
             <ActionIcon
               size="lg"
               variant={recording ? 'filled' : 'subtle'}
-              color={recording ? 'red' : undefined}
+              color={recording ? recordingColor : undefined}
               aria-label={recording ? 'Stop recording' : 'Record video'}
               aria-pressed={recording}
               onClick={toggleRecording}

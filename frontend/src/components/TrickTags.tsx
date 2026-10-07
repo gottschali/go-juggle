@@ -9,6 +9,7 @@ import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { TagSideIcon } from './TagSideIcon'
+import { neutralColor } from '../colors'
 
 /**
  * A trick's tags (the user's own): each removable, plus a small add button
@@ -58,7 +59,7 @@ export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }
             <ActionIcon
               size="xs"
               variant="transparent"
-              color="gray"
+              color={neutralColor}
               aria-label={`Remove ${tag.name}`}
               onClick={() => removeMutation.mutate(tag.id)}
             >
@@ -72,7 +73,7 @@ export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }
       <Popover opened={adding} onChange={setAdding} position="bottom-start" shadow="md" trapFocus>
         <Popover.Target>
           <Tooltip label="Add a tag" disabled={adding}>
-            <ActionIcon size="sm" variant="subtle" color="gray" aria-label={`Tag ${trickLabel(trick)}`} onClick={() => setAdding((o) => !o)}>
+            <ActionIcon size="sm" variant="subtle" color={neutralColor} aria-label={`Tag ${trickLabel(trick)}`} onClick={() => setAdding((o) => !o)}>
               <AddIcon size={12} />
             </ActionIcon>
           </Tooltip>

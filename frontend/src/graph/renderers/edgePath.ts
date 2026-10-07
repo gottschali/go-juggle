@@ -1,4 +1,5 @@
 export const NODE_RADIUS = 20
+import { canvasEdgePalette, edgePalette } from '../../colors'
 
 export interface PathResult {
   d: string
@@ -61,16 +62,7 @@ export function edgePath(
 // Throw-height palette shared by every renderer that colors state-graph
 // transitions by height (the SVG interactive renderer, the canvas animator,
 // and any diagram that opts into "color by height").
-const EDGE_COLORS = [
-  'var(--mantine-color-blue-5)',
-  'var(--mantine-color-yellow-5)',
-  'var(--mantine-color-cyan-5)',
-  'var(--mantine-color-green-5)',
-  'var(--mantine-color-orange-5)',
-  'var(--mantine-color-red-5)',
-  'var(--mantine-color-grape-5)',
-  'var(--mantine-color-pink-5)',
-]
+const EDGE_COLORS = edgePalette
 
 export function edgeColor(height: number): string {
   return EDGE_COLORS[Math.abs(height) % EDGE_COLORS.length]
@@ -79,16 +71,7 @@ export function edgeColor(height: number): string {
 // Literal (non-CSS-variable) palette for canvas rendering, where `var(--mantine-color-*)`
 // cannot be resolved. Chosen to roughly match the Mantine "-5" shades used by the SVG
 // renderer's own edgeColor, indexed the same way (by throw height, modulo palette length).
-const CANVAS_EDGE_COLORS = [
-  '#4dabf7', // blue
-  '#fcc419', // yellow
-  '#3bc9db', // cyan
-  '#51cf66', // green
-  '#ff922b', // orange
-  '#fa5252', // red
-  '#cc5de8', // grape
-  '#f783ac', // pink
-]
+const CANVAS_EDGE_COLORS = canvasEdgePalette
 
 export function canvasEdgeColor(height: number): string {
   return CANVAS_EDGE_COLORS[Math.abs(height) % CANVAS_EDGE_COLORS.length]

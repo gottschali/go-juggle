@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { fetchSettings } from '../api/settings'
 import { fetchActivity, isoDate } from '../api/stats'
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { streakColor } from '../colors'
 
 const DISMISSED_KEY = 'practice-reminder-dismissed'
 
@@ -56,7 +57,7 @@ export function PracticeReminder() {
   if (!due || dismissed === today) return null
   return (
     <Alert
-      color="orange"
+      color={streakColor}
       variant="light"
       icon={<StreakIcon size={18} weight="fill" />}
       title={streak.current > 0 ? `Keep your ${streak.current}-day streak going` : 'Time to practice?'}

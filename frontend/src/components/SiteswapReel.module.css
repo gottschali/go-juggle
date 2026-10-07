@@ -64,7 +64,7 @@
   z-index: 0;
   background: var(--mantine-primary-color-filled);
   border-radius: var(--mantine-radius-md);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--mantine-shadow-md);
   pointer-events: none;
 }
 

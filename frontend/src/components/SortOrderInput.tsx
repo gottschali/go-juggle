@@ -3,6 +3,7 @@ import { AddIcon, DeleteIcon, MoveDownIcon, MoveUpIcon, SortAscendingIcon, SortD
 import { SORT_KEYS, SORT_KEY_LABELS } from '../lib/sortOrder'
 import type { SortCriterion, SortKey } from '../lib/sortOrder'
 import { ExperimentalRibbon } from './ExperimentalRibbon'
+import { dangerColor, neutralColor } from '../colors'
 
 interface SortOrderInputProps {
   value: SortCriterion[]
@@ -74,7 +75,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
               <Group gap={2} wrap="nowrap">
                 <ActionIcon
                   variant="subtle"
-                  color="gray"
+                  color={neutralColor}
                   aria-label="Move up"
                   disabled={index === 0}
                   onClick={() => move(index, -1)}
@@ -83,7 +84,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                 </ActionIcon>
                 <ActionIcon
                   variant="subtle"
-                  color="gray"
+                  color={neutralColor}
                   aria-label="Move down"
                   disabled={index === value.length - 1}
                   onClick={() => move(index, 1)}
@@ -125,7 +126,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
               <Tooltip label="Remove">
                 <ActionIcon
                   variant="subtle"
-                  color="red"
+                  color={dangerColor}
                   aria-label="Remove criterion"
                   onClick={() => removeAt(index)}
                 >

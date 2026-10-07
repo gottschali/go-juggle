@@ -1,6 +1,7 @@
 import { Group, Paper, Stack, Text } from '@mantine/core'
 import { StreakIcon } from '../icons'
 import type { Activity } from '../api/types'
+import { streakColor, streakOffColor, themeVar } from '../colors'
 
 /** The current practice streak as a big number, with the longest one and a nudge. */
 export function PracticeStreak({ streak }: { streak: Activity['streak'] }) {
@@ -8,7 +9,7 @@ export function PracticeStreak({ streak }: { streak: Activity['streak'] }) {
   return (
     <Paper withBorder p="md" radius="md">
       <Group gap="md" wrap="nowrap">
-        <StreakIcon size={56} weight={alive ? 'fill' : 'regular'} color={alive ? 'var(--mantine-color-orange-6)' : 'var(--mantine-color-gray-5)'} />
+        <StreakIcon size={56} weight={alive ? 'fill' : 'regular'} color={themeVar(alive ? streakColor : streakOffColor)} />
         <Stack gap={0}>
           <Group gap={8} align="baseline">
             <Text fz={48} fw={800} lh={1} style={{ fontVariantNumeric: 'tabular-nums' }}>

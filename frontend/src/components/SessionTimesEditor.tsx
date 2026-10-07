@@ -7,6 +7,7 @@ import { updatePracticeSessionTimes } from '../api/practice'
 import type { PracticeSession } from '../api/types'
 import { formatDuration } from '../lib/duration'
 import { fromLocalInput, practicedSeconds, sessionTimesProblem, toLocalInput } from '../lib/practiceSession'
+import { dangerColor, warningColor } from '../colors'
 
 const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -41,12 +42,12 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
         ) : null}
       </Group>
       {problem ? (
-        <Alert color="yellow" variant="light" p="xs">
+        <Alert color={warningColor} variant="light" p="xs">
           <Text size="xs">{problem}</Text>
         </Alert>
       ) : null}
       {error ? (
-        <Alert color="red" variant="light" p="xs" title="Could not save">
+        <Alert color={dangerColor} variant="light" p="xs" title="Could not save">
           <Text size="xs">{error}</Text>
         </Alert>
       ) : null}

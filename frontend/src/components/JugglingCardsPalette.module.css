@@ -9,7 +9,7 @@
 }
 
 .cell:hover:not(:disabled) {
-  border-color: var(--mantine-color-blue-5);
+  border-color: var(--color-accent);
 }
 
 .cell:disabled {

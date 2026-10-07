@@ -6,6 +6,7 @@ import type { StateEdge, StateGraphData, StateNode } from '../../lib/siteswapSta
 import { buildLinks, reconcileNodes } from './reconcile'
 import { edgeColor, edgePath, NODE_RADIUS } from './edgePath'
 import classes from '../../components/SiteswapStateGraph.module.css'
+import { graphNodeColors, themeVar } from '../../colors'
 
 const DEFAULT_WIDTH = 640
 const DEFAULT_HEIGHT = 480
@@ -103,7 +104,7 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
       .join(
         (enter) => {
           const n = enter.append('g').attr('class', 'node')
-          n.append('circle').attr('r', NODE_RADIUS).attr('fill', 'var(--mantine-color-body)').attr('stroke', 'var(--mantine-color-gray-5)').attr('stroke-width', 1.5)
+          n.append('circle').attr('r', NODE_RADIUS).attr('fill', 'var(--mantine-color-body)').attr('stroke', themeVar(graphNodeColors.rest)).attr('stroke-width', 1.5)
           n.append('text').attr('class', classes.nodeLabel).text((d) => d.id)
           return n
         },
@@ -139,7 +140,7 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
         .classed(classes.nextEdge, () => false)
         .attr('stroke-width', (d) => (hl.has(d.edge.id) ? 3 : 1.5))
         .attr('opacity', (d) => (hl.has(d.edge.id) ? 1 : 0.2))
-      circles.attr('stroke', 'var(--mantine-color-gray-5)').attr('stroke-width', 1.5)
+      circles.attr('stroke', themeVar(graphNodeColors.rest)).attr('stroke-width', 1.5)
       return
     }
     const selected = view.selectedEdgeIds ?? new Set<string>()
@@ -161,9 +162,9 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
       })
     circles
       .attr('stroke', (d) => {
-        if (d.id === nextTarget) return 'var(--mantine-color-blue-5)'
-        if (touched.has(d.id)) return 'var(--mantine-color-blue-3)'
-        return 'var(--mantine-color-gray-5)'
+        if (d.id === nextTarget) return themeVar(graphNodeColors.next)
+        if (touched.has(d.id)) return themeVar(graphNodeColors.touched)
+        return themeVar(graphNodeColors.rest)
       })
       .attr('stroke-width', (d) => {
         if (d.id === nextTarget) return 2.5

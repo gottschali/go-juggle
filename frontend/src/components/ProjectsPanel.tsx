@@ -47,6 +47,7 @@ import { PrivateBadge } from './PrivateBadge'
 import { RequireSession } from './RequireSession'
 import { ShareButton } from './ShareButton'
 import { trickHref, projectHref } from '../lib/routes'
+import { achievedColor, dangerColor, neutralColor, partialColor, sharedColor } from '../colors'
 
 
 /** Refreshes everything that shows projects or goals' project membership. */
@@ -129,7 +130,7 @@ export function ProjectForm({
         />
       ) : null}
       {error ? (
-        <Alert color="red" title="Could not save project">
+        <Alert color={dangerColor} title="Could not save project">
           {error}
         </Alert>
       ) : null}
@@ -158,7 +159,7 @@ function ProjectCard({ project }: { project: Project }) {
             </Text>
           </Group>
           {project.completed ? (
-            <Badge color="teal" leftSection={<CompletedIcon size={12} />}>
+            <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
               Done
             </Badge>
           ) : (
@@ -227,7 +228,7 @@ function ProjectsOverview() {
       </Modal>
       {projectsQuery.isLoading ? <Loader size="sm" /> : null}
       {projectsQuery.error ? (
-        <Alert color="red" title="Unable to load projects">
+        <Alert color={dangerColor} title="Unable to load projects">
           {(projectsQuery.error as Error).message}
         </Alert>
       ) : null}
@@ -264,7 +265,7 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
         </Group>
         <Group gap={4} wrap="nowrap">
           {goal.achieved ? (
-            <Badge color="teal" variant="light">
+            <Badge color={achievedColor} variant="light">
               Achieved
             </Badge>
           ) : (
@@ -277,7 +278,7 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
             <ActionIcon
               size="sm"
               variant="subtle"
-              color="gray"
+              color={neutralColor}
               aria-label={`Remove ${goalLabel(goal)} from project`}
               onClick={() => remove.mutate()}
               loading={remove.isPending}
@@ -288,7 +289,7 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
           ) : null}
         </Group>
       </Group>
-      <Progress value={goal.progress * 100} size="xs" color={goal.achieved ? 'teal' : 'teal.3'} />
+      <Progress value={goal.progress * 100} size="xs" color={goal.achieved ? achievedColor : partialColor} />
     </Stack>
   )
 }
@@ -341,13 +342,13 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
           </ActionIcon>
           {project ? <Title order={4}>{project.name}</Title> : null}
           {project?.completed ? (
-            <Badge color="teal" leftSection={<CompletedIcon size={12} />}>
+            <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
               Done
             </Badge>
           ) : null}
         </Group>
         {project && !project.owned ? (
-          <Badge variant="light" color="teal" leftSection={<PublicIcon size={10} />} style={{ textTransform: 'none' }}>
+          <Badge variant="light" color={sharedColor} leftSection={<PublicIcon size={10} />} style={{ textTransform: 'none' }}>
             Shared by {project.owner}
           </Badge>
         ) : null}
@@ -370,7 +371,7 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
             </Button>
             {confirmingDelete ? (
               <>
-                <Button size="xs" color="red" onClick={() => remove.mutate()} loading={remove.isPending}>
+                <Button size="xs" color={dangerColor} onClick={() => remove.mutate()} loading={remove.isPending}>
                   Delete project
                 </Button>
                 <Button size="xs" variant="subtle" onClick={() => setConfirmingDelete(false)}>
@@ -379,7 +380,7 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
               </>
             ) : (
               <Tooltip label="Delete project (its goals stay)">
-                <ActionIcon color="red" variant="subtle" aria-label="Delete project" onClick={() => setConfirmingDelete(true)}>
+                <ActionIcon color={dangerColor} variant="subtle" aria-label="Delete project" onClick={() => setConfirmingDelete(true)}>
                   <DeleteIcon size={16} />
                 </ActionIcon>
               </Tooltip>
@@ -388,7 +389,7 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
         ) : null}
       </Group>
       {projectQuery.error ? (
-        <Alert color="red" title="Unable to load project">
+        <Alert color={dangerColor} title="Unable to load project">
           {(projectQuery.error as Error).message}
         </Alert>
       ) : null}

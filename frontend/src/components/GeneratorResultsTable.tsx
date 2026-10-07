@@ -5,6 +5,7 @@ import type { GeneratedSiteswap } from '../api/types'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { pageSliceOf } from '../lib/paging'
 import { SiteswapLink } from './SiteswapLink'
+import { neutralColor, yesColor } from '../colors'
 
 interface GeneratorResultsTableProps {
   /** The whole (filtered) result set: the table sorts it, then shows one page. */
@@ -18,7 +19,7 @@ interface GeneratorResultsTableProps {
 
 function YesNo({ value }: { value?: boolean }) {
   return (
-    <Badge color={value ? 'green' : 'gray'} variant="light" size="sm">
+    <Badge color={value ? yesColor : neutralColor} variant="light" size="sm">
       {value ? 'Yes' : 'No'}
     </Badge>
   )

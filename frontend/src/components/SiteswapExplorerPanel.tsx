@@ -37,6 +37,7 @@ import { SiteswapArcTimeline } from "./SiteswapArcTimeline";
 import { SiteswapExplorerGraph } from "./SiteswapExplorerGraph";
 import { SiteswapPatternInput } from "./SiteswapPatternInput";
 import { TEMPORARY_LIST_PATH, type TemporaryList } from "../lib/temporaryList";
+import { dangerColor, invalidColor, primeColor, recordingColor } from '../colors'
 
 type ViewMode = "circle" | "arc";
 
@@ -301,7 +302,7 @@ export function SiteswapExplorerPanel() {
   const swapHint = () => {
     if (playing) {
       return (
-        <Text size="xs" c="orange" component="span">
+        <Text size="xs" c={invalidColor} component="span">
           Playing step {Math.min(playback!.index + 1, playback!.steps.length)} of {playback!.steps.length}...
         </Text>
       );
@@ -317,7 +318,7 @@ export function SiteswapExplorerPanel() {
       );
     }
     return (
-      <Text size="xs" c="red" component="span">
+      <Text size="xs" c={dangerColor} component="span">
         The throw at site {from} is {working[from!]}, too low to reach {distance} sites forward.
       </Text>
     );
@@ -398,7 +399,7 @@ export function SiteswapExplorerPanel() {
               <ActionIcon
                 size="lg"
                 variant="filled"
-                color="teal"
+                color={primeColor}
                 disabled={!swapPossible || playing}
                 onClick={doSwap}
                 aria-label="Switch landing sites"
@@ -423,7 +424,7 @@ export function SiteswapExplorerPanel() {
               </Button>
             </Group>
             {startError ? (
-              <Text size="xs" c="red">
+              <Text size="xs" c={dangerColor}>
                 {startError}
               </Text>
             ) : null}
@@ -455,7 +456,7 @@ export function SiteswapExplorerPanel() {
               label="Derive target"
             />
             {playing ? (
-              <Button color="red" leftSection={<StopIcon size={13} />} onClick={stopPlayback}>
+              <Button color={recordingColor} leftSection={<StopIcon size={13} />} onClick={stopPlayback}>
                 Stop
               </Button>
             ) : (

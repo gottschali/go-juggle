@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { ResetIcon } from '../icons'
 import { applyUpdate, checkForUpdate, type UpdateCheck } from '../lib/appUpdate'
 import { BuildInfo } from './BuildInfo'
+import { dangerColor } from '../colors'
 
 const messages: Record<UpdateCheck, string> = {
   available: 'A newer version is ready. Reloading into it...',
@@ -40,7 +41,7 @@ export function AppVersionSettings() {
           </Text>
         ) : null}
         {check.isError ? (
-          <Text size="xs" c="red">
+          <Text size="xs" c={dangerColor}>
             Could not check for updates: {(check.error as Error).message}
           </Text>
         ) : null}

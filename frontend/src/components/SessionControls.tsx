@@ -7,6 +7,7 @@ import type { PracticeSession } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
 import { isPaused } from '../lib/practiceSession'
 import { EndSessionDialog } from './EndSessionDialog'
+import { dangerColor } from '../colors'
 
 /** Pause/resume and end buttons for a running session. */
 export function SessionControls({ session }: { session: PracticeSession }) {
@@ -33,7 +34,7 @@ export function SessionControls({ session }: { session: PracticeSession }) {
   return (
     <Group gap="xs" wrap="nowrap">
       {failed ? (
-        <Text size="xs" c="red">
+        <Text size="xs" c={dangerColor}>
           {failed.message}
         </Text>
       ) : null}
@@ -49,7 +50,7 @@ export function SessionControls({ session }: { session: PracticeSession }) {
       <Button
         size="xs"
         variant="light"
-        color="red"
+        color={dangerColor}
         leftSection={<StopIcon size={14} />}
         onClick={() => (forgotten ? setAsking(true) : end.mutate())}
         loading={end.isPending}

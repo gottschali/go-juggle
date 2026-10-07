@@ -9,6 +9,7 @@ import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { TagSideIcon } from './TagSideIcon'
+import { dangerColor } from '../colors'
 
 function TagManageRow({ tag }: { tag: Tag }) {
   const queryClient = useQueryClient()
@@ -54,7 +55,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
           </ActionIcon>
           <ActionIcon
             size="sm"
-            color="red"
+            color={dangerColor}
             variant="subtle"
             aria-label={`Delete ${tag.name}`}
             onClick={() => setConfirmingDelete(true)}

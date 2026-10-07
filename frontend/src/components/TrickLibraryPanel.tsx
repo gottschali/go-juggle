@@ -18,6 +18,7 @@ import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TrickTable } from './TrickTable'
 import { TrickTags } from './TrickTags'
+import { dangerColor, neutralColor } from '../colors'
 
 
 function TrickLibrary() {
@@ -108,7 +109,7 @@ function TrickLibrary() {
         </Button>
       </Group>
       {createError ? (
-        <Alert color="red" title="Could not add trick">
+        <Alert color={dangerColor} title="Could not add trick">
           {createError}
         </Alert>
       ) : null}
@@ -120,7 +121,7 @@ function TrickLibrary() {
         </Group>
       ) : null}
       {tricksQuery.error instanceof Error ? (
-        <Alert color="red" title="Unable to load tricks">
+        <Alert color={dangerColor} title="Unable to load tricks">
           {tricksQuery.error.message}
         </Alert>
       ) : null}
@@ -133,7 +134,7 @@ function TrickLibrary() {
                 {selectedIds.length} {selectedIds.length === 1 ? 'trick' : 'tricks'} selected:
               </Text>
               <TrickBatchActions trickIds={selectedIds} />
-              <Button size="xs" variant="subtle" color="gray" onClick={() => setSelectedIds([])}>
+              <Button size="xs" variant="subtle" color={neutralColor} onClick={() => setSelectedIds([])}>
                 Clear selection
               </Button>
             </Group>

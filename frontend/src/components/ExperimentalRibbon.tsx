@@ -2,6 +2,7 @@ import { Badge, Box } from "@mantine/core";
 import type { ReactNode } from "react";
 import { ExperimentalIcon } from "../icons";
 import classes from "./ExperimentalRibbon.module.css";
+import { experimentalColor } from '../colors'
 
 interface ExperimentalRibbonProps {
   /** Content the ribbon is pinned to. */
@@ -23,7 +24,7 @@ export function ExperimentalRibbon({
       <Badge
         className={classes.ribbon}
         leftSection={<ExperimentalIcon size={12} />}
-        color="yellow"
+        color={experimentalColor}
         variant="filled"
         size="xs"
         radius="sm"

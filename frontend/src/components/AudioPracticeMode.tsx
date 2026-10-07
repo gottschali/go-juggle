@@ -6,6 +6,7 @@ import { createPracticeSession } from '../api/practice'
 import { useAudioPracticeLog } from '../hooks/useAudioPracticeLog'
 import { uuidv7 } from '../lib/uuid'
 import { TrickPicker } from './TrickPicker'
+import { achievedColor, dangerColor, neutralColor } from '../colors'
 
 type PracticeLog = ReturnType<typeof useAudioPracticeLog>
 
@@ -33,11 +34,11 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
     case 'logged':
       return (
         <Group gap={4} wrap="nowrap">
-          <Badge size="sm" color="teal" variant="light" leftSection={<DoneIcon size={10} />}>
+          <Badge size="sm" color={achievedColor} variant="light" leftSection={<DoneIcon size={10} />}>
             {entry.trickLabel}
           </Badge>
           <Tooltip label="Undo: delete this log">
-            <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Undo log" onClick={() => void practice.unlog(seq)}>
+            <ActionIcon size="sm" variant="subtle" color={neutralColor} aria-label="Undo log" onClick={() => void practice.unlog(seq)}>
               <ResetIcon size={14} />
             </ActionIcon>
           </Tooltip>
@@ -58,7 +59,7 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
       return (
         <Group gap={4} wrap="nowrap">
           <Tooltip label={entry.error}>
-            <Badge size="sm" color="red" variant="light">
+            <Badge size="sm" color={dangerColor} variant="light">
               Not recorded
             </Badge>
           </Tooltip>

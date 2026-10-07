@@ -18,6 +18,7 @@ import type { PlzEntry } from '../lib/plzData'
 import { projectHref, trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { LoginButton } from './LoginButton'
+import { achievedColor, dangerColor, partialColor, partialTextColor } from '../colors'
 
 /**
  * Creates the challenge project (unless it exists) and sets a goal per
@@ -50,10 +51,10 @@ function ChallengeProgress({ stats }: { stats: ChallengeStats }) {
   return (
     <Progress.Root size="md" radius="xl">
       <Tooltip label={`${stats.percentDone}% of postal codes done`}>
-        <Progress.Section value={stats.percentDone} color="teal" />
+        <Progress.Section value={stats.percentDone} color={achievedColor} />
       </Tooltip>
       <Tooltip label={`${stats.percentAny}% counting the ones a rotation of which is done`}>
-        <Progress.Section value={stats.percentAny - stats.percentDone} color="teal.3" />
+        <Progress.Section value={stats.percentAny - stats.percentDone} color={partialColor} />
       </Tooltip>
     </Progress.Root>
   )
@@ -104,13 +105,13 @@ export function PlzChallengeBar({
         {project ? (
           <Group gap="md">
             <Text size="sm" data-testid="plz-completion">
-              <Text span fw={600} c="teal">
+              <Text span fw={600} c={achievedColor}>
                 {stats.done} / {stats.total}
               </Text>{' '}
               done ({stats.percentDone}%)
             </Text>
             <Text size="sm" c="dimmed" data-testid="plz-partial">
-              <Text span fw={600} c="teal.5">
+              <Text span fw={600} c={partialTextColor}>
                 +{stats.partial}
               </Text>{' '}
               by rotation ({stats.percentAny}%)
@@ -153,7 +154,7 @@ export function PlzChallengeBar({
         </Group>
       )}
       {error && !confirming ? (
-        <Alert color="red" mt="xs" title="Could not update the challenge">
+        <Alert color={dangerColor} mt="xs" title="Could not update the challenge">
           {error}
         </Alert>
       ) : null}
@@ -169,7 +170,7 @@ export function PlzChallengeBar({
             library. Log practice or mark a goal achieved on its trick's page, and it shows up here.
           </Text>
           {error ? (
-            <Alert color="red" title="Could not start the challenge">
+            <Alert color={dangerColor} title="Could not start the challenge">
               {error}
             </Alert>
           ) : null}
@@ -197,12 +198,12 @@ export function PlzStatusCell({ plz, challenge }: { plz: string; challenge: PlzC
   return (
     <Group gap={6} wrap="nowrap" data-testid={`plz-status-${plz}`}>
       {status === 'done' ? (
-        <Badge color="teal" variant="filled" size="sm" leftSection={<CompletedIcon size={11} />}>
+        <Badge color={achievedColor} variant="filled" size="sm" leftSection={<CompletedIcon size={11} />}>
           Done
         </Badge>
       ) : status === 'partial' ? (
         <Tooltip label="A rotation of this siteswap is done">
-          <Badge color="teal" variant="light" size="sm">
+          <Badge color={achievedColor} variant="light" size="sm">
             Rotation
           </Badge>
         </Tooltip>

@@ -7,6 +7,7 @@ import { parseVanillaThrows } from '../lib/siteswapNotation'
 import type { TemporaryList } from '../lib/temporaryList'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { SiteswapLink } from './SiteswapLink'
+import { warningColor } from '../colors'
 
 /** "3 balls, period 5" for a vanilla pattern, '' for anything else. */
 function describePattern(pattern: string): string {
@@ -44,7 +45,7 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
           ) : null}
           <Title order={4}>{list.title}</Title>
           <Tooltip label="Not saved: save it as a list to keep it">
-            <Badge variant="light" color="yellow">
+            <Badge variant="light" color={warningColor}>
               Unsaved
             </Badge>
           </Tooltip>

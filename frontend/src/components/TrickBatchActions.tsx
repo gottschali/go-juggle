@@ -13,6 +13,7 @@ import { projectHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { MetricValueInput } from './MetricValueInput'
+import { dangerColor } from '../colors'
 
 /** Runs fn over items a few at a time, so a big batch doesn't open hundreds of requests at once. */
 async function inChunks<T>(items: T[], fn: (item: T) => Promise<unknown>, size = 8) {
@@ -198,7 +199,7 @@ function BatchGoalModal({ trickIds, opened, onClose }: { trickIds: string[]; ope
             A trick that already has this goal keeps it instead of getting a second one.
           </Text>
           {error ? (
-            <Alert color="red" title="Could not set the goals">
+            <Alert color={dangerColor} title="Could not set the goals">
               {error}
             </Alert>
           ) : null}

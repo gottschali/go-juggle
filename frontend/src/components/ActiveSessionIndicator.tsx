@@ -6,6 +6,7 @@ import type { PracticeSession } from '../api/types'
 import { formatClock } from '../lib/duration'
 import { isPaused, practicedSeconds } from '../lib/practiceSession'
 import classes from './ActiveSessionIndicator.module.css'
+import { warningTextColor } from '../colors'
 
 /** The current time, ticking once a second. */
 function useNow(): number {
@@ -27,7 +28,7 @@ function ForgottenSession({ session }: { session: PracticeSession }) {
       <UnstyledButton component={Link} to={sessionHref(session.id)} aria-label="Go to the session that was never ended">
         <Group gap={6} wrap="nowrap">
           <span className={classes.forgottenDot} />
-          <Text size="sm" fw={500} c="yellow.8">
+          <Text size="sm" fw={500} c={warningTextColor}>
             Unended session
           </Text>
         </Group>

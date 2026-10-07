@@ -113,11 +113,11 @@
 }
 
 .onTrail .cellInner {
-  background: var(--mantine-color-grape-light);
+  background: var(--color-trail);
 }
 
 .onTrail .sym {
-  color: var(--mantine-color-grape-light-color);
+  color: var(--color-trail-text);
 }
 
 .current .cellInner {

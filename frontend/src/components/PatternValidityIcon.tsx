@@ -1,5 +1,6 @@
 import { Tooltip } from "@mantine/core";
 import { InvalidIcon, ValidIcon } from "../icons";
+import { invalidColor, themeVar, validColor } from '../colors'
 
 interface PatternValidityIconProps {
   valid: boolean;
@@ -16,16 +17,16 @@ export function PatternValidityIcon({ valid, error }: PatternValidityIconProps) 
     return (
       <ValidIcon
         size={20}
-        color="var(--mantine-color-green-6)"
+        color={themeVar(validColor)}
         aria-label="Valid siteswap"
       />
     );
   }
   return (
-    <Tooltip label={error ?? "Invalid siteswap"} withArrow color="orange">
+    <Tooltip label={error ?? "Invalid siteswap"} withArrow color={invalidColor}>
       <InvalidIcon
         size={20}
-        color="var(--mantine-color-orange-5)"
+        color={themeVar(invalidColor)}
         aria-label="Invalid siteswap"
         style={{ cursor: "default" }}
       />

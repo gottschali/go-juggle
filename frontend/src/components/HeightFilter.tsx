@@ -8,6 +8,7 @@ import {
   HEIGHT_MUST,
   type HeightState,
 } from "../lib/heightStates";
+import { excludedHeightColor, requiredHeightColor, themeVar } from '../colors';
 
 export { HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST };
 export type { HeightState };
@@ -24,12 +25,12 @@ const CHIP_STYLES: Record<HeightState, CSSProperties> = {
   [HEIGHT_EXCLUDE]: {
     background: "var(--mantine-color-red-0)",
     border: "1px solid var(--mantine-color-red-3)",
-    color: "var(--mantine-color-red-7)",
+    color: themeVar(excludedHeightColor),
   },
   [HEIGHT_MUST]: {
     background: "var(--mantine-color-green-0)",
     border: "1px solid var(--mantine-color-green-3)",
-    color: "var(--mantine-color-green-7)",
+    color: themeVar(requiredHeightColor),
   },
 };
 

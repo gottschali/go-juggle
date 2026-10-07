@@ -1,6 +1,7 @@
 import '@mantine/core/styles.css'
 import 'mantine-datatable/styles.layer.css'
 import { MantineProvider } from '@mantine/core'
+import { cssVariablesResolver } from './colors'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { StrictMode } from 'react'
@@ -64,7 +65,7 @@ const router = createBrowserRouter(
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <MantineProvider defaultColorScheme="auto">
+      <MantineProvider defaultColorScheme="auto" cssVariablesResolver={cssVariablesResolver}>
         <ErrorBoundary>
           <RouterProvider router={router} />
         </ErrorBoundary>
