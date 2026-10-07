@@ -13,6 +13,16 @@ import { HeartIcon } from '@phosphor-icons/react/dist/icons/Heart'
 import { LightningIcon } from '@phosphor-icons/react/dist/icons/Lightning'
 import { ListBulletsIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
 import { NumberThreeIcon } from '@phosphor-icons/react/dist/icons/NumberThree'
+import { NumberCircleZeroIcon } from '@phosphor-icons/react/dist/icons/NumberCircleZero'
+import { NumberCircleOneIcon } from '@phosphor-icons/react/dist/icons/NumberCircleOne'
+import { NumberCircleTwoIcon } from '@phosphor-icons/react/dist/icons/NumberCircleTwo'
+import { NumberCircleThreeIcon } from '@phosphor-icons/react/dist/icons/NumberCircleThree'
+import { NumberCircleFourIcon } from '@phosphor-icons/react/dist/icons/NumberCircleFour'
+import { NumberCircleFiveIcon } from '@phosphor-icons/react/dist/icons/NumberCircleFive'
+import { NumberCircleSixIcon } from '@phosphor-icons/react/dist/icons/NumberCircleSix'
+import { NumberCircleSevenIcon } from '@phosphor-icons/react/dist/icons/NumberCircleSeven'
+import { NumberCircleEightIcon } from '@phosphor-icons/react/dist/icons/NumberCircleEight'
+import { NumberCircleNineIcon } from '@phosphor-icons/react/dist/icons/NumberCircleNine'
 import { SparkleIcon } from '@phosphor-icons/react/dist/icons/Sparkle'
 import { StarIcon } from '@phosphor-icons/react/dist/icons/Star'
 import { TargetIcon } from '@phosphor-icons/react/dist/icons/Target'
@@ -161,4 +171,14 @@ export const listIcons: Record<string, Icon> = {
   Sparkle: SparkleIcon,
   BookOpen: BookOpenIcon,
   NumberThree: NumberThreeIcon,
+  NumberCircleZero: NumberCircleZeroIcon,
+  NumberCircleOne: NumberCircleOneIcon,
+  NumberCircleTwo: NumberCircleTwoIcon,
+  NumberCircleThree: NumberCircleThreeIcon,
+  NumberCircleFour: NumberCircleFourIcon,
+  NumberCircleFive: NumberCircleFiveIcon,
+  NumberCircleSix: NumberCircleSixIcon,
+  NumberCircleSeven: NumberCircleSevenIcon,
+  NumberCircleEight: NumberCircleEightIcon,
+  NumberCircleNine: NumberCircleNineIcon,
 }

@@ -8,7 +8,16 @@ import { listIcons } from '../icons'
 import { uuidv7 } from '../lib/uuid'
 import { ListIcon } from './ListIcon'
 
-const iconOptions = Object.keys(listIcons).map((name) => ({ value: name, label: name.replace(/([a-z])([A-Z])/g, '$1 $2') }))
+const digits = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
+
+/** "NumberCircleSeven" reads as "Number 7", anything else is split into words. */
+const iconLabel = (name: string) => {
+  const digit = digits.indexOf(name.replace(/^NumberCircle/, ''))
+  if (name.startsWith('NumberCircle') && digit >= 0) return `Number ${digit}`
+  return name.replace(/([a-z])([A-Z])/g, '$1 $2')
+}
+
+const iconOptions = Object.keys(listIcons).map((name) => ({ value: name, label: iconLabel(name) }))
 
 /** What a list form starts from: an existing list, or suggestions for a new one. */
 export interface ListFormInitial {
