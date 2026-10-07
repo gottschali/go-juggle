@@ -95,6 +95,14 @@ function adaptApiGraph(data: ApiGraphData): StateGraphData {
   }
 }
 
+/**
+ * The state graph of just a pattern's own states and throws: what the
+ * condensed view shows, without enumerating every state of its props and
+ * height, which grows combinatorially.
+ */
+export const fetchPatternGraphJSON = async (pattern: string): Promise<StateGraphData> =>
+  adaptApiGraph(await callGo<ApiGraphData>((api) => api.patternGraph(pattern)))
+
 export const fetchGraphJSON = async (
   props: number,
   height: number,

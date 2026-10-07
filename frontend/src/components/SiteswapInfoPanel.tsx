@@ -2,6 +2,7 @@ import {
   Alert,
   Anchor,
   Badge,
+  Button,
   Divider,
   Group,
   Loader,
@@ -11,10 +12,12 @@ import {
   Title,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
+import { WarningIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { fetchGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
+import { fetchGraphJSON, fetchPatternGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
+import { isLargeStateGraph, stateGraphSize } from '../lib/stateGraphSize'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
 import { parseVanillaThrows } from '../lib/siteswapNotation'
@@ -52,7 +55,11 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
     if (urlPattern) setPattern(urlPattern)
   }
   const [debouncedPattern] = useDebouncedValue(pattern, 350)
-  const [graphMode, setGraphMode] = useState<'full' | 'condensed'>('full')
+  // Condensed (the pattern's own states) by default: the full graph grows
+  // combinatorially with props and height.
+  const [graphMode, setGraphMode] = useState<'full' | 'condensed'>('condensed')
+  // The props/height whose large full graph the user asked to see anyway.
+  const [approvedLargeGraph, setApprovedLargeGraph] = useState<string | null>(null)
   const meQuery = useCurrentUser()
 
   const query = useQuery({
@@ -80,11 +87,21 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
     info.props <= 20 &&
     info.max_height <= 20
 
-  const graphQuery = useQuery({
+  const graphSize = canShowGraph ? stateGraphSize(info.props!, info.max_height!) : null
+  const graphKey = `${info?.props}/${info?.max_height}`
+  const largeGraphPending = Boolean(graphSize && isLargeStateGraph(graphSize) && approvedLargeGraph !== graphKey)
+  const fullGraphQuery = useQuery({
     queryKey: ['graph-json', info?.props, info?.max_height, 1],
     queryFn: () => fetchGraphJSON(info!.props!, info!.max_height!, 1),
-    enabled: Boolean(canShowGraph),
+    // Only once the full graph is shown, and for a large one only once asked for.
+    enabled: Boolean(canShowGraph) && graphMode === 'full' && !largeGraphPending,
   })
+  const patternGraphQuery = useQuery({
+    queryKey: ['pattern-graph-json', patternTrimmed],
+    queryFn: () => fetchPatternGraphJSON(patternTrimmed),
+    enabled: Boolean(canShowGraph) && graphMode === 'condensed',
+  })
+  const graphQuery = graphMode === 'full' ? fullGraphQuery : patternGraphQuery
 
   // Build the "open in graph explorer" URL with props and height pre-filled
   const explorerUrl = canShowGraph
@@ -204,8 +221,8 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                       value={graphMode}
                       onChange={(v) => setGraphMode(v as 'full' | 'condensed')}
                       data={[
-                        { label: 'Full', value: 'full' },
                         { label: 'Condensed', value: 'condensed' },
+                        { label: 'Full', value: 'full' },
                       ]}
                     />
                     <Anchor component={Link} to={explorerUrl} size="xs" c="dimmed">
@@ -214,13 +231,23 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                   </Group>
                 </Group>
 
-                {graphQuery.data ? (
+                {graphMode === 'full' && largeGraphPending && graphSize ? (
+                  <Alert color="yellow" icon={<WarningIcon size={18} />} title="This graph is large">
+                    <Stack gap="xs" align="flex-start">
+                      <Text size="sm">
+                        {info.props} props with throws up to {info.max_height} make{' '}
+                        {graphSize.states.toLocaleString('en-US')} states and{' '}
+                        {graphSize.transitions.toLocaleString('en-US')} throws between them. Drawing them all can
+                        take a while and slow the page down.
+                      </Text>
+                      <Button size="xs" variant="light" color="yellow" onClick={() => setApprovedLargeGraph(graphKey)}>
+                        Show the full graph anyway
+                      </Button>
+                    </Stack>
+                  </Alert>
+                ) : graphQuery.data ? (
                   <JugglingLoaderSuspense message="Loading state graph...">
-                    <SiteswapStateGraph
-                      data={graphQuery.data}
-                      patternView={patternTrimmed}
-                      condensed={graphMode === 'condensed'}
-                    />
+                    <SiteswapStateGraph data={graphQuery.data} patternView={patternTrimmed} />
                   </JugglingLoaderSuspense>
                 ) : graphQuery.isError ? (
                   <Text size="sm" c="red">
