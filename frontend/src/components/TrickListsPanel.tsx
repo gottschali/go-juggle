@@ -326,7 +326,7 @@ function EntryRow({
       <Anchor component={Link} to={trickHref(entry.trick.id)} size="sm" flex={1} truncate>
         {trickLabel(entry.trick)}
       </Anchor>
-      {entry.trick.name && entry.trick.siteswap ? (
+      {entry.trick.siteswap ? (
         <Badge variant="outline" style={{ textTransform: 'none' }}>
           {entry.trick.siteswap}
         </Badge>
