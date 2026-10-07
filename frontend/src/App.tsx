@@ -12,7 +12,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { AccountIcon, LogOutIcon, ProfileIcon } from "./icons";
+import { AccountIcon, AdminIcon, LogOutIcon, ProfileIcon } from "./icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -32,6 +32,15 @@ const siteswapInfoHref = (pattern: string) =>
   `${siteswapInfoApp.to}?pattern=${encodeURIComponent(pattern)}`;
 
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`;
+
+/** Only shown to admins. */
+const adminLink: AppMeta = {
+  id: "admin",
+  label: "Admin",
+  to: "/admin",
+  Icon: AdminIcon,
+  description: "Account statistics and administration.",
+};
 
 const navLabel = (item: NavItem) => ("navLabel" in item && item.navLabel) || item.label;
 
@@ -237,6 +246,16 @@ function App() {
                 leftSection={<dashboardLink.Icon size={18} />}
                 onClick={close}
                 active={location.pathname === dashboardLink.to}
+              />
+            ) : null}
+            {meQuery.data?.isAdmin && matches(adminLink) ? (
+              <NavLink
+                component={Link}
+                to={adminLink.to}
+                label={adminLink.label}
+                leftSection={<adminLink.Icon size={18} />}
+                onClick={close}
+                active={location.pathname === adminLink.to}
               />
             ) : null}
             {filteredGroups.map(({ group, items }) => (

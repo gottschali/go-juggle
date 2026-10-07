@@ -1,0 +1,18 @@
+.wrapper {
+  position: relative;
+}
+
+/* Above the hovered column, centred on it. */
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  /* Above the column; translate (set inline) shifts it sideways. */
+  transform: translateY(calc(-100% - 8px));
+  padding: 4px 8px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-sm);
+  pointer-events: none;
+  white-space: nowrap;
+}
