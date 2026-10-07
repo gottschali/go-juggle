@@ -1,0 +1,90 @@
+// Keeping an installed app up to date. The service worker (vite-plugin-pwa)
+// precaches the whole app and serves it from that cache. When a new
+// version is deployed, the browser fetches the new sw.js (on navigation,
+// or when asked to) and installs it next to the old one, but the new one
+// then waits: it only takes over once every window of the app is closed,
+// or when told to skip waiting with a SKIP_WAITING message. An installed
+// app that is only ever resumed from the background may never be closed,
+// so here the page notices a waiting version and offers to switch to it.
+
+const container = () =>
+  typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? navigator.serviceWorker : null
+
+/** Resolves once worker has finished installing: whether it made it. */
+function installed(worker: ServiceWorker): Promise<boolean> {
+  if (worker.state !== 'installing') return Promise.resolve(worker.state !== 'redundant')
+  return new Promise((resolve) => {
+    const onChange = () => {
+      if (worker.state === 'installing') return
+      worker.removeEventListener('statechange', onChange)
+      resolve(worker.state !== 'redundant')
+    }
+    worker.addEventListener('statechange', onChange)
+  })
+}
+
+export type UpdateCheck =
+  /** A newer version is downloaded and waiting; applyUpdate switches to it. */
+  | 'available'
+  /** sw.js is unchanged: this is the newest version. */
+  | 'current'
+  /** No service worker (dev server, or an unsupported browser): every load fetches the newest. */
+  | 'no-service-worker'
+
+/**
+ * Asks the browser to fetch sw.js again now rather than whenever it next
+ * would, and reports whether a newer version is ready (installing it
+ * first, if that's still going on).
+ */
+export async function checkForUpdate(): Promise<UpdateCheck> {
+  const registration = await container()?.getRegistration()
+  if (!registration) return 'no-service-worker'
+  await registration.update()
+  if (registration.installing) await installed(registration.installing)
+  return registration.waiting ? 'available' : 'current'
+}
+
+/**
+ * Switches to the waiting version: tells it to take over, and reloads the
+ * page into it once it has.
+ */
+export async function applyUpdate(): Promise<void> {
+  const sw = container()
+  const registration = await sw?.getRegistration()
+  if (!sw || !registration?.waiting) return
+  sw.addEventListener('controllerchange', () => window.location.reload(), { once: true })
+  registration.waiting.postMessage({ type: 'SKIP_WAITING' })
+}
+
+/**
+ * Calls onAvailable when a newer version is waiting: one already waiting
+ * when the page loaded, or one that finishes installing later. The first
+ * install of the app doesn't count, as there is nothing to update from.
+ * Returns the unsubscribe function.
+ */
+export function watchForUpdates(onAvailable: () => void): () => void {
+  const sw = container()
+  if (!sw) return () => {}
+  let registration: ServiceWorkerRegistration | undefined
+  let stopped = false
+  const onUpdateFound = () => {
+    const worker = registration?.installing
+    if (!worker) return
+    void installed(worker).then((ok) => {
+      if (ok && !stopped && sw.controller) onAvailable()
+    })
+  }
+  void sw.getRegistration().then((reg) => {
+    if (!reg || stopped) return
+    registration = reg
+    if (reg.waiting && sw.controller) onAvailable()
+    reg.addEventListener('updatefound', onUpdateFound)
+  })
+  return () => {
+    stopped = true
+    registration?.removeEventListener('updatefound', onUpdateFound)
+  }
+}
+
+/** How often an open app looks for a newer version on its own. */
+export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
