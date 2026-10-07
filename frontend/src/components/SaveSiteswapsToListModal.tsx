@@ -4,10 +4,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { addSiteswapsToList, createList, fetchLists, type ListFields } from '../api/lists'
+import type { ReusedTrick } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { ListForm } from './ListForm'
 import { ListIcon } from './ListIcon'
-import { listHref } from '../lib/routes'
+import { listHref, trickHref } from '../lib/routes'
 
 /** The most patterns one save sends; the API caps a batch at this size. */
 export const MAX_SAVED_SITESWAPS = 2000
@@ -34,7 +35,9 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
   const [target, setTarget] = useState<'new' | 'existing'>('new')
   const [listId, setListId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [saved, setSaved] = useState<{ listId: string; listName: string; added: number } | null>(null)
+  const [saved, setSaved] = useState<{ listId: string; listName: string; added: number; reused: ReusedTrick[] } | null>(
+    null,
+  )
 
   const batch = notations.slice(0, MAX_SAVED_SITESWAPS)
   const save = useMutation({
@@ -47,8 +50,8 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
         id = list.id
         listName = list.name
       }
-      const added = await addSiteswapsToList(id!, batch)
-      return { listId: id!, listName, added }
+      const { added, reused } = await addSiteswapsToList(id!, batch)
+      return { listId: id!, listName, added, reused }
     },
     onSuccess: (result) => {
       setError(null)
@@ -79,6 +82,24 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
             </Anchor>
             {saved.added < batch.length ? ` (${batch.length - saved.added} were already on it)` : ''}.
           </Text>
+          {saved.reused.length > 0 ? (
+            <Alert color="blue" title="Saved as tricks you already had">
+              <Stack gap={4}>
+                <Text size="sm">
+                  These patterns went in as your existing trick for that siteswap, under its name. If one isn't the
+                  same trick, open it and change its siteswap, or copy it.
+                </Text>
+                {saved.reused.map((r) => (
+                  <Text size="sm" key={r.trickId}>
+                    {r.siteswap}:{' '}
+                    <Anchor component={Link} to={trickHref(r.trickId)}>
+                      {r.name}
+                    </Anchor>
+                  </Text>
+                ))}
+              </Stack>
+            </Alert>
+          ) : null}
           <Group justify="flex-end">
             <Button variant="subtle" onClick={close}>
               Close

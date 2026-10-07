@@ -64,6 +64,17 @@ type discoverBody struct {
 	Total int64      `json:"total" doc:"How many lists match, across all pages"`
 }
 
+type addSiteswapsBody struct {
+	Added  int               `json:"added" doc:"How many tricks were appended; patterns already on the list are skipped"`
+	Reused []reusedTrickBody `json:"reused" nullable:"false" doc:"Appended patterns that went in as one of the user's named tricks for that siteswap"`
+}
+
+type reusedTrickBody struct {
+	Siteswap string `json:"siteswap"`
+	TrickID  string `json:"trickId"`
+	Name     string `json:"name"`
+}
+
 type listEntryBody struct {
 	Position string    `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
 	Trick    trickBody `json:"trick"`
@@ -291,28 +302,21 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		Body struct {
 			Notations []string `json:"notations" minItems:"1" maxItems:"2000" doc:"Patterns to append, in order"`
 		}
-	}) (*struct {
-		Body struct {
-			Added int `json:"added" doc:"How many tricks were appended; patterns already on the list are skipped"`
-		}
-	}, error,
-	) {
+	}) (*struct{ Body addSiteswapsBody }, error) {
 		user, _ := UserFromContext(ctx)
 		id, err := parseUUID(input.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		added, err := lists.AddSiteswaps(ctx, user.ID, id, input.Body.Notations)
+		added, reused, err := lists.AddSiteswaps(ctx, user.ID, id, input.Body.Notations)
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		resp := &struct {
-			Body struct {
-				Added int `json:"added" doc:"How many tricks were appended; patterns already on the list are skipped"`
-			}
-		}{}
-		resp.Body.Added = added
-		return resp, nil
+		body := addSiteswapsBody{Added: added, Reused: make([]reusedTrickBody, len(reused))}
+		for i, r := range reused {
+			body.Reused[i] = reusedTrickBody{Siteswap: r.Siteswap, TrickID: pgUUID(r.Trick.ID), Name: r.Trick.Name.String}
+		}
+		return &struct{ Body addSiteswapsBody }{Body: body}, nil
 	}, requireAuth(api, auth))
 
 	huma.Delete(api, "/lists/{id}/items/{trickId}", func(ctx context.Context, input *struct {

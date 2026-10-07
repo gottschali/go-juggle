@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { ListEntry, ListVisibility, TrickList } from './types'
+import type { ListEntry, ListVisibility, ReusedTrick, TrickList } from './types'
 
 /** The current user's lists plus every public and built-in one. */
 export const fetchLists = async (): Promise<TrickList[]> => apiClient.get('lists').json<TrickList[]>()
@@ -57,10 +57,15 @@ export const moveInList = async (
  * trick for a pattern is reused, else a siteswap-only one is created).
  * Patterns already on the list are skipped. Returns how many were added.
  */
-export const addSiteswapsToList = async (listId: string, notations: string[]): Promise<number> => {
-  const body = await apiClient.post(`lists/${listId}/siteswaps`, { json: { notations } }).json<{ added: number }>()
-  return body.added
-}
+/**
+ * Appends patterns to a list as the user's tricks for them. Returns how
+ * many were added, and which went in as one of the user's named tricks.
+ */
+export const addSiteswapsToList = async (
+  listId: string,
+  notations: string[],
+): Promise<{ added: number; reused: ReusedTrick[] }> =>
+  apiClient.post(`lists/${listId}/siteswaps`, { json: { notations } }).json<{ added: number; reused: ReusedTrick[] }>()
 
 export type DiscoverSort = 'popular' | 'recent'
 
