@@ -1,109 +1,23 @@
-import { ActionIcon, Alert, Badge, Button, Group, Loader, Popover, Stack, Text, TextInput, Title, Tooltip } from '@mantine/core'
-import { AddIcon, RemoveIcon, SettingsIcon, TrickGraphIcon, UploadIcon } from '../icons'
+import { Alert, Button, Group, Loader, Stack, Text, TextInput, Title, Tooltip } from '@mantine/core'
+import { SettingsIcon, TrickGraphIcon, UploadIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { legacyResourceHref, trickHref } from '../lib/routes'
 import { fetchLeastRecentlyPracticed } from '../api/practice'
-import { assignTag, createTag, fetchTags, removeTag } from '../api/tags'
 import { errorMessage } from '../api/auth'
-import { createTrick, fetchTricks, trickLabel } from '../api/tricks'
-import type { Tag, Trick } from '../api/types'
+import { createTrick, fetchTricks } from '../api/tricks'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
-import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
-import { CreatableSelect } from './CreatableSelect'
 import { ImportTricksWizard } from './ImportTricksWizard'
 import { ManageTagsModal } from './ManageTagsModal'
 import { RequireSession } from './RequireSession'
 import { TrickDetail } from './TrickDetail'
 import { TrickGraphModal } from './TrickGraphModal'
 import { TrickTable } from './TrickTable'
+import { TrickTags } from './TrickTags'
 
-/** A library row's tags: each removable, plus a small add button opening a tag picker that can create tags too. */
-function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }) {
-  const queryClient = useQueryClient()
-  const [adding, setAdding] = useState(false)
-  const allTagsQuery = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
-
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ['trick-tags', trick.id] })
-    queryClient.invalidateQueries({ queryKey: ['tag-assignments'] })
-    queryClient.invalidateQueries({ queryKey: ['tags'] })
-  }
-
-  const assignMutation = useMutation({
-    mutationFn: (tagId: string) => assignTag(trick.id, tagId),
-    onSuccess: invalidate,
-  })
-  const removeMutation = useMutation({
-    mutationFn: (tagId: string) => removeTag(trick.id, tagId),
-    onSuccess: invalidate,
-  })
-  const createAndAssignMutation = useMutation({
-    mutationFn: async (name: string) => {
-      const tag = await createTag(uuidv7(), name)
-      await assignTag(trick.id, tag.id)
-    },
-    onSuccess: invalidate,
-  })
-
-  const assignedIds = new Set(assigned.map((t) => t.id))
-  const available = (allTagsQuery.data ?? []).filter((t: Tag) => !assignedIds.has(t.id))
-
-  return (
-    <Group gap={4} wrap="wrap">
-      {assigned.map((tag) => (
-        <Badge
-          key={tag.id}
-          size="sm"
-          variant="light"
-          color={tagColor(tag.id)}
-          rightSection={
-            <ActionIcon
-              size="xs"
-              variant="transparent"
-              color="gray"
-              aria-label={`Remove ${tag.name}`}
-              onClick={() => removeMutation.mutate(tag.id)}
-            >
-              <RemoveIcon size={10} />
-            </ActionIcon>
-          }
-        >
-          {tag.name}
-        </Badge>
-      ))}
-      <Popover opened={adding} onChange={setAdding} position="bottom-start" shadow="md" trapFocus>
-        <Popover.Target>
-          <Tooltip label="Add a tag" disabled={adding}>
-            <ActionIcon size="sm" variant="subtle" color="gray" aria-label={`Tag ${trickLabel(trick)}`} onClick={() => setAdding((o) => !o)}>
-              <AddIcon size={12} />
-            </ActionIcon>
-          </Tooltip>
-        </Popover.Target>
-        <Popover.Dropdown p="xs">
-          <CreatableSelect
-            placeholder="Tag name"
-            size="xs"
-            data={available.map((t: Tag) => ({ value: t.id, label: t.name }))}
-            value={null}
-            onSelect={(tagId) => {
-              assignMutation.mutate(tagId)
-              setAdding(false)
-            }}
-            onCreate={(name) => {
-              createAndAssignMutation.mutate(name)
-              setAdding(false)
-            }}
-            creating={createAndAssignMutation.isPending}
-          />
-        </Popover.Dropdown>
-      </Popover>
-    </Group>
-  )
-}
 
 function TrickLibrary() {
   const queryClient = useQueryClient()
