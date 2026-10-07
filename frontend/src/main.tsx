@@ -31,16 +31,17 @@ const routerBasename = baseUrl === '/' ? '/' : baseUrl.replace(/\/$/, '')
 // One route per registered mini app, wrapped in the standard page chrome --
 // except fullBleed apps (e.g. a canvas-heavy harness), which render as-is so
 // they aren't squeezed into the title/description/Container layout.
-const appRoutes = [...apps, ...devApps].map((app) => ({
-  path: app.to.replace(/^\//, ''),
-  element: app.fullBleed ? (
+const appRoutes = [...apps, ...devApps].flatMap((app) => {
+  const path = app.to.replace(/^\//, '')
+  const element = app.fullBleed ? (
     app.page
   ) : (
     <MiniAppPage title={app.label} description={app.pageDescription ?? app.description}>
       {app.page}
     </MiniAppPage>
-  ),
-}))
+  )
+  return [path, ...(app.subRoutes ?? []).map((sub) => `${path}/${sub}`)].map((p) => ({ path: p, element }))
+})
 
 const router = createBrowserRouter(
   [

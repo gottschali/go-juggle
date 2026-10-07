@@ -40,6 +40,11 @@ export interface AppMeta {
   page?: ReactNode;
   /** Skip the title/description/Container wrapper (e.g. a full-canvas harness). */
   fullBleed?: boolean;
+  /**
+   * Sub-routes rendering the same page, relative to `to`, e.g. ":trickId"
+   * for a trick's own page; the page reads the parameter.
+   */
+  subRoutes?: string[];
   /** Dashboard card content when it differs from `page` (e.g. a compact view). */
   panel?: ReactNode;
 }
@@ -142,6 +147,7 @@ export const practiceApps: AppMeta[] = [
     Icon: PracticeLogIcon,
     description: "Log practice attempts, track goals, and see your progress.",
     pageDescription: "Log practice sessions and attempts, track goals per trick, and see personal records.",
+    subRoutes: ["sessions/:sessionId"],
     page: <PracticeLogPanel />,
   },
   {
@@ -152,6 +158,7 @@ export const practiceApps: AppMeta[] = [
     Icon: TrickLibraryIcon,
     description: "Create and organize your tricks.",
     pageDescription: "Keep track of your trick inventory and the tricks you are learning.",
+    subRoutes: [":trickId"],
     page: <TrickLibraryPanel />,
   },
   {
@@ -163,6 +170,7 @@ export const practiceApps: AppMeta[] = [
     description: "Collect tricks into ordered lists, and browse built-in ones.",
     pageDescription:
       "Collect tricks into ordered lists you can keep private or share, and browse the built-in lists such as the Library of Juggling.",
+    subRoutes: [":listId"],
     page: <TrickListsPanel />,
   },
   {
@@ -174,6 +182,7 @@ export const practiceApps: AppMeta[] = [
     description: "Group goals into projects and track how close you are.",
     pageDescription:
       "Group goals into projects. A project is done once all its goals are; the bar shows both the goals achieved and how far along you are on the rest.",
+    subRoutes: [":projectId"],
     page: <ProjectsPanel />,
   },
   {

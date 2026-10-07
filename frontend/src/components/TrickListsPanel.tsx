@@ -33,7 +33,8 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { useState, type MouseEvent } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useBackNavigation } from '../hooks/useBackNavigation'
 import { errorMessage } from '../api/auth'
 import {
   addToList,
@@ -61,6 +62,7 @@ import { PrivateBadge } from './PrivateBadge'
 import { RequireSession } from './RequireSession'
 import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
+import { legacyResourceHref, listHref, trickHref } from '../lib/routes'
 
 function VisibilityBadge({ list }: { list: TrickList }) {
   if (list.builtIn) return <Badge variant="light">Built-in</Badge>
@@ -113,7 +115,7 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
 export function ListCard({ list }: { list: TrickList }) {
   const canFollow = !list.owned && !list.builtIn
   return (
-    <Card withBorder padding="sm" component={Link} to={`/apps/lists?list=${list.id}`} style={{ textDecoration: 'none' }}>
+    <Card withBorder padding="sm" component={Link} to={listHref(list.id)} style={{ textDecoration: 'none' }}>
       <Stack gap={4}>
         <Group gap="xs" wrap="nowrap" justify="space-between">
           <Group gap="xs" wrap="nowrap" miw={0}>
@@ -311,7 +313,7 @@ function EntryRow({
       <Text size="xs" c="dimmed" w={24} ta="right">
         {index + 1}
       </Text>
-      <Anchor component={Link} to={`/apps/tricks?trick=${entry.trick.id}`} size="sm" flex={1} truncate>
+      <Anchor component={Link} to={trickHref(entry.trick.id)} size="sm" flex={1} truncate>
         {trickLabel(entry.trick)}
       </Anchor>
       {entry.trick.name && entry.trick.siteswap ? (
@@ -467,7 +469,7 @@ function ForkButton({ list }: { list: TrickList }) {
     onSuccess: (copy) => {
       queryClient.invalidateQueries({ queryKey: ['lists'] })
       queryClient.invalidateQueries({ queryKey: ['list', list.id] })
-      navigate(`?list=${copy.id}`)
+      navigate(listHref(copy.id))
     },
   })
   return (
@@ -479,7 +481,7 @@ function ForkButton({ list }: { list: TrickList }) {
   )
 }
 
-function ListDetail({ listId, onBack }: { listId: string; onBack: () => void }) {
+function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () => void; onDeleted: () => void }) {
   const queryClient = useQueryClient()
   const listQuery = useQuery({ queryKey: ['list', listId], queryFn: () => fetchList(listId) })
   const [editing, setEditing] = useState(false)
@@ -500,7 +502,7 @@ function ListDetail({ listId, onBack }: { listId: string; onBack: () => void }) 
     mutationFn: () => deleteList(listId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lists'] })
-      onBack()
+      onDeleted()
     },
   })
 
@@ -509,7 +511,7 @@ function ListDetail({ listId, onBack }: { listId: string; onBack: () => void }) 
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap">
-          <ActionIcon variant="subtle" aria-label="Back to lists" onClick={onBack}>
+          <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
             <BackIcon size={16} />
           </ActionIcon>
           {list ? (
@@ -569,7 +571,7 @@ function ListDetail({ listId, onBack }: { listId: string; onBack: () => void }) 
           {list.forkedFrom ? (
             <Text size="xs" c="dimmed">
               Forked from{' '}
-              <Anchor component={Link} to={`?list=${list.forkedFrom.id}`} size="xs">
+              <Anchor component={Link} to={listHref(list.forkedFrom.id)} size="xs">
                 {list.forkedFrom.name}
               </Anchor>
             </Text>
@@ -594,10 +596,12 @@ function ListDetail({ listId, onBack }: { listId: string; onBack: () => void }) 
 }
 
 function ListsOrDetail() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const listId = searchParams.get('list')
+  const { listId } = useParams()
+  const { back, leave } = useBackNavigation('/apps/lists')
+  const legacy = legacyResourceHref(useLocation().search)
+  if (legacy) return <Navigate to={legacy} replace />
   if (listId) {
-    return <ListDetail key={listId} listId={listId} onBack={() => setSearchParams({})} />
+    return <ListDetail key={listId} listId={listId} onBack={back} onDeleted={leave} />
   }
   return <ListsOverview />
 }
@@ -605,7 +609,7 @@ function ListsOrDetail() {
 /**
  * Trick lists (#9): the user's library (own, followed, and built-in lists),
  * a paginated directory of other users' public lists to follow or fork,
- * and a per-list page (?list=<id>) to add, remove, and drag tricks into
+ * and a per-list page (/apps/lists/<id>) to add, remove, and drag tricks into
  * order. Only the owner can change a list. Other apps can also show
  * results here as an unsaved, temporary list (?view=temporary).
  */

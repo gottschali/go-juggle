@@ -7,6 +7,7 @@ import { addSiteswapsToList, createList, fetchLists, type ListFields } from '../
 import { uuidv7 } from '../lib/uuid'
 import { ListForm } from './ListForm'
 import { ListIcon } from './ListIcon'
+import { listHref } from '../lib/routes'
 
 /** The most patterns one save sends; the API caps a batch at this size. */
 export const MAX_SAVED_SITESWAPS = 2000
@@ -73,7 +74,7 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
         <Stack gap="sm">
           <Text size="sm">
             Added {saved.added} {saved.added === 1 ? 'pattern' : 'patterns'} to{' '}
-            <Anchor component={Link} to={`/apps/lists?list=${saved.listId}`}>
+            <Anchor component={Link} to={listHref(saved.listId)}>
               {saved.listName}
             </Anchor>
             {saved.added < batch.length ? ` (${batch.length - saved.added} were already on it)` : ''}.
@@ -82,7 +83,7 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
             <Button variant="subtle" onClick={close}>
               Close
             </Button>
-            <Button component={Link} to={`/apps/lists?list=${saved.listId}`}>
+            <Button component={Link} to={listHref(saved.listId)}>
               Open list
             </Button>
           </Group>

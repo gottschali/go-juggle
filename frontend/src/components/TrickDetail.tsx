@@ -50,8 +50,8 @@ import { SaveToListMenu } from './SaveToListMenu'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
+import { trickHref } from '../lib/routes'
 
-const trickHref = (id: string) => `/apps/tricks?trick=${id}`
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
 const isImageUrl = (url: string) => /\.(gif|png|jpe?g|webp)(\?.*)?$/i.test(url)
@@ -615,11 +615,11 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
 }
 
 /**
- * One trick's page, reached via ?trick=<id>: what it is (metadata, links,
+ * One trick's page, at /apps/tricks/<id>: what it is (metadata, links,
  * related tricks), the user's private notes and lists, and their practice.
  * Shared tricks are read-only, with a copy action instead of edit.
  */
-export function TrickDetail({ trickId, onBack }: { trickId: string; onBack: () => void }) {
+export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; onBack: () => void; onDeleted: () => void }) {
   const trickQuery = useQuery({ queryKey: ['trick', trickId], queryFn: () => fetchTrick(trickId) })
   const [editing, setEditing] = useState(false)
   const trick = trickQuery.data
@@ -627,7 +627,7 @@ export function TrickDetail({ trickId, onBack }: { trickId: string; onBack: () =
   return (
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
-        <ActionIcon variant="subtle" aria-label="Back to trick list" onClick={onBack}>
+        <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
           <BackIcon size={16} />
         </ActionIcon>
         {trick ? (
@@ -656,7 +656,7 @@ export function TrickDetail({ trickId, onBack }: { trickId: string; onBack: () =
           <TrickNoteSection trickId={trick.id} />
           <TrickProgress trickId={trick.id} />
           <TrickSiteswap trick={trick} />
-          {trick.owned ? <DangerZone trick={trick} onDeleted={onBack} /> : null}
+          {trick.owned ? <DangerZone trick={trick} onDeleted={onDeleted} /> : null}
         </>
       ) : null}
     </Stack>

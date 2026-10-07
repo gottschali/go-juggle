@@ -2,7 +2,9 @@ import { ActionIcon, Alert, Anchor, Badge, Button, Group, Stack, Table, Text, Te
 import { BackIcon, DeleteIcon, PlayIcon, SnoozeIcon, StaleIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useBackNavigation } from '../hooks/useBackNavigation'
+import { legacyResourceHref } from '../lib/routes'
 import {
   createPracticeSession,
   deletePracticeLog,
@@ -29,6 +31,7 @@ import { LogPracticeForm } from './LogPracticeForm'
 import { RequireSession } from './RequireSession'
 import { SessionControls } from './SessionControls'
 import { SessionTimesEditor } from './SessionTimesEditor'
+import { trickHref, sessionHref } from '../lib/routes'
 
 /** Longer trick names are cut short so the quick-log forms line up. */
 const SUGGESTION_NAME_LENGTH = 25
@@ -86,7 +89,7 @@ function Suggestions() {
               <Table.Tr key={s.trick.id}>
                 <Table.Td w={200} pl={0}>
                   <Tooltip label={name} disabled={short === name}>
-                    <Anchor component={Link} to={`/apps/tricks?trick=${s.trick.id}`} size="sm" style={{ whiteSpace: 'nowrap' }}>
+                    <Anchor component={Link} to={trickHref(s.trick.id)} size="sm" style={{ whiteSpace: 'nowrap' }}>
                       {short}
                     </Anchor>
                   </Tooltip>
@@ -135,7 +138,7 @@ function SessionRow({ session }: { session: PracticeSession }) {
   return (
     <Table.Tr>
       <Table.Td>
-        <Link to={`?session=${session.id}`}>{new Date(session.startedAt).toLocaleString()}</Link>
+        <Link to={sessionHref(session.id)}>{new Date(session.startedAt).toLocaleString()}</Link>
       </Table.Td>
       <Table.Td>
         {session.endedAt ? (
@@ -159,7 +162,7 @@ function SessionRow({ session }: { session: PracticeSession }) {
 
 function SessionList() {
   const queryClient = useQueryClient()
-  const setSearchParams = useSearchParams()[1]
+  const navigate = useNavigate()
   const [location, setLocation] = useState('')
   const sessionsQuery = useQuery({ queryKey: ['practice-sessions'], queryFn: fetchPracticeSessions })
   const running = useActiveSession()
@@ -172,7 +175,7 @@ function SessionList() {
     onSuccess: (_session, id) => {
       setLocation('')
       queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
-      setSearchParams({ session: id })
+      navigate(sessionHref(id))
     },
   })
 
@@ -297,7 +300,7 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
         </Text>
       </Table.Td>
       <Table.Td>
-        <Anchor component={Link} to={`/apps/tricks?trick=${log.trickId}`} size="sm">
+        <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
           {name}
         </Anchor>
       </Table.Td>
@@ -357,8 +360,8 @@ function DeleteSessionButton({ session, logCount, onDeleted }: { session: Practi
   )
 }
 
-/** Session detail: its logs (linking back to each trick), reached via ?session=<id>. */
-function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () => void }) {
+/** Session detail: its logs (linking back to each trick), at /apps/practice-log/sessions/<id>. */
+function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; onBack: () => void; onDeleted: () => void }) {
   const queryClient = useQueryClient()
   const sessionsQuery = useQuery({ queryKey: ['practice-sessions'], queryFn: fetchPracticeSessions })
   const session = sessionsQuery.data?.find((s) => s.id === sessionId)
@@ -380,7 +383,7 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
     <Stack gap="sm">
       <Group gap="xs" justify="space-between">
         <Group gap="xs">
-          <ActionIcon variant="subtle" aria-label="Back to sessions" onClick={onBack}>
+          <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
             <BackIcon size={16} />
           </ActionIcon>
           <Title order={4}>{session ? new Date(session.startedAt).toLocaleString() : 'Session'}</Title>
@@ -388,7 +391,7 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
         {session ? (
           <Group gap="xs" wrap="nowrap">
             <SessionControls session={session} />
-            <DeleteSessionButton session={session} logCount={logsQuery.data?.length} onDeleted={onBack} />
+            <DeleteSessionButton session={session} logCount={logsQuery.data?.length} onDeleted={onDeleted} />
           </Group>
         ) : null}
       </Group>
@@ -448,10 +451,12 @@ function SessionDetail({ sessionId, onBack }: { sessionId: string; onBack: () =>
 }
 
 function PracticeLogOrSessionDetail() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const sessionId = searchParams.get('session')
+  const { sessionId } = useParams()
+  const { back, leave } = useBackNavigation('/apps/practice-log')
+  const legacy = legacyResourceHref(useLocation().search)
+  if (legacy) return <Navigate to={legacy} replace />
   if (sessionId) {
-    return <SessionDetail sessionId={sessionId} onBack={() => setSearchParams({})} />
+    return <SessionDetail key={sessionId} sessionId={sessionId} onBack={back} onDeleted={leave} />
   }
   return <SessionList />
 }

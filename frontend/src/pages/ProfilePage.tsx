@@ -39,8 +39,8 @@ import { ProjectGrid } from '../components/ProjectsPanel'
 import { RequireSession } from '../components/RequireSession'
 import { ListGroup } from '../components/TrickListsPanel'
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { trickHref } from '../lib/routes'
 
-const trickHref = (id: string) => `/apps/tricks?trick=${id}`
 
 function StatTile({ label, value }: { label: string; value: ReactNode }) {
   return (
