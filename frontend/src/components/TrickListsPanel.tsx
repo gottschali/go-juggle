@@ -61,6 +61,7 @@ import { CreatableSelect } from './CreatableSelect'
 import { ListForm, NewListModal } from './ListForm'
 import { PrivateBadge } from './PrivateBadge'
 import { LoginButton } from './LoginButton'
+import { TrickBatchActions } from './TrickBatchActions'
 import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, trickHref } from '../lib/routes'
@@ -382,6 +383,7 @@ function AddTrickPicker({ listId, entries }: { listId: string; entries: ListEntr
 }
 
 function ListEntries({ list }: { list: TrickList }) {
+  const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
   const key = ['list-entries', list.id]
   const entriesQuery = useQuery({ queryKey: key, queryFn: () => fetchListEntries(list.id) })
@@ -440,6 +442,14 @@ function ListEntries({ list }: { list: TrickList }) {
   return (
     <Stack gap="xs">
       {list.owned ? <AddTrickPicker listId={list.id} entries={entries} /> : null}
+      {loggedIn && entries.length > 0 ? (
+        <Group gap="xs" data-testid="list-batch-actions">
+          <Text size="sm" c="dimmed">
+            All {entries.length} {entries.length === 1 ? 'trick' : 'tricks'}:
+          </Text>
+          <TrickBatchActions trickIds={ids} />
+        </Group>
+      ) : null}
       {moveError ? (
         <Alert color="yellow" withCloseButton onClose={() => setMoveError(null)}>
           {moveError}
