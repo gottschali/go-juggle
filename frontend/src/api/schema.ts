@@ -1122,6 +1122,21 @@ export interface components {
             days: components["schemas"]["DayActivityBody"][];
             streak: components["schemas"]["StreakBody"];
         };
+        AddSiteswapsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AddSiteswapsBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description How many tricks were appended; patterns already on the list are skipped
+             */
+            added: number;
+            /** @description Appended patterns that went in as one of the user's named tricks for that siteswap */
+            reused: components["schemas"]["ReusedTrickBody"][];
+        };
         CellRef: {
             /** Format: int64 */
             col: number;
@@ -1913,19 +1928,6 @@ export interface components {
             /** @description Patterns to append, in order */
             notations: string[] | null;
         };
-        "Post-lists-by-id-siteswapsResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-lists-by-id-siteswapsResponse.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: int64
-             * @description How many tricks were appended; patterns already on the list are skipped
-             */
-            added: number;
-        };
         "Post-listsRequest": {
             /**
              * Format: uri
@@ -2177,6 +2179,11 @@ export interface components {
             kind: "variation" | "prerequisite" | "related";
             /** @description The trick at the reference's other end */
             trick: components["schemas"]["TrickBody"];
+        };
+        ReusedTrickBody: {
+            name: string;
+            siteswap: string;
+            trickId: string;
         };
         SettingsBody: {
             /**
@@ -3688,7 +3695,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Post-lists-by-id-siteswapsResponse"];
+                    "application/json": components["schemas"]["AddSiteswapsBody"];
                 };
             };
             /** @description Error */

@@ -330,9 +330,12 @@ func TestListService_AddSiteswapsReusesTricksAndSkipsMembers(t *testing.T) {
 		t.Fatalf("create trick: %v", err)
 	}
 
-	added, err := f.lists.AddSiteswaps(ctx, f.owner.ID, f.list.ID, []string{"531", "441", "531", "3"})
+	added, reused, err := f.lists.AddSiteswaps(ctx, f.owner.ID, f.list.ID, []string{"531", "441", "531", "3"})
 	if err != nil {
 		t.Fatalf("AddSiteswaps: %v", err)
+	}
+	if len(reused) != 1 || reused[0].Siteswap != "441" || reused[0].Trick.ID != named441.ID {
+		t.Errorf("reused = %+v, want the named 441 only", reused)
 	}
 	if added != 3 {
 		t.Fatalf("added = %d, want 3 (the repeated 531 is skipped)", added)
@@ -356,7 +359,7 @@ func TestListService_AddSiteswapsReusesTricksAndSkipsMembers(t *testing.T) {
 	}
 
 	// A second save only appends what's missing.
-	added, err = f.lists.AddSiteswaps(ctx, f.owner.ID, f.list.ID, []string{"3", "51"})
+	added, _, err = f.lists.AddSiteswaps(ctx, f.owner.ID, f.list.ID, []string{"3", "51"})
 	if err != nil {
 		t.Fatalf("AddSiteswaps again: %v", err)
 	}
@@ -365,7 +368,7 @@ func TestListService_AddSiteswapsReusesTricksAndSkipsMembers(t *testing.T) {
 	}
 
 	// An invalid pattern fails the whole batch.
-	if _, err := f.lists.AddSiteswaps(ctx, f.owner.ID, f.list.ID, []string{"423", "54"}); !errors.Is(err, ErrInvalidSiteswap) {
+	if _, _, err := f.lists.AddSiteswaps(ctx, f.owner.ID, f.list.ID, []string{"423", "54"}); !errors.Is(err, ErrInvalidSiteswap) {
 		t.Fatalf("invalid batch err = %v, want ErrInvalidSiteswap", err)
 	}
 	if entries, _ := f.lists.Entries(ctx, f.owner.ID, f.list.ID); len(entries) != 4 {
@@ -374,7 +377,7 @@ func TestListService_AddSiteswapsReusesTricksAndSkipsMembers(t *testing.T) {
 
 	// Someone else can't add to the list.
 	other := createTestUser(t, f.q)
-	if _, err := f.lists.AddSiteswaps(ctx, other.ID, f.list.ID, []string{"3"}); !errors.Is(err, ErrNotFound) {
+	if _, _, err := f.lists.AddSiteswaps(ctx, other.ID, f.list.ID, []string{"3"}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("other user's add err = %v, want ErrNotFound", err)
 	}
 }

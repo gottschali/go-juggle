@@ -381,12 +381,14 @@ func (s *ListService) AddTrick(ctx context.Context, owner, listID, trickID pgtyp
 // trick for the pattern is reused, otherwise a siteswap-only one is
 // created. Patterns already on the list, and repeats, are skipped. All or
 // nothing: an invalid notation fails the whole batch. Returns how many
-// tricks were added.
-func (s *ListService) AddSiteswaps(ctx context.Context, owner, listID pgtype.UUID, notations []string) (int, error) {
+// tricks were added, and the named tricks that stood in for a pattern,
+// so the caller can tell the user a pattern went in under another name.
+func (s *ListService) AddSiteswaps(ctx context.Context, owner, listID pgtype.UUID, notations []string) (int, []ReusedTrick, error) {
 	if _, err := s.getOwned(ctx, owner, listID); err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	added := 0
+	var reused []ReusedTrick
 	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
 		items, err := q.ListTrickListItems(ctx, listID)
 		if err != nil {
@@ -406,6 +408,9 @@ func (s *ListService) AddSiteswaps(ctx context.Context, owner, listID pgtype.UUI
 			}
 			if onList[trick.ID] {
 				continue
+			}
+			if trick.Name.Valid && trick.Name.String != strings.TrimSpace(notation) {
+				reused = append(reused, ReusedTrick{Siteswap: strings.TrimSpace(notation), Trick: trick})
 			}
 			position := fracindex.First()
 			if last != "" {
@@ -429,9 +434,16 @@ func (s *ListService) AddSiteswaps(ctx context.Context, owner, listID pgtype.UUI
 		return nil
 	})
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
-	return added, nil
+	return added, reused, nil
+}
+
+// ReusedTrick is a named trick that a bare pattern was saved as: the
+// user's trick for that siteswap, under a name of its own.
+type ReusedTrick struct {
+	Siteswap string
+	Trick    dbgen.Trick
 }
 
 // RemoveTrick takes a trick off a list owner owns.
