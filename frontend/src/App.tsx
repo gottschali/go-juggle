@@ -12,13 +12,12 @@ import {
   Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { AccountIcon, ExperimentalIcon, LogOutIcon, ProfileIcon } from "./icons";
+import { AccountIcon, LogOutIcon, ProfileIcon } from "./icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { logout } from "./api/auth";
-import { apiDocsUrl } from "./api/client";
-import { apps, dashboardLink, devApps } from "./appRegistry";
+import { apps, dashboardLink, isExternalLink, navGroups, type AppMeta, type NavGroup, type NavItem } from "./appRegistry";
 import { ActiveSessionIndicator } from "./components/ActiveSessionIndicator";
 import { BuildInfo } from "./components/BuildInfo";
 import { ColorSchemeSync } from "./components/ColorSchemeSync";
@@ -27,15 +26,69 @@ import { PracticeReminder } from "./components/PracticeReminder";
 import { useCurrentUser } from "./hooks/useCurrentUser";
 import { useDetectedSiteswap } from "./hooks/useDetectedSiteswap";
 
-const navItems = [dashboardLink, ...apps];
-
 const siteswapInfoApp = apps.find((app) => app.to === "/apps/info")!;
 const siteswapInfoHref = (pattern: string) =>
   `${siteswapInfoApp.to}?pattern=${encodeURIComponent(pattern)}`;
 
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 
-const externalLinks = [{ label: "API Docs", href: apiDocsUrl }];
+const navLabel = (item: NavItem) => ("navLabel" in item && item.navLabel) || item.label;
+
+const isActive = (item: NavItem, pathname: string) =>
+  !isExternalLink(item) &&
+  (pathname === item.to || (item.to !== "/" && pathname.startsWith(`${item.to}/`)));
+
+/** A collapsible nav section; searching opens every group with a match. */
+function NavGroupLink({
+  group,
+  items,
+  searching,
+  onNavigate,
+}: {
+  group: NavGroup;
+  items: NavItem[];
+  searching: boolean;
+  onNavigate: () => void;
+}) {
+  const location = useLocation();
+  const [opened, setOpened] = useState(
+    () => group.defaultOpened || group.items.some((item) => isActive(item, location.pathname)),
+  );
+  return (
+    <NavLink
+      label={group.label}
+      leftSection={<group.Icon size={18} />}
+      childrenOffset={16}
+      opened={searching || opened}
+      onChange={setOpened}
+    >
+      {items.map((item) =>
+        isExternalLink(item) ? (
+          <NavLink
+            key={item.id}
+            component="a"
+            href={item.href}
+            label={navLabel(item)}
+            leftSection={<item.Icon size={18} />}
+            target="_blank"
+            rel="noreferrer"
+            onClick={onNavigate}
+          />
+        ) : (
+          <NavLink
+            key={item.to}
+            component={Link}
+            to={item.to}
+            label={navLabel(item)}
+            leftSection={<item.Icon size={18} />}
+            onClick={onNavigate}
+            active={isActive(item, location.pathname)}
+          />
+        ),
+      )}
+    </NavLink>
+  );
+}
 
 function App() {
   const [opened, { toggle, close }] = useDisclosure();
@@ -51,20 +104,19 @@ function App() {
   // A siteswap typed into the search offers its Siteswap Info page.
   const searchedSiteswap = useDetectedSiteswap(searchTerm, 150).info;
   const normalizedSearch = searchTerm.trim().toLowerCase();
-  const filteredNavItems = useMemo(
+  const searching = normalizedSearch !== "";
+  const matches = (item: NavItem) =>
+    navLabel(item).toLowerCase().includes(normalizedSearch) ||
+    item.label.toLowerCase().includes(normalizedSearch);
+  const filteredGroups = useMemo(
     () =>
-      navItems.filter((item) =>
-        item.label.toLowerCase().includes(normalizedSearch),
-      ),
+      navGroups
+        .map((group) => ({ group, items: group.items.filter(matches) }))
+        .filter(({ items }) => items.length > 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [normalizedSearch],
   );
-  const filteredDevItems = useMemo(
-    () =>
-      devApps.filter((item) =>
-        item.label.toLowerCase().includes(normalizedSearch),
-      ),
-    [normalizedSearch],
-  );
+  const showDashboard = matches(dashboardLink);
 
   const leaveSearch = () => {
     setSearchTerm("");
@@ -74,7 +126,9 @@ function App() {
   const openFirstMatch = () => {
     const first = searchedSiteswap
       ? siteswapInfoHref(searchTerm.trim())
-      : (filteredNavItems[0] ?? filteredDevItems[0])?.to;
+      : [...(showDashboard ? [dashboardLink] : []), ...filteredGroups.flatMap(({ items }) => items)]
+          .filter((item) => !isExternalLink(item))
+          .map((item) => (item as AppMeta).to)[0];
     if (!first) return;
     navigate(first);
     leaveSearch();
@@ -174,51 +228,23 @@ function App() {
                 active
               />
             ) : null}
-            {filteredNavItems.map((item) => (
+            {showDashboard ? (
               <NavLink
-                key={item.to}
                 component={Link}
-                to={item.to}
-                label={item.label}
-                leftSection={<item.Icon size={18} />}
+                to={dashboardLink.to}
+                label={dashboardLink.label}
+                leftSection={<dashboardLink.Icon size={18} />}
                 onClick={close}
-                active={
-                  location.pathname === item.to ||
-                  (item.to !== "/" && location.pathname.startsWith(item.to))
-                }
+                active={location.pathname === dashboardLink.to}
               />
-            ))}
-            {filteredDevItems.length > 0 ? (
-              <NavLink
-                label="Dev"
-                leftSection={<ExperimentalIcon size={18} />}
-                childrenOffset={16}
-                defaultOpened={devApps.some((item) =>
-                  location.pathname.startsWith(item.to),
-                )}
-              >
-                {filteredDevItems.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    component={Link}
-                    to={item.to}
-                    label={item.label}
-                    leftSection={<item.Icon size={18} />}
-                    onClick={close}
-                    active={location.pathname.startsWith(item.to)}
-                  />
-                ))}
-              </NavLink>
             ) : null}
-            {externalLinks.map((item) => (
-              <NavLink
-                key={item.href}
-                component="a"
-                href={item.href}
-                label={item.label}
-                target="_blank"
-                rel="noreferrer"
-                onClick={close}
+            {filteredGroups.map(({ group, items }) => (
+              <NavGroupLink
+                key={group.id}
+                group={group}
+                items={items}
+                searching={searching}
+                onNavigate={close}
               />
             ))}
           </AppShell.Section>

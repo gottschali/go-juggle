@@ -139,6 +139,11 @@ export { TargetIcon as PracticeLogIcon } from '@phosphor-icons/react/dist/icons/
 export { FolderSimpleIcon as ProjectsIcon } from '@phosphor-icons/react/dist/icons/FolderSimple'
 export { MapPinIcon as PlzIcon } from '@phosphor-icons/react/dist/icons/MapPin'
 export { FilmSlateIcon as AnimatorIcon } from '@phosphor-icons/react/dist/icons/FilmSlate'
+export { FileCodeIcon as ApiDocsIcon } from '@phosphor-icons/react/dist/icons/FileCode'
+
+// Navigation groups
+export { ToolboxIcon as SiteswapToolsIcon } from '@phosphor-icons/react/dist/icons/Toolbox'
+export { BarbellIcon as PracticeIcon } from '@phosphor-icons/react/dist/icons/Barbell'
 
 /**
  * The icons a list can pick, keyed by the Phosphor name stored in

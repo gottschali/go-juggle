@@ -24,7 +24,7 @@ test('info and generator keep working offline', async ({ page, context }) => {
   await expect(page.getByText('744', { exact: true }).first()).toBeVisible()
 
   // Client-side navigation, then a full generator run, all offline.
-  await page.getByRole('link', { name: 'Siteswap Generator' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Generator', exact: true }).click()
   await page.getByRole('button', { name: /generate/i }).click()
   await expect(page.getByText(/Found \d+ siteswaps/)).toBeVisible({
     timeout: 30_000,

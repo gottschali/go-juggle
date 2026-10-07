@@ -7,14 +7,17 @@ test('dashboard renders the app shell and mini app cards', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Go Juggle', exact: true }),
   ).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Siteswap Info' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Siteswap Graph' })).toBeVisible()
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByRole('link', { name: 'Info', exact: true })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Graph', exact: true })).toBeVisible()
+  // Dev is collapsed by default.
+  await expect(nav.getByRole('link', { name: 'PLZ Siteswaps' })).toBeHidden()
 })
 
 test('navigation reaches the info page', async ({ page }) => {
   await page.goto('/')
 
-  await page.getByRole('link', { name: 'Siteswap Info' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Info', exact: true }).click()
 
   await expect(page).toHaveURL(/\/apps\/info$/)
   await expect(
