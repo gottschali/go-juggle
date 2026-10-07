@@ -8,6 +8,7 @@ import type { Tag } from '../api/types'
 import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { TagSideIcon } from './TagSideIcon'
 
 function TagManageRow({ tag }: { tag: Tag }) {
   const queryClient = useQueryClient()
@@ -42,7 +43,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
           </Button>
         </Group>
       ) : (
-        <Badge variant="light" color={tagColor(tag.id)}>
+        <Badge variant="light" color={tagColor(tag.id)} leftSection={<TagSideIcon tag={tag} />}>
           {tag.name}
         </Badge>
       )}

@@ -44,7 +44,18 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "1"
+const seedVersion = "2"
+
+// The built-in tags, shared by every user (fixed tags, owner_id NULL).
+const (
+	// LeftTag and RightTag mark the side a one-sided trick is done on
+	// (a trick and its mirror image).
+	LeftTag  = "left"
+	RightTag = "right"
+)
+
+// fixedTags are the tags every deployment ships with.
+var fixedTags = []string{LeftTag, RightTag}
 
 // threeBallSiteswaps backs the "3-ball siteswaps" built-in list: the
 // common vanilla 3-ball patterns, as siteswap-only tricks.
@@ -81,6 +92,7 @@ func checksum() string {
 	h.Write([]byte(seedVersion + "\n"))
 	h.Write(libraryOfJugglingJSON)
 	h.Write([]byte(strings.Join(threeBallSiteswaps, ",")))
+	h.Write([]byte(strings.Join(fixedTags, ",")))
 	return hex.EncodeToString(h.Sum(nil))
 }
 
@@ -119,6 +131,9 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	}
 	if err := s.threeBallSiteswaps(ctx, system.ID); err != nil {
 		return fmt.Errorf("builtin: 3-ball siteswaps: %w", err)
+	}
+	if _, err := s.FixedTags(ctx, system.ID, fixedTags); err != nil {
+		return fmt.Errorf("builtin: tags: %w", err)
 	}
 	if err := qtx.SetBuiltinSeedChecksum(ctx, dbgen.SetBuiltinSeedChecksumParams{
 		Name: seedName, Checksum: sum, AppliedAt: s.Now,
@@ -183,6 +198,42 @@ func (s *Seeder) User(ctx context.Context, email, password string, system bool) 
 	}
 	log.Printf("created user %s", email)
 	return user, nil
+}
+
+// FixedTags gets or creates system tags (owner_id NULL, shared by every
+// user) by name, attributed to the system account since created_by is NOT
+// NULL. It returns every fixed tag by name, not only those asked for.
+func (s *Seeder) FixedTags(ctx context.Context, system pgtype.UUID, names []string) (map[string]dbgen.Tag, error) {
+	existing, err := s.Q.ListTagsForOwner(ctx, system)
+	if err != nil {
+		return nil, fmt.Errorf("list existing tags: %w", err)
+	}
+	result := make(map[string]dbgen.Tag, len(existing)+len(names))
+	for _, tag := range existing {
+		result[tag.Name] = tag
+	}
+	for _, name := range names {
+		if _, ok := result[name]; ok {
+			continue
+		}
+		id, err := NewUUID()
+		if err != nil {
+			return nil, err
+		}
+		created, err := s.Q.CreateTag(ctx, dbgen.CreateTagParams{
+			ID:        id,
+			Name:      name,
+			IsFixed:   true,
+			CreatedAt: s.Now,
+			CreatedBy: system,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("create tag %q: %w", name, err)
+		}
+		log.Printf("created fixed tag %s", name)
+		result[name] = created
+	}
+	return result, nil
 }
 
 // Trick creates a trick owned by owner. An empty name makes it

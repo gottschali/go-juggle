@@ -8,6 +8,7 @@ import { AddIcon, RemoveIcon } from '../icons'
 import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
+import { TagSideIcon } from './TagSideIcon'
 
 /**
  * A trick's tags (the user's own): each removable, plus a small add button
@@ -52,6 +53,7 @@ export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }
           size="sm"
           variant="light"
           color={tagColor(tag.id)}
+          leftSection={<TagSideIcon tag={tag} />}
           rightSection={
             <ActionIcon
               size="xs"
