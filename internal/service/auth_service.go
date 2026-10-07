@@ -29,6 +29,11 @@ var (
 	// ErrWeakPassword is returned by Register for a password outside
 	// [MinPasswordLength, MaxPasswordLength].
 	ErrWeakPassword = errors.New("password must be 8 to 72 bytes long")
+	// ErrBanned is returned by Login for the right password to an account
+	// an admin banned. Only then: a wrong password stays
+	// ErrInvalidCredentials, so a ban doesn't reveal the account to
+	// someone without its password.
+	ErrBanned = errors.New("auth: account suspended")
 )
 
 const (
@@ -107,6 +112,9 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (dbgen.
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash.String), []byte(password)); err != nil {
 		return dbgen.User{}, "", ErrInvalidCredentials
+	}
+	if user.BannedAt.Valid {
+		return dbgen.User{}, "", ErrBanned
 	}
 	token, err := s.newSession(ctx, user.ID)
 	if err != nil {
@@ -191,7 +199,9 @@ func (s *AuthService) newSession(ctx context.Context, userID pgtype.UUID) (strin
 }
 
 // Authenticate resolves a plaintext session token to its user, or
-// ErrUnauthenticated if the token is missing, expired, or unknown.
+// ErrUnauthenticated if the token is missing, expired, or unknown, or its
+// account is banned. It also notes that the user is active (at most
+// hourly), for the admin panel's statistics.
 func (s *AuthService) Authenticate(ctx context.Context, token string) (dbgen.User, error) {
 	session, err := s.q.GetSessionByTokenHash(ctx, hashToken(token))
 	if err != nil {
@@ -206,6 +216,12 @@ func (s *AuthService) Authenticate(ctx context.Context, token string) (dbgen.Use
 			return dbgen.User{}, ErrUnauthenticated
 		}
 		return dbgen.User{}, fmt.Errorf("auth: look up user: %w", err)
+	}
+	if user.BannedAt.Valid {
+		return dbgen.User{}, ErrUnauthenticated
+	}
+	if err := s.q.TouchUserLastSeen(ctx, user.ID); err != nil {
+		return dbgen.User{}, fmt.Errorf("auth: note activity: %w", err)
 	}
 	return user, nil
 }

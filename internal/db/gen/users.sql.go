@@ -14,7 +14,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, email, username, password_hash, is_system, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, now(), now())
-RETURNING id, email, password_hash, is_system, created_at, updated_at, username
+RETURNING id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at
 `
 
 type CreateUserParams struct {
@@ -42,6 +42,9 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.Role,
+		&i.BannedAt,
+		&i.LastSeenAt,
 	)
 	return i, err
 }
@@ -56,7 +59,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, is_system, created_at, updated_at, username FROM users WHERE email = $1
+SELECT id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -70,12 +73,15 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.Role,
+		&i.BannedAt,
+		&i.LastSeenAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, is_system, created_at, updated_at, username FROM users WHERE id = $1
+SELECT id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error) {
@@ -89,6 +95,9 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.Role,
+		&i.BannedAt,
+		&i.LastSeenAt,
 	)
 	return i, err
 }
@@ -104,6 +113,44 @@ type SetUserPasswordParams struct {
 
 func (q *Queries) SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error {
 	_, err := q.db.Exec(ctx, setUserPassword, arg.ID, arg.PasswordHash)
+	return err
+}
+
+const setUserRoleByEmail = `-- name: SetUserRoleByEmail :one
+UPDATE users SET role = $2, updated_at = now() WHERE email = $1 RETURNING id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at
+`
+
+type SetUserRoleByEmailParams struct {
+	Email string   `json:"email"`
+	Role  UserRole `json:"role"`
+}
+
+func (q *Queries) SetUserRoleByEmail(ctx context.Context, arg SetUserRoleByEmailParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserRoleByEmail, arg.Email, arg.Role)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.IsSystem,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Username,
+		&i.Role,
+		&i.BannedAt,
+		&i.LastSeenAt,
+	)
+	return i, err
+}
+
+const touchUserLastSeen = `-- name: TouchUserLastSeen :exec
+UPDATE users SET last_seen_at = now()
+WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '1 hour')
+`
+
+// Records that the user is active, at most once an hour.
+func (q *Queries) TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, touchUserLastSeen, id)
 	return err
 }
 
