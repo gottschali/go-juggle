@@ -1,5 +1,5 @@
 import { ActionIcon, Badge, Button, Checkbox, Group, Menu, Modal, Progress, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core'
-import { AchievedIcon, AddIcon, DeleteIcon, ProjectsIcon } from '../icons'
+import { AchievedIcon, AddIcon, DeleteIcon, DurationIcon, GoalIcon, ProjectsIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
@@ -9,7 +9,7 @@ import { deletePracticeLog, fetchTrickLogs, fetchTrickStats } from '../api/pract
 import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
-import { goalSummary } from '../lib/goals'
+import { goalPresets, goalSummary, hasPreset, type GoalPreset } from '../lib/goals'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { LogPracticeForm } from './LogPracticeForm'
@@ -159,6 +159,44 @@ function GoalRow({ goal }: { goal: Goal }) {
   )
 }
 
+/** One-click buttons for the common goals the trick doesn't have yet. */
+function GoalPresets({ trickId, props, goals }: { trickId: string; props: number | null | undefined; goals: Goal[] }) {
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: (preset: GoalPreset) =>
+      createGoal({
+        id: uuidv7(),
+        trickId,
+        metric: preset.metric,
+        stat: preset.stat,
+        comparator: preset.comparator,
+        target: preset.target,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['goals'] }),
+  })
+  const presets = goalPresets(props).filter((p) => !hasPreset(goals, p))
+  if (presets.length === 0) return null
+  return (
+    <Group gap={4}>
+      <Text size="xs" c="dimmed">
+        Suggested:
+      </Text>
+      {presets.map((p) => (
+        <Button
+          key={p.id}
+          size="compact-xs"
+          variant="light"
+          leftSection={p.metric === 'duration' ? <DurationIcon size={12} /> : <GoalIcon size={12} />}
+          onClick={() => mutation.mutate(p)}
+          loading={mutation.isPending && mutation.variables?.id === p.id}
+        >
+          {p.label}
+        </Button>
+      ))}
+    </Group>
+  )
+}
+
 function CreateGoalForm({ trickId }: { trickId: string }) {
   const queryClient = useQueryClient()
   const [metric, setMetric] = useState<Metric>('catches')
@@ -251,7 +289,7 @@ function TrickStatCard({ stats }: { stats: MetricStats }) {
 }
 
 /** The current user's practice on one trick: quick log, records, goals, and recent logs. */
-export function TrickProgress({ trickId }: { trickId: string }) {
+export function TrickProgress({ trickId, props }: { trickId: string; props?: number | null }) {
   const statsQuery = useQuery({ queryKey: ['trick-stats', trickId], queryFn: () => fetchTrickStats(trickId) })
   const goalsQuery = useQuery({ queryKey: ['goals', trickId], queryFn: () => fetchGoalsForTrick(trickId) })
   const logsQuery = useQuery({ queryKey: ['trick-logs', trickId], queryFn: () => fetchTrickLogs(trickId) })
@@ -291,6 +329,7 @@ export function TrickProgress({ trickId }: { trickId: string }) {
         {(goalsQuery.data ?? []).map((g) => (
           <GoalRow key={g.id} goal={g} />
         ))}
+        <GoalPresets trickId={trickId} props={props} goals={goalsQuery.data ?? []} />
         <CreateGoalForm trickId={trickId} />
       </Stack>
 
