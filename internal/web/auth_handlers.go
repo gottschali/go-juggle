@@ -16,6 +16,7 @@ type userOutput struct {
 		ID        string `json:"id" doc:"User id"`
 		Email     string `json:"email" doc:"User email"`
 		Username  string `json:"username" doc:"Public handle"`
+		IsAdmin   bool   `json:"isAdmin" doc:"May use the admin panel"`
 		CreatedAt string `json:"createdAt" doc:"When the account was created"`
 	}
 }
@@ -74,6 +75,8 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, devLogin bool) 
 		switch {
 		case errors.Is(err, service.ErrInvalidCredentials):
 			return nil, huma.Error401Unauthorized("invalid email or password")
+		case errors.Is(err, service.ErrBanned):
+			return nil, huma.Error403Forbidden("this account has been suspended")
 		case err != nil:
 			return nil, huma.Error500InternalServerError("failed to log in", err)
 		}
@@ -127,6 +130,7 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, devLogin bool) 
 		resp.Body.ID = pgUUID(user.ID)
 		resp.Body.Email = user.Email
 		resp.Body.Username = user.Username
+		resp.Body.IsAdmin = user.Role == dbgen.UserRoleAdmin
 		resp.Body.CreatedAt = pgTime(user.CreatedAt)
 		return resp, nil
 	}, requireAuth(api, auth))

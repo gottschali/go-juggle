@@ -17,6 +17,15 @@ type Querier interface {
 	AddProjectGoal(ctx context.Context, arg AddProjectGoalParams) error
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
 	AddTrickTag(ctx context.Context, arg AddTrickTagParams) (TrickTag, error)
+	// Every account but the system one, newest first, matching a search on
+	// email or username, with how much each has logged.
+	AdminListUsers(ctx context.Context, arg AdminListUsersParams) ([]AdminListUsersRow, error)
+	// Sign-ups per week (weeks start on Monday) since a time, oldest first;
+	// weeks without any are left out.
+	AdminSignupsPerWeek(ctx context.Context, since pgtype.Timestamptz) ([]AdminSignupsPerWeekRow, error)
+	// Accounts (the system account aside) and how many are banned or were
+	// active within the last day, week, and month.
+	AdminUserCounts(ctx context.Context) (AdminUserCountsRow, error)
 	CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, error)
 	CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error)
 	CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error)
@@ -39,6 +48,7 @@ type Querier interface {
 	DeleteTrickLink(ctx context.Context, id pgtype.UUID) error
 	DeleteTrickNote(ctx context.Context, arg DeleteTrickNoteParams) error
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
+	DeleteUserSessions(ctx context.Context, userID pgtype.UUID) error
 	// Ending a paused session closes its pause first.
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
 	// A live goal of the user's on a trick that asks for exactly this, so
@@ -152,7 +162,9 @@ type Querier interface {
 	SessionHasLogs(ctx context.Context, sessionID pgtype.UUID) (bool, error)
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
+	SetUserBanned(ctx context.Context, arg SetUserBannedParams) (User, error)
 	SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error
+	SetUserRoleByEmail(ctx context.Context, arg SetUserRoleByEmailParams) (User, error)
 	SnoozeTrick(ctx context.Context, arg SnoozeTrickParams) (TrickSnooze, error)
 	SoftDeleteGoal(ctx context.Context, arg SoftDeleteGoalParams) error
 	SoftDeleteLog(ctx context.Context, arg SoftDeleteLogParams) error
@@ -162,6 +174,8 @@ type Querier interface {
 	SoftDeleteTrick(ctx context.Context, arg SoftDeleteTrickParams) error
 	SoftDeleteTrickList(ctx context.Context, arg SoftDeleteTrickListParams) error
 	SoftDeleteTrickReference(ctx context.Context, arg SoftDeleteTrickReferenceParams) error
+	// Records that the user is active, at most once an hour.
+	TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error
 	TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error)
 	// Associative rollups, per #87: best=MAX(max_value),
 	// mean=SUM(sum_value)/SUM(attempts).

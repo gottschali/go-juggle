@@ -4,6 +4,75 @@
  */
 
 export interface paths {
+    "/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get admin stats */
+        get: operations["get-admin-stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List admin users */
+        get: operations["list-admin-users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{id}/ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put admin users by ID ban */
+        put: operations["put-admin-users-by-id-ban"];
+        post?: never;
+        /** Delete admin users by ID ban */
+        delete: operations["delete-admin-users-by-id-ban"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{id}/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post admin users by ID password reset */
+        post: operations["post-admin-users-by-id-password-reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/dev-login": {
         parameters: {
             query?: never;
@@ -1137,6 +1206,59 @@ export interface components {
             /** @description Appended patterns that went in as one of the user's named tricks for that siteswap */
             reused: components["schemas"]["ReusedTrickBody"][];
         };
+        AdminStatsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AdminStatsBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Accounts that used the app in the last 24 hours
+             */
+            activeDay: number;
+            /**
+             * Format: int64
+             * @description ... in the last 30 days
+             */
+            activeMonth: number;
+            /**
+             * Format: int64
+             * @description ... in the last 7 days
+             */
+            activeWeek: number;
+            /** Format: int64 */
+            banned: number;
+            /**
+             * Format: int64
+             * @description Accounts created in the last 7 days
+             */
+            newWeek: number;
+            /** @description Sign-ups per week over the last year, oldest first */
+            signups: components["schemas"]["WeekSignupBody"][];
+            /**
+             * Format: int64
+             * @description Accounts, the system account aside
+             */
+            users: number;
+        };
+        AdminUserBody: {
+            bannedAt: string | null;
+            createdAt: string;
+            email: string;
+            id: string;
+            isAdmin: boolean;
+            lastSeenAt: string | null;
+            /**
+             * Format: int64
+             * @description Practice logs
+             */
+            logs: number;
+            /** Format: int64 */
+            tricks: number;
+            username: string;
+        };
         CellRef: {
             /** Format: int64 */
             col: number;
@@ -1812,6 +1934,16 @@ export interface components {
             readonly $schema?: string;
             /** @description New trick name */
             name: string;
+        };
+        "Post-admin-users-by-id-password-resetResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-admin-users-by-id-password-resetResponse.json
+             */
+            readonly $schema?: string;
+            /** @description The new password, shown only this once */
+            password: string;
         };
         "Post-auth-dev-loginRequest": {
             /**
@@ -2494,10 +2626,18 @@ export interface components {
             email: string;
             /** @description User id */
             id: string;
+            /** @description May use the admin panel */
+            isAdmin: boolean;
             /** @description Public handle */
             username: string;
         };
         VanillaSiteswap: Record<string, never>;
+        WeekSignupBody: {
+            /** Format: int64 */
+            signups: number;
+            /** @description The week's Monday, 00:00 UTC */
+            week: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2507,6 +2647,157 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "get-admin-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-admin-users": {
+        parameters: {
+            query?: {
+                /** @description Matches emails and usernames */
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-admin-users-by-id-ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-admin-users-by-id-ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-admin-users-by-id-password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Post-admin-users-by-id-password-resetResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "post-auth-dev-login": {
         parameters: {
             query?: never;

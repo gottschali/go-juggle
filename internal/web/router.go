@@ -261,6 +261,7 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		registerProjectRoutes(api, deps, auth)
 		registerSettingsRoutes(api, deps, auth)
 		registerImportRoutes(api, deps, auth)
+		registerAdminRoutes(api, deps, auth)
 	}
 
 	// Register web HTML endpoints directly

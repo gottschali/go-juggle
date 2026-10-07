@@ -17,3 +17,11 @@ UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1;
 
 -- name: DeleteUser :exec
 DELETE FROM users WHERE id = $1;
+
+-- name: TouchUserLastSeen :exec
+-- Records that the user is active, at most once an hour.
+UPDATE users SET last_seen_at = now()
+WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '1 hour');
+
+-- name: SetUserRoleByEmail :one
+UPDATE users SET role = $2, updated_at = now() WHERE email = $1 RETURNING *;
