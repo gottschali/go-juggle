@@ -110,6 +110,7 @@ export { CodeIcon } from '@phosphor-icons/react/dist/icons/Code'
 
 // Tricks
 export { GraphIcon as TrickGraphIcon } from '@phosphor-icons/react/dist/icons/Graph'
+export { TagIcon } from '@phosphor-icons/react/dist/icons/Tag'
 
 // Siteswap tools
 export { ArrowsLeftRightIcon as SwapSitesIcon } from '@phosphor-icons/react/dist/icons/ArrowsLeftRight'

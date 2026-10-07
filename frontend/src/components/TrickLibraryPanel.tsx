@@ -15,6 +15,7 @@ import { ManageTagsModal } from './ManageTagsModal'
 import { RequireSession } from './RequireSession'
 import { TrickDetail } from './TrickDetail'
 import { TrickGraphModal } from './TrickGraphModal'
+import { TrickBatchActions } from './TrickBatchActions'
 import { TrickTable } from './TrickTable'
 import { TrickTags } from './TrickTags'
 
@@ -27,6 +28,7 @@ function TrickLibrary() {
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
   const [importing, setImporting] = useState(false)
   const [graphOpened, setGraphOpened] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const navigate = useNavigate()
   useTrickAutofill({ name: newTrickName, siteswap: newSiteswap, setName: setNewTrickName, setSiteswap: setNewSiteswap })
 
@@ -124,7 +126,24 @@ function TrickLibrary() {
       ) : null}
 
       {tricksQuery.data && tricksQuery.data.length > 0 ? (
-        <TrickTable rows={rows} renderTags={(trick, tags) => <TrickTags trick={trick} assigned={tags} />} />
+        <>
+          {selectedIds.length > 0 ? (
+            <Group gap="xs" data-testid="batch-actions">
+              <Text size="sm">
+                {selectedIds.length} {selectedIds.length === 1 ? 'trick' : 'tricks'} selected:
+              </Text>
+              <TrickBatchActions trickIds={selectedIds} />
+              <Button size="xs" variant="subtle" color="gray" onClick={() => setSelectedIds([])}>
+                Clear selection
+              </Button>
+            </Group>
+          ) : null}
+          <TrickTable
+            rows={rows}
+            renderTags={(trick, tags) => <TrickTags trick={trick} assigned={tags} />}
+            selection={{ selectedIds, onChange: setSelectedIds }}
+          />
+        </>
       ) : tricksQuery.data ? (
         <Text size="sm" c="dimmed">
           No tricks yet. Add one above, import your records, or copy one from a list in Trick Lists.

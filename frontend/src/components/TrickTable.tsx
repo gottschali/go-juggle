@@ -114,6 +114,11 @@ interface TrickTableProps {
   defaultSort?: DataTableSortStatus<TrickRow>
   fetching?: boolean
   noRecordsText?: string
+  /**
+   * Turns on row checkboxes: the ids of the checked tricks, which may span
+   * pages, and a callback for changes to them.
+   */
+  selection?: { selectedIds: string[]; onChange: (ids: string[]) => void }
 }
 
 const pageSizes = [10, 25, 50, 100]
@@ -131,6 +136,7 @@ export function TrickTable({
   defaultSort = { columnAccessor: 'name', direction: 'asc' },
   fetching,
   noRecordsText = 'No tricks',
+  selection,
 }: TrickTableProps) {
   const [filter, setFilter] = useState<TrickFilter>(emptyTrickFilter)
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<TrickRow>>(defaultSort)
@@ -159,6 +165,19 @@ export function TrickTable({
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, lastPage)
   const shown = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const selectedIds = useMemo(() => new Set(selection?.selectedIds ?? []), [selection?.selectedIds])
+  // The page's checkboxes see only the page; selections on other pages are kept.
+  const selectionProps = selection
+    ? {
+        selectedRecords: shown.filter((r) => selectedIds.has(r.trick.id)),
+        onSelectedRecordsChange: (pageRows: TrickRow[]) => {
+          const onPage = new Set(shown.map((r) => r.trick.id))
+          const elsewhere = [...selectedIds].filter((id) => !onPage.has(id))
+          selection.onChange([...elsewhere, ...pageRows.map((r) => r.trick.id)])
+        },
+      }
+    : {}
+  const allMatchingSelected = filtered.length > 0 && filtered.every((r) => selectedIds.has(r.trick.id))
 
   return (
     <Stack gap="xs">
@@ -171,7 +190,15 @@ export function TrickTable({
         propOptions={propOptions}
         tags={tagsQuery.data ?? []}
       />
+      {selection && selectedIds.size > 0 && !allMatchingSelected && filtered.length > shown.length ? (
+        <Group gap="xs">
+          <Button size="compact-xs" variant="subtle" onClick={() => selection.onChange(filtered.map((r) => r.trick.id))}>
+            {isFiltering(filter) ? `Select all ${filtered.length} matching tricks` : `Select all ${filtered.length} tricks`}
+          </Button>
+        </Group>
+      ) : null}
       <DataTable<TrickRow>
+        {...selectionProps}
         idAccessor={(r) => r.trick.id}
         records={shown}
         fetching={fetching}
