@@ -41,11 +41,13 @@ function TrickLibrary() {
   const createMutation = useMutation({
     mutationFn: () =>
       createTrick(uuidv7(), { name: newTrickName.trim() || undefined, siteswap: newSiteswap.trim() || undefined }),
-    onSuccess: () => {
+    onSuccess: (trick) => {
       setNewTrickName('')
       setNewSiteswap('')
       setCreateError(null)
       queryClient.invalidateQueries({ queryKey: ['tricks'] })
+      // A new trick is mostly a name: open it to fill in the rest.
+      navigate(trickHref(trick.id))
     },
     onError: async (err) => setCreateError(await errorMessage(err)),
   })
