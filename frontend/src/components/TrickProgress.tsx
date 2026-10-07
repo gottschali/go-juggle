@@ -1,7 +1,8 @@
-import { ActionIcon, Badge, Button, Checkbox, Group, Menu, Modal, Progress, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Anchor, Badge, Button, Checkbox, Group, Menu, Modal, Progress, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core'
 import { AchievedIcon, AddIcon, DeleteIcon, DurationIcon, GoalIcon, ProjectsIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { achieveGoal, createGoal, deleteGoal, fetchGoalsForTrick } from '../api/goals'
 import { addGoalToProject, fetchProjects, removeGoalFromProject } from '../api/projects'
@@ -9,6 +10,7 @@ import { deletePracticeLog, fetchTrickLogs, fetchTrickStats } from '../api/pract
 import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
+import { sessionHref } from '../lib/routes'
 import { goalPresets, goalSummary, hasPreset, type GoalPreset } from '../lib/goals'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
@@ -253,7 +255,17 @@ function LogRow({ log }: { log: PracticeLog }) {
   }
   return (
     <Table.Tr>
-      <Table.Td>{new Date(log.performedAt).toLocaleString()}</Table.Td>
+      <Table.Td>
+        {log.sessionId ? (
+          <Tooltip label="Open the practice session" openDelay={400}>
+            <Anchor component={Link} to={sessionHref(log.sessionId)} size="sm">
+              {new Date(log.performedAt).toLocaleString()}
+            </Anchor>
+          </Tooltip>
+        ) : (
+          new Date(log.performedAt).toLocaleString()
+        )}
+      </Table.Td>
       <Table.Td>{log.metric}</Table.Td>
       <Table.Td>{value}</Table.Td>
       <Table.Td>
