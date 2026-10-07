@@ -41,6 +41,7 @@ import { ListGroup } from '../components/TrickListsPanel'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { trickHref } from '../lib/routes'
 import classes from './ProfilePage.module.css'
+import { AppVersionSettings } from '../components/AppVersionSettings'
 
 
 /** A number with its label; with to, the whole tile links to where the number comes from. */
@@ -309,6 +310,7 @@ function SettingsTab() {
           ) : null}
         </Stack>
       </Paper>
+      <AppVersionSettings />
     </Stack>
   )
 }

@@ -23,6 +23,7 @@ import { BuildInfo } from "./components/BuildInfo";
 import { ColorSchemeSync } from "./components/ColorSchemeSync";
 import { ActiveSessionProvider } from "./context/ActiveSessionProvider";
 import { PracticeReminder } from "./components/PracticeReminder";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { useCurrentUser } from "./hooks/useCurrentUser";
 import { useDetectedSiteswap } from "./hooks/useDetectedSiteswap";
 
@@ -254,6 +255,7 @@ function App() {
         </AppShell.Navbar>
 
         <AppShell.Main>
+          <UpdateBanner />
           <PracticeReminder />
           <Outlet />
         </AppShell.Main>
