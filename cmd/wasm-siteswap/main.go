@@ -111,6 +111,13 @@ var handlers = map[string]func(args []js.Value) any{
 		res, err := svc.MakeGraphJSON(args[0].String(), args[1].String(), args[2].String())
 		return result(res, err)
 	},
+
+	// patternGraph(pattern) is the state graph of just the pattern's own
+	// states and throws.
+	"patternGraph": func(args []js.Value) any {
+		res, err := svc.MakeGraphForPatternJSON(args[0].String(), false)
+		return result(res, err)
+	},
 }
 
 func main() {

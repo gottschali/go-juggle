@@ -41,6 +41,7 @@ export interface GoSiteswapApi {
     onBatch: (json: string) => boolean,
   ): RawResult | Promise<RawResult>
   graph(props: string, height: string, multiplex: string): RawResult | Promise<RawResult>
+  patternGraph(pattern: string): RawResult | Promise<RawResult>
 }
 
 /**
@@ -58,6 +59,7 @@ export const GO_API_FUNCTIONS = Object.keys({
   generate: true,
   generateStream: true,
   graph: true,
+  patternGraph: true,
 } satisfies Record<keyof GoSiteswapApi, true>) as (keyof GoSiteswapApi)[]
 
 /**

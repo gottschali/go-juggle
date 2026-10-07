@@ -20,6 +20,9 @@ var Functions = map[string]string{
 	// patterns; the worker forwards those to the page while the search runs on.
 	"generateStream": "GeneratePatternsStream",
 	"graph":          "MakeGraphJSON",
+	// patternGraph is a pattern's own states and throws: the condensed
+	// state graph, without enumerating the whole (possibly huge) graph.
+	"patternGraph": "MakeGraphForPatternJSON",
 }
 
 // ServerOnly lists the SiteswapService methods deliberately not exposed to
@@ -31,5 +34,4 @@ var ServerOnly = map[string]string{
 	"MakeGraphSVG":            "pre-rendered SVG endpoint; the frontend renders the /graph JSON itself",
 	"MakeGraph":               "DOT output backing MakeGraphSVG",
 	"MakeGraphForPattern":     "DOT output backing MakeGraphSVG",
-	"MakeGraphForPatternJSON": "the frontend traces patterns through the full graph locally",
 }
