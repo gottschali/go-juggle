@@ -151,7 +151,7 @@ function SessionRow({ session }: { session: PracticeSession }) {
           <Badge size="xs">ongoing</Badge>
         )}
       </Table.Td>
-      <Table.Td>{session.location ?? 'no location'}</Table.Td>
+      <Table.Td>{session.location ?? '–'}</Table.Td>
       <Table.Td>{session.endedAt ? formatDuration(practicedSeconds(session)) : '–'}</Table.Td>
       <Table.Td>
         <SessionLogCount sessionId={session.id} />
