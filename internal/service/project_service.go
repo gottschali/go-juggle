@@ -11,12 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-var (
-	// ErrProjectNeedsGoal is returned for a project without goals: one is
-	// created with at least one, and its last goal can't be removed.
-	ErrProjectNeedsGoal = errors.New("a project needs at least one goal")
-)
-
 // ProjectService wraps projects: named collections of a user's goals,
 // complete once every goal is achieved. Only the owner can see or change
 // a project, and only their own goals can go in it.
@@ -41,13 +35,10 @@ type ProjectView struct {
 }
 
 // Create adds a project owned by owner holding goalIDs, which must all be
-// owner's.
+// owner's. A project may start out empty and get its goals later.
 func (s *ProjectService) Create(
 	ctx context.Context, owner, id pgtype.UUID, name string, description *string, goalIDs []pgtype.UUID,
 ) (dbgen.Project, error) {
-	if len(goalIDs) == 0 {
-		return dbgen.Project{}, ErrProjectNeedsGoal
-	}
 	for _, goalID := range goalIDs {
 		if _, err := s.goals.getOwned(ctx, owner, goalID); err != nil {
 			return dbgen.Project{}, err
@@ -195,23 +186,11 @@ func (s *ProjectService) AddGoal(ctx context.Context, owner, projectID, goalID p
 	return nil
 }
 
-// RemoveGoal takes a goal out of a project, unless it's the last one.
+// RemoveGoal takes a goal out of a project; the goal itself stays. A goal
+// that isn't in the project is a no-op.
 func (s *ProjectService) RemoveGoal(ctx context.Context, owner, projectID, goalID pgtype.UUID) error {
-	view, err := s.Get(ctx, owner, projectID)
-	if err != nil {
+	if _, err := s.getOwned(ctx, owner, projectID); err != nil {
 		return err
-	}
-	in := false
-	for _, g := range view.Goals {
-		if g.ID == goalID {
-			in = true
-		}
-	}
-	if !in {
-		return nil
-	}
-	if len(view.Goals) == 1 {
-		return ErrProjectNeedsGoal
 	}
 	if err := s.q.RemoveProjectGoal(ctx, dbgen.RemoveProjectGoalParams{ProjectID: projectID, GoalID: goalID}); err != nil {
 		return fmt.Errorf("project: remove goal: %w", err)

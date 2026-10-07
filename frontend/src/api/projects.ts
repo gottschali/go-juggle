@@ -10,7 +10,7 @@ export const createProject = async (input: {
   id: string
   name: string
   description?: string
-  goalIds: string[]
+  goalIds?: string[]
 }): Promise<Project> => apiClient.post('projects', { json: input }).json<Project>()
 
 /** Omitted fields are kept; an empty description clears it. */
@@ -24,6 +24,6 @@ export const deleteProject = async (id: string): Promise<void> => {
 export const addGoalToProject = async (projectId: string, goalId: string): Promise<Project> =>
   apiClient.put(`projects/${projectId}/goals/${goalId}`).json<Project>()
 
-/** Fails with 422 for the project's last goal: a project keeps at least one. */
+/** Takes a goal out of a project; the goal itself stays. */
 export const removeGoalFromProject = async (projectId: string, goalId: string): Promise<Project> =>
   apiClient.delete(`projects/${projectId}/goals/${goalId}`).json<Project>()

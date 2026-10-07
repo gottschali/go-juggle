@@ -46,8 +46,12 @@ func TestProjectService_Completion(t *testing.T) {
 	g753 := goalFor("753", 140)
 	g744 := goalFor("744", 50)
 
-	if _, err := projects.Create(ctx, owner.ID, newTestUUID(t), "empty", nil, nil); !errors.Is(err, ErrProjectNeedsGoal) {
-		t.Fatalf("project without goals: err = %v, want ErrProjectNeedsGoal", err)
+	empty, err := projects.Create(ctx, owner.ID, newTestUUID(t), "empty", nil, nil)
+	if err != nil {
+		t.Fatalf("project without goals: %v", err)
+	}
+	if view, err := projects.Get(ctx, owner.ID, empty.ID); err != nil || view.Completion.Goals != 0 || view.Completion.Completed() {
+		t.Errorf("empty project = %+v, %v; want no goals and not completed", view.Completion, err)
 	}
 	project, err := projects.Create(ctx, owner.ID, newTestUUID(t), "5b superiority", nil, []pgtype.UUID{g753.ID, g744.ID})
 	if err != nil {
@@ -62,22 +66,28 @@ func TestProjectService_Completion(t *testing.T) {
 		t.Errorf("completion = %+v, want 1 of 2 achieved, total 0.5, relative 0.75", c)
 	}
 
-	// The last goal can't be removed; a goal already out is a no-op.
+	// A goal already out is a no-op; the last goal can go too.
 	if err := projects.RemoveGoal(ctx, owner.ID, project.ID, g744.ID); err != nil {
 		t.Fatalf("RemoveGoal: %v", err)
 	}
-	if err := projects.RemoveGoal(ctx, owner.ID, project.ID, g753.ID); !errors.Is(err, ErrProjectNeedsGoal) {
-		t.Errorf("removing the last goal: err = %v, want ErrProjectNeedsGoal", err)
+	if err := projects.RemoveGoal(ctx, owner.ID, project.ID, g744.ID); err != nil {
+		t.Fatalf("RemoveGoal of a goal not in the project: %v", err)
 	}
 	if view, _ := projects.Get(ctx, owner.ID, project.ID); !view.Completion.Completed() {
 		t.Errorf("with only the achieved goal left, the project should be completed: %+v", view.Completion)
+	}
+	if err := projects.RemoveGoal(ctx, owner.ID, project.ID, g753.ID); err != nil {
+		t.Errorf("removing the last goal: %v", err)
+	}
+	if err := projects.AddGoal(ctx, owner.ID, project.ID, g753.ID); err != nil {
+		t.Fatalf("AddGoal: %v", err)
 	}
 	if err := projects.AddGoal(ctx, owner.ID, project.ID, g744.ID); err != nil {
 		t.Fatalf("AddGoal: %v", err)
 	}
 	list, err := projects.List(ctx, owner.ID)
-	if err != nil || len(list) != 1 || len(list[0].Goals) != 2 {
-		t.Fatalf("List = %+v, %v; want the project with both goals", list, err)
+	if err != nil || len(list) != 2 || len(list[0].Goals) != 2 || len(list[1].Goals) != 0 {
+		t.Fatalf("List = %+v, %v; want the project with both goals, then the empty one", list, err)
 	}
 
 	// Projects and their goals are private.
@@ -92,7 +102,7 @@ func TestProjectService_Completion(t *testing.T) {
 	if err := projects.Delete(ctx, owner.ID, project.ID); err != nil {
 		t.Fatalf("Delete: %v", err)
 	}
-	if list, _ := projects.List(ctx, owner.ID); len(list) != 0 {
+	if list, _ := projects.List(ctx, owner.ID); len(list) != 1 || list[0].ID != empty.ID {
 		t.Errorf("deleted project still listed")
 	}
 }

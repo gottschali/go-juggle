@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"errors"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -25,9 +24,6 @@ type projectBody struct {
 }
 
 func projectStatus(err error) error {
-	if errors.Is(err, service.ErrProjectNeedsGoal) {
-		return huma.Error422UnprocessableEntity(err.Error())
-	}
 	return serviceErrStatus(err)
 }
 
@@ -84,7 +80,7 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			ID          string   `json:"id" doc:"Client-generated UUIDv7"`
 			Name        string   `json:"name" minLength:"1"`
 			Description *string  `json:"description,omitempty"`
-			GoalIDs     []string `json:"goalIds" minItems:"1" doc:"The user's goals to start the project with"`
+			GoalIDs     []string `json:"goalIds,omitempty" doc:"The user's goals to start the project with, if any"`
 		}
 	}) (*struct{ Body projectBody }, error) {
 		user, _ := UserFromContext(ctx)
