@@ -88,6 +88,10 @@ export { BookmarkSimpleIcon as SaveToListIcon } from '@phosphor-icons/react/dist
 export { UserCircleIcon as AccountIcon } from '@phosphor-icons/react/dist/icons/UserCircle'
 export { UserIcon as ProfileIcon } from '@phosphor-icons/react/dist/icons/User'
 export { SignOutIcon as LogOutIcon } from '@phosphor-icons/react/dist/icons/SignOut'
+export { CrownSimpleIcon as AdminIcon } from '@phosphor-icons/react/dist/icons/CrownSimple'
+export { ProhibitIcon as BanIcon } from '@phosphor-icons/react/dist/icons/Prohibit'
+export { KeyIcon as PasswordIcon } from '@phosphor-icons/react/dist/icons/Key'
+export { DotsThreeVerticalIcon as MoreIcon } from '@phosphor-icons/react/dist/icons/DotsThreeVertical'
 
 // Practice
 export { HashIcon as CatchesIcon } from '@phosphor-icons/react/dist/icons/Hash'

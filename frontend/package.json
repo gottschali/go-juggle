@@ -39,7 +39,8 @@
         "react-dom": "^19.2.6",
         "react-leaflet": "^5.0.0",
         "react-router-dom": "^7.15.1",
-        "three": "^0.185.1"
+        "three": "^0.185.1",
+        "uplot": "^1.6.31"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
