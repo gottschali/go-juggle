@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -76,7 +77,9 @@ func wantPgErrorCode(t *testing.T, err error, code string) {
 func createTestUser(t *testing.T, db *sql.DB) string {
 	t.Helper()
 	id := newUUID(t)
-	if _, err := db.Exec(`INSERT INTO users (id, email) VALUES ($1, $2)`, id, id+"@example.test"); err != nil {
+	// The username is the UUID's random tail: 'u' and 17 of its hex digits.
+	username := "u" + strings.ReplaceAll(id, "-", "")[15:]
+	if _, err := db.Exec(`INSERT INTO users (id, email, username) VALUES ($1, $2, $3)`, id, id+"@example.test", username); err != nil {
 		t.Fatalf("create user: %v", err)
 	}
 	return id

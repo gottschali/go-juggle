@@ -194,6 +194,7 @@ type Querier interface {
 	UpdateTrickName(ctx context.Context, arg UpdateTrickNameParams) (Trick, error)
 	UpsertTrickNote(ctx context.Context, arg UpsertTrickNoteParams) (TrickNote, error)
 	UpsertUserSettings(ctx context.Context, arg UpsertUserSettingsParams) (UserSetting, error)
+	UsernameTaken(ctx context.Context, username string) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)

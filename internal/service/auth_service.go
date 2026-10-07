@@ -54,7 +54,10 @@ func NewAuthService(q *dbgen.Queries) *AuthService {
 }
 
 // Register creates an account and logs it in.
-func (s *AuthService) Register(ctx context.Context, email, password string) (dbgen.User, string, error) {
+func (s *AuthService) Register(ctx context.Context, email, username, password string) (dbgen.User, string, error) {
+	if err := ValidateUsername(username); err != nil {
+		return dbgen.User{}, "", err
+	}
 	hash, err := HashPassword(password)
 	if err != nil {
 		return dbgen.User{}, "", err
@@ -66,11 +69,15 @@ func (s *AuthService) Register(ctx context.Context, email, password string) (dbg
 	user, err := s.q.CreateUser(ctx, dbgen.CreateUserParams{
 		ID:           pgtype.UUID{Bytes: id, Valid: true},
 		Email:        email,
+		Username:     username,
 		PasswordHash: pgtype.Text{String: hash, Valid: true},
 	})
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			if pgErr.ConstraintName == "users_username_unique_idx" {
+				return dbgen.User{}, "", ErrUsernameTaken
+			}
 			return dbgen.User{}, "", ErrEmailTaken
 		}
 		return dbgen.User{}, "", fmt.Errorf("auth: create user: %w", err)
@@ -140,9 +147,14 @@ func (s *AuthService) DevLogin(ctx context.Context, email string) (dbgen.User, s
 		if err != nil {
 			return dbgen.User{}, "", fmt.Errorf("auth: generate user id: %w", err)
 		}
+		username, err := UsernameForEmail(ctx, s.q, email)
+		if err != nil {
+			return dbgen.User{}, "", err
+		}
 		user, err = s.q.CreateUser(ctx, dbgen.CreateUserParams{
-			ID:    pgtype.UUID{Bytes: id, Valid: true},
-			Email: email,
+			ID:       pgtype.UUID{Bytes: id, Valid: true},
+			Email:    email,
+			Username: username,
 		})
 		if err != nil {
 			return dbgen.User{}, "", fmt.Errorf("auth: create user: %w", err)

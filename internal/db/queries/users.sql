@@ -1,7 +1,10 @@
 -- name: CreateUser :one
-INSERT INTO users (id, email, password_hash, is_system, created_at, updated_at)
-VALUES ($1, $2, $3, $4, now(), now())
+INSERT INTO users (id, email, username, password_hash, is_system, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, now(), now())
 RETURNING *;
+
+-- name: UsernameTaken :one
+SELECT EXISTS (SELECT 1 FROM users WHERE username = $1)::boolean AS taken;
 
 -- name: GetUserByID :one
 SELECT * FROM users WHERE id = $1;

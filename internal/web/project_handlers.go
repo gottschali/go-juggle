@@ -21,6 +21,7 @@ type projectBody struct {
 	Completed          bool    `json:"completed" doc:"Every goal is achieved"`
 	Visibility         string  `json:"visibility" enum:"private,shared" doc:"shared: anyone with the link can see the project and its progress"`
 	Owned              bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this project"`
+	Owner              string  `json:"owner" doc:"The owner's username"`
 	CreatedAt          string  `json:"createdAt"`
 	UpdatedAt          string  `json:"updatedAt"`
 }
@@ -52,6 +53,14 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			UpdatedAt:          pgTime(p.UpdatedAt),
 		}, nil
 	}
+	// ownerName is the username shown on a project shared with others.
+	ownerName := func(ctx context.Context, owner pgtype.UUID) (string, error) {
+		u, err := deps.Queries.GetUserByID(ctx, owner)
+		if err != nil {
+			return "", huma.Error500InternalServerError("failed to load project owner", err)
+		}
+		return u.Username, nil
+	}
 	respond := func(ctx context.Context, user dbgen.User, id pgtype.UUID) (*struct{ Body projectBody }, error) {
 		view, err := projects.GetReadable(ctx, user.ID, id)
 		if err != nil {
@@ -59,6 +68,9 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 		body, err := toBody(ctx, view, user.ID)
 		if err != nil {
+			return nil, err
+		}
+		if body.Owner, err = ownerName(ctx, view.UserID); err != nil {
 			return nil, err
 		}
 		return &struct{ Body projectBody }{Body: body}, nil
@@ -75,6 +87,7 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			if body[i], err = toBody(ctx, v, user.ID); err != nil {
 				return nil, err
 			}
+			body[i].Owner = user.Username
 		}
 		return &struct{ Body []projectBody }{Body: body}, nil
 	}, requireAuth(api, auth))

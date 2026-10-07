@@ -15,6 +15,7 @@ type userOutput struct {
 	Body struct {
 		ID        string `json:"id" doc:"User id"`
 		Email     string `json:"email" doc:"User email"`
+		Username  string `json:"username" doc:"Public handle"`
 		CreatedAt string `json:"createdAt" doc:"When the account was created"`
 	}
 }
@@ -34,6 +35,14 @@ type credentialsInput struct {
 	}
 }
 
+type registerInput struct {
+	Body struct {
+		Email    string `json:"email" format:"email" doc:"Account email"`
+		Username string `json:"username" doc:"Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique"`
+		Password string `json:"password" doc:"Account password"`
+	}
+}
+
 func loginResponse(user dbgen.User, token string) *loginOutput {
 	resp := &loginOutput{}
 	resp.SetCookie = sessionCookie(token, time.Now().Add(service.SessionTTL))
@@ -45,12 +54,14 @@ func loginResponse(user dbgen.User, token string) *loginOutput {
 // registerAuthRoutes registers email/password auth, plus the deprecated
 // passwordless dev login when devLogin is set.
 func registerAuthRoutes(api huma.API, auth *service.AuthService, devLogin bool) {
-	huma.Post(api, "/auth/register", func(ctx context.Context, input *credentialsInput) (*loginOutput, error) {
-		user, token, err := auth.Register(ctx, input.Body.Email, input.Body.Password)
+	huma.Post(api, "/auth/register", func(ctx context.Context, input *registerInput) (*loginOutput, error) {
+		user, token, err := auth.Register(ctx, input.Body.Email, input.Body.Username, input.Body.Password)
 		switch {
 		case errors.Is(err, service.ErrEmailTaken):
 			return nil, huma.Error409Conflict("an account with this email already exists")
-		case errors.Is(err, service.ErrWeakPassword):
+		case errors.Is(err, service.ErrUsernameTaken):
+			return nil, huma.Error409Conflict("this username is taken")
+		case errors.Is(err, service.ErrWeakPassword), errors.Is(err, service.ErrInvalidUsername):
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		case err != nil:
 			return nil, huma.Error500InternalServerError("failed to register", err)
@@ -115,6 +126,7 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, devLogin bool) 
 		resp := &userOutput{}
 		resp.Body.ID = pgUUID(user.ID)
 		resp.Body.Email = user.Email
+		resp.Body.Username = user.Username
 		resp.Body.CreatedAt = pgTime(user.CreatedAt)
 		return resp, nil
 	}, requireAuth(api, auth))

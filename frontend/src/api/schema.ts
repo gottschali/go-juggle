@@ -2140,6 +2140,8 @@ export interface components {
             name: string;
             /** @description Whether the current user owns, and so can edit, this project */
             owned: boolean;
+            /** @description The owner's username */
+            owner: string;
             /**
              * Format: double
              * @description Mean of the goals' progress, 0 to 1
@@ -2193,6 +2195,23 @@ export interface components {
             kind: "variation" | "prerequisite" | "related";
             /** @description The trick at the reference's other end */
             trick: components["schemas"]["TrickBody"];
+        };
+        RegisterInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RegisterInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: email
+             * @description Account email
+             */
+            email: string;
+            /** @description Account password */
+            password: string;
+            /** @description Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique */
+            username: string;
         };
         ReusedTrickBody: {
             name: string;
@@ -2475,6 +2494,8 @@ export interface components {
             email: string;
             /** @description User id */
             id: string;
+            /** @description Public handle */
+            username: string;
         };
         VanillaSiteswap: Record<string, never>;
     };
@@ -2622,7 +2643,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CredentialsInputBody"];
+                "application/json": components["schemas"]["RegisterInputBody"];
             };
         };
         responses: {

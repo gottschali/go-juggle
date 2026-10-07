@@ -20,8 +20,11 @@ export const fetchCurrentUser = async (): Promise<User | null> => {
 export const login = async (email: string, password: string): Promise<User> =>
   apiClient.post('auth/login', { json: { email, password } }).json<User>()
 
-export const register = async (email: string, password: string): Promise<User> =>
-  apiClient.post('auth/register', { json: { email, password } }).json<User>()
+export const register = async (input: { email: string; username: string; password: string }): Promise<User> =>
+  apiClient.post('auth/register', { json: input }).json<User>()
+
+/** The format the server accepts for a username (users_username_format). */
+export const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{4,20}$/
 
 export const logout = async (): Promise<void> => {
   await apiClient.post('auth/logout')

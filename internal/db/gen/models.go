@@ -609,6 +609,7 @@ type User struct {
 	IsSystem     bool               `json:"is_system"`
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	Username     string             `json:"username"`
 }
 
 type UserSetting struct {
