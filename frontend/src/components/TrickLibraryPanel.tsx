@@ -2,7 +2,9 @@ import { ActionIcon, Alert, Badge, Button, Group, Loader, Popover, Stack, Text, 
 import { AddIcon, RemoveIcon, SettingsIcon, TrickGraphIcon, UploadIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useBackNavigation } from '../hooks/useBackNavigation'
+import { legacyResourceHref, trickHref } from '../lib/routes'
 import { fetchLeastRecentlyPracticed } from '../api/practice'
 import { assignTag, createTag, fetchTags, removeTag } from '../api/tags'
 import { errorMessage } from '../api/auth'
@@ -111,7 +113,7 @@ function TrickLibrary() {
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
   const [importing, setImporting] = useState(false)
   const [graphOpened, setGraphOpened] = useState(false)
-  const setSearchParams = useSearchParams()[1]
+  const navigate = useNavigate()
   useTrickAutofill({ name: newTrickName, siteswap: newSiteswap, setName: setNewTrickName, setSiteswap: setNewSiteswap })
 
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
@@ -162,7 +164,7 @@ function TrickLibrary() {
         onClose={() => setGraphOpened(false)}
         onPick={(trickId) => {
           setGraphOpened(false)
-          setSearchParams({ trick: trickId })
+          navigate(trickHref(trickId))
         }}
       />
 
@@ -217,10 +219,12 @@ function TrickLibrary() {
 }
 
 function TrickLibraryOrDetail() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const trickId = searchParams.get('trick')
+  const { trickId } = useParams()
+  const { back, leave } = useBackNavigation('/apps/tricks')
+  const legacy = legacyResourceHref(useLocation().search)
+  if (legacy) return <Navigate to={legacy} replace />
   if (trickId) {
-    return <TrickDetail key={trickId} trickId={trickId} onBack={() => setSearchParams({})} />
+    return <TrickDetail key={trickId} trickId={trickId} onBack={back} onDeleted={leave} />
   }
   return <TrickLibrary />
 }
@@ -228,7 +232,7 @@ function TrickLibraryOrDetail() {
 /**
  * The trick library UI: create/delete tricks and assign tags, plus a
  * per-trick page (metadata, links, related tricks, notes, lists, and
- * practice) reached via ?trick=<id>. Gated on a session: shows the login
+ * practice) at /apps/tricks/<id>. Gated on a session: shows the login
  * form until one exists.
  */
 export function TrickLibraryPanel() {

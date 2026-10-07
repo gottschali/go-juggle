@@ -22,7 +22,9 @@ import {
 import { AddIcon, BackIcon, CompletedIcon, DeleteIcon, EditIcon, RemoveIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { useBackNavigation } from '../hooks/useBackNavigation'
+import { legacyResourceHref } from '../lib/routes'
 import { errorMessage } from '../api/auth'
 import { fetchGoals } from '../api/goals'
 import {
@@ -40,8 +42,8 @@ import { goalLabel, goalSummary } from '../lib/goals'
 import { uuidv7 } from '../lib/uuid'
 import { ProjectProgress } from './ProjectProgress'
 import { RequireSession } from './RequireSession'
+import { trickHref, projectHref } from '../lib/routes'
 
-const trickHref = (id: string) => `/apps/tricks?trick=${id}`
 
 /** Refreshes everything that shows projects or goals' project membership. */
 function useInvalidateProjects() {
@@ -117,7 +119,7 @@ export function ProjectForm({
 
 function ProjectCard({ project }: { project: Project }) {
   return (
-    <Card withBorder padding="sm" component={Link} to={`/apps/projects?project=${project.id}`} style={{ textDecoration: 'none' }}>
+    <Card withBorder padding="sm" component={Link} to={projectHref(project.id)} style={{ textDecoration: 'none' }}>
       <Stack gap={6}>
         <Group justify="space-between" wrap="nowrap">
           <Text fw={500} truncate>
@@ -253,7 +255,7 @@ function AddGoalPicker({ project }: { project: Project }) {
   )
 }
 
-function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () => void }) {
+function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; onBack: () => void; onDeleted: () => void }) {
   const invalidate = useInvalidateProjects()
   const projectQuery = useQuery({ queryKey: ['project', projectId], queryFn: () => fetchProject(projectId) })
   const [editing, setEditing] = useState(false)
@@ -262,7 +264,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
     mutationFn: () => deleteProject(projectId),
     onSuccess: () => {
       invalidate()
-      onBack()
+      onDeleted()
     },
   })
   const project = projectQuery.data
@@ -271,7 +273,7 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap">
-          <ActionIcon variant="subtle" aria-label="Back to projects" onClick={onBack}>
+          <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
             <BackIcon size={16} />
           </ActionIcon>
           {project ? <Title order={4}>{project.name}</Title> : null}
@@ -337,9 +339,11 @@ function ProjectDetail({ projectId, onBack }: { projectId: string; onBack: () =>
 }
 
 function ProjectsOrDetail() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const projectId = searchParams.get('project')
-  if (projectId) return <ProjectDetail key={projectId} projectId={projectId} onBack={() => setSearchParams({})} />
+  const { projectId } = useParams()
+  const { back, leave } = useBackNavigation('/apps/projects')
+  const legacy = legacyResourceHref(useLocation().search)
+  if (legacy) return <Navigate to={legacy} replace />
+  if (projectId) return <ProjectDetail key={projectId} projectId={projectId} onBack={back} onDeleted={leave} />
   return <ProjectsOverview />
 }
 

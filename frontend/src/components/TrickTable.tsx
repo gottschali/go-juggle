@@ -11,8 +11,8 @@ import { timeAgo } from '../lib/relativeTime'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { tagColor } from '../lib/tagColor'
 import { emptyTrickFilter, filterTricks, isFiltering, type TrickFilter, type TrickRow } from '../lib/trickFilter'
+import { trickHref } from '../lib/routes'
 
-const trickHref = (id: string) => `/apps/tricks?trick=${id}`
 
 type SortKey = 'name' | 'siteswap' | 'props' | 'difficulty' | 'lastPracticedAt'
 

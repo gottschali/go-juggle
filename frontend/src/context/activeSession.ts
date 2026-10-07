@@ -21,5 +21,4 @@ export function useActiveSession(): ActiveSession {
   return useContext(ActiveSessionContext)
 }
 
-/** Where a session's page lives. */
-export const sessionHref = (id: string) => `/apps/practice-log?session=${id}`
+export { sessionHref } from '../lib/routes'
