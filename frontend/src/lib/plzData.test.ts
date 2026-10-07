@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  computeStats,
   filterEntries,
   groupBySiteswap,
   plzDataUrl,
@@ -44,39 +43,6 @@ describe('groupBySiteswap', () => {
 
   it('returns an empty list for no entries', () => {
     expect(groupBySiteswap([])).toEqual([])
-  })
-})
-
-describe('computeStats', () => {
-  const entries = [
-    entry({ plz: '1111' }),
-    entry({ plz: '2222' }),
-    entry({ plz: '3333' }),
-  ]
-
-  it('counts nothing completed', () => {
-    expect(computeStats(entries, new Set())).toEqual({ total: 3, done: 0, percent: 0 })
-  })
-
-  it('rounds the percentage', () => {
-    expect(computeStats(entries, new Set(['1111']))).toEqual({
-      total: 3,
-      done: 1,
-      percent: 33,
-    })
-  })
-
-  it('reaches 100 percent', () => {
-    const all = new Set(['1111', '2222', '3333'])
-    expect(computeStats(entries, all)).toEqual({ total: 3, done: 3, percent: 100 })
-  })
-
-  it('ignores completed ids that are not in the entries', () => {
-    expect(computeStats(entries, new Set(['9999'])).done).toBe(0)
-  })
-
-  it('handles an empty dataset without dividing by zero', () => {
-    expect(computeStats([], new Set())).toEqual({ total: 0, done: 0, percent: 0 })
   })
 })
 

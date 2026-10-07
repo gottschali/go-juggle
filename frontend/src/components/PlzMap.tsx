@@ -1,11 +1,13 @@
 import 'leaflet/dist/leaflet.css'
 import './PlzMap.css'
-import { Stack, Switch, Text } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import L from 'leaflet'
 import { useEffect } from 'react'
 import { Circle, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import type { PlzEntry } from '../lib/plzData'
 import type { LatLon } from '../lib/plzGeo'
+import type { PlzChallenge } from '../hooks/usePlzChallenge'
+import { PlzStatusCell } from './PlzChallenge'
 import { CantonFlag, TownCoat } from './PlzFlags'
 import { SiteswapLink } from './SiteswapLink'
 
@@ -24,6 +26,8 @@ const markerOptions = {
 
 const ballIcon = L.divIcon({ ...markerOptions, html: '<div class="plz-marker-ball"></div>' })
 const doneIcon = L.divIcon({ ...markerOptions, html: '<div class="plz-marker-done">✓</div>' })
+const partialIcon = L.divIcon({ ...markerOptions, html: '<div class="plz-marker-partial"></div>' })
+const icons = { open: ballIcon, partial: partialIcon, done: doneIcon }
 
 /** Fly to an active location filter, or restore the country view. */
 function FlyToFilter({ center }: { center: LatLon | null }) {
@@ -40,16 +44,14 @@ function FlyToFilter({ center }: { center: LatLon | null }) {
 
 interface PlzMapProps {
   entries: PlzEntry[]
-  isCompleted: (id: string) => boolean
-  onToggle: (id: string) => void
+  challenge: PlzChallenge
   filterCenter: LatLon | null
   radiusKm: number
 }
 
 export default function PlzMap({
   entries,
-  isCompleted,
-  onToggle,
+  challenge,
   filterCenter,
   radiusKm,
 }: PlzMapProps) {
@@ -75,12 +77,11 @@ export default function PlzMap({
         {entries
           .filter((entry) => entry.lat !== null && entry.lon !== null)
           .map((entry) => {
-            const done = isCompleted(entry.plz)
             return (
               <Marker
                 key={entry.plz}
                 position={[entry.lat!, entry.lon!]}
-                icon={done ? doneIcon : ballIcon}
+                icon={icons[challenge.status(entry.plz)]}
               >
                 <Tooltip>
                   {entry.plz} {entry.town} ({entry.canton}), {entry.balls} balls
@@ -102,12 +103,7 @@ export default function PlzMap({
                       ) : null}
                       , {entry.balls} balls
                     </Text>
-                    <Switch
-                      size="sm"
-                      label="Completed"
-                      checked={done}
-                      onChange={() => onToggle(entry.plz)}
-                    />
+                    {challenge.project ? <PlzStatusCell plz={entry.plz} challenge={challenge} /> : null}
                   </Stack>
                 </Popup>
               </Marker>

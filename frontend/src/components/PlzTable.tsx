@@ -1,8 +1,11 @@
-import { Checkbox, Group, Text } from '@mantine/core'
+import { Group, Text } from '@mantine/core'
 import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
 import { groupBySiteswap, type PlzEntry } from '../lib/plzData'
 import { applyDirection, compareBy } from '../lib/tableSort'
+import type { PlzStatus } from '../lib/plzChallenge'
+import type { PlzChallenge } from '../hooks/usePlzChallenge'
+import { PlzStatusCell } from './PlzChallenge'
 import { CantonFlag, TownCoat } from './PlzFlags'
 import { SiteswapLink } from './SiteswapLink'
 
@@ -11,9 +14,11 @@ export type PlzViewMode = 'plz' | 'siteswap'
 interface PlzTableProps {
   entries: PlzEntry[]
   viewMode: PlzViewMode
-  isCompleted: (id: string) => boolean
-  onToggle: (id: string) => void
+  challenge: PlzChallenge
 }
+
+// Sorting by status puts the done ones first, then the partly done.
+const statusRank: Record<PlzStatus, number> = { done: 0, partial: 1, open: 2 }
 
 const PAGE_SIZES = [25, 50, 100, 300]
 const DEFAULT_PAGE_SIZE = 50
@@ -27,35 +32,13 @@ function usePagination(totalRecords: number) {
   return { page: Math.min(page, lastPage), setPage, pageSize, setPageSize }
 }
 
-function CompletedCheckbox({
-  id,
-  label,
-  isCompleted,
-  onToggle,
-}: {
-  id: string
-  label: string
-  isCompleted: (id: string) => boolean
-  onToggle: (id: string) => void
-}) {
-  return (
-    <Checkbox
-      aria-label={label}
-      checked={isCompleted(id)}
-      onChange={() => onToggle(id)}
-    />
-  )
-}
-
 function PlzEntriesTable({
   entries,
-  isCompleted,
-  onToggle,
+  challenge,
   compact = false,
 }: {
   entries: PlzEntry[]
-  isCompleted: (id: string) => boolean
-  onToggle: (id: string) => void
+  challenge: PlzChallenge
   compact?: boolean
 }) {
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<PlzEntry>>({
@@ -71,13 +54,13 @@ function PlzEntriesTable({
       canton: (e) => e.canton,
       balls: (e) => e.balls,
       siteswap: (e) => e.siteswap,
-      completed: (e) => isCompleted(e.plz),
+      status: (e) => statusRank[challenge.status(e.plz)],
     }
     const key = keys[sortStatus.columnAccessor] ?? keys.plz
     return [...entries].sort((a, b) =>
       applyDirection(compareBy(a, b, key), sortStatus.direction),
     )
-  }, [entries, sortStatus, isCompleted])
+  }, [entries, sortStatus, challenge])
   const records = compact ? sorted : sorted.slice((page - 1) * pageSize, page * pageSize)
   const paginationProps = compact
     ? {}
@@ -137,20 +120,16 @@ function PlzEntriesTable({
           sortable: true,
           render: (entry) => <SiteswapLink pattern={entry.siteswap} />,
         },
-        {
-          accessor: 'completed',
-          title: 'Completed',
-          sortable: true,
-          textAlign: 'center',
-          render: (entry) => (
-            <CompletedCheckbox
-              id={entry.plz}
-              label={`Completed ${entry.plz}`}
-              isCompleted={isCompleted}
-              onToggle={onToggle}
-            />
-          ),
-        },
+        ...(challenge.project
+          ? [
+              {
+                accessor: 'status',
+                title: 'Challenge',
+                sortable: true,
+                render: (entry: PlzEntry) => <PlzStatusCell plz={entry.plz} challenge={challenge} />,
+              },
+            ]
+          : []),
       ]}
     />
   )
@@ -164,15 +143,7 @@ interface SiteswapGroupRow {
   entries: PlzEntry[]
 }
 
-function SiteswapGroupsTable({
-  entries,
-  isCompleted,
-  onToggle,
-}: {
-  entries: PlzEntry[]
-  isCompleted: (id: string) => boolean
-  onToggle: (id: string) => void
-}) {
+function SiteswapGroupsTable({ entries, challenge }: { entries: PlzEntry[]; challenge: PlzChallenge }) {
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<SiteswapGroupRow>>({
     columnAccessor: 'siteswap',
     direction: 'asc',
@@ -183,7 +154,7 @@ function SiteswapGroupsTable({
       siteswap: group.siteswap,
       balls: group.balls,
       places: group.entries.length,
-      done: group.entries.filter((e) => isCompleted(e.plz)).length,
+      done: group.entries.filter((e) => challenge.status(e.plz) === 'done').length,
       entries: group.entries,
     }))
     const keys: Record<string, (r: SiteswapGroupRow) => string | number> = {
@@ -196,7 +167,7 @@ function SiteswapGroupsTable({
     return rows.sort((a, b) =>
       applyDirection(compareBy(a, b, key), sortStatus.direction),
     )
-  }, [entries, sortStatus, isCompleted])
+  }, [entries, sortStatus, challenge])
   const { page, setPage, pageSize, setPageSize } = usePagination(sorted.length)
   const records = sorted.slice((page - 1) * pageSize, page * pageSize)
 
@@ -225,25 +196,24 @@ function SiteswapGroupsTable({
         },
         { accessor: 'balls', title: 'Balls', sortable: true, textAlign: 'right' },
         { accessor: 'places', title: 'Places', sortable: true, textAlign: 'right' },
-        {
-          accessor: 'done',
-          title: 'Completed',
-          sortable: true,
-          render: (row) => (
-            <Text size="sm">
-              {row.done} / {row.places}
-            </Text>
-          ),
-        },
+        ...(challenge.project
+          ? [
+              {
+                accessor: 'done',
+                title: 'Done',
+                sortable: true,
+                render: (row: SiteswapGroupRow) => (
+                  <Text size="sm">
+                    {row.done} / {row.places}
+                  </Text>
+                ),
+              },
+            ]
+          : []),
       ]}
       rowExpansion={{
         content: ({ record }) => (
-          <PlzEntriesTable
-            entries={record.entries}
-            isCompleted={isCompleted}
-            onToggle={onToggle}
-            compact
-          />
+          <PlzEntriesTable entries={record.entries} challenge={challenge} compact />
         ),
       }}
     />
@@ -255,11 +225,9 @@ function SiteswapGroupsTable({
  * grouped by normalized siteswap (several PLZ can be rotations of the same
  * pattern; expanding a group lists the places that share it).
  */
-export function PlzTable({ entries, viewMode, isCompleted, onToggle }: PlzTableProps) {
+export function PlzTable({ entries, viewMode, challenge }: PlzTableProps) {
   if (viewMode === 'siteswap') {
-    return (
-      <SiteswapGroupsTable entries={entries} isCompleted={isCompleted} onToggle={onToggle} />
-    )
+    return <SiteswapGroupsTable entries={entries} challenge={challenge} />
   }
-  return <PlzEntriesTable entries={entries} isCompleted={isCompleted} onToggle={onToggle} />
+  return <PlzEntriesTable entries={entries} challenge={challenge} />
 }

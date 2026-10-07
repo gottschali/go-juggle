@@ -20,6 +20,7 @@
 }
 
 .plz-marker-ball,
+.plz-marker-partial,
 .plz-marker-done {
   width: 18px;
   height: 18px;
@@ -30,11 +31,11 @@
 }
 
 .plz-marker-ball {
-  background: #228be6;
+  background: var(--mantine-color-blue-filled);
 }
 
+.plz-marker-partial,
 .plz-marker-done {
-  background: #2f9e44;
   color: #fff;
   display: flex;
   align-items: center;
@@ -42,4 +43,13 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
+}
+
+.plz-marker-done {
+  background: var(--mantine-color-teal-filled);
+}
+
+/* A rotation of the pattern is done: half done, half open. */
+.plz-marker-partial {
+  background: linear-gradient(90deg, var(--mantine-color-teal-filled) 50%, var(--mantine-color-blue-filled) 50%);
 }
