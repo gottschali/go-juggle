@@ -94,7 +94,7 @@ export function ProjectForm({
       {withGoals ? (
         <MultiSelect
           label="Goals"
-          description="A project needs at least one goal. Set goals on a trick's page."
+          description="Optional, goals can be added later. Set goals on a trick's page."
           placeholder={goalIds.length === 0 ? 'Pick goals' : undefined}
           data={(goalsQuery.data ?? []).map((g) => ({ value: g.id, label: goalLabel(g) }))}
           value={goalIds}
@@ -109,7 +109,7 @@ export function ProjectForm({
         </Alert>
       ) : null}
       <Group justify="flex-end">
-        <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!name.trim() || (withGoals && goalIds.length === 0)}>
+        <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!name.trim()}>
           {submitLabel}
         </Button>
       </Group>
@@ -193,7 +193,6 @@ function ProjectsOverview() {
 function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
   const invalidate = useInvalidateProjects()
   const remove = useMutation({ mutationFn: () => removeGoalFromProject(project.id, goal.id), onSuccess: invalidate })
-  const last = project.goals.length === 1
   return (
     <Stack gap={2}>
       <Group justify="space-between" wrap="nowrap">
@@ -216,13 +215,12 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
               {Math.round(goal.progress * 100)}%
             </Text>
           )}
-          <Tooltip label={last ? 'A project keeps at least one goal' : 'Remove from project'}>
+          <Tooltip label="Remove from project (the goal stays)">
             <ActionIcon
               size="sm"
               variant="subtle"
               color="gray"
               aria-label={`Remove ${goalLabel(goal)} from project`}
-              disabled={last}
               onClick={() => remove.mutate()}
               loading={remove.isPending}
             >
@@ -245,7 +243,13 @@ function AddGoalPicker({ project }: { project: Project }) {
   return (
     <Select
       size="sm"
-      placeholder={options.length === 0 ? 'All your goals are in this project' : 'Add a goal...'}
+      placeholder={
+        goalsQuery.data?.length === 0
+          ? "No goals yet: set one on a trick's page"
+          : options.length === 0
+            ? 'All your goals are in this project'
+            : 'Add a goal...'
+      }
       data={options}
       value={null}
       onChange={(id) => id && add.mutate(id)}
@@ -324,6 +328,11 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
             <Text size="sm" fw={500}>
               Goals
             </Text>
+            {project.goals.length === 0 ? (
+              <Text size="sm" c="dimmed">
+                Add one of your goals below, or set a new goal on a trick's page.
+              </Text>
+            ) : null}
             {project.goals.map((g) => (
               <ProjectGoalRow key={g.id} project={project} goal={g} />
             ))}

@@ -1,7 +1,7 @@
 -- +goose Up
--- A project groups goals (at least one, kept by the service rather than a
--- constraint) under a name, and is complete once all of them are. Its
--- progress is derived from its goals, never stored.
+-- A project groups goals under a name, and is complete once all of them
+-- are (an empty one never is). Its progress is derived from its goals,
+-- never stored.
 CREATE TABLE project (
     id          uuid PRIMARY KEY,
     user_id     uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,

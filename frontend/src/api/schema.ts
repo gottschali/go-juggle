@@ -1948,8 +1948,8 @@ export interface components {
              */
             readonly $schema?: string;
             description?: string;
-            /** @description The user's goals to start the project with */
-            goalIds: string[] | null;
+            /** @description The user's goals to start the project with, if any */
+            goalIds?: string[] | null;
             /** @description Client-generated UUIDv7 */
             id: string;
             name: string;
