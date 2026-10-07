@@ -9,6 +9,7 @@
 | updated_at | timestamp with time zone |  | false |  |  |  |
 | color_scheme | color_scheme | 'auto'::color_scheme | false |  |  |  |
 | snooze_days | integer | 30 | false |  |  |  |
+| news_emails | boolean | false | false |  |  |  |
 
 ## Constraints
 
@@ -37,6 +38,7 @@ erDiagram
   timestamp_with_time_zone updated_at
   color_scheme color_scheme
   integer snooze_days
+  boolean news_emails
 }
 "public.users" {
   uuid id
@@ -45,6 +47,10 @@ erDiagram
   boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
+  citext username
+  user_role role
+  timestamp_with_time_zone banned_at
+  timestamp_with_time_zone last_seen_at
 }
 ```
 

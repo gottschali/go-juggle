@@ -1,10 +1,10 @@
-# juggle_qol
+# juggle_oct
 
 ## Tables
 
 | Name | Columns | Comment | Type |
 | ---- | ------- | ------- | ---- |
-| [public.users](public.users.md) | 6 |  | BASE TABLE |
+| [public.users](public.users.md) | 10 |  | BASE TABLE |
 | [public.sessions](public.sessions.md) | 5 |  | BASE TABLE |
 | [public.siteswaps](public.siteswaps.md) | 10 |  | BASE TABLE |
 | [public.tricks](public.tricks.md) | 13 |  | BASE TABLE |
@@ -20,9 +20,9 @@
 | [public.goal](public.goal.md) | 16 |  | BASE TABLE |
 | [public.builtin_seed](public.builtin_seed.md) | 3 |  | BASE TABLE |
 | [public.trick_list_follows](public.trick_list_follows.md) | 3 |  | BASE TABLE |
-| [public.project](public.project.md) | 10 |  | BASE TABLE |
+| [public.project](public.project.md) | 11 |  | BASE TABLE |
 | [public.project_goal](public.project_goal.md) | 3 |  | BASE TABLE |
-| [public.user_settings](public.user_settings.md) | 5 |  | BASE TABLE |
+| [public.user_settings](public.user_settings.md) | 6 |  | BASE TABLE |
 | [public.trick_snoozes](public.trick_snoozes.md) | 4 |  | BASE TABLE |
 
 ## Stored procedures and functions
@@ -67,7 +67,9 @@
 | public.link_kind | media, source |
 | public.list_visibility | private, public |
 | public.metric | catches, duration |
+| public.project_visibility | private, shared |
 | public.ref_kind | prerequisite, related, variation |
+| public.user_role | admin, user |
 
 ## Relations
 
@@ -139,6 +141,10 @@ erDiagram
   boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
+  citext username
+  user_role role
+  timestamp_with_time_zone banned_at
+  timestamp_with_time_zone last_seen_at
 }
 "public.sessions" {
   uuid id
@@ -319,6 +325,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  project_visibility visibility
 }
 "public.project_goal" {
   uuid project_id FK
@@ -331,6 +338,7 @@ erDiagram
   timestamp_with_time_zone updated_at
   color_scheme color_scheme
   integer snooze_days
+  boolean news_emails
 }
 "public.trick_snoozes" {
   uuid user_id FK

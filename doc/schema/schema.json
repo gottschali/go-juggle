@@ -1,5 +1,5 @@
 {
-  "name": "juggle_qol",
+  "name": "juggle_oct",
   "tables": [
     {
       "name": "public.users",
@@ -37,6 +37,27 @@
           "type": "timestamp with time zone",
           "nullable": false,
           "default": "now()"
+        },
+        {
+          "name": "username",
+          "type": "citext",
+          "nullable": false
+        },
+        {
+          "name": "role",
+          "type": "user_role",
+          "nullable": false,
+          "default": "'user'::user_role"
+        },
+        {
+          "name": "banned_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "nullable": true
         }
       ],
       "indexes": [
@@ -55,9 +76,35 @@
           "columns": [
             "email"
           ]
+        },
+        {
+          "name": "users_username_unique_idx",
+          "def": "CREATE UNIQUE INDEX users_username_unique_idx ON public.users USING btree (username)",
+          "table": "public.users",
+          "columns": [
+            "username"
+          ]
+        },
+        {
+          "name": "users_last_seen_at_idx",
+          "def": "CREATE INDEX users_last_seen_at_idx ON public.users USING btree (last_seen_at)",
+          "table": "public.users",
+          "columns": [
+            "last_seen_at"
+          ]
         }
       ],
       "constraints": [
+        {
+          "name": "users_username_format",
+          "type": "CHECK",
+          "def": "CHECK ((username ~ '^[A-Za-z0-9_.-]{4,20}$'::citext))",
+          "table": "public.users",
+          "referenced_table": "",
+          "columns": [
+            "username"
+          ]
+        },
         {
           "name": "users_pkey",
           "type": "PRIMARY KEY",
@@ -2377,6 +2424,12 @@
           "name": "deleted_by",
           "type": "uuid",
           "nullable": true
+        },
+        {
+          "name": "visibility",
+          "type": "project_visibility",
+          "nullable": false,
+          "default": "'private'::project_visibility"
         }
       ],
       "indexes": [
@@ -2583,6 +2636,12 @@
           "type": "integer",
           "nullable": false,
           "default": "30"
+        },
+        {
+          "name": "news_emails",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
         }
       ],
       "indexes": [
@@ -3670,11 +3729,25 @@
       ]
     },
     {
+      "name": "public.project_visibility",
+      "values": [
+        "private",
+        "shared"
+      ]
+    },
+    {
       "name": "public.ref_kind",
       "values": [
         "prerequisite",
         "related",
         "variation"
+      ]
+    },
+    {
+      "name": "public.user_role",
+      "values": [
+        "admin",
+        "user"
       ]
     }
   ],

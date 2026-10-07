@@ -14,6 +14,7 @@
 | updated_by | uuid |  | false |  | [public.users](public.users.md) |  |
 | deleted_at | timestamp with time zone |  | true |  |  |  |
 | deleted_by | uuid |  | true |  | [public.users](public.users.md) |  |
+| visibility | project_visibility | 'private'::project_visibility | false |  |  |  |
 
 ## Constraints
 
@@ -55,6 +56,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  project_visibility visibility
 }
 "public.project_goal" {
   uuid project_id FK
@@ -68,6 +70,10 @@ erDiagram
   boolean is_system
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
+  citext username
+  user_role role
+  timestamp_with_time_zone banned_at
+  timestamp_with_time_zone last_seen_at
 }
 ```
 
