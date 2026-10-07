@@ -117,6 +117,9 @@ export { GraphIcon as TrickGraphIcon } from '@phosphor-icons/react/dist/icons/Gr
 export { TagIcon } from '@phosphor-icons/react/dist/icons/Tag'
 export { HandPalmIcon as HandSideIcon } from '@phosphor-icons/react/dist/icons/HandPalm'
 
+// About
+export { HeartIcon as LoveIcon } from '@phosphor-icons/react/dist/icons/Heart'
+
 // Siteswap tools
 export { ArrowsLeftRightIcon as SwapSitesIcon } from '@phosphor-icons/react/dist/icons/ArrowsLeftRight'
 export { SparkleIcon as FillIcon } from '@phosphor-icons/react/dist/icons/Sparkle'
