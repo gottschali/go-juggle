@@ -654,7 +654,7 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
           <TrickLinks trick={trick} />
           <TrickReferences trick={trick} />
           <TrickNoteSection trickId={trick.id} />
-          <TrickProgress trickId={trick.id} />
+          <TrickProgress trickId={trick.id} props={trick.props} />
           <TrickSiteswap trick={trick} />
           {trick.owned ? <DangerZone trick={trick} onDeleted={onDeleted} /> : null}
         </>

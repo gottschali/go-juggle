@@ -1,4 +1,4 @@
-import type { Goal } from '../api/types'
+import type { Goal, Metric } from '../api/types'
 import { formatDuration } from './duration'
 
 /** A goal in words, e.g. "best ≥ 100 catches" or "total ≥ 1h 00m 00s". */
@@ -12,4 +12,39 @@ export function goalSummary(goal: Pick<Goal, 'stat' | 'comparator' | 'target' | 
 export function goalLabel(goal: Goal): string {
   const trick = goal.trick.name ?? goal.trick.siteswap ?? 'Trick'
   return `${trick}: ${goalSummary(goal)}`
+}
+
+/** A ready-made goal, offered with one click. All are "best ≥ target". */
+export interface GoalPreset {
+  id: 'flash' | 'qualify' | 'catches100' | 'minute'
+  label: string
+  metric: Metric
+  stat: 'best'
+  comparator: 'gte'
+  target: number
+}
+
+/**
+ * The common goals for a trick taking props props: a flash (every prop
+ * thrown once, so as many catches as props), a qualify (every prop thrown
+ * twice), 100 catches, and a minute. The flash and qualify need the prop
+ * count, so they're left out without one.
+ */
+export function goalPresets(props: number | null | undefined): GoalPreset[] {
+  const best = { stat: 'best', comparator: 'gte' } as const
+  const presets: GoalPreset[] = []
+  if (props && props > 0) {
+    presets.push({ id: 'flash', label: `Flash (${props} catches)`, metric: 'catches', target: props, ...best })
+    presets.push({ id: 'qualify', label: `Qualify (${2 * props} catches)`, metric: 'catches', target: 2 * props, ...best })
+  }
+  presets.push({ id: 'catches100', label: '100 catches', metric: 'catches', target: 100, ...best })
+  presets.push({ id: 'minute', label: '1 minute', metric: 'duration', target: 60, ...best })
+  return presets
+}
+
+/** Whether goals already holds a goal equal to preset. */
+export function hasPreset(goals: Pick<Goal, 'metric' | 'stat' | 'comparator' | 'target'>[], preset: GoalPreset): boolean {
+  return goals.some(
+    (g) => g.metric === preset.metric && g.stat === preset.stat && g.comparator === preset.comparator && g.target === preset.target,
+  )
 }
