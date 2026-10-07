@@ -1235,6 +1235,11 @@ export interface components {
              * @description Accounts created in the last 7 days
              */
             newWeek: number;
+            /**
+             * Format: int64
+             * @description Accounts (not banned) that want emails about news
+             */
+            newsEmails: number;
             /** @description Sign-ups per week over the last year, oldest first */
             signups: components["schemas"]["WeekSignupBody"][];
             /**
@@ -1911,6 +1916,7 @@ export interface components {
             readonly $schema?: string;
             /** @enum {string} */
             colorScheme?: "auto" | "light" | "dark";
+            newsEmails?: boolean;
             practiceReminders?: boolean;
             /** Format: int32 */
             snoozeDays?: number;
@@ -2340,6 +2346,8 @@ export interface components {
              * @description Account email
              */
             email: string;
+            /** @description Email the user about news such as new features */
+            newsEmails?: boolean;
             /** @description Account password */
             password: string;
             /** @description Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique */
@@ -2362,6 +2370,8 @@ export interface components {
              * @enum {string}
              */
             colorScheme: "auto" | "light" | "dark";
+            /** @description Email the user about news such as new features; never shared with third parties */
+            newsEmails: boolean;
             /** @description Remind the user, in the app and on the installed app's icon, on days they haven't practiced yet */
             practiceReminders: boolean;
             /**

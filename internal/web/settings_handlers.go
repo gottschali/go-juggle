@@ -12,10 +12,13 @@ type settingsBody struct {
 	PracticeReminders bool   `json:"practiceReminders" doc:"Remind the user, in the app and on the installed app's icon, on days they haven't practiced yet"`
 	ColorScheme       string `json:"colorScheme" enum:"auto,light,dark" doc:"Light or dark mode, or auto to follow the system"`
 	SnoozeDays        int32  `json:"snoozeDays" doc:"How many days snoozing a practice suggestion hides it"`
+	NewsEmails        bool   `json:"newsEmails" doc:"Email the user about news such as new features; never shared with third parties"`
 }
 
 func toSettingsBody(s service.Settings) settingsBody {
-	return settingsBody{PracticeReminders: s.PracticeReminders, ColorScheme: string(s.ColorScheme), SnoozeDays: s.SnoozeDays}
+	return settingsBody{
+		PracticeReminders: s.PracticeReminders, ColorScheme: string(s.ColorScheme), SnoozeDays: s.SnoozeDays, NewsEmails: s.NewsEmails,
+	}
 }
 
 func registerSettingsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
@@ -35,10 +38,13 @@ func registerSettingsRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			PracticeReminders *bool   `json:"practiceReminders,omitempty"`
 			ColorScheme       *string `json:"colorScheme,omitempty" enum:"auto,light,dark"`
 			SnoozeDays        *int32  `json:"snoozeDays,omitempty" minimum:"1" maximum:"365"`
+			NewsEmails        *bool   `json:"newsEmails,omitempty"`
 		}
 	}) (*struct{ Body settingsBody }, error) {
 		user, _ := UserFromContext(ctx)
-		patch := service.SettingsPatch{PracticeReminders: input.Body.PracticeReminders, SnoozeDays: input.Body.SnoozeDays}
+		patch := service.SettingsPatch{
+			PracticeReminders: input.Body.PracticeReminders, SnoozeDays: input.Body.SnoozeDays, NewsEmails: input.Body.NewsEmails,
+		}
 		if input.Body.ColorScheme != nil {
 			scheme := dbgen.ColorScheme(*input.Body.ColorScheme)
 			patch.ColorScheme = &scheme

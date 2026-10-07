@@ -7,8 +7,10 @@ SELECT
     COUNT(*) FILTER (WHERE last_seen_at >= now() - interval '1 day')::bigint AS active_day,
     COUNT(*) FILTER (WHERE last_seen_at >= now() - interval '7 days')::bigint AS active_week,
     COUNT(*) FILTER (WHERE last_seen_at >= now() - interval '30 days')::bigint AS active_month,
-    COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days')::bigint AS new_week
+    COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days')::bigint AS new_week,
+    COUNT(*) FILTER (WHERE s.news_emails AND banned_at IS NULL)::bigint AS news_emails
 FROM users
+LEFT JOIN user_settings s ON s.user_id = users.id
 WHERE NOT is_system;
 
 -- name: AdminSignupsPerWeek :many

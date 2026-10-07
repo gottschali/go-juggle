@@ -251,7 +251,7 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 	// sense with a database configured.
 	if deps.Queries != nil {
 		auth := service.NewAuthService(deps.Queries)
-		registerAuthRoutes(api, auth, deps.DevLoginEnabled)
+		registerAuthRoutes(api, auth, service.NewSettingsService(deps.Queries), deps.DevLoginEnabled)
 		registerTrickRoutes(api, deps, auth)
 		registerListRoutes(api, deps, auth)
 		registerTagRoutes(api, deps, auth)

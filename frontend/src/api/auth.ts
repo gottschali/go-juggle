@@ -20,7 +20,12 @@ export const fetchCurrentUser = async (): Promise<User | null> => {
 export const login = async (email: string, password: string): Promise<User> =>
   apiClient.post('auth/login', { json: { email, password } }).json<User>()
 
-export const register = async (input: { email: string; username: string; password: string }): Promise<User> =>
+export const register = async (input: {
+  email: string
+  username: string
+  password: string
+  newsEmails?: boolean
+}): Promise<User> =>
   apiClient.post('auth/register', { json: input }).json<User>()
 
 /** The format the server accepts for a username (users_username_format). */

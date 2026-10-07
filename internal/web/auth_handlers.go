@@ -41,6 +41,8 @@ type registerInput struct {
 		Email    string `json:"email" format:"email" doc:"Account email"`
 		Username string `json:"username" doc:"Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique"`
 		Password string `json:"password" doc:"Account password"`
+		// Opt-in, so false unless the user ticks it.
+		NewsEmails bool `json:"newsEmails,omitempty" doc:"Email the user about news such as new features"`
 	}
 }
 
@@ -54,7 +56,7 @@ func loginResponse(user dbgen.User, token string) *loginOutput {
 
 // registerAuthRoutes registers email/password auth, plus the deprecated
 // passwordless dev login when devLogin is set.
-func registerAuthRoutes(api huma.API, auth *service.AuthService, devLogin bool) {
+func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *service.SettingsService, devLogin bool) {
 	huma.Post(api, "/auth/register", func(ctx context.Context, input *registerInput) (*loginOutput, error) {
 		user, token, err := auth.Register(ctx, input.Body.Email, input.Body.Username, input.Body.Password)
 		switch {
@@ -66,6 +68,12 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, devLogin bool) 
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		case err != nil:
 			return nil, huma.Error500InternalServerError("failed to register", err)
+		}
+		if input.Body.NewsEmails {
+			yes := true
+			if _, err := settings.Update(ctx, user.ID, service.SettingsPatch{NewsEmails: &yes}); err != nil {
+				return nil, huma.Error500InternalServerError("failed to save the news email setting", err)
+			}
 		}
 		return loginResponse(user, token), nil
 	})

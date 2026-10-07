@@ -663,4 +663,5 @@ type UserSetting struct {
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	ColorScheme       ColorScheme        `json:"color_scheme"`
 	SnoozeDays        int32              `json:"snooze_days"`
+	NewsEmails        bool               `json:"news_emails"`
 }

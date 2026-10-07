@@ -18,6 +18,9 @@ type Settings struct {
 	ColorScheme dbgen.ColorScheme
 	// SnoozeDays is how long snoozing a practice suggestion hides it.
 	SnoozeDays int32
+	// NewsEmails is whether the user wants emails about news (new
+	// features); off unless they opt in.
+	NewsEmails bool
 }
 
 // DefaultSettings are the settings of a user who never changed any.
@@ -30,6 +33,7 @@ type SettingsPatch struct {
 	PracticeReminders *bool
 	ColorScheme       *dbgen.ColorScheme
 	SnoozeDays        *int32
+	NewsEmails        *bool
 }
 
 // SettingsService reads and writes the current user's settings.
@@ -43,7 +47,9 @@ func NewSettingsService(q *dbgen.Queries) *SettingsService {
 }
 
 func settingsFromRow(row dbgen.UserSetting) Settings {
-	return Settings{PracticeReminders: row.PracticeReminders, ColorScheme: row.ColorScheme, SnoozeDays: row.SnoozeDays}
+	return Settings{
+		PracticeReminders: row.PracticeReminders, ColorScheme: row.ColorScheme, SnoozeDays: row.SnoozeDays, NewsEmails: row.NewsEmails,
+	}
 }
 
 // Get returns user's settings, the defaults if they never changed any.
@@ -73,11 +79,15 @@ func (s *SettingsService) Update(ctx context.Context, user pgtype.UUID, p Settin
 	if p.SnoozeDays != nil {
 		current.SnoozeDays = *p.SnoozeDays
 	}
+	if p.NewsEmails != nil {
+		current.NewsEmails = *p.NewsEmails
+	}
 	row, err := s.q.UpsertUserSettings(ctx, dbgen.UpsertUserSettingsParams{
 		UserID:            user,
 		PracticeReminders: current.PracticeReminders,
 		ColorScheme:       current.ColorScheme,
 		SnoozeDays:        current.SnoozeDays,
+		NewsEmails:        current.NewsEmails,
 		UpdatedAt:         requiredTimestamptz(time.Now()),
 	})
 	if err != nil {
