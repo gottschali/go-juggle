@@ -279,7 +279,9 @@ func (s *TrickService) Delete(ctx context.Context, owner, id pgtype.UUID) error 
 // Fork copies a trick user can read into user's own library as newID:
 // name, siteswap, metadata, and links. References are deliberately left
 // behind: they point at the original's neighbours, which user doesn't own,
-// and a half-copied graph is worse than none.
+// and a half-copied graph is worse than none. A user can copy their own
+// trick too; when the name is taken (always, then) the copy is called
+// "<name> (copy)", or "(copy 2)" and so on.
 func (s *TrickService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.Trick, error) {
 	src, err := s.GetReadable(ctx, user, id)
 	if err != nil {
@@ -291,11 +293,15 @@ func (s *TrickService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (d
 	}
 	var fork dbgen.Trick
 	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		name, err := copyName(ctx, q, user, src)
+		if err != nil {
+			return err
+		}
 		now := requiredTimestamptz(time.Now())
 		fork, err = q.CreateTrick(ctx, dbgen.CreateTrickParams{
 			ID:          newID,
 			OwnerID:     user,
-			Name:        src.Name,
+			Name:        name,
 			SiteswapID:  src.SiteswapID,
 			Description: src.Description,
 			Difficulty:  src.Difficulty,
@@ -329,6 +335,49 @@ func (s *TrickService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (d
 		return dbgen.Trick{}, err
 	}
 	return fork, nil
+}
+
+// copyName is the name a copy of src in user's library gets: src's own
+// unless user already has a trick by it (or, for a nameless trick, a
+// nameless trick for its siteswap), in which case "(copy)" is appended,
+// numbered from the second copy on.
+func copyName(ctx context.Context, q *dbgen.Queries, user pgtype.UUID, src dbgen.Trick) (pgtype.Text, error) {
+	base := src.Name.String
+	if !src.Name.Valid {
+		// The lookup prefers a nameless trick, so a named one means the
+		// nameless slot is free.
+		existing, err := q.GetOwnedTrickForSiteswap(ctx, dbgen.GetOwnedTrickForSiteswapParams{OwnerID: user, SiteswapID: src.SiteswapID})
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && existing.Name.Valid) {
+			return src.Name, nil
+		}
+		if err != nil {
+			return pgtype.Text{}, fmt.Errorf("trick: copy: look up by siteswap: %w", err)
+		}
+		ss, err := q.GetSiteswap(ctx, src.SiteswapID)
+		if err != nil {
+			return pgtype.Text{}, fmt.Errorf("trick: copy: get siteswap: %w", err)
+		}
+		base = ss.Notation
+	}
+	for n := 0; ; n++ {
+		candidate := base
+		switch {
+		case n == 1:
+			candidate = base + " (copy)"
+		case n > 1:
+			candidate = fmt.Sprintf("%s (copy %d)", base, n)
+		}
+		if n == 0 && !src.Name.Valid {
+			continue // the nameless slot is taken
+		}
+		_, err := q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{OwnerID: user, Name: pgtype.Text{String: candidate, Valid: true}})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pgtype.Text{String: candidate, Valid: true}, nil
+		}
+		if err != nil {
+			return pgtype.Text{}, fmt.Errorf("trick: copy: look up name: %w", err)
+		}
+	}
 }
 
 // ListLinks lists the links of a trick user can read.

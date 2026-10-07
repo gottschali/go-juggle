@@ -220,6 +220,42 @@ func TestTrickService_UpdateMetadata(t *testing.T) {
 	}
 }
 
+func TestTrickService_ForkOwnTrickPicksAFreeName(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+
+	name := uniqueName(t, "half-shower")
+	src, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "3"})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	for _, want := range []string{name + " (copy)", name + " (copy 2)"} {
+		fork, err := tricks.Fork(ctx, owner.ID, src.ID, newTestUUID(t))
+		if err != nil {
+			t.Fatalf("Fork: %v", err)
+		}
+		if fork.Name.String != want || fork.SiteswapID != src.SiteswapID {
+			t.Errorf("copy = %q (siteswap %v), want %q with the original's siteswap", fork.Name.String, fork.SiteswapID, want)
+		}
+	}
+
+	// A nameless trick takes the free nameless slot if there is one, and
+	// is named after its siteswap otherwise.
+	bare, _, err := tricks.ForSiteswap(ctx, owner.ID, "531")
+	if err != nil {
+		t.Fatalf("ForSiteswap: %v", err)
+	}
+	fork, err := tricks.Fork(ctx, owner.ID, bare.ID, newTestUUID(t))
+	if err != nil {
+		t.Fatalf("Fork nameless: %v", err)
+	}
+	if fork.Name.String != "531 (copy)" {
+		t.Errorf("copy of a nameless trick = %q, want \"531 (copy)\"", fork.Name.String)
+	}
+}
+
 func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
