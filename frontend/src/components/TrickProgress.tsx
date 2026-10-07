@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Button, Checkbox, Group, Menu, Modal, NumberInput, Progress, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Badge, Button, Checkbox, Group, Menu, Modal, Progress, Select, SimpleGrid, Stack, Table, Text, Tooltip } from '@mantine/core'
 import { AchievedIcon, AddIcon, DeleteIcon, ProjectsIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -12,8 +12,8 @@ import { formatMetricValue } from '../lib/duration'
 import { goalSummary } from '../lib/goals'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
-import { DurationInput } from './DurationInput'
 import { LogPracticeForm } from './LogPracticeForm'
+import { MetricValueInput } from './MetricValueInput'
 import { ProjectForm } from './ProjectsPanel'
 
 function goalProgressLabel(goal: Goal, value: number): string {
@@ -178,16 +178,6 @@ function CreateGoalForm({ trickId }: { trickId: string }) {
     <Group gap={4} wrap="nowrap">
       <Select
         size="xs"
-        value={metric}
-        onChange={(v) => setMetric((v ?? 'catches') as Metric)}
-        data={[
-          { value: 'catches', label: 'Catches' },
-          { value: 'duration', label: 'Duration' },
-        ]}
-        w={110}
-      />
-      <Select
-        size="xs"
         value={stat}
         onChange={(v) => setStat((v ?? 'best') as GoalStat)}
         data={[
@@ -197,11 +187,16 @@ function CreateGoalForm({ trickId }: { trickId: string }) {
         ]}
         w={110}
       />
-      {metric === 'duration' ? (
-        <DurationInput size="xs" value={target} onChange={setTarget} aria-label="Target" />
-      ) : (
-        <NumberInput size="xs" placeholder="Target" aria-label="Target" value={target} onChange={(v) => setTarget(typeof v === 'number' ? v : '')} w={90} />
-      )}
+      <MetricValueInput
+        metric={metric}
+        onMetricChange={(m) => {
+          // A catch count makes no sense as a duration and vice versa.
+          if (m !== metric) setTarget('')
+          setMetric(m)
+        }}
+        value={target}
+        onValueChange={setTarget}
+      />
       <Button size="xs" variant="light" onClick={() => mutation.mutate()} loading={mutation.isPending} disabled={target === ''}>
         Add goal
       </Button>
