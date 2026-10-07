@@ -94,7 +94,7 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			body[i] = toListBody(v, user.ID)
 		}
 		return &struct{ Body []listBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+	}, optionalAuth(auth))
 
 	huma.Get(api, "/lists/discover", func(ctx context.Context, input *struct {
 		Search string `query:"q" maxLength:"100" doc:"Matches list names, case-insensitively"`
@@ -117,7 +117,7 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			body.Lists[i] = toListBody(v, user.ID)
 		}
 		return &struct{ Body discoverBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+	}, optionalAuth(auth))
 
 	huma.Put(api, "/lists/{id}/follow", func(ctx context.Context, input *struct {
 		ID string `path:"id"`
@@ -207,7 +207,7 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
 		return respond(ctx, user, id)
-	}, requireAuth(api, auth))
+	}, optionalAuth(auth))
 
 	huma.Patch(api, "/lists/{id}", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
@@ -265,7 +265,7 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			body[i] = listEntryBody{Position: e.Position, Trick: toTrickBody(e.Trick, user.ID)}
 		}
 		return &struct{ Body []listEntryBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+	}, optionalAuth(auth))
 
 	huma.Put(api, "/lists/{id}/items/{trickId}", func(ctx context.Context, input *struct {
 		ID      string `path:"id"`

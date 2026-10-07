@@ -46,6 +46,8 @@ import { DifficultyPicker } from './DifficultyPicker'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { PrivateBadge } from './PrivateBadge'
 import mediaClasses from './TrickMedia.module.css'
+import { LoginButton } from './LoginButton'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { uuidv7 } from '../lib/uuid'
@@ -477,7 +479,7 @@ function useTrickSiteswapInfo(trick: Trick) {
   })
 }
 
-function TrickHeader({ trick }: { trick: Trick }) {
+function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const infoQuery = useTrickSiteswapInfo(trick)
@@ -529,7 +531,7 @@ function TrickHeader({ trick }: { trick: Trick }) {
           {trick.description}
         </Text>
       ) : null}
-      {trick.owned ? null : (
+      {trick.owned || !loggedIn ? null : (
         <Group>
           <Tooltip
             label="Makes your own copy of this shared trick, with its links, that you can edit: rename it, change its description, link related tricks. Your notes and practice on it are yours either way."
@@ -621,6 +623,9 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
  */
 export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; onBack: () => void; onDeleted: () => void }) {
   const trickQuery = useQuery({ queryKey: ['trick', trickId], queryFn: () => fetchTrick(trickId) })
+  // A public trick can be read without an account; everything personal
+  // (notes, practice, lists) needs one.
+  const loggedIn = Boolean(useCurrentUser().data)
   const [editing, setEditing] = useState(false)
   const trick = trickQuery.data
 
@@ -637,24 +642,37 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
                 Edit
               </Button>
             ) : null}
-            <SaveToListMenu trickId={trick.id} />
+            {loggedIn ? <SaveToListMenu trickId={trick.id} /> : <LoginButton label="Log in to save or practice it" />}
           </Group>
         ) : null}
       </Group>
 
       {trickQuery.error ? (
-        <Alert color="red" title="Unable to load trick">
-          {(trickQuery.error as Error).message}
-        </Alert>
+        loggedIn ? (
+          <Alert color="red" title="Unable to load trick">
+            {(trickQuery.error as Error).message}
+          </Alert>
+        ) : (
+          <Alert color="gray" title="This trick isn't public">
+            <Stack gap="xs" align="flex-start">
+              <Text size="sm">If it's yours, log in to see it.</Text>
+              <LoginButton />
+            </Stack>
+          </Alert>
+        )
       ) : null}
 
       {trick ? (
         <>
-          {editing ? <TrickEditForm key={trick.updatedAt} trick={trick} onDone={() => setEditing(false)} /> : <TrickHeader trick={trick} />}
+          {editing ? <TrickEditForm key={trick.updatedAt} trick={trick} onDone={() => setEditing(false)} /> : <TrickHeader trick={trick} loggedIn={loggedIn} />}
           <TrickLinks trick={trick} />
           <TrickReferences trick={trick} />
-          <TrickNoteSection trickId={trick.id} />
-          <TrickProgress trickId={trick.id} props={trick.props} />
+          {loggedIn ? (
+            <>
+              <TrickNoteSection trickId={trick.id} />
+              <TrickProgress trickId={trick.id} props={trick.props} />
+            </>
+          ) : null}
           <TrickSiteswap trick={trick} />
           {trick.owned ? <DangerZone trick={trick} onDeleted={onDeleted} /> : null}
         </>

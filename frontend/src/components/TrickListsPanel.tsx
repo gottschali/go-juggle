@@ -35,6 +35,7 @@ import { HTTPError } from 'ky'
 import { useState, type MouseEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import { errorMessage } from '../api/auth'
 import {
   addToList,
@@ -59,7 +60,7 @@ import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { ListForm, NewListModal } from './ListForm'
 import { PrivateBadge } from './PrivateBadge'
-import { RequireSession } from './RequireSession'
+import { LoginButton } from './LoginButton'
 import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, trickHref } from '../lib/routes'
@@ -113,7 +114,8 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
 }
 
 export function ListCard({ list }: { list: TrickList }) {
-  const canFollow = !list.owned && !list.builtIn
+  const loggedIn = Boolean(useCurrentUser().data)
+  const canFollow = loggedIn && !list.owned && !list.builtIn
   return (
     <Card withBorder padding="sm" component={Link} to={listHref(list.id)} style={{ textDecoration: 'none' }}>
       <Stack gap={4}>
@@ -245,16 +247,22 @@ function DiscoverLists() {
 
 function ListsOverview() {
   const [creating, setCreating] = useState(false)
-  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
+  const loggedIn = Boolean(useCurrentUser().data)
+  // Without an account this is just the built-in lists.
+  const listsQuery = useQuery({ queryKey: ['lists', loggedIn], queryFn: fetchLists })
 
   const lists = listsQuery.data ?? []
   return (
     <Stack gap="md">
       <Group justify="space-between">
         <Title order={4}>Trick lists</Title>
-        <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
-          New list
-        </Button>
+        {loggedIn ? (
+          <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
+            New list
+          </Button>
+        ) : (
+          <LoginButton label="Log in to make your own lists" />
+        )}
       </Group>
       <NewListModal opened={creating} onClose={() => setCreating(false)} />
 
@@ -266,7 +274,9 @@ function ListsOverview() {
       ) : null}
       {listsQuery.data ? (
         <>
-          <ListGroup title="Your lists" lists={lists.filter((l) => l.owned)} empty="No lists yet. Create one to collect and order tricks." />
+          {loggedIn ? (
+            <ListGroup title="Your lists" lists={lists.filter((l) => l.owned)} empty="No lists yet. Create one to collect and order tricks." />
+          ) : null}
           <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
           <ListGroup title="Built-in" lists={lists.filter((l) => l.builtIn)} />
         </>
@@ -482,6 +492,7 @@ function ForkButton({ list }: { list: TrickList }) {
 }
 
 function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () => void; onDeleted: () => void }) {
+  const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
   const listQuery = useQuery({ queryKey: ['list', listId], queryFn: () => fetchList(listId) })
   const [editing, setEditing] = useState(false)
@@ -522,12 +533,13 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
             </>
           ) : null}
         </Group>
-        {list && !list.owned ? (
+        {list && !list.owned && loggedIn ? (
           <Group gap={4} wrap="nowrap">
             {list.builtIn ? null : <FollowButton list={list} />}
             <ForkButton list={list} />
           </Group>
         ) : null}
+        {list && !loggedIn ? <LoginButton label="Log in to follow or fork" /> : null}
         {list?.owned ? (
           <Group gap={4} wrap="nowrap">
             <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
@@ -554,9 +566,18 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
       </Group>
 
       {listQuery.error ? (
-        <Alert color="red" title="Unable to load list">
-          {(listQuery.error as Error).message}
-        </Alert>
+        loggedIn ? (
+          <Alert color="red" title="Unable to load list">
+            {(listQuery.error as Error).message}
+          </Alert>
+        ) : (
+          <Alert color="gray" title="This list isn't public">
+            <Stack gap="xs" align="flex-start">
+              <Text size="sm">If it's yours, log in to see it.</Text>
+              <LoginButton />
+            </Stack>
+          </Alert>
+        )
       ) : null}
       {list?.description ? (
         <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
@@ -620,9 +641,6 @@ export function TrickListsPanel() {
   if (new URLSearchParams(location.search).get('view') === 'temporary' && temporary) {
     return <TemporaryListView list={temporary} />
   }
-  return (
-    <RequireSession>
-      <ListsOrDetail />
-    </RequireSession>
-  )
+  // Lists can be browsed without an account; only changing them needs one.
+  return <ListsOrDetail />
 }

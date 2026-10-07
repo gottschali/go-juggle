@@ -224,21 +224,22 @@ function TrickLibraryOrDetail() {
   const legacy = legacyResourceHref(useLocation().search)
   if (legacy) return <Navigate to={legacy} replace />
   if (trickId) {
+    // A trick's page needs no account when the trick is public.
     return <TrickDetail key={trickId} trickId={trickId} onBack={back} onDeleted={leave} />
   }
-  return <TrickLibrary />
+  return (
+    <RequireSession>
+      <TrickLibrary />
+    </RequireSession>
+  )
 }
 
 /**
  * The trick library UI: create/delete tricks and assign tags, plus a
  * per-trick page (metadata, links, related tricks, notes, lists, and
- * practice) at /apps/tricks/<id>. Gated on a session: shows the login
- * form until one exists.
+ * practice) at /apps/tricks/<id>. The library needs a session (it shows
+ * the login form until one exists); a public trick's page does not.
  */
 export function TrickLibraryPanel() {
-  return (
-    <RequireSession>
-      <TrickLibraryOrDetail />
-    </RequireSession>
-  )
+  return <TrickLibraryOrDetail />
 }
