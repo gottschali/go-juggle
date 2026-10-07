@@ -40,17 +40,31 @@ import { RequireSession } from '../components/RequireSession'
 import { ListGroup } from '../components/TrickListsPanel'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { trickHref } from '../lib/routes'
+import classes from './ProfilePage.module.css'
 
 
-function StatTile({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <Paper withBorder p="sm" radius="md">
+/** A number with its label; with to, the whole tile links to where the number comes from. */
+function StatTile({ label, value, to }: { label: string; value: ReactNode; to?: string }) {
+  const content = (
+    <>
       <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
         {label}
       </Text>
       <Text size="xl" fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
         {value}
       </Text>
+    </>
+  )
+  if (!to) {
+    return (
+      <Paper withBorder p="sm" radius="md">
+        {content}
+      </Paper>
+    )
+  }
+  return (
+    <Paper withBorder p="sm" radius="md" component={Link} to={to} className={classes.linkTile}>
+      {content}
     </Paper>
   )
 }
@@ -96,12 +110,16 @@ function Overview() {
     <Stack gap="md">
       <Activity />
       <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
-        <StatTile label="Tricks" value={count(tricksQuery.data?.length)} />
-        <StatTile label="Lists" value={count(listsQuery.data?.filter((l) => l.owned).length)} />
-        <StatTile label="Goals achieved" value={goalsQuery.data ? `${achieved} / ${goals.length}` : <Loader size="xs" />} />
-        <StatTile label="Practice logs" value={count(summary?.totalLogs)} />
-        <StatTile label="Tricks practiced" value={count(summary?.tricksPracticed)} />
-        <StatTile label="Sessions" value={count(summary?.sessionsWithLogs)} />
+        <StatTile label="Tricks" value={count(tricksQuery.data?.length)} to="/apps/tricks" />
+        <StatTile label="Lists" value={count(listsQuery.data?.filter((l) => l.owned).length)} to="/apps/lists" />
+        <StatTile
+          label="Goals achieved"
+          value={goalsQuery.data ? `${achieved} / ${goals.length}` : <Loader size="xs" />}
+          to="/profile?tab=goals"
+        />
+        <StatTile label="Practice logs" value={count(summary?.totalLogs)} to="/apps/practice-log" />
+        <StatTile label="Tricks practiced" value={count(summary?.tricksPracticed)} to="/apps/tricks" />
+        <StatTile label="Sessions" value={count(summary?.sessionsWithLogs)} to="/apps/practice-log" />
       </SimpleGrid>
     </Stack>
   )
