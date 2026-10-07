@@ -10,6 +10,7 @@ import {
   Modal,
   MultiSelect,
   Progress,
+  SegmentedControl,
   Select,
   SimpleGrid,
   Stack,
@@ -19,7 +20,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
-import { AddIcon, BackIcon, CompletedIcon, DeleteIcon, EditIcon, RemoveIcon, SortDescendingIcon } from '../icons'
+import { AddIcon, BackIcon, CompletedIcon, DeleteIcon, EditIcon, PublicIcon, RemoveIcon, SortDescendingIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
@@ -42,7 +43,9 @@ import { goalLabel, goalSummary } from '../lib/goals'
 import { projectOrderOptions, sortProjects, type ProjectOrder } from '../lib/projectSort'
 import { uuidv7 } from '../lib/uuid'
 import { ProjectProgress } from './ProjectProgress'
+import { PrivateBadge } from './PrivateBadge'
 import { RequireSession } from './RequireSession'
+import { ShareButton } from './ShareButton'
 import { trickHref, projectHref } from '../lib/routes'
 
 
@@ -74,13 +77,14 @@ export function ProjectForm({
   const [name, setName] = useState(initial?.name ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [goalIds, setGoalIds] = useState<string[]>(initialGoalIds)
+  const [visibility, setVisibility] = useState<Project['visibility']>(initial?.visibility ?? 'private')
   const [error, setError] = useState<string | null>(null)
 
   const save = useMutation({
     mutationFn: () =>
       initial
-        ? updateProject(initial.id, { name: name.trim(), description: description.trim() })
-        : createProject({ id: uuidv7(), name: name.trim(), description: description.trim() || undefined, goalIds }),
+        ? updateProject(initial.id, { name: name.trim(), description: description.trim(), visibility })
+        : createProject({ id: uuidv7(), name: name.trim(), description: description.trim() || undefined, goalIds, visibility }),
     onSuccess: (project) => {
       invalidate()
       onDone(project)
@@ -92,6 +96,26 @@ export function ProjectForm({
     <Stack gap="xs">
       <TextInput label="Name" required value={name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
       <Textarea label="Description" autosize minRows={2} value={description} onChange={(e) => setDescription(e.currentTarget.value)} />
+      <Stack gap={4}>
+        <Text size="sm" fw={500}>
+          Visibility
+        </Text>
+        <SegmentedControl
+          size="xs"
+          value={visibility}
+          onChange={(v) => setVisibility(v as Project['visibility'])}
+          data={[
+            { value: 'private', label: 'Private' },
+            { value: 'shared', label: 'Shared by link' },
+          ]}
+          w={260}
+        />
+        <Text size="xs" c="dimmed">
+          {visibility === 'shared'
+            ? "Anyone with the project's link can see it and how far along its goals are, but nothing else of yours."
+            : 'Only you can see this project.'}
+        </Text>
+      </Stack>
       {withGoals ? (
         <MultiSelect
           label="Goals"
@@ -123,9 +147,16 @@ function ProjectCard({ project }: { project: Project }) {
     <Card withBorder padding="sm" component={Link} to={projectHref(project.id)} style={{ textDecoration: 'none' }}>
       <Stack gap={6}>
         <Group justify="space-between" wrap="nowrap">
-          <Text fw={500} truncate>
-            {project.name}
-          </Text>
+          <Group gap={6} wrap="nowrap" miw={0}>
+            {project.visibility === 'shared' ? (
+              <Tooltip label="Shared: anyone with the link can see it">
+                <PublicIcon size={14} aria-label="Shared" />
+              </Tooltip>
+            ) : null}
+            <Text fw={500} truncate>
+              {project.name}
+            </Text>
+          </Group>
           {project.completed ? (
             <Badge color="teal" leftSection={<CompletedIcon size={12} />}>
               Done
@@ -217,9 +248,15 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
     <Stack gap={2}>
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap" miw={0}>
-          <Anchor component={Link} to={trickHref(goal.trickId)} size="sm" truncate>
-            {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
-          </Anchor>
+          {project.owned ? (
+            <Anchor component={Link} to={trickHref(goal.trickId)} size="sm" truncate>
+              {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
+            </Anchor>
+          ) : (
+            <Text size="sm" fw={500} truncate>
+              {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
+            </Text>
+          )}
           <Text size="sm" c="dimmed" truncate>
             {goalSummary(goal)}
             {goal.current != null ? ` (now ${formatMetricValue(goal.metric, goal.current, goal.stat === 'mean' ? 1 : 0)})` : ''}
@@ -235,6 +272,7 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
               {Math.round(goal.progress * 100)}%
             </Text>
           )}
+          {project.owned ? (
           <Tooltip label="Remove from project (the goal stays)">
             <ActionIcon
               size="sm"
@@ -247,6 +285,7 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
               <RemoveIcon size={14} />
             </ActionIcon>
           </Tooltip>
+          ) : null}
         </Group>
       </Group>
       <Progress value={goal.progress * 100} size="xs" color={goal.achieved ? 'teal' : 'teal.3'} />
@@ -307,8 +346,21 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
             </Badge>
           ) : null}
         </Group>
-        {project ? (
+        {project && !project.owned ? <Badge variant="light" color="teal" leftSection={<PublicIcon size={10} />}>Shared project</Badge> : null}
+        {project?.owned ? (
           <Group gap={4} wrap="nowrap">
+            {project.visibility === 'shared' ? (
+              <ShareButton
+                size={28}
+                content={() => ({
+                  title: project.name,
+                  text: `My juggling project "${project.name}" on Go Juggle`,
+                  url: window.location.origin + projectHref(project.id),
+                })}
+              />
+            ) : (
+              <PrivateBadge tooltip="Only you can see this project; make it shared under Edit to send someone its link" />
+            )}
             <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
               Edit
             </Button>
@@ -357,13 +409,13 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
             </Group>
             {project.goals.length === 0 ? (
               <Text size="sm" c="dimmed">
-                Add one of your goals below, or set a new goal on a trick's page.
+                {project.owned ? "Add one of your goals below, or set a new goal on a trick's page." : 'This project has no goals yet.'}
               </Text>
             ) : null}
             {project.goals.map((g) => (
               <ProjectGoalRow key={g.id} project={project} goal={g} />
             ))}
-            <AddGoalPicker project={project} />
+            {project.owned ? <AddGoalPicker project={project} /> : null}
           </Stack>
           <Modal opened={editing} onClose={() => setEditing(false)} title="Edit project">
             <ProjectForm key={project.updatedAt} initial={project} withGoals={false} submitLabel="Save" onDone={() => setEditing(false)} />
@@ -379,8 +431,13 @@ function ProjectsOrDetail() {
   const { back, leave } = useBackNavigation('/apps/projects')
   const legacy = legacyResourceHref(useLocation().search)
   if (legacy) return <Navigate to={legacy} replace />
+  // A shared project's page needs no account; the overview does.
   if (projectId) return <ProjectDetail key={projectId} projectId={projectId} onBack={back} onDeleted={leave} />
-  return <ProjectsOverview />
+  return (
+    <RequireSession>
+      <ProjectsOverview />
+    </RequireSession>
+  )
 }
 
 /**
@@ -389,9 +446,5 @@ function ProjectsOrDetail() {
  * them are counting partial progress.
  */
 export function ProjectsPanel() {
-  return (
-    <RequireSession>
-      <ProjectsOrDetail />
-    </RequireSession>
-  )
+  return <ProjectsOrDetail />
 }

@@ -307,6 +307,48 @@ func (ns NullMetric) Value() (driver.Value, error) {
 	return string(ns.Metric), nil
 }
 
+type ProjectVisibility string
+
+const (
+	ProjectVisibilityPrivate ProjectVisibility = "private"
+	ProjectVisibilityShared  ProjectVisibility = "shared"
+)
+
+func (e *ProjectVisibility) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ProjectVisibility(s)
+	case string:
+		*e = ProjectVisibility(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ProjectVisibility: %T", src)
+	}
+	return nil
+}
+
+type NullProjectVisibility struct {
+	ProjectVisibility ProjectVisibility `json:"project_visibility"`
+	Valid             bool              `json:"valid"` // Valid is true if ProjectVisibility is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullProjectVisibility) Scan(value interface{}) error {
+	if value == nil {
+		ns.ProjectVisibility, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ProjectVisibility.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullProjectVisibility) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ProjectVisibility), nil
+}
+
 type RefKind string
 
 const (
@@ -423,6 +465,7 @@ type Project struct {
 	UpdatedBy   pgtype.UUID        `json:"updated_by"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+	Visibility  ProjectVisibility  `json:"visibility"`
 }
 
 type ProjectGoal struct {

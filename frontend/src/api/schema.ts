@@ -1777,6 +1777,8 @@ export interface components {
             /** @description Empty clears it */
             description?: string;
             name?: string;
+            /** @enum {string} */
+            visibility?: "private" | "shared";
         };
         "Patch-settingsRequest": {
             /**
@@ -1999,6 +2001,11 @@ export interface components {
             /** @description Client-generated UUIDv7 */
             id: string;
             name: string;
+            /**
+             * @default private
+             * @enum {string}
+             */
+            visibility: "private" | "shared";
         };
         "Post-tagsRequest": {
             /**
@@ -2131,6 +2138,8 @@ export interface components {
             goals: components["schemas"]["GoalBody"][];
             id: string;
             name: string;
+            /** @description Whether the current user owns, and so can edit, this project */
+            owned: boolean;
             /**
              * Format: double
              * @description Mean of the goals' progress, 0 to 1
@@ -2142,6 +2151,11 @@ export interface components {
              */
             totalCompletion: number;
             updatedAt: string;
+            /**
+             * @description shared: anyone with the link can see the project and its progress
+             * @enum {string}
+             */
+            visibility: "private" | "shared";
         };
         "Put-tricks-by-id-noteRequest": {
             /**

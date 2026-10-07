@@ -12,8 +12,9 @@ import (
 )
 
 // ProjectService wraps projects: named collections of a user's goals,
-// complete once every goal is achieved. Only the owner can see or change
-// a project, and only their own goals can go in it.
+// complete once every goal is achieved. Only the owner can change a
+// project, and only their own goals can go in it. A private project is
+// the owner's alone; a shared one can be read by anyone with its id.
 type ProjectService struct {
 	q     *dbgen.Queries
 	db    TxBeginner
@@ -94,6 +95,28 @@ func (s *ProjectService) Get(ctx context.Context, owner, id pgtype.UUID) (Projec
 	return views[0], nil
 }
 
+// GetReadable returns a project viewer may read: one of their own, or a
+// shared one of someone else's, with its goals' progress from its
+// owner's logs. Anything else, a private project of someone else's
+// included, is ErrNotFound. viewer may be the zero UUID (no account).
+func (s *ProjectService) GetReadable(ctx context.Context, viewer, id pgtype.UUID) (ProjectView, error) {
+	project, err := s.q.GetProject(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ProjectView{}, ErrNotFound
+		}
+		return ProjectView{}, fmt.Errorf("project: get: %w", err)
+	}
+	if project.UserID != viewer && project.Visibility != dbgen.ProjectVisibilityShared {
+		return ProjectView{}, ErrNotFound
+	}
+	views, err := s.views(ctx, project.UserID, []dbgen.Project{project})
+	if err != nil {
+		return ProjectView{}, err
+	}
+	return views[0], nil
+}
+
 // views attaches goals and completion to projects, reading every goal's
 // progress once even when goals are shared between projects.
 func (s *ProjectService) views(ctx context.Context, owner pgtype.UUID, projects []dbgen.Project) ([]ProjectView, error) {
@@ -127,9 +150,16 @@ func (s *ProjectService) views(ctx context.Context, owner pgtype.UUID, projects 
 	return views, nil
 }
 
-// Update renames a project or edits its description; nil leaves a field
-// as it is and an empty description clears it.
-func (s *ProjectService) Update(ctx context.Context, owner, id pgtype.UUID, name, description *string) (dbgen.Project, error) {
+// ProjectPatch is an edit to a project: nil leaves a field as it is, and
+// an empty description clears it.
+type ProjectPatch struct {
+	Name        *string
+	Description *string
+	Visibility  *dbgen.ProjectVisibility
+}
+
+// Update edits a project's name, description, or visibility.
+func (s *ProjectService) Update(ctx context.Context, owner, id pgtype.UUID, patch ProjectPatch) (dbgen.Project, error) {
 	project, err := s.getOwned(ctx, owner, id)
 	if err != nil {
 		return dbgen.Project{}, err
@@ -138,14 +168,18 @@ func (s *ProjectService) Update(ctx context.Context, owner, id pgtype.UUID, name
 		ID:          id,
 		Name:        project.Name,
 		Description: project.Description,
+		Visibility:  project.Visibility,
 		UpdatedAt:   requiredTimestamptz(time.Now()),
 		UpdatedBy:   owner,
 	}
-	if name != nil {
-		params.Name = *name
+	if patch.Name != nil {
+		params.Name = *patch.Name
 	}
-	if description != nil {
-		params.Description = nonEmptyText(description)
+	if patch.Description != nil {
+		params.Description = nonEmptyText(patch.Description)
+	}
+	if patch.Visibility != nil {
+		params.Visibility = *patch.Visibility
 	}
 	updated, err := s.q.UpdateProject(ctx, params)
 	if err != nil {

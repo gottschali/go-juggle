@@ -106,3 +106,40 @@ func TestProjectService_Completion(t *testing.T) {
 		t.Errorf("deleted project still listed")
 	}
 }
+
+func TestProjectService_SharedProjectsAreReadableByLink(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	other := createTestUser(t, q)
+	projects := NewProjectService(q, pool)
+
+	project, err := projects.Create(ctx, owner.ID, newTestUUID(t), "secret", nil, nil)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if project.Visibility != dbgen.ProjectVisibilityPrivate {
+		t.Errorf("new project visibility = %s, want private", project.Visibility)
+	}
+	for _, viewer := range []pgtype.UUID{other.ID, {}} {
+		if _, err := projects.GetReadable(ctx, viewer, project.ID); !errors.Is(err, ErrNotFound) {
+			t.Errorf("private project read by %v: err = %v, want ErrNotFound", viewer, err)
+		}
+	}
+
+	shared := dbgen.ProjectVisibilityShared
+	if _, err := projects.Update(ctx, owner.ID, project.ID, ProjectPatch{Visibility: &shared}); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	for _, viewer := range []pgtype.UUID{owner.ID, other.ID, {}} {
+		view, err := projects.GetReadable(ctx, viewer, project.ID)
+		if err != nil || view.ID != project.ID {
+			t.Errorf("shared project read by %v = %+v, %v", viewer, view.Project, err)
+		}
+	}
+	// Reading isn't writing.
+	name := "mine now"
+	if _, err := projects.Update(ctx, other.ID, project.ID, ProjectPatch{Name: &name}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("someone else renaming a shared project: err = %v, want ErrNotFound", err)
+	}
+}
