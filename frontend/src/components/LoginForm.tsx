@@ -1,7 +1,7 @@
 import { Alert, Button, Group, PasswordInput, SegmentedControl, Stack, Text, TextInput } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { errorMessage, login, register } from '../api/auth'
+import { errorMessage, login, register, USERNAME_PATTERN } from '../api/auth'
 
 type Mode = 'login' | 'register'
 
@@ -13,11 +13,12 @@ export function LoginForm() {
   const queryClient = useQueryClient()
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   const mutation = useMutation({
-    mutationFn: () => (mode === 'login' ? login(email, password) : register(email, password)),
+    mutationFn: () => (mode === 'login' ? login(email, password) : register({ email, username, password })),
     onSuccess: () => {
       setError(null)
       queryClient.invalidateQueries({ queryKey: ['me'] })
@@ -53,6 +54,17 @@ export function LoginForm() {
           onChange={(e) => setEmail(e.currentTarget.value)}
           required
         />
+        {mode === 'register' ? (
+          <TextInput
+            label="Username"
+            description="4 to 20 letters, digits, dots, dashes, or underscores. Shown to others instead of your email."
+            autoComplete="username"
+            value={username}
+            onChange={(e) => setUsername(e.currentTarget.value)}
+            error={username && !USERNAME_PATTERN.test(username) ? 'Not a valid username' : undefined}
+            required
+          />
+        ) : null}
         <PasswordInput
           label="Password"
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
@@ -62,7 +74,7 @@ export function LoginForm() {
           required
         />
         <Group>
-          <Button type="submit" loading={mutation.isPending} disabled={!email.trim() || !password}>
+          <Button type="submit" loading={mutation.isPending} disabled={!email.trim() || !password || (mode === 'register' && !USERNAME_PATTERN.test(username))}>
             {mode === 'login' ? 'Log in' : 'Create account'}
           </Button>
         </Group>

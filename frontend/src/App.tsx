@@ -175,12 +175,12 @@ function App() {
               {meQuery.data ? (
                 <Menu shadow="md" position="bottom-end">
                   <Menu.Target>
-                    <ActionIcon variant="subtle" aria-label={`Account: ${meQuery.data.email}`}>
+                    <ActionIcon variant="subtle" aria-label={`Account: ${meQuery.data.username}`}>
                       <AccountIcon size={22} />
                     </ActionIcon>
                   </Menu.Target>
                   <Menu.Dropdown>
-                    <Menu.Label>{meQuery.data.email}</Menu.Label>
+                    <Menu.Label>{meQuery.data.username}</Menu.Label>
                     <Menu.Item
                       component={Link}
                       to="/profile"

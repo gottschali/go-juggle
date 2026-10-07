@@ -80,8 +80,9 @@ func createTestUser(t *testing.T, q *dbgen.Queries) dbgen.User {
 	t.Helper()
 	id := newTestUUID(t)
 	user, err := q.CreateUser(context.Background(), dbgen.CreateUserParams{
-		ID:    id,
-		Email: fmt.Sprintf("%x@example.test", id.Bytes),
+		ID:       id,
+		Email:    fmt.Sprintf("%x@example.test", id.Bytes),
+		Username: fmt.Sprintf("u%x", id.Bytes[8:]),
 	})
 	if err != nil {
 		t.Fatalf("create user: %v", err)

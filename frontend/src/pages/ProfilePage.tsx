@@ -331,10 +331,11 @@ function Profile() {
         <Group gap="sm">
           <AccountIcon size={48} weight="thin" />
           <div>
-            <Title order={2}>{me?.email}</Title>
-            {me?.createdAt ? (
+            <Title order={2}>{me?.username}</Title>
+            {me ? (
               <Text size="sm" c="dimmed">
-                Member since {new Date(me.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long' })}
+                {me.email} · member since{' '}
+                {new Date(me.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long' })}
               </Text>
             ) : null}
           </div>

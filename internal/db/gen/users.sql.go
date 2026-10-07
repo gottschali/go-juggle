@@ -12,14 +12,15 @@ import (
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (id, email, password_hash, is_system, created_at, updated_at)
-VALUES ($1, $2, $3, $4, now(), now())
-RETURNING id, email, password_hash, is_system, created_at, updated_at
+INSERT INTO users (id, email, username, password_hash, is_system, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, now(), now())
+RETURNING id, email, password_hash, is_system, created_at, updated_at, username
 `
 
 type CreateUserParams struct {
 	ID           pgtype.UUID `json:"id"`
 	Email        string      `json:"email"`
+	Username     string      `json:"username"`
 	PasswordHash pgtype.Text `json:"password_hash"`
 	IsSystem     bool        `json:"is_system"`
 }
@@ -28,6 +29,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	row := q.db.QueryRow(ctx, createUser,
 		arg.ID,
 		arg.Email,
+		arg.Username,
 		arg.PasswordHash,
 		arg.IsSystem,
 	)
@@ -39,6 +41,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.IsSystem,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Username,
 	)
 	return i, err
 }
@@ -53,7 +56,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, is_system, created_at, updated_at FROM users WHERE email = $1
+SELECT id, email, password_hash, is_system, created_at, updated_at, username FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -66,12 +69,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.IsSystem,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Username,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, is_system, created_at, updated_at FROM users WHERE id = $1
+SELECT id, email, password_hash, is_system, created_at, updated_at, username FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error) {
@@ -84,6 +88,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.IsSystem,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Username,
 	)
 	return i, err
 }
@@ -100,4 +105,15 @@ type SetUserPasswordParams struct {
 func (q *Queries) SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error {
 	_, err := q.db.Exec(ctx, setUserPassword, arg.ID, arg.PasswordHash)
 	return err
+}
+
+const usernameTaken = `-- name: UsernameTaken :one
+SELECT EXISTS (SELECT 1 FROM users WHERE username = $1)::boolean AS taken
+`
+
+func (q *Queries) UsernameTaken(ctx context.Context, username string) (bool, error) {
+	row := q.db.QueryRow(ctx, usernameTaken, username)
+	var taken bool
+	err := row.Scan(&taken)
+	return taken, err
 }

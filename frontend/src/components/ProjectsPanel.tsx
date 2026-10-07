@@ -346,7 +346,11 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
             </Badge>
           ) : null}
         </Group>
-        {project && !project.owned ? <Badge variant="light" color="teal" leftSection={<PublicIcon size={10} />}>Shared project</Badge> : null}
+        {project && !project.owned ? (
+          <Badge variant="light" color="teal" leftSection={<PublicIcon size={10} />} style={{ textTransform: 'none' }}>
+            Shared by {project.owner}
+          </Badge>
+        ) : null}
         {project?.owned ? (
           <Group gap={4} wrap="nowrap">
             {project.visibility === 'shared' ? (
