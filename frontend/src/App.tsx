@@ -20,6 +20,7 @@ import { logout } from "./api/auth";
 import { apps, dashboardLink, isExternalLink, navGroups, type AppMeta, type NavGroup, type NavItem } from "./appRegistry";
 import { ActiveSessionIndicator } from "./components/ActiveSessionIndicator";
 import { BuildInfo } from "./components/BuildInfo";
+import { SidebarFooter } from "./components/SidebarFooter";
 import { ColorSchemeSync } from "./components/ColorSchemeSync";
 import { ActiveSessionProvider } from "./context/ActiveSessionProvider";
 import { PracticeReminder } from "./components/PracticeReminder";
@@ -269,6 +270,7 @@ function App() {
             ))}
           </AppShell.Section>
           <AppShell.Section pt="xs">
+            <SidebarFooter onNavigate={close} />
             <BuildInfo />
           </AppShell.Section>
         </AppShell.Navbar>

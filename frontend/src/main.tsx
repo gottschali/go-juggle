@@ -15,6 +15,7 @@ import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { AdminPage } from './pages/AdminPage'
+import { StaticPage } from './pages/StaticPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -54,7 +55,7 @@ const router = createBrowserRouter(
       path: '/',
       element: <App />,
       errorElement: <RouterErrorPage />,
-      children: [{ index: true, element: <Dashboard /> }, { path: 'profile', element: <ProfilePage /> }, { path: 'admin', element: <AdminPage /> }, ...appRoutes],
+      children: [{ index: true, element: <Dashboard /> }, { path: 'profile', element: <ProfilePage /> }, { path: 'admin', element: <AdminPage /> }, { path: 'about', element: <StaticPage name="about" /> }, { path: 'privacy', element: <StaticPage name="privacy" /> }, { path: 'changelog', element: <StaticPage name="changelog" /> }, ...appRoutes],
     },
   ],
   { basename: routerBasename },

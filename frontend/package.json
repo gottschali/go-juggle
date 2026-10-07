@@ -35,6 +35,7 @@
         "ky": "^1.14.3",
         "leaflet": "^1.9.4",
         "mantine-datatable": "^9.3.1",
+        "marked": "^16.4.2",
         "react": "^19.2.6",
         "react-dom": "^19.2.6",
         "react-leaflet": "^5.0.0",
