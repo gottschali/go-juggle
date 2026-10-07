@@ -310,6 +310,18 @@ function SettingsTab() {
           ) : null}
         </Stack>
       </Paper>
+      <Paper withBorder p="md" radius="md">
+        <Stack gap="sm">
+          <Title order={5}>Email</Title>
+          <Switch
+            label="Email me about news"
+            description="Now and then, about new features. Your address is never shared with third parties."
+            checked={settings.newsEmails}
+            disabled={update.isPending}
+            onChange={(e) => update.mutate({ newsEmails: e.currentTarget.checked })}
+          />
+        </Stack>
+      </Paper>
       <AppVersionSettings />
     </Stack>
   )

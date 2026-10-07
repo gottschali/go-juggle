@@ -32,6 +32,13 @@ func TestSettingsService_DefaultsAndUpdate(t *testing.T) {
 	if got, err = settings.Update(ctx, user.ID, SettingsPatch{ColorScheme: &dark}); err != nil || got.ColorScheme != dark || !got.PracticeReminders {
 		t.Fatalf("Update of the color scheme = %+v, %v; want dark, reminders still on", got, err)
 	}
+	// News emails are opt-in: off by default, on only when asked for.
+	if got.NewsEmails {
+		t.Error("news emails should be off until opted into")
+	}
+	if got, err = settings.Update(ctx, user.ID, SettingsPatch{NewsEmails: &on}); err != nil || !got.NewsEmails || got.ColorScheme != dark {
+		t.Fatalf("Update of news emails = %+v, %v; want them on, the rest kept", got, err)
+	}
 	// Settings are per user.
 	if other, _ := settings.Get(ctx, createTestUser(t, q).ID); other.PracticeReminders {
 		t.Error("another user's settings changed too")

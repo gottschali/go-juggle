@@ -114,8 +114,10 @@ SELECT
     COUNT(*) FILTER (WHERE last_seen_at >= now() - interval '1 day')::bigint AS active_day,
     COUNT(*) FILTER (WHERE last_seen_at >= now() - interval '7 days')::bigint AS active_week,
     COUNT(*) FILTER (WHERE last_seen_at >= now() - interval '30 days')::bigint AS active_month,
-    COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days')::bigint AS new_week
+    COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days')::bigint AS new_week,
+    COUNT(*) FILTER (WHERE s.news_emails AND banned_at IS NULL)::bigint AS news_emails
 FROM users
+LEFT JOIN user_settings s ON s.user_id = users.id
 WHERE NOT is_system
 `
 
@@ -126,6 +128,7 @@ type AdminUserCountsRow struct {
 	ActiveWeek  int64 `json:"active_week"`
 	ActiveMonth int64 `json:"active_month"`
 	NewWeek     int64 `json:"new_week"`
+	NewsEmails  int64 `json:"news_emails"`
 }
 
 // Accounts (the system account aside) and how many are banned or were
@@ -140,6 +143,7 @@ func (q *Queries) AdminUserCounts(ctx context.Context) (AdminUserCountsRow, erro
 		&i.ActiveWeek,
 		&i.ActiveMonth,
 		&i.NewWeek,
+		&i.NewsEmails,
 	)
 	return i, err
 }

@@ -12,7 +12,7 @@ import (
 )
 
 const getUserSettings = `-- name: GetUserSettings :one
-SELECT user_id, practice_reminders, updated_at, color_scheme, snooze_days FROM user_settings WHERE user_id = $1
+SELECT user_id, practice_reminders, updated_at, color_scheme, snooze_days, news_emails FROM user_settings WHERE user_id = $1
 `
 
 func (q *Queries) GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error) {
@@ -24,19 +24,21 @@ func (q *Queries) GetUserSettings(ctx context.Context, userID pgtype.UUID) (User
 		&i.UpdatedAt,
 		&i.ColorScheme,
 		&i.SnoozeDays,
+		&i.NewsEmails,
 	)
 	return i, err
 }
 
 const upsertUserSettings = `-- name: UpsertUserSettings :one
-INSERT INTO user_settings (user_id, practice_reminders, color_scheme, snooze_days, updated_at)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO user_settings (user_id, practice_reminders, color_scheme, snooze_days, news_emails, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (user_id) DO UPDATE
     SET practice_reminders = excluded.practice_reminders,
         color_scheme = excluded.color_scheme,
         snooze_days = excluded.snooze_days,
+        news_emails = excluded.news_emails,
         updated_at = excluded.updated_at
-RETURNING user_id, practice_reminders, updated_at, color_scheme, snooze_days
+RETURNING user_id, practice_reminders, updated_at, color_scheme, snooze_days, news_emails
 `
 
 type UpsertUserSettingsParams struct {
@@ -44,6 +46,7 @@ type UpsertUserSettingsParams struct {
 	PracticeReminders bool               `json:"practice_reminders"`
 	ColorScheme       ColorScheme        `json:"color_scheme"`
 	SnoozeDays        int32              `json:"snooze_days"`
+	NewsEmails        bool               `json:"news_emails"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 }
 
@@ -53,6 +56,7 @@ func (q *Queries) UpsertUserSettings(ctx context.Context, arg UpsertUserSettings
 		arg.PracticeReminders,
 		arg.ColorScheme,
 		arg.SnoozeDays,
+		arg.NewsEmails,
 		arg.UpdatedAt,
 	)
 	var i UserSetting
@@ -62,6 +66,7 @@ func (q *Queries) UpsertUserSettings(ctx context.Context, arg UpsertUserSettings
 		&i.UpdatedAt,
 		&i.ColorScheme,
 		&i.SnoozeDays,
+		&i.NewsEmails,
 	)
 	return i, err
 }

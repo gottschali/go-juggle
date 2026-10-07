@@ -18,6 +18,7 @@ type adminStatsBody struct {
 	ActiveWeek  int64            `json:"activeWeek" doc:"... in the last 7 days"`
 	ActiveMonth int64            `json:"activeMonth" doc:"... in the last 30 days"`
 	NewWeek     int64            `json:"newWeek" doc:"Accounts created in the last 7 days"`
+	NewsEmails  int64            `json:"newsEmails" doc:"Accounts (not banned) that want emails about news"`
 	Signups     []weekSignupBody `json:"signups" nullable:"false" doc:"Sign-ups per week over the last year, oldest first"`
 }
 
@@ -55,7 +56,7 @@ func registerAdminRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			return nil, adminStatus(err)
 		}
 		body := adminStatsBody{
-			Users: stats.Total, Banned: stats.Banned, NewWeek: stats.NewWeek,
+			Users: stats.Total, Banned: stats.Banned, NewWeek: stats.NewWeek, NewsEmails: stats.NewsEmails,
 			ActiveDay: stats.ActiveDay, ActiveWeek: stats.ActiveWeek, ActiveMonth: stats.ActiveMonth,
 			Signups: make([]weekSignupBody, len(stats.SignupsPerWeek)),
 		}

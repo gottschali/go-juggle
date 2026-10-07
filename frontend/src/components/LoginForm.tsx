@@ -1,4 +1,4 @@
-import { Alert, Button, Group, PasswordInput, SegmentedControl, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Button, Checkbox, Group, PasswordInput, SegmentedControl, Stack, Text, TextInput } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { errorMessage, login, register, USERNAME_PATTERN } from '../api/auth'
@@ -15,10 +15,11 @@ export function LoginForm() {
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [newsEmails, setNewsEmails] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const mutation = useMutation({
-    mutationFn: () => (mode === 'login' ? login(email, password) : register({ email, username, password })),
+    mutationFn: () => (mode === 'login' ? login(email, password) : register({ email, username, password, newsEmails })),
     onSuccess: () => {
       setError(null)
       queryClient.invalidateQueries({ queryKey: ['me'] })
@@ -73,6 +74,14 @@ export function LoginForm() {
           onChange={(e) => setPassword(e.currentTarget.value)}
           required
         />
+        {mode === 'register' ? (
+          <Checkbox
+            label="Email me about news"
+            description="Now and then, about new features. Your address is never shared with third parties."
+            checked={newsEmails}
+            onChange={(e) => setNewsEmails(e.currentTarget.checked)}
+          />
+        ) : null}
         <Group>
           <Button type="submit" loading={mutation.isPending} disabled={!email.trim() || !password || (mode === 'register' && !USERNAME_PATTERN.test(username))}>
             {mode === 'login' ? 'Log in' : 'Create account'}
