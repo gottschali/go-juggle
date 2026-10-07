@@ -59,22 +59,6 @@ export function groupBySiteswap(entries: PlzEntry[]): SiteswapGroup[] {
   return [...byPattern.values()].sort((a, b) => a.siteswap.localeCompare(b.siteswap))
 }
 
-export interface CompletionStats {
-  total: number
-  done: number
-  percent: number
-}
-
-export function computeStats(entries: PlzEntry[], completed: Set<string>): CompletionStats {
-  const total = entries.length
-  const done = entries.filter((entry) => completed.has(entry.plz)).length
-  return {
-    total,
-    done,
-    percent: total === 0 ? 0 : Math.round((done / total) * 100),
-  }
-}
-
 /** Case-insensitive substring filter over plz, town, canton and siteswap. */
 export function filterEntries(entries: PlzEntry[], query: string): PlzEntry[] {
   const needle = query.trim().toLowerCase()

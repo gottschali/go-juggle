@@ -30,8 +30,8 @@ test.beforeEach(async ({ page }) => {
 test('page shows stats, map markers and the table', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'PLZ Siteswaps' })).toBeVisible()
 
-  // top-level stats: nothing completed yet, N postal codes found
-  await expect(page.getByTestId('plz-completion')).toHaveText(/0 \/ \d{3} completed \(0%\)/)
+  // top-level stats: N postal codes found
+  await expect(page.getByText(/\d{3} postal codes are valid siteswaps/)).toBeVisible()
 
   // the map renders with custom divIcon markers (generous timeout: the
   // lazy-loaded leaflet chunk compiles on first request in dev)
@@ -44,30 +44,12 @@ test('page shows stats, map markers and the table', async ({ page }) => {
   await expect(gollion).toHaveAttribute('href', /\/apps\/info\?pattern=1124/)
 })
 
-test('completion toggled in the table updates stats and survives a reload', async ({
-  page,
-}) => {
-  const checkbox = page.getByLabel('Completed 1124')
-  await checkbox.check()
-  await expect(page.getByTestId('plz-completion')).toHaveText(/1 \/ \d{3}/)
-
-  await page.reload()
-  await expect(page.getByLabel('Completed 1124')).toBeChecked()
-  await expect(page.getByTestId('plz-completion')).toHaveText(/1 \/ \d{3}/)
-})
-
-test('completion toggled in a marker popup syncs with the table', async ({ page }) => {
-  // narrow the map down to a single marker
-  await page.getByLabel('Search').fill('Gollion')
-  await expect(page.locator('.plz-marker')).toHaveCount(1)
-
-  await page.locator('.plz-marker').click()
-  const popupSwitch = page.getByLabel('Completed', { exact: true })
-  await expect(popupSwitch).toBeVisible()
-  await popupSwitch.click()
-
-  await expect(page.getByLabel('Completed 1124')).toBeChecked()
-  await expect(page.getByTestId('plz-completion')).toHaveText(/1 \/ \d{3}/)
+test('the challenge needs an account, and completion is no longer clicked in', async ({ page }) => {
+  // Without a session there is no challenge project to read completion
+  // from: the page offers to log in, and has no completion checkboxes.
+  await expect(page.getByRole('button', { name: 'Log in to take the challenge' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '1124', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
 })
 
 test('search filters the table and sorting flips the order', async ({ page }) => {
