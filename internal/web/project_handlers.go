@@ -19,6 +19,8 @@ type projectBody struct {
 	TotalCompletion    float64 `json:"totalCompletion" doc:"Share of goals achieved, 0 to 1"`
 	RelativeCompletion float64 `json:"relativeCompletion" doc:"Mean of the goals' progress, 0 to 1"`
 	Completed          bool    `json:"completed" doc:"Every goal is achieved"`
+	Visibility         string  `json:"visibility" enum:"private,shared" doc:"shared: anyone with the link can see the project and its progress"`
+	Owned              bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this project"`
 	CreatedAt          string  `json:"createdAt"`
 	UpdatedAt          string  `json:"updatedAt"`
 }
@@ -31,7 +33,7 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	projects := service.NewProjectService(deps.Queries, deps.DB)
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 
-	toBody := func(ctx context.Context, p service.ProjectView) (projectBody, error) {
+	toBody := func(ctx context.Context, p service.ProjectView, viewer pgtype.UUID) (projectBody, error) {
 		goals, err := goalBodies(ctx, tricks, p.Goals)
 		if err != nil {
 			return projectBody{}, err
@@ -44,16 +46,18 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			TotalCompletion:    p.Completion.Total,
 			RelativeCompletion: p.Completion.Relative,
 			Completed:          p.Completion.Completed(),
+			Visibility:         string(p.Visibility),
+			Owned:              p.UserID == viewer,
 			CreatedAt:          pgTime(p.CreatedAt),
 			UpdatedAt:          pgTime(p.UpdatedAt),
 		}, nil
 	}
 	respond := func(ctx context.Context, user dbgen.User, id pgtype.UUID) (*struct{ Body projectBody }, error) {
-		view, err := projects.Get(ctx, user.ID, id)
+		view, err := projects.GetReadable(ctx, user.ID, id)
 		if err != nil {
 			return nil, projectStatus(err)
 		}
-		body, err := toBody(ctx, view)
+		body, err := toBody(ctx, view, user.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -68,7 +72,7 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 		body := make([]projectBody, len(views))
 		for i, v := range views {
-			if body[i], err = toBody(ctx, v); err != nil {
+			if body[i], err = toBody(ctx, v, user.ID); err != nil {
 				return nil, err
 			}
 		}
@@ -81,6 +85,7 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Name        string   `json:"name" minLength:"1"`
 			Description *string  `json:"description,omitempty"`
 			GoalIDs     []string `json:"goalIds,omitempty" doc:"The user's goals to start the project with, if any"`
+			Visibility  string   `json:"visibility,omitempty" enum:"private,shared" default:"private"`
 		}
 	}) (*struct{ Body projectBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -98,6 +103,11 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, projectStatus(err)
 		}
+		if v := dbgen.ProjectVisibility(input.Body.Visibility); v != "" && v != project.Visibility {
+			if _, err := projects.Update(ctx, user.ID, id, service.ProjectPatch{Visibility: &v}); err != nil {
+				return nil, projectStatus(err)
+			}
+		}
 		return respond(ctx, user, project.ID)
 	}, requireAuth(api, auth))
 
@@ -110,13 +120,14 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
 		return respond(ctx, user, id)
-	}, requireAuth(api, auth))
+	}, optionalAuth(auth))
 
 	huma.Patch(api, "/projects/{id}", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
 		Body struct {
 			Name        *string `json:"name,omitempty" minLength:"1"`
 			Description *string `json:"description,omitempty" doc:"Empty clears it"`
+			Visibility  *string `json:"visibility,omitempty" enum:"private,shared"`
 		}
 	}) (*struct{ Body projectBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -124,7 +135,12 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := projects.Update(ctx, user.ID, id, input.Body.Name, input.Body.Description); err != nil {
+		patch := service.ProjectPatch{Name: input.Body.Name, Description: input.Body.Description}
+		if input.Body.Visibility != nil {
+			v := dbgen.ProjectVisibility(*input.Body.Visibility)
+			patch.Visibility = &v
+		}
+		if _, err := projects.Update(ctx, user.ID, id, patch); err != nil {
 			return nil, projectStatus(err)
 		}
 		return respond(ctx, user, id)

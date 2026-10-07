@@ -11,10 +11,14 @@ export const createProject = async (input: {
   name: string
   description?: string
   goalIds?: string[]
+  visibility?: Project['visibility']
 }): Promise<Project> => apiClient.post('projects', { json: input }).json<Project>()
 
 /** Omitted fields are kept; an empty description clears it. */
-export const updateProject = async (id: string, patch: { name?: string; description?: string }): Promise<Project> =>
+export const updateProject = async (
+  id: string,
+  patch: { name?: string; description?: string; visibility?: Project['visibility'] },
+): Promise<Project> =>
   apiClient.patch(`projects/${id}`, { json: patch }).json<Project>()
 
 export const deleteProject = async (id: string): Promise<void> => {

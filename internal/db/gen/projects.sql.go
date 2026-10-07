@@ -31,7 +31,7 @@ func (q *Queries) AddProjectGoal(ctx context.Context, arg AddProjectGoalParams) 
 const createProject = `-- name: CreateProject :one
 INSERT INTO project (id, user_id, name, description, created_at, created_by, updated_at, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6, $5, $6)
-RETURNING id, user_id, name, description, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+RETURNING id, user_id, name, description, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, visibility
 `
 
 type CreateProjectParams struct {
@@ -64,12 +64,13 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Visibility,
 	)
 	return i, err
 }
 
 const getProject = `-- name: GetProject :one
-SELECT id, user_id, name, description, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM project WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, name, description, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, visibility FROM project WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetProject(ctx context.Context, id pgtype.UUID) (Project, error) {
@@ -86,6 +87,7 @@ func (q *Queries) GetProject(ctx context.Context, id pgtype.UUID) (Project, erro
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Visibility,
 	)
 	return i, err
 }
@@ -128,7 +130,7 @@ func (q *Queries) ListProjectGoalsByUser(ctx context.Context, userID pgtype.UUID
 }
 
 const listProjectsByUser = `-- name: ListProjectsByUser :many
-SELECT id, user_id, name, description, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM project WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC
+SELECT id, user_id, name, description, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, visibility FROM project WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC
 `
 
 func (q *Queries) ListProjectsByUser(ctx context.Context, userID pgtype.UUID) ([]Project, error) {
@@ -151,6 +153,7 @@ func (q *Queries) ListProjectsByUser(ctx context.Context, userID pgtype.UUID) ([
 			&i.UpdatedBy,
 			&i.DeletedAt,
 			&i.DeletedBy,
+			&i.Visibility,
 		); err != nil {
 			return nil, err
 		}
@@ -192,15 +195,16 @@ func (q *Queries) SoftDeleteProject(ctx context.Context, arg SoftDeleteProjectPa
 }
 
 const updateProject = `-- name: UpdateProject :one
-UPDATE project SET name = $2, description = $3, updated_at = $4, updated_by = $5
+UPDATE project SET name = $2, description = $3, visibility = $4, updated_at = $5, updated_by = $6
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, name, description, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+RETURNING id, user_id, name, description, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, visibility
 `
 
 type UpdateProjectParams struct {
 	ID          pgtype.UUID        `json:"id"`
 	Name        string             `json:"name"`
 	Description pgtype.Text        `json:"description"`
+	Visibility  ProjectVisibility  `json:"visibility"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy   pgtype.UUID        `json:"updated_by"`
 }
@@ -210,6 +214,7 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (P
 		arg.ID,
 		arg.Name,
 		arg.Description,
+		arg.Visibility,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
 	)
@@ -225,6 +230,7 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (P
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Visibility,
 	)
 	return i, err
 }
