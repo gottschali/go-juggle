@@ -160,7 +160,6 @@ type seeder struct {
 	*builtin.Seeder
 }
 
-
 // devTricks seeds the dev user's example tricks and returns their ids by
 // name (by siteswap for nameless ones).
 func (s *seeder) devTricks(

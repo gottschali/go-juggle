@@ -196,7 +196,9 @@ func (s *Seeder) User(ctx context.Context, email, password string, system bool) 
 	if err != nil {
 		return dbgen.User{}, err
 	}
-	user, err = s.Q.CreateUser(ctx, dbgen.CreateUserParams{ID: id, Email: email, Username: username, PasswordHash: hash, IsSystem: system})
+	user, err = s.Q.CreateUser(ctx, dbgen.CreateUserParams{
+		ID: id, Email: email, Username: username, PasswordHash: hash, IsSystem: system,
+	})
 	if err != nil {
 		return dbgen.User{}, fmt.Errorf("create user: %w", err)
 	}
