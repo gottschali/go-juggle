@@ -4,6 +4,7 @@ import { RemoveIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { geoAdminSearchUrl, parseGeoAdminResults, type GeoLocation } from '../lib/plzGeo'
+import { neutralColor } from '../colors'
 
 export interface LocationFilterValue {
   label: string
@@ -79,7 +80,7 @@ export function PlzLocationFilter({
       {value ? (
         <ActionIcon
           variant="subtle"
-          color="gray"
+          color={neutralColor}
           aria-label="Clear location filter"
           onClick={() => {
             setInput('')

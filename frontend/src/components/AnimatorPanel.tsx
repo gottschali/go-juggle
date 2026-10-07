@@ -17,6 +17,7 @@ import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../graph/expert/ForceCon
 import type { Positions } from '../graph/layouts/types'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { warningColor } from '../colors'
 
 const WIDTH = 640
 const HEIGHT = 480
@@ -130,7 +131,7 @@ export function AnimatorPanel() {
       </Stack>
 
       {graphResult && !walk ? (
-        <Alert color="yellow" title="Cannot walk this pattern">
+        <Alert color={warningColor} title="Cannot walk this pattern">
           Enter a valid, traceable siteswap for the current props/height.
         </Alert>
       ) : null}

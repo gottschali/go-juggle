@@ -2,6 +2,7 @@ import { Alert, Button, Checkbox, Group, PasswordInput, SegmentedControl, Stack,
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { errorMessage, login, register, USERNAME_PATTERN } from '../api/auth'
+import { dangerColor } from '../colors'
 
 type Mode = 'login' | 'register'
 
@@ -88,7 +89,7 @@ export function LoginForm() {
           </Button>
         </Group>
         {error ? (
-          <Alert color="red" title={mode === 'login' ? 'Login failed' : 'Could not create account'}>
+          <Alert color={dangerColor} title={mode === 'login' ? 'Login failed' : 'Could not create account'}>
             {error}
           </Alert>
         ) : null}

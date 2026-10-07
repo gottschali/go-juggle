@@ -1,4 +1,5 @@
 import { Group, Progress, Text, Tooltip } from '@mantine/core'
+import { achievedColor, partialColor, partialTextColor } from '../colors'
 
 const pct = (f: number) => Math.round(f * 100)
 
@@ -23,22 +24,22 @@ export function ProjectProgress({
     <div>
       <Progress.Root size={size}>
         <Tooltip label={`${pct(total)}% of goals achieved`}>
-          <Progress.Section value={total * 100} color="teal" />
+          <Progress.Section value={total * 100} color={achievedColor} />
         </Tooltip>
         <Tooltip label={`${pct(relative)}% of the way, counting progress on open goals`}>
-          <Progress.Section value={extra * 100} color="teal.3" />
+          <Progress.Section value={extra * 100} color={partialColor} />
         </Tooltip>
       </Progress.Root>
       {withLabel ? (
         <Group gap="md" mt={4}>
           <Text size="xs" c="dimmed">
-            <Text span fw={700} c="teal">
+            <Text span fw={700} c={achievedColor}>
               {pct(total)}%
             </Text>{' '}
             complete
           </Text>
           <Text size="xs" c="dimmed">
-            <Text span fw={700} c="teal.5">
+            <Text span fw={700} c={partialTextColor}>
               {pct(relative)}%
             </Text>{' '}
             of the way

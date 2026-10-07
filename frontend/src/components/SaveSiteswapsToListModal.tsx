@@ -9,6 +9,7 @@ import { uuidv7 } from '../lib/uuid'
 import { ListForm } from './ListForm'
 import { ListIcon } from './ListIcon'
 import { listHref, trickHref } from '../lib/routes'
+import { dangerColor, infoColor } from '../colors'
 
 /** The most patterns one save sends; the API caps a batch at this size. */
 export const MAX_SAVED_SITESWAPS = 2000
@@ -83,7 +84,7 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
             {saved.added < batch.length ? ` (${batch.length - saved.added} were already on it)` : ''}.
           </Text>
           {saved.reused.length > 0 ? (
-            <Alert color="blue" title="Saved as tricks you already had">
+            <Alert color={infoColor} title="Saved as tricks you already had">
               <Stack gap={4}>
                 <Text size="sm">
                   These patterns went in as your existing trick for that siteswap, under its name. If one isn't the
@@ -150,7 +151,7 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
                 )}
               />
               {error ? (
-                <Alert color="red" title="Could not save">
+                <Alert color={dangerColor} title="Could not save">
                   {error}
                 </Alert>
               ) : null}

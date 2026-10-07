@@ -42,6 +42,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { trickHref } from '../lib/routes'
 import classes from './ProfilePage.module.css'
 import { AppVersionSettings } from '../components/AppVersionSettings'
+import { accentColor, achievedColor, dangerColor } from '../colors'
 
 
 /** A number with its label; with to, the whole tile links to where the number comes from. */
@@ -203,11 +204,11 @@ function GoalsTab() {
               <Text size="sm">{goalSummary(g)}</Text>
             </Table.Td>
             <Table.Td w={160}>
-              <Progress value={g.progress * 100} size="sm" color={g.achieved ? 'teal' : 'blue'} />
+              <Progress value={g.progress * 100} size="sm" color={g.achieved ? achievedColor : accentColor} />
             </Table.Td>
             <Table.Td ta="right">
               {g.achieved ? (
-                <Badge color="teal" variant="light">
+                <Badge color={achievedColor} variant="light">
                   Achieved
                 </Badge>
               ) : (
@@ -304,7 +305,7 @@ function SettingsTab() {
             w={240}
           />
           {update.isError ? (
-            <Text size="xs" c="red">
+            <Text size="xs" c={dangerColor}>
               Could not save: {(update.error as Error).message}
             </Text>
           ) : null}

@@ -25,6 +25,7 @@ import { JugglingLoader, JugglingLoaderSuspense } from './JugglingLoader'
 import { MultiplexInput } from './MultiplexInput'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { dangerColor } from '../colors'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -205,7 +206,7 @@ export function SiteswapGraphPanel() {
                   forceConfig={forceConfig}
                 />
               ) : graphQuery.isError ? (
-                <Text size="sm" c="red">Could not compute the state graph: {(graphQuery.error as Error).message}</Text>
+                <Text size="sm" c={dangerColor}>Could not compute the state graph: {(graphQuery.error as Error).message}</Text>
               ) : (
                 <JugglingLoader message="Computing state graph..." />
               )
@@ -218,7 +219,7 @@ export function SiteswapGraphPanel() {
             {loadState === 'loading' ? <JugglingLoader message="Generating graph…" /> : null}
 
             {loadState === 'error' ? (
-              <Alert color="red" title="Could not load graph from server">
+              <Alert color={dangerColor} title="Could not load graph from server">
                 Make sure the backend is running. Attempted URL:{' '}
                 <Code>{graphUrl}</Code>
               </Alert>

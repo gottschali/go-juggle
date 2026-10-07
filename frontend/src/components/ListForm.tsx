@@ -7,6 +7,7 @@ import type { TrickList } from '../api/types'
 import { listIcons } from '../icons'
 import { uuidv7 } from '../lib/uuid'
 import { ListIcon } from './ListIcon'
+import { dangerColor } from '../colors'
 
 const digits = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
 
@@ -91,7 +92,7 @@ export function ListForm({
         </Text>
       </Stack>
       {error ? (
-        <Alert color="red" title="Could not save list">
+        <Alert color={dangerColor} title="Could not save list">
           {error}
         </Alert>
       ) : null}

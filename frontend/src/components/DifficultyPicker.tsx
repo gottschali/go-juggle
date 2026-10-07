@@ -1,11 +1,8 @@
 import { Group, Input, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { useState } from 'react'
+import { difficultyLevelColor } from '../colors'
 
-/** Green for easy through red for hard, one shade per level. */
-const levelColor = (n: number) => {
-  const hue = Math.round(130 - ((n - 1) / 9) * 130)
-  return `hsl(${hue} 65% 50%)`
-}
+const levelColor = difficultyLevelColor
 
 interface DifficultyPickerProps {
   /** 1-10, or '' for not rated. */

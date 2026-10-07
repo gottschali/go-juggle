@@ -17,6 +17,7 @@ import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { LogPracticeForm } from './LogPracticeForm'
 import { MetricValueInput } from './MetricValueInput'
 import { ProjectForm } from './ProjectsPanel'
+import { achievedColor, dangerColor, openGoalColor } from '../colors'
 
 function goalProgressLabel(goal: Goal, value: number): string {
   return formatMetricValue(goal.metric, value, goal.stat === 'mean' ? 1 : 0)
@@ -66,7 +67,7 @@ function GoalProjectsMenu({ goal }: { goal: Goal }) {
             )
           })}
           {error ? (
-            <Text size="xs" c="red" px="sm" maw={220}>
+            <Text size="xs" c={dangerColor} px="sm" maw={220}>
               {error}
             </Text>
           ) : null}
@@ -114,7 +115,7 @@ function GoalRow({ goal }: { goal: Goal }) {
         </Text>
         <Group gap={4} wrap="nowrap">
           {achieved ? (
-            <Badge color="green" leftSection={<AchievedIcon size={10} />}>
+            <Badge color={achievedColor} leftSection={<AchievedIcon size={10} />}>
               Achieved
             </Badge>
           ) : confirmingAchieve ? (
@@ -122,7 +123,7 @@ function GoalRow({ goal }: { goal: Goal }) {
               <Text size="xs" c="dimmed">
                 No log recorded this -- can&apos;t be undone.
               </Text>
-              <Button size="xs" color="green" onClick={() => achieveMutation.mutate()} loading={achieveMutation.isPending}>
+              <Button size="xs" color={achievedColor} onClick={() => achieveMutation.mutate()} loading={achieveMutation.isPending}>
                 Confirm
               </Button>
               <Button size="xs" variant="subtle" onClick={() => setConfirmingAchieve(false)}>
@@ -145,7 +146,7 @@ function GoalRow({ goal }: { goal: Goal }) {
           <Tooltip label="Delete goal">
             <ActionIcon
               size="sm"
-              color="red"
+              color={dangerColor}
               variant="subtle"
               aria-label="Delete goal"
               onClick={() => deleteMutation.mutate()}
@@ -156,7 +157,7 @@ function GoalRow({ goal }: { goal: Goal }) {
           </Tooltip>
         </Group>
       </Group>
-      <Progress value={goal.progress * 100} size="sm" color={achieved ? 'green' : 'blue'} />
+      <Progress value={goal.progress * 100} size="sm" color={achieved ? achievedColor : openGoalColor} />
     </Stack>
   )
 }
@@ -269,7 +270,7 @@ function LogRow({ log }: { log: PracticeLog }) {
       <Table.Td>{log.metric}</Table.Td>
       <Table.Td>{value}</Table.Td>
       <Table.Td>
-        <ActionIcon size="sm" color="red" variant="subtle" aria-label="Delete log" onClick={() => setConfirming(true)}>
+        <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label="Delete log" onClick={() => setConfirming(true)}>
           <DeleteIcon size={14} />
         </ActionIcon>
         <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this log" onConfirm={remove}>

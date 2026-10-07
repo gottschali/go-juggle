@@ -31,6 +31,7 @@ import { ShareButton } from './ShareButton'
 import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
+import { dangerColor, invalidColor, validColor, warningColor } from '../colors'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -148,7 +149,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
       ) : null}
 
       {query.error instanceof Error ? (
-        <Alert color="red" title="Unable to load siteswap info">
+        <Alert color={dangerColor} title="Unable to load siteswap info">
           {query.error.message}
         </Alert>
       ) : null}
@@ -158,7 +159,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
           <Group gap="xs" justify="space-between" wrap="nowrap">
             <Group gap="xs">
               <Text fw={600}>{info.notation}</Text>
-              <Badge color={info.valid ? 'green' : 'red'} variant="light">
+              <Badge color={info.valid ? validColor : invalidColor} variant="light">
                 {info.valid ? 'Valid' : 'Invalid'}
               </Badge>
               {info.normalized ? <Badge variant="outline">Normalized</Badge> : null}
@@ -178,7 +179,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
           ) : null}
 
           {!info.valid && info.error ? (
-            <Alert color="orange" title="Parsing error">
+            <Alert color={invalidColor} title="Parsing error">
               {info.error}
             </Alert>
           ) : null}
@@ -232,7 +233,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                 </Group>
 
                 {graphMode === 'full' && largeGraphPending && graphSize ? (
-                  <Alert color="yellow" icon={<WarningIcon size={18} />} title="This graph is large">
+                  <Alert color={warningColor} icon={<WarningIcon size={18} />} title="This graph is large">
                     <Stack gap="xs" align="flex-start">
                       <Text size="sm">
                         {info.props} props with throws up to {info.max_height} make{' '}
@@ -240,7 +241,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                         {graphSize.transitions.toLocaleString('en-US')} throws between them. Drawing them all can
                         take a while and slow the page down.
                       </Text>
-                      <Button size="xs" variant="light" color="yellow" onClick={() => setApprovedLargeGraph(graphKey)}>
+                      <Button size="xs" variant="light" color={warningColor} onClick={() => setApprovedLargeGraph(graphKey)}>
                         Show the full graph anyway
                       </Button>
                     </Stack>
@@ -250,7 +251,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                     <SiteswapStateGraph data={graphQuery.data} patternView={patternTrimmed} />
                   </JugglingLoaderSuspense>
                 ) : graphQuery.isError ? (
-                  <Text size="sm" c="red">
+                  <Text size="sm" c={dangerColor}>
                     Could not compute the state graph: {(graphQuery.error as Error).message}
                   </Text>
                 ) : (

@@ -3,6 +3,7 @@ import { SettingsIcon } from '../icons'
 import { useState, type ReactNode } from 'react'
 import type { ActionIconProps } from '@mantine/core'
 import classes from './CornerSettingsPopover.module.css'
+import { neutralColor } from '../colors'
 
 interface CornerSettingsPopoverProps {
   /** Tooltip and accessible label for the gear button, e.g. "Graph settings". */
@@ -44,7 +45,7 @@ export function CornerSettingsPopover({
               style={opened ? { opacity: 1 } : undefined}
               size={buttonSize}
               variant="subtle"
-              color="gray"
+              color={neutralColor}
               aria-label={label}
               onClick={() => setOpened((o) => !o)}
             >

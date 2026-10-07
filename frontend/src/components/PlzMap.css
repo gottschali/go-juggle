@@ -25,18 +25,18 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  border: 2px solid var(--mantine-color-white);
+  box-shadow: var(--mantine-shadow-sm);
   box-sizing: border-box;
 }
 
 .plz-marker-ball {
-  background: var(--mantine-color-blue-filled);
+  background: var(--color-open);
 }
 
 .plz-marker-partial,
 .plz-marker-done {
-  color: #fff;
+  color: var(--mantine-color-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -46,10 +46,10 @@
 }
 
 .plz-marker-done {
-  background: var(--mantine-color-teal-filled);
+  background: var(--color-achieved);
 }
 
 /* A rotation of the pattern is done: half done, half open. */
 .plz-marker-partial {
-  background: linear-gradient(90deg, var(--mantine-color-teal-filled) 50%, var(--mantine-color-blue-filled) 50%);
+  background: linear-gradient(90deg, var(--color-achieved) 50%, var(--color-open) 50%);
 }

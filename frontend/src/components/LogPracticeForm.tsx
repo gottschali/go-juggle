@@ -8,6 +8,7 @@ import { invalidatePracticeData } from '../lib/practiceQueries'
 import { MetricValueInput } from './MetricValueInput'
 import { TrickPicker } from './TrickPicker'
 import { uuidv7 } from '../lib/uuid'
+import { dangerColor } from '../colors'
 
 interface LogPracticeFormProps {
   /** Fixes the trick (e.g. opened from a trick's detail page). Omit to show a trick picker. */
@@ -71,7 +72,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId, onLogged, pe
         </Button>
       </Group>
       {mutation.isError ? (
-        <Text size="xs" c="red">
+        <Text size="xs" c={dangerColor}>
           {(mutation.error as Error).message}
         </Text>
       ) : null}

@@ -7,7 +7,7 @@
 }
 
 .track {
-  stroke: var(--color-text-muted);
+  stroke: var(--mantine-color-dimmed);
   stroke-width: 0.25;
   fill: none;
   d: var(--juggling-path);
@@ -15,7 +15,7 @@
 
 .ball {
   stroke-width: 0.1px;
-  stroke: var(--color-black);
+  stroke: var(--mantine-color-text);
   offset-path: var(--juggling-path);
   animation: juggle 3s linear infinite;
 }

@@ -15,6 +15,7 @@ import { mountSvgInteractive, type SvgInteractive } from '../graph/renderers/Svg
 import type { LayoutId, Positions, SimLink } from '../graph/layouts/types'
 import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../graph/expert/ForceConfig'
 import { SiteswapLink } from './SiteswapLink'
+import { accentColor, dangerColor, neutralColor } from '../colors'
 
 const WIDTH = 640
 const HEIGHT = 480
@@ -335,11 +336,11 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                       <Paper key={segIdx} withBorder p="xs" radius="sm">
                         <Group gap={4} align="center">
                           <Text size="xs" c="dimmed">starting at</Text>
-                          <Badge variant="outline" color="blue" radius="sm" tt="none" px={6}>
+                          <Badge variant="outline" color={accentColor} radius="sm" tt="none" px={6}>
                             <Code fz="xs">{seg.startSource}</Code>
                           </Badge>
                           <Tooltip label="Remove">
-                            <ActionIcon size="xs" variant="subtle" color="red" onClick={() => removeSegment(segIdx)}>
+                            <ActionIcon size="xs" variant="subtle" color={dangerColor} onClick={() => removeSegment(segIdx)}>
                               <ClearIcon size={11} weight="fill" />
                             </ActionIcon>
                           </Tooltip>
@@ -365,7 +366,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                       <Group gap={4} wrap="wrap" align="center">
                         {items.map((item, itemIdx) =>
                           item.type === 'state' ? (
-                            <Badge key={itemIdx} variant="outline" color="gray" radius="sm" tt="none" px={6}>
+                            <Badge key={itemIdx} variant="outline" color={neutralColor} radius="sm" tt="none" px={6}>
                               <Code fz="xs">{item.value}</Code>
                             </Badge>
                           ) : (
@@ -376,7 +377,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                                 <ActionIcon
                                   size="xs"
                                   variant="subtle"
-                                  color="gray"
+                                  color={neutralColor}
                                   onClick={() => eraseStep(segIdx, item.keyIdx)}
                                 >
                                   <ClearIcon size={11} />
@@ -386,7 +387,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                           ),
                         )}
                         <Tooltip label="Remove this path">
-                          <ActionIcon size="sm" variant="subtle" color="red" onClick={() => removeSegment(segIdx)}>
+                          <ActionIcon size="sm" variant="subtle" color={dangerColor} onClick={() => removeSegment(segIdx)}>
                             <ClearIcon size={14} weight="fill" />
                           </ActionIcon>
                         </Tooltip>

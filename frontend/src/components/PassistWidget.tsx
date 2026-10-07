@@ -1,6 +1,7 @@
 import { Alert } from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
 import type { Jif } from '../lib/jif'
+import { invalidColor } from '../colors'
 
 interface PassistWidgetInstance {
   $destroy: () => void
@@ -54,7 +55,7 @@ export function PassistWidget({ moduleUrl, jif, height = 320 }: PassistWidgetPro
 
   if (error) {
     return (
-      <Alert color="orange" title="Could not render this pattern">
+      <Alert color={invalidColor} title="Could not render this pattern">
         {error}
       </Alert>
     )

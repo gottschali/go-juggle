@@ -11,6 +11,7 @@ import {
 import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { StateDiagramVisualizer } from './StateDiagramVisualizer'
+import { dangerColor } from '../colors'
 
 export function SiteswapDiagramPanel() {
   const [propsValue, setPropsValue] = useState<number | string>(3)
@@ -82,7 +83,7 @@ export function SiteswapDiagramPanel() {
       {gridQuery.isLoading ? <JugglingLoader message="Generating diagram…" /> : null}
 
       {gridQuery.error instanceof Error ? (
-        <Alert color="red" title="Unable to generate diagram">
+        <Alert color={dangerColor} title="Unable to generate diagram">
           {gridQuery.error.message}
         </Alert>
       ) : null}

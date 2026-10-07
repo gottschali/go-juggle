@@ -20,6 +20,7 @@ import { formatThrows, siteswapFromCards } from '../lib/jugglingCardsSiteswap'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import { SiteswapLink } from './SiteswapLink'
 import classes from './JugglingCardsSequence.module.css'
+import { dangerColor, invalidColor, neutralColor } from '../colors'
 
 interface JugglingCardsSequenceProps {
   balls: number
@@ -97,7 +98,7 @@ export function JugglingCardsSequence({
         <Text fw={600}>
           Sequence <Text component="span" size="sm" c="dimmed">(drag to reorder)</Text>
         </Text>
-        <Button size="compact-sm" variant="light" color="red" leftSection={<DeleteIcon size={14} />} onClick={onClear}>
+        <Button size="compact-sm" variant="light" color={dangerColor} leftSection={<DeleteIcon size={14} />} onClick={onClear}>
           Clear
         </Button>
       </Group>
@@ -159,14 +160,14 @@ export function JugglingCardsSequence({
           <Loader size="sm" />
         </Group>
       ) : !isValid || throws === null ? (
-        <Text c="orange" ta="center">
+        <Text c={invalidColor} ta="center">
           This card walk does not resolve to a valid siteswap.
         </Text>
       ) : (
         <Stack align="center" gap={4}>
           <SiteswapLink pattern={notation} />
           {ballsMismatch && (
-            <Text size="sm" c="orange">
+            <Text size="sm" c={invalidColor}>
               The active throws only use {averageHeight} balls (some balls are parked aloft for the whole period).
             </Text>
           )}
@@ -189,7 +190,7 @@ function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowC
       <Group gap="xs" wrap="nowrap">
         <ActionIcon
           variant="subtle"
-          color="gray"
+          color={neutralColor}
           className={classes.handle}
           aria-label={`Reorder card ${index + 1}`}
           data-testid={`sequence-chip-${index}`}
@@ -202,7 +203,7 @@ function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowC
         </Text>
       </Group>
       {onRemove && (
-        <ActionIcon size="sm" color="red" variant="transparent" onClick={onRemove} aria-label={`Remove card ${index + 1}`}>
+        <ActionIcon size="sm" color={dangerColor} variant="transparent" onClick={onRemove} aria-label={`Remove card ${index + 1}`}>
           <RemoveIcon size={14} />
         </ActionIcon>
       )}

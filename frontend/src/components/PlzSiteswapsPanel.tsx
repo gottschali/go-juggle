@@ -9,6 +9,7 @@ import { PlzLocationFilter, type LocationFilterValue } from './PlzLocationFilter
 import { usePlzChallenge } from '../hooks/usePlzChallenge'
 import { PlzChallengeBar } from './PlzChallenge'
 import { PlzTable, type PlzViewMode } from './PlzTable'
+import { dangerColor } from '../colors'
 
 // leaflet is only needed here, keep it out of the main bundle
 const PlzMap = lazy(() => import('./PlzMap'))
@@ -33,7 +34,7 @@ export function PlzSiteswapsPanel() {
 
   if (query.error instanceof Error) {
     return (
-      <Alert color="red" title="Unable to load the PLZ dataset">
+      <Alert color={dangerColor} title="Unable to load the PLZ dataset">
         {query.error.message}
       </Alert>
     )

@@ -32,6 +32,7 @@ import { RequireSession } from './RequireSession'
 import { SessionControls } from './SessionControls'
 import { SessionTimesEditor } from './SessionTimesEditor'
 import { trickHref, sessionHref } from '../lib/routes'
+import { dangerColor, neutralColor, warningColor } from '../colors'
 
 /** Longer trick names are cut short so the quick-log forms line up. */
 const SUGGESTION_NAME_LENGTH = 25
@@ -101,7 +102,7 @@ function Suggestions() {
                   <Tooltip label={`Snooze: hide it here for ${length}`}>
                     <ActionIcon
                       variant="subtle"
-                      color="gray"
+                      color={neutralColor}
                       aria-label={`Snooze ${name}`}
                       onClick={() => snooze.mutate(s.trick)}
                       loading={snooze.isPending && snooze.variables?.id === s.trick.id}
@@ -144,7 +145,7 @@ function SessionRow({ session }: { session: PracticeSession }) {
         {session.endedAt ? (
           'ended'
         ) : isPaused(session) ? (
-          <Badge size="xs" color="gray">
+          <Badge size="xs" color={neutralColor}>
             paused
           </Badge>
         ) : (
@@ -188,13 +189,13 @@ function SessionList() {
     <Stack gap="sm">
       {running.forgotten && running.session && running.suggestedEnd ? (
         <>
-          <Alert color="yellow" variant="light" title="A session was never ended">
+          <Alert color={warningColor} variant="light" title="A session was never ended">
             <Group justify="space-between" gap="xs">
               <Text size="sm">
                 Your session from {new Date(running.session.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} is
                 still running. Starting a new one asks when it ended.
               </Text>
-              <Button size="xs" variant="light" color="yellow" onClick={() => setEndingForgotten('end')}>
+              <Button size="xs" variant="light" color={warningColor} onClick={() => setEndingForgotten('end')}>
                 Set when it ended
               </Button>
             </Group>
@@ -309,7 +310,7 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
       </Table.Td>
       <Table.Td w={40}>
         <Tooltip label="Delete log">
-          <ActionIcon variant="subtle" color="red" aria-label={`Delete the ${name} log`} onClick={() => setConfirming(true)}>
+          <ActionIcon variant="subtle" color={dangerColor} aria-label={`Delete the ${name} log`} onClick={() => setConfirming(true)}>
             <DeleteIcon size={16} />
           </ActionIcon>
         </Tooltip>
@@ -340,7 +341,7 @@ function DeleteSessionButton({ session, logCount, onDeleted }: { session: Practi
       <Tooltip label={empty ? 'Delete session' : 'Only an empty session can be deleted: delete its logs first'}>
         <ActionIcon
           variant="subtle"
-          color="red"
+          color={dangerColor}
           aria-label="Delete session"
           // data-disabled rather than disabled: a disabled button gets no
           // hover, so the tooltip explaining why would never show.
@@ -403,7 +404,7 @@ function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; on
           Log practice
         </Text>
         {session && startedOverADayAgo(session) ? (
-          <Alert color="yellow" variant="light" p="xs">
+          <Alert color={warningColor} variant="light" p="xs">
             <Text size="xs">
               This session started {new Date(session.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}, over a
               day ago. Logs added here go into it{session.endedAt ? ', dated to when it ended' : ''}.

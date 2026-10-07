@@ -13,9 +13,10 @@ type NodeSelection = d3.Selection<SVGCircleElement, DiagramNode, SVGSVGElement, 
 type LinkSelection = d3.Selection<SVGPathElement, DiagramLink, SVGSVGElement, unknown>;
 
 import { ORBIT_COLORS } from "../lib/orbitColors";
+import { ladderStrokeColors, themeVar } from '../colors';
 
-const STROKE_DEFAULT = 'var(--mantine-color-gray-5)';
-const STROKE_DIMMED  = 'var(--mantine-color-gray-3)';
+const STROKE_DEFAULT = themeVar(ladderStrokeColors.normal);
+const STROKE_DIMMED  = themeVar(ladderStrokeColors.dimmed);
 const TEXT_COLOR     = 'var(--mantine-color-text)';
 
 const LINE_DIFF     = 90;

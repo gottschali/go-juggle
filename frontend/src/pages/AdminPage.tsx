@@ -25,6 +25,7 @@ import { TimeBarChart } from '../components/charts/TimeBarChart'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { AdminIcon, BanIcon, CopyIcon, DoneIcon, MoreIcon, PasswordIcon, SearchIcon } from '../icons'
 import { timeAgo } from '../lib/relativeTime'
+import { dangerColor, neutralColor } from '../colors'
 
 /** A headline number with its label. */
 function StatTile({ label, value, hint }: { label: string; value: number; hint?: string }) {
@@ -56,7 +57,7 @@ function Stats() {
   const stats = statsQuery.data
   if (statsQuery.error) {
     return (
-      <Alert color="red" title="Unable to load statistics">
+      <Alert color={dangerColor} title="Unable to load statistics">
         {(statsQuery.error as Error).message}
       </Alert>
     )
@@ -171,7 +172,7 @@ function Users({ selfId }: { selfId: string }) {
         />
       </Group>
       {error ? (
-        <Alert color="red" withCloseButton onClose={() => setError(null)}>
+        <Alert color={dangerColor} withCloseButton onClose={() => setError(null)}>
           {error}
         </Alert>
       ) : null}
@@ -200,7 +201,7 @@ function Users({ selfId }: { selfId: string }) {
                   </Badge>
                 ) : null}
                 {u.bannedAt ? (
-                  <Badge size="xs" color="red" variant="light">
+                  <Badge size="xs" color={dangerColor} variant="light">
                     Banned
                   </Badge>
                 ) : null}
@@ -220,7 +221,7 @@ function Users({ selfId }: { selfId: string }) {
               u.id === selfId ? null : (
                 <Menu position="bottom-end" shadow="md">
                   <Menu.Target>
-                    <ActionIcon variant="subtle" color="gray" aria-label={`Actions for ${u.username}`}>
+                    <ActionIcon variant="subtle" color={neutralColor} aria-label={`Actions for ${u.username}`}>
                       <MoreIcon size={16} />
                     </ActionIcon>
                   </Menu.Target>
@@ -233,7 +234,7 @@ function Users({ selfId }: { selfId: string }) {
                         Lift ban
                       </Menu.Item>
                     ) : (
-                      <Menu.Item color="red" leftSection={<BanIcon size={14} />} onClick={() => setConfirming({ user: u, action: 'ban' })}>
+                      <Menu.Item color={dangerColor} leftSection={<BanIcon size={14} />} onClick={() => setConfirming({ user: u, action: 'ban' })}>
                         Ban
                       </Menu.Item>
                     )}
@@ -260,7 +261,7 @@ function Users({ selfId }: { selfId: string }) {
                 Cancel
               </Button>
               <Button
-                color={confirming.action === 'ban' ? 'red' : undefined}
+                color={confirming.action === 'ban' ? dangerColor : undefined}
                 loading={ban.isPending || resetPassword.isPending}
                 onClick={() =>
                   confirming.action === 'ban'
@@ -289,7 +290,7 @@ export function AdminPage() {
   if (meQuery.isLoading) return null
   if (!me?.isAdmin) {
     return (
-      <Alert color="gray" title="Admins only" maw={480}>
+      <Alert color={neutralColor} title="Admins only" maw={480}>
         This page is only for admins.
       </Alert>
     )

@@ -1,4 +1,5 @@
 import { newArrivalCounts, type JugglingCard } from '../lib/jugglingCards'
+import { cardColors, themeVar } from '../colors'
 
 const WIDTH = 120
 const HEIGHT = 120
@@ -41,12 +42,12 @@ export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext 
 
   if (connectPrev) {
     arrivalY.forEach((y, i) => {
-      paths.push({ key: `stub-a-${i}`, d: `M 0 ${y} L ${LEFT_X} ${y}`, color: 'var(--mantine-color-gray-6)' })
+      paths.push({ key: `stub-a-${i}`, d: `M 0 ${y} L ${LEFT_X} ${y}`, color: themeVar(cardColors.prop) })
     })
   }
   if (connectNext) {
     departureY.forEach((y, i) => {
-      paths.push({ key: `stub-d-${i}`, d: `M ${RIGHT_X} ${y} L ${WIDTH} ${y}`, color: 'var(--mantine-color-gray-6)' })
+      paths.push({ key: `stub-d-${i}`, d: `M ${RIGHT_X} ${y} L ${WIDTH} ${y}`, color: themeVar(cardColors.prop) })
     })
   }
 
@@ -56,7 +57,7 @@ export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext 
       paths.push({
         key: `ground-${i}`,
         d: `M ${LEFT_X} ${y0} Q ${(LEFT_X + CENTER_X) / 2} ${(y0 + GROUND_Y) / 2}, ${CENTER_X} ${GROUND_Y}`,
-        color: 'var(--mantine-color-red-6)',
+        color: themeVar(cardColors.throw),
       })
       return
     }
@@ -65,7 +66,7 @@ export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext 
     paths.push({
       key: `continue-${i}`,
       d: `M ${LEFT_X} ${y0} Q ${CENTER_X} ${(y0 + y1) / 2}, ${RIGHT_X} ${y1}`,
-      color: 'var(--mantine-color-gray-6)',
+      color: themeVar(cardColors.prop),
     })
   })
 
@@ -75,7 +76,7 @@ export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext 
       paths.push({
         key: `new-${departureIndex}`,
         d: `M ${CENTER_X} ${GROUND_Y} Q ${(CENTER_X + RIGHT_X) / 2} ${(GROUND_Y + y1) / 2}, ${RIGHT_X} ${y1}`,
-        color: 'var(--mantine-color-red-6)',
+        color: themeVar(cardColors.throw),
       })
     }
   }
@@ -93,18 +94,18 @@ export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext 
           x={LEFT_X}
           y={arrivalY[i]}
           value={value}
-          color={isThrow && i === 0 ? 'var(--mantine-color-blue-6)' : 'var(--mantine-color-gray-6)'}
+          color={isThrow && i === 0 ? themeVar(cardColors.active) : themeVar(cardColors.prop)}
         />
       ))}
       {departure.map((value, i) => (
-        <CardNode key={`d${i}`} x={RIGHT_X} y={departureY[i]} value={value} color="var(--mantine-color-gray-6)" />
+        <CardNode key={`d${i}`} x={RIGHT_X} y={departureY[i]} value={value} color={themeVar(cardColors.prop)} />
       ))}
       {isThrow && (
         <circle
           cx={CENTER_X}
           cy={GROUND_Y}
           r={NODE_RADIUS * 0.75}
-          fill="var(--mantine-color-red-6)"
+          fill={themeVar(cardColors.throw)}
           stroke="var(--mantine-color-body)"
           strokeWidth={1.5}
         />
@@ -117,7 +118,7 @@ function CardNode({ x, y, value, color }: { x: number; y: number; value: number;
   return (
     <g>
       <circle cx={x} cy={y} r={NODE_RADIUS} fill={color} stroke="var(--mantine-color-body)" strokeWidth={1.5} />
-      <text x={x} y={y} textAnchor="middle" dy="0.32em" fontSize={11} fontWeight={700} fill="white">
+      <text x={x} y={y} textAnchor="middle" dy="0.32em" fontSize={11} fontWeight={700} fill="var(--mantine-color-white)">
         {value}
       </text>
     </g>

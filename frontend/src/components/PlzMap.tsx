@@ -10,6 +10,7 @@ import type { PlzChallenge } from '../hooks/usePlzChallenge'
 import { PlzStatusCell } from './PlzChallenge'
 import { CantonFlag, TownCoat } from './PlzFlags'
 import { SiteswapLink } from './SiteswapLink'
+import { mapFilterColor } from '../colors'
 
 const SWITZERLAND_CENTER: [number, number] = [46.8, 8.2]
 const SWITZERLAND_ZOOM = 8
@@ -71,7 +72,7 @@ export default function PlzMap({
           <Circle
             center={[filterCenter.lat, filterCenter.lon]}
             radius={radiusKm * 1000}
-            pathOptions={{ color: '#228be6', fillOpacity: 0.05 }}
+            pathOptions={{ color: mapFilterColor, fillOpacity: 0.05 }}
           />
         ) : null}
         {entries

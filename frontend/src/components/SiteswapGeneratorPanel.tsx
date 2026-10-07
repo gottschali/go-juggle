@@ -39,6 +39,7 @@ import type { SortCriterion } from '../lib/sortOrder'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
+import { accentColor, dangerColor, infoColor, warningColor } from '../colors'
 
 type FilterMode = 'include' | 'exclude' | 'only'
 type ViewMode = 'list' | 'table'
@@ -311,7 +312,7 @@ export function SiteswapGeneratorPanel() {
           <div>
             <Group justify="space-between" mb={4}>
               <Text size="sm" fw={600} style={{ lineHeight: 1.3 }}>Height range</Text>
-              <Text size="sm" fw={600} c="blue" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <Text size="sm" fw={600} c={accentColor} style={{ fontVariantNumeric: 'tabular-nums' }}>
                 {throwToChar(heightLow)} – {throwToChar(heightHigh)}
               </Text>
             </Group>
@@ -328,7 +329,7 @@ export function SiteswapGeneratorPanel() {
           <div>
             <Group justify="space-between" mb={4}>
               <Text size="sm" fw={600} style={{ lineHeight: 1.3 }}>Period</Text>
-              <Text size="sm" fw={600} c="blue" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <Text size="sm" fw={600} c={accentColor} style={{ fontVariantNumeric: 'tabular-nums' }}>
                 {periodLow} – {periodHigh}
               </Text>
             </Group>
@@ -389,7 +390,7 @@ export function SiteswapGeneratorPanel() {
         ) : null}
 
         {error ? (
-          <Alert color="red" title="Unable to generate patterns">
+          <Alert color={dangerColor} title="Unable to generate patterns">
             {error.message}
           </Alert>
         ) : null}
@@ -452,14 +453,14 @@ export function SiteswapGeneratorPanel() {
               </Group>
 
               {truncated ? (
-                <Alert color="yellow" variant="light" py="xs">
+                <Alert color={warningColor} variant="light" py="xs">
                   Stopped at the limit of {formatLimit(limit)} patterns - raise the result limit to
                   search further.
                 </Alert>
               ) : null}
 
               {status === 'stopped' && !truncated ? (
-                <Alert color="blue" variant="light" py="xs">
+                <Alert color={infoColor} variant="light" py="xs">
                   Search stopped early; these are the patterns found so far.
                 </Alert>
               ) : null}

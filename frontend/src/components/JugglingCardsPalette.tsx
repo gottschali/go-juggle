@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { groupByArrival, type JugglingCard } from '../lib/jugglingCards'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import classes from './JugglingCardsPalette.module.css'
+import { validTextColor } from '../colors'
 
 interface JugglingCardsPaletteProps {
   cards: JugglingCard[]
@@ -121,7 +122,7 @@ function CardCell({
       disabled={disabled}
     >
       <JugglingCardDiagram card={card} />
-      <Text ta="center" size="xs" c={closesLoop ? 'green.7' : 'dimmed'} fw={closesLoop ? 600 : 400}>
+      <Text ta="center" size="xs" c={closesLoop ? validTextColor : 'dimmed'} fw={closesLoop ? 600 : 400}>
         {closesLoop ? `✓ ${compositionLabel(card.departure)}` : `→ ${compositionLabel(card.departure)}`}
       </Text>
     </UnstyledButton>

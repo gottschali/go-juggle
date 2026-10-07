@@ -65,11 +65,12 @@ import { TrickBatchActions } from './TrickBatchActions'
 import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, trickHref } from '../lib/routes'
+import { dangerColor, neutralColor, sharedColor, warningColor } from '../colors'
 
 function VisibilityBadge({ list }: { list: TrickList }) {
   if (list.builtIn) return <Badge variant="light">Built-in</Badge>
   return list.visibility === 'public' ? (
-    <Badge variant="light" color="teal" leftSection={<PublicIcon size={10} />}>
+    <Badge variant="light" color={sharedColor} leftSection={<PublicIcon size={10} />}>
       Public
     </Badge>
   ) : (
@@ -221,7 +222,7 @@ function DiscoverLists() {
       </Group>
       {query.isLoading ? <Loader size="sm" /> : null}
       {query.error ? (
-        <Alert color="red" title="Unable to load public lists">
+        <Alert color={dangerColor} title="Unable to load public lists">
           {(query.error as Error).message}
         </Alert>
       ) : null}
@@ -269,7 +270,7 @@ function ListsOverview() {
 
       {listsQuery.isLoading ? <Loader size="sm" /> : null}
       {listsQuery.error ? (
-        <Alert color="red" title="Unable to load lists">
+        <Alert color={dangerColor} title="Unable to load lists">
           {(listsQuery.error as Error).message}
         </Alert>
       ) : null}
@@ -317,7 +318,7 @@ function EntryRow({
       }}
     >
       {editable ? (
-        <ActionIcon variant="subtle" color="gray" aria-label="Drag to reorder" style={{ cursor: 'grab' }} {...attributes} {...listeners}>
+        <ActionIcon variant="subtle" color={neutralColor} aria-label="Drag to reorder" style={{ cursor: 'grab' }} {...attributes} {...listeners}>
           <DragHandleIcon size={16} />
         </ActionIcon>
       ) : null}
@@ -334,7 +335,7 @@ function EntryRow({
       ) : null}
       {editable ? (
         <Tooltip label="Remove from list">
-          <ActionIcon size="sm" color="red" variant="subtle" aria-label={`Remove ${trickLabel(entry.trick)}`} onClick={onRemove}>
+          <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label={`Remove ${trickLabel(entry.trick)}`} onClick={onRemove}>
             <DeleteIcon size={14} />
           </ActionIcon>
         </Tooltip>
@@ -451,7 +452,7 @@ function ListEntries({ list }: { list: TrickList }) {
         </Group>
       ) : null}
       {moveError ? (
-        <Alert color="yellow" withCloseButton onClose={() => setMoveError(null)}>
+        <Alert color={warningColor} withCloseButton onClose={() => setMoveError(null)}>
           {moveError}
         </Alert>
       ) : null}
@@ -557,7 +558,7 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
             </Button>
             {confirmingDelete ? (
               <>
-                <Button size="xs" color="red" onClick={() => remove.mutate()} loading={remove.isPending}>
+                <Button size="xs" color={dangerColor} onClick={() => remove.mutate()} loading={remove.isPending}>
                   Delete list
                 </Button>
                 <Button size="xs" variant="subtle" onClick={() => setConfirmingDelete(false)}>
@@ -566,7 +567,7 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
               </>
             ) : (
               <Tooltip label="Delete list">
-                <ActionIcon color="red" variant="subtle" aria-label="Delete list" onClick={() => setConfirmingDelete(true)}>
+                <ActionIcon color={dangerColor} variant="subtle" aria-label="Delete list" onClick={() => setConfirmingDelete(true)}>
                   <DeleteIcon size={16} />
                 </ActionIcon>
               </Tooltip>
@@ -577,11 +578,11 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
 
       {listQuery.error ? (
         loggedIn ? (
-          <Alert color="red" title="Unable to load list">
+          <Alert color={dangerColor} title="Unable to load list">
             {(listQuery.error as Error).message}
           </Alert>
         ) : (
-          <Alert color="gray" title="This list isn't public">
+          <Alert color={neutralColor} title="This list isn't public">
             <Stack gap="xs" align="flex-start">
               <Text size="sm">If it's yours, log in to see it.</Text>
               <LoginButton />

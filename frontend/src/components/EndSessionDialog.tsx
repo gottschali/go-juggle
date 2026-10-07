@@ -5,6 +5,7 @@ import { errorMessage } from '../api/auth'
 import { endPracticeSession } from '../api/practice'
 import type { PracticeSession } from '../api/types'
 import { fromLocalInput, sessionTimesProblem, toLocalInput } from '../lib/practiceSession'
+import { dangerColor, warningColor } from '../colors'
 
 interface EndSessionDialogProps {
   session: PracticeSession
@@ -53,12 +54,12 @@ export function EndSessionDialog({ session, suggestedEnd, opened, onClose, onEnd
           data-autofocus
         />
         {problem ? (
-          <Alert color="yellow" variant="light" p="xs">
+          <Alert color={warningColor} variant="light" p="xs">
             <Text size="xs">{problem}</Text>
           </Alert>
         ) : null}
         {error ? (
-          <Alert color="red" variant="light" p="xs" title="Could not end the session">
+          <Alert color={dangerColor} variant="light" p="xs" title="Could not end the session">
             <Text size="xs">{error}</Text>
           </Alert>
         ) : null}

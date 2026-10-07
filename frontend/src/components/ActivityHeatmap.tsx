@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { isoDate } from '../api/stats'
 import type { DayActivity } from '../api/types'
 import { formatDuration } from '../lib/duration'
+import { activityPalette } from '../colors'
 
 const CELL = 12
 const GAP = 3
@@ -10,13 +11,7 @@ const STEP = CELL + GAP
 const LEFT = 28 // room for weekday labels
 const TOP = 16 // room for month labels
 
-const levelColors = [
-  'var(--mantine-color-default-border)',
-  'var(--mantine-color-teal-2)',
-  'var(--mantine-color-teal-4)',
-  'var(--mantine-color-teal-6)',
-  'var(--mantine-color-teal-8)',
-]
+const levelColors = activityPalette
 
 /** 0 for no practice; 1-4 by time practiced, a day with logs but no time counting as 1. */
 function activityLevel(day: DayActivity | undefined): number {

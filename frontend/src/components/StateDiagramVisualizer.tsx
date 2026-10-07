@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CellRef, DiagramCell, DiagramGrid, DiagramPath, SiteswapInfo } from '../api/types'
 import { SiteswapLink } from './SiteswapLink'
 import styles from './StateDiagramVisualizer.module.css'
+import { compositeColor, primeColor, warningColor } from '../colors'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -397,13 +398,13 @@ function WalkControls({ walk, onReset, discoveredInfo }: WalkControlsProps) {
       </Group>
 
       {walk.discovered !== null ? (
-        <Alert color={discoveredInfo?.is_prime ? 'teal' : 'grape'} title="Pattern found">
+        <Alert color={discoveredInfo?.is_prime ? primeColor : compositeColor} title="Pattern found">
           <Group gap="xs">
             <Text fw={700} className={styles.glyph}>
               {walk.discovered ? <SiteswapLink pattern={walk.discovered} /> : '(empty)'}
             </Text>
             {discoveredInfo ? (
-              <Badge variant="light" color={discoveredInfo.is_prime ? 'teal' : 'grape'}>
+              <Badge variant="light" color={discoveredInfo.is_prime ? primeColor : compositeColor}>
                 {discoveredInfo.is_prime ? 'Prime' : 'Composite'}
               </Badge>
             ) : null}
@@ -543,7 +544,7 @@ export function StateDiagramVisualizer({
       </Box>
 
       {tooLarge ? (
-        <Alert color="yellow" title="Diagram too large to render">
+        <Alert color={warningColor} title="Diagram too large to render">
           This diagram has {grid.states.length} states. Reduce the props or max height, or use the
           raw ASCII view below.
         </Alert>

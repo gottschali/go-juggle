@@ -2,15 +2,16 @@ import { canvasEdgeColor, edgePath, NODE_RADIUS } from '../renderers/edgePath'
 import { buildLinks } from '../renderers/reconcile'
 import type { Positions } from '../layouts/types'
 import type { PatternWalk, StateGraphData } from '../../lib/siteswapStateGraph'
+import { canvasAnimationColors } from '../../colors'
 
-const COLOR_TOKEN = '#e8590c'
-const COLOR_NODE_STROKE = '#495057'
-const COLOR_NODE_FILL = '#ffffff'
-const COLOR_NODE_VISITED_STROKE = '#2b8a3e'
-const COLOR_NODE_VISITED_FILL = '#d3f9d8'
-const COLOR_NODE_ACTIVE_STROKE = '#d9480f'
-const COLOR_NODE_ACTIVE_FILL = '#e8590c'
-const COLOR_LABEL = '#212529'
+const COLOR_TOKEN = canvasAnimationColors.token
+const COLOR_NODE_STROKE = canvasAnimationColors.nodeStroke
+const COLOR_NODE_FILL = canvasAnimationColors.nodeFill
+const COLOR_NODE_VISITED_STROKE = canvasAnimationColors.visitedStroke
+const COLOR_NODE_VISITED_FILL = canvasAnimationColors.visitedFill
+const COLOR_NODE_ACTIVE_STROKE = canvasAnimationColors.activeStroke
+const COLOR_NODE_ACTIVE_FILL = canvasAnimationColors.activeFill
+const COLOR_LABEL = canvasAnimationColors.label
 const TOKEN_RADIUS = 5
 const DIM_OPACITY = 0.25
 
@@ -214,7 +215,7 @@ export function drawFrame(opts: DrawFrameOpts): void {
     ctx.strokeStyle = isActive ? COLOR_NODE_ACTIVE_STROKE : isVisited ? COLOR_NODE_VISITED_STROKE : COLOR_NODE_STROKE
     ctx.lineWidth = isActive ? 2.5 : isVisited ? 2 : 1.5
     ctx.stroke()
-    ctx.fillStyle = isActive ? '#ffffff' : COLOR_LABEL
+    ctx.fillStyle = isActive ? canvasAnimationColors.activeLabel : COLOR_LABEL
     ctx.fillText(node.label ?? node.id, p.x, p.y)
   }
 
