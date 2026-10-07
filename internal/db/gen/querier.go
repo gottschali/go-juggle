@@ -41,6 +41,9 @@ type Querier interface {
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
 	// Ending a paused session closes its pause first.
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
+	// A live goal of the user's on a trick that asks for exactly this, so
+	// setting the same goal again reuses it instead of adding a duplicate.
+	FindEqualGoal(ctx context.Context, arg FindEqualGoalParams) (Goal, error)
 	FollowTrickList(ctx context.Context, arg FollowTrickListParams) error
 	GetBuiltinSeedChecksum(ctx context.Context, name string) (string, error)
 	GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error)

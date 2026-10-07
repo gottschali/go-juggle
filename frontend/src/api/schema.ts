@@ -196,6 +196,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/goals/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post goals batch */
+        post: operations["post-goals-batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/goals/{id}": {
         parameters: {
             query?: never;
@@ -1513,6 +1530,16 @@ export interface components {
             /** @description Video links, added as media links */
             videos: string[];
         };
+        Item: {
+            /** @description Client-generated UUIDv7, used if the goal is created */
+            id: string;
+            /** @description Instead of trickId: the user's trick for this siteswap, created if they have none */
+            siteswap?: string;
+            /** Format: double */
+            target: number;
+            /** @description The trick the goal is on */
+            trickId?: string;
+        };
         LinkBody: {
             /**
              * Format: uri
@@ -1781,6 +1808,23 @@ export interface components {
              * @description Email to log in as; creates the user if it doesn't exist yet
              */
             email: string;
+        };
+        "Post-goals-batchRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-goals-batchRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            comparator: "gte" | "lte";
+            items: components["schemas"]["Item"][] | null;
+            /** @enum {string} */
+            metric: "catches" | "duration";
+            /** @description A project of the user's to add every goal to */
+            projectId?: string;
+            /** @enum {string} */
+            stat: "best" | "mean" | "total";
         };
         "Post-goalsRequest": {
             /**
@@ -2851,6 +2895,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoalBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-goals-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-goals-batchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalBody"][] | null;
                 };
             };
             /** @description Error */

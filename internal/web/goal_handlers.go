@@ -145,6 +145,56 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		return respondGoal(ctx, user.ID, goal)
 	}, requireAuth(api, auth))
 
+	batches := service.NewGoalBatchService(deps.Queries, deps.DB)
+	huma.Post(api, "/goals/batch", func(ctx context.Context, input *struct {
+		Body struct {
+			Metric     string `json:"metric" enum:"catches,duration"`
+			Stat       string `json:"stat" enum:"best,mean,total"`
+			Comparator string `json:"comparator" enum:"gte,lte"`
+			ProjectID  string `json:"projectId,omitempty" doc:"A project of the user's to add every goal to"`
+			Items      []struct {
+				ID       string  `json:"id" doc:"Client-generated UUIDv7, used if the goal is created"`
+				TrickID  string  `json:"trickId,omitempty" doc:"The trick the goal is on"`
+				Siteswap string  `json:"siteswap,omitempty" doc:"Instead of trickId: the user's trick for this siteswap, created if they have none"`
+				Target   float64 `json:"target"`
+			} `json:"items" minItems:"1" maxItems:"1000"`
+		}
+	}) (*struct{ Body []goalBody }, error) {
+		user, _ := UserFromContext(ctx)
+		params := service.GoalBatchParams{
+			Metric:     dbgen.Metric(input.Body.Metric),
+			Stat:       dbgen.GoalStat(input.Body.Stat),
+			Comparator: dbgen.Comparator(input.Body.Comparator),
+			Items:      make([]service.GoalBatchItem, len(input.Body.Items)),
+		}
+		var err error
+		if input.Body.ProjectID != "" {
+			if params.ProjectID, err = parseUUID(input.Body.ProjectID); err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+		}
+		for i, item := range input.Body.Items {
+			params.Items[i] = service.GoalBatchItem{Siteswap: item.Siteswap, Target: item.Target}
+			if params.Items[i].ID, err = parseUUID(item.ID); err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+			if item.TrickID != "" {
+				if params.Items[i].TrickID, err = parseUUID(item.TrickID); err != nil {
+					return nil, huma.Error422UnprocessableEntity(err.Error())
+				}
+			}
+		}
+		set, err := batches.Set(ctx, user.ID, params)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		body, err := respondGoals(ctx, goals, tricks, user.ID, set)
+		if err != nil {
+			return nil, err
+		}
+		return &struct{ Body []goalBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
 	huma.Get(api, "/goals", func(ctx context.Context, input *struct {
 		TrickID string `query:"trickId"`
 	}) (*struct{ Body []goalBody }, error) {
