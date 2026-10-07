@@ -2,6 +2,7 @@ import '@mantine/core/styles.css'
 import 'mantine-datatable/styles.layer.css'
 import { MantineProvider } from '@mantine/core'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { HTTPError } from 'ky'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
@@ -21,6 +22,9 @@ const queryClient = new QueryClient({
       // Siteswap queries run in the local WASM module, not over the network,
       // so don't pause them while the browser is offline.
       networkMode: 'always',
+      // A 4xx (not found, not allowed, ...) won't go away by asking again;
+      // only server and network errors are worth retrying.
+      retry: (failureCount, error) => !(error instanceof HTTPError && error.response.status < 500) && failureCount < 3,
     },
   },
 })
