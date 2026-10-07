@@ -12,6 +12,7 @@ import { applyDirection, compareBy } from '../lib/tableSort'
 import { tagColor } from '../lib/tagColor'
 import { emptyTrickFilter, filterTricks, isFiltering, type TrickFilter, type TrickRow } from '../lib/trickFilter'
 import { trickHref } from '../lib/routes'
+import { TagSideIcon } from './TagSideIcon'
 
 
 type SortKey = 'name' | 'siteswap' | 'props' | 'difficulty' | 'lastPracticedAt'
@@ -29,7 +30,7 @@ function TagBadges({ tags }: { tags: Tag[] }) {
   return (
     <Group gap={4} wrap="wrap">
       {tags.map((tag) => (
-        <Badge key={tag.id} size="sm" variant="light" color={tagColor(tag.id)}>
+        <Badge key={tag.id} size="sm" variant="light" color={tagColor(tag.id)} leftSection={<TagSideIcon tag={tag} />}>
           {tag.name}
         </Badge>
       ))}

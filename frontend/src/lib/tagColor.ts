@@ -8,3 +8,12 @@ export function tagColor(id: string): string {
   }
   return PALETTE[Math.abs(hash) % PALETTE.length]
 }
+
+/**
+ * The side a tag marks, for the built-in "left" and "right" tags of
+ * one-sided tricks (see internal/builtin), null for any other tag.
+ */
+export function tagSide(tag: { name: string; isFixed: boolean }): 'left' | 'right' | null {
+  if (!tag.isFixed) return null
+  return tag.name === 'left' || tag.name === 'right' ? tag.name : null
+}

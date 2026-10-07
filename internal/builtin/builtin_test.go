@@ -71,6 +71,20 @@ func TestSeed(t *testing.T) {
 		}
 	}
 
+	tags, err := q.ListTagsForOwner(ctx, system.ID)
+	if err != nil {
+		t.Fatalf("tags: %v", err)
+	}
+	fixed := map[string]bool{}
+	for _, tag := range tags {
+		if tag.IsFixed {
+			fixed[tag.Name] = true
+		}
+	}
+	if !fixed[LeftTag] || !fixed[RightTag] {
+		t.Errorf("fixed tags = %v, want %q and %q among them", fixed, LeftTag, RightTag)
+	}
+
 	// Unchanged data: the second run returns before touching any row.
 	before, err := q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: ThreeBallSiteswapsList})
 	if err != nil {

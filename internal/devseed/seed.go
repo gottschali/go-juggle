@@ -125,7 +125,7 @@ func Run(ctx context.Context, dsn string) error {
 	}
 	dev := users[0]
 
-	tagsByName, err := s.fixedTags(ctx, system.ID)
+	tagsByName, err := s.FixedTags(ctx, system.ID, seedFixedTags)
 	if err != nil {
 		return fmt.Errorf("seed tags: %w", err)
 	}
@@ -160,40 +160,6 @@ type seeder struct {
 	*builtin.Seeder
 }
 
-// fixedTags creates the system tags (owner_id NULL), attributed to the
-// system account since created_by is NOT NULL.
-func (s *seeder) fixedTags(ctx context.Context, system pgtype.UUID) (map[string]dbgen.Tag, error) {
-	existing, err := s.Q.ListTagsForOwner(ctx, system)
-	if err != nil {
-		return nil, fmt.Errorf("list existing tags: %w", err)
-	}
-	result := make(map[string]dbgen.Tag, len(seedFixedTags))
-	for _, tag := range existing {
-		result[tag.Name] = tag
-	}
-	for _, name := range seedFixedTags {
-		if _, ok := result[name]; ok {
-			continue
-		}
-		id, err := builtin.NewUUID()
-		if err != nil {
-			return nil, err
-		}
-		created, err := s.Q.CreateTag(ctx, dbgen.CreateTagParams{
-			ID:        id,
-			Name:      name,
-			IsFixed:   true,
-			CreatedAt: s.Now,
-			CreatedBy: system,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("create tag %q: %w", name, err)
-		}
-		log.Printf("created fixed tag %s", name)
-		result[name] = created
-	}
-	return result, nil
-}
 
 // devTricks seeds the dev user's example tricks and returns their ids by
 // name (by siteswap for nameless ones).
