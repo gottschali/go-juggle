@@ -1,4 +1,5 @@
-import { AnimatorIcon, AudioCounterIcon, DashboardIcon, DiagramIcon, ExplorerIcon, GeneratorIcon, JugglingCardsIcon, MatrixIcon, PlzIcon, PracticeLogIcon, ProjectsIcon, SiteswapInfoIcon, StateGraphIcon, TrainerIcon, TrickLibraryIcon, TrickListsIcon, type Icon } from "./icons";
+import { apiDocsUrl } from "./api/client";
+import { AnimatorIcon, ExperimentalIcon, ApiDocsIcon, AudioCounterIcon, DashboardIcon, DiagramIcon, ExplorerIcon, GeneratorIcon, JugglingCardsIcon, MatrixIcon, PlzIcon, PracticeIcon, PracticeLogIcon, ProjectsIcon, SiteswapInfoIcon, SiteswapToolsIcon, StateGraphIcon, TrainerIcon, TrickLibraryIcon, TrickListsIcon, type Icon } from "./icons";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
 import { AudioCounterPanel } from "./components/AudioCounterPanel";
@@ -26,6 +27,8 @@ import { TrickListsPanel } from "./components/TrickListsPanel";
 export interface AppMeta {
   id: string;
   label: string;
+  /** Shorter label for the navigation, where the group already gives context. */
+  navLabel?: string;
   to: string;
   Icon: Icon;
   /** Short description shown on the dashboard card and nav. */
@@ -50,11 +53,12 @@ export const dashboardLink: AppMeta = {
   description: "Overview of all the mini apps.",
 };
 
-/** The mini apps, in navigation order. */
-export const apps: AppMeta[] = [
+/** The siteswap tools, in navigation order. */
+export const siteswapTools: AppMeta[] = [
   {
     id: "info",
     label: "Siteswap Info",
+    navLabel: "Info",
     to: "/apps/info",
     Icon: SiteswapInfoIcon,
     description: "Inspect siteswap properties and validation details.",
@@ -65,6 +69,7 @@ export const apps: AppMeta[] = [
   {
     id: "generator",
     label: "Siteswap Generator",
+    navLabel: "Generator",
     to: "/apps/generator",
     Icon: GeneratorIcon,
     description: "Generate siteswap patterns from constraints.",
@@ -74,6 +79,7 @@ export const apps: AppMeta[] = [
   {
     id: "graph",
     label: "Siteswap Graph",
+    navLabel: "Graph",
     to: "/apps/graph",
     Icon: StateGraphIcon,
     description: "Render a state graph for a props/height configuration.",
@@ -83,6 +89,7 @@ export const apps: AppMeta[] = [
   {
     id: "diagram",
     label: "Siteswap Diagram",
+    navLabel: "Diagram",
     to: "/apps/diagram",
     Icon: DiagramIcon,
     description: "Generate transition tables.",
@@ -93,6 +100,7 @@ export const apps: AppMeta[] = [
   {
     id: "matrix",
     label: "Siteswap Matrix",
+    navLabel: "Matrix",
     to: "/apps/matrix",
     Icon: MatrixIcon,
     description: "Pick a pattern from a matrix.",
@@ -103,6 +111,7 @@ export const apps: AppMeta[] = [
   {
     id: "explorer",
     label: "Siteswap Explorer",
+    navLabel: "Explorer",
     to: "/apps/explorer",
     Icon: ExplorerIcon,
     description: "Build new patterns by swapping landing sites.",
@@ -111,8 +120,66 @@ export const apps: AppMeta[] = [
     page: <SiteswapExplorerPanel />,
   },
   {
+    id: "cards",
+    label: "Juggling Cards",
+    navLabel: "Juggling Cards",
+    to: "/apps/cards",
+    Icon: JugglingCardsIcon,
+    description: "Create juggling patterns using cards.",
+    pageDescription:
+      "Build multiplex juggling patterns from Butler-Choi-Kim-Seo cards, or import a siteswap to see its cards.",
+    page: <JugglingCardsPanel />,
+  },
+];
+
+/** The practice apps, in navigation order. */
+export const practiceApps: AppMeta[] = [
+  {
+    id: "practice-log",
+    label: "Practice Log",
+    navLabel: "Practice Log",
+    to: "/apps/practice-log",
+    Icon: PracticeLogIcon,
+    description: "Log practice attempts, track goals, and see your progress.",
+    pageDescription: "Log practice sessions and attempts, track goals per trick, and see personal records.",
+    page: <PracticeLogPanel />,
+  },
+  {
+    id: "tricks",
+    label: "Trick Library",
+    navLabel: "Trick Library",
+    to: "/apps/tricks",
+    Icon: TrickLibraryIcon,
+    description: "Create and organize your tricks.",
+    pageDescription: "Keep track of your trick inventory and the tricks you are learning.",
+    page: <TrickLibraryPanel />,
+  },
+  {
+    id: "lists",
+    label: "Trick Lists",
+    navLabel: "Trick Lists",
+    to: "/apps/lists",
+    Icon: TrickListsIcon,
+    description: "Collect tricks into ordered lists, and browse built-in ones.",
+    pageDescription:
+      "Collect tricks into ordered lists you can keep private or share, and browse the built-in lists such as the Library of Juggling.",
+    page: <TrickListsPanel />,
+  },
+  {
+    id: "projects",
+    label: "Projects",
+    navLabel: "Projects",
+    to: "/apps/projects",
+    Icon: ProjectsIcon,
+    description: "Group goals into projects and track how close you are.",
+    pageDescription:
+      "Group goals into projects. A project is done once all its goals are; the bar shows both the goals achieved and how far along you are on the rest.",
+    page: <ProjectsPanel />,
+  },
+  {
     id: "trainer",
     label: "Siteswap Trainer",
+    navLabel: "Trainer",
     to: "/apps/trainer",
     Icon: TrainerIcon,
     description: "Practise a pattern as a sliding reel of throws.",
@@ -120,9 +187,20 @@ export const apps: AppMeta[] = [
       "Practise a pattern as a sliding reel of throws with adjustable tempo and an optional metronome.",
     page: <SiteswapTrainerPanel />,
   },
+];
+
+/** The mini apps with a dashboard card, in navigation order. */
+export const apps: AppMeta[] = [...siteswapTools, ...practiceApps];
+
+/**
+ * Experimental mini apps, shown in the navigation under a "Dev" group but
+ * without a dashboard card.
+ */
+export const devApps: AppMeta[] = [
   {
     id: "audio",
     label: "Audio Counter",
+    navLabel: "Audio Counter",
     to: "/apps/audio",
     Icon: AudioCounterIcon,
     description: "Count juggling catches in real time from the microphone.",
@@ -134,63 +212,21 @@ export const apps: AppMeta[] = [
     ),
   },
   {
-    id: "cards",
-    label: "Juggling Cards",
-    to: "/apps/cards",
-    Icon: JugglingCardsIcon,
-    description: "Create juggling patterns using cards.",
+    id: "pattern-animator",
+    label: "Pattern Animator (proto)",
+    navLabel: "Pattern Animator",
+    to: "/apps/pattern-animator",
+    Icon: AnimatorIcon,
+    description: "3D juggler animation engine prototype -- dev harness, not production.",
     pageDescription:
-      "Build multiplex juggling patterns from Butler-Choi-Kim-Seo cards, or import a siteswap to see its cards.",
-    page: <JugglingCardsPanel />,
+      "3D juggler animation engine prototype (docs/ANIMATOR_WORKPLAN.md M0/M3 dev harness).",
+    page: <PatternAnimatorHarness />,
+    fullBleed: true,
   },
-  {
-    id: "tricks",
-    label: "Trick Library",
-    to: "/apps/tricks",
-    Icon: TrickLibraryIcon,
-    description: "Create and organize your tricks.",
-    pageDescription: "Keep track of your trick inventory and the tricks you are learning.",
-    page: <TrickLibraryPanel />,
-  },
-  {
-    id: "lists",
-    label: "Trick Lists",
-    to: "/apps/lists",
-    Icon: TrickListsIcon,
-    description: "Collect tricks into ordered lists, and browse built-in ones.",
-    pageDescription:
-      "Collect tricks into ordered lists you can keep private or share, and browse the built-in lists such as the Library of Juggling.",
-    page: <TrickListsPanel />,
-  },
-  {
-    id: "practice-log",
-    label: "Practice Log",
-    to: "/apps/practice-log",
-    Icon: PracticeLogIcon,
-    description: "Log practice attempts, track goals, and see your progress.",
-    pageDescription: "Log practice sessions and attempts, track goals per trick, and see personal records.",
-    page: <PracticeLogPanel />,
-  },
-  {
-    id: "projects",
-    label: "Projects",
-    to: "/apps/projects",
-    Icon: ProjectsIcon,
-    description: "Group goals into projects and track how close you are.",
-    pageDescription:
-      "Group goals into projects. A project is done once all its goals are; the bar shows both the goals achieved and how far along you are on the rest.",
-    page: <ProjectsPanel />,
-  },
-];
-
-/**
- * Experimental mini apps, shown in the navigation under a "Dev" group but
- * without a dashboard card.
- */
-export const devApps: AppMeta[] = [
   {
     id: "plz",
     label: "PLZ Siteswaps",
+    navLabel: "PLZ Siteswaps",
     to: "/apps/plz",
     Icon: PlzIcon,
     description: "Swiss postal codes that are valid siteswaps.",
@@ -200,6 +236,7 @@ export const devApps: AppMeta[] = [
   {
     id: "animator",
     label: "Graph Animator",
+    navLabel: "Graph Animator",
     to: "/apps/animator",
     Icon: AnimatorIcon,
     description: "Preview and export a state-graph walk animation.",
@@ -207,15 +244,38 @@ export const devApps: AppMeta[] = [
       "Preview and export a state-graph walk animation for a siteswap pattern.",
     page: <AnimatorPanel />,
   },
+];
+
+/** A link out of the SPA, shown in the navigation next to the mini apps. */
+export interface ExternalLink {
+  id: string;
+  label: string;
+  href: string;
+  Icon: Icon;
+}
+
+export type NavItem = AppMeta | ExternalLink;
+
+export const isExternalLink = (item: NavItem): item is ExternalLink => "href" in item;
+
+/** A collapsible section of the navigation. */
+export interface NavGroup {
+  id: string;
+  label: string;
+  Icon: Icon;
+  /** Expanded on first load; a group holding the current page always is. */
+  defaultOpened: boolean;
+  items: NavItem[];
+}
+
+export const navGroups: NavGroup[] = [
+  { id: "tools", label: "Siteswap Tools", Icon: SiteswapToolsIcon, defaultOpened: true, items: siteswapTools },
+  { id: "practice", label: "Practice", Icon: PracticeIcon, defaultOpened: true, items: practiceApps },
   {
-    id: "pattern-animator",
-    label: "Pattern Animator (proto)",
-    to: "/apps/pattern-animator",
-    Icon: AnimatorIcon,
-    description: "3D juggler animation engine prototype -- dev harness, not production.",
-    pageDescription:
-      "3D juggler animation engine prototype (docs/ANIMATOR_WORKPLAN.md M0/M3 dev harness).",
-    page: <PatternAnimatorHarness />,
-    fullBleed: true,
+    id: "dev",
+    label: "Dev",
+    Icon: ExperimentalIcon,
+    defaultOpened: false,
+    items: [{ id: "api-docs", label: "API Docs", href: apiDocsUrl, Icon: ApiDocsIcon }, ...devApps],
   },
 ];
