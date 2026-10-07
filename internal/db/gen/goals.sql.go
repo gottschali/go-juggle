@@ -67,6 +67,56 @@ func (q *Queries) CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, e
 	return i, err
 }
 
+const findEqualGoal = `-- name: FindEqualGoal :one
+SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM goal
+WHERE user_id = $1 AND trick_id = $2 AND metric = $3 AND stat = $4 AND comparator = $5 AND target = $6
+  AND window_sessions IS NULL AND deadline IS NULL AND deleted_at IS NULL
+ORDER BY created_at
+LIMIT 1
+`
+
+type FindEqualGoalParams struct {
+	UserID     pgtype.UUID    `json:"user_id"`
+	TrickID    pgtype.UUID    `json:"trick_id"`
+	Metric     Metric         `json:"metric"`
+	Stat       GoalStat       `json:"stat"`
+	Comparator Comparator     `json:"comparator"`
+	Target     pgtype.Numeric `json:"target"`
+}
+
+// A live goal of the user's on a trick that asks for exactly this, so
+// setting the same goal again reuses it instead of adding a duplicate.
+func (q *Queries) FindEqualGoal(ctx context.Context, arg FindEqualGoalParams) (Goal, error) {
+	row := q.db.QueryRow(ctx, findEqualGoal,
+		arg.UserID,
+		arg.TrickID,
+		arg.Metric,
+		arg.Stat,
+		arg.Comparator,
+		arg.Target,
+	)
+	var i Goal
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TrickID,
+		&i.Metric,
+		&i.Stat,
+		&i.Comparator,
+		&i.Target,
+		&i.WindowSessions,
+		&i.Deadline,
+		&i.AchievedAt,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+	)
+	return i, err
+}
+
 const getGoal = `-- name: GetGoal :one
 SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM goal WHERE id = $1 AND deleted_at IS NULL
 `

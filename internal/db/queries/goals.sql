@@ -24,3 +24,12 @@ RETURNING *;
 
 -- name: SoftDeleteGoal :exec
 UPDATE goal SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1;
+
+-- name: FindEqualGoal :one
+-- A live goal of the user's on a trick that asks for exactly this, so
+-- setting the same goal again reuses it instead of adding a duplicate.
+SELECT * FROM goal
+WHERE user_id = $1 AND trick_id = $2 AND metric = $3 AND stat = $4 AND comparator = $5 AND target = $6
+  AND window_sessions IS NULL AND deadline IS NULL AND deleted_at IS NULL
+ORDER BY created_at
+LIMIT 1;
