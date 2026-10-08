@@ -39,7 +39,7 @@ import {
 } from '../api/projects'
 import type { Goal, Project } from '../api/types'
 import { formatMetricValue } from '../lib/duration'
-import { goalLabel, goalSummary } from '../lib/goals'
+import { goalLabel, goalOrderOptions, goalSummary, sortGoals, type GoalOrder } from '../lib/goals'
 import { projectOrderOptions, sortProjects, type ProjectOrder } from '../lib/projectSort'
 import { uuidv7 } from '../lib/uuid'
 import { ProjectProgress } from './ProjectProgress'
@@ -324,6 +324,7 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
   const projectQuery = useQuery({ queryKey: ['project', projectId], queryFn: () => fetchProject(projectId) })
   const [editing, setEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [goalOrder, setGoalOrder] = useState<GoalOrder>('progress')
   const remove = useMutation({
     mutationFn: () => deleteProject(projectId),
     onSuccess: () => {
@@ -402,22 +403,36 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
           ) : null}
           <ProjectProgress total={project.totalCompletion} relative={project.relativeCompletion} size="lg" />
           <Stack gap="sm">
-            <Group gap="xs">
-              <Text size="sm" fw={500}>
-                Goals
-              </Text>
-              <Text size="sm" c="dimmed" data-testid="project-goal-count">
-                {project.goals.length === 0
-                  ? 'none yet'
-                  : `${project.goals.length} ${project.goals.length === 1 ? 'goal' : 'goals'}, ${project.goals.filter((g) => g.achieved).length} achieved`}
-              </Text>
+            <Group justify="space-between" gap="xs">
+              <Group gap="xs">
+                <Text size="sm" fw={500}>
+                  Goals
+                </Text>
+                <Text size="sm" c="dimmed" data-testid="project-goal-count">
+                  {project.goals.length === 0
+                    ? 'none yet'
+                    : `${project.goals.length} ${project.goals.length === 1 ? 'goal' : 'goals'}, ${project.goals.filter((g) => g.achieved).length} achieved`}
+                </Text>
+              </Group>
+              {project.goals.length > 1 ? (
+                <Select
+                  size="xs"
+                  aria-label="Sort goals"
+                  leftSection={<SortDescendingIcon size={14} />}
+                  data={goalOrderOptions}
+                  value={goalOrder}
+                  onChange={(v) => v && setGoalOrder(v as GoalOrder)}
+                  allowDeselect={false}
+                  w={170}
+                />
+              ) : null}
             </Group>
             {project.goals.length === 0 ? (
               <Text size="sm" c="dimmed">
                 {project.owned ? "Add one of your goals below, or set a new goal on a trick's page." : 'This project has no goals yet.'}
               </Text>
             ) : null}
-            {project.goals.map((g) => (
+            {sortGoals(project.goals, goalOrder).map((g) => (
               <ProjectGoalRow key={g.id} project={project} goal={g} />
             ))}
             {project.owned ? <AddGoalPicker project={project} /> : null}
