@@ -228,7 +228,7 @@ export const devApps: AppMeta[] = [
     Icon: AnimatorIcon,
     description: "3D juggler animation engine prototype -- dev harness, not production.",
     pageDescription:
-      "3D juggler animation engine prototype (docs/ANIMATOR_WORKPLAN.md M0/M3 dev harness).",
+      "3D juggler animation engine prototype: the development harness for the animator packages.",
     page: <PatternAnimatorHarness />,
     fullBleed: true,
   },

@@ -351,11 +351,8 @@ function styledSpin(segs: Segment[], tB: number, rp: ResolvedProp, out: THREE.Qu
 
 /**
  * Builds the three.js scene, rig, camera controls and render loop for a
- * pattern animator, mounted into `el`. Ported verbatim (behavior-for-
- * behavior) from the M0/M1 dev-harness prototype
- * (apps/web/src/components/PatternAnimatorHarness.tsx) as part of the M2
- * package split -- the imperative scene/ref bookkeeping that used to live in
- * React refs is now just closured local state owned by this instance.
+ * pattern animator, mounted into `el`. The imperative scene bookkeeping is
+ * closured local state owned by this instance, so no React refs are needed.
  */
 export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHandle {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
@@ -501,8 +498,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
   // ── carry debug overlay (opts.debug) ──
   // Draws the exact Bezier control polygon carryEval samples for each dwell
-  // carry -- so a handle 2.5-3x its chord (the low-tempo carry-bump overshoot,
-  // see ANIMATOR_WORKPLAN.md) is visible directly. Per carry: the chord (faint
+  // carry -- so a handle 2.5-3x its chord (the low-tempo carry-bump overshoot
+  // curve.ts' chord-aware ceiling prevents) is visible directly. Per carry: the chord (faint
   // grey), the clamped handles p0->c0 / p3->c1 (cyan) with amber control-point
   // markers, the reach-damped-away tail c0->c0Raw (faint cyan), and pink
   // velocity arrows for the catch/throw flight velocities. Rebuilt on setSim

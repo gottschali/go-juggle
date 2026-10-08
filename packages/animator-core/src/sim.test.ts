@@ -3,11 +3,10 @@ import { buildSim } from './sim'
 import { sampleTrack } from './curve'
 import type { ChoreoEvent, ChoreoFn } from './types'
 
-// Golden-frame check pinning buildSim + sampleTrack output, captured right
-// after the M2 package split (docs/ANIMATOR_WORKPLAN.md) so any future
-// engine change to this math produces a reviewed diff instead of a silent
-// drift. Not the full M3 invariant/oracle suite -- just proof this move
-// didn't change behavior.
+// Golden-frame check pinning buildSim + sampleTrack output, so any engine
+// change to this math produces a reviewed diff instead of a silent drift.
+// The broader checks are invariants.test.ts and animator-presets'
+// golden.test.ts and matrix.test.ts.
 const cascadeChoreo: ChoreoFn = (hand): ChoreoEvent => {
   const s = hand === 0 ? 1 : -1
   return {

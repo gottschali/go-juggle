@@ -18,7 +18,7 @@ because of a quiet catch or background noise.
 
 ## Packages & stack
 
-Pure-core / renderer split (load-bearing, per `packages/CLAUDE.md`):
+Pure-core / renderer split (load-bearing, see `packages/README.md`):
 
 - **`@gojuggle/audio-tracker-core`** — pure, framework-agnostic. The tracker
   state machine, the interim energy→probability signal source, the Web Audio

@@ -1,10 +1,9 @@
-// go-juggle animator -- dev harness (M2 rebuild, M5 UX polish pass)
+// go-juggle animator -- dev harness
 // Dev-only route mounting @gojuggle/animator-react's <PatternAnimator> with a
 // persistent top toolbar (pattern/preset/tempo/speed/dwell -- the primary
 // controls) plus a settings popover (layers/view -- secondary) and a bottom
-// transport bar. The engine/rig/scene code that used to live inline here
-// (rev 2 prototype) moved to the @gojuggle/animator-* packages at M2
-// (docs/ANIMATOR_WORKPLAN.md) -- this file only owns app chrome.
+// transport bar. The engine, rig and scene live in the
+// @gojuggle/animator-* packages; this file only owns app chrome.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -192,8 +191,7 @@ export function PatternAnimatorHarness() {
   }
 
   // Harness state is shareable via URL params (?ss=531&preset=factory&
-  // dwell=60&tempo=4&speed=1) -- the M3 dev-loop requirement, served by this
-  // harness rather than a separate bare page.
+  // dwell=60&tempo=4&speed=1), for sharing a state while developing.
   const [searchParams, setSearchParams] = useSearchParams()
   const initialSs = searchParams.get('ss') ?? DEFAULTS.ss
   const [ssText, setSsText] = useState(initialSs)
@@ -518,7 +516,7 @@ export function PatternAnimatorHarness() {
       {/* Normal document flow, not floated over the canvas: the toolbar can
           wrap to 2+ lines and grow when a warning/error alert appears, so it
           must claim real layout height -- overlaying it on the canvas (as
-          the smaller gear icon + corner alerts did pre-M5) hides whatever
+          an earlier gear icon + corner alerts did) hides whatever
           the toolbar covers, which clipped tall throws' apexes (531's peak
           sat right behind the toolbar). The canvas area below gets the
           remaining flex space and resizes live via mount.ts's

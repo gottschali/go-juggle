@@ -11,7 +11,7 @@ export function flightVel(seg: FlightSeg, at: 'start' | 'end', beatDur: number):
   return [(x1 - x0) / T, (y1 - y0) / T, vz]
 }
 
-// passist's arm-reach damping (src/lib/animation.mjs ~414, docs/PRIOR_ART.md):
+// passist's arm-reach damping (src/lib/animation.mjs ~414):
 // applied to velocity-scaled Bezier control offsets so extreme tempo/dwell
 // combinations bend the tangent instead of flinging the hand past arm's
 // length. maxDist = (1.7 + 1.0 - 0.4) hu * 21 cm/hu.
@@ -23,8 +23,8 @@ export const MAX_TANGENT_OFFSET_CM = 48.3
 // but a carry *may* carry interior `carryVia` points (factory drag, JL data,
 // the editor); those shorten the end sub-segments, and a chord-agnostic
 // ceiling would let a large low-tempo flight velocity grow an end handle ~2x
-// its sub-chord -- a textbook Bezier overshoot showing up as an S-bump
-// (docs/ANIMATOR_WORKPLAN.md). The offset stays identity up to `knee` (an exact
+// its sub-chord -- a textbook Bezier overshoot showing up as an S-bump.
+// The offset stays identity up to `knee` (an exact
 // velocity match) then saturates C1-smoothly toward `ceiling`, both a multiple
 // of the local chord. knee 0.85 sits just above the natural high-tempo scoop
 // ratio (~0.79) so default scoops keep exact C1; ceiling 1.5 lets the scoop
@@ -86,7 +86,7 @@ const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
  * (centripetal knot spacing, like crEval) whose end tangents are the
  * adjacent flights' analytic velocities, giving C1 flight->carry->flight
  * joins. Prior art: gunswap's Bezier chain wants control offsets of
- * v * dt/3 (its shipped 0.01/0.015 constants are broken, docs/PRIOR_ART.md);
+ * v * dt/3 (the 0.01/0.015 constants it ships don't match that);
  * passist damps those offsets to stay within arm's reach. Interior tangents
  * are the standard non-uniform Catmull-Rom weighted average, so via points
  * keep behaving like crEval's.
