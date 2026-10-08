@@ -143,3 +143,16 @@ func TestProjectService_SharedProjectsAreReadableByLink(t *testing.T) {
 		t.Errorf("someone else renaming a shared project: err = %v, want ErrNotFound", err)
 	}
 }
+
+func TestCheckIcon(t *testing.T) {
+	for _, icon := range []string{"🎯", "A", "👨‍👩‍👧", "🇨🇭", "❤️", "★"} {
+		if err := checkIcon(icon); err != nil {
+			t.Errorf("checkIcon(%q) = %v, want ok", icon, err)
+		}
+	}
+	for _, icon := range []string{"", " ", "ab", "🎯🎯", "a "} {
+		if err := checkIcon(icon); !errors.Is(err, ErrInvalidIcon) {
+			t.Errorf("checkIcon(%q) = %v, want ErrInvalidIcon", icon, err)
+		}
+	}
+}

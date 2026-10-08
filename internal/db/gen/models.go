@@ -552,6 +552,7 @@ type Project struct {
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
 	Visibility  ProjectVisibility  `json:"visibility"`
+	Icon        pgtype.Text        `json:"icon"`
 }
 
 type ProjectGoal struct {

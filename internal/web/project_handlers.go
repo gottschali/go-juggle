@@ -13,6 +13,7 @@ type projectBody struct {
 	ID          string     `json:"id"`
 	Name        string     `json:"name"`
 	Description *string    `json:"description"`
+	Icon        *string    `json:"icon" doc:"One emoji or character shown on the project's goals, null for none"`
 	Goals       []goalBody `json:"goals" nullable:"false" doc:"In the order they were added"`
 	// Total counts achieved goals only; Relative averages every goal's
 	// progress, so it moves with each log.
@@ -43,6 +44,7 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			ID:                 pgUUID(p.ID),
 			Name:               p.Name,
 			Description:        pgText(p.Description),
+			Icon:               pgText(p.Icon),
 			Goals:              goals,
 			TotalCompletion:    p.Completion.Total,
 			RelativeCompletion: p.Completion.Relative,
@@ -99,6 +101,7 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Description *string  `json:"description,omitempty"`
 			GoalIDs     []string `json:"goalIds,omitempty" doc:"The user's goals to start the project with, if any"`
 			Visibility  string   `json:"visibility,omitempty" enum:"private,shared" default:"private"`
+			Icon        string   `json:"icon,omitempty" doc:"One emoji or character"`
 		}
 	}) (*struct{ Body projectBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -116,8 +119,15 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, projectStatus(err)
 		}
+		var patch service.ProjectPatch
 		if v := dbgen.ProjectVisibility(input.Body.Visibility); v != "" && v != project.Visibility {
-			if _, err := projects.Update(ctx, user.ID, id, service.ProjectPatch{Visibility: &v}); err != nil {
+			patch.Visibility = &v
+		}
+		if input.Body.Icon != "" {
+			patch.Icon = &input.Body.Icon
+		}
+		if patch.Visibility != nil || patch.Icon != nil {
+			if _, err := projects.Update(ctx, user.ID, id, patch); err != nil {
 				return nil, projectStatus(err)
 			}
 		}
@@ -141,6 +151,7 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Name        *string `json:"name,omitempty" minLength:"1"`
 			Description *string `json:"description,omitempty" doc:"Empty clears it"`
 			Visibility  *string `json:"visibility,omitempty" enum:"private,shared"`
+			Icon        *string `json:"icon,omitempty" doc:"One emoji or character; empty clears it"`
 		}
 	}) (*struct{ Body projectBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -148,7 +159,7 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		patch := service.ProjectPatch{Name: input.Body.Name, Description: input.Body.Description}
+		patch := service.ProjectPatch{Name: input.Body.Name, Description: input.Body.Description, Icon: input.Body.Icon}
 		if input.Body.Visibility != nil {
 			v := dbgen.ProjectVisibility(*input.Body.Visibility)
 			patch.Visibility = &v

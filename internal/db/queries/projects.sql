@@ -10,7 +10,7 @@ SELECT * FROM project WHERE id = $1 AND deleted_at IS NULL;
 SELECT * FROM project WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC;
 
 -- name: UpdateProject :one
-UPDATE project SET name = $2, description = $3, visibility = $4, updated_at = $5, updated_by = $6
+UPDATE project SET name = $2, description = $3, visibility = $4, icon = $7, updated_at = $5, updated_by = $6
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 

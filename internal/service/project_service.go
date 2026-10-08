@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/rivo/uniseg"
 )
 
 // ProjectService wraps projects: named collections of a user's goals,
@@ -156,6 +158,21 @@ type ProjectPatch struct {
 	Name        *string
 	Description *string
 	Visibility  *dbgen.ProjectVisibility
+	// Icon is a single grapheme (an emoji, say); "" clears it.
+	Icon *string
+}
+
+// ErrInvalidIcon is returned for a project icon that isn't exactly one
+// grapheme (one emoji or character, however many code points it takes).
+var ErrInvalidIcon = errors.New("a project icon is a single character or emoji")
+
+// checkIcon validates a project icon: one grapheme cluster, not
+// whitespace, at most 32 bytes.
+func checkIcon(icon string) error {
+	if len(icon) > 32 || uniseg.GraphemeClusterCount(icon) != 1 || strings.TrimSpace(icon) == "" {
+		return ErrInvalidIcon
+	}
+	return nil
 }
 
 // Update edits a project's name, description, or visibility.
@@ -169,6 +186,7 @@ func (s *ProjectService) Update(ctx context.Context, owner, id pgtype.UUID, patc
 		Name:        project.Name,
 		Description: project.Description,
 		Visibility:  project.Visibility,
+		Icon:        project.Icon,
 		UpdatedAt:   requiredTimestamptz(time.Now()),
 		UpdatedBy:   owner,
 	}
@@ -180,6 +198,14 @@ func (s *ProjectService) Update(ctx context.Context, owner, id pgtype.UUID, patc
 	}
 	if patch.Visibility != nil {
 		params.Visibility = *patch.Visibility
+	}
+	if patch.Icon != nil {
+		if *patch.Icon != "" {
+			if err := checkIcon(*patch.Icon); err != nil {
+				return dbgen.Project{}, err
+			}
+		}
+		params.Icon = nonEmptyText(patch.Icon)
 	}
 	updated, err := s.q.UpdateProject(ctx, params)
 	if err != nil {

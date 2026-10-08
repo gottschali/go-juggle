@@ -1908,6 +1908,8 @@ export interface components {
             readonly $schema?: string;
             /** @description Empty clears it */
             description?: string;
+            /** @description One emoji or character; empty clears it */
+            icon?: string;
             name?: string;
             /** @enum {string} */
             visibility?: "private" | "shared";
@@ -2151,6 +2153,8 @@ export interface components {
             description?: string;
             /** @description The user's goals to start the project with, if any */
             goalIds?: string[] | null;
+            /** @description One emoji or character */
+            icon?: string;
             /** @description Client-generated UUIDv7 */
             id: string;
             name: string;
@@ -2294,6 +2298,8 @@ export interface components {
             description: string | null;
             /** @description In the order they were added */
             goals: components["schemas"]["GoalBody"][];
+            /** @description One emoji or character shown on the project's goals, null for none */
+            icon: string | null;
             id: string;
             name: string;
             /** @description Whether the current user owns, and so can edit, this project */
