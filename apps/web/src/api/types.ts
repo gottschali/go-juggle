@@ -19,6 +19,8 @@ export interface SiteswapInfo {
   orbits?: string[]
   difficulty?: number
   multiplex?: number
+  /** Catches in one round of the pattern, holds (2) and gaps (0) left out. */
+  catches_per_period?: number
   inverse?: string
   entry?: string
   exit?: string

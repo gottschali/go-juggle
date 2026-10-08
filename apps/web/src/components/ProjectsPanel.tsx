@@ -28,6 +28,7 @@ import { useBackNavigation } from '../hooks/useBackNavigation'
 import { legacyResourceHref } from '../lib/routes'
 import { errorMessage } from '../api/auth'
 import { fetchGoals, setGoalBatch } from '../api/goals'
+import { fetchLeastRecentlyPracticed } from '../api/practice'
 import {
   createProject,
   deleteProject,
@@ -337,6 +338,10 @@ function AddGoalForm({ project }: { project: Project }) {
   const queryClient = useQueryClient()
   const invalidate = useInvalidateProjects()
   const [trickId, setTrickId] = useState('')
+  // Shares its cache with the trick picker; the picked trick's siteswap
+  // lets the target be entered in rounds.
+  const tricksQuery = useQuery({ queryKey: ['tricks-least-recent', 500], queryFn: () => fetchLeastRecentlyPracticed(500) })
+  const siteswap = tricksQuery.data?.find((s) => s.trick.id === trickId)?.trick.siteswap ?? null
   const [metric, setMetric] = useState<Metric>('catches')
   const [stat, setStat] = useState<GoalStat>('best')
   const [target, setTarget] = useState<number | ''>('')
@@ -388,6 +393,7 @@ function AddGoalForm({ project }: { project: Project }) {
           }}
           value={target}
           onValueChange={setTarget}
+          siteswap={siteswap}
         />
         <Button size="xs" onClick={() => add.mutate()} loading={add.isPending} disabled={!trickId || target === ''}>
           Add goal

@@ -205,7 +205,8 @@ function GoalPresets({ trickId, props, goals }: { trickId: string; props: number
   )
 }
 
-function CreateGoalForm({ trickId, oneSided }: { trickId: string; oneSided: boolean }) {
+function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: string | null }) {
+  const oneSided = isOneSided(siteswap)
   const queryClient = useQueryClient()
   const [metric, setMetric] = useState<Metric>('catches')
   const [stat, setStat] = useState<GoalStat>('best')
@@ -251,6 +252,7 @@ function CreateGoalForm({ trickId, oneSided }: { trickId: string; oneSided: bool
         }}
         value={target}
         onValueChange={setTarget}
+        siteswap={siteswap}
       />
       {oneSided ? <HandSidePicker value={side} onChange={setSide} anyLabel="Both" /> : null}
       <Button size="xs" variant="light" onClick={() => mutation.mutate()} loading={mutation.isPending} disabled={target === ''}>
@@ -363,7 +365,7 @@ export function TrickProgress({ trickId, props, siteswap }: { trickId: string; p
           <GoalRow key={g.id} goal={g} />
         ))}
         <GoalPresets trickId={trickId} props={props} goals={goalsQuery.data ?? []} />
-        <CreateGoalForm trickId={trickId} oneSided={isOneSided(siteswap)} />
+        <CreateGoalForm trickId={trickId} siteswap={siteswap ?? null} />
       </Stack>
 
       <Stack gap={4}>
