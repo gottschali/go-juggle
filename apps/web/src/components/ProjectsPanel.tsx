@@ -27,9 +27,8 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { legacyResourceHref } from '../lib/routes'
 import { errorMessage } from '../api/auth'
-import { fetchGoals } from '../api/goals'
+import { fetchGoals, setGoalBatch } from '../api/goals'
 import {
-  addGoalToProject,
   createProject,
   deleteProject,
   fetchProject,
@@ -37,13 +36,15 @@ import {
   removeGoalFromProject,
   updateProject,
 } from '../api/projects'
-import type { Goal, Project } from '../api/types'
+import type { Goal, GoalStat, Metric, Project } from '../api/types'
 import { formatMetricValue } from '../lib/duration'
 import { goalLabel, goalOrderOptions, goalSummary, sortGoals, type GoalOrder } from '../lib/goals'
 import { projectOrderOptions, sortProjects, type ProjectOrder } from '../lib/projectSort'
 import { isSingleGrapheme } from '../lib/text'
 import { uuidv7 } from '../lib/uuid'
+import { MetricValueInput } from './MetricValueInput'
 import { ProjectProgress } from './ProjectProgress'
+import { TrickPicker } from './TrickPicker'
 import { PrivateBadge } from './PrivateBadge'
 import { RequireSession } from './RequireSession'
 import { ShareButton } from './ShareButton'
@@ -325,28 +326,77 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
   )
 }
 
-function AddGoalPicker({ project }: { project: Project }) {
-  const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
+/**
+ * Adds a goal by its trick: pick (or name) a trick and what to reach on
+ * it. A goal the trick already has, asking for the same, is reused rather
+ * than duplicated; either way it lands in the project.
+ */
+function AddGoalForm({ project }: { project: Project }) {
+  const queryClient = useQueryClient()
   const invalidate = useInvalidateProjects()
-  const add = useMutation({ mutationFn: (goalId: string) => addGoalToProject(project.id, goalId), onSuccess: invalidate })
-  const inProject = new Set(project.goals.map((g) => g.id))
-  const options = (goalsQuery.data ?? []).filter((g) => !inProject.has(g.id)).map((g) => ({ value: g.id, label: goalLabel(g) }))
+  const [trickId, setTrickId] = useState('')
+  const [metric, setMetric] = useState<Metric>('catches')
+  const [stat, setStat] = useState<GoalStat>('best')
+  const [target, setTarget] = useState<number | ''>('')
+  const [error, setError] = useState<string | null>(null)
+  const add = useMutation({
+    mutationFn: () =>
+      setGoalBatch({
+        metric,
+        stat,
+        comparator: 'gte',
+        projectId: project.id,
+        items: [{ id: uuidv7(), trickId, target: Number(target) }],
+      }),
+    onSuccess: () => {
+      setTarget('')
+      setTrickId('')
+      setError(null)
+      invalidate()
+      queryClient.invalidateQueries({ queryKey: ['goals'] })
+    },
+    onError: async (err) => setError(await errorMessage(err)),
+  })
+
   return (
-    <Select
-      size="sm"
-      placeholder={
-        goalsQuery.data?.length === 0
-          ? "No goals yet: set one on a trick's page"
-          : options.length === 0
-            ? 'All your goals are in this project'
-            : 'Add a goal...'
-      }
-      data={options}
-      value={null}
-      onChange={(id) => id && add.mutate(id)}
-      searchable
-      disabled={options.length === 0}
-    />
+    <Stack gap={6}>
+      <Text size="sm" fw={500}>
+        Add a goal
+      </Text>
+      <TrickPicker value={trickId} onChange={(id) => setTrickId(id)} recent={4} />
+      <Group gap={4} wrap="wrap">
+        <Select
+          size="xs"
+          aria-label="Stat"
+          value={stat}
+          onChange={(v) => setStat((v ?? 'best') as GoalStat)}
+          data={[
+            { value: 'best', label: 'Best' },
+            { value: 'mean', label: 'Mean' },
+            { value: 'total', label: 'Total' },
+          ]}
+          allowDeselect={false}
+          w={90}
+        />
+        <MetricValueInput
+          metric={metric}
+          onMetricChange={(m) => {
+            if (m !== metric) setTarget('')
+            setMetric(m)
+          }}
+          value={target}
+          onValueChange={setTarget}
+        />
+        <Button size="xs" onClick={() => add.mutate()} loading={add.isPending} disabled={!trickId || target === ''}>
+          Add goal
+        </Button>
+      </Group>
+      {error ? (
+        <Text size="xs" c={dangerColor}>
+          {error}
+        </Text>
+      ) : null}
+    </Stack>
   )
 }
 
@@ -465,13 +515,13 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
             </Group>
             {project.goals.length === 0 ? (
               <Text size="sm" c="dimmed">
-                {project.owned ? "Add one of your goals below, or set a new goal on a trick's page." : 'This project has no goals yet.'}
+                {project.owned ? 'Pick a trick below and what to reach on it.' : 'This project has no goals yet.'}
               </Text>
             ) : null}
             {sortGoals(project.goals, goalOrder).map((g) => (
               <ProjectGoalRow key={g.id} project={project} goal={g} />
             ))}
-            {project.owned ? <AddGoalPicker project={project} /> : null}
+            {project.owned ? <AddGoalForm project={project} /> : null}
           </Stack>
           <Modal opened={editing} onClose={() => setEditing(false)} title="Edit project">
             <ProjectForm key={project.updatedAt} initial={project} withGoals={false} submitLabel="Save" onDone={() => setEditing(false)} />
