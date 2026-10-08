@@ -253,9 +253,9 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     needs: [go-test, workspace]
-    # Pushes to main publish `latest`; pull requests publish a preview image
-    # (`pr-<number>` plus the moving `preview` tag) for the deployment to
-    # pull, instead of building it on the server, which ran it out of memory.
+    # Pushes to main publish `latest`; pull requests publish a `pr-<number>`
+    # preview image for the deployment to pull, instead of building it on the
+    # server, which ran it out of memory.
     # Fork pull requests only get a read-only token, so they cannot push.
     if: >-
       github.event_name == 'push' ||
@@ -281,14 +281,21 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          # `pr-<number>` stays on one pull request, so an app can be pinned
-          # to it; `preview` follows whichever pull request built last, for a
-          # single shared preview app.
+          # Every pull request gets `pr-<number>`, so any of them can be run
+          # on demand. The shared preview app follows the `preview` tag, and
+          # only a pull request labelled `preview` moves it: there is one such
+          # app, so without a label two open pull requests would take the
+          # environment from each other on every push.
+          #
+          # The label is read when the build runs, which is on a push to the
+          # pull request (labelling by itself starts no run, and teaching this
+          # workflow the `labeled` event would re-run all of CI on any label
+          # change). Label first, or re-run this job afterwards.
           tags: |
             type=ref,event=branch
             type=ref,event=pr
             type=sha
-            type=raw,value=preview,enable=${{ github.event_name == 'pull_request' }}
+            type=raw,value=preview,enable=${{ contains(github.event.pull_request.labels.*.name, 'preview') }}
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Set up Docker Buildx
@@ -316,6 +323,7 @@ jobs:
         env:
           IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           PR: ${{ github.event.pull_request.number }}
+          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'preview') }}
         run: |
           {
             echo "### Preview image"
@@ -323,6 +331,12 @@ jobs:
             echo '```'
             echo "docker run -p 8080:8080 $IMAGE:pr-$PR"
             echo '```'
+            echo
+            if [ "$LABELLED" = "true" ]; then
+              echo "Also tagged \`preview\`: the shared preview app now runs this."
+            else
+              echo "Label this pull request \`preview\` and push again to put it on the shared preview app."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The deploy webhook of a Dokploy app whose source type is Docker: it
@@ -334,7 +348,7 @@ jobs:
       # Without the secret (before anyone sets one up) the image is still
       # pushed and the step just says so.
       - name: Trigger the preview deployment
-        if: github.event_name == 'pull_request'
+        if: contains(github.event.pull_request.labels.*.name, 'preview')
         env:
           WEBHOOK: ${{ secrets.DOKPLOY_PREVIEW_WEBHOOK }}
         run: |
