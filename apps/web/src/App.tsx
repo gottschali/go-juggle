@@ -4,19 +4,17 @@ import {
   Anchor,
   Burger,
   Group,
-  Menu,
   NavLink,
   ScrollArea,
   Text,
   TextInput,
   Title,
+  Tooltip,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { AccountIcon, AdminIcon, LogOutIcon, ProfileIcon } from "./icons";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { AccountIcon, AdminIcon } from "./icons";
 import { useMemo, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { logout } from "./api/auth";
 import { apps, dashboardLink, isExternalLink, navGroups, type AppMeta, type NavGroup, type NavItem } from "./appRegistry";
 import { ActiveSessionIndicator } from "./components/ActiveSessionIndicator";
 import { BuildInfo } from "./components/BuildInfo";
@@ -105,12 +103,7 @@ function App() {
   const [opened, { toggle, close }] = useDisclosure();
   const [searchTerm, setSearchTerm] = useState("");
   const location = useLocation();
-  const queryClient = useQueryClient();
   const meQuery = useCurrentUser();
-  const logoutMutation = useMutation({
-    mutationFn: logout,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
-  });
   const navigate = useNavigate();
   // A siteswap typed into the search offers its Siteswap Info page.
   const searchedSiteswap = useDetectedSiteswap(searchTerm, 150).info;
@@ -183,29 +176,16 @@ function App() {
                 Juggling, Algorithms, and Math.
               </Text>
               {meQuery.data ? (
-                <Menu shadow="md" position="bottom-end">
-                  <Menu.Target>
-                    <ActionIcon variant="subtle" aria-label={`Account: ${meQuery.data.username}`}>
-                      <AccountIcon size={22} />
-                    </ActionIcon>
-                  </Menu.Target>
-                  <Menu.Dropdown>
-                    <Menu.Label>{meQuery.data.username}</Menu.Label>
-                    <Menu.Item
-                      component={Link}
-                      to="/profile"
-                      leftSection={<ProfileIcon size={14} />}
-                    >
-                      Profile
-                    </Menu.Item>
-                    <Menu.Item
-                      leftSection={<LogOutIcon size={14} />}
-                      onClick={() => logoutMutation.mutate()}
-                    >
-                      Log out
-                    </Menu.Item>
-                  </Menu.Dropdown>
-                </Menu>
+                <Tooltip label={meQuery.data.username}>
+                  <ActionIcon
+                    component={Link}
+                    to="/profile"
+                    variant="subtle"
+                    aria-label={`Profile: ${meQuery.data.username}`}
+                  >
+                    <AccountIcon size={22} />
+                  </ActionIcon>
+                </Tooltip>
               ) : null}
             </Group>
           </Group>
