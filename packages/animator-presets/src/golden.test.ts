@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { buildSim, sampleTrack } from '@gojuggle/animator-core'
+import { buildSim, sampleTrack, type Vec3 } from '@gojuggle/animator-core'
 import { PRESETS } from './presets'
 
-// docs/ANIMATOR_WORKPLAN.md M3 item 4: golden frames. sample(t) on a fixed
-// t-grid for every (pattern x preset) combo, snapshotted as JSON -- a diff
-// here means an *intentional* engine change (M4's velocity-matched tangent
-// work is expected to produce exactly one reviewed diff). One representative
-// dwell/tempo per combo: matrix.test.ts already sweeps dwell/tempo against
-// the invariant suite, so goldens don't need to repeat that sweep, just pin
-// the actual curve shape.
+// Golden frames: positions on a fixed time grid for every (pattern x preset)
+// combo, snapshotted -- a diff here means the motion changed, which should
+// be intentional and reviewed. One representative dwell/tempo per combo:
+// matrix.test.ts sweeps dwell/tempo against the invariants, so goldens only
+// pin the curve shape. Positions are rounded to the millimeter and written
+// one line per sample, which keeps the snapshot small; the invariants catch
+// anything finer.
 const PATTERNS: Record<string, number[]> = {
   '3': [3],
   '42': [4, 2],
@@ -19,8 +19,12 @@ const PATTERNS: Record<string, number[]> = {
   '97531': [9, 7, 5, 3, 1],
   b97531: [11, 9, 7, 5, 3, 1],
 }
+const SAMPLES = 8
 const dwellBeats = 1.3
 const beatDur = 1 / 4 // tempo 4 beats/sec
+
+// A position in cm, to the millimeter.
+const fmt = (p: Vec3) => p.map((c) => (Math.round(c * 10) / 10 || 0).toFixed(1)).join(',')
 
 describe('golden frames', () => {
   for (const [patternName, vals] of Object.entries(PATTERNS)) {
@@ -28,14 +32,11 @@ describe('golden frames', () => {
       it(`${patternName} x ${presetName}`, () => {
         const { sim } = buildSim(vals, { dwellBeats, choreo: preset.fn, choreoPeriod: preset.period, tempo: 4 })
         const { start, len } = sim.loop
-        const samples = Array.from({ length: 8 }, (_, i) => {
-          const tB = start + (i / 8) * len
-          return {
-            tB,
-            hand0: sampleTrack(sim.handSegs[0], tB, beatDur),
-            hand1: sampleTrack(sim.handSegs[1], tB, beatDur),
-            balls: sim.ballSegs.map((segs) => sampleTrack(segs, tB, beatDur)),
-          }
+        const samples = Array.from({ length: SAMPLES }, (_, i) => {
+          const tB = start + (i / SAMPLES) * len
+          const hands = [0, 1].map((h) => fmt(sampleTrack(sim.handSegs[h], tB, beatDur))).join(' ')
+          const balls = sim.ballSegs.map((segs) => fmt(sampleTrack(segs, tB, beatDur))).join(' ')
+          return `t=${tB.toFixed(2)} hands ${hands} balls ${balls}`
         })
         expect(samples).toMatchSnapshot()
       })

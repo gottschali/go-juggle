@@ -8,15 +8,15 @@ import {
   checkHandSpeed,
   checkReachBudget,
   checkSeamlessLoop,
+  DWELL_BEATS,
 } from '@gojuggle/animator-core'
 import { PRESETS } from './presets'
 
-// docs/ANIMATOR_WORKPLAN.md M3 item 2: table-driven matrix. Curated patterns
-// (heights, not notation strings -- this package doesn't own a siteswap
-// parser, see packages/CLAUDE.md) x every preset x dwell x tempo, running
-// the full invariant set from @gojuggle/animator-core plus the reach/
-// hand-speed budgets. Deterministic, no property-testing library (plain
-// vitest per the workplan's rev-2 decision). Walk/locomotion is excluded --
+// Table-driven matrix. Curated patterns (heights, not notation strings --
+// siteswap parsing lives only in Go, see packages/README.md) x every preset
+// x dwell x tempo, running the full invariant set from
+// @gojuggle/animator-core plus the reach/hand-speed budgets. Deterministic,
+// no property-testing library. Walk/locomotion is excluded --
 // it's an ad-hoc view, not tested API surface.
 const PATTERNS: Record<string, number[]> = {
   '3': [3],
@@ -28,7 +28,8 @@ const PATTERNS: Record<string, number[]> = {
   '97531': [9, 7, 5, 3, 1],
   b97531: [11, 9, 7, 5, 3, 1],
 }
-const DWELLS = [0.6, 1.3, 1.9]
+// The supported dwell range's ends, and Juggling Lab's default in between.
+const DWELLS = [DWELL_BEATS.min, 1.3, DWELL_BEATS.max]
 const TEMPOS = [2.8, 4]
 
 const combos = Object.entries(PATTERNS).flatMap(([patternName, vals]) =>
@@ -41,8 +42,7 @@ const combos = Object.entries(PATTERNS).flatMap(([patternName, vals]) =>
 
 // Structural invariants are guarantees of buildSim + curve.ts's construction
 // (continuity, ballistic residual, hand≡prop, seamless loop) and must hold
-// for *any* choreo function, tuned or not -- this is what M4's tangent work
-// must keep green.
+// for *any* choreo function, tuned or not.
 describe(`structural invariants (${combos.length} combos)`, () => {
   it.each(combos)(
     '$patternName x $presetName (dwell=$dwellBeats, tempo=$tempo)',
@@ -66,16 +66,16 @@ describe(`structural invariants (${combos.length} combos)`, () => {
 })
 
 // Reach/hand-speed are preset-*quality* budgets, not construction
-// guarantees -- they only make sense for presets meant to run generally.
-// `factory` intentionally drags a ball overhead and across the body (hand1's
-// carryVia reaches the far side at z~176), which exceeds a single arm's reach
-// by design -- a stylized extreme, not a runnable general preset. It's out of
-// the hard budget for the same reason as `millsmess`, which presets.ts
-// documents as an "untuned keyframe table ... not correct MM form" whose carry
-// via-points force >20m/s hand speed at low dwell. Excluding both keeps this
-// suite honest about what's actually tuned to run within arm reach today.
-const BUDGETED_PRESETS = new Set(['cascade', 'reverse', 'statue'])
-const budgetCombos = combos.filter(({ presetName }) => BUDGETED_PRESETS.has(presetName))
+// guarantees, so presets can be exempt -- each for a reason:
+// - `factory` drags a ball overhead and across the body (hand1's carryVia
+//   reaches the far side at z~176), beyond one arm's reach by design.
+// - The other exemptions are Juggling Lab layouts with wide or high hand
+//   positions, tuned for their own pattern (3, or `auto.pattern`): on some of
+//   the swept patterns, dwells and tempos they exceed the reach or hand-speed
+//   budget.
+// Every other preset, including new ones, has to stay within budget.
+const UNBUDGETED_PRESETS = new Set(['factory', 'arches', 'bostonmess', 'burkes4', 'halfmess', 'machine', 'windmill'])
+const budgetCombos = combos.filter(({ presetName }) => !UNBUDGETED_PRESETS.has(presetName))
 
 describe(`reach + hand-speed budgets (${budgetCombos.length} combos)`, () => {
   it.each(budgetCombos)(
