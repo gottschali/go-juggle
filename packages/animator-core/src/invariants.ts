@@ -3,6 +3,7 @@
 // tests can assert `toEqual([])` and get a readable failure message instead
 // of a single boolean. Engine changes must keep this suite green (see
 // packages/README.md).
+import { BODY, reachOf } from './body'
 import type { ChoreoFn, Segment, Sim, Vec3 } from './types'
 import { G, carryDebug, flightVel, sampleSeg, sampleTrack } from './curve'
 
@@ -127,17 +128,10 @@ export function checkSeamlessLoop(sim: Sim, beatDur: number, eps = 1e-3): Violat
   return violations
 }
 
-// Mirrors @gojuggle/animator-three's rig.ts SHOULDER/ARM constants (not
-// imported directly -- animator-core stays three-free, see packages/README.md).
-// If the rig's proportions change, update both; this is the reach the IK
-// solver can actually satisfy before it clamps and visibly shortens the arm.
-const SHOULDER: [Vec3, Vec3] = [
-  [17, -9, 131],
-  [-17, -9, 131],
-]
-const ARM_UPPER = 33
-const ARM_FORE = 31
-export const REACH_BUDGET_CM = ARM_UPPER + ARM_FORE - 0.5
+// The reach the IK solver can satisfy before it clamps and visibly shortens
+// the arm: the shared body model's arm and shoulder reach (body.ts, which
+// animator-three's rig is built from too).
+export const REACH_BUDGET_CM = reachOf(BODY)
 
 /** Per-preset reach budget: every choreo control point must stay within arm's reach of its shoulder. */
 export function checkReachBudget(
@@ -147,7 +141,7 @@ export function checkReachBudget(
 ): Violation[] {
   const violations: Violation[] = []
   for (const hand of [0, 1] as const) {
-    const anchor = SHOULDER[hand]
+    const anchor = BODY.shoulders[hand]
     for (let beat = 0; beat < choreoPeriod; beat++) {
       const e = choreo(hand, beat)
       const pts: [string, Vec3][] = [

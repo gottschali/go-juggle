@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import type { Vec3 } from '@gojuggle/animator-core'
+import { BODY, IK_MARGIN_CM, type Vec3 } from '@gojuggle/animator-core'
+import type { ScenePalette } from './types'
 
 const UP_Y = new THREE.Vector3(0, 1, 0)
 
@@ -25,7 +26,7 @@ export function solveElbow(
   let T = T0
   const d = new THREE.Vector3().subVectors(T, S)
   let L = d.length()
-  const Lmax = a + b - 0.5
+  const Lmax = a + b - IK_MARGIN_CM
   if (L > Lmax) {
     T = S.clone().addScaledVector(d, Lmax / L)
     d.subVectors(T, S)
@@ -41,11 +42,13 @@ export function solveElbow(
   return [S.clone().addScaledVector(n, r).addScaledVector(u, h), T]
 }
 
-export const SHOULDER: Vec3[] = [
-  [13, -29, 125],
-  [-13, -29, 125],
-] // local, body plane behind the juggling plane (z lowered with the shorter-leg rig)
-export const ARM = { upper: 33, fore: 31, r: 3.1 }
+// The figure is animator-core's BODY (human proportions, sized so the hands'
+// home is where the presets centre their paths); every part below is placed
+// from its joints and lengths, so changing a proportion there reshapes the
+// whole figure consistently.
+/** Shoulder joints at rest, hand 0 then hand 1. */
+export const SHOULDER: Vec3[] = BODY.shoulders
+export const ARM = { upper: BODY.upperArm, fore: BODY.forearm, r: 0.02 * BODY.height }
 
 // Pole vector (elbow direction) for solveElbow. Anchored at a point beside the
 // hips/lower ribs instead of a hand-tuned constant direction, so the elbow
@@ -56,16 +59,16 @@ export const ARM = { upper: 33, fore: 31, r: 3.1 }
 // directly below the shoulder projects to a nearly pure-backward pole vector,
 // which buries the elbow inside the torso envelope and makes the arm read as
 // a straight stick from the frontal home camera. All offsets are shoulder-
-// relative (hand 0's sign; x mirrors) so the walk offset cancels: core anchor
-// [±22, -13, 100], extreme anchor [±40, -13, 135], neutral hand rest
-// [±20, 0, 100] (cascade throw/catch centroid at the choreo base height).
-// HINT_* offsets stay hip-relative (the hips dropped with the shorter-leg rig,
-// so these anchors ride down with them). HAND_REST is the neutral *hand*
-// reference for the elbow-lift ramp; the hands still juggle at z~100, so its z
-// offset shifts up with the lowered shoulder (was -46 at shoulder z140).
+// relative (hand 0's sign; x mirrors) so the walk offset cancels.
+// HAND_REST is the hands' home (upper arm hanging, forearm level and
+// forward), the neutral reference for the elbow-lift ramp.
 const HINT_CORE: Vec3 = [5, -4, -46]
 const HINT_EXTREME: Vec3 = [23, -4, -11]
-const HAND_REST: Vec3 = [3, 9, -31]
+const HAND_REST: Vec3 = [
+  BODY.handHome[0][0] - BODY.shoulders[0][0],
+  BODY.handHome[0][1] - BODY.shoulders[0][1],
+  BODY.handHome[0][2] - BODY.shoulders[0][2],
+]
 const HINT_RAMP = { start: 18, end: 50 } // cm of hand excursion from rest
 
 export function elbowHint(hand: number, S: THREE.Vector3, target: THREE.Vector3): THREE.Vector3 {
@@ -85,7 +88,10 @@ export function elbowHint(hand: number, S: THREE.Vector3, target: THREE.Vector3)
 
 export interface Rig {
   body: THREE.Group
-  arms: { upper: THREE.Mesh; fore: THREE.Mesh }[]
+  /** Shared by the figure's meshes, so recoloring them recolors the figure. */
+  materials: { clothes: THREE.MeshStandardMaterial; skin: THREE.MeshStandardMaterial }
+  /** Per hand; the shoulder ball moves with the arm, since a far reach pulls the shoulder along. */
+  arms: { shoulder: THREE.Mesh; upper: THREE.Mesh; fore: THREE.Mesh }[]
 }
 
 // CapsuleGeometry(radius, length, capSubdivisions, radialSegments) -- `length`
@@ -95,39 +101,49 @@ export interface Rig {
 const capsule = (span: number, radius: number, capSubdivisions: number, radialSegments: number) =>
   new THREE.CapsuleGeometry(radius, Math.max(0.1, span - 2 * radius), capSubdivisions, radialSegments)
 
-export function buildJuggler(scene: THREE.Scene): Rig {
-  const skin = new THREE.MeshStandardMaterial({ color: 0x8a93a5, roughness: 0.85 })
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x3b4657, roughness: 0.95 })
+export function buildJuggler(scene: THREE.Scene, palette: ScenePalette): Rig {
+  const skin = new THREE.MeshStandardMaterial({ color: palette.skin, roughness: 0.85 })
+  const cloth = new THREE.MeshStandardMaterial({ color: palette.clothes, roughness: 0.95 })
+  const { height: H, planeY, hipZ, shoulderZ, chinZ, topZ, ankleZ } = BODY
+  const vertical = (mesh: THREE.Mesh, x: number, z0: number, z1: number) => {
+    mesh.rotation.x = Math.PI / 2
+    mesh.position.set(x, planeY, (z0 + z1) / 2)
+    return mesh
+  }
 
-  // Upper body sits SHOULDER_DROP cm lower than a natural-proportion figure
-  // (shorter legs) so the shoulder is closer to the z=100 juggling plane. That
-  // frees arm reach for the dwell scoop -- the velocity-matched carry wants to
-  // dip deeper for higher/faster throws, and with the shoulder 40cm above the
-  // hands the arm maxed out at ~19cm. Legs are shortened by the same amount so
-  // the feet stay on the floor and the juggling plane (ball flight) is
-  // unchanged. Keep SHOULDER (rig + invariants mirror) in sync with this.
   const body = new THREE.Group()
-  const torso = new THREE.Mesh(capsule(50, 11.75, 4, 12), cloth)
-  torso.rotation.x = Math.PI / 2
-  torso.position.set(0, -31, 107)
-  const hips = new THREE.Mesh(new THREE.SphereGeometry(12.5, 14, 10), cloth)
-  hips.position.set(0, -31, 83)
-  hips.scale.set(1.1, 0.8, 0.7)
-  const neck = new THREE.Mesh(capsule(10, 3.1, 4, 8), skin)
-  neck.rotation.x = Math.PI / 2
-  neck.position.set(0, -30, 135)
-  const head = new THREE.Mesh(new THREE.SphereGeometry(8.6, 18, 14), skin)
-  head.position.set(0, -29, 141)
-  body.add(torso, hips, neck, head)
-  for (const s of [1, -1]) {
-    const leg = new THREE.Mesh(capsule(77, 3.9, 4, 10), cloth)
-    leg.rotation.x = Math.PI / 2
-    leg.position.set(s * 8.5, -31.5, 41.5)
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(8, 16, 5), skin)
-    foot.position.set(s * 8.5, -27, 2.5)
-    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(3.5, 10, 8), cloth)
-    shoulder.position.set(...SHOULDER[s === 1 ? 0 : 1])
-    body.add(leg, foot, shoulder)
+  // Torso: hips to just above the shoulder joints, tapering from the
+  // shoulders (whose joints sit at its upper corners) to the waist, and
+  // about half as deep as it is wide.
+  const torsoTop = shoulderZ + 0.02 * H
+  const chest = BODY.shoulderWidth / 2 - ARM.r
+  const torso = vertical(
+    new THREE.Mesh(new THREE.CylinderGeometry(chest, 0.75 * chest, torsoTop - hipZ, 20), cloth),
+    0,
+    hipZ,
+    torsoTop,
+  )
+  torso.scale.set(1, 1, 0.55)
+  // A shallow dome across the top rounds the shoulders off.
+  const yoke = new THREE.Mesh(new THREE.SphereGeometry(chest, 20, 10), cloth)
+  yoke.position.set(0, planeY, torsoTop)
+  yoke.scale.set(1, 0.55, 0.3)
+  const hips = new THREE.Mesh(new THREE.SphereGeometry(BODY.hipWidth / 2, 14, 10), cloth)
+  hips.position.set(0, planeY, hipZ)
+  hips.scale.set(1, 0.65, 0.6)
+  const neck = vertical(new THREE.Mesh(capsule(chinZ - shoulderZ + 0.02 * H, ARM.r, 4, 8), skin), 0, shoulderZ, chinZ + 0.02 * H)
+  // Head: chin to crown, narrower than it is deep.
+  const headR = (topZ - chinZ) / 2
+  const head = new THREE.Mesh(new THREE.SphereGeometry(headR, 18, 14), skin)
+  head.position.set(0, planeY, chinZ + headR)
+  head.scale.set(0.75, 0.9, 1)
+  body.add(torso, yoke, hips, neck, head)
+  for (const [hipX] of BODY.hips) {
+    const leg = vertical(new THREE.Mesh(capsule(hipZ - ankleZ / 2, 0.025 * H, 4, 10), cloth), hipX, ankleZ / 2, hipZ)
+    // The ankle sits over the back third of the foot.
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.055 * H, BODY.footLength, ankleZ), skin)
+    foot.position.set(hipX, planeY + BODY.footLength / 6, ankleZ / 2)
+    body.add(leg, foot)
   }
   scene.add(body)
 
@@ -140,10 +156,11 @@ export function buildJuggler(scene: THREE.Scene): Rig {
   // capsules' rounded ends meeting at the elbow read as a joint on their
   // own, so no separate elbow sphere is needed.
   const arms = [0, 1].map(() => {
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(ARM.r * 1.15, 10, 8), cloth)
     const upper = new THREE.Mesh(capsule(ARM.upper, ARM.r, 4, 8), cloth)
     const fore = new THREE.Mesh(capsule(ARM.fore, ARM.r * 0.85, 4, 8), skin)
-    scene.add(upper, fore)
-    return { upper, fore }
+    scene.add(shoulder, upper, fore)
+    return { shoulder, upper, fore }
   })
-  return { body, arms }
+  return { body, materials: { clothes: cloth, skin }, arms }
 }

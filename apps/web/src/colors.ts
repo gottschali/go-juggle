@@ -9,7 +9,8 @@
 // Mantine resolves per color scheme. Canvas and three.js drawing can't
 // read CSS variables, so their palettes are literal values.
 
-import type { CSSVariablesResolver, MantineColor } from '@mantine/core'
+import type { ScenePalette } from '@gojuggle/animator-three'
+import { DEFAULT_THEME, type CSSVariablesResolver, type MantineColor } from '@mantine/core'
 
 /**
  * A Mantine color as a CSS variable, for style objects, SVG, and CSS:
@@ -20,6 +21,16 @@ import type { CSSVariablesResolver, MantineColor } from '@mantine/core'
 export function themeVar(color: MantineColor, variant: 'filled' | 'light' | 'light-color' = 'filled'): string {
   const [name, shade] = color.split('.')
   return shade ? `var(--mantine-color-${name}-${shade})` : `var(--mantine-color-${name}-${variant})`
+}
+
+/**
+ * A Mantine color as a literal hex value, for drawing that can't read CSS
+ * variables (three.js): themeHex('blue.5') is Mantine's blue 5. Without a
+ * shade it is the primary shade, 6. The app keeps Mantine's default colors.
+ */
+export function themeHex(color: MantineColor): string {
+  const [name, shade = '6'] = color.split('.')
+  return DEFAULT_THEME.colors[name][Number(shade)]
 }
 
 // Status
@@ -107,7 +118,7 @@ export const tagPalette: MantineColor[] = ['blue', 'grape', 'green', 'orange', '
  * and dark mode. Shared by every view that colors throws by orbit, so an
  * orbit reads the same everywhere.
  */
-export const orbitPalette = [
+const orbitShades: MantineColor[] = [
   'blue.5',
   'red.5',
   'green.6',
@@ -120,7 +131,10 @@ export const orbitPalette = [
   'lime.6',
   'indigo.5',
   'violet.5',
-].map((c) => themeVar(c))
+]
+export const orbitPalette = orbitShades.map((c) => themeVar(c))
+/** orbitPalette as literal colors: the pattern animator's props, so an orbit there reads as it does elsewhere. */
+export const animatorPropColors = orbitShades.map(themeHex)
 
 /** orbitPalette's fallback where no themed DOM resolves it (tests): Mantine gray-6. */
 export const orbitFallbackColor = '#868e96'
@@ -164,14 +178,17 @@ export const canvasAnimationColors = {
   activeLabel: '#ffffff',
 }
 
-/** The pattern animator's editor overlay (mirrors animator-react's mount.ts palette). */
-export const animatorEditorColors = {
-  throw: '#4ade80',
-  catch: '#ef5350',
-  carryVia: '#ffb300',
-  emptyVia: '#90a4ae',
-  rightHand: '#0fd6b0',
-  leftHand: '#ff2ec4',
+/**
+ * The pattern animator's scene: the juggler and hand pads in the app's
+ * grays, and the choreography editor's handles and hand paths (which keep
+ * clear of the orbit colors, so they stay apart from the props' traces).
+ */
+export const animatorPalette: ScenePalette = {
+  clothes: themeHex('gray.7'),
+  skin: themeHex('gray.6'),
+  hands: themeHex('gray.3'),
+  editor: { thr: '#4ade80', cat: '#ef5350', carryVia: '#ffb300', emptyVia: '#90a4ae' },
+  handPaths: ['#0fd6b0', '#ff2ec4'],
 }
 
 /**

@@ -12,7 +12,8 @@ import {
 import { useMemo, useState } from 'react'
 import { PauseIcon, PlayIcon } from '../icons'
 import { PatternAnimator } from '@gojuggle/animator-react'
-import type { Layers } from '@gojuggle/animator-three'
+import type { Layers, PropStyle } from '@gojuggle/animator-three'
+import { animatorPalette, animatorPropColors } from '../colors'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import { vanillaSiteswapToJif } from '../lib/jif'
 import { ExperimentalRibbon } from './ExperimentalRibbon'
@@ -26,6 +27,13 @@ const OURS_LAYERS: Layers = { props: true, hands: true, traces: true, body: true
 const OURS_PRESET = 'cascade'
 const OURS_DWELL_PCT = 60
 const OURS_TEMPO = 4
+const OURS_PROP: PropStyle = {
+  type: 'ball',
+  ringSpin: { axis: 'x', reverse: false },
+  clubSpin: { axis: 'x', reverse: false },
+  colors: animatorPropColors,
+  overrides: {},
+}
 
 interface AnimatorSlotProps {
   /** Normalized siteswap notation to animate. */
@@ -139,6 +147,8 @@ export function AnimatorSlot({ pattern, propCount }: AnimatorSlotProps) {
               tempo={OURS_TEMPO}
               playing={oursPlaying}
               layers={OURS_LAYERS}
+              prop={OURS_PROP}
+              palette={animatorPalette}
               follow
               overlay={false}
               background={bodyColor}

@@ -5,6 +5,7 @@ import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import {
   carryDebug,
+  reachingShoulder,
   sampleSeg,
   sampleTrack,
   type Ball,
@@ -21,6 +22,7 @@ import type {
   MountOpts,
   PropStyle,
   PropType,
+  ScenePalette,
   SpinAxis,
   SpinSpec,
   ThreeState,
@@ -65,20 +67,20 @@ const TRACE_STEP_BEATS = 0.02
 const GRID_DARK: [number, number] = [0x232c3b, 0x131922]
 const GRID_LIGHT: [number, number] = [0xadb5bd, 0xe9ecef]
 
-// Choreography-editor overlay palette. Control-point handles are colored by
-// role (release/catch/carry-via/empty-via); the hand-path curves by hand
-// (0 = right per the engine's beat-parity convention, jif-io/jlChoreo.ts).
-// The hand-path colors sit in the hue gaps of ORBIT_COLORS (a broad pastel
-// rainbow: blues/orange/green/pink/purple/yellow/red) -- a deep teal (~170)
-// and a bright magenta (~305) that no ball trace uses, so hand paths stay
-// tellable-apart from orbits when both layers are on.
-const EDITOR_KIND_COLORS: Record<EditorPointKind, number> = {
-  thr: 0x4ade80,
-  cat: 0xef5350,
-  carryVia: 0xffb300,
-  emptyVia: 0x90a4ae,
+// The scene's default colors. Control-point handles are colored by role
+// (release/catch/carry-via/empty-via); the hand-path curves by hand (0 =
+// right per the engine's beat-parity convention, jif-io/jlChoreo.ts). The
+// hand-path colors sit in the hue gaps of the default prop palette (a broad
+// pastel rainbow: blues/orange/green/pink/purple/yellow/red) -- a deep teal
+// (~170) and a bright magenta (~305) that no ball trace uses, so hand paths
+// stay tellable-apart from orbits when both layers are on.
+export const DEFAULT_PALETTE: ScenePalette = {
+  clothes: '#3b4657',
+  skin: '#8a93a5',
+  hands: '#d7dde7',
+  editor: { thr: '#4ade80', cat: '#ef5350', carryVia: '#ffb300', emptyVia: '#90a4ae' },
+  handPaths: ['#0fd6b0', '#ff2ec4'],
 }
-const EDITOR_HAND_COLORS = [0x0fd6b0, 0xff2ec4]
 // Draggable control points must not read as juggling balls (same size, solid,
 // shaded spheres). They're rendered smaller, translucent, and depth-flat with
 // a stark opaque rim (drawn as an enlarged back-face shell) so they look like
@@ -365,9 +367,16 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   const camera = new THREE.PerspectiveCamera(45, 1, 1, 6000)
   camera.up.set(0, 0, 1)
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55))
-  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8)
-  dirLight.position.set(150, -220, 320)
+  // Lit so a prop shows its palette color (the color the rest of the app
+  // uses for its orbit) on the side facing the viewer: sky light from above
+  // with a darker bounce from the floor, and the key light from in front
+  // (the audience side, +y), above and to the right. A key light from
+  // behind left everything the camera sees in shade.
+  const sky = new THREE.HemisphereLight(0xffffff, 0x777777, 1.6)
+  sky.position.set(0, 0, 1)
+  scene.add(sky)
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.4)
+  dirLight.position.set(150, 260, 320)
   scene.add(dirLight)
 
   const gridDark = new THREE.GridHelper(1600, 50, ...GRID_DARK)
@@ -400,9 +409,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // `opts.dark`, not through this field.
   const grid = gridDark
 
-  const rig = buildJuggler(scene)
+  const rig = buildJuggler(scene, initialOpts.palette)
 
-  const handMat = new THREE.MeshStandardMaterial({ color: 0xd7dde7, roughness: 0.55 })
+  const handMat = new THREE.MeshStandardMaterial({ color: initialOpts.palette.hands, roughness: 0.55 })
   const hands = [0, 1].map(() => {
     // Hand and held ball share the exact same tracked center during carry
     // (hand===prop invariant), so the hand mesh must stay fully inside the
@@ -454,10 +463,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   // over the scene, not solid props (depthWrite off keeps overlapping handles
   // from punching holes in each other).
   const handleMats = Object.fromEntries(
-    (Object.keys(EDITOR_KIND_COLORS) as EditorPointKind[]).map((k) => [
+    (Object.keys(initialOpts.palette.editor) as EditorPointKind[]).map((k) => [
       k,
       new THREE.MeshBasicMaterial({
-        color: EDITOR_KIND_COLORS[k],
+        color: initialOpts.palette.editor[k],
         transparent: true,
         opacity: 0.5,
         depthTest: false,
@@ -475,7 +484,7 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
     depthTest: false,
     depthWrite: false,
   })
-  const pathMats = EDITOR_HAND_COLORS.map((color) =>
+  const pathMats = initialOpts.palette.handPaths.map((color) =>
     [0.95, 0.35].map(
       (opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false }),
     ),
@@ -943,9 +952,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       T.hands[hand].visible = opts.layers.hands
       const arm = T.rig.arms[hand]
       arm.upper.visible = arm.fore.visible = showBody
+      arm.shoulder.visible = showBody
       if (showBody) {
-        const S = shoulderW(hand, offY)
-        const [E, Tt] = solveElbow(S, target, ARM.upper, ARM.fore, elbowHint(hand, S, target))
+        // A target beyond the arm pulls the shoulder toward it (animator-core's
+        // body model; the reach check allows for the same).
+        const rest = shoulderW(hand, offY)
+        const S = new THREE.Vector3(...reachingShoulder([rest.x, rest.y, rest.z], [target.x, target.y, target.z]))
+        const [E, Tt] = solveElbow(S, target, ARM.upper, ARM.fore, elbowHint(hand, rest, target))
+        arm.shoulder.position.copy(S)
         setLimb(arm.upper, S, E)
         setLimb(arm.fore, E, Tt)
       }
@@ -1115,6 +1129,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
     setOpts(next) {
       if (next.dark !== opts.dark) handleRimMat.color.setHex(rimColor(next.dark))
+      if (next.palette !== opts.palette) {
+        const p = next.palette
+        rig.materials.clothes.color.set(p.clothes)
+        rig.materials.skin.color.set(p.skin)
+        handMat.color.set(p.hands)
+        for (const k of Object.keys(handleMats) as EditorPointKind[]) handleMats[k].color.set(p.editor[k])
+        pathMats.forEach((mats, hand) => mats.forEach((m) => m.color.set(p.handPaths[hand])))
+      }
       const prev = opts
       opts = next
       // Prop appearance is decoupled from the sim: type/color/style changes
