@@ -1,0 +1,63 @@
+name: Preview cleanup
+
+# Pull requests publish a `pr-<number>` preview image (ci.yml's docker job);
+# this drops one once its pull request is closed, so the tags don't pile up in
+# the registry. It lives in its own workflow rather than as another job in
+# ci.yml because the `closed` event would otherwise start every job in that
+# file on each merge, and each would need guarding against it.
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  delete-preview-image:
+    runs-on: ubuntu-latest
+    # A fork's pull request never pushed an image, so it has none to delete.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+
+    permissions:
+      packages: write
+
+    steps:
+      - name: Delete the pull request's preview image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          PACKAGE: ${{ github.event.repository.name }}
+          TAG: pr-${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          # The registry API deletes a version (a manifest), not a single tag,
+          # so find the version carrying this pull request's tag. --paginate
+          # --slurp returns one array per page, hence the [.[][]] flattening.
+          gh api --paginate --slurp \
+            "/users/$OWNER/packages/container/$PACKAGE/versions?per_page=100" \
+            > versions.json
+          version=$(jq --arg tag "$TAG" \
+            '[.[][]] | map(select(.metadata.container.tags | index($tag))) | first' \
+            versions.json)
+
+          if [ "$version" = "null" ]; then
+            echo "Nothing tagged $TAG; nothing to delete."
+            exit 0
+          fi
+
+          id=$(jq -r '.id' <<<"$version")
+          tags=$(jq -r '.metadata.container.tags | join(" ")' <<<"$version")
+
+          # Deleting the version drops every tag on it. Preview tags are fair
+          # game, but the same manifest can also carry `latest` or `main` (an
+          # unchanged build merged to main), and those must survive.
+          keep=$(jq -r '
+            [.metadata.container.tags[]
+             | select((startswith("pr-") or startswith("sha-") or . == "preview") | not)]
+            | join(" ")' <<<"$version")
+          if [ -n "$keep" ]; then
+            echo "Keeping $TAG (version $id): the same image is also tagged $keep."
+            exit 0
+          fi
+
+          echo "Deleting version $id, tagged: $tags"
+          gh api --method DELETE \
+            "/users/$OWNER/packages/container/$PACKAGE/versions/$id"
