@@ -1,9 +1,10 @@
 import { Group, ScrollArea, Stack, Text } from '@mantine/core'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { isoDate } from '../api/stats'
 import type { DayActivity } from '../api/types'
 import { formatDuration } from '../lib/duration'
 import { activityPalette } from '../colors'
+import { ActivityDay } from './ActivityDay'
 
 const CELL = 12
 const GAP = 3
@@ -43,10 +44,13 @@ function describe(date: Date, day: DayActivity | undefined): string {
 /**
  * A GitHub-style calendar of practice: one square per day, a column per
  * week (Monday on top), shaded by how long was practiced. `weeks` columns
- * end with the week holding `end`.
+ * end with the week holding `end`. Clicking a day opens it below: the
+ * time juggled and its logs.
  */
 export function ActivityHeatmap({ days, end, weeks = 53 }: { days: DayActivity[]; end: Date; weeks?: number }) {
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days])
+  const [selected, setSelected] = useState<Date | null>(null)
+  const selectedKey = selected ? isoDate(selected) : null
   // On a narrow screen, start at the recent end rather than a year ago.
   const viewport = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -72,7 +76,8 @@ export function ActivityHeatmap({ days, end, weeks = 53 }: { days: DayActivity[]
         }
         lastMonth = date.getMonth()
       }
-      const day = byDate.get(isoDate(date))
+      const key = isoDate(date)
+      const day = byDate.get(key)
       cells.push(
         <rect
           key={`${w}-${dow}`}
@@ -82,7 +87,11 @@ export function ActivityHeatmap({ days, end, weeks = 53 }: { days: DayActivity[]
           height={CELL}
           rx={2}
           fill={levelColors[activityLevel(day)]}
-          data-date={isoDate(date)}
+          stroke={key === selectedKey ? 'var(--mantine-color-text)' : undefined}
+          strokeWidth={key === selectedKey ? 1.5 : undefined}
+          style={{ cursor: 'pointer' }}
+          onClick={() => setSelected(key === selectedKey ? null : date)}
+          data-date={key}
           data-level={activityLevel(day)}
         >
           <title>{describe(date, day)}</title>
@@ -127,6 +136,9 @@ export function ActivityHeatmap({ days, end, weeks = 53 }: { days: DayActivity[]
           More
         </Text>
       </Group>
+      {selected ? (
+        <ActivityDay key={selectedKey} date={selected} day={byDate.get(selectedKey!)} onClose={() => setSelected(null)} />
+      ) : null}
     </Stack>
   )
 }

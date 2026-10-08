@@ -1,0 +1,90 @@
+import { ActionIcon, Anchor, Group, Loader, Paper, Stack, Table, Text } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { fetchLeastRecentlyPracticed, fetchLogs } from '../api/practice'
+import { trickLabel } from '../api/tricks'
+import type { DayActivity } from '../api/types'
+import { RemoveIcon } from '../icons'
+import { formatDuration, formatLogValue } from '../lib/duration'
+import { sessionHref, trickHref } from '../lib/routes'
+import { HandSideBadge } from './HandSide'
+
+/** The most logs one day's details load. */
+const DAY_LIMIT = 500
+
+/**
+ * One day of the activity calendar opened up: how long was juggled and
+ * every log of the day, loaded only once the day is picked.
+ */
+export function ActivityDay({ date, day, onClose }: { date: Date; day: DayActivity | undefined; onClose: () => void }) {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
+  const logsQuery = useQuery({
+    queryKey: ['all-logs', 'day', start.toISOString()],
+    queryFn: () => fetchLogs(next.toISOString(), DAY_LIMIT),
+    enabled: Boolean(day && day.logs > 0),
+  })
+  const tricksQuery = useQuery({ queryKey: ['tricks-least-recent', 500], queryFn: () => fetchLeastRecentlyPracticed(500) })
+  const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
+  const logs = (logsQuery.data ?? []).filter((l) => new Date(l.performedAt) >= start).reverse()
+
+  const title = date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  return (
+    <Paper withBorder p="sm" radius="md" data-testid="activity-day">
+      <Stack gap="xs">
+        <Group justify="space-between" wrap="nowrap">
+          <div>
+            <Text fw={500} size="sm">
+              {title}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {day && day.seconds > 0 ? `Juggled ${formatDuration(day.seconds)}` : 'No time recorded'}
+              {day && day.sessions > 0 ? `, ${day.sessions} ${day.sessions === 1 ? 'session' : 'sessions'}` : ''}
+            </Text>
+          </div>
+          <ActionIcon variant="subtle" aria-label="Close the day" onClick={onClose}>
+            <RemoveIcon size={14} />
+          </ActionIcon>
+        </Group>
+        {!day || day.logs === 0 ? (
+          <Text size="sm" c="dimmed">
+            No logs this day.
+          </Text>
+        ) : logsQuery.isLoading ? (
+          <Loader size="xs" />
+        ) : (
+          <Table verticalSpacing={2} withRowBorders={false}>
+            <Table.Tbody>
+              {logs.map((l) => (
+                <Table.Tr key={l.id}>
+                  <Table.Td w={70}>
+                    {l.sessionId ? (
+                      <Anchor component={Link} to={sessionHref(l.sessionId)} size="xs" c="dimmed">
+                        {new Date(l.performedAt).toLocaleTimeString([], { timeStyle: 'short' })}
+                      </Anchor>
+                    ) : (
+                      <Text size="xs" c="dimmed">
+                        {new Date(l.performedAt).toLocaleTimeString([], { timeStyle: 'short' })}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    <Anchor component={Link} to={trickHref(l.trickId)} size="sm">
+                      {trickNames.get(l.trickId) ?? 'Trick'}
+                    </Anchor>
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={6} wrap="nowrap">
+                      <Text size="sm">{formatLogValue(l)}</Text>
+                      {l.side ? <HandSideBadge side={l.side} /> : null}
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        )}
+      </Stack>
+    </Paper>
+  )
+}
