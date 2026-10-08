@@ -1,5 +1,5 @@
 {
-  "name": "juggle_oct",
+  "name": "juggle_feedback",
   "tables": [
     {
       "name": "public.users",
@@ -1873,6 +1873,11 @@
           "name": "deleted_by",
           "type": "uuid",
           "nullable": true
+        },
+        {
+          "name": "side",
+          "type": "hand_side",
+          "nullable": true
         }
       ],
       "indexes": [
@@ -2131,6 +2136,11 @@
         {
           "name": "deleted_by",
           "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "side",
+          "type": "hand_side",
           "nullable": true
         }
       ],
@@ -2430,6 +2440,11 @@
           "type": "project_visibility",
           "nullable": false,
           "default": "'private'::project_visibility"
+        },
+        {
+          "name": "icon",
+          "type": "text",
+          "nullable": true
         }
       ],
       "indexes": [
@@ -2460,6 +2475,16 @@
           "columns": [
             "deleted_at",
             "deleted_by"
+          ]
+        },
+        {
+          "name": "project_icon_check",
+          "type": "CHECK",
+          "def": "CHECK (((char_length(icon) \u003e= 1) AND (char_length(icon) \u003c= 16)))",
+          "table": "public.project",
+          "referenced_table": "",
+          "columns": [
+            "icon"
           ]
         },
         {
@@ -3705,6 +3730,13 @@
       "values": [
         "observation",
         "summary"
+      ]
+    },
+    {
+      "name": "public.hand_side",
+      "values": [
+        "left",
+        "right"
       ]
     },
     {

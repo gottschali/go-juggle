@@ -21,6 +21,7 @@
 | updated_by | uuid |  | false |  | [public.users](public.users.md) |  |
 | deleted_at | timestamp with time zone |  | true |  |  |  |
 | deleted_by | uuid |  | true |  | [public.users](public.users.md) |  |
+| side | hand_side |  | true |  |  |  |
 
 ## Constraints
 
@@ -83,6 +84,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  hand_side side
 }
 "public.users" {
   uuid id

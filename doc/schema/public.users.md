@@ -217,6 +217,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  hand_side side
 }
 "public.goal" {
   uuid id
@@ -235,6 +236,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  hand_side side
 }
 "public.trick_list_follows" {
   uuid user_id FK
@@ -253,6 +255,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   project_visibility visibility
+  text icon
 }
 "public.user_settings" {
   uuid user_id FK

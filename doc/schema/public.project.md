@@ -15,12 +15,14 @@
 | deleted_at | timestamp with time zone |  | true |  |  |  |
 | deleted_by | uuid |  | true |  | [public.users](public.users.md) |  |
 | visibility | project_visibility | 'private'::project_visibility | false |  |  |  |
+| icon | text |  | true |  |  |  |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | project_check | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
+| project_icon_check | CHECK | CHECK (((char_length(icon) >= 1) AND (char_length(icon) <= 16))) |
 | project_created_by_fkey | FOREIGN KEY | FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE |
 | project_deleted_by_fkey | FOREIGN KEY | FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE |
 | project_updated_by_fkey | FOREIGN KEY | FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE |
@@ -57,6 +59,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   project_visibility visibility
+  text icon
 }
 "public.project_goal" {
   uuid project_id FK
