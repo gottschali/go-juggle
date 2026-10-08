@@ -114,7 +114,7 @@ export interface GraphJSON {
 }
 
 // API response types are generated from the server's OpenAPI spec
-// (frontend/src/api/schema.ts, `make ts-types`) rather than hand-maintained,
+// (apps/web/src/api/schema.ts, `make ts-types`) rather than hand-maintained,
 // so a response-shape change fails the build instead of silently drifting.
 type Schemas = components['schemas']
 

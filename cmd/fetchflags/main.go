@@ -1,5 +1,5 @@
 // fetchflags downloads the 26 Swiss canton flags from Wikimedia Commons
-// into frontend/public/flags/cantons/<CODE>.svg for the PLZ Siteswaps page.
+// into apps/web/public/flags/cantons/<CODE>.svg for the PLZ Siteswaps page.
 package main
 
 import (
@@ -80,7 +80,7 @@ func fetchCommonsFile(client *http.Client, name string) ([]byte, error) {
 }
 
 func main() {
-	outDir := flag.String("out", "./frontend/public/flags/cantons", "output directory")
+	outDir := flag.String("out", "./apps/web/public/flags/cantons", "output directory")
 	force := flag.Bool("force", false, "refetch files that already exist")
 	delay := flag.Duration("delay", 200*time.Millisecond, "delay between requests")
 	flag.Parse()

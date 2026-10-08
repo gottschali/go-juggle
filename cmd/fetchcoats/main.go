@@ -1,6 +1,6 @@
 // fetchcoats resolves the towns of the PLZ-siteswap dataset to Wikidata
 // items, downloads their coat-of-arms images (property P94) from Wikimedia
-// Commons into frontend/public/flags/towns/<plz>.png, and writes an HTML
+// Commons into apps/web/public/flags/towns/<plz>.png, and writes an HTML
 // report to review the matches. Best effort: towns without a confident
 // match or without a coat of arms are simply skipped.
 package main
@@ -342,7 +342,7 @@ to <code>data/coats-overrides.json</code> and re-run <code>go run ./cmd/fetchcoa
 	for _, r := range rows {
 		img := ""
 		if r.Saved {
-			img = fmt.Sprintf(`<img src="../frontend/public/flags/towns/%s.png" alt="">`, r.Plz)
+			img = fmt.Sprintf(`<img src="../apps/web/public/flags/towns/%s.png" alt="">`, r.Plz)
 		}
 		match := ""
 		if r.Res.QID != "" {
@@ -366,8 +366,8 @@ func loadJSON[T any](path string, out *T) error {
 }
 
 func main() {
-	input := flag.String("input", "./frontend/public/data/plz-siteswaps.json", "PLZ dataset")
-	outDir := flag.String("out", "./frontend/public/flags/towns", "output directory")
+	input := flag.String("input", "./apps/web/public/data/plz-siteswaps.json", "PLZ dataset")
+	outDir := flag.String("out", "./apps/web/public/flags/towns", "output directory")
 	overridesPath := flag.String("overrides", "./data/coats-overrides.json",
 		"plz->QID override file (\"\" QID suppresses a town)")
 	cachePath := flag.String("cache", "./local/wikidata-cache.json", "resolution cache file")

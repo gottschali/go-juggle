@@ -128,13 +128,13 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      outDir: "../static/app",
+      outDir: "../../static/app",
       emptyOutDir: true,
     },
     test: {
       environment: "node",
       globals: false,
-      include: ["src/**/*.test.ts", "../packages/*/src/**/*.test.ts"],
+      include: ["src/**/*.test.ts", "../../packages/*/src/**/*.test.ts"],
     },
   };
 });

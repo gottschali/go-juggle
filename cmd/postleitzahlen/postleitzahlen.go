@@ -256,7 +256,7 @@ func main() {
 	flag.BoolVar(&verbose, "verbose", false, "print progress details")
 	csvOut := flag.String("csv-out", "./data/Siteswap-Postleitzahlen.csv", "CSV output path")
 	jsonOut := flag.String("json-out", "",
-		"enriched JSON output path (e.g. ./frontend/public/data/plz-siteswaps.json); empty skips geocoding")
+		"enriched JSON output path (e.g. ./apps/web/public/data/plz-siteswaps.json); empty skips geocoding")
 	cachePath := flag.String("cache", "./local/geoadmin-cache.json", "geo.admin.ch response cache file")
 	delay := flag.Duration("delay", 200*time.Millisecond, "delay between geo.admin.ch requests")
 	flag.Parse()

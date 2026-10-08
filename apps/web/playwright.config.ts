@@ -28,7 +28,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'cd .. && go run ./cmd/server',
+      command: 'cd ../.. && go run ./cmd/server',
       url: `http://127.0.0.1:${BACKEND_PORT}/api/v1/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

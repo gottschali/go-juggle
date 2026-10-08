@@ -28,7 +28,7 @@ func TestServiceMethodsAreExposedOrServerOnly(t *testing.T) {
 		if !exposed[method] && ServerOnly[method] == "" {
 			t.Errorf("service.SiteswapService.%s is not exposed to the browser: "+
 				"add it to wasmapi.Functions (plus a handler in cmd/wasm-siteswap/main.go "+
-				"and the api declaration in frontend/src/wasm/goSiteswap.ts), "+
+				"and the api declaration in apps/web/src/wasm/goSiteswap.ts), "+
 				"or record why it is server-only in wasmapi.ServerOnly", method)
 		}
 	}

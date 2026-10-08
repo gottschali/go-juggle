@@ -20,10 +20,10 @@ Stop:
 - Default port is 8080; pass a different port to run several worktrees side
   by side. Logs land in `/tmp/go-juggle-server-<port>.log`.
 - Pass `--rebuild` after changing frontend or wasm code - the start script
-  only builds when `frontend/public/wasm/siteswap.wasm` or
+  only builds when `apps/web/public/wasm/siteswap.wasm` or
   `static/app/index.html` are missing, it does not detect staleness.
 - This is the production-style topology (Go server serving the built SPA,
   service worker active). For iterating on frontend code use the Vite dev
-  server instead (`cd frontend && pnpm dev`, proxies /api to :8080).
+  server instead (`cd apps/web && pnpm dev`, proxies /api to :8080).
 - The start script is idempotent: if a healthy server already holds the
   port's pidfile it just prints the URL.

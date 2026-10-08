@@ -1,5 +1,5 @@
 {
-    "name": "frontend",
+    "name": "@gojuggle/web",
     "private": true,
     "version": "0.0.0",
     "type": "module",
@@ -7,7 +7,7 @@
         "dev": "vite",
         "build": "tsc -b && vite build",
         "lint": "eslint .",
-        "gen:api-types": "cd .. && make ts-types",
+        "gen:api-types": "cd ../.. && make ts-types",
         "preview": "vite preview",
         "test": "vitest run",
         "test:watch": "vitest",

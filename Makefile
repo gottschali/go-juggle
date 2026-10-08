@@ -1,6 +1,6 @@
 .PHONY: all generate fmt lint build test cover cover-html e2e clean run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-migrate db-rollback db-redo db-status db-reset db-psql db-destroy seed test-db sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
 
-WASM_DIR := frontend/public/wasm
+WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
 TEST_DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle_test?sslmode=disable
 SQLC_VERSION := v1.31.1
@@ -16,17 +16,17 @@ fmt:
 
 lint: fmt
 	golangci-lint run ./... --fix
-	cd frontend && pnpm run lint
+	cd apps/web && pnpm run lint
 
 build: wasm
 	mkdir -p bin
 	go build -o bin/siteswap-cli ./cmd/siteswap-cli
 	go build -o bin/server ./cmd/server
-	cd frontend && pnpm tsc -b
+	cd apps/web && pnpm tsc -b
 
 test: wasm
 	go test ./...
-	cd frontend && pnpm run test
+	cd apps/web && pnpm run test
 
 cover:
 	go test -covermode=atomic -coverprofile=cover.out ./pkg/siteswap/...
@@ -40,7 +40,7 @@ clean:
 	rm -rf bin coverage.html cover.out
  
 e2e: wasm
-	cd frontend && pnpm run test:e2e
+	cd apps/web && pnpm run test:e2e
 
 run:
 	go run ./cmd/server
@@ -49,10 +49,10 @@ dev:
 	go tool air -c .air.toml
 
 frontend: wasm
-	cd frontend && pnpm install && pnpm run build
+	cd apps/web && pnpm install && pnpm run build
 
 # Compile the siteswap library to WebAssembly for the frontend.
-# The artifacts land in frontend/public/ so Vite serves them in dev
+# The artifacts land in apps/web/public/ so Vite serves them in dev
 # and copies them into the production build.
 wasm:
 	mkdir -p $(WASM_DIR)
@@ -188,27 +188,27 @@ docs-diff: bin/tbls
 
 # Frontend API types, generated from the server's own OpenAPI spec so a
 # response-shape change fails the frontend build instead of silently
-# drifting from frontend/src/api/types.ts's hand-maintained view of it.
+# drifting from apps/web/src/api/types.ts's hand-maintained view of it.
 # cmd/openapi builds the spec with dbgen.New(nil): building it only walks
 # route registration/reflection, never executes a query, so this needs no
 # live Postgres.
 ts-types:
 	@tmp="$$(mktemp)"; \
 	go run ./cmd/openapi > "$$tmp"; \
-	cd frontend && pnpm exec openapi-typescript "$$tmp" -o src/api/schema.ts; \
+	cd apps/web && pnpm exec openapi-typescript "$$tmp" -o src/api/schema.ts; \
 	rm "$$tmp"
 
 # Same restore-either-way approach as sqlc-check.
 ts-types-check:
 	@tmp="$$(mktemp -d)"; \
-	cp frontend/src/api/schema.ts "$$tmp/before.ts"; \
+	cp apps/web/src/api/schema.ts "$$tmp/before.ts"; \
 	$(MAKE) ts-types >/dev/null; \
-	cp frontend/src/api/schema.ts "$$tmp/after.ts"; \
-	cp "$$tmp/before.ts" frontend/src/api/schema.ts; \
-	if diff -q "$$tmp/after.ts" frontend/src/api/schema.ts >/dev/null 2>&1; then \
+	cp apps/web/src/api/schema.ts "$$tmp/after.ts"; \
+	cp "$$tmp/before.ts" apps/web/src/api/schema.ts; \
+	if diff -q "$$tmp/after.ts" apps/web/src/api/schema.ts >/dev/null 2>&1; then \
 		rm -rf "$$tmp"; \
 	else \
-		echo "frontend/src/api/schema.ts is out of date with the server's OpenAPI spec." >&2; \
+		echo "apps/web/src/api/schema.ts is out of date with the server's OpenAPI spec." >&2; \
 		echo "Run 'make ts-types' and commit the regenerated file." >&2; \
 		diff -u "$$tmp/before.ts" "$$tmp/after.ts" >&2 || true; \
 		rm -rf "$$tmp"; \

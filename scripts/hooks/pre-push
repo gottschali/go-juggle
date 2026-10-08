@@ -9,9 +9,9 @@ cd "$repo_root"
 echo "pre-push: checking generated sqlc code is up to date..."
 make sqlc-check
 
-if [ -d frontend/node_modules ]; then
+if [ -d apps/web/node_modules ]; then
 	echo "pre-push: checking generated API types are up to date..."
 	make ts-types-check
 else
-	echo "pre-push: skipping API types check (frontend/node_modules missing; run pnpm install in frontend/)"
+	echo "pre-push: skipping API types check (apps/web/node_modules missing; run pnpm install in apps/web/)"
 fi
