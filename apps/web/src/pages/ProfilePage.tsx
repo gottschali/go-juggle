@@ -19,10 +19,11 @@ import {
   Tooltip,
   useMantineColorScheme,
 } from '@mantine/core'
-import { AccountIcon, DashboardIcon, DownloadIcon, GoalIcon, ProjectsIcon, SettingsIcon, TrickLibraryIcon, TrickListsIcon } from '../icons'
+import { AccountIcon, DashboardIcon, DownloadIcon, GoalIcon, LogOutIcon, ProjectsIcon, SettingsIcon, TrickLibraryIcon, TrickListsIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { logout } from '../api/auth'
 import { apiUrl } from '../api/client'
 import { fetchGoals } from '../api/goals'
 import { fetchLists } from '../api/lists'
@@ -325,7 +326,41 @@ function SettingsTab() {
         </Stack>
       </Paper>
       <AppVersionSettings />
+      <AccountSettings />
     </Stack>
+  )
+}
+
+/** Who is signed in, and the way out. */
+function AccountSettings() {
+  const queryClient = useQueryClient()
+  const me = useCurrentUser().data
+  const logoutMutation = useMutation({
+    mutationFn: logout,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
+  })
+  return (
+    <Paper withBorder p="md" radius="md">
+      <Stack gap="sm">
+        <Title order={5}>Account</Title>
+        {me ? (
+          <Text size="sm">
+            Signed in as <b>{me.username}</b> ({me.email})
+          </Text>
+        ) : null}
+        <Group>
+          <Button
+            variant="light"
+            color={dangerColor}
+            leftSection={<LogOutIcon size={14} />}
+            onClick={() => logoutMutation.mutate()}
+            loading={logoutMutation.isPending}
+          >
+            Log out
+          </Button>
+        </Group>
+      </Stack>
+    </Paper>
   )
 }
 
