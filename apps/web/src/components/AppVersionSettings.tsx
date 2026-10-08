@@ -1,8 +1,10 @@
-import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
+import { Anchor, Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
+import { Link } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { ResetIcon } from '../icons'
 import { applyUpdate, checkForUpdate, type UpdateCheck } from '../lib/appUpdate'
 import { BuildInfo } from './BuildInfo'
+import { staticPages } from '../lib/routes'
 import { dangerColor } from '../colors'
 
 const messages: Record<UpdateCheck, string> = {
@@ -45,6 +47,13 @@ export function AppVersionSettings() {
             Could not check for updates: {(check.error as Error).message}
           </Text>
         ) : null}
+        <Group gap="sm">
+          {staticPages.map((p) => (
+            <Anchor key={p.to} component={Link} to={p.to} size="sm">
+              {p.label}
+            </Anchor>
+          ))}
+        </Group>
       </Stack>
     </Paper>
   )

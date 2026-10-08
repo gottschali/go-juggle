@@ -249,7 +249,8 @@ function App() {
               />
             ))}
           </AppShell.Section>
-          <AppShell.Section pt="xs">
+          {/* Small print, left out of the phone's drawer: Settings links the pages too. */}
+          <AppShell.Section pt="xs" visibleFrom="sm">
             <SidebarFooter onNavigate={close} />
             <BuildInfo />
           </AppShell.Section>

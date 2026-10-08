@@ -7,6 +7,13 @@ export const listHref = (id: string) => `/apps/lists/${id}`
 export const projectHref = (id: string) => `/apps/projects/${id}`
 export const sessionHref = (id: string) => `/apps/practice-log/sessions/${id}`
 
+/** The static pages, linked from the sidebar's footer and the settings. */
+export const staticPages = [
+  { to: '/about', label: 'About' },
+  { to: '/privacy', label: 'Privacy' },
+  { to: '/changelog', label: 'Changelog' },
+]
+
 /**
  * The page a pre-path-scheme URL (`?trick=<id>`, `?list=<id>`, ...) now
  * lives at, so old bookmarks and shared links keep working; null when
