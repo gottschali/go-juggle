@@ -41,6 +41,7 @@ import type { Goal, Project } from '../api/types'
 import { formatMetricValue } from '../lib/duration'
 import { goalLabel, goalOrderOptions, goalSummary, sortGoals, type GoalOrder } from '../lib/goals'
 import { projectOrderOptions, sortProjects, type ProjectOrder } from '../lib/projectSort'
+import { isSingleGrapheme } from '../lib/text'
 import { uuidv7 } from '../lib/uuid'
 import { ProjectProgress } from './ProjectProgress'
 import { PrivateBadge } from './PrivateBadge'
@@ -79,13 +80,22 @@ export function ProjectForm({
   const [description, setDescription] = useState(initial?.description ?? '')
   const [goalIds, setGoalIds] = useState<string[]>(initialGoalIds)
   const [visibility, setVisibility] = useState<Project['visibility']>(initial?.visibility ?? 'private')
+  const [icon, setIcon] = useState(initial?.icon ?? '')
   const [error, setError] = useState<string | null>(null)
+  const iconProblem = icon.trim() !== '' && !isSingleGrapheme(icon.trim()) ? 'One emoji or character' : null
 
   const save = useMutation({
     mutationFn: () =>
       initial
-        ? updateProject(initial.id, { name: name.trim(), description: description.trim(), visibility })
-        : createProject({ id: uuidv7(), name: name.trim(), description: description.trim() || undefined, goalIds, visibility }),
+        ? updateProject(initial.id, { name: name.trim(), description: description.trim(), visibility, icon: icon.trim() })
+        : createProject({
+            id: uuidv7(),
+            name: name.trim(),
+            description: description.trim() || undefined,
+            goalIds,
+            visibility,
+            icon: icon.trim() || undefined,
+          }),
     onSuccess: (project) => {
       invalidate()
       onDone(project)
@@ -95,7 +105,27 @@ export function ProjectForm({
 
   return (
     <Stack gap="xs">
-      <TextInput label="Name" required value={name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
+      <Group gap="xs" align="flex-start" wrap="nowrap">
+        <TextInput
+          label="Icon"
+          description="Optional"
+          placeholder="🎯"
+          value={icon}
+          onChange={(e) => setIcon(e.currentTarget.value)}
+          error={iconProblem}
+          w={90}
+          styles={{ input: { textAlign: 'center', fontSize: 18 } }}
+        />
+        <TextInput
+          label="Name"
+          description="What the goals add up to"
+          required
+          value={name}
+          onChange={(e) => setName(e.currentTarget.value)}
+          data-autofocus
+          flex={1}
+        />
+      </Group>
       <Textarea label="Description" autosize minRows={2} value={description} onChange={(e) => setDescription(e.currentTarget.value)} />
       <Stack gap={4}>
         <Text size="sm" fw={500}>
@@ -135,7 +165,7 @@ export function ProjectForm({
         </Alert>
       ) : null}
       <Group justify="flex-end">
-        <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!name.trim()}>
+        <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!name.trim() || iconProblem !== null}>
           {submitLabel}
         </Button>
       </Group>
@@ -154,6 +184,7 @@ function ProjectCard({ project }: { project: Project }) {
                 <PublicIcon size={14} aria-label="Shared" />
               </Tooltip>
             ) : null}
+            {project.icon ? <Text aria-hidden>{project.icon}</Text> : null}
             <Text fw={500} truncate>
               {project.name}
             </Text>
@@ -341,7 +372,12 @@ function ProjectDetail({ projectId, onBack, onDeleted }: { projectId: string; on
           <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
             <BackIcon size={16} />
           </ActionIcon>
-          {project ? <Title order={4}>{project.name}</Title> : null}
+          {project ? (
+            <Title order={4}>
+              {project.icon ? `${project.icon} ` : ''}
+              {project.name}
+            </Title>
+          ) : null}
           {project?.completed ? (
             <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
               Done

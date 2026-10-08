@@ -33,6 +33,7 @@ function GoalProjectsMenu({ goal }: { goal: Goal }) {
   const [error, setError] = useState<string | null>(null)
   const projects = projectsQuery.data ?? []
   const inProjects = projects.filter((p) => p.goals.some((g) => g.id === goal.id))
+  const iconed = inProjects.find((p) => p.icon)
   const toggle = useMutation({
     mutationFn: ({ projectId, add }: { projectId: string; add: boolean }) =>
       add ? addGoalToProject(projectId, goal.id) : removeGoalFromProject(projectId, goal.id),
@@ -50,7 +51,8 @@ function GoalProjectsMenu({ goal }: { goal: Goal }) {
         <Menu.Target>
           <Tooltip label={inProjects.length > 0 ? `In ${inProjects.map((p) => p.name).join(', ')}` : 'Add to a project'}>
             <ActionIcon size="sm" variant={inProjects.length > 0 ? 'light' : 'subtle'} aria-label="Projects">
-              <ProjectsIcon size={14} />
+              {/* The project's own icon, once the goal is in one that has one. */}
+              {iconed ? <span style={{ fontSize: 13, lineHeight: 1 }}>{iconed.icon}</span> : <ProjectsIcon size={14} />}
             </ActionIcon>
           </Tooltip>
         </Menu.Target>
@@ -61,6 +63,7 @@ function GoalProjectsMenu({ goal }: { goal: Goal }) {
             return (
               <Menu.Item
                 key={p.id}
+                leftSection={p.icon ? <span aria-hidden>{p.icon}</span> : undefined}
                 rightSection={<Checkbox size="xs" checked={member} readOnly tabIndex={-1} />}
                 onClick={() => toggle.mutate({ projectId: p.id, add: !member })}
               >
