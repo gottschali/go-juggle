@@ -11,7 +11,7 @@ import {
   Title,
   Tooltip,
 } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
+import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import { AccountIcon, AdminIcon } from "./icons";
 import { useMemo, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -25,6 +25,7 @@ import { PracticeReminder } from "./components/PracticeReminder";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { useCurrentUser } from "./hooks/useCurrentUser";
 import { useDetectedSiteswap } from "./hooks/useDetectedSiteswap";
+import { useEdgeSwipe } from "./hooks/useEdgeSwipe";
 
 const siteswapInfoApp = apps.find((app) => app.to === "/apps/info")!;
 const siteswapInfoHref = (pattern: string) =>
@@ -100,7 +101,10 @@ function NavGroupLink({
 }
 
 function App() {
-  const [opened, { toggle, close }] = useDisclosure();
+  const [opened, { toggle, open, close }] = useDisclosure();
+  // Below the navbar's breakpoint (sm) it's a drawer, opened by a swipe too.
+  const drawer = useMediaQuery("(max-width: 47.99em)") ?? false;
+  useEdgeSwipe({ enabled: drawer, opened, onOpen: open, onClose: close });
   const [searchTerm, setSearchTerm] = useState("");
   const location = useLocation();
   const meQuery = useCurrentUser();
