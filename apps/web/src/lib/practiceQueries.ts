@@ -12,4 +12,5 @@ export function invalidatePracticeData(queryClient: QueryClient, trickId: string
   queryClient.invalidateQueries({ queryKey: ['project'] })
   queryClient.invalidateQueries({ queryKey: ['activity'] })
   queryClient.invalidateQueries({ queryKey: ['stats-summary'] })
+  queryClient.invalidateQueries({ queryKey: ['all-logs'] })
 }

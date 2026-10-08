@@ -19,6 +19,14 @@ WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL
 ORDER BY performed_at DESC
 LIMIT $3;
 
+-- name: ListLogsByUser :many
+-- A page of a user's logs, newest first, from just before a time: the
+-- profile's table of every log.
+SELECT * FROM practice_log
+WHERE user_id = $1 AND deleted_at IS NULL AND performed_at < $2
+ORDER BY performed_at DESC, id DESC
+LIMIT $3;
+
 -- name: UpdateLog :one
 UPDATE practice_log
 SET attempts = $2, sum_value = $3, max_value = $4, min_value = $5, performed_at = $6,

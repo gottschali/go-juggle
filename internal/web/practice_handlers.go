@@ -350,20 +350,36 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 	}, requireAuth(api, auth))
 
 	huma.Get(api, "/practice-logs", func(ctx context.Context, input *struct {
-		TrickID string `query:"trickId" required:"true"`
+		TrickID string `query:"trickId" doc:"Only this trick's logs; all of the user's logs without it"`
+		Before  string `query:"before" format:"date-time" doc:"Without trickId: only logs performed before this time, for the next page"`
 		Limit   int32  `query:"limit" default:"50" minimum:"1" maximum:"500"`
 	}) (*struct{ Body []practiceLogBody }, error) {
 		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.TrickID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		list, err := logs.ListByTrick(ctx, user.ID, trickID, input.Limit)
-		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to list trick logs", err)
+		var list []dbgen.PracticeLog
+		if input.TrickID == "" {
+			before := time.Now().Add(24 * time.Hour)
+			if input.Before != "" {
+				parsed, err := parseTime(input.Before)
+				if err != nil {
+					return nil, huma.Error422UnprocessableEntity(err.Error())
+				}
+				before = parsed
+			}
+			var err error
+			if list, err = logs.ListByUser(ctx, user.ID, before, input.Limit); err != nil {
+				return nil, huma.Error500InternalServerError("failed to list logs", err)
+			}
+		} else {
+			trickID, err := parseUUID(input.TrickID)
+			if err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+			if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
+				return nil, serviceErrStatus(err)
+			}
+			if list, err = logs.ListByTrick(ctx, user.ID, trickID, input.Limit); err != nil {
+				return nil, huma.Error500InternalServerError("failed to list trick logs", err)
+			}
 		}
 		body := make([]practiceLogBody, len(list))
 		for i, l := range list {

@@ -204,6 +204,60 @@ func (q *Queries) ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams
 	return items, nil
 }
 
+const listLogsByUser = `-- name: ListLogsByUser :many
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side FROM practice_log
+WHERE user_id = $1 AND deleted_at IS NULL AND performed_at < $2
+ORDER BY performed_at DESC, id DESC
+LIMIT $3
+`
+
+type ListLogsByUserParams struct {
+	UserID      pgtype.UUID        `json:"user_id"`
+	PerformedAt pgtype.Timestamptz `json:"performed_at"`
+	Limit       int32              `json:"limit"`
+}
+
+// A page of a user's logs, newest first, from just before a time: the
+// profile's table of every log.
+func (q *Queries) ListLogsByUser(ctx context.Context, arg ListLogsByUserParams) ([]PracticeLog, error) {
+	rows, err := q.db.Query(ctx, listLogsByUser, arg.UserID, arg.PerformedAt, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PracticeLog{}
+	for rows.Next() {
+		var i PracticeLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.SessionID,
+			&i.TrickID,
+			&i.Metric,
+			&i.Grain,
+			&i.Attempts,
+			&i.SumValue,
+			&i.MaxValue,
+			&i.MinValue,
+			&i.PerformedAt,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.DeletedAt,
+			&i.DeletedBy,
+			&i.Side,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLogsForExport = `-- name: ListLogsForExport :many
 SELECT
     pl.id, pl.performed_at, pl.metric, pl.grain, pl.attempts,

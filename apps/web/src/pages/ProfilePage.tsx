@@ -19,7 +19,18 @@ import {
   Tooltip,
   useMantineColorScheme,
 } from '@mantine/core'
-import { AccountIcon, DashboardIcon, DownloadIcon, GoalIcon, LogOutIcon, ProjectsIcon, SettingsIcon, TrickLibraryIcon, TrickListsIcon } from '../icons'
+import {
+  AccountIcon,
+  DashboardIcon,
+  DownloadIcon,
+  GoalIcon,
+  LogOutIcon,
+  PracticeLogIcon,
+  ProjectsIcon,
+  SettingsIcon,
+  TrickLibraryIcon,
+  TrickListsIcon,
+} from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -35,6 +46,7 @@ import { fetchTricks, trickLabel } from '../api/tricks'
 import { formatDuration } from '../lib/duration'
 import { goalSummary } from '../lib/goals'
 import { ActivityHeatmap } from '../components/ActivityHeatmap'
+import { PracticeLogTable } from '../components/PracticeLogTable'
 import { PracticeStreak } from '../components/PracticeStreak'
 import { ProjectGrid } from '../components/ProjectsPanel'
 import { RequireSession } from '../components/RequireSession'
@@ -121,8 +133,8 @@ function Overview() {
           value={goalsQuery.data ? `${achieved} / ${goals.length}` : <Loader size="xs" />}
           to="/profile?tab=goals"
         />
-        <StatTile label="Practice logs" value={count(summary?.totalLogs)} to="/apps/practice-log" />
-        <StatTile label="Tricks practiced" value={count(summary?.tricksPracticed)} to="/apps/tricks" />
+        <StatTile label="Practice logs" value={count(summary?.totalLogs)} to="/profile?tab=logs" />
+        <StatTile label="Tricks practiced" value={count(summary?.tricksPracticed)} to="/profile?tab=logs" />
         <StatTile label="Sessions" value={count(summary?.sessionsWithLogs)} to="/apps/practice-log" />
       </SimpleGrid>
     </Stack>
@@ -364,7 +376,7 @@ function AccountSettings() {
   )
 }
 
-const tabs = ['overview', 'tricks', 'lists', 'goals', 'projects', 'settings'] as const
+const tabs = ['overview', 'logs', 'tricks', 'lists', 'goals', 'projects', 'settings'] as const
 type Tab = (typeof tabs)[number]
 
 function Profile() {
@@ -407,6 +419,9 @@ function Profile() {
           <Tabs.Tab value="overview" leftSection={<DashboardIcon size={14} />}>
             Overview
           </Tabs.Tab>
+          <Tabs.Tab value="logs" leftSection={<PracticeLogIcon size={14} />}>
+            Logs
+          </Tabs.Tab>
           <Tabs.Tab value="tricks" leftSection={<TrickLibraryIcon size={14} />}>
             Tricks
           </Tabs.Tab>
@@ -425,6 +440,9 @@ function Profile() {
         </Tabs.List>
         <Tabs.Panel value="overview" pt="md">
           <Overview />
+        </Tabs.Panel>
+        <Tabs.Panel value="logs" pt="md">
+          <PracticeLogTable />
         </Tabs.Panel>
         <Tabs.Panel value="tricks" pt="md">
           <TricksTab />

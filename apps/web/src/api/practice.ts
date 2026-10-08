@@ -42,6 +42,10 @@ export const deletePracticeSession = async (id: string): Promise<void> => {
 export const fetchSessionLogs = async (sessionId: string): Promise<PracticeLog[]> =>
   apiClient.get(`practice-sessions/${sessionId}/logs`).json<PracticeLog[]>()
 
+/** A page of every one of the user's logs, newest first, performed before before (an ISO time) if given. */
+export const fetchLogs = async (before?: string, limit = 100): Promise<PracticeLog[]> =>
+  apiClient.get('practice-logs', { searchParams: before ? { before, limit } : { limit } }).json<PracticeLog[]>()
+
 export const fetchTrickLogs = async (trickId: string, limit = 20): Promise<PracticeLog[]> =>
   apiClient.get('practice-logs', { searchParams: { trickId, limit } }).json<PracticeLog[]>()
 

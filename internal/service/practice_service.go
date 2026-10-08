@@ -357,6 +357,18 @@ type UpdateLogParams struct {
 	PerformedAt time.Time
 }
 
+// ListByUser lists a page of owner's logs, newest first, performed
+// before the given time.
+func (s *PracticeLogService) ListByUser(ctx context.Context, owner pgtype.UUID, before time.Time, limit int32) ([]dbgen.PracticeLog, error) {
+	list, err := s.q.ListLogsByUser(ctx, dbgen.ListLogsByUserParams{
+		UserID: owner, PerformedAt: requiredTimestamptz(before), Limit: limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("practice log: list by user: %w", err)
+	}
+	return list, nil
+}
+
 // Update edits a log owner owns.
 func (s *PracticeLogService) Update(ctx context.Context, owner, id pgtype.UUID, p UpdateLogParams) (dbgen.PracticeLog, error) {
 	if _, err := s.getOwned(ctx, owner, id); err != nil {
