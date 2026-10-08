@@ -7,9 +7,9 @@ sources: there is no build step.
 | Package | Purpose |
 | --- | --- |
 | `siteswap-core` | Loads the Go siteswap engine (`pkg/siteswap`, compiled to WebAssembly) in a Web Worker and calls it. All siteswap parsing and validation happens there, in Go. |
-| `animator-core` | The animation engine, pure math: builds a simulation of a pattern from its throw heights and a choreography (where the hands throw and catch), and samples prop and hand positions over time. |
+| `animator-core` | The animation engine, pure math: builds a simulation of a pattern from its throw heights and a choreography (where the hands throw and catch), and samples prop and hand positions over time. Also the juggler's body model (`body.ts`): human proportions, sized so the hands' home is where the presets centre their paths, which the renderer draws and the reach check measures against. |
 | `animator-presets` | Choreographies: hand-made ones (cascade, factory, ...) and ones built from Juggling Lab's hand-layout tables (`data/jl-hands.json`). |
-| `animator-three` | Renders a simulation with three.js: the juggler, props, traces, and the choreography editor's handles. |
+| `animator-three` | Renders a simulation with three.js: the juggler, props, traces, and the choreography editor's handles. Host apps pass their colors (`PropStyle.colors`, `ScenePalette`). |
 | `animator-react` | `<PatternAnimator>`, the React component that puts the above together for a siteswap. |
 | `jif-io` | The JIF format (served at `/jif`): its schema, parsing and serialization, and Juggling Lab's `hands=` notation. |
 | `audio-tracker-core` | Counts catches from the microphone. |

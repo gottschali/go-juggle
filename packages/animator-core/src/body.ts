@@ -1,0 +1,163 @@
+import type { Vec3 } from './types'
+
+// The juggler's body: joint positions and segment lengths, in the scene
+// frame (cm; x lateral with hand 0 on +x, y depth with the audience at +y,
+// z up, the juggling plane at y = 0).
+//
+// Everything follows from human proportions plus one pinned point: the
+// hands' home. In the home pose the upper arm hangs straight down and the
+// forearm points straight forward, level, so the hand sits one upper arm
+// below the shoulder and one forearm (to the middle of the palm) in front
+// of it. That point is where the presets' hand paths are centred
+// (HAND_HOME_Z, the height animator-presets and jif-io's JL_HAND_BASE use),
+// so it stays fixed: the standing height is whatever puts the hands there,
+// and changing a proportion (longer legs, say) rescales and shifts the rest
+// of the figure around the pinned hands instead of moving them away from
+// the paths they have to reach.
+
+/**
+ * Body proportions as fractions of standing height, after Drillis & Contini
+ * (1966) as tabled in Winter, Biomechanics and Motor Control of Human
+ * Movement, fig. 4.1. Vertical segments stack from the floor: legs + trunk
+ * + neck + head = 1.
+ */
+export interface BodyProportions {
+  /** Floor to hip joint. */
+  legs: number
+  /** Hip joint to shoulder joint. */
+  trunk: number
+  /** Shoulder joint to chin. */
+  neck: number
+  /** Chin to the top of the head. */
+  head: number
+  /** Across the shoulders. */
+  shoulderWidth: number
+  /** Across the hips. */
+  hipWidth: number
+  /** Shoulder to elbow. */
+  upperArm: number
+  /** Elbow to wrist. */
+  forearm: number
+  /** Wrist to the middle of the palm, where a held prop sits. */
+  palm: number
+  /** Floor to ankle. */
+  ankle: number
+  /** Heel to toe. */
+  footLength: number
+  /**
+   * How far a shoulder can travel toward a target out of the arm's reach:
+   * the shoulder blade sliding forward plus a slight turn of the trunk, which
+   * is how a juggler reaches across the body (Mills mess, crossed arms).
+   * Not one of the tabled proportions; about the shoulder blade's range.
+   */
+  shoulderReach: number
+}
+
+export const HUMAN_PROPORTIONS: BodyProportions = {
+  legs: 0.53,
+  trunk: 0.288,
+  neck: 0.052,
+  head: 0.13,
+  shoulderWidth: 0.259,
+  hipWidth: 0.191,
+  upperArm: 0.186,
+  forearm: 0.146,
+  // half of the hand's 0.108
+  palm: 0.054,
+  ankle: 0.039,
+  footLength: 0.152,
+  shoulderReach: 0.07,
+}
+
+/** Height of the hands' home above the floor: where the presets centre their hand paths. */
+export const HAND_HOME_Z = 100
+
+export interface Body {
+  /** Standing height. */
+  height: number
+  /** Shoulder joints, hand 0 then hand 1. */
+  shoulders: [Vec3, Vec3]
+  /** The hands' home positions (upper arm down, forearm level and forward). */
+  handHome: [Vec3, Vec3]
+  /** Hip joints. */
+  hips: [Vec3, Vec3]
+  /** Depth of the body's frontal plane (shoulders, hips): one forearm behind the juggling plane. */
+  planeY: number
+  hipZ: number
+  shoulderZ: number
+  chinZ: number
+  topZ: number
+  ankleZ: number
+  upperArm: number
+  /** Elbow to the middle of the palm: the forearm's reach. */
+  forearm: number
+  footLength: number
+  shoulderWidth: number
+  hipWidth: number
+  shoulderReach: number
+}
+
+/** The body whose hands' home is at HAND_HOME_Z in the juggling plane, for the given proportions. */
+export function bodyFor(p: BodyProportions = HUMAN_PROPORTIONS): Body {
+  // shoulder height - upper arm = hand home height
+  const height = HAND_HOME_Z / (p.legs + p.trunk - p.upperArm)
+  const cm = (fraction: number) => fraction * height
+  const upperArm = cm(p.upperArm)
+  const forearm = cm(p.forearm + p.palm)
+  const planeY = -forearm
+  const hipZ = cm(p.legs)
+  const shoulderZ = hipZ + cm(p.trunk)
+  const chinZ = shoulderZ + cm(p.neck)
+  const sx = cm(p.shoulderWidth) / 2
+  const hx = cm(p.hipWidth) / 4 // hip joints sit about halfway out
+  return {
+    height,
+    shoulders: [
+      [sx, planeY, shoulderZ],
+      [-sx, planeY, shoulderZ],
+    ],
+    handHome: [
+      [sx, 0, shoulderZ - upperArm],
+      [-sx, 0, shoulderZ - upperArm],
+    ],
+    hips: [
+      [hx, planeY, hipZ],
+      [-hx, planeY, hipZ],
+    ],
+    planeY,
+    hipZ,
+    shoulderZ,
+    chinZ,
+    topZ: chinZ + cm(p.head),
+    ankleZ: cm(p.ankle),
+    upperArm,
+    forearm,
+    footLength: cm(p.footLength),
+    shoulderWidth: cm(p.shoulderWidth),
+    hipWidth: cm(p.hipWidth),
+    shoulderReach: cm(p.shoulderReach),
+  }
+}
+
+/** How much shorter than the full arm the IK solver keeps its reach, so the elbow never locks straight. */
+export const IK_MARGIN_CM = 0.5
+
+/** The farthest a hand can be from its resting shoulder joint: the arm plus the shoulder's own reach. */
+export const reachOf = (body: Body) => body.upperArm + body.forearm + body.shoulderReach - IK_MARGIN_CM
+
+/**
+ * Where the shoulder joint is while its hand is at `target`: at rest
+ * (`shoulder`), unless the target is beyond the arm, in which case the
+ * shoulder moves toward it by as much as it needs, up to shoulderReach.
+ */
+export function reachingShoulder(shoulder: Vec3, target: Vec3, body: Body = BODY): Vec3 {
+  const d: Vec3 = [target[0] - shoulder[0], target[1] - shoulder[1], target[2] - shoulder[2]]
+  const dist = Math.hypot(d[0], d[1], d[2])
+  const over = dist - (body.upperArm + body.forearm - IK_MARGIN_CM)
+  if (over <= 0 || dist === 0) return shoulder
+  const move = Math.min(over, body.shoulderReach) / dist
+  return [shoulder[0] + d[0] * move, shoulder[1] + d[1] * move, shoulder[2] + d[2] * move]
+}
+
+/** The figure the animator draws and checks reach against. */
+export const BODY = bodyFor()

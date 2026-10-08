@@ -95,6 +95,24 @@ export interface CamState {
   panT: THREE.Vector3
 }
 
+/**
+ * The scene's own colors (CSS color strings), next to the props' in
+ * PropStyle.colors. Host apps pass theirs so the scene matches the rest of
+ * the app; DEFAULT_PALETTE otherwise.
+ */
+export interface ScenePalette {
+  /** The juggler's clothes. */
+  clothes: string
+  /** The juggler's head, forearms and feet. */
+  skin: string
+  /** The hand pads, seen while a hand is empty. */
+  hands: string
+  /** Choreography-editor handles, by kind. */
+  editor: Record<EditorPointKind, string>
+  /** Choreography-editor hand paths: hand 0 (right), then hand 1 (left). */
+  handPaths: [string, string]
+}
+
 /** Options an animator-three instance re-reads every animation frame. */
 export interface MountOpts {
   tempo: number
@@ -105,6 +123,8 @@ export interface MountOpts {
   layers: Layers
   /** Prop shape + per-orbit color palette; re-read on setOpts (geometry rebuilt only on a type change). */
   prop: PropStyle
+  /** The scene's colors; re-read on setOpts. */
+  palette: ScenePalette
   follow: boolean
   overlay: boolean
   /** Scene background color (any CSS color string) -- host apps should read this from their own theme (e.g. Mantine's `--mantine-color-body`) so the canvas matches the page exactly, not an approximation. */

@@ -1,6 +1,17 @@
 export type { Vec3, ChoreoEvent, ChoreoFn, FlightSeg, CarrySeg, Segment, Ball, Sim, Preset } from './types'
 export { orbitDecomposition, gcd, lcm } from './orbit'
 export { buildSim, DWELL_BEATS, type BuildSimResult } from './sim'
+export {
+  BODY,
+  bodyFor,
+  reachOf,
+  reachingShoulder,
+  HUMAN_PROPORTIONS,
+  HAND_HOME_Z,
+  IK_MARGIN_CM,
+  type Body,
+  type BodyProportions,
+} from './body'
 export { eventsFromChoreo, choreoFromEvents, type EventChoreo } from './eventChoreo'
 export {
   crEval,

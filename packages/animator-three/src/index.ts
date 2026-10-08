@@ -1,4 +1,4 @@
-export { mount, DEFAULT_PROP_COLORS, PROP_TYPES } from './mount'
+export { mount, DEFAULT_PALETTE, DEFAULT_PROP_COLORS, PROP_TYPES } from './mount'
 export type {
   AnimatorThreeHandle,
   MountOpts,
@@ -8,6 +8,7 @@ export type {
   SpinSpec,
   PropOverride,
   PropStyle,
+  ScenePalette,
   EditorPoint,
   EditorPointKind,
   EditorState,

@@ -10,6 +10,7 @@ import {
 import { PRESETS } from '@gojuggle/animator-presets'
 import {
   mount,
+  DEFAULT_PALETTE,
   DEFAULT_PROP_COLORS,
   type AnimatorThreeHandle,
   type CameraView,
@@ -17,6 +18,7 @@ import {
   type EditorPointKind,
   type Layers,
   type PropStyle,
+  type ScenePalette,
   type WarningMarker,
 } from '@gojuggle/animator-three'
 import { parsePatternForAnimator } from './parsePattern'
@@ -176,6 +178,8 @@ export interface PatternAnimatorProps {
   prop?: PropStyle
   follow: boolean
   overlay: boolean
+  /** The scene's colors (the juggler, hands, editor overlay). Defaults to animator-three's DEFAULT_PALETTE. */
+  palette?: ScenePalette
   /** Exact scene background (any CSS color string). Host apps should read this from their own theme (e.g. Mantine's `--mantine-color-body`) rather than approximate it. Defaults to a dark fallback. */
   background?: string
   /** Selects the floor grid's light/dark palette. Defaults to true (dark). */
@@ -226,6 +230,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       playing,
       layers,
       prop = DEFAULT_PROP,
+      palette = DEFAULT_PALETTE,
       follow,
       overlay,
       background = '#0b0e14',
@@ -253,7 +258,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     useEffect(() => {
       const el = mountRef.current
       if (!el) return
-      const handle = mount(el, { tempo, speed, walk: 0, playing, layers, prop, follow, overlay, background, dark, debug })
+      const handle = mount(el, { tempo, speed, walk: 0, playing, layers, prop, palette, follow, overlay, background, dark, debug })
       handleRef.current = handle
       return () => {
         handle.dispose()
@@ -263,8 +268,8 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     }, [])
 
     useEffect(() => {
-      handleRef.current?.setOpts({ tempo, speed, walk: 0, playing, layers, prop, follow, overlay, background, dark, debug })
-    }, [tempo, speed, playing, layers, prop, follow, overlay, background, dark, debug])
+      handleRef.current?.setOpts({ tempo, speed, walk: 0, playing, layers, prop, palette, follow, overlay, background, dark, debug })
+    }, [tempo, speed, playing, layers, prop, palette, follow, overlay, background, dark, debug])
 
     useEffect(() => {
       let cancelled = false

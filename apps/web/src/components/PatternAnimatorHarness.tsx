@@ -47,7 +47,6 @@ import { PRESETS } from '@gojuggle/animator-presets'
 import { eventsFromChoreo, type EventChoreo, type Vec3, type Violation } from '@gojuggle/animator-core'
 import { choreoToJlHands, serializeJlHands } from '@gojuggle/jif-io'
 import {
-  DEFAULT_PROP_COLORS,
   PROP_TYPES,
   type CameraView,
   type Layers,
@@ -59,7 +58,7 @@ import {
 } from '@gojuggle/animator-three'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
 import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
-import { animatorEditorColors } from '../colors'
+import { animatorPalette, animatorPropColors } from '../colors'
 
 const QUICK_PATTERNS = ['3', '42', '441', '531', '51', '97531']
 
@@ -101,16 +100,16 @@ const CAM_VIEWS: { value: CameraView; label: string; Icon: typeof BirdViewIcon }
 
 // Default color for a prop with no override: its orbit's palette entry (so
 // same-orbit props match, and traces match their prop).
-const defaultPropColor = (orbit: number) => DEFAULT_PROP_COLORS[orbit % DEFAULT_PROP_COLORS.length]
+const defaultPropColor = (orbit: number) => animatorPropColors[orbit % animatorPropColors.length]
 
-// Mirrors mount.ts's editor palette (EDITOR_KIND_COLORS / EDITOR_HAND_COLORS)
+// The editor overlay's colors, as the scene draws them (animatorPalette).
 const EDITOR_LEGEND: { label: string; color: string }[] = [
-  { label: 'throw', color: animatorEditorColors.throw },
-  { label: 'catch', color: animatorEditorColors.catch },
-  { label: 'carry via', color: animatorEditorColors.carryVia },
-  { label: 'empty via', color: animatorEditorColors.emptyVia },
-  { label: 'right-hand path', color: animatorEditorColors.rightHand },
-  { label: 'left-hand path', color: animatorEditorColors.leftHand },
+  { label: 'throw', color: animatorPalette.editor.thr },
+  { label: 'catch', color: animatorPalette.editor.cat },
+  { label: 'carry via', color: animatorPalette.editor.carryVia },
+  { label: 'empty via', color: animatorPalette.editor.emptyVia },
+  { label: 'right-hand path', color: animatorPalette.handPaths[0] },
+  { label: 'left-hand path', color: animatorPalette.handPaths[1] },
 ]
 
 // Plain-language help per warning kind (see animator-core/invariants.ts). The
@@ -254,7 +253,7 @@ export function PatternAnimatorHarness() {
   const [propOverrides, setPropOverrides] = useState<Record<number, PropOverride>>({})
   const [propInfos, setPropInfos] = useState<PropInfo[]>([])
   const prop = useMemo<PropStyle>(
-    () => ({ type: propType, ringSpin, clubSpin, colors: DEFAULT_PROP_COLORS, overrides: propOverrides }),
+    () => ({ type: propType, ringSpin, clubSpin, colors: animatorPropColors, overrides: propOverrides }),
     [propType, ringSpin, clubSpin, propOverrides],
   )
   const handleProps = useCallback((infos: PropInfo[]) => setPropInfos(infos), [])
@@ -837,7 +836,7 @@ export function PatternAnimatorHarness() {
                             format="hex"
                             value={propColorOf(info)}
                             onChange={(v) => setOverride(info.id, { color: v })}
-                            swatches={DEFAULT_PROP_COLORS}
+                            swatches={animatorPropColors}
                             aria-label={`Prop ${i + 1} color`}
                           />
                         </Group>
@@ -926,6 +925,7 @@ export function PatternAnimatorHarness() {
         playing={playing}
         layers={layers}
         prop={prop}
+        palette={animatorPalette}
         follow={follow}
         overlay={false}
         background={bodyColor}
