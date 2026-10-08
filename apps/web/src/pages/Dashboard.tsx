@@ -1,17 +1,98 @@
 import {
   ActionIcon,
+  Anchor,
+  Button,
   Container,
   Group,
+  Paper,
+  Progress,
   Stack,
   Text,
   Title,
   VisuallyHidden,
 } from "@mantine/core";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { fetchGoals } from "../api/goals";
 import { MiniAppCard } from "../components/MiniAppCard";
 import { PlaceholderPanel } from "../components/PlaceholderPanel";
-import { CardDownIcon, CardUpIcon } from "../icons";
+import { PracticeActivity } from "../components/PracticeActivity";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+import { CardDownIcon, CardUpIcon, GoalIcon, PracticeLogIcon, ProjectsIcon } from "../icons";
 import { apps } from "../appRegistry";
+import { openGoalColor } from "../colors";
+import { goalSummary, sortGoals } from "../lib/goals";
+import { trickHref } from "../lib/routes";
+
+/** How many open goals the dashboard shows, closest to done first. */
+const CLOSEST_GOALS = 3;
+
+/** The open goals nearest to done, to pick what to practice next. */
+function ClosestGoals() {
+  const goalsQuery = useQuery({ queryKey: ["goals"], queryFn: fetchGoals });
+  const open = sortGoals(goalsQuery.data ?? [], "progress")
+    .filter((g) => !g.achieved)
+    .slice(0, CLOSEST_GOALS);
+  if (open.length === 0) return null;
+  return (
+    <Paper withBorder p="md" radius="md">
+      <Stack gap="xs">
+        <Group justify="space-between">
+          <Group gap={6}>
+            <GoalIcon size={16} />
+            <Text fw={500}>Closest goals</Text>
+          </Group>
+          <Anchor component={Link} to="/profile?tab=goals" size="xs">
+            All goals
+          </Anchor>
+        </Group>
+        {open.map((g) => (
+          <Stack key={g.id} gap={2}>
+            <Group justify="space-between" wrap="nowrap">
+              <Text size="sm" truncate>
+                <Anchor component={Link} to={trickHref(g.trickId)} inherit>
+                  {g.trick.name ?? g.trick.siteswap ?? "Trick"}
+                </Anchor>{" "}
+                <Text span c="dimmed" inherit>
+                  {goalSummary(g)}
+                </Text>
+              </Text>
+              <Text size="xs" c="dimmed">
+                {Math.round(g.progress * 100)}%
+              </Text>
+            </Group>
+            <Progress value={g.progress * 100} size="xs" color={openGoalColor} />
+          </Stack>
+        ))}
+      </Stack>
+    </Paper>
+  );
+}
+
+/**
+ * The signed-in user's practice, first thing on the dashboard: the streak
+ * and activity calendar, the goals closest to done, and the way to log.
+ */
+function YourPractice() {
+  return (
+    <Stack gap="sm">
+      <Group justify="space-between">
+        <Title order={3}>Your practice</Title>
+        <Group gap="xs">
+          <Button component={Link} to="/apps/practice-log" size="xs" leftSection={<PracticeLogIcon size={14} />}>
+            Log practice
+          </Button>
+          <Button component={Link} to="/apps/projects" size="xs" variant="light" leftSection={<ProjectsIcon size={14} />}>
+            Projects
+          </Button>
+        </Group>
+      </Group>
+      <PracticeActivity />
+      <ClosestGoals />
+    </Stack>
+  );
+}
 
 interface DashboardCard {
   id: string;
@@ -70,6 +151,7 @@ const loadDashboardOrder = () => {
 };
 
 export function Dashboard() {
+  const signedIn = Boolean(useCurrentUser().data);
   const [cardOrder, setCardOrder] = useState(loadDashboardOrder);
   const cardsById = useMemo(
     () => new Map(dashboardCards.map((card) => [card.id, card])),
@@ -103,8 +185,10 @@ export function Dashboard() {
   return (
     <Container size="lg">
       <Stack gap="lg">
+        {signedIn ? <YourPractice /> : null}
+
         <div>
-          <Title order={2}>Go Juggle Playground</Title>
+          <Title order={signedIn ? 3 : 2}>{signedIn ? "Mini apps" : "Go Juggle Playground"}</Title>
           <Text c="dimmed" size="sm">
             A collection of mini apps for exploring{" "}
             <a href="https://en.wikipedia.org/wiki/Siteswap">Siteswaps</a> and
