@@ -6,10 +6,14 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"html"
+	"image"
+	_ "image/jpeg" // some Commons thumbnails are JPEGs
+	"image/png"
 	"io"
 	"net/http"
 	"net/url"
@@ -19,6 +23,7 @@ import (
 	"time"
 	"unicode"
 
+	"golang.org/x/image/draw"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -317,6 +322,57 @@ func (f *fetcher) downloadCommons(name string) ([]byte, error) {
 	return f.get("https://commons.wikimedia.org/wiki/Special:FilePath/" + url.PathEscape(name) + "?width=64")
 }
 
+// coatHeight is the stored image height: the coats render at 18-20 px, so
+// 48 px covers high-density screens, while Commons serves nothing smaller
+// than 120 px wide.
+const coatHeight = 48
+
+// shrinkPNG scales an image down to coatHeight, keeping its aspect ratio.
+// Images already that small are returned unchanged.
+func shrinkPNG(data []byte) ([]byte, error) {
+	src, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	b := src.Bounds()
+	if b.Dy() <= coatHeight {
+		return data, nil
+	}
+	width := max(1, b.Dx()*coatHeight/b.Dy())
+	dst := image.NewNRGBA(image.Rect(0, 0, width, coatHeight))
+	draw.CatmullRom.Scale(dst, dst.Bounds(), src, b, draw.Src, nil)
+	var out bytes.Buffer
+	enc := png.Encoder{CompressionLevel: png.BestCompression}
+	if err := enc.Encode(&out, dst); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// shrinkExisting rewrites every PNG in dir at coatHeight, without any
+// network access.
+func shrinkExisting(dir string) {
+	paths, err := filepath.Glob(filepath.Join(dir, "*.png"))
+	if err != nil {
+		panic(err)
+	}
+	for _, path := range paths {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			panic(err)
+		}
+		small, err := shrinkPNG(data)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "WARN %s: %v\n", path, err)
+			continue
+		}
+		if err := os.WriteFile(path, small, 0o644); err != nil {
+			panic(err)
+		}
+	}
+	fmt.Printf("Shrunk %d images in %s\n", len(paths), dir)
+}
+
 type reviewRow struct {
 	Plz    string
 	Town   string
@@ -375,7 +431,13 @@ func main() {
 	force := flag.Bool("force", false, "refetch images that already exist")
 	delay := flag.Duration("delay", 300*time.Millisecond, "delay between requests")
 	verbose := flag.Bool("verbose", false, "log every town")
+	shrink := flag.Bool("shrink", false, "only scale the images already in -out down, then exit")
 	flag.Parse()
+
+	if *shrink {
+		shrinkExisting(*outDir)
+		return
+	}
 
 	var dataset plzDataset
 	if err := loadJSON(*input, &dataset); err != nil {
@@ -421,6 +483,9 @@ func main() {
 				if !ok {
 					var err error
 					img, err = f.downloadCommons(row.Res.CoatFile)
+					if err == nil {
+						img, err = shrinkPNG(img)
+					}
 					if err != nil {
 						row.Res.Note = fmt.Sprintf("download failed: %v", err)
 					} else {
