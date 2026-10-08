@@ -4073,8 +4073,11 @@ export interface operations {
     };
     "list-practice-logs": {
         parameters: {
-            query: {
-                trickId: string;
+            query?: {
+                /** @description Only this trick's logs; all of the user's logs without it */
+                trickId?: string;
+                /** @description Without trickId: only logs performed before this time, for the next page */
+                before?: string;
                 limit?: number;
             };
             header?: never;

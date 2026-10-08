@@ -102,6 +102,9 @@ type Querier interface {
 	ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error)
 	ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error)
 	ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams) ([]PracticeLog, error)
+	// A page of a user's logs, newest first, from just before a time: the
+	// profile's table of every log.
+	ListLogsByUser(ctx context.Context, arg ListLogsByUserParams) ([]PracticeLog, error)
 	// Every live log of a user with its trick and session, oldest first: the
 	// rows of the practice CSV export.
 	ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]ListLogsForExportRow, error)

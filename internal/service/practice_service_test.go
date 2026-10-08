@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -251,5 +252,52 @@ func TestPracticeSessionService_UpdateTimes(t *testing.T) {
 	updated, err = sessions.UpdateTimes(ctx, owner.ID, session.ID, earlier, &later)
 	if err != nil || !updated.EndedAt.Time.Equal(later) {
 		t.Fatalf("UpdateTimes of an ended session = %v, %v", updated.EndedAt.Time, err)
+	}
+}
+
+// A user's logs page newest first, each page starting before the last
+// one's oldest log, and never include another user's.
+func TestPracticeLogService_ListByUserPages(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	logs := NewPracticeLogService(q)
+	ctx := context.Background()
+
+	owner := createTestUser(t, q)
+	other := createTestUser(t, q)
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "paged")))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	start := time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
+	for i := range 5 {
+		for _, user := range []dbgen.User{owner, other} {
+			v := float64(i)
+			if _, err := logs.Create(ctx, user.ID, CreateLogParams{
+				ID: newTestUUID(t), TrickID: trick.ID, Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation,
+				Attempts: 1, SumValue: &v, MaxValue: &v, MinValue: &v, PerformedAt: start.Add(time.Duration(i) * time.Minute),
+			}); err != nil {
+				t.Fatalf("log: %v", err)
+			}
+		}
+	}
+
+	first, err := logs.ListByUser(ctx, owner.ID, start.Add(time.Hour), 3)
+	if err != nil {
+		t.Fatalf("ListByUser: %v", err)
+	}
+	second, err := logs.ListByUser(ctx, owner.ID, first[len(first)-1].PerformedAt.Time, 3)
+	if err != nil {
+		t.Fatalf("ListByUser (second page): %v", err)
+	}
+	var minutes []int
+	for _, l := range append(first, second...) {
+		if l.UserID != owner.ID {
+			t.Errorf("got another user's log %v", l.ID)
+		}
+		minutes = append(minutes, l.PerformedAt.Time.Minute())
+	}
+	if want := []int{4, 3, 2, 1, 0}; !slices.Equal(minutes, want) {
+		t.Errorf("minutes = %v, want %v", minutes, want)
 	}
 }

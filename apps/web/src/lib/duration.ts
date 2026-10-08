@@ -27,6 +27,12 @@ export function formatMetricValue(metric: string, value: number, decimals = 0): 
   return decimals > 0 ? value.toFixed(decimals) : String(Math.round(value))
 }
 
+/** What a log recorded: "42 catches" or "1m 05s". */
+export function formatLogValue(log: { metric: string; maxValue: number | null }): string {
+  if (log.maxValue == null) return ''
+  return `${formatMetricValue(log.metric, log.maxValue)}${log.metric === 'catches' ? ' catches' : ''}`
+}
+
 /** A running time as a stopwatch shows it: "4:05", "1:02:05". */
 export function formatClock(totalSeconds: number): string {
   const { hours, minutes, seconds } = splitDuration(totalSeconds)

@@ -19,7 +19,7 @@ import {
 import { trickLabel } from '../api/tricks'
 import { fetchSettings } from '../api/settings'
 import type { PracticeLog, PracticeSession, Trick } from '../api/types'
-import { formatDuration, formatMetricValue } from '../lib/duration'
+import { formatDuration, formatLogValue } from '../lib/duration'
 import { truncate } from '../lib/text'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { isPaused, practicedSeconds, startedOverADayAgo } from '../lib/practiceSession'
@@ -276,8 +276,7 @@ function SessionList() {
   )
 }
 
-const logValue = (log: PracticeLog) =>
-  log.maxValue == null ? '' : `${formatMetricValue(log.metric, log.maxValue)}${log.metric === 'catches' ? ' catches' : ''}`
+const logValue = formatLogValue
 
 /** One of a session's logs: when, which trick, what was logged, and a delete button. */
 function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: string }) {
