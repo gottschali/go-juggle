@@ -59,6 +59,8 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		Difficulty:    s.Difficulty(),
 		Multiplex:     1,
 		Inverse:       s.Inverse().Normalize().String(),
+
+		CatchesPerPeriod: s.CatchesPerPeriod(),
 	}
 }
 

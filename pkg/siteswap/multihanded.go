@@ -49,6 +49,8 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 		FullOrbits:  nil,
 		Difficulty:  420.0, // TODO
 		Multiplex:   s.multiplex(),
+
+		CatchesPerPeriod: s.CatchesPerPeriod(),
 	}
 }
 

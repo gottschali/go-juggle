@@ -2413,6 +2413,12 @@ export interface components {
              * @example /api/v1/schemas/Siteswap.json
              */
             readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Catches in one period (round) of the pattern: every throw but gaps (0) and holds (2)
+             * @example 3
+             */
+            catches_per_period?: number;
             /** @description Composition of the siteswap, if not prime */
             composition?: string[] | null;
             /**
