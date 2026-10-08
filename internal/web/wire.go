@@ -3,6 +3,7 @@ package web
 import (
 	"time"
 
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -23,6 +24,21 @@ import (
 
 func pgUUID(u pgtype.UUID) string {
 	return u.String()
+}
+
+// handSideOptional is a log's or goal's side as JSON, nil when unset.
+func handSideOptional(s dbgen.NullHandSide) *string {
+	if !s.Valid {
+		return nil
+	}
+	side := string(s.HandSide)
+	return &side
+}
+
+// handSide reads a request's side ("left", "right", or "" for none; huma
+// checks the enum).
+func handSide(s string) dbgen.NullHandSide {
+	return dbgen.NullHandSide{HandSide: dbgen.HandSide(s), Valid: s != ""}
 }
 
 // pgText converts a nullable pgtype.Text to *string, so JSON NULL and Go's

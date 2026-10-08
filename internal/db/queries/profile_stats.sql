@@ -27,6 +27,18 @@ FROM practice_log
 WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL
 GROUP BY metric;
 
+-- name: TrickSideStats :many
+-- TrickStats over the logs on one side only, for goals with a side.
+SELECT
+    metric,
+    SUM(attempts)::bigint AS total_attempts,
+    SUM(sum_value)::numeric AS total_value,
+    MAX(max_value)::numeric AS best,
+    (SUM(sum_value) / SUM(attempts))::numeric AS mean
+FROM practice_log
+WHERE trick_id = $1 AND user_id = $2 AND side = $3 AND deleted_at IS NULL
+GROUP BY metric;
+
 -- name: GlobalStats :one
 SELECT
     COUNT(*)::bigint AS total_logs,

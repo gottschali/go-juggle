@@ -75,14 +75,11 @@ func TestSeed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("tags: %v", err)
 	}
-	fixed := map[string]bool{}
+	// The left and right tags became a log's side (migration 00019).
 	for _, tag := range tags {
-		if tag.IsFixed {
-			fixed[tag.Name] = true
+		if tag.IsFixed && (tag.Name == "left" || tag.Name == "right") {
+			t.Errorf("fixed tag %q still seeded", tag.Name)
 		}
-	}
-	if !fixed[LeftTag] || !fixed[RightTag] {
-		t.Errorf("fixed tags = %v, want %q and %q among them", fixed, LeftTag, RightTag)
 	}
 
 	// Unchanged data: the second run returns before touching any row.

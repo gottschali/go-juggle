@@ -8,7 +8,6 @@ import type { Tag } from '../api/types'
 import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
-import { TagSideIcon } from './TagSideIcon'
 import { dangerColor } from '../colors'
 
 function TagManageRow({ tag }: { tag: Tag }) {
@@ -44,7 +43,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
           </Button>
         </Group>
       ) : (
-        <Badge variant="light" color={tagColor(tag.id)} leftSection={<TagSideIcon tag={tag} />}>
+        <Badge variant="light" color={tagColor(tag.id)}>
           {tag.name}
         </Badge>
       )}

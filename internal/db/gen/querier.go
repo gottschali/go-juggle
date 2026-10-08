@@ -177,6 +177,8 @@ type Querier interface {
 	// Records that the user is active, at most once an hour.
 	TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error
 	TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error)
+	// TrickStats over the logs on one side only, for goals with a side.
+	TrickSideStats(ctx context.Context, arg TrickSideStatsParams) ([]TrickSideStatsRow, error)
 	// Associative rollups, per #87: best=MAX(max_value),
 	// mean=SUM(sum_value)/SUM(attempts).
 	// Never a stored avg -- these mix observations and summaries with no

@@ -181,6 +181,48 @@ func (ns NullGrain) Value() (driver.Value, error) {
 	return string(ns.Grain), nil
 }
 
+type HandSide string
+
+const (
+	HandSideLeft  HandSide = "left"
+	HandSideRight HandSide = "right"
+)
+
+func (e *HandSide) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = HandSide(s)
+	case string:
+		*e = HandSide(s)
+	default:
+		return fmt.Errorf("unsupported scan type for HandSide: %T", src)
+	}
+	return nil
+}
+
+type NullHandSide struct {
+	HandSide HandSide `json:"hand_side"`
+	Valid    bool     `json:"valid"` // Valid is true if HandSide is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullHandSide) Scan(value interface{}) error {
+	if value == nil {
+		ns.HandSide, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.HandSide.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullHandSide) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.HandSide), nil
+}
+
 type LinkKind string
 
 const (
@@ -457,6 +499,7 @@ type Goal struct {
 	UpdatedBy      pgtype.UUID        `json:"updated_by"`
 	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy      pgtype.UUID        `json:"deleted_by"`
+	Side           NullHandSide       `json:"side"`
 }
 
 type PracticeLog struct {
@@ -477,6 +520,7 @@ type PracticeLog struct {
 	UpdatedBy   pgtype.UUID        `json:"updated_by"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+	Side        NullHandSide       `json:"side"`
 }
 
 type PracticeSession struct {

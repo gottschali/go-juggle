@@ -26,6 +26,7 @@ import { isPaused, practicedSeconds, startedOverADayAgo } from '../lib/practiceS
 import { uuidv7 } from '../lib/uuid'
 import { useActiveSession } from '../context/activeSession'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { HandSideBadge } from './HandSide'
 import { EndSessionDialog } from './EndSessionDialog'
 import { LogPracticeForm } from './LogPracticeForm'
 import { RequireSession } from './RequireSession'
@@ -96,7 +97,7 @@ function Suggestions() {
                   </Tooltip>
                 </Table.Td>
                 <Table.Td>
-                  <LogPracticeForm trickId={s.trick.id} />
+                  <LogPracticeForm trickId={s.trick.id} siteswap={s.trick.siteswap} />
                 </Table.Td>
                 <Table.Td w={40}>
                   <Tooltip label={`Snooze: hide it here for ${length}`}>
@@ -306,7 +307,10 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
         </Anchor>
       </Table.Td>
       <Table.Td>
-        <Text size="sm">{logValue(log)}</Text>
+        <Group gap={6} wrap="nowrap">
+          <Text size="sm">{logValue(log)}</Text>
+          {log.side ? <HandSideBadge side={log.side} /> : null}
+        </Group>
       </Table.Td>
       <Table.Td w={40}>
         <Tooltip label="Delete log">

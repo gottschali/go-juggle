@@ -21,6 +21,7 @@ type goalBody struct {
 	WindowSessions *int32        `json:"windowSessions"`
 	Deadline       *string       `json:"deadline"`
 	AchievedAt     *string       `json:"achievedAt"`
+	Side           *string       `json:"side" enum:"left,right" doc:"The hand whose logs the goal counts, null for every log"`
 	Current        *float64      `json:"current" doc:"The goal's stat over all of the user's logs, null before any log"`
 	Progress       float64       `json:"progress" doc:"How close the goal is, from 0 to 1 (1 once achieved)"`
 	Achieved       bool          `json:"achieved" doc:"Marked achieved, or the current value meets the target"`
@@ -55,6 +56,7 @@ func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 		WindowSessions: pgInt4Optional(g.WindowSessions),
 		Deadline:       pgTimeOptional(g.Deadline),
 		AchievedAt:     pgTimeOptional(g.AchievedAt),
+		Side:           handSideOptional(g.Side),
 		Current:        g.Current,
 		Progress:       g.Progress,
 		Achieved:       g.Achieved,
@@ -111,6 +113,7 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Target         float64 `json:"target"`
 			WindowSessions *int32  `json:"windowSessions,omitempty"`
 			Deadline       *string `json:"deadline,omitempty" format:"date-time"`
+			Side           string  `json:"side,omitempty" enum:"left,right" doc:"Count only the logs on this hand"`
 		}
 	}) (*struct{ Body goalBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -138,6 +141,7 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Target:         input.Body.Target,
 			WindowSessions: input.Body.WindowSessions,
 			Deadline:       deadline,
+			Side:           handSide(input.Body.Side),
 		})
 		if err != nil {
 			return nil, dbConstraintStatus(err)

@@ -1,11 +1,13 @@
 import { Button, Group, Stack, Text } from '@mantine/core'
 import { DoneIcon } from '../icons'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { logPractice } from '../api/practice'
+import { fetchLeastRecentlyPracticed, logPractice } from '../api/practice'
 import { useActiveSession } from '../context/activeSession'
 import type { Metric } from '../api/types'
+import { isOneSided, type HandSide } from '../lib/handSide'
 import { invalidatePracticeData } from '../lib/practiceQueries'
+import { HandSidePicker } from './HandSide'
 import { MetricValueInput } from './MetricValueInput'
 import { TrickPicker } from './TrickPicker'
 import { uuidv7 } from '../lib/uuid'
@@ -14,6 +16,11 @@ import { dangerColor } from '../colors'
 interface LogPracticeFormProps {
   /** Fixes the trick (e.g. opened from a trick's detail page). Omit to show a trick picker. */
   trickId?: string
+  /**
+   * The fixed trick's siteswap, so a one-sided pattern offers a side. A
+   * picked trick's is looked up.
+   */
+  siteswap?: string | null
   /**
    * Attaches the log to a session (e.g. opened from a session's detail
    * page). Without one, logs go into the running session, if any.
@@ -31,7 +38,7 @@ interface LogPracticeFormProps {
  * flow here. Each metric asks for one numeric value, stored as
  * sum=max=min since n=1 means they're all the same reading.
  */
-export function LogPracticeForm({ trickId: fixedTrickId, sessionId: givenSessionId, onLogged, performedAt }: LogPracticeFormProps) {
+export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap, sessionId: givenSessionId, onLogged, performedAt }: LogPracticeFormProps) {
   const queryClient = useQueryClient()
   const running = useActiveSession()
   // A forgotten session takes no new logs: it's asked about instead.
@@ -39,6 +46,17 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId: givenSession
   const [trickId, setTrickId] = useState(fixedTrickId ?? '')
   const [metric, setMetric] = useState<Metric>('catches')
   const [value, setValue] = useState<number | ''>('')
+  // Kept between logs: several in a row are usually on the same side.
+  const [side, setSide] = useState<HandSide | ''>('')
+  // Shares its cache with the trick picker.
+  const tricksQuery = useQuery({
+    queryKey: ['tricks-least-recent', 500],
+    queryFn: () => fetchLeastRecentlyPracticed(500),
+    enabled: fixedSiteswap === undefined,
+  })
+  const siteswap =
+    fixedSiteswap !== undefined ? fixedSiteswap : tricksQuery.data?.find((s) => s.trick.id === trickId)?.trick.siteswap
+  const oneSided = isOneSided(siteswap)
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -52,6 +70,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId: givenSession
         maxValue: Number(value),
         minValue: Number(value),
         performedAt: performedAt ?? new Date().toISOString(),
+        side: oneSided && side ? side : undefined,
       }),
     onSuccess: () => {
       setValue('')
@@ -66,8 +85,9 @@ export function LogPracticeForm({ trickId: fixedTrickId, sessionId: givenSession
   return (
     <Stack gap="xs">
       {fixedTrickId ? null : <TrickPicker value={trickId} onChange={(id) => setTrickId(id)} />}
-      <Group gap="xs" wrap="nowrap">
+      <Group gap="xs" wrap="wrap">
         <MetricValueInput metric={metric} onMetricChange={setMetric} value={value} onValueChange={setValue} />
+        {oneSided ? <HandSidePicker value={side} onChange={setSide} /> : null}
         <Button
           size="xs"
           leftSection={<DoneIcon size={14} />}
