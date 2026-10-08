@@ -89,7 +89,8 @@ const HAND_ROLLED: Record<string, Preset> = {
   },
 }
 
-// Hand-rolled approximations first, then the JL-derived presets (M4) --
-// which also *replace* hand-rolled keys they share (the untuned M2
-// millsmess table is gone in favor of the Juggling Lab layout).
+const clashes = Object.keys(JL_PRESETS).filter((key) => key in HAND_ROLLED)
+if (clashes.length > 0) throw new Error(`preset keys used twice: ${clashes.join(', ')}`)
+
+// The hand-made presets, then the ones built from Juggling Lab's tables.
 export const PRESETS: Record<string, Preset> = { ...HAND_ROLLED, ...JL_PRESETS }
