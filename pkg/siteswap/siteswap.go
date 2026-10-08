@@ -41,6 +41,9 @@ type Siteswap struct {
 	Difficulty    float64            `json:"difficulty,omitempty" example:"3.5" doc:"Difficulty heuristic of the pattern"`
 	Multiplex     int                `json:"multiplex,omitempty" example:"0" doc:"Highest number of props thrown or caught at the same time (0 for none)"`
 	Inverse       string             `json:"inverse,omitempty" example:"714" doc:"The inverse siteswap pattern, if applicable"`
+	// CatchesPerPeriod is how many catches one round of the pattern makes,
+	// to turn a count of rounds into catches.
+	CatchesPerPeriod int `json:"catches_per_period,omitempty" example:"3" doc:"Catches in one period (round) of the pattern: every throw but gaps (0) and holds (2)"`
 }
 
 func (s *Siteswap) String() string {
