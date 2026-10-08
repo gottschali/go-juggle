@@ -1,9 +1,9 @@
 {
   "_meta": {
     "source": "Juggling Lab patterns/basic_solo.jml (GPL-2.0, github.com/jkboyce/jugglinglab)",
-    "extractor": "data/animator/presets/extract-jl-hands.mjs",
+    "extractor": "packages/animator-presets/data/extract-jl-hands.mjs",
     "frame": "coords are [x, y, z] in cm, JML event frame: x lateral (mirrored for the left hand), y front/back, z up. Input order in hands= strings is (x, z, y).",
-    "semantics": "Per hands-table beat: index 0 is the throw position; catchIndex marks the catch position (default: last). The catch for the throw on siteswap beat b reads entry (b - 2) mod period. Coords after catchIndex interpolate catch->throw; coords before catchIndex (from index 1) interpolate throw->next catch. null = interpolate. See docs/PRIOR_ART.md."
+    "semantics": "Per hands-table beat: index 0 is the throw position; catchIndex marks the catch position (default: last). The catch for the throw on siteswap beat b reads entry (b - 2) mod period. Coords after catchIndex interpolate catch->throw; coords before catchIndex (from index 1) interpolate throw->next catch. null = interpolate."
   },
   "patterns": [
     {

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Extracts the `hands=` MHN hand-layout tables from Juggling Lab's pattern
 // files into jl-hands.json next to this script. Parsing mirrors MhnHands.kt
-// in the Juggling Lab repo (references/repos/jugglinglab); see
-// docs/PRIOR_ART.md for the timing semantics of the parsed structure.
+// in the Juggling Lab repo (references/repos/jugglinglab); _meta.semantics in
+// the output (and @gojuggle/jif-io's jlChoreo.ts) describes the timing of the
+// parsed structure.
 //
-// Usage: node data/animator/presets/extract-jl-hands.mjs [path/to/jugglinglab]
+// Usage: node packages/animator-presets/data/extract-jl-hands.mjs [path/to/jugglinglab]
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -178,11 +179,11 @@ for (const { params: raw, source } of extractParamStrings(xml)) {
 const doc = {
   _meta: {
     source: `Juggling Lab patterns/${sourceFile} (GPL-2.0, github.com/jkboyce/jugglinglab)`,
-    extractor: "data/animator/presets/extract-jl-hands.mjs",
+    extractor: "packages/animator-presets/data/extract-jl-hands.mjs",
     frame:
       "coords are [x, y, z] in cm, JML event frame: x lateral (mirrored for the left hand), y front/back, z up. Input order in hands= strings is (x, z, y).",
     semantics:
-      "Per hands-table beat: index 0 is the throw position; catchIndex marks the catch position (default: last). The catch for the throw on siteswap beat b reads entry (b - 2) mod period. Coords after catchIndex interpolate catch->throw; coords before catchIndex (from index 1) interpolate throw->next catch. null = interpolate. See docs/PRIOR_ART.md.",
+      "Per hands-table beat: index 0 is the throw position; catchIndex marks the catch position (default: last). The catch for the throw on siteswap beat b reads entry (b - 2) mod period. Coords after catchIndex interpolate catch->throw; coords before catchIndex (from index 1) interpolate throw->next catch. null = interpolate.",
   },
   patterns: entries,
 };

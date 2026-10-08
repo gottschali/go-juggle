@@ -1,15 +1,13 @@
 // Juggling Lab `hands=` MHN hand-layout grammar (MhnHands.kt in the JL
-// repo). Parsing is a faithful TS port of the extractor that produced
-// data/animator/presets/jl-hands.json (data/animator/presets/
-// extract-jl-hands.mjs) -- the extractor stays the offline tool, this is the
-// library-side implementation the M4 generators will use, cross-validated
-// against the extractor's stored output by jlHands.test.ts.
+// repo). The parser is a port of the extractor that wrote
+// @gojuggle/animator-presets' data/jl-hands.json; that package's
+// jlHands.test.ts checks the two agree on every table.
 //
 // Coordinate frame: parsed coords are [x, y, z] cm in the JML event frame
 // (x lateral, y front/back, z up); the textual input order inside `(...)`
-// is (x, z, y). `null` coords mean "interpolate". Per-beat semantics
-// (index 0 = throw, catchIndex = catch, default last) are documented in
-// jl-hands.json's _meta and docs/PRIOR_ART.md.
+// is (x, z, y). `null` coords mean "interpolate". Per beat, index 0 is the
+// throw and catchIndex the catch (by default the last coord); jlChoreo.ts
+// describes the timing.
 
 export type JlCoord = [number, number, number] | null
 

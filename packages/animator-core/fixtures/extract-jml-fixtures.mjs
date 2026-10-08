@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Extracts selected <pattern> blocks from Juggling Lab's patternlist files
-// into standalone JML fixture documents under jml/, and copies passist's
-// JIF examples into jif/, both next to this script. See README.md here.
+// into standalone JML fixture documents under jml/ next to this script, and
+// copies passist's JIF examples into @gojuggle/jif-io's fixtures/jif/. See
+// README.md here.
 //
-// Usage: node data/animator/fixtures/extract-jml-fixtures.mjs [references/repos dir]
+// Usage: node packages/animator-core/fixtures/extract-jml-fixtures.mjs [references/repos dir]
 
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,7 +34,7 @@ const picks = [
 ];
 
 const outJml = join(here, "jml");
-const outJif = join(here, "jif");
+const outJif = join(here, "..", "..", "jif-io", "fixtures", "jif");
 mkdirSync(outJml, { recursive: true });
 mkdirSync(outJif, { recursive: true });
 
@@ -65,7 +66,10 @@ for (const [display, file, slug, feature] of picks) {
 console.log(`wrote ${written}/${picks.length} JML fixtures to ${outJml}`);
 
 const jifSrc = join(reposRoot, "passist", "static", "api", "examples");
+// Some upstream examples (6x4.jif) have trailing commas; the fixtures are
+// kept strict JSON, which is all parseJif accepts.
+const stripTrailingCommas = (text) => text.replace(/,(\s*[\]}])/g, "$1");
 for (const f of readdirSync(jifSrc).filter((f) => f.endsWith(".jif"))) {
-  copyFileSync(join(jifSrc, f), join(outJif, f));
+  writeFileSync(join(outJif, f), stripTrailingCommas(readFileSync(join(jifSrc, f), "utf8")));
   console.log(`copied ${f}`);
 }

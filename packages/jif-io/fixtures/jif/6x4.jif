@@ -18,7 +18,7 @@
     { "color": "#0c0d5d", "type": "ball" },
     { "color": "#f45d20", "type": "ball" },
     { "color": "#ed4694", "type": "ball" },
-    { "color": "#6f5499", "type": "ball" },
+    { "color": "#6f5499", "type": "ball" }
   ],
   "period": 12,
   "throws": [
