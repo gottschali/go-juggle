@@ -279,15 +279,31 @@ function TrickLinks({ trick }: { trick: Trick }) {
   )
 }
 
+/**
+ * The relations a trick's page can add. The inverse ones (leads to,
+ * variation of) are stored on the other trick, as its prerequisite or
+ * variation, so they can only point at a trick the user owns.
+ */
+const relationOptions: { value: string; label: string; kind: ReferenceKind; inverse: boolean }[] = [
+  { value: 'prerequisite', label: 'Prerequisite', kind: 'prerequisite', inverse: false },
+  { value: 'leads-to', label: 'Leads to', kind: 'prerequisite', inverse: true },
+  { value: 'variation', label: 'Variation', kind: 'variation', inverse: false },
+  { value: 'variation-of', label: 'Variation of', kind: 'variation', inverse: true },
+  { value: 'related', label: 'Related', kind: 'related', inverse: false },
+]
+
 function AddReferenceForm({ trickId }: { trickId: string }) {
   const queryClient = useQueryClient()
   const tricksQuery = useQuery({ queryKey: ['tricks-readable'], queryFn: fetchReadableTricks })
-  const [kind, setKind] = useState<ReferenceKind>('prerequisite')
+  const [relation, setRelation] = useState(relationOptions[0])
   const [target, setTarget] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const add = useMutation({
-    mutationFn: (toTrickId: string) => addTrickReference(trickId, { id: uuidv7(), toTrickId, kind }),
+    mutationFn: (otherId: string) =>
+      relation.inverse
+        ? addTrickReference(otherId, { id: uuidv7(), toTrickId: trickId, kind: relation.kind })
+        : addTrickReference(trickId, { id: uuidv7(), toTrickId: otherId, kind: relation.kind }),
     onSuccess: () => {
       setTarget(null)
       setError(null)
@@ -297,7 +313,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
   })
 
   const options = (tricksQuery.data ?? [])
-    .filter((t) => t.id !== trickId)
+    .filter((t) => t.id !== trickId && (!relation.inverse || t.owned))
     .map((t) => ({ value: t.id, label: trickLabel(t) }))
 
   return (
@@ -306,20 +322,23 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
         <Select
           size="xs"
           w={130}
-          value={kind}
-          onChange={(v) => setKind((v ?? 'prerequisite') as ReferenceKind)}
-          data={[
-            { value: 'prerequisite', label: 'Prerequisite' },
-            { value: 'variation', label: 'Variation' },
-            { value: 'related', label: 'Related' },
-          ]}
+          aria-label="Relation"
+          value={relation.value}
+          onChange={(v) => {
+            const next = relationOptions.find((o) => o.value === v) ?? relationOptions[0]
+            setRelation(next)
+            // An inverse relation only offers owned tricks.
+            if (next.inverse && !tricksQuery.data?.find((t) => t.id === target)?.owned) setTarget(null)
+          }}
+          data={relationOptions.map(({ value, label }) => ({ value, label }))}
+          allowDeselect={false}
         />
         <Select
           size="xs"
           placeholder="Pick a trick"
           searchable
           limit={50}
-          nothingFoundMessage="No matching trick"
+          nothingFoundMessage={relation.inverse ? 'No matching trick of yours' : 'No matching trick'}
           data={options}
           value={target}
           onChange={setTarget}
