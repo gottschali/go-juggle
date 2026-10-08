@@ -283,7 +283,7 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           # `pr-<number>` stays on one pull request, so an app can be pinned
           # to it; `preview` follows whichever pull request built last, for a
-          # single shared preview app (see README, "Preview deployments").
+          # single shared preview app.
           tags: |
             type=ref,event=branch
             type=ref,event=pr
@@ -325,7 +325,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Dokploy redeploys the preview app when its deploy webhook is called.
+      # The deploy webhook of a Dokploy app whose source type is Docker: it
+      # pulls the app's configured image and forces the service to restart.
+      # A body-less POST is enough; Dokploy only compares image names when
+      # the request carries one (a registry's own webhook payload), and
+      # otherwise deploys what the app is configured with. The app needs
+      # Auto Deploy on, or the webhook answers 400.
       # Without the secret (before anyone sets one up) the image is still
       # pushed and the step just says so.
       - name: Trigger the preview deployment

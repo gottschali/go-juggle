@@ -86,14 +86,12 @@ After seeding, log in as `dev@example.com` / `devpassword123` (or `test@example.
 
 ### Deploy with Docker
 
-CI builds the image and pushes it to the GitHub Container Registry, so a deployment pulls rather than builds (building on the server runs it out of memory).
-
 ```bash
-# Pull and run the latest main
+# Pull and run from GitHub Container Registry
 docker run -p 8080:8080 ghcr.io/gottschali/go-juggle:latest
 ```
 
-Or build it yourself:
+Or manually:
 
 ```bash
 # Build the image
@@ -102,22 +100,6 @@ docker build -t go-juggle:latest .
 # Run the container
 docker run -p 8080:8080 go-juggle:latest
 ```
-
-#### Preview deployments
-
-Every pull request from this repository publishes its own image, once its `go-test` and `workspace` jobs pass, under three tags:
-
-| Tag | Points at |
-| --- | --- |
-| `pr-<number>` | that pull request, rebuilt on each push to it |
-| `preview` | whichever pull request built last |
-| `sha-<commit>` | one commit, immutable |
-
-Point a Dokploy app at `ghcr.io/gottschali/go-juggle:preview` for a single shared preview environment, or at `ghcr.io/gottschali/go-juggle:pr-<number>` for an app dedicated to one pull request. The package is public, so no registry credentials are needed.
-
-To have CI redeploy the shared app itself, put that app's Dokploy deploy webhook URL into the repository secret `DOKPLOY_PREVIEW_WEBHOOK`; CI `POST`s to it after pushing the image. Without the secret the images are still pushed and nothing is redeployed. A dedicated per-pull-request app is redeployed from Dokploy instead, since one webhook only reaches one app.
-
-The sidebar of a preview build shows `pr-<number>` as its version, linking to the head commit it was built from.
 
 ### CLI Usage
 
