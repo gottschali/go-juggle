@@ -105,7 +105,8 @@ function Overview() {
   const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
   const summary = summaryQuery.data
   const goals = goalsQuery.data ?? []
-  const achieved = goals.filter((g) => g.achievedAt != null).length
+  // achieved also counts goals the logs reached, not only ones marked achieved.
+  const achieved = goals.filter((g) => g.achieved).length
   const count = (n: number | undefined) => (n == null ? <Loader size="xs" /> : n)
 
   return (
