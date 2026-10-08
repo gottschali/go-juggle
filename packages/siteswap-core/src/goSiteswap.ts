@@ -243,13 +243,19 @@ async function loadBrowserWorker(): Promise<GoHost> {
       sinks.get(id)?.(chunk)
       return
     }
-    const { id, result, error } = event.data
+    const { id, result, error, exited } = event.data
     const call = pending.get(id)
     if (!call) return
     pending.delete(id)
     sinks.delete(id)
     if (error !== undefined) call.reject(new Error(error))
     else call.resolve(result!)
+    if (exited) {
+      // The Go program inside is gone; the next call loads a fresh worker.
+      worker.terminate()
+      hostPromise = undefined
+      failPending(new Error(error ?? 'the siteswap WASM module exited'))
+    }
   }
   worker.onerror = () => {
     failPending(new Error('the siteswap WASM worker failed to start'))

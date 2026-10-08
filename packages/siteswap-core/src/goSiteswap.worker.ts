@@ -57,6 +57,11 @@ export interface ResultMessage {
   id: number
   result?: RawResult
   error?: string
+  /**
+   * The Go program has exited (it ran out of memory, most likely), so this
+   * worker can't answer anything anymore and should be replaced.
+   */
+  exited?: boolean
 }
 
 type GoGlobal = typeof globalThis & {
@@ -75,6 +80,9 @@ declare const self: {
 }
 
 let apiPromise: Promise<GoSiteswapApi> | undefined
+
+/** Set once the Go program has exited: every later call would fail. */
+let goExited = false
 
 function loadApi(): Promise<GoSiteswapApi> {
   apiPromise ??= load().catch((err: unknown) => {
@@ -106,8 +114,11 @@ async function load(): Promise<GoSiteswapApi> {
     ;({ instance } = await WebAssembly.instantiate(buffer, go.importObject))
   }
 
-  // run() settles only when the Go program exits, which it never does.
-  void go.run(instance)
+  // run() settles only when the Go program exits, which it only does when
+  // it crashes, typically out of memory on a huge generation.
+  void go.run(instance).finally(() => {
+    goExited = true
+  })
   await ready
 
   const api = g.__goSiteswap
@@ -143,9 +154,14 @@ self.onmessage = async (event: MessageEvent<CallMessage>) => {
     const result = method(...(stream ? [...args, streamingCallback(id)] : args))
     self.postMessage({ id, result } satisfies ResultMessage)
   } catch (err) {
-    self.postMessage({
-      id,
-      error: err instanceof Error ? err.message : String(err),
-    } satisfies ResultMessage)
+    self.postMessage(
+      goExited
+        ? {
+            id,
+            error: 'The siteswap engine ran out of memory and was restarted. Try a lower result limit or narrower ranges.',
+            exited: true,
+          }
+        : { id, error: err instanceof Error ? err.message : String(err) },
+    )
   }
 }

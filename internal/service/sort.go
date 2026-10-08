@@ -42,6 +42,9 @@ func cmpBool(b1, b2 bool) int {
 	return 1
 }
 
+// The sorters only look at the fields sortKeys (siteswap_service.go) keeps
+// of a streamed pattern; a sorter on another field needs it added there.
+
 func sortByProps(s1, s2 *siteswap.Siteswap) int {
 	return cmp.Compare(s1.Props, s2.Props)
 }
