@@ -286,6 +286,8 @@ type CreateLogParams struct {
 	MaxValue    *float64
 	MinValue    *float64
 	PerformedAt time.Time
+	// Side is the hand a one-sided pattern was done on, if said.
+	Side dbgen.NullHandSide
 }
 
 // Create adds a practice log row owned by owner. Constraint/trigger
@@ -319,6 +321,7 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 		PerformedAt: requiredTimestamptz(p.PerformedAt),
 		CreatedAt:   now,
 		CreatedBy:   owner,
+		Side:        p.Side,
 	})
 	if err != nil {
 		return dbgen.PracticeLog{}, fmt.Errorf("practice log: create: %w", err)

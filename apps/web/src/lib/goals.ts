@@ -1,11 +1,13 @@
 import type { Goal, Metric } from '../api/types'
 import { formatDuration } from './duration'
+import { sideLabel } from './handSide'
 
-/** A goal in words, e.g. "best ≥ 100 catches" or "total ≥ 1h 00m 00s". */
-export function goalSummary(goal: Pick<Goal, 'stat' | 'comparator' | 'target' | 'metric'>): string {
+/** A goal in words, e.g. "best ≥ 100 catches", "total ≥ 1h 00m 00s" or "best ≥ 20 catches, left". */
+export function goalSummary(goal: Pick<Goal, 'stat' | 'comparator' | 'target' | 'metric'> & { side?: Goal['side'] }): string {
   const op = goal.comparator === 'gte' ? '≥' : '≤'
-  if (goal.metric === 'duration') return `${goal.stat} ${op} ${formatDuration(goal.target)}`
-  return `${goal.stat} ${op} ${goal.target} ${goal.metric}`
+  const side = goal.side ? `, ${sideLabel(goal.side).toLowerCase()}` : ''
+  if (goal.metric === 'duration') return `${goal.stat} ${op} ${formatDuration(goal.target)}${side}`
+  return `${goal.stat} ${op} ${goal.target} ${goal.metric}${side}`
 }
 
 /** A goal with its trick, e.g. "753: best ≥ 100 catches". */
@@ -42,10 +44,14 @@ export function goalPresets(props: number | null | undefined): GoalPreset[] {
   return presets
 }
 
-/** Whether goals already holds a goal equal to preset. */
-export function hasPreset(goals: Pick<Goal, 'metric' | 'stat' | 'comparator' | 'target'>[], preset: GoalPreset): boolean {
+/** Whether goals already holds a goal equal to preset (which counts both sides). */
+export function hasPreset(
+  goals: (Pick<Goal, 'metric' | 'stat' | 'comparator' | 'target'> & { side?: Goal['side'] })[],
+  preset: GoalPreset,
+): boolean {
   return goals.some(
-    (g) => g.metric === preset.metric && g.stat === preset.stat && g.comparator === preset.comparator && g.target === preset.target,
+    (g) =>
+      !g.side && g.metric === preset.metric && g.stat === preset.stat && g.comparator === preset.comparator && g.target === preset.target,
   )
 }
 

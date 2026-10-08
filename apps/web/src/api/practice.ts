@@ -1,3 +1,4 @@
+import type { HandSide } from '../lib/handSide'
 import { apiClient } from './client'
 import type { Comparator, Metric, MetricStats, PracticeLog, PracticeSession, SuggestedTrick } from './types'
 
@@ -54,6 +55,8 @@ export interface LogPracticeInput {
   maxValue?: number
   minValue?: number
   performedAt: string
+  /** The hand a one-sided pattern was done on. */
+  side?: HandSide
 }
 
 // grain is always 'observation' from this app: a single quick-logged

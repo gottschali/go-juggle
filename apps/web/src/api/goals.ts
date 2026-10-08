@@ -1,4 +1,5 @@
 import { apiClient } from './client'
+import type { HandSide } from '../lib/handSide'
 import type { Comparator, Goal, GoalStat, Metric } from './types'
 
 /** All of the current user's goals, newest first. */
@@ -16,6 +17,8 @@ export interface CreateGoalInput {
   target: number
   windowSessions?: number
   deadline?: string
+  /** Count only the logs on this hand (one-sided patterns). */
+  side?: HandSide
 }
 
 export const createGoal = async (input: CreateGoalInput): Promise<Goal> =>

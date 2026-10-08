@@ -16,7 +16,7 @@ import (
 // UTC; durations are in seconds.
 var practiceCSVHeader = []string{
 	"performed_at", "trick", "siteswap", "metric", "grain", "attempts",
-	"sum_value", "max_value", "min_value",
+	"sum_value", "max_value", "min_value", "side",
 	"session_id", "session_started_at", "session_location", "log_id",
 }
 
@@ -43,6 +43,7 @@ func WritePracticeCSV(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, 
 			csvNumber(r.SumValue),
 			csvNumber(r.MaxValue),
 			csvNumber(r.MinValue),
+			string(r.Side.HandSide),
 			csvUUID(r.SessionID),
 			csvTime(r.SessionStartedAt),
 			r.SessionLocation.String,

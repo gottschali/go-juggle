@@ -12,6 +12,8 @@ import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
 import { sessionHref } from '../lib/routes'
 import { goalPresets, goalSummary, hasPreset, sortGoals, type GoalPreset } from '../lib/goals'
+import { isOneSided, type HandSide } from '../lib/handSide'
+import { HandSideBadge, HandSidePicker } from './HandSide'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { LogPracticeForm } from './LogPracticeForm'
@@ -200,15 +202,24 @@ function GoalPresets({ trickId, props, goals }: { trickId: string; props: number
   )
 }
 
-function CreateGoalForm({ trickId }: { trickId: string }) {
+function CreateGoalForm({ trickId, oneSided }: { trickId: string; oneSided: boolean }) {
   const queryClient = useQueryClient()
   const [metric, setMetric] = useState<Metric>('catches')
   const [stat, setStat] = useState<GoalStat>('best')
   const [target, setTarget] = useState<number | ''>('')
+  const [side, setSide] = useState<HandSide | ''>('')
 
   const mutation = useMutation({
     mutationFn: () =>
-      createGoal({ id: uuidv7(), trickId, metric, stat, comparator: 'gte', target: Number(target) }),
+      createGoal({
+        id: uuidv7(),
+        trickId,
+        metric,
+        stat,
+        comparator: 'gte',
+        target: Number(target),
+        side: oneSided && side ? side : undefined,
+      }),
     onSuccess: () => {
       setTarget('')
       queryClient.invalidateQueries({ queryKey: ['goals'] })
@@ -216,7 +227,7 @@ function CreateGoalForm({ trickId }: { trickId: string }) {
   })
 
   return (
-    <Group gap={4} wrap="nowrap">
+    <Group gap={4} wrap="wrap">
       <Select
         size="xs"
         value={stat}
@@ -238,6 +249,7 @@ function CreateGoalForm({ trickId }: { trickId: string }) {
         value={target}
         onValueChange={setTarget}
       />
+      {oneSided ? <HandSidePicker value={side} onChange={setSide} anyLabel="Both" /> : null}
       <Button size="xs" variant="light" onClick={() => mutation.mutate()} loading={mutation.isPending} disabled={target === ''}>
         Add goal
       </Button>
@@ -268,7 +280,12 @@ function LogRow({ log }: { log: PracticeLog }) {
         )}
       </Table.Td>
       <Table.Td>{log.metric}</Table.Td>
-      <Table.Td>{value}</Table.Td>
+      <Table.Td>
+        <Group gap={6} wrap="nowrap">
+          {value}
+          {log.side ? <HandSideBadge side={log.side} /> : null}
+        </Group>
+      </Table.Td>
       <Table.Td>
         <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label="Delete log" onClick={() => setConfirming(true)}>
           <DeleteIcon size={14} />
@@ -302,7 +319,7 @@ function TrickStatCard({ stats }: { stats: MetricStats }) {
 }
 
 /** The current user's practice on one trick: quick log, records, goals, and recent logs. */
-export function TrickProgress({ trickId, props }: { trickId: string; props?: number | null }) {
+export function TrickProgress({ trickId, props, siteswap }: { trickId: string; props?: number | null; siteswap?: string | null }) {
   const statsQuery = useQuery({ queryKey: ['trick-stats', trickId], queryFn: () => fetchTrickStats(trickId) })
   const goalsQuery = useQuery({ queryKey: ['goals', trickId], queryFn: () => fetchGoalsForTrick(trickId) })
   const logsQuery = useQuery({ queryKey: ['trick-logs', trickId], queryFn: () => fetchTrickLogs(trickId) })
@@ -315,7 +332,7 @@ export function TrickProgress({ trickId, props }: { trickId: string; props?: num
         <Text size="sm" fw={500}>
           Log practice
         </Text>
-        <LogPracticeForm trickId={trickId} />
+        <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
       </Stack>
 
       <Stack gap={4}>
@@ -343,7 +360,7 @@ export function TrickProgress({ trickId, props }: { trickId: string; props?: num
           <GoalRow key={g.id} goal={g} />
         ))}
         <GoalPresets trickId={trickId} props={props} goals={goalsQuery.data ?? []} />
-        <CreateGoalForm trickId={trickId} />
+        <CreateGoalForm trickId={trickId} oneSided={isOneSided(siteswap)} />
       </Stack>
 
       <Stack gap={4}>

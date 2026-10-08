@@ -249,6 +249,59 @@ func (q *Queries) TrickRecords(ctx context.Context, arg TrickRecordsParams) (Tri
 	return i, err
 }
 
+const trickSideStats = `-- name: TrickSideStats :many
+SELECT
+    metric,
+    SUM(attempts)::bigint AS total_attempts,
+    SUM(sum_value)::numeric AS total_value,
+    MAX(max_value)::numeric AS best,
+    (SUM(sum_value) / SUM(attempts))::numeric AS mean
+FROM practice_log
+WHERE trick_id = $1 AND user_id = $2 AND side = $3 AND deleted_at IS NULL
+GROUP BY metric
+`
+
+type TrickSideStatsParams struct {
+	TrickID pgtype.UUID  `json:"trick_id"`
+	UserID  pgtype.UUID  `json:"user_id"`
+	Side    NullHandSide `json:"side"`
+}
+
+type TrickSideStatsRow struct {
+	Metric        Metric         `json:"metric"`
+	TotalAttempts int64          `json:"total_attempts"`
+	TotalValue    pgtype.Numeric `json:"total_value"`
+	Best          pgtype.Numeric `json:"best"`
+	Mean          pgtype.Numeric `json:"mean"`
+}
+
+// TrickStats over the logs on one side only, for goals with a side.
+func (q *Queries) TrickSideStats(ctx context.Context, arg TrickSideStatsParams) ([]TrickSideStatsRow, error) {
+	rows, err := q.db.Query(ctx, trickSideStats, arg.TrickID, arg.UserID, arg.Side)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TrickSideStatsRow{}
+	for rows.Next() {
+		var i TrickSideStatsRow
+		if err := rows.Scan(
+			&i.Metric,
+			&i.TotalAttempts,
+			&i.TotalValue,
+			&i.Best,
+			&i.Mean,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const trickStats = `-- name: TrickStats :many
 
 SELECT

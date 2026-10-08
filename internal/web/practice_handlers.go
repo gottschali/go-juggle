@@ -70,6 +70,7 @@ type practiceLogBody struct {
 	MaxValue    *float64 `json:"maxValue"`
 	MinValue    *float64 `json:"minValue"`
 	PerformedAt string   `json:"performedAt"`
+	Side        *string  `json:"side" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on, null if not said"`
 	CreatedAt   string   `json:"createdAt"`
 	UpdatedAt   string   `json:"updatedAt"`
 }
@@ -86,6 +87,7 @@ func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
 		MaxValue:    pgNumeric(l.MaxValue),
 		MinValue:    pgNumeric(l.MinValue),
 		PerformedAt: pgTime(l.PerformedAt),
+		Side:        handSideOptional(l.Side),
 		CreatedAt:   pgTime(l.CreatedAt),
 		UpdatedAt:   pgTime(l.UpdatedAt),
 	}
@@ -298,6 +300,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			MaxValue    *float64 `json:"maxValue,omitempty"`
 			MinValue    *float64 `json:"minValue,omitempty"`
 			PerformedAt string   `json:"performedAt" format:"date-time"`
+			Side        string   `json:"side,omitempty" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on"`
 		}
 	}) (*struct{ Body practiceLogBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -338,6 +341,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			MaxValue:    input.Body.MaxValue,
 			MinValue:    input.Body.MinValue,
 			PerformedAt: performedAt,
+			Side:        handSide(input.Body.Side),
 		})
 		if err != nil {
 			return nil, dbConstraintStatus(err)

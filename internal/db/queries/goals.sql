@@ -1,6 +1,6 @@
 -- name: CreateGoal :one
-INSERT INTO goal (id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $10, $11)
+INSERT INTO goal (id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, created_at, created_by, updated_at, updated_by, side)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $10, $11, $12)
 RETURNING *;
 
 -- name: GetGoal :one
@@ -30,6 +30,7 @@ UPDATE goal SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = 
 -- setting the same goal again reuses it instead of adding a duplicate.
 SELECT * FROM goal
 WHERE user_id = $1 AND trick_id = $2 AND metric = $3 AND stat = $4 AND comparator = $5 AND target = $6
+  AND side IS NOT DISTINCT FROM $7
   AND window_sessions IS NULL AND deadline IS NULL AND deleted_at IS NULL
 ORDER BY created_at
 LIMIT 1;

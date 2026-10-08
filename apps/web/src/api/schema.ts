@@ -1531,6 +1531,11 @@ export interface components {
              * @description How close the goal is, from 0 to 1 (1 once achieved)
              */
             progress: number;
+            /**
+             * @description The hand whose logs the goal counts, null for every log
+             * @enum {string|null}
+             */
+            side: "left" | "right" | null;
             stat: string;
             /** Format: double */
             target: number;
@@ -1996,6 +2001,11 @@ export interface components {
             id: string;
             /** @enum {string} */
             metric: "catches" | "duration";
+            /**
+             * @description Count only the logs on this hand
+             * @enum {string}
+             */
+            side?: "left" | "right";
             /** @enum {string} */
             stat: "best" | "mean" | "total";
             /** Format: double */
@@ -2108,6 +2118,11 @@ export interface components {
             /** Format: date-time */
             performedAt: string;
             sessionId?: string;
+            /**
+             * @description The hand a one-sided (even period) pattern was done on
+             * @enum {string}
+             */
+            side?: "left" | "right";
             /** Format: double */
             sumValue?: number;
             trickId: string;
@@ -2234,6 +2249,11 @@ export interface components {
             minValue: number | null;
             performedAt: string;
             sessionId: string | null;
+            /**
+             * @description The hand a one-sided (even period) pattern was done on, null if not said
+             * @enum {string|null}
+             */
+            side: "left" | "right" | null;
             /** Format: double */
             sumValue: number | null;
             trickId: string;

@@ -12,7 +12,8 @@ import (
 type GoalView struct {
 	dbgen.Goal
 	// Current is the goal's stat over the owner's logs for its trick and
-	// metric (all time), nil before anything was logged.
+	// metric (all time, on its side if it has one), nil before anything
+	// was logged.
 	Current *float64
 	// Progress is how close Current is to the target, from 0 to 1; 1 once
 	// achieved.
@@ -23,24 +24,50 @@ type GoalView struct {
 }
 
 // WithProgress attaches each goal's progress, reading the stats of every
-// trick involved once.
+// trick (and side) involved once.
 func (s *GoalService) WithProgress(ctx context.Context, owner pgtype.UUID, goals []dbgen.Goal) ([]GoalView, error) {
-	stats := map[pgtype.UUID][]dbgen.TrickStatsRow{}
+	type key struct {
+		trick pgtype.UUID
+		side  dbgen.NullHandSide
+	}
+	stats := map[key][]dbgen.TrickStatsRow{}
 	for _, g := range goals {
-		if _, ok := stats[g.TrickID]; ok {
+		k := key{g.TrickID, g.Side}
+		if _, ok := stats[k]; ok {
 			continue
 		}
-		rows, err := s.q.TrickStats(ctx, dbgen.TrickStatsParams{TrickID: g.TrickID, UserID: owner})
+		rows, err := s.trickStats(ctx, owner, g.TrickID, g.Side)
 		if err != nil {
-			return nil, fmt.Errorf("goal: trick stats: %w", err)
+			return nil, err
 		}
-		stats[g.TrickID] = rows
+		stats[k] = rows
 	}
 	views := make([]GoalView, len(goals))
 	for i, g := range goals {
-		views[i] = goalProgress(g, stats[g.TrickID])
+		views[i] = goalProgress(g, stats[key{g.TrickID, g.Side}])
 	}
 	return views, nil
+}
+
+// trickStats is the owner's per-metric stats on a trick, over the logs on
+// side only when it is set.
+func (s *GoalService) trickStats(ctx context.Context, owner, trickID pgtype.UUID, side dbgen.NullHandSide) ([]dbgen.TrickStatsRow, error) {
+	if !side.Valid {
+		rows, err := s.q.TrickStats(ctx, dbgen.TrickStatsParams{TrickID: trickID, UserID: owner})
+		if err != nil {
+			return nil, fmt.Errorf("goal: trick stats: %w", err)
+		}
+		return rows, nil
+	}
+	sided, err := s.q.TrickSideStats(ctx, dbgen.TrickSideStatsParams{TrickID: trickID, UserID: owner, Side: side})
+	if err != nil {
+		return nil, fmt.Errorf("goal: trick side stats: %w", err)
+	}
+	rows := make([]dbgen.TrickStatsRow, len(sided))
+	for i, r := range sided {
+		rows[i] = dbgen.TrickStatsRow(r)
+	}
+	return rows, nil
 }
 
 // goalProgress evaluates a goal against its trick's per-metric stats.

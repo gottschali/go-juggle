@@ -731,7 +731,7 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
           {loggedIn ? (
             <>
               <TrickNoteSection trickId={trick.id} />
-              <TrickProgress trickId={trick.id} props={trick.props} />
+              <TrickProgress trickId={trick.id} props={trick.props} siteswap={trick.siteswap} />
             </>
           ) : null}
           <TrickSiteswap trick={trick} />

@@ -46,16 +46,10 @@ const seedName = "builtin-lists"
 // embedded data didn't change.
 const seedVersion = "2"
 
-// The built-in tags, shared by every user (fixed tags, owner_id NULL).
-const (
-	// LeftTag and RightTag mark the side a one-sided trick is done on
-	// (a trick and its mirror image).
-	LeftTag  = "left"
-	RightTag = "right"
-)
-
-// fixedTags are the tags every deployment ships with.
-var fixedTags = []string{LeftTag, RightTag}
+// fixedTags are the tags every deployment ships with, shared by every user
+// (owner_id NULL). None right now: the left and right tags became a log's
+// side (migration 00019).
+var fixedTags []string
 
 // threeBallSiteswaps backs the "3-ball siteswaps" built-in list: the
 // common vanilla 3-ball patterns, as siteswap-only tricks.

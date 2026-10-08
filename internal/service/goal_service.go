@@ -33,6 +33,8 @@ type CreateGoalParams struct {
 	Target         float64
 	WindowSessions *int32
 	Deadline       *time.Time
+	// Side limits the goal to logs on that hand, if set.
+	Side dbgen.NullHandSide
 }
 
 // Create adds a goal owned by owner.
@@ -54,6 +56,7 @@ func (s *GoalService) Create(ctx context.Context, owner pgtype.UUID, p CreateGoa
 		Deadline:       optionalTimestamptz(p.Deadline),
 		CreatedAt:      now,
 		CreatedBy:      owner,
+		Side:           p.Side,
 	})
 	if err != nil {
 		return dbgen.Goal{}, fmt.Errorf("goal: create: %w", err)
