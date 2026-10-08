@@ -3,7 +3,7 @@
 //
 // This is the interim signal source: it lets the rhythm tracker improve the
 // app *today*, using the same AnalyserNode pipeline. When a frame-level ML
-// model lands, it replaces this class — the tracker itself is unchanged.
+// model lands, it replaces this class - the tracker itself is unchanged.
 //
 // Method: track the noise floor and its spread with asymmetric EMAs (fast to
 // follow the floor down, slow to follow it up, so catch transients don't drag

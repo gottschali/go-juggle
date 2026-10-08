@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Juggling run tracker — types & configuration
+// Juggling run tracker: types & configuration
 //
 // The tracker is a pure, deterministic state machine. It consumes a stream of
 // per-frame detector outputs (timestamp + catch/drop probabilities) and emits

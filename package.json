@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "test:packages": "pnpm --filter @gojuggle/animator-core --filter @gojuggle/animator-presets --filter @gojuggle/animator-react --filter @gojuggle/jif-io exec vitest run",
-    "golden:update": "pnpm --filter @gojuggle/animator-core --filter @gojuggle/animator-presets exec vitest run -u"
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "test:update": "pnpm -r run test -u"
   }
 }

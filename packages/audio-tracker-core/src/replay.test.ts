@@ -8,7 +8,7 @@ const file = (name: string) => dataDir + name;
 
 // Known exact catch counts, hand-verified from the recordings. These were the
 // truths the *legacy simple detector* hit. The rhythm path (SignalAdapter →
-// JugglingTracker) does not match them yet — SignalAdapter's zMid/zScale are
+// JugglingTracker) does not match them yet - SignalAdapter's zMid/zScale are
 // untuned guesses (see P0 in the project CLAUDE.md). The accuracy suite below
 // encodes them as the tuning target; the integration suite guards the pipeline.
 const knownCounts: { name: string; file: string; expected: number[] }[] = [
@@ -21,7 +21,7 @@ const knownCounts: { name: string; file: string; expected: number[] }[] = [
 ];
 
 // Current (untuned) rhythm-path output, captured 2026-07-21 with DEFAULT_CONFIG
-// + DEFAULT_SIGNAL_ADAPTER_CONFIG. Baseline for the P0 tuning sweep — update
+// + DEFAULT_SIGNAL_ADAPTER_CONFIG. Baseline for the P0 tuning sweep - update
 // deliberately when the signal path changes, and watch it converge on
 // `knownCounts`.
 const untunedBaseline: Record<string, number[]> = {
@@ -37,7 +37,7 @@ const untunedBaseline: Record<string, number[]> = {
 // This is the real regression guard: it exercises the offline harness end to
 // end (OfflineAudioContext decode, AudioPreparer energy, SignalAdapter,
 // JugglingTracker) and pins the current behaviour so signal-path changes are
-// visible. It does NOT assert the recordings are counted *correctly* — that is
+// visible. It does NOT assert the recordings are counted *correctly* - that is
 // the accuracy suite's job, and is still open.
 describe("replay harness (integration, pins current behaviour)", () => {
   for (const { name, file: f } of knownCounts) {
@@ -62,7 +62,7 @@ describe("replay harness (integration, pins current behaviour)", () => {
 // Encoded as todos so the target lives in the suite without going red while
 // SignalAdapter is untuned. Convert each to a real assertion as tuning lands:
 //   expect((await replayFile(file(f))).runs).toEqual(expected)
-describe("rhythm-path count accuracy (P0 — pending SignalAdapter tuning)", () => {
+describe("rhythm-path count accuracy (P0 - pending SignalAdapter tuning)", () => {
   for (const { name, expected } of knownCounts) {
     test.todo(`${name} counts ${JSON.stringify(expected)}`);
   }

@@ -1,6 +1,6 @@
 // Offline replay harness (test / tuning only). Decodes a recorded file and runs
-// it through the *rhythm* detection path — AudioPreparer → SignalAdapter →
-// JugglingTracker — reporting the counted catches per run. This is the P0
+// it through the *rhythm* detection path - AudioPreparer → SignalAdapter →
+// JugglingTracker - reporting the counted catches per run. This is the P0
 // validation loop: it mirrors the live audio front-end but is deterministic and
 // re-runnable, so SignalAdapter + TrackerConfig can be swept against known
 // recordings.
@@ -39,7 +39,7 @@ export async function energyValues(
   const buf = readFileSync(filePath);
   const arrayBuffer = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
   // Decode with an OfflineAudioContext (matches the live app's 48 kHz) so no
-  // real audio output device is opened — headless/CI environments have none.
+  // real audio output device is opened - headless/CI environments have none.
   const sampleRate = 48000;
   const decodeCtx = new OfflineAudioContext(1, 1, sampleRate);
   const audioBuffer = await decodeCtx.decodeAudioData(arrayBuffer as ArrayBuffer);
