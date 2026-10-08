@@ -32,22 +32,20 @@ import {
   TrickListsIcon,
 } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { logout } from '../api/auth'
 import { apiUrl } from '../api/client'
 import { fetchGoals } from '../api/goals'
 import { fetchLists } from '../api/lists'
-import { fetchActivity, fetchStatsSummary, isoDate } from '../api/stats'
+import { fetchStatsSummary } from '../api/stats'
 import { fetchProjects } from '../api/projects'
 import { fetchSettings, updateSettings } from '../api/settings'
 import type { Settings } from '../api/types'
 import { fetchTricks, trickLabel } from '../api/tricks'
-import { formatDuration } from '../lib/duration'
 import { goalSummary } from '../lib/goals'
-import { ActivityHeatmap } from '../components/ActivityHeatmap'
 import { PracticeLogTable } from '../components/PracticeLogTable'
-import { PracticeStreak } from '../components/PracticeStreak'
+import { PracticeActivity } from '../components/PracticeActivity'
 import { ProjectGrid } from '../components/ProjectsPanel'
 import { RequireSession } from '../components/RequireSession'
 import { ListGroup } from '../components/TrickListsPanel'
@@ -84,33 +82,6 @@ function StatTile({ label, value, to }: { label: string; value: ReactNode; to?: 
   )
 }
 
-/** The last year of practice as a calendar, with the current streak. */
-function Activity() {
-  const [end] = useState(() => new Date())
-  const start = new Date(end.getFullYear() - 1, end.getMonth(), end.getDate() - 7)
-  const activityQuery = useQuery({ queryKey: ['activity', isoDate(end)], queryFn: () => fetchActivity(start, end) })
-  const activity = activityQuery.data
-  if (activityQuery.isLoading) return <Loader size="sm" />
-  if (!activity) return null
-  const practiced = activity.days.reduce((sum, d) => sum + d.seconds, 0)
-  return (
-    <Stack gap="sm">
-      <PracticeStreak streak={activity.streak} />
-      <Paper withBorder p="md" radius="md">
-        <Stack gap="xs">
-          <Group justify="space-between">
-            <Text fw={500}>Activity</Text>
-            <Text size="xs" c="dimmed">
-              {activity.days.length} practice days, {formatDuration(practiced)} in the last year
-            </Text>
-          </Group>
-          <ActivityHeatmap days={activity.days} end={end} />
-        </Stack>
-      </Paper>
-    </Stack>
-  )
-}
-
 function Overview() {
   const summaryQuery = useQuery({ queryKey: ['stats-summary'], queryFn: fetchStatsSummary })
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
@@ -124,7 +95,7 @@ function Overview() {
 
   return (
     <Stack gap="md">
-      <Activity />
+      <PracticeActivity />
       <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
         <StatTile label="Tricks" value={count(tricksQuery.data?.length)} to="/apps/tricks" />
         <StatTile label="Lists" value={count(listsQuery.data?.filter((l) => l.owned).length)} to="/apps/lists" />
