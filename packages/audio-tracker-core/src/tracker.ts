@@ -19,9 +19,9 @@ interface PendingBackfill {
  * events back. Memory use is O(1) w.r.t. run length (2-hour runs are fine).
  *
  * Modes:
- *   idle        — nothing happening; high threshold applies
- *   provisional — a few events seen; waiting for periodicity to confirm a run
- *   active      — confirmed run; period model drives windows & low threshold
+ *   idle       : nothing happening; high threshold applies
+ *   provisional: a few events seen; waiting for periodicity to confirm a run
+ *   active     : confirmed run; period model drives windows & low threshold
  */
 export class JugglingTracker {
   readonly cfg: TrackerConfig;

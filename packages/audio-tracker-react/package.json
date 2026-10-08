@@ -5,12 +5,19 @@
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc"
+  },
   "dependencies": {
     "@gojuggle/audio-tracker-core": "workspace:*",
     "react": "^19.2.6"
   },
   "devDependencies": {
+    "@gojuggle/eslint-config": "workspace:*",
     "@types/react": "^19.2.14",
+    "eslint": "^10.3.0",
+    "typescript": "~6.0.2",
     "vitest": "^4.1.8"
   }
 }

@@ -1,4 +1,4 @@
-// @gojuggle/audio-tracker-react — React binding for the audio juggling counter.
+// @gojuggle/audio-tracker-react: React binding for the audio juggling counter.
 // The only package in this pair allowed to depend on React.
 
 export {

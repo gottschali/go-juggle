@@ -134,7 +134,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: "node",
       globals: false,
-      include: ["src/**/*.test.ts", "../../packages/*/src/**/*.test.ts"],
+      include: ["src/**/*.test.ts"],
     },
   };
 });

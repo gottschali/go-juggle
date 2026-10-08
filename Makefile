@@ -16,17 +16,17 @@ fmt:
 
 lint: fmt
 	golangci-lint run ./... --fix
-	cd apps/web && pnpm run lint
+	pnpm run lint
 
 build: wasm
 	mkdir -p bin
 	go build -o bin/siteswap-cli ./cmd/siteswap-cli
 	go build -o bin/server ./cmd/server
-	cd apps/web && pnpm tsc -b
+	pnpm run typecheck
 
 test: wasm
 	go test ./...
-	cd apps/web && pnpm run test
+	pnpm run test
 
 cover:
 	go test -covermode=atomic -coverprofile=cover.out ./pkg/siteswap/...
@@ -49,7 +49,8 @@ dev:
 	go tool air -c .air.toml
 
 frontend: wasm
-	cd apps/web && pnpm install && pnpm run build
+	pnpm install
+	cd apps/web && pnpm run build
 
 # Compile the siteswap library to WebAssembly for the frontend.
 # The artifacts land in apps/web/public/ so Vite serves them in dev

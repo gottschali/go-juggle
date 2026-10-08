@@ -1,5 +1,5 @@
 // Consumes any Web Audio source node (browser MediaStream/BufferSource, or the
-// node-web-audio-api equivalents used in the offline replay tests — cast to
+// node-web-audio-api equivalents used in the offline replay tests - cast to
 // AudioNode there). Kept dependency-free so browser consumers don't pull in the
 // node-only audio backend.
 

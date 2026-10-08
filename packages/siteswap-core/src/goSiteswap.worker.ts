@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+// import.meta.env: the host app bundles this worker with Vite.
 /**
  * Web Worker host for the Go WebAssembly siteswap module.
  *

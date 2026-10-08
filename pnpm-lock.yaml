@@ -95,9 +95,9 @@ importers:
         specifier: ^1.6.31
         version: 1.6.32
     devDependencies:
-      '@eslint/js':
-        specifier: ^10.0.1
-        version: 10.0.1(eslint@10.7.0)
+      '@gojuggle/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
       '@playwright/test':
         specifier: ^1.60.0
         version: 1.61.1
@@ -125,24 +125,15 @@ importers:
       eslint:
         specifier: ^10.3.0
         version: 10.7.0
-      eslint-plugin-react-hooks:
-        specifier: ^7.1.1
-        version: 7.1.1(eslint@10.7.0)
       eslint-plugin-react-refresh:
         specifier: ^0.5.2
         version: 0.5.3(eslint@10.7.0)
-      globals:
-        specifier: ^17.6.0
-        version: 17.7.0
       openapi-typescript:
         specifier: ^7.13.0
         version: 7.13.0(typescript@6.0.3)
       typescript:
         specifier: ~6.0.2
         version: 6.0.3
-      typescript-eslint:
-        specifier: ^8.59.2
-        version: 8.64.0(eslint@10.7.0)(typescript@6.0.3)
       vite:
         specifier: ^8.0.16
         version: 8.1.5(@types/node@24.13.3)(terser@5.49.0)
@@ -155,6 +146,15 @@ importers:
 
   packages/animator-core:
     devDependencies:
+      '@gojuggle/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      eslint:
+        specifier: ^10.3.0
+        version: 10.7.0
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
       vitest:
         specifier: ^4.1.8
         version: 4.1.10(@types/node@24.13.3)(vite@8.1.5(@types/node@24.13.3)(terser@5.49.0))
@@ -168,6 +168,15 @@ importers:
         specifier: workspace:*
         version: link:../jif-io
     devDependencies:
+      '@gojuggle/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      eslint:
+        specifier: ^10.3.0
+        version: 10.7.0
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
       vitest:
         specifier: ^4.1.8
         version: 4.1.10(@types/node@24.13.3)(vite@8.1.5(@types/node@24.13.3)(terser@5.49.0))
@@ -190,9 +199,18 @@ importers:
         specifier: ^19.2.6
         version: 19.2.7
     devDependencies:
+      '@gojuggle/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
       '@types/react':
         specifier: ^19.2.14
         version: 19.2.17
+      eslint:
+        specifier: ^10.3.0
+        version: 10.7.0
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
       vitest:
         specifier: ^4.1.8
         version: 4.1.10(@types/node@24.13.3)(vite@8.1.5(@types/node@24.13.3)(terser@5.49.0))
@@ -206,18 +224,36 @@ importers:
         specifier: ^0.185.1
         version: 0.185.1
     devDependencies:
+      '@gojuggle/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
       '@types/three':
         specifier: ^0.185.1
         version: 0.185.1
+      eslint:
+        specifier: ^10.3.0
+        version: 10.7.0
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
 
   packages/audio-tracker-core:
     devDependencies:
+      '@gojuggle/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
       '@types/node':
         specifier: ^24.12.3
         version: 24.13.3
+      eslint:
+        specifier: ^10.3.0
+        version: 10.7.0
       node-web-audio-api:
         specifier: ^1.0.3
         version: 1.0.9
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
       vitest:
         specifier: ^4.1.8
         version: 4.1.10(@types/node@24.13.3)(vite@8.1.5(@types/node@24.13.3)(terser@5.49.0))
@@ -231,12 +267,40 @@ importers:
         specifier: ^19.2.6
         version: 19.2.7
     devDependencies:
+      '@gojuggle/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
       '@types/react':
         specifier: ^19.2.14
         version: 19.2.17
+      eslint:
+        specifier: ^10.3.0
+        version: 10.7.0
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
       vitest:
         specifier: ^4.1.8
         version: 4.1.10(@types/node@24.13.3)(vite@8.1.5(@types/node@24.13.3)(terser@5.49.0))
+
+  packages/eslint-config:
+    dependencies:
+      '@eslint/js':
+        specifier: ^10.0.1
+        version: 10.0.1(eslint@10.7.0)
+      eslint-plugin-react-hooks:
+        specifier: ^7.1.1
+        version: 7.1.1(eslint@10.7.0)
+      globals:
+        specifier: ^17.6.0
+        version: 17.7.0
+      typescript-eslint:
+        specifier: ^8.59.2
+        version: 8.64.0(eslint@10.7.0)(typescript@6.0.3)
+    devDependencies:
+      eslint:
+        specifier: ^10.3.0
+        version: 10.7.0
 
   packages/jif-io:
     dependencies:
@@ -244,15 +308,36 @@ importers:
         specifier: workspace:*
         version: link:../animator-core
     devDependencies:
+      '@gojuggle/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
       '@types/node':
         specifier: ^24.12.3
         version: 24.13.3
+      eslint:
+        specifier: ^10.3.0
+        version: 10.7.0
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
       vitest:
         specifier: ^4.1.8
         version: 4.1.10(@types/node@24.13.3)(vite@8.1.5(@types/node@24.13.3)(terser@5.49.0))
 
   packages/siteswap-core:
     devDependencies:
+      '@gojuggle/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      eslint:
+        specifier: ^10.3.0
+        version: 10.7.0
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
+      vite:
+        specifier: ^8.0.16
+        version: 8.1.5(@types/node@24.13.3)(terser@5.49.0)
       vitest:
         specifier: ^4.1.8
         version: 4.1.10(@types/node@24.13.3)(vite@8.1.5(@types/node@24.13.3)(terser@5.49.0))

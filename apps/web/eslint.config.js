@@ -1,11 +1,6 @@
-import js from '@eslint/js'
-import globals from 'globals'
-import reactHooks from 'eslint-plugin-react-hooks'
+import { base, react } from '@gojuggle/eslint-config'
 import reactRefresh from 'eslint-plugin-react-refresh'
-import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
-
-const EM_DASH = '—'
 
 // Color props (Mantine's color/c/bg, style keys) and the values they may
 // still take as literals: Mantine's text tokens, not colors of their own.
@@ -20,39 +15,9 @@ const MANTINE_SEMANTIC_VAR =
 const COLOR_LITERAL =
   /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(|--mantine-color-(?:dark|gray|red|pink|grape|violet|indigo|blue|cyan|teal|green|lime|yellow|orange)-/
 
-// No em dashes anywhere in the codebase: not in UI strings, not in comments.
+// The web app's own rules, on top of @gojuggle/eslint-config's shared ones.
 const local = {
   rules: {
-    'no-em-dash': {
-      meta: {
-        type: 'problem',
-        docs: { description: 'disallow the em dash (—) character' },
-        schema: [],
-      },
-      create(context) {
-        function check(node, text) {
-          if (typeof text === 'string' && text.includes(EM_DASH)) {
-            context.report({ node, message: 'Em dash (—) is not allowed; use a hyphen or rephrase.' })
-          }
-        }
-        return {
-          Literal(node) {
-            check(node, node.value)
-          },
-          TemplateElement(node) {
-            check(node, node.value.raw)
-          },
-          JSXText(node) {
-            check(node, node.value)
-          },
-          Program() {
-            for (const comment of context.sourceCode.getAllComments()) {
-              check(comment, comment.value)
-            }
-          },
-        }
-      },
-    },
     'no-color-literals': {
       meta: {
         type: 'problem',
@@ -106,22 +71,16 @@ const local = {
 }
 
 export default defineConfig([
-  // src/api/schema.ts is generated (`pnpm run gen:api-types`), not hand-written.
-  globalIgnores(['dist', 'src/api/schema.ts']),
+  // Generated, not hand-written: src/api/schema.ts (`pnpm run gen:api-types`)
+  // and public/wasm (`make wasm`).
+  globalIgnores(['src/api/schema.ts', 'public/wasm', 'test-results', 'playwright-report']),
+  ...base,
+  ...react,
   {
     files: ['**/*.{ts,tsx}'],
-    extends: [
-      js.configs.recommended,
-      tseslint.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-    ],
+    extends: [reactRefresh.configs.vite],
     plugins: { local },
-    languageOptions: {
-      globals: globals.browser,
-    },
     rules: {
-      'local/no-em-dash': 'error',
       // Colors come from src/colors.ts, under semantic names, so one
       // meaning always gets one color. Add a new color there.
       'local/no-color-literals': 'error',
