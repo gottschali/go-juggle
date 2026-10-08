@@ -11,7 +11,7 @@ import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/ty
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
 import { sessionHref } from '../lib/routes'
-import { goalPresets, goalSummary, hasPreset, type GoalPreset } from '../lib/goals'
+import { goalPresets, goalSummary, hasPreset, sortGoals, type GoalPreset } from '../lib/goals'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { LogPracticeForm } from './LogPracticeForm'
@@ -339,7 +339,7 @@ export function TrickProgress({ trickId, props }: { trickId: string; props?: num
         <Text size="sm" fw={500}>
           Goals
         </Text>
-        {(goalsQuery.data ?? []).map((g) => (
+        {sortGoals(goalsQuery.data ?? [], 'completion').map((g) => (
           <GoalRow key={g.id} goal={g} />
         ))}
         <GoalPresets trickId={trickId} props={props} goals={goalsQuery.data ?? []} />
