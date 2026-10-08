@@ -1,6 +1,8 @@
 import { Group, Input, NumberInput, Text, type MantineSize } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import { useState } from 'react'
 import { splitDuration } from '../lib/duration'
+import { DurationPicker } from './DurationPicker'
 
 interface DurationInputProps {
   /** The duration in seconds, or '' for none. */
@@ -36,7 +38,9 @@ const toSeconds = (parts: Parts, withHours: boolean): number | '' => {
  * A duration as separate hours, minutes, and seconds fields, valued in
  * seconds: the one way to enter a duration anywhere in the app. Fields
  * accept any whole number while typing (90 seconds is fine) and are
- * tidied into proper units when focus leaves the input.
+ * tidied into proper units when focus leaves the input. On a touch screen,
+ * where small fields are fiddly to type into, it's a button opening a
+ * picker with reels instead (DurationPicker).
  */
 export function DurationInput({
   value,
@@ -51,6 +55,7 @@ export function DurationInput({
 }: DurationInputProps) {
   const [parts, setParts] = useState<Parts>(() => toParts(value, withHours))
   const [seen, setSeen] = useState(value)
+  const touch = useMediaQuery('(pointer: coarse)')
 
   // Follow outside changes (a form reset, a loaded value), but not the
   // echo of our own edits, which would reformat a field mid-typing.
@@ -87,6 +92,21 @@ export function DurationInput({
       </Text>
     </Group>
   )
+
+  if (touch) {
+    return (
+      <Input.Wrapper label={label} description={description} size={size}>
+        <DurationPicker
+          value={value}
+          onChange={onChange}
+          withHours={withHours}
+          size={size === 'xs' || size === 'md' ? size : 'sm'}
+          disabled={disabled}
+          aria-label={ariaLabel ?? label}
+        />
+      </Input.Wrapper>
+    )
+  }
 
   return (
     <Input.Wrapper label={label} description={description} size={size}>

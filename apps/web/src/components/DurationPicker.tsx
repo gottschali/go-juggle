@@ -1,0 +1,169 @@
+import { Button, Chip, Group, Modal, Stack, Text, UnstyledButton } from '@mantine/core'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { formatDuration, splitDuration } from '../lib/duration'
+import classes from './DurationPicker.module.css'
+
+const ITEM_HEIGHT = 40
+
+/** Durations offered with one tap. */
+const QUICK_PICKS = [10, 30, 60, 120, 300, 600]
+
+/**
+ * A wheel of the numbers 0 to count - 1: scrolling snaps one under the
+ * band, which is the value. Follows value when it changes from outside
+ * (a quick pick, +5s).
+ */
+function Reel({ count, value, onChange, unit }: { count: number; value: number; onChange: (n: number) => void; unit: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const placed = useRef(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || Math.round(el.scrollTop / ITEM_HEIGHT) === value) return
+    // Jump into place when the dialog opens, glide on later changes.
+    el.scrollTo({ top: value * ITEM_HEIGHT, behavior: placed.current ? 'smooth' : 'auto' })
+    placed.current = true
+  }, [value])
+  useEffect(() => () => {
+    if (settle.current) clearTimeout(settle.current)
+  }, [])
+
+  return (
+    <Stack gap={2} align="center">
+      <div
+        ref={ref}
+        className={classes.reel}
+        role="listbox"
+        aria-label={unit}
+        tabIndex={0}
+        onScroll={(e) => {
+          const top = e.currentTarget.scrollTop
+          if (settle.current) clearTimeout(settle.current)
+          // Read the value once the snap has come to rest.
+          settle.current = setTimeout(() => {
+            const n = Math.max(0, Math.min(count - 1, Math.round(top / ITEM_HEIGHT)))
+            if (n !== value) onChange(n)
+          }, 90)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowUp' && value > 0) onChange(value - 1)
+          if (e.key === 'ArrowDown' && value < count - 1) onChange(value + 1)
+        }}
+      >
+        <div className={classes.spacer} />
+        {Array.from({ length: count }, (_, n) => (
+          <div
+            key={n}
+            className={classes.item}
+            role="option"
+            aria-selected={n === value}
+            data-selected={n === value || undefined}
+            onClick={() => onChange(n)}
+          >
+            {String(n).padStart(2, '0')}
+          </div>
+        ))}
+        <div className={classes.spacer} />
+      </div>
+      <Text size="xs" c="dimmed">
+        {unit}
+      </Text>
+    </Stack>
+  )
+}
+
+interface DurationPickerProps {
+  value: number | ''
+  onChange: (seconds: number | '') => void
+  withHours: boolean
+  size: 'xs' | 'sm' | 'md'
+  disabled?: boolean
+  'aria-label'?: string
+}
+
+/**
+ * Duration entry for touch screens: a button showing the duration that
+ * opens a dialog with reels for the hours, minutes and seconds, common
+ * durations to pick with one tap, and five seconds more or less, instead
+ * of small fields to type digits into.
+ */
+export function DurationPicker({ value, onChange, withHours, size, disabled, 'aria-label': ariaLabel }: DurationPickerProps) {
+  const [opened, setOpened] = useState(false)
+  const [draft, setDraft] = useState(0)
+  const { hours, minutes, seconds } = splitDuration(draft)
+  const set = (h: number, m: number, s: number) => setDraft(Math.max(0, h * 3600 + m * 60 + s))
+
+  return (
+    <>
+      <UnstyledButton
+        onClick={() => {
+          setDraft(value === '' ? 0 : value)
+          setOpened(true)
+        }}
+        disabled={disabled}
+        aria-label={ariaLabel ?? 'Duration'}
+        fz={size}
+        px={4}
+        c={value === '' ? 'dimmed' : undefined}
+        style={{ whiteSpace: 'nowrap', minWidth: 70 }}
+      >
+        {value === '' ? 'Duration' : formatDuration(value)}
+      </UnstyledButton>
+      <Modal opened={opened} onClose={() => setOpened(false)} title="Duration" centered size="sm">
+        <Stack gap="md">
+          <Text ta="center" size="xl" fw={600} style={{ fontVariantNumeric: 'tabular-nums' }}>
+            {formatDuration(draft)}
+          </Text>
+          <div className={classes.reels} style={{ '--reel-item': `${ITEM_HEIGHT}px` } as CSSProperties}>
+            <div className={classes.band} />
+            <Group justify="center" gap="md" wrap="nowrap">
+              {withHours ? <Reel count={24} value={hours} unit="hours" onChange={(h) => set(h, minutes, seconds)} /> : null}
+              <Reel
+                count={withHours ? 60 : 600}
+                value={withHours ? minutes : hours * 60 + minutes}
+                unit="minutes"
+                onChange={(m) => set(withHours ? hours : 0, m, seconds)}
+              />
+              <Reel count={60} value={seconds} unit="seconds" onChange={(s) => set(hours, minutes, s)} />
+            </Group>
+          </div>
+          <Group justify="center" gap="xs">
+            <Button variant="default" onClick={() => setDraft((d) => Math.max(0, d - 5))}>
+              -5s
+            </Button>
+            <Button variant="default" onClick={() => setDraft((d) => d + 5)}>
+              +5s
+            </Button>
+          </Group>
+          <Group justify="center" gap={6}>
+            {QUICK_PICKS.map((s) => (
+              <Chip key={s} size="sm" checked={draft === s} onChange={() => setDraft(s)}>
+                {formatDuration(s)}
+              </Chip>
+            ))}
+          </Group>
+          <Group justify="space-between">
+            <Button
+              variant="subtle"
+              onClick={() => {
+                onChange('')
+                setOpened(false)
+              }}
+            >
+              Clear
+            </Button>
+            <Button
+              onClick={() => {
+                onChange(draft === 0 ? '' : draft)
+                setOpened(false)
+              }}
+            >
+              Done
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </>
+  )
+}

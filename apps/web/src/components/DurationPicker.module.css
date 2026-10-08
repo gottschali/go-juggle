@@ -1,0 +1,53 @@
+/* A scroll-snapping column of numbers: the one under the band is picked. */
+.reel {
+  position: relative;
+  height: calc(var(--reel-item) * 5);
+  width: 64px;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
+}
+
+.reel::-webkit-scrollbar {
+  display: none;
+}
+
+.item {
+  height: var(--reel-item);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mantine-color-dimmed);
+}
+
+.item[data-selected] {
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+/* Room above the first and below the last item so both can reach the band. */
+.spacer {
+  height: calc(var(--reel-item) * 2);
+}
+
+.reels {
+  position: relative;
+}
+
+/* The band marking the picked row, behind the numbers. */
+.band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--reel-item) * 2);
+  height: var(--reel-item);
+  border-top: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  pointer-events: none;
+}
