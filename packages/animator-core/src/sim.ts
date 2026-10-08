@@ -3,6 +3,18 @@ import { SPIN_AXIS_LATERAL, spinTurnsForHeight } from './orientation'
 import { checkPropCollision, checkReachBudget, type Violation } from './invariants'
 import type { Ball, CarrySeg, ChoreoFn, Segment, Sim } from './types'
 
+/**
+ * The dwell the animator supports, in beats: how long a hand holds a ball
+ * before throwing it. A hand throws every second beat, so a dwell above 1 is
+ * normal (Juggling Lab's default is 1.3) and just under 2 keeps the hand full
+ * almost all the time; `max` leaves it a moment empty between a throw and
+ * the next catch. Shorter dwells make the hand swing the ball through its
+ * carry faster: from 0.2 beats on some presets exceed the hand-speed budget
+ * (see animator-presets' matrix.test.ts, which sweeps this range), so `min`
+ * keeps a margin above that.
+ */
+export const DWELL_BEATS = { min: 0.4, max: 1.9 } as const
+
 export interface BuildSimResult {
   sim: Sim
   warnings: Violation[]
@@ -45,14 +57,14 @@ export function buildSim(
 
   const dwellAt = (b: number) => {
     const inc = incoming.get(b)
-    let d = Math.min(dwellBeats, 1.9)
+    let d = Math.min(dwellBeats, DWELL_BEATS.max)
     if (inc !== undefined) d = Math.min(d, inc - 0.25)
     return Math.max(d, 0.1)
   }
 
   // Advisory: flag beats where the incoming throw forced a shorter dwell
   // than requested (dwellAt's `inc - 0.25` clamp above).
-  const wantedDwell = Math.min(dwellBeats, 1.9)
+  const wantedDwell = Math.min(dwellBeats, DWELL_BEATS.max)
   const dwellWarnings: Violation[] = []
   for (const b of incoming.keys()) {
     const d = dwellAt(b)

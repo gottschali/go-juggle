@@ -7,17 +7,16 @@ import {
   checkContinuity,
   checkHandEqualsProp,
   checkHandSpeed,
+  checkPropCollision,
   checkReachBudget,
   checkSeamlessLoop,
 } from './invariants'
 import type { ChoreoEvent, ChoreoFn } from './types'
 
-// docs/ANIMATOR_WORKPLAN.md M3 item 1: "Invariants (exist; port)". These
-// pin down structural facts (orbit decomposition) hand-verified against the
+// These pin down structural facts (orbit decomposition) hand-verified against the
 // buildSim algorithm, plus the construction-guaranteed math properties of
 // buildSim + curve.ts (continuity, ballistic residual, hand≡prop, seamless
-// loop) that any future engine change (M4's tangent work in particular)
-// must preserve.
+// loop) that any future engine change must preserve.
 
 describe('orbit decomposition -- known patterns', () => {
   // heights, expected orbit index-groups (order as walked from index 0..n-1),
@@ -96,5 +95,33 @@ describe('buildSim construction invariants (cascade choreo, 531)', () => {
       .flat()
       .filter((s) => s.kind === 'carry' && s.flightIn && s.flightOut)
     expect(attached.length).toBeGreaterThan(0)
+  })
+})
+
+describe('spatial violations say where the problem is', () => {
+  it('reach: at the out-of-reach control point', () => {
+    const far: ChoreoFn = (hand) => {
+      const s = hand === 0 ? 1 : -1
+      return { thr: [s * 7, 0, 100], cat: [s * 150, 0, 100], carryVia: [], emptyVia: [] }
+    }
+    const violations = checkReachBudget(far, 2)
+    expect(violations.map((v) => v.pos)).toEqual([
+      [150, 0, 100],
+      [150, 0, 100],
+      [-150, 0, 100],
+      [-150, 0, 100],
+    ])
+  })
+
+  it('collision: between the two props', () => {
+    // Both hands throw and catch at the same point, so the props meet there.
+    const onePoint: ChoreoFn = () => ({ thr: [0, 0, 100], cat: [0, 0, 100], carryVia: [], emptyVia: [] })
+    const { sim } = buildSim([3], { dwellBeats: 1.3, choreo: onePoint, choreoPeriod: 2, tempo: 4 })
+    const violations = checkPropCollision(sim, 1 / 4)
+    expect(violations.length).toBeGreaterThan(0)
+    for (const { pos } of violations) {
+      expect(pos?.[0]).toBeCloseTo(0, 6)
+      expect(pos?.[1]).toBeCloseTo(0, 6)
+    }
   })
 })

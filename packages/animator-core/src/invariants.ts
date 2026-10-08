@@ -1,14 +1,16 @@
-// Invariant checks for the animator engine (docs/ANIMATOR_WORKPLAN.md M3).
+// Invariant checks for the animator engine.
 // Each `check*` function returns a list of violations (empty = healthy) so
 // tests can assert `toEqual([])` and get a readable failure message instead
-// of a single boolean. `packages/CLAUDE.md` requires this suite stay green
-// across engine changes -- these are the invariants it refers to.
+// of a single boolean. Engine changes must keep this suite green (see
+// packages/README.md).
 import type { ChoreoFn, Segment, Sim, Vec3 } from './types'
 import { G, carryDebug, flightVel, sampleSeg, sampleTrack } from './curve'
 
 export interface Violation {
   kind: string
   detail: string
+  /** Where the problem is, for the checks that can say (reach, collision): a scene can mark it there. */
+  pos?: Vec3
 }
 
 const dist = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
@@ -87,8 +89,8 @@ export function checkHandEqualsProp(sim: Sim, beatDur: number, eps = 1e-3): Viol
  * multiset* rather than by index: a ball's own recurrence period is the sum
  * of its orbit's heights, which can exceed loop.len (a multiple of
  * lcm(n, 2, choreoPeriod)) -- only the aggregate scene is guaranteed
- * loop.len-periodic, per docs/ANIMATOR_WORKPLAN.md M3's "position multiset
- * at t vs t+loopLen" phrasing. Samples stay within [loop.start, loop.end -
+ * loop.len-periodic: the multiset of positions at t equals the one at
+ * t + loop.len. Samples stay within [loop.start, loop.end -
  * loop.len] so the shifted query point stays inside the simulated
  * steady-state window.
  */
@@ -126,7 +128,7 @@ export function checkSeamlessLoop(sim: Sim, beatDur: number, eps = 1e-3): Violat
 }
 
 // Mirrors @gojuggle/animator-three's rig.ts SHOULDER/ARM constants (not
-// imported directly -- animator-core stays three-free per packages/CLAUDE.md).
+// imported directly -- animator-core stays three-free, see packages/README.md).
 // If the rig's proportions change, update both; this is the reach the IK
 // solver can actually satisfy before it clamps and visibly shortens the arm.
 const SHOULDER: [Vec3, Vec3] = [
@@ -160,6 +162,7 @@ export function checkReachBudget(
           violations.push({
             kind: 'reach',
             detail: `hand${hand} beat${beat} ${label} dist ${d.toFixed(1)}cm > ${budget.toFixed(1)}cm`,
+            pos: p,
           })
         }
       }
@@ -171,7 +174,7 @@ export function checkReachBudget(
 /**
  * C1 joins: a dwell carry with attached flights must start with the incoming
  * flight's landing velocity and end with the outgoing flight's launch
- * velocity (M4 velocity-matched tangents). Skipped where curve.ts's chord-aware
+ * velocity (velocity-matched tangents). Skipped where curve.ts's chord-aware
  * damping legitimately bends the tangent -- read from the same `carryDebug`
  * handle it clamps (its `dampedIn`/`dampedOut` flags), so the skip threshold
  * and the damping ceiling agree by construction rather than via a proxy.
@@ -219,7 +222,7 @@ export function checkCarryVelocityMatch(
 
 // Mirrors animator-three's ball mesh radius (mount.ts's
 // `SphereGeometry(4.2, ...)`, not imported directly -- animator-core stays
-// three-free per packages/CLAUDE.md). Update both if the ball size changes.
+// three-free, see packages/README.md). Update both if the ball size changes.
 const PROP_RADIUS_CM = 4.2
 export const COLLISION_DIST_CM = PROP_RADIUS_CM * 2
 
@@ -233,7 +236,7 @@ export function checkPropCollision(sim: Sim, beatDur: number, minDist = COLLISIO
   const { start, len } = sim.loop
   const n = sim.ballSegs.length
   const samples = 300
-  const worst = new Map<string, { a: number; b: number; d: number; t: number }>()
+  const worst = new Map<string, { a: number; b: number; d: number; t: number; pos: Vec3 }>()
   for (let i = 0; i <= samples; i++) {
     const t = start + (i / samples) * len
     const positions = sim.ballSegs.map((segs) => sampleTrack(segs, t, beatDur))
@@ -243,14 +246,18 @@ export function checkPropCollision(sim: Sim, beatDur: number, minDist = COLLISIO
         if (d < minDist) {
           const key = `${a}|${b}`
           const cur = worst.get(key)
-          if (!cur || d < cur.d) worst.set(key, { a, b, d, t })
+          if (!cur || d < cur.d) {
+            const [pa, pb] = [positions[a], positions[b]]
+            worst.set(key, { a, b, d, t, pos: [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2] })
+          }
         }
       }
     }
   }
-  return [...worst.values()].map(({ a, b, d, t }) => ({
+  return [...worst.values()].map(({ a, b, d, t, pos }) => ({
     kind: 'collision',
     detail: `ball${a} vs ball${b} closest ${d.toFixed(2)}cm < ${minDist.toFixed(1)}cm @ ${t.toFixed(3)}`,
+    pos,
   }))
 }
 
