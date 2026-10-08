@@ -139,6 +139,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  hand_side side
 }
 "public.goal" {
   uuid id
@@ -157,6 +158,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  hand_side side
 }
 "public.trick_snoozes" {
   uuid user_id FK

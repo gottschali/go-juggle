@@ -48,6 +48,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   project_visibility visibility
+  text icon
 }
 "public.goal" {
   uuid id
@@ -66,6 +67,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  hand_side side
 }
 ```
 

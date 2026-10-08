@@ -1,4 +1,4 @@
-# juggle_oct
+# juggle_feedback
 
 ## Tables
 
@@ -16,11 +16,11 @@
 | [public.trick_links](public.trick_links.md) | 7 |  | BASE TABLE |
 | [public.trick_notes](public.trick_notes.md) | 6 |  | BASE TABLE |
 | [public.practice_session](public.practice_session.md) | 14 |  | BASE TABLE |
-| [public.practice_log](public.practice_log.md) | 17 |  | BASE TABLE |
-| [public.goal](public.goal.md) | 16 |  | BASE TABLE |
+| [public.practice_log](public.practice_log.md) | 18 |  | BASE TABLE |
+| [public.goal](public.goal.md) | 17 |  | BASE TABLE |
 | [public.builtin_seed](public.builtin_seed.md) | 3 |  | BASE TABLE |
 | [public.trick_list_follows](public.trick_list_follows.md) | 3 |  | BASE TABLE |
-| [public.project](public.project.md) | 11 |  | BASE TABLE |
+| [public.project](public.project.md) | 12 |  | BASE TABLE |
 | [public.project_goal](public.project_goal.md) | 3 |  | BASE TABLE |
 | [public.user_settings](public.user_settings.md) | 6 |  | BASE TABLE |
 | [public.trick_snoozes](public.trick_snoozes.md) | 4 |  | BASE TABLE |
@@ -64,6 +64,7 @@
 | public.comparator | gte, lte |
 | public.goal_stat | best, mean, total |
 | public.grain | observation, summary |
+| public.hand_side | left, right |
 | public.link_kind | media, source |
 | public.list_visibility | private, public |
 | public.metric | catches, duration |
@@ -285,6 +286,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  hand_side side
 }
 "public.goal" {
   uuid id
@@ -303,6 +305,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  hand_side side
 }
 "public.builtin_seed" {
   text name
@@ -326,6 +329,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   project_visibility visibility
+  text icon
 }
 "public.project_goal" {
   uuid project_id FK
