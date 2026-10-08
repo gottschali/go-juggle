@@ -82,41 +82,37 @@ function Suggestions() {
           Haven't practiced in a while
         </Text>
       </Group>
-      <Table verticalSpacing={4} horizontalSpacing="xs" withRowBorders={false} layout="fixed" maw={600}>
-        <Table.Tbody>
-          {suggestions.map((s) => {
-            const name = trickLabel(s.trick)
-            const short = truncate(name, SUGGESTION_NAME_LENGTH)
-            return (
-              <Table.Tr key={s.trick.id}>
-                <Table.Td w={200} pl={0}>
-                  <Tooltip label={name} disabled={short === name}>
-                    <Anchor component={Link} to={trickHref(s.trick.id)} size="sm" style={{ whiteSpace: 'nowrap' }}>
-                      {short}
-                    </Anchor>
-                  </Tooltip>
-                </Table.Td>
-                <Table.Td>
-                  <LogPracticeForm trickId={s.trick.id} siteswap={s.trick.siteswap} />
-                </Table.Td>
-                <Table.Td w={40}>
-                  <Tooltip label={`Snooze: hide it here for ${length}`}>
-                    <ActionIcon
-                      variant="subtle"
-                      color={neutralColor}
-                      aria-label={`Snooze ${name}`}
-                      onClick={() => snooze.mutate(s.trick)}
-                      loading={snooze.isPending && snooze.variables?.id === s.trick.id}
-                    >
-                      <SnoozeIcon size={16} />
-                    </ActionIcon>
-                  </Tooltip>
-                </Table.Td>
-              </Table.Tr>
-            )
-          })}
-        </Table.Tbody>
-      </Table>
+      {/* Rows rather than a fixed table: on a phone the name and the form
+          wrap onto two lines, and the snooze button keeps its own column. */}
+      <Stack gap={6} maw={640}>
+        {suggestions.map((s) => {
+          const name = trickLabel(s.trick)
+          const short = truncate(name, SUGGESTION_NAME_LENGTH)
+          return (
+            <Group key={s.trick.id} gap="xs" wrap="nowrap" align="flex-start">
+              <Group gap={4} wrap="wrap" flex={1} miw={0}>
+                <Tooltip label={name} disabled={short === name}>
+                  <Anchor component={Link} to={trickHref(s.trick.id)} size="sm" w={200} pt={4} style={{ whiteSpace: 'nowrap' }}>
+                    {short}
+                  </Anchor>
+                </Tooltip>
+                <LogPracticeForm trickId={s.trick.id} siteswap={s.trick.siteswap} />
+              </Group>
+              <Tooltip label={`Snooze: hide it here for ${length}`}>
+                <ActionIcon
+                  variant="subtle"
+                  color={neutralColor}
+                  aria-label={`Snooze ${name}`}
+                  onClick={() => snooze.mutate(s.trick)}
+                  loading={snooze.isPending && snooze.variables?.id === s.trick.id}
+                >
+                  <SnoozeIcon size={16} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          )
+        })}
+      </Stack>
       {snoozed ? (
         <Group gap={6}>
           <Text size="xs" c="dimmed">
