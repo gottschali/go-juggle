@@ -33,11 +33,11 @@ if curl -sf -o /dev/null "http://127.0.0.1:$port/api/v1/health"; then
   exit 1
 fi
 
-if $rebuild || [ ! -f frontend/public/wasm/siteswap.wasm ]; then
+if $rebuild || [ ! -f apps/web/public/wasm/siteswap.wasm ]; then
   make wasm
 fi
 if $rebuild || [ ! -f static/app/index.html ]; then
-  (cd frontend && pnpm install --silent && pnpm run build)
+  (cd apps/web && pnpm install --silent && pnpm run build)
 fi
 
 PORT=$port nohup go run ./cmd/server >"$logfile" 2>&1 &

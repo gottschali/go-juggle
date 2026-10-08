@@ -27,8 +27,8 @@ Pure-core / renderer split (load-bearing, per `packages/CLAUDE.md`):
   `siteswap-core` uses for WASM/Worker — but never React/Svelte/three.
 - **`@gojuggle/audio-tracker-react`** — the only package here allowed to import
   React. Owns the `useAudioCounter` hook (mic lifecycle + rAF loop + state).
-- Consumed by **`frontend`** at the `Audio Counter` mini-app
-  (`frontend/src/components/AudioCounterPanel.tsx`, route `/apps/audio`).
+- Consumed by **`apps/web`** at the `Audio Counter` mini-app
+  (`apps/web/src/components/AudioCounterPanel.tsx`, route `/apps/audio`).
 
 Packages are consumed as **TypeScript source** (`main`/`types` → `./src/index.ts`,
 no build step), like every other workspace package. Tests: vitest.
@@ -115,7 +115,7 @@ cd packages/audio-tracker-core && npx vitest run
 # typecheck a package (no per-package tsc script; use the workspace tsc)
 node <ws>/node_modules/.pnpm/typescript@*/node_modules/typescript/bin/tsc -p packages/audio-tracker-core/tsconfig.json
 # frontend (includes the Audio Counter integration)
-pnpm --filter frontend dev
+pnpm --filter @gojuggle/web dev
 pnpm --filter frontend exec tsc -b
 ```
 
@@ -149,7 +149,7 @@ through the rhythm path. But the `SignalAdapter` defaults (`zMid: 3`,
 - [x] Offline replay harness mirroring the live decode path — `replay.ts`.
 - [x] Known-count recordings ported to `data/` and wired into vitest.
 
-### P1 — Expert-mode UI (in `-react` / `frontend`)
+### P1 — Expert-mode UI (in `-react` / `apps/web`)
 
 - [ ] Parameter panel driven by `TrackerConfig` (group by concern as in
       `types.ts`: thresholds / lifecycle / period / backfill / drops).

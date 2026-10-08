@@ -24,7 +24,7 @@ linters:
     warn-unused: true
     generated: lax
     paths:
-      - frontend
+      - apps
     rules:
       - path: '(.+)_test\.go'
         linters:
@@ -46,4 +46,4 @@ formatters:
     - gofmt
   exclusions:
     paths:
-      - frontend
+      - apps

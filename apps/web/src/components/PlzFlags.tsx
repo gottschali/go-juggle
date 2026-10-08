@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-// Small heraldry icons served from frontend/public/flags/ (populated by
+// Small heraldry icons served from apps/web/public/flags/ (populated by
 // `go run ./cmd/fetchflags` and `go run ./cmd/fetchcoats`). Missing files
 // simply render nothing, so the assets are optional.
 

@@ -143,22 +143,22 @@ jobs:
         run: make wasm
 
       - name: Install frontend dependencies
-        working-directory: frontend
+        working-directory: apps/web
         run: pnpm install --frozen-lockfile
 
       - name: Check generated API types are up to date
         run: make ts-types-check
 
       - name: Lint frontend
-        working-directory: frontend
+        working-directory: apps/web
         run: pnpm run lint
 
       - name: Unit test frontend
-        working-directory: frontend
+        working-directory: apps/web
         run: pnpm run test
 
       - name: Build frontend
-        working-directory: frontend
+        working-directory: apps/web
         run: pnpm run build
 
   e2e:
@@ -199,15 +199,15 @@ jobs:
         run: make wasm
 
       - name: Install frontend dependencies
-        working-directory: frontend
+        working-directory: apps/web
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright browsers
-        working-directory: frontend
+        working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run e2e tests
-        working-directory: frontend
+        working-directory: apps/web
         run: pnpm run test:e2e
 
       - name: Upload Playwright report
@@ -215,7 +215,7 @@ jobs:
         if: failure()
         with:
           name: playwright-report
-          path: frontend/test-results
+          path: apps/web/test-results
           retention-days: 7
 
   build:

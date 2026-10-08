@@ -22,12 +22,12 @@ RUN corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY data ./
-COPY frontend/package.json frontend/
+COPY apps/web/package.json apps/web/
 COPY packages/*/package.json packages/
 COPY --from=wasm-builder /out ./public/wasm
 RUN pnpm install --frozen-lockfile
 COPY . .
-WORKDIR /app/frontend
+WORKDIR /app/apps/web
 ENV CI=true
 RUN pnpm run build
 # Build stage - backend

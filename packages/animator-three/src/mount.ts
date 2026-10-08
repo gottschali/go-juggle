@@ -353,7 +353,7 @@ function styledSpin(segs: Segment[], tB: number, rp: ResolvedProp, out: THREE.Qu
  * Builds the three.js scene, rig, camera controls and render loop for a
  * pattern animator, mounted into `el`. Ported verbatim (behavior-for-
  * behavior) from the M0/M1 dev-harness prototype
- * (frontend/src/components/PatternAnimatorHarness.tsx) as part of the M2
+ * (apps/web/src/components/PatternAnimatorHarness.tsx) as part of the M2
  * package split -- the imperative scene/ref bookkeeping that used to live in
  * React refs is now just closured local state owned by this instance.
  */

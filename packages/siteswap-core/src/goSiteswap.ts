@@ -314,7 +314,7 @@ async function loadBrowserWorker(): Promise<GoHost> {
 async function instantiateNode(): Promise<GoInstance> {
   // trailing slash matters: without it, a relative URL resolved against `dir`
   // replaces the last path segment ("wasm") instead of appending inside it.
-  const dir = new URL(/* @vite-ignore */ '../../../frontend/public/wasm/', import.meta.url)
+  const dir = new URL(/* @vite-ignore */ '../../../apps/web/public/wasm/', import.meta.url)
   const fsSpecifier = 'node:fs/promises'
   const { readFile } = (await import(/* @vite-ignore */ fsSpecifier)) as {
     readFile: (path: URL) => Promise<Uint8Array<ArrayBuffer>>

@@ -47,9 +47,9 @@ tmp/
 
 # Frontend / packages (pnpm workspace)
 /node_modules/
-/frontend/node_modules/
-/frontend/dist/
-/frontend/public/wasm/
+/apps/web/node_modules/
+/apps/web/dist/
+/apps/web/public/wasm/
 /packages/*/node_modules/
 /static/app/
 
