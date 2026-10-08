@@ -19,9 +19,9 @@ import { ExperimentalRibbon } from './ExperimentalRibbon'
 import { PassistWidget } from './PassistWidget'
 import classes from './AnimatorSlot.module.css'
 
-// Fixed for this early embed -- no settings UI here yet (see
-// docs/ANIMATOR_WORKPLAN.md M5), just a general-purpose preset verified
-// across the full M3 curated-pattern matrix and the harness's own defaults.
+// Fixed for this early embed -- no settings UI here yet, just a
+// general-purpose preset verified across animator-presets' curated-pattern
+// matrix and the harness's own defaults.
 const OURS_LAYERS: Layers = { props: true, hands: true, traces: true, body: true, floor: true }
 const OURS_PRESET = 'cascade'
 const OURS_DWELL_PCT = 60
@@ -50,9 +50,8 @@ const BACKEND_OPTIONS: { label: string; value: Backend }[] = [
 ]
 
 /**
- * M0 fallback: embeds third-party animators until @gojuggle/animator-* ships
- * (see docs/ANIMATOR_WORKPLAN.md). At M5, our own <PatternAnimator> joins
- * this switcher as a third ("Ours") backend during the transition -- both
+ * Embeds third-party animators next to our own <PatternAnimator>, the
+ * third ("Ours") backend in this switcher during the transition -- all
  * stay visible for direct comparison feedback while it's still marked
  * experimental.
  *

@@ -3,7 +3,7 @@ import { buildSim } from './sim'
 import { sampleOrientation, spinTurnsForHeight } from './orientation'
 import type { ChoreoEvent, ChoreoFn, Quat } from './index'
 
-// M4 prop orientation channel + multiplex typing. Position sampling is
+// Prop orientation channel + multiplex typing. Position sampling is
 // untouched by these features (goldens prove that); this pins the new
 // channel's own semantics.
 const cascadeChoreo: ChoreoFn = (hand): ChoreoEvent => {

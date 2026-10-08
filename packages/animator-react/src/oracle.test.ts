@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { orbitDecomposition } from '@gojuggle/animator-core'
 import { callGo } from '@gojuggle/siteswap-core'
 
-// docs/ANIMATOR_WORKPLAN.md M3 item 3: oracle test cross-validating
-// @gojuggle/animator-core's orbitDecomposition (used internally by
+// Oracle test cross-validating @gojuggle/animator-core's orbitDecomposition (used internally by
 // buildSim) against the real Go siteswap engine -- the single source of
-// truth for siteswap facts per packages/CLAUDE.md. Lives here (not in
+// truth for siteswap facts (packages/README.md). Lives here (not in
 // animator-core) because animator-core must stay free of siteswap-core per
 // the pure-core boundary; animator-react already depends on both.
 interface Info {
@@ -30,7 +29,7 @@ describe('orbit decomposition vs the Go siteswap engine', () => {
     const info = await callGo<Info>((api) => api.info(notation))
     const n = vals.length
 
-    // Ball count = mean throw height (the M3 "ball count = mean" oracle),
+    // Ball count = mean throw height,
     // cross-checked against the Go engine's own prop count.
     const mean = vals.reduce((a, b) => a + b, 0) / n
     expect(info.props).toBe(mean)

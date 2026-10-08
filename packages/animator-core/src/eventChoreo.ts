@@ -1,9 +1,8 @@
 import { lcm } from './orbit'
 import type { ChoreoEvent, ChoreoFn, Vec3 } from './types'
 
-// EventChoreo: the editable/serializable form of a choreography -- the
-// "preset format = editor document format" contract reserved at M2
-// (docs/ANIMATOR_WORKPLAN.md). A ChoreoFn is opaque code; this is the same
+// EventChoreo: the editable/serializable form of a choreography, so a
+// preset and an editor document share one format. A ChoreoFn is opaque code; this is the same
 // information as plain data so the choreography editor can show and move the
 // control points, then hand buildSim an equivalent fn via choreoFromEvents.
 //

@@ -1,10 +1,10 @@
 import type { Segment, Vec3 } from './types'
 
-// Prop orientation channel (docs/ANIMATOR_WORKPLAN.md M4). Prior art:
+// Prop orientation channel. Prior art:
 // passist's DwellCurve rotates props about a spin axis with the angle on
 // its own eased cubic; gunswap stores axis-angle per snapshot. Here the
 // channel is a pure sampling function next to sampleTrack: renderers that
-// draw oriented props (clubs, rings -- M5+) call it, everyone else ignores
+// draw oriented props (clubs, rings) call it, everyone else ignores
 // it and nothing about position sampling changes.
 export type Quat = [number, number, number, number] // [x, y, z, w]
 

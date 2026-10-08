@@ -14,7 +14,7 @@ export interface FlightSeg {
   kind: 'flight'
   p0: Vec3
   p1: Vec3
-  // Prop orientation channel (M4): full rotations about `axis` over this
+  // Prop orientation channel: full rotations about `axis` over this
   // flight. buildSim fills it from spinTurnsForHeight (end-over-end about
   // the lateral axis); renderers that don't draw oriented props ignore it.
   spin?: { axis: Vec3; turns: number }
@@ -32,7 +32,7 @@ export interface CarrySeg {
   // (empty-hand paths, sim-boundary carries) it stays a plain Catmull-Rom.
   flightIn?: FlightSeg
   flightOut?: FlightSeg
-  // Multiplex *typing* (M4): ball ids held during this carry. Hand dwell
+  // Multiplex *typing*: ball ids held during this carry. Hand dwell
   // carries get exactly one entry today and empty-hand segments get [];
   // the array shape is the contract real multiplex support fills later.
   props?: number[]

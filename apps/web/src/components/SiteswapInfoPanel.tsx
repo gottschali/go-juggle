@@ -316,7 +316,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             </>
           ) : null}
 
-          {/* Full-page: third-party embeds until @gojuggle/animator ships (M0) */}
+          {/* Full-page: the animators (third-party embeds and ours) */}
           {!compact && info.valid ? (
             <>
               <Divider />
