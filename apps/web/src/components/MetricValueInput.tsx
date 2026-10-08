@@ -1,5 +1,10 @@
-import { NumberInput } from '@mantine/core'
+import { NumberInput, Text, TextInput, Tooltip, UnstyledButton } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { fetchSiteswapInfo } from '../api/siteswap'
 import type { Metric } from '../api/types'
+import { dangerColor } from '../colors'
+import { parseCatches } from '../lib/rounds'
 import { DurationInput } from './DurationInput'
 import { MetricToggle } from './MetricToggle'
 import classes from './MetricValueInput.module.css'
@@ -10,6 +15,83 @@ interface MetricValueInputProps {
   /** Catches, or a duration in seconds; '' for none. */
   value: number | ''
   onValueChange: (value: number | '') => void
+  /** The trick's siteswap, so catches can be entered as rounds of it ("12r"). */
+  siteswap?: string | null
+}
+
+/**
+ * Catches, typed as a number or, given a pattern, as rounds of it: "12r"
+ * for 12 rounds of 531 is 36 catches. The r button adds or drops the "r",
+ * for a phone's number pad, which has no letters.
+ */
+function CatchesInput({ value, onValueChange, siteswap }: Pick<MetricValueInputProps, 'value' | 'onValueChange' | 'siteswap'>) {
+  const infoQuery = useQuery({
+    queryKey: ['siteswap-info', siteswap],
+    queryFn: () => fetchSiteswapInfo(siteswap!),
+    enabled: Boolean(siteswap),
+    staleTime: Infinity,
+  })
+  const perRound = infoQuery.data?.valid ? infoQuery.data.catches_per_period : undefined
+  const [text, setText] = useState(value === '' ? '' : String(value))
+  // The value last passed up; a different one coming down (the form reset
+  // after logging, say) replaces the text.
+  const [emitted, setEmitted] = useState<number | ''>(value)
+  if (value !== emitted) {
+    setEmitted(value)
+    setText(value === '' ? '' : String(value))
+  }
+  const parsed = parseCatches(text, perRound)
+  const change = (next: string) => {
+    setText(next)
+    const nextValue = parseCatches(next, perRound).value
+    setEmitted(nextValue)
+    onValueChange(nextValue)
+  }
+  const inRounds = /r\s*$/i.test(text)
+
+  return (
+    <>
+      <TextInput
+        size="xs"
+        variant="unstyled"
+        placeholder={perRound ? 'Catches or 5r' : 'Catches'}
+        aria-label="Catches"
+        inputMode="numeric"
+        value={text}
+        onChange={(e) => change(e.currentTarget.value)}
+        w={perRound ? 90 : 80}
+        error={Boolean(parsed.error)}
+        title={parsed.error}
+        rightSectionWidth={parsed.rounds !== undefined ? 44 : undefined}
+        rightSection={
+          parsed.rounds !== undefined ? (
+            <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+              = {parsed.value}
+            </Text>
+          ) : parsed.error ? (
+            <Text size="xs" c={dangerColor}>
+              ?
+            </Text>
+          ) : null
+        }
+      />
+      {perRound ? (
+        <Tooltip label={`Count in rounds: one round of ${siteswap} is ${perRound} ${perRound === 1 ? 'catch' : 'catches'}`}>
+          <UnstyledButton
+            aria-label="Count in rounds"
+            aria-pressed={inRounds}
+            onClick={() => change(inRounds ? text.replace(/\s*r\s*$/i, '') : `${text.trim()}r`)}
+            fz="xs"
+            fw={inRounds ? 700 : 400}
+            c={inRounds ? undefined : 'dimmed'}
+            px={4}
+          >
+            r
+          </UnstyledButton>
+        </Tooltip>
+      ) : null}
+    </>
+  )
 }
 
 /**
@@ -17,7 +99,7 @@ interface MetricValueInputProps {
  * toggle and the field for it drawn as one input, so it's clear the
  * toggle says what the number means.
  */
-export function MetricValueInput({ metric, onMetricChange, value, onValueChange }: MetricValueInputProps) {
+export function MetricValueInput({ metric, onMetricChange, value, onValueChange, siteswap }: MetricValueInputProps) {
   return (
     <div className={classes.box}>
       <MetricToggle
@@ -28,6 +110,8 @@ export function MetricValueInput({ metric, onMetricChange, value, onValueChange 
       <span className={classes.divider} />
       {metric === 'duration' ? (
         <DurationInput size="xs" variant="unstyled" value={value} onChange={onValueChange} aria-label="Duration" />
+      ) : siteswap !== undefined ? (
+        <CatchesInput value={value} onValueChange={onValueChange} siteswap={siteswap} />
       ) : (
         <NumberInput
           size="xs"

@@ -86,7 +86,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap
     <Stack gap="xs">
       {fixedTrickId ? null : <TrickPicker value={trickId} onChange={(id) => setTrickId(id)} />}
       <Group gap="xs" wrap="wrap">
-        <MetricValueInput metric={metric} onMetricChange={setMetric} value={value} onValueChange={setValue} />
+        <MetricValueInput metric={metric} onMetricChange={setMetric} value={value} onValueChange={setValue} siteswap={siteswap ?? null} />
         {oneSided ? <HandSidePicker value={side} onChange={setSide} /> : null}
         <Button
           size="xs"
