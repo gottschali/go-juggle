@@ -1,0 +1,29 @@
+import type { ComboboxItem, ComboboxParsedItem, OptionsFilter } from '@mantine/core'
+
+const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+
+/**
+ * Whether text matches a search loosely: the search as a whole appears in
+ * it, or each word of the search starts a word of it, in any order. So
+ * "5 cascade" finds "5b cascade", "cascade 5" too, and "casc" "Cascade".
+ * Case and punctuation are ignored; an empty search matches everything.
+ */
+export function matchesSearch(text: string, search: string): boolean {
+  const needle = search.trim().toLowerCase()
+  if (!needle) return true
+  const haystack = text.toLowerCase()
+  if (haystack.includes(needle)) return true
+  const textWords = words(text)
+  const searchWords = words(needle)
+  return searchWords.length > 0 && searchWords.every((s) => textWords.some((w) => w.startsWith(s)))
+}
+
+/** A Mantine Select/MultiSelect `filter` that matches options with matchesSearch. */
+export const looseOptionsFilter: OptionsFilter = ({ options, search }) =>
+  options.flatMap<ComboboxParsedItem>((item) => {
+    if ('group' in item) {
+      const items = item.items.filter((o: ComboboxItem) => matchesSearch(o.label, search))
+      return items.length > 0 ? [{ ...item, items }] : []
+    }
+    return matchesSearch(item.label, search) ? [item] : []
+  })

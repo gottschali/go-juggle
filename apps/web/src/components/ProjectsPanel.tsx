@@ -40,6 +40,7 @@ import type { Goal, GoalStat, Metric, Project } from '../api/types'
 import { formatMetricValue } from '../lib/duration'
 import { goalLabel, goalOrderOptions, goalSummary, sortGoals, type GoalOrder } from '../lib/goals'
 import { projectOrderOptions, sortProjects, type ProjectOrder } from '../lib/projectSort'
+import { looseOptionsFilter } from '../lib/search'
 import { isSingleGrapheme } from '../lib/text'
 import { uuidv7 } from '../lib/uuid'
 import { MetricValueInput } from './MetricValueInput'
@@ -157,6 +158,7 @@ export function ProjectForm({
           value={goalIds}
           onChange={setGoalIds}
           searchable
+          filter={looseOptionsFilter}
           nothingFoundMessage={goalsQuery.data?.length === 0 ? 'No goals yet' : 'No matching goal'}
         />
       ) : null}

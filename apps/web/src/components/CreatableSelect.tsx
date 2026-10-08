@@ -1,6 +1,7 @@
 import { Button, Combobox, Group, InputBase, Loader, Text, useCombobox } from '@mantine/core'
 import { SearchIcon } from '../icons'
 import { useState } from 'react'
+import { matchesSearch } from '../lib/search'
 
 interface CreatableSelectOption {
   value: string
@@ -48,7 +49,7 @@ export function CreatableSelect({
   const selected = data.find((o) => o.value === value)
   const trimmed = search.trim()
   const exactMatch = data.some((o) => o.label.toLowerCase() === trimmed.toLowerCase())
-  const matching = data.filter((o) => o.label.toLowerCase().includes(trimmed.toLowerCase()))
+  const matching = data.filter((o) => matchesSearch(o.label, trimmed))
   const limited = !trimmed && initialLimit !== undefined && matching.length > initialLimit
   const filtered = limited ? matching.slice(0, initialLimit) : matching
 

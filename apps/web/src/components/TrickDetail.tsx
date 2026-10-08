@@ -52,6 +52,7 @@ import { SaveToListMenu } from './SaveToListMenu'
 import { TrickTags } from './TrickTags'
 import { fetchTagsForTrick } from '../api/tags'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
+import { looseOptionsFilter } from '../lib/search'
 import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
 import { trickHref } from '../lib/routes'
@@ -337,6 +338,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
           size="xs"
           placeholder="Pick a trick"
           searchable
+          filter={looseOptionsFilter}
           limit={50}
           nothingFoundMessage={relation.inverse ? 'No matching trick of yours' : 'No matching trick'}
           data={options}
