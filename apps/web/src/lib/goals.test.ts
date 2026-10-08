@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { goalPresets, hasPreset } from './goals'
+import { goalPresets, hasPreset, sortGoals } from './goals'
 
 describe('goalPresets', () => {
   it('offers a flash and a qualify for a known prop count', () => {
@@ -20,5 +20,27 @@ describe('goalPresets', () => {
     const [flash] = goalPresets(3)
     expect(hasPreset([{ metric: 'catches', stat: 'best', comparator: 'gte', target: 3 }], flash)).toBe(true)
     expect(hasPreset([{ metric: 'catches', stat: 'mean', comparator: 'gte', target: 3 }], flash)).toBe(false)
+  })
+})
+
+describe('sortGoals', () => {
+  const goal = (name: string, progress: number) => ({ trick: { name, siteswap: null }, progress, achieved: progress >= 1 })
+  const goals = [goal('753', 0.2), goal('441', 1), goal('97531', 0.8), goal('5', 0)]
+  const names = (gs: typeof goals) => gs.map((g) => g.trick.name)
+
+  it('puts open goals first, closest to done at the top', () => {
+    expect(names(sortGoals(goals, 'progress'))).toEqual(['97531', '753', '5', '441'])
+  })
+
+  it('orders by completion, achieved included', () => {
+    expect(names(sortGoals(goals, 'completion'))).toEqual(['441', '97531', '753', '5'])
+  })
+
+  it('orders by trick name, numbers by value', () => {
+    expect(names(sortGoals(goals, 'name'))).toEqual(['5', '441', '753', '97531'])
+  })
+
+  it('keeps the given order for added', () => {
+    expect(names(sortGoals(goals, 'added'))).toEqual(['753', '441', '97531', '5'])
   })
 })

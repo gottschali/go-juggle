@@ -48,3 +48,35 @@ export function hasPreset(goals: Pick<Goal, 'metric' | 'stat' | 'comparator' | '
     (g) => g.metric === preset.metric && g.stat === preset.stat && g.comparator === preset.comparator && g.target === preset.target,
   )
 }
+
+export type GoalOrder = 'progress' | 'completion' | 'name' | 'added'
+
+export const goalOrderOptions: { value: GoalOrder; label: string }[] = [
+  { value: 'progress', label: 'In progress first' },
+  { value: 'completion', label: 'Completion' },
+  { value: 'name', label: 'Trick' },
+  { value: 'added', label: 'Added' },
+]
+
+function trickName(goal: Pick<Goal, 'trick'>): string {
+  return goal.trick.name ?? goal.trick.siteswap ?? ''
+}
+
+/**
+ * goals in the given order. progress puts the open goals first, closest to
+ * done at the top, then the achieved ones; completion is simply closest to
+ * done first, achieved included; added keeps the given order.
+ */
+export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'>>(goals: G[], order: GoalOrder): G[] {
+  const sorted = [...goals]
+  switch (order) {
+    case 'progress':
+      return sorted.sort((a, b) => Number(a.achieved) - Number(b.achieved) || b.progress - a.progress)
+    case 'completion':
+      return sorted.sort((a, b) => b.progress - a.progress)
+    case 'name':
+      return sorted.sort((a, b) => trickName(a).localeCompare(trickName(b), undefined, { numeric: true }))
+    case 'added':
+      return sorted
+  }
+}
