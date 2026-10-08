@@ -20,6 +20,9 @@
 !apps/
 !packages/
 
+# Local secrets, wherever they are.
+**/.env*
+
 # What local installs and builds leave inside the allowed directories: the
 # image installs and builds its own.
 **/node_modules/
