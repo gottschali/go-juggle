@@ -1,9 +1,7 @@
-// Re-exports the JL-derived hand layout table extracted at M1
-// (data/animator/presets/jl-hands.json, data/animator/presets/extract-jl-hands.mjs).
-// Not yet wired into real ChoreoFn generators -- that integration (replacing
-// the untuned MM_TABLE etc. with these community-validated coordinates) is
-// M4 work per docs/ANIMATOR_WORKPLAN.md. For now this just makes the raw
-// table importable from the package that will eventually own it.
-import jlHandsRaw from '../../../data/animator/presets/jl-hands.json' with { type: 'json' }
+// The hand-layout tables of Juggling Lab's basic_solo.jml: each pattern's
+// `hands=` string, parsed (data/jl-hands.json, written by
+// data/extract-jl-hands.mjs). jlPresets.ts turns a selection of them into
+// presets.
+import jlHandsRaw from '../data/jl-hands.json' with { type: 'json' }
 
 export { jlHandsRaw }

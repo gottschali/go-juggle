@@ -1,47 +1,30 @@
-# Git
-.git
-.gitignore
+# An allowlist: the build context holds only what the Dockerfile's stages
+# copy, so nothing else in the checkout (.git, local data, env files, notes)
+# can end up in an image layer. A new top-level path the build needs has to
+# be added here.
+*
 
-# Documentation
-README.md
-LICENSE
-*.log
+# Go: the server and the WebAssembly module
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!pkg/
+!static/
 
-.claude/
+# The pnpm workspace: the web app and the packages it builds from
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/
+!packages/
 
-# Build artifacts
-bin/
-*.exe
-*.dll
-*.so
-*.dylib
-
-# Test files
-*_test.go
-testdata/
-
-# IDE files
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Local development
-local/
-
-# Frontend
-frontend/node_modules/
-frontend/dist/
-packages/*/node_modules/
+# What local installs and builds leave inside the allowed directories: the
+# image installs and builds its own.
+**/node_modules/
+**/dist/
 static/app/
-
-# CI/CD
-.github/
-
-# Docker
-Dockerfile
-.dockerignore
+apps/web/public/wasm/
+apps/web/test-results/
+apps/web/playwright-report/

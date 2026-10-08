@@ -9,7 +9,7 @@ COPY cmd/wasm-siteswap ./cmd/wasm-siteswap
 RUN mkdir -p /out && \
     GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o /out/siteswap.wasm ./cmd/wasm-siteswap && \
     cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" /out/wasm_exec.js
-# Build stage - frontend
+# Build stage - web app
 FROM node:22-alpine AS frontend-builder
 # The build's identity, shown in the app's sidebar. .git isn't in the build
 # context, so CI passes these in (see .github/workflows/ci.yml).
@@ -20,13 +20,12 @@ ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
 WORKDIR /app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY data ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages ./packages
 COPY apps/web/package.json apps/web/
-COPY packages/*/package.json packages/
-COPY --from=wasm-builder /out ./public/wasm
 RUN pnpm install --frozen-lockfile
-COPY . .
+COPY apps/web ./apps/web
+COPY --from=wasm-builder /out ./apps/web/public/wasm
 WORKDIR /app/apps/web
 ENV CI=true
 RUN pnpm run build
@@ -36,7 +35,10 @@ RUN apk add --no-cache git
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
-COPY . .
+COPY cmd ./cmd
+COPY internal ./internal
+COPY pkg ./pkg
+COPY static ./static
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/server ./cmd/server
 COPY --from=frontend-builder /app/static/app ./static/app
 # Final stage

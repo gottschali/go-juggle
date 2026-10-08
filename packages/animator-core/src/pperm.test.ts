@@ -1,11 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { orbitDecomposition, gcd } from '@gojuggle/animator-core'
+import { orbitDecomposition, gcd } from './index'
 
-// docs/ANIMATOR_WORKPLAN.md M3 item 3, JML half: cross-validate
-// orbitDecomposition against the `pperm` attributes in the Juggling Lab JML
-// fixtures. The naive M1 reading ("pperm cycles are exactly our orbit
-// decomposition") is wrong; the real semantics, from the JL source
+// Cross-validates orbitDecomposition against the `pperm` attributes in the
+// Juggling Lab JML fixtures (fixtures/jml/). pperm cycles are not simply our
+// orbit decomposition; the real semantics, from the JL source
 // (SiteswapPattern.kt, JmlSymmetry.kt, MhnPattern.findPrimaryThrows):
 //
 // - <symmetry type="delay" pperm delay> maps beat i -> i + delay with the
@@ -29,7 +28,7 @@ interface Fixture {
   ppermCycles: number[][]
 }
 
-const fixtureDir = new URL('../../../data/animator/fixtures/jml/', import.meta.url)
+const fixtureDir = new URL('../fixtures/jml/', import.meta.url)
 
 const parseHeights = (pattern: string): number[] =>
   [...pattern].map((ch) => {
