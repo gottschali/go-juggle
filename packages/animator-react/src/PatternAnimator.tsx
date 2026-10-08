@@ -3,10 +3,7 @@ import {
   buildSim,
   choreoFromEvents,
   lcm,
-  sampleTrack,
-  type ChoreoFn,
   type EventChoreo,
-  type Sim,
   type Vec3,
   type Violation,
 } from '@gojuggle/animator-core'
@@ -49,36 +46,12 @@ export interface ChoreoEditState {
 }
 
 /**
- * Locates the spatial violations (reach-budget control points and prop
- * collisions) from a build's advisory warnings, so the scene can pin caution
- * markers where the problem actually is. Non-spatial warnings (dwell-clamped)
- * yield no marker. `choreo`/`sim` are the same ones the sim was built from.
+ * The spatial violations among a build's advisory warnings (reach-budget
+ * control points and prop collisions), as caution markers where the problem
+ * is. Non-spatial warnings (dwell-clamped) carry no position.
  */
-function warningMarkers(warnings: Violation[], choreo: ChoreoFn, sim: Sim, beatDur: number): WarningMarker[] {
-  const markers: WarningMarker[] = []
-  for (const w of warnings) {
-    if (w.kind === 'reach') {
-      const m = /hand(\d+) beat(\d+) (\w+)/.exec(w.detail)
-      if (!m) continue
-      const ev = choreo(Number(m[1]), Number(m[2]))
-      const label = m[3]
-      let pos: Vec3 | undefined
-      if (label === 'thr') pos = ev.thr
-      else if (label === 'cat') pos = ev.cat
-      else {
-        const via = /^(carryVia|emptyVia)(\d+)$/.exec(label)
-        if (via) pos = ev[via[1] as 'carryVia' | 'emptyVia'][Number(via[2])]
-      }
-      if (pos) markers.push({ pos, kind: 'reach' })
-    } else if (w.kind === 'collision') {
-      const m = /ball(\d+) vs ball\d+ .*@ ([\d.]+)/.exec(w.detail)
-      if (!m) continue
-      const segs = sim.ballSegs[Number(m[1])]
-      if (segs) markers.push({ pos: sampleTrack(segs, Number(m[2]), beatDur), kind: 'collision' })
-    }
-  }
-  return markers
-}
+const warningMarkers = (warnings: Violation[]): WarningMarker[] =>
+  warnings.flatMap((w) => (w.pos && (w.kind === 'reach' || w.kind === 'collision') ? [{ pos: w.pos, kind: w.kind }] : []))
 
 const pointId = (r: ChoreoPointRef) => `${r.hand}:${r.slot}:${r.kind}:${r.index}`
 const parsePointId = (id: string): ChoreoPointRef => {
@@ -238,9 +211,9 @@ export interface PatternAnimatorRef {
 /**
  * Thin widget wiring @gojuggle/siteswap-core (parsing) + animator-core
  * (buildSim) + animator-presets (choreography) into an animator-three scene.
- * Owns only the canvas; host apps supply their own settings UI (see
- * frontend's PatternAnimatorHarness for the dev-harness chrome, or the M5
- * AnimatorSlot integration for the production widget).
+ * Owns only the canvas; host apps supply their own settings UI (see the web
+ * app's PatternAnimatorHarness for the dev-harness chrome, or AnimatorSlot
+ * for the production widget).
  */
 export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorProps>(
   function PatternAnimator(
@@ -333,7 +306,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
           // Optional-call: during HMR the mounted handle can predate this
           // method (mount() runs once); skip markers rather than throw and
           // have the catch below blank the sim as an "Invalid pattern".
-          handleRef.current?.setWarningMarkers?.(warningMarkers(warnings, choreo, sim, 1 / tempoRef.current))
+          handleRef.current?.setWarningMarkers?.(warningMarkers(warnings))
           onError?.(null)
           onWarnings?.(warnings)
           onProps?.(sim.balls.map((b) => ({ id: b.id, orbit: b.orbit })))
