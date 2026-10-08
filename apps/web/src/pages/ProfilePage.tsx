@@ -19,7 +19,7 @@ import {
   Tooltip,
   useMantineColorScheme,
 } from '@mantine/core'
-import { AccountIcon, DownloadIcon } from '../icons'
+import { AccountIcon, DashboardIcon, DownloadIcon, GoalIcon, ProjectsIcon, SettingsIcon, TrickLibraryIcon, TrickListsIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -369,12 +369,24 @@ function Profile() {
       </Group>
       <Tabs value={tab} onChange={(v) => setSearchParams(v && v !== 'overview' ? { tab: v } : {})} keepMounted={false}>
         <Tabs.List>
-          <Tabs.Tab value="overview">Overview</Tabs.Tab>
-          <Tabs.Tab value="tricks">Tricks</Tabs.Tab>
-          <Tabs.Tab value="lists">Lists</Tabs.Tab>
-          <Tabs.Tab value="goals">Goals</Tabs.Tab>
-          <Tabs.Tab value="projects">Projects</Tabs.Tab>
-          <Tabs.Tab value="settings">Settings</Tabs.Tab>
+          <Tabs.Tab value="overview" leftSection={<DashboardIcon size={14} />}>
+            Overview
+          </Tabs.Tab>
+          <Tabs.Tab value="tricks" leftSection={<TrickLibraryIcon size={14} />}>
+            Tricks
+          </Tabs.Tab>
+          <Tabs.Tab value="lists" leftSection={<TrickListsIcon size={14} />}>
+            Lists
+          </Tabs.Tab>
+          <Tabs.Tab value="goals" leftSection={<GoalIcon size={14} />}>
+            Goals
+          </Tabs.Tab>
+          <Tabs.Tab value="projects" leftSection={<ProjectsIcon size={14} />}>
+            Projects
+          </Tabs.Tab>
+          <Tabs.Tab value="settings" leftSection={<SettingsIcon size={14} />}>
+            Settings
+          </Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="overview" pt="md">
           <Overview />
