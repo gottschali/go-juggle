@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://juggle.ch/jif/schema.json",
+  "title": "JIF",
+  "description": "The Juggling Interchange Format: a juggling pattern as jugglers, their limbs, the props, and the throws between limbs over time.",
+  "type": "object",
+  "properties": {
+    "meta": {
+      "description": "About the document: the name of the pattern.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "highLevelDescription": {
+      "description": "The pattern in a notation the throws were generated from.",
+      "examples": [
+        {
+          "type": "vanillaSiteswap",
+          "description": "531"
+        }
+      ],
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "description"
+      ]
+    },
+    "jugglers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "description": "Where the juggler stands: [x, y, z] in meters with y up, or [x, z] on the floor.",
+            "minItems": 2,
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "lookAt": {
+            "description": "The point the juggler faces: [x, y, z] in meters with y up, or [x, z] on the floor.",
+            "minItems": 2,
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "position",
+          "lookAt"
+        ],
+        "description": "A juggler, placed in the scene."
+      }
+    },
+    "limbs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "juggler": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Index into jugglers."
+          },
+          "type": {
+            "type": "string",
+            "description": "Which limb: \"right hand\", \"left hand\", ...",
+            "examples": [
+              "right hand"
+            ]
+          }
+        },
+        "required": [
+          "juggler",
+          "type"
+        ],
+        "description": "A limb that throws and catches: one hand of a juggler."
+      }
+    },
+    "props": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "description": "A CSS color.",
+            "examples": [
+              "#c0392b"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "description": "The kind of prop: \"ball\", \"club\", \"ring\", ...",
+            "examples": [
+              "ball"
+            ]
+          }
+        },
+        "required": [
+          "color",
+          "type"
+        ],
+        "description": "A prop."
+      }
+    },
+    "timeStretchFactor": {
+      "default": 1,
+      "description": "Scales the time axis: 2 plays the throws at half speed.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "valid": {
+      "description": "Whether the generator considered the pattern valid.",
+      "type": "boolean"
+    },
+    "repetition": {
+      "type": "object",
+      "properties": {
+        "period": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Beats until the throws repeat."
+        },
+        "limbPermutation": {
+          "description": "Which limb takes over the throws of each limb on the next repetition (identity when absent).",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "propPermutation": {
+          "description": "Which prop takes over the throws of each prop on the next repetition (identity when absent).",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "required": [
+        "period"
+      ],
+      "description": "How the throws repeat."
+    },
+    "period": {
+      "description": "Deprecated: repetition.period.",
+      "deprecated": true,
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "throws": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "number",
+            "description": "The beat the throw leaves the hand on."
+          },
+          "duration": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Beats until the next throw from the catching limb: the siteswap height."
+          },
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Index into limbs: the throwing limb."
+          },
+          "to": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Index into limbs: the catching limb."
+          },
+          "label": {
+            "description": "The throw in siteswap notation, e.g. \"6x\".",
+            "type": "string"
+          },
+          "prop": {
+            "description": "Index into props: the prop thrown.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "time",
+          "duration",
+          "from",
+          "to"
+        ],
+        "description": "One throw, from one limb to another."
+      },
+      "description": "The throws of one repetition."
+    }
+  },
+  "required": [
+    "jugglers",
+    "limbs",
+    "props",
+    "throws"
+  ]
+}

@@ -3,7 +3,7 @@
 // bundle -- their reusable widget module has no handling for a
 // `highLevelDescription`-only JIF (verified against animation-widget-standalone.mjs) --
 // so this fills that gap using the throw values our own parser already extracts.
-// JIF shape reference: docs/ANIMATOR_WORKPLAN.md M1 (passist src/lib/jif.mjs).
+// The JIF format: @gojuggle/jif-io's jifSchema.
 import type { Jif } from '@gojuggle/jif-io'
 import { propColorResolved } from './orbitColors'
 import { parseVanillaThrows, throwToChar } from './siteswapNotation'

@@ -1,14 +1,16 @@
 import type { ChoreoEvent, ChoreoFn, EventChoreo, Vec3 } from '@gojuggle/animator-core'
 import type { JlHandsJuggler } from './jlHands'
 
-// JL hands-table -> ChoreoFn conversion (docs/ANIMATOR_WORKPLAN.md M4).
+// JL hands-table <-> ChoreoFn conversion.
 //
-// ## Plane mapping (the "JL-2D -> Vec3" documentation the workplan asks for)
+// ## Plane mapping
 //
 // A `hands=` coordinate is textually `(x[, z[, y]])` in cm: x lateral,
 // z vertical, y front/back -- mostly 2D points in the lateral-vertical
-// juggling plane. parseJlHands already reorders that to the JML event frame
-// `[x, y, z]` (z up). This module maps JML frame -> engine frame:
+// juggling plane. Components left out are 0, and serializeJlHands writes
+// the shortest form, so choreoToJlHands' output drops them too.
+// parseJlHands reorders a coordinate to the JML event frame `[x, y, z]`
+// (z up). This module maps JML frame -> engine frame:
 //
 //   engine = [ base.x ± x,  base.y + y,  base.z + z ]
 //
@@ -21,7 +23,7 @@ import type { JlHandsJuggler } from './jlHands'
 // buildSim throws with hand = beat % 2, right hand on even beats, matching
 // JL's rightOnEven default).
 //
-// ## Beat-table semantics (from jl-hands.json _meta / docs/PRIOR_ART.md)
+// ## Beat-table semantics
 //
 // Entry b describes one full cycle of the hand that throws at beat b:
 // coords[0] is that throw's position; coords 1..catchIndex-1 are via points

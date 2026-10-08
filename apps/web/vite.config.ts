@@ -1,5 +1,7 @@
 import { execSync } from "node:child_process";
-import { loadEnv } from "vite";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -26,6 +28,26 @@ const git = (args: string) => {
   }
 };
 
+// The JIF JSON Schema (@gojuggle/jif-io's jif.schema.json) at
+// /jif/schema.json, next to the format's page at /jif: served by the dev
+// server, and emitted into the build for the Go server to serve.
+const JIF_SCHEMA_PATH = "jif/schema.json";
+const jifSchema = (): Plugin => {
+  const source = () => readFileSync(createRequire(import.meta.url).resolve("@gojuggle/jif-io/jif.schema.json"), "utf8");
+  return {
+    name: "jif-schema",
+    configureServer(server) {
+      server.middlewares.use(`/${JIF_SCHEMA_PATH}`, (_req, res) => {
+        res.setHeader("Content-Type", "application/json");
+        res.end(source());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: JIF_SCHEMA_PATH, source: source() });
+    },
+  };
+};
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const base = normalizeBase(env.VITE_BASE_PATH);
@@ -41,6 +63,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      jifSchema(),
       VitePWA({
         registerType: "autoUpdate",
         // Inline the service worker registration into index.html: no
