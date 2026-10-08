@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseJlHands, serializeJlHands, type JlHandsJuggler } from '@gojuggle/jif-io'
+import { parseJlHands, serializeJlHands } from '@gojuggle/jif-io'
 import { jlHandsRaw } from './jlHands'
 
 // Every table in jl-hands.json, two ways:
@@ -9,7 +9,7 @@ import { jlHandsRaw } from './jlHands'
 // 2. serialize -> parse is the identity on the parsed representation (not
 //    byte identity with the input, which may use `^n` repeats and spacing
 //    the canonical form drops).
-const patterns = jlHandsRaw.patterns as { title: string; hands: string; jugglers: JlHandsJuggler[] }[]
+const { patterns } = jlHandsRaw
 
 describe(`hands= grammar over jl-hands.json (${patterns.length} tables)`, () => {
   it.each(patterns.map((p) => [p.title, p] as const))('%s', (_title, p) => {
