@@ -6,6 +6,8 @@ Go Juggle is a toolbox for jugglers: siteswap tools to analyse, generate, and vi
 
 It is open source: the code, issues, and ideas for what comes next are on [GitHub](https://github.com/gottschali/go-juggle).
 
+Patterns travel between animators in [JIF](/jif), the Juggling Interchange Format.
+
 ## Get in touch
 
 Found a bug or have an idea? [Open an issue](https://github.com/gottschali/go-juggle/issues), or reach out to [@gottschali](https://github.com/gottschali) on GitHub.

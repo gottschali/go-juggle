@@ -97,6 +97,8 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 	r.Static("/flags", "./static/app/flags")
 	r.Static("/wasm", "./static/app/wasm")
 	r.StaticFile("/favicon.svg", "./static/logo01.svg")
+	// The JIF JSON Schema; its page, /jif, is the SPA's.
+	r.StaticFile("/jif/schema.json", "./static/app/jif/schema.json")
 
 	// PWA files must live at the app root: a service worker can only control
 	// pages within the scope it is served from.

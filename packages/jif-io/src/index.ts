@@ -1,5 +1,15 @@
-export type { Jif, JifJuggler, JifLimb, JifProp, JifThrow, JifRepetition } from './types'
-export { parseJif, stripTrailingCommas, type ParseJifResult } from './parse'
+export {
+  jifSchema,
+  jifJsonSchema,
+  type Jif,
+  type JifInput,
+  type JifJuggler,
+  type JifLimb,
+  type JifProp,
+  type JifThrow,
+  type JifRepetition,
+} from './schema'
+export { parseJif, JifError } from './parse'
 export { serializeJif } from './serialize'
 export {
   parseJlHands,

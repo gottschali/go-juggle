@@ -149,6 +149,9 @@ importers:
       '@gojuggle/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@types/node':
+        specifier: ^24.12.3
+        version: 24.13.3
       eslint:
         specifier: ^10.3.0
         version: 10.7.0
@@ -307,6 +310,9 @@ importers:
       '@gojuggle/animator-core':
         specifier: workspace:*
         version: link:../animator-core
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
     devDependencies:
       '@gojuggle/eslint-config':
         specifier: workspace:*
@@ -314,6 +320,9 @@ importers:
       '@types/node':
         specifier: ^24.12.3
         version: 24.13.3
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
       eslint:
         specifier: ^10.3.0
         version: 10.7.0

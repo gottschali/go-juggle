@@ -56,7 +56,7 @@ const router = createBrowserRouter(
       path: '/',
       element: <App />,
       errorElement: <RouterErrorPage />,
-      children: [{ index: true, element: <Dashboard /> }, { path: 'profile', element: <ProfilePage /> }, { path: 'admin', element: <AdminPage /> }, { path: 'about', element: <StaticPage name="about" /> }, { path: 'privacy', element: <StaticPage name="privacy" /> }, { path: 'changelog', element: <StaticPage name="changelog" /> }, ...appRoutes],
+      children: [{ index: true, element: <Dashboard /> }, { path: 'profile', element: <ProfilePage /> }, { path: 'admin', element: <AdminPage /> }, { path: 'about', element: <StaticPage name="about" /> }, { path: 'privacy', element: <StaticPage name="privacy" /> }, { path: 'changelog', element: <StaticPage name="changelog" /> }, { path: 'jif', element: <StaticPage name="jif" /> }, ...appRoutes],
     },
   ],
   { basename: routerBasename },

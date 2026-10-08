@@ -57,4 +57,17 @@ describe('choreoToJlHands', () => {
       near(fn(hand, beat).cat, doc.events[hand][slot].cat)
     }
   })
+
+  it('writes the shortest coord form, dropping zero depth and height offsets', () => {
+    const flat: EventChoreo = {
+      period: 2,
+      events: [
+        [{ thr: [10, 0, 100], cat: [30, 0, 110], carryVia: [[20, 5, 90]], emptyVia: [] }],
+        [{ thr: [-10, 0, 100], cat: [-30, 0, 110], carryVia: [[-20, 5, 90]], emptyVia: [] }],
+      ],
+    }
+    // thr sits at the base height and depth: (x); cat is off-plane only in
+    // height: (x,z); the carry via has depth too: (x,z,y).
+    expect(serializeJlHands(choreoToJlHands(flat))).toBe('(10)C(30,10)(20,-10,5).(10)C(30,10)(20,-10,5).')
+  })
 })
