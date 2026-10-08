@@ -488,14 +488,19 @@ func (c *collector) add(ss *siteswap.Siteswap) bool {
 	if !c.keep(ss) {
 		return true
 	}
-	c.all = append(c.all, ss)
 	if c.emit != nil {
+		// The pattern itself goes out with its batch; only what sorting
+		// needs stays behind, or a long run holds every pattern's states
+		// and orbits until the end (enough to exhaust the wasm heap).
+		c.all = append(c.all, sortKeys(ss))
 		c.batch = append(c.batch, ss)
 		if len(c.batch) >= streamBatchSize || time.Since(c.lastFlush) >= streamFlushInterval {
 			if !c.flush() {
 				return false
 			}
 		}
+	} else {
+		c.all = append(c.all, ss)
 	}
 	if c.limit > 0 && len(c.all) >= c.limit {
 		c.truncated = true
@@ -503,6 +508,19 @@ func (c *collector) add(ss *siteswap.Siteswap) bool {
 		return false
 	}
 	return true
+}
+
+// sortKeys is the part of a pattern the sorters (see sort.go) look at.
+func sortKeys(ss *siteswap.Siteswap) *siteswap.Siteswap {
+	return &siteswap.Siteswap{
+		Notation:   ss.Notation,
+		Props:      ss.Props,
+		Period:     ss.Period,
+		MaxHeight:  ss.MaxHeight,
+		IsPrime:    ss.IsPrime,
+		IsExcited:  ss.IsExcited,
+		Difficulty: ss.Difficulty,
+	}
 }
 
 // flush hands the pending batch to the consumer, and reports whether it wants
