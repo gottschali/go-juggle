@@ -44,3 +44,16 @@ export function formatThrows(throws?: ThrowValue[]): string {
   if (!throws?.length) return ''
   return throws.map(formatThrowValue).join('')
 }
+
+/**
+ * Whether a and b are the same pattern, written from possibly different
+ * starting throws (531 and 315). Notation is compared as text, ignoring
+ * spaces and case, so it is exact for vanilla, multiplex and sync
+ * notation alike, short of the rotations sync notation allows.
+ */
+export function isSameSiteswap(a: string, b: string): boolean {
+  const clean = (s: string) => s.replace(/\s+/g, '').toLowerCase()
+  const x = clean(a)
+  const y = clean(b)
+  return x.length > 0 && x.length === y.length && (x + x).includes(y)
+}

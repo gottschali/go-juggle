@@ -12,15 +12,17 @@ import {
   Title,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { WarningIcon } from '../icons'
+import { TrickLibraryIcon, WarningIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchGraphJSON, fetchPatternGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
+import { fetchTricks, trickLabel } from '../api/tricks'
 import { isLargeStateGraph, stateGraphSize } from '../lib/stateGraphSize'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
-import { parseVanillaThrows } from '../lib/siteswapNotation'
+import { isSameSiteswap, parseVanillaThrows } from '../lib/siteswapNotation'
+import { trickHref } from '../lib/routes'
 import { AnimatorSlot } from './AnimatorSlot'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import classes from './JugglingCardsSequence.module.css'
@@ -38,6 +40,26 @@ const SiteswapStateGraph = lazy(() =>
 )
 
 const na_ize = (value?: string | number | boolean) => (value === undefined ? 'n/a' : value.toString())
+
+/** Links to the signed-in user's tricks of this pattern, in any rotation. */
+function OwnTricksForSiteswap({ notation }: { notation: string }) {
+  const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
+  const tricks = (tricksQuery.data ?? []).filter((t) => t.siteswap && isSameSiteswap(t.siteswap, notation))
+  if (tricks.length === 0) return null
+  return (
+    <Group gap={6} data-testid="own-tricks-for-siteswap">
+      <TrickLibraryIcon size={14} aria-hidden />
+      <Text size="sm" c="dimmed">
+        Your {tricks.length === 1 ? 'trick' : 'tricks'}:
+      </Text>
+      {tricks.map((t) => (
+        <Anchor key={t.id} component={Link} to={trickHref(t.id)} size="sm">
+          {trickLabel(t)}
+        </Anchor>
+      ))}
+    </Group>
+  )
+}
 
 interface SiteswapInfoPanelProps {
   /** When true, only the pattern input and info grid are shown (dashboard card). */
@@ -177,6 +199,8 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
               {info.name}
             </Text>
           ) : null}
+
+          {!compact && info.valid && meQuery.data ? <OwnTricksForSiteswap notation={info.notation} /> : null}
 
           {!info.valid && info.error ? (
             <Alert color={invalidColor} title="Parsing error">

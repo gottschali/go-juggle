@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatThrows, parseVanillaThrows, throwToChar } from './siteswapNotation'
+import { formatThrows, isSameSiteswap, parseVanillaThrows, throwToChar } from './siteswapNotation'
 
 describe('throwToChar', () => {
   it('uses digits then letters for throws of 10 and above', () => {
@@ -44,5 +44,25 @@ describe('formatThrows', () => {
     expect(formatThrows(['5', { height: 10 }, 3])).toBe('5a3')
     expect(formatThrows([])).toBe('')
     expect(formatThrows(undefined)).toBe('')
+  })
+})
+
+describe('isSameSiteswap', () => {
+  it('matches rotations', () => {
+    expect(isSameSiteswap('531', '315')).toBe(true)
+    expect(isSameSiteswap('531', '153')).toBe(true)
+    expect(isSameSiteswap('[34]1', '1[34]')).toBe(true)
+    expect(isSameSiteswap('97531', '97531')).toBe(true)
+  })
+
+  it('ignores spaces and case', () => {
+    expect(isSameSiteswap('a1', '1A')).toBe(true)
+    expect(isSameSiteswap('5 3 1', '531')).toBe(true)
+  })
+
+  it('tells different patterns apart', () => {
+    expect(isSameSiteswap('531', '513')).toBe(false)
+    expect(isSameSiteswap('3', '33')).toBe(false)
+    expect(isSameSiteswap('', '')).toBe(false)
   })
 })
