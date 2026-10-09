@@ -31,6 +31,7 @@ import { ShareButton } from './ShareButton'
 import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
+import { SiteswapTrivia } from './SiteswapTrivia'
 import { dangerColor, invalidColor, validColor, warningColor } from '../colors'
 
 const SiteswapStateGraph = lazy(() =>
@@ -323,6 +324,9 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
               <AnimatorSlot pattern={patternTrimmed} propCount={info.props ?? 0} />
             </>
           ) : null}
+
+          {/* Full-page: fun facts about the pattern, last */}
+          {!compact && info.valid ? <SiteswapTrivia notation={info.notation} /> : null}
         </Stack>
       ) : null}
     </Stack>

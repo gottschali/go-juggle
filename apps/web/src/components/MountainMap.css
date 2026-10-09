@@ -1,0 +1,9 @@
+/* A summit: a triangle, drawn with borders so it needs no image. The
+   wrapper's white box is dropped by .plz-marker (PlzMap.css). */
+.mountain-marker {
+  width: 0;
+  height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 16px solid var(--color-mountain);
+}

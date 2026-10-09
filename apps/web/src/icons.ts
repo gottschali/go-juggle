@@ -141,6 +141,9 @@ export { BirdIcon as BirdViewIcon } from '@phosphor-icons/react/dist/icons/Bird'
 export { ArrowFatLineUpIcon as FrogViewIcon } from '@phosphor-icons/react/dist/icons/ArrowFatLineUp'
 export { EyeIcon as JugglersViewIcon } from '@phosphor-icons/react/dist/icons/Eye'
 
+// Siteswap trivia
+export { LightbulbIcon as TriviaIcon } from '@phosphor-icons/react/dist/icons/Lightbulb'
+
 // The mini apps, one each
 export { HouseIcon as DashboardIcon } from '@phosphor-icons/react/dist/icons/House'
 export { InfoIcon as SiteswapInfoIcon } from '@phosphor-icons/react/dist/icons/Info'
@@ -157,6 +160,7 @@ export { ListBulletsIcon as TrickListsIcon } from '@phosphor-icons/react/dist/ic
 export { TargetIcon as PracticeLogIcon } from '@phosphor-icons/react/dist/icons/Target'
 export { FolderSimpleIcon as ProjectsIcon } from '@phosphor-icons/react/dist/icons/FolderSimple'
 export { MapPinIcon as PlzIcon } from '@phosphor-icons/react/dist/icons/MapPin'
+export { MountainsIcon } from '@phosphor-icons/react/dist/icons/Mountains'
 export { FilmSlateIcon as AnimatorIcon } from '@phosphor-icons/react/dist/icons/FilmSlate'
 export { FileCodeIcon as ApiDocsIcon } from '@phosphor-icons/react/dist/icons/FileCode'
 

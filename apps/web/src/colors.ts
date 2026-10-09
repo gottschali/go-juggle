@@ -96,6 +96,10 @@ export const referenceColors = {
 export const recordingColor: MantineColor = 'red'
 /** Experimental, not finished: the dev mini apps. */
 export const experimentalColor: MantineColor = 'yellow'
+/** A fun fact about a siteswap: the Info page's trivia bullets. */
+export const triviaColor: MantineColor = 'yellow.6'
+/** A mountain on the Mountain Siteswaps map. */
+export const mountainColor: MantineColor = 'grape'
 /** A practice streak, and the reminder to keep it. */
 export const streakColor: MantineColor = 'orange'
 /** A streak that is over. */
@@ -236,6 +240,7 @@ export const cssColorVariables: Record<string, string> = {
   '--color-accent': themeVar(accentColor),
   '--color-achieved': themeVar(achievedColor),
   '--color-open': themeVar(openGoalColor),
+  '--color-mountain': themeVar(mountainColor),
   '--color-recording': themeVar(recordingColor),
   '--color-paused': themeVar(pausedColor),
   '--color-trail': themeVar(trailColor, 'light'),

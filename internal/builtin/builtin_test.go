@@ -1,9 +1,13 @@
 package builtin
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"os"
+	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/gottschali/go-juggle/internal/db"
@@ -85,6 +89,36 @@ func TestSeed(t *testing.T) {
 		t.Errorf("fixed tags = %v, want %q and %q among them", fixed, LeftTag, RightTag)
 	}
 
+	// The postal code 1115 and Bachtel (1115 m) are both rotations of 5111.
+	trivia, err := q.ListTriviaByPattern(ctx, "5111")
+	if err != nil {
+		t.Fatalf("trivia: %v", err)
+	}
+	keys := map[string]bool{}
+	for _, tr := range trivia {
+		keys[tr.BuiltinKey.String] = true
+	}
+	if !keys["plz:1115"] || !keys["mountain:Bachtel"] {
+		t.Errorf("trivia about 5111 = %v, want plz:1115 and mountain:Bachtel", keys)
+	}
+	// A reload with changed data drops the facts it no longer has.
+	staleID, err := NewUUID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.UpsertBuiltinTrivia(ctx, dbgen.UpsertBuiltinTriviaParams{
+		ID: staleID, Notation: "3", Pattern: "3", Title: "stale", BuiltinKey: Text("test:stale"),
+		CreatedAt: trivia[0].CreatedAt, CreatedBy: system.ID,
+	}); err != nil {
+		t.Fatalf("add a stale fact: %v", err)
+	}
+	if err := NewSeeder(q).trivia(ctx, system.ID); err != nil {
+		t.Fatalf("reload trivia: %v", err)
+	}
+	if rows, _ := q.ListTriviaByPattern(ctx, "3"); slices.ContainsFunc(rows, func(tr dbgen.Trivia) bool { return tr.BuiltinKey.String == "test:stale" }) {
+		t.Error("the reload kept a built-in fact the data doesn't have")
+	}
+
 	// Unchanged data: the second run returns before touching any row.
 	before, err := q.GetTrickListByOwnerName(ctx, dbgen.GetTrickListByOwnerNameParams{UserID: system.ID, Name: ThreeBallSiteswapsList})
 	if err != nil {
@@ -99,5 +133,29 @@ func TestSeed(t *testing.T) {
 	}
 	if after.ID != before.ID || after.UpdatedAt != before.UpdatedAt {
 		t.Errorf("second run changed the list: %+v -> %+v", before, after)
+	}
+}
+
+// TestTriviaDataIsCurrent fails when data/trivia.json no longer matches
+// the web app's PLZ and mountain datasets; `go run ./cmd/gentrivia`
+// regenerates it.
+func TestTriviaDataIsCurrent(t *testing.T) {
+	want, err := TriviaFromPublicDir(filepath.Join("..", "..", "apps", "web", "public"))
+	if err != nil {
+		t.Fatalf("build trivia: %v", err)
+	}
+	if !bytes.Equal(triviaJSON, want) {
+		t.Error("data/trivia.json is stale; run `go run ./cmd/gentrivia`")
+	}
+	var trivia []Trivia
+	if err := json.Unmarshal(triviaJSON, &trivia); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, tr := range trivia {
+		if seen[tr.Key] {
+			t.Errorf("duplicate key %q", tr.Key)
+		}
+		seen[tr.Key] = true
 	}
 }

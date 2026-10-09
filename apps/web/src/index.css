@@ -21,3 +21,10 @@ a[href^='https://']::after,
   font-size: 0.85em;
   opacity: 0.7;
 }
+
+/* For a link that is a picture (a thumbnail opening the original), where
+   the arrow would sit on its own line under it. Comes after the rule above
+   so it wins at the same specificity. */
+a.no-external-indicator::after {
+  content: none;
+}

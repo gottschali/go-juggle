@@ -1,9 +1,10 @@
 import { apiDocsUrl } from "./api/client";
-import { AnimatorIcon, ExperimentalIcon, ApiDocsIcon, AudioCounterIcon, DashboardIcon, DiagramIcon, ExplorerIcon, GeneratorIcon, JugglingCardsIcon, MatrixIcon, PlzIcon, PracticeIcon, PracticeLogIcon, ProjectsIcon, SiteswapInfoIcon, SiteswapToolsIcon, StateGraphIcon, TrainerIcon, TrickLibraryIcon, TrickListsIcon, type Icon } from "./icons";
+import { AnimatorIcon, ExperimentalIcon, ApiDocsIcon, AudioCounterIcon, DashboardIcon, DiagramIcon, ExplorerIcon, GeneratorIcon, JugglingCardsIcon, MatrixIcon, MountainsIcon, PlzIcon, PracticeIcon, PracticeLogIcon, ProjectsIcon, SiteswapInfoIcon, SiteswapToolsIcon, StateGraphIcon, TrainerIcon, TrickLibraryIcon, TrickListsIcon, type Icon } from "./icons";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
 import { AudioCounterPanel } from "./components/AudioCounterPanel";
 import { JugglingCardsPanel } from "./components/JugglingCardsPanel";
+import { MountainSiteswapsPanel } from "./components/MountainSiteswapsPanel";
 import { PatternAnimatorHarness } from "./components/PatternAnimatorHarness";
 import { PlaceholderPanel } from "./components/PlaceholderPanel";
 import { PlzSiteswapsPanel } from "./components/PlzSiteswapsPanel";
@@ -241,6 +242,16 @@ export const devApps: AppMeta[] = [
     description: "Swiss postal codes that are valid siteswaps.",
     pageDescription: "Swiss postal codes that are valid siteswaps. Collect them all!",
     page: <PlzSiteswapsPanel />,
+  },
+  {
+    id: "mountains",
+    label: "Mountain Siteswaps",
+    navLabel: "Mountain Siteswaps",
+    to: "/apps/mountains",
+    Icon: MountainsIcon,
+    description: "Swiss mountains whose height is a valid siteswap.",
+    pageDescription: "Swiss mountains whose height in metres is a valid siteswap.",
+    page: <MountainSiteswapsPanel />,
   },
   {
     id: "animator",

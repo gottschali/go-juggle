@@ -24,6 +24,7 @@
 | [public.project_goal](public.project_goal.md) | 3 |  | BASE TABLE |
 | [public.user_settings](public.user_settings.md) | 6 |  | BASE TABLE |
 | [public.trick_snoozes](public.trick_snoozes.md) | 4 |  | BASE TABLE |
+| [public.siteswap_trivia](public.siteswap_trivia.md) | 14 |  | BASE TABLE |
 
 ## Stored procedures and functions
 
@@ -133,6 +134,8 @@ erDiagram
 "public.user_settings" |o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_snoozes" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_snoozes" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+"public.siteswap_trivia" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.siteswap_trivia" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
 
 "public.users" {
   uuid id
@@ -345,6 +348,22 @@ erDiagram
   uuid trick_id FK
   timestamp_with_time_zone until
   timestamp_with_time_zone created_at
+}
+"public.siteswap_trivia" {
+  uuid id
+  text notation
+  text pattern
+  text title
+  text description
+  text link_url
+  text image_path
+  text image_credit
+  text image_source
+  text builtin_key
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
 }
 ```
 
