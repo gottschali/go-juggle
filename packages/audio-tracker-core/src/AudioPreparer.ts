@@ -17,8 +17,15 @@ export class AudioPreparer {
         const bufferLength = this.analyser.frequencyBinCount;
         const data = new Uint8Array(bufferLength);
         this.analyser.getByteFrequencyData(data);
-        const slice = data.slice(10)
-        const val = slice.reduce((sum, value) => sum + value, 0) / slice.length;
-        return val;
+        return batchEnergy(data);
     }
+}
+
+/**
+ * The energy of one batch: the mean byte magnitude of an analyser's frequency
+ * data, leaving out the lowest 10 bins.
+ */
+export function batchEnergy(byteFrequencyData: Uint8Array): number {
+    const slice = byteFrequencyData.slice(10)
+    return slice.reduce((sum, value) => sum + value, 0) / slice.length;
 }

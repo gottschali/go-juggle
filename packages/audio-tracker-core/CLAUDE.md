@@ -72,7 +72,11 @@ mic → AudioProcessor → AudioPreparer → scalar energy value per batch (~512
   in for the ML model and a fuzzing harness for parameter sweeps.
 - **`replay.ts`** — offline replay harness. Decodes a `data/*.wav|mp3` with an
   `OfflineAudioContext` (no audio device needed) and runs it through
-  `AudioPreparer → SignalAdapter → JugglingTracker`, returning per-run counts.
+  AudioPreparer's energy (`batchEnergy`) `→ SignalAdapter → JugglingTracker`,
+  returning per-run counts. The analyser itself runs in JS (`analyser.ts`,
+  the spec's AnalyserNode math, bit-identical to node-web-audio-api's): sampling
+  a real AnalyserNode by suspending an offline render raced the backend's render
+  thread and made the counts flaky (#154).
   Depends on the node-only `node-web-audio-api`, so it is **not** re-exported
   from `index.ts` (browser bundles must not pull it in) — imported directly by
   its test.
