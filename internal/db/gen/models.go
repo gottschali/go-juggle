@@ -689,6 +689,23 @@ type TrickTag struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type Trivia struct {
+	ID          pgtype.UUID        `json:"id"`
+	Notation    string             `json:"notation"`
+	Pattern     string             `json:"pattern"`
+	Title       string             `json:"title"`
+	Description pgtype.Text        `json:"description"`
+	LinkUrl     pgtype.Text        `json:"link_url"`
+	ImagePath   pgtype.Text        `json:"image_path"`
+	ImageCredit pgtype.Text        `json:"image_credit"`
+	ImageSource pgtype.Text        `json:"image_source"`
+	BuiltinKey  pgtype.Text        `json:"builtin_key"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+}
+
 type User struct {
 	ID           pgtype.UUID        `json:"id"`
 	Email        string             `json:"email"`

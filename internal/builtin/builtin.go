@@ -1,8 +1,8 @@
 // Package builtin loads the data every deployment ships with: the system
 // account and the built-in public lists it owns (the Library of Juggling,
-// the common 3-ball siteswaps). The server runs Seed at startup, right
-// after migrating; dev tooling (internal/devseed) builds on the same
-// Seeder for its example data.
+// the common 3-ball siteswaps) and the built-in siteswap trivia. The
+// server runs Seed at startup, right after migrating; dev tooling
+// (internal/devseed) builds on the same Seeder for its example data.
 package builtin
 
 import (
@@ -44,7 +44,7 @@ const seedName = "builtin-lists"
 // seedVersion is folded into the checksum: bump it when Seed's logic
 // changes in a way existing databases should pick up even though the
 // embedded data didn't change.
-const seedVersion = "2"
+const seedVersion = "3"
 
 // fixedTags are the tags every deployment ships with, shared by every user
 // (owner_id NULL). None right now: the left and right tags became a log's
@@ -85,6 +85,7 @@ func checksum() string {
 	h := sha256.New()
 	h.Write([]byte(seedVersion + "\n"))
 	h.Write(libraryOfJugglingJSON)
+	h.Write(triviaJSON)
 	h.Write([]byte(strings.Join(threeBallSiteswaps, ",")))
 	h.Write([]byte(strings.Join(fixedTags, ",")))
 	return hex.EncodeToString(h.Sum(nil))
@@ -125,6 +126,9 @@ func Seed(ctx context.Context, db service.TxBeginner, q *dbgen.Queries) error {
 	}
 	if err := s.threeBallSiteswaps(ctx, system.ID); err != nil {
 		return fmt.Errorf("builtin: 3-ball siteswaps: %w", err)
+	}
+	if err := s.trivia(ctx, system.ID); err != nil {
+		return fmt.Errorf("builtin: trivia: %w", err)
 	}
 	if _, err := s.FixedTags(ctx, system.ID, fixedTags); err != nil {
 		return fmt.Errorf("builtin: tags: %w", err)

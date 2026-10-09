@@ -1176,6 +1176,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trivia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List trivia */
+        get: operations["list-trivia"];
+        put?: never;
+        /** Post trivia */
+        post: operations["post-trivia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trivia/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put trivia by ID */
+        put: operations["put-trivia-by-id"];
+        post?: never;
+        /** Delete trivia by ID */
+        delete: operations["delete-trivia-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2654,6 +2690,63 @@ export interface components {
             numProps?: number;
             /** @description Siteswap notation; empty for none */
             siteswap?: string;
+        };
+        TriviaBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TriviaBody.json
+             */
+            readonly $schema?: string;
+            /** @description Loaded from the app's data, so it can't be edited or deleted */
+            builtin: boolean;
+            description: string | null;
+            id: string;
+            /** @description Who to credit for the picture */
+            imageCredit: string | null;
+            /** @description A picture the app serves, relative to its base URL (flags/towns/1115.png) */
+            imagePath: string | null;
+            /** @description Where the original picture is, an http(s) URL */
+            imageSource: string | null;
+            /** @description An http(s) URL, or a path within the app */
+            linkUrl: string | null;
+            /** @description The pattern as the fact has it, which may be a rotation of the one asked for */
+            notation: string;
+            title: string;
+        };
+        TriviaCreateBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TriviaCreateBody.json
+             */
+            readonly $schema?: string;
+            description?: string;
+            /** @description Client-generated UUIDv7 */
+            id: string;
+            imageCredit?: string;
+            imagePath?: string;
+            imageSource?: string;
+            linkUrl?: string;
+            /** @description The siteswap the fact is about */
+            notation: string;
+            title: string;
+        };
+        TriviaFieldsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TriviaFieldsBody.json
+             */
+            readonly $schema?: string;
+            description?: string;
+            imageCredit?: string;
+            imagePath?: string;
+            imageSource?: string;
+            linkUrl?: string;
+            /** @description The siteswap the fact is about */
+            notation: string;
+            title: string;
         };
         UserOutputBody: {
             /**
@@ -5813,6 +5906,138 @@ export interface operations {
             path: {
                 id: string;
                 tagId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-trivia": {
+        parameters: {
+            query: {
+                /**
+                 * @description Facts about this pattern and its rotations
+                 * @example 5111
+                 */
+                siteswap: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriviaBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-trivia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriviaCreateBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriviaBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-trivia-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriviaFieldsBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriviaBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-trivia-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
             };
             cookie?: never;
         };

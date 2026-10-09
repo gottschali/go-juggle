@@ -37,16 +37,20 @@ type Querier interface {
 	CreateTrickLink(ctx context.Context, arg CreateTrickLinkParams) (TrickLink, error)
 	CreateTrickList(ctx context.Context, arg CreateTrickListParams) (TrickList, error)
 	CreateTrickReference(ctx context.Context, arg CreateTrickReferenceParams) (TrickReference, error)
+	CreateTrivia(ctx context.Context, arg CreateTriviaParams) (Trivia, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	// Per local day (in time zone tz) between from_time and to_time: how many
 	// logs and sessions there were and roughly how long was practiced. Time
 	// is whichever is larger of the ended sessions' lengths and the logged
 	// durations, since a session usually contains its duration logs.
 	DailyActivity(ctx context.Context, arg DailyActivityParams) ([]DailyActivityRow, error)
+	// Removes the built-in facts the data no longer has.
+	DeleteBuiltinTriviaExcept(ctx context.Context, keep []string) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) error
 	DeleteSession(ctx context.Context, id pgtype.UUID) error
 	DeleteTrickLink(ctx context.Context, id pgtype.UUID) error
 	DeleteTrickNote(ctx context.Context, arg DeleteTrickNoteParams) error
+	DeleteTrivia(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
 	DeleteUserSessions(ctx context.Context, userID pgtype.UUID) error
 	// Ending a paused session closes its pause first.
@@ -78,6 +82,7 @@ type Querier interface {
 	GetTrickListWithOwner(ctx context.Context, arg GetTrickListWithOwnerParams) (GetTrickListWithOwnerRow, error)
 	GetTrickNote(ctx context.Context, arg GetTrickNoteParams) (TrickNote, error)
 	GetTrickReference(ctx context.Context, id pgtype.UUID) (TrickReference, error)
+	GetTrivia(ctx context.Context, id pgtype.UUID) (Trivia, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error)
@@ -152,6 +157,9 @@ type Querier interface {
 	ListTrickListsContaining(ctx context.Context, arg ListTrickListsContainingParams) ([]pgtype.UUID, error)
 	ListTricksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Trick, error)
 	ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error)
+	// The facts about a pattern and its rotations: built-in ones first (in
+	// the data's order of notation), then admins' oldest first.
+	ListTriviaByPattern(ctx context.Context, pattern string) ([]Trivia, error)
 	// Transaction-scoped: concurrently starting servers (a rolling deploy)
 	// take turns loading the built-in data instead of racing on its unique
 	// indexes. The key is arbitrary but fixed.
@@ -211,6 +219,11 @@ type Querier interface {
 	UpdateTrick(ctx context.Context, arg UpdateTrickParams) (Trick, error)
 	UpdateTrickList(ctx context.Context, arg UpdateTrickListParams) (TrickList, error)
 	UpdateTrickName(ctx context.Context, arg UpdateTrickNameParams) (Trick, error)
+	// Edits an admin's fact; built-in ones are left to the data.
+	UpdateTrivia(ctx context.Context, arg UpdateTriviaParams) (Trivia, error)
+	// Adds a built-in fact, or brings it in line with the data. Counts only
+	// rows that actually changed.
+	UpsertBuiltinTrivia(ctx context.Context, arg UpsertBuiltinTriviaParams) (int64, error)
 	UpsertTrickNote(ctx context.Context, arg UpsertTrickNoteParams) (TrickNote, error)
 	UpsertUserSettings(ctx context.Context, arg UpsertUserSettingsParams) (UserSetting, error)
 	UsernameTaken(ctx context.Context, username string) (bool, error)

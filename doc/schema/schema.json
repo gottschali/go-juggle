@@ -2798,6 +2798,176 @@
           ]
         }
       ]
+    },
+    {
+      "name": "public.siteswap_trivia",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "notation",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "pattern",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "link_url",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "image_path",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "image_credit",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "image_source",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "builtin_key",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "siteswap_trivia_pkey",
+          "def": "CREATE UNIQUE INDEX siteswap_trivia_pkey ON public.siteswap_trivia USING btree (id)",
+          "table": "public.siteswap_trivia",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "siteswap_trivia_builtin_key_key",
+          "def": "CREATE UNIQUE INDEX siteswap_trivia_builtin_key_key ON public.siteswap_trivia USING btree (builtin_key)",
+          "table": "public.siteswap_trivia",
+          "columns": [
+            "builtin_key"
+          ]
+        },
+        {
+          "name": "siteswap_trivia_pattern_idx",
+          "def": "CREATE INDEX siteswap_trivia_pattern_idx ON public.siteswap_trivia USING btree (pattern)",
+          "table": "public.siteswap_trivia",
+          "columns": [
+            "pattern"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "siteswap_trivia_description_check",
+          "type": "CHECK",
+          "def": "CHECK ((length(description) \u003c= 2000))",
+          "table": "public.siteswap_trivia",
+          "referenced_table": "",
+          "columns": [
+            "description"
+          ]
+        },
+        {
+          "name": "siteswap_trivia_title_check",
+          "type": "CHECK",
+          "def": "CHECK (((length(title) \u003e= 1) AND (length(title) \u003c= 200)))",
+          "table": "public.siteswap_trivia",
+          "referenced_table": "",
+          "columns": [
+            "title"
+          ]
+        },
+        {
+          "name": "siteswap_trivia_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.siteswap_trivia",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "siteswap_trivia_updated_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.siteswap_trivia",
+          "referenced_table": "public.users",
+          "columns": [
+            "updated_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "siteswap_trivia_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.siteswap_trivia",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "siteswap_trivia_builtin_key_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (builtin_key)",
+          "table": "public.siteswap_trivia",
+          "referenced_table": "",
+          "columns": [
+            "builtin_key"
+          ]
+        }
+      ]
     }
   ],
   "relations": [
@@ -3541,6 +3711,32 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.siteswap_trivia",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.siteswap_trivia",
+      "columns": [
+        "updated_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
     }
   ],
   "functions": [
