@@ -1,16 +1,17 @@
 // Offline replay harness (test / tuning only). Decodes a recorded file and runs
-// it through the *rhythm* detection path - AudioPreparer → SignalAdapter →
-// JugglingTracker - reporting the counted catches per run. This is the P0
-// validation loop: it mirrors the live audio front-end but is deterministic and
-// re-runnable, so SignalAdapter + TrackerConfig can be swept against known
-// recordings.
+// it through the *rhythm* detection path - AudioPreparer's energy →
+// SignalAdapter → JugglingTracker - reporting the counted catches per run. This
+// is the P0 validation loop: it mirrors the live audio front-end but is
+// deterministic and re-runnable, so SignalAdapter + TrackerConfig can be swept
+// against known recordings.
 //
 // Depends on the node-only `node-web-audio-api` backend, so it is imported
 // directly by the test rather than re-exported from the package barrel.
 
 import { OfflineAudioContext } from "node-web-audio-api";
 import { readFileSync } from "node:fs";
-import { AudioPreparer } from "./AudioPreparer";
+import { byteFrequencyData } from "./analyser";
+import { batchEnergy } from "./AudioPreparer";
 import { SignalAdapter, type SignalAdapterConfig } from "./SignalAdapter";
 import { JugglingTracker } from "./tracker";
 import type { TrackerConfig } from "./types";
@@ -29,8 +30,16 @@ export interface ReplayOptions {
 }
 
 /**
- * Decode a file to per-batch energy values via the same AnalyserNode path the
- * live AudioPreparer uses. Mirrors the legacy analyze.ts decode loop.
+ * Decode a file to per-batch energy values, as the live AudioPreparer would
+ * read them from its AnalyserNode at each batch boundary.
+ *
+ * Batch i is the analyser's view of the `batchSize` samples before
+ * i * batchSize (silence for i = 0). The analyser math runs in JS
+ * (`analyser.ts`) rather than on a node-web-audio-api AnalyserNode sampled by
+ * suspending an offline render: that backend registers suspend() calls on a
+ * separate thread, so some batches were dropped or read at the wrong moment
+ * and the counts changed from run to run (#154). The JS analyser gives the
+ * same values the backend's does when that works.
  */
 export async function energyValues(
   filePath: string,
@@ -45,37 +54,23 @@ export async function energyValues(
   const audioBuffer = await decodeCtx.decodeAudioData(arrayBuffer as ArrayBuffer);
   const batchDuration = batchSize / audioBuffer.sampleRate;
 
-  const offline = new OfflineAudioContext(
-    audioBuffer.numberOfChannels,
-    audioBuffer.length,
-    audioBuffer.sampleRate,
-  );
-  const source = offline.createBufferSource();
-  source.buffer = audioBuffer;
-  // node-web-audio-api's node is structurally a Web Audio source node.
-  const preparer = new AudioPreparer(source as unknown as AudioNode);
+  // The analyser down-mixes its input to mono by averaging the channels.
+  const mono = new Float32Array(audioBuffer.length);
+  for (let c = 0; c < audioBuffer.numberOfChannels; c++) {
+    const channel = audioBuffer.getChannelData(c);
+    for (let i = 0; i < mono.length; i++) mono[i] += channel[i];
+  }
+  for (let i = 0; i < mono.length; i++) mono[i] /= audioBuffer.numberOfChannels;
 
   const totalBatches = Math.ceil(audioBuffer.length / batchSize);
   const values: number[] = [];
-  // Sample the analyser at each batch boundary by suspending the offline render.
-  // Track every chain and swallow late resume() rejections (the last suspend can
-  // fire after rendering has already completed) so no promise is left dangling.
-  const pending: Promise<void>[] = [];
   for (let i = 0; i < totalBatches; i++) {
-    pending.push(
-      offline
-        .suspend(i * batchDuration)
-        .then(() => {
-          values.push(preparer.process(batchSize));
-          return offline.resume();
-        })
-        .catch(() => {}),
-    );
+    const frame = new Float32Array(batchSize);
+    const end = i * batchSize;
+    const start = Math.max(0, end - batchSize);
+    frame.set(mono.subarray(start, end), batchSize - (end - start));
+    values.push(batchEnergy(byteFrequencyData(frame)));
   }
-  source.start(0);
-  await offline.startRendering();
-  await Promise.allSettled(pending);
-  source.stop();
   return { values, batchDuration };
 }
 
