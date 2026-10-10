@@ -35,8 +35,8 @@ func TestProjectService_Completion(t *testing.T) {
 			t.Fatalf("log %s: %v", notation, err)
 		}
 		goal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
-			ID: newTestUUID(t), TrickID: trick.ID, Metric: dbgen.MetricCatches,
-			Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 100,
+			ID: newTestUUID(t), TrickID: trick.ID,
+			Target: &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 100},
 		})
 		if err != nil {
 			t.Fatalf("goal %s: %v", notation, err)

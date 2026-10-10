@@ -168,6 +168,21 @@ func (q *Queries) ListProjectsByUser(ctx context.Context, userID pgtype.UUID) ([
 	return items, nil
 }
 
+const removeOtherProjectGoals = `-- name: RemoveOtherProjectGoals :exec
+DELETE FROM project_goal WHERE project_id = $1 AND NOT (goal_id = ANY ($2::uuid[]))
+`
+
+type RemoveOtherProjectGoalsParams struct {
+	ProjectID pgtype.UUID   `json:"project_id"`
+	Keep      []pgtype.UUID `json:"keep"`
+}
+
+// Takes every goal but keep out of a project; the goals themselves stay.
+func (q *Queries) RemoveOtherProjectGoals(ctx context.Context, arg RemoveOtherProjectGoalsParams) error {
+	_, err := q.db.Exec(ctx, removeOtherProjectGoals, arg.ProjectID, arg.Keep)
+	return err
+}
+
 const removeProjectGoal = `-- name: RemoveProjectGoal :exec
 DELETE FROM project_goal WHERE project_id = $1 AND goal_id = $2
 `

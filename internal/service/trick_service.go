@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -88,12 +89,15 @@ type TrickView struct {
 	SiteswapProps int32
 }
 
-// Create adds a new trick owned by owner.
+// Create adds a new trick owned by owner. Its siteswap is stored as the
+// pattern's canonical rotation (1663 becomes 6631), so rotations of one
+// pattern don't end up as tricks that look different; editing the trick
+// later keeps whatever notation is given.
 func (s *TrickService) Create(ctx context.Context, owner, id pgtype.UUID, f TrickFields) (dbgen.Trick, error) {
 	if f.unidentified() {
 		return dbgen.Trick{}, ErrUnidentifiedTrick
 	}
-	siteswapID, err := GetOrCreateSiteswap(ctx, s.q, f.Siteswap)
+	siteswapID, err := GetOrCreateSiteswap(ctx, s.q, CanonicalNotation(f.Siteswap))
 	if err != nil {
 		return dbgen.Trick{}, err
 	}
@@ -664,41 +668,64 @@ func (s *TrickService) ForSiteswap(ctx context.Context, owner pgtype.UUID, notat
 }
 
 // FindForSiteswap is ForSiteswap without the create: ErrNotFound when
-// owner has no trick for the notation (or it isn't a known siteswap).
+// owner has no trick for the notation or a rotation of it.
 func (s *TrickService) FindForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (dbgen.Trick, error) {
-	ss, err := s.q.GetSiteswapByNotation(ctx, strings.TrimSpace(notation))
+	trick, err := findForSiteswap(ctx, s.q, owner, notation)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return dbgen.Trick{}, ErrNotFound
-		}
-		return dbgen.Trick{}, fmt.Errorf("trick: look up siteswap: %w", err)
+		return dbgen.Trick{}, err
 	}
-	trick, err := s.q.GetOwnedTrickForSiteswap(ctx, dbgen.GetOwnedTrickForSiteswapParams{OwnerID: owner, SiteswapID: ss.ID})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return dbgen.Trick{}, ErrNotFound
-		}
-		return dbgen.Trick{}, fmt.Errorf("trick: look up by siteswap: %w", err)
+	if !trick.ID.Valid {
+		return dbgen.Trick{}, ErrNotFound
 	}
 	return trick, nil
 }
 
+// findForSiteswap looks up owner's trick for notation: one with exactly
+// that notation, else one with the pattern's canonical rotation, else
+// (a trick from before notations were normalized) any rotation. A zero
+// trick means there is none.
+func findForSiteswap(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, notation string) (dbgen.Trick, error) {
+	notation = strings.TrimSpace(notation)
+	for _, n := range slices.Compact([]string{notation, CanonicalNotation(notation)}) {
+		ss, err := q.GetSiteswapByNotation(ctx, n)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return dbgen.Trick{}, fmt.Errorf("trick: look up siteswap: %w", err)
+		}
+		trick, err := q.GetOwnedTrickForSiteswap(ctx, dbgen.GetOwnedTrickForSiteswapParams{OwnerID: owner, SiteswapID: ss.ID})
+		if err == nil {
+			return trick, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return dbgen.Trick{}, fmt.Errorf("trick: look up by siteswap: %w", err)
+		}
+	}
+	rotations, err := samePattern(ctx, q, owner, notation)
+	if err != nil || len(rotations) == 0 {
+		return dbgen.Trick{}, err
+	}
+	return rotations[0], nil
+}
+
 // trickForSiteswap is ForSiteswap against q, so callers can run it inside
-// their own transaction.
+// their own transaction. A rotation of notation counts as the same
+// pattern; a new trick gets the canonical rotation.
 func trickForSiteswap(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, notation string) (dbgen.Trick, bool, error) {
 	if strings.TrimSpace(notation) == "" {
 		return dbgen.Trick{}, false, ErrUnidentifiedTrick
 	}
-	siteswapID, err := GetOrCreateSiteswap(ctx, q, notation)
+	trick, err := findForSiteswap(ctx, q, owner, notation)
 	if err != nil {
 		return dbgen.Trick{}, false, err
 	}
-	trick, err := q.GetOwnedTrickForSiteswap(ctx, dbgen.GetOwnedTrickForSiteswapParams{OwnerID: owner, SiteswapID: siteswapID})
-	if err == nil {
+	if trick.ID.Valid {
 		return trick, false, nil
 	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return dbgen.Trick{}, false, fmt.Errorf("trick: look up by siteswap: %w", err)
+	siteswapID, err := GetOrCreateSiteswap(ctx, q, CanonicalNotation(notation))
+	if err != nil {
+		return dbgen.Trick{}, false, err
 	}
 	ss, err := q.GetSiteswap(ctx, siteswapID)
 	if err != nil {

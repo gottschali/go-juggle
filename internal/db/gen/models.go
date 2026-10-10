@@ -486,9 +486,9 @@ type Goal struct {
 	ID             pgtype.UUID        `json:"id"`
 	UserID         pgtype.UUID        `json:"user_id"`
 	TrickID        pgtype.UUID        `json:"trick_id"`
-	Metric         Metric             `json:"metric"`
-	Stat           GoalStat           `json:"stat"`
-	Comparator     Comparator         `json:"comparator"`
+	Metric         NullMetric         `json:"metric"`
+	Stat           NullGoalStat       `json:"stat"`
+	Comparator     NullComparator     `json:"comparator"`
 	Target         pgtype.Numeric     `json:"target"`
 	WindowSessions pgtype.Int4        `json:"window_sessions"`
 	Deadline       pgtype.Timestamptz `json:"deadline"`
@@ -500,6 +500,7 @@ type Goal struct {
 	DeletedAt      pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy      pgtype.UUID        `json:"deleted_by"`
 	Side           NullHandSide       `json:"side"`
+	Description    pgtype.Text        `json:"description"`
 }
 
 type PracticeLog struct {

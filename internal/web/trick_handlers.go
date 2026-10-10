@@ -74,6 +74,25 @@ func (b TrickInput) fields() service.TrickFields {
 	}
 }
 
+// trickGroupBody is tricks that share a pattern.
+type trickGroupBody struct {
+	Pattern string      `json:"pattern" doc:"The canonical rotation their siteswaps share"`
+	Tricks  []trickBody `json:"tricks" nullable:"false"`
+}
+
+// trickBodies renders tricks for viewer.
+func trickBodies(ctx context.Context, tricks *service.TrickService, viewer pgtype.UUID, list []dbgen.Trick) ([]trickBody, error) {
+	views, err := tricks.Views(ctx, list)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("failed to load tricks", err)
+	}
+	body := make([]trickBody, len(views))
+	for i, v := range views {
+		body[i] = toTrickBody(v, viewer)
+	}
+	return body, nil
+}
+
 type linkBody struct {
 	ID    string  `json:"id"`
 	Kind  string  `json:"kind" enum:"source,media" doc:"source: where the trick is documented or taught; media: an animation or video of it"`
@@ -123,7 +142,8 @@ func serviceErrStatus(err error) error {
 	case errors.Is(err, service.ErrForbidden):
 		return huma.Error403Forbidden("not owned by this user")
 	case errors.Is(err, service.ErrInvalidSiteswap), errors.Is(err, service.ErrUnidentifiedTrick), errors.Is(err, service.ErrInvalidSessionTimes),
-		errors.Is(err, service.ErrInvalidBatch), errors.Is(err, service.ErrInvalidIcon):
+		errors.Is(err, service.ErrInvalidBatch), errors.Is(err, service.ErrInvalidIcon), errors.Is(err, service.ErrInvalidGoal),
+		errors.Is(err, service.ErrInvalidMerge):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrSessionEnded), errors.Is(err, service.ErrSessionNotEmpty):
 		return huma.Error409Conflict(err.Error())
@@ -221,6 +241,42 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		return resp, nil
 	}, requireAuth(api, auth))
 
+	// The user's tricks for a pattern, rotations included, so adding a
+	// trick can say which ones the user already has.
+	huma.Get(api, "/tricks/same-pattern", func(ctx context.Context, input *struct {
+		Siteswap string `query:"siteswap" required:"true" minLength:"1" doc:"Siteswap notation"`
+	}) (*struct{ Body []trickBody }, error) {
+		user, _ := UserFromContext(ctx)
+		same, err := tricks.SamePattern(ctx, user.ID, input.Siteswap)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to look up tricks", err)
+		}
+		body, err := trickBodies(ctx, tricks, user.ID, same)
+		if err != nil {
+			return nil, err
+		}
+		return &struct{ Body []trickBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	// The user's tricks that share a pattern, e.g. 1663 and 6631 from an
+	// import: candidates for merging.
+	huma.Get(api, "/tricks/duplicates", func(ctx context.Context, _ *struct{}) (*struct{ Body []trickGroupBody }, error) {
+		user, _ := UserFromContext(ctx)
+		groups, err := tricks.Duplicates(ctx, user.ID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to look up duplicates", err)
+		}
+		body := make([]trickGroupBody, len(groups))
+		for i, g := range groups {
+			list, err := trickBodies(ctx, tricks, user.ID, g.Tricks)
+			if err != nil {
+				return nil, err
+			}
+			body[i] = trickGroupBody{Pattern: g.Pattern, Tricks: list}
+		}
+		return &struct{ Body []trickGroupBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
 	// The relations between tricks, as a graph: prerequisites,
 	// variations, and related tricks.
 	huma.Get(api, "/tricks/graph", func(ctx context.Context, input *struct {
@@ -302,6 +358,31 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			return nil, serviceErrStatus(err)
 		}
 		return &struct{}{}, nil
+	}, requireAuth(api, auth))
+
+	huma.Post(api, "/tricks/{id}/merge", func(ctx context.Context, input *struct {
+		ID   string `path:"id" doc:"The trick that stays"`
+		Body struct {
+			Sources []string `json:"sources" minItems:"1" maxItems:"20" doc:"The tricks merged into it, deleted afterwards"`
+			TrickInput
+		}
+	}) (*struct{ Body trickBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		sources := make([]pgtype.UUID, len(input.Body.Sources))
+		for i, s := range input.Body.Sources {
+			if sources[i], err = parseUUID(s); err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+		}
+		trick, err := tricks.Merge(ctx, user.ID, id, sources, input.Body.fields())
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(ctx, user, trick)
 	}, requireAuth(api, auth))
 
 	huma.Post(api, "/tricks/{id}/copy", func(ctx context.Context, input *struct {

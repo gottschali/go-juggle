@@ -7,3 +7,8 @@ RETURNING *;
 
 -- name: UnsnoozeTrick :exec
 DELETE FROM trick_snoozes WHERE user_id = $1 AND trick_id = $2;
+
+-- name: DeleteExpiredSnoozes :exec
+-- An expired snooze hides nothing, so snoozing again clears the user's
+-- old ones rather than keeping a row per trick ever snoozed.
+DELETE FROM trick_snoozes WHERE user_id = $1 AND until <= $2;

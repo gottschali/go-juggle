@@ -11,6 +11,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const deleteExpiredSnoozes = `-- name: DeleteExpiredSnoozes :exec
+DELETE FROM trick_snoozes WHERE user_id = $1 AND until <= $2
+`
+
+type DeleteExpiredSnoozesParams struct {
+	UserID pgtype.UUID        `json:"user_id"`
+	Until  pgtype.Timestamptz `json:"until"`
+}
+
+// An expired snooze hides nothing, so snoozing again clears the user's
+// old ones rather than keeping a row per trick ever snoozed.
+func (q *Queries) DeleteExpiredSnoozes(ctx context.Context, arg DeleteExpiredSnoozesParams) error {
+	_, err := q.db.Exec(ctx, deleteExpiredSnoozes, arg.UserID, arg.Until)
+	return err
+}
+
 const snoozeTrick = `-- name: SnoozeTrick :one
 INSERT INTO trick_snoozes (user_id, trick_id, until, created_at)
 VALUES ($1, $2, $3, $4)

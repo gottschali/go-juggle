@@ -311,7 +311,8 @@ export interface paths {
         put?: never;
         /** Post goals by ID achieve */
         post: operations["post-goals-by-id-achieve"];
-        delete?: never;
+        /** Delete goals by ID achieve */
+        delete: operations["delete-goals-by-id-achieve"];
         options?: never;
         head?: never;
         patch?: never;
@@ -913,6 +914,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tricks duplicates */
+        get: operations["list-tricks-duplicates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/for-siteswap": {
         parameters: {
             query?: never;
@@ -956,6 +974,23 @@ export interface paths {
         };
         /** List tricks least recent */
         get: operations["list-tricks-least-recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/same-pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tricks same pattern */
+        get: operations["list-tricks-same-pattern"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1047,6 +1082,23 @@ export interface paths {
         get: operations["list-tricks-by-id-lists"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post tricks by ID merge */
+        post: operations["post-tricks-by-id-merge"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1216,6 +1268,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AchievedGoalBody: {
+            /** @description Local date the goal was achieved, YYYY-MM-DD */
+            date: string;
+            goal: components["schemas"]["GoalBody"];
+        };
         ActivityBody: {
             /**
              * Format: uri
@@ -1223,6 +1280,8 @@ export interface components {
              * @example /api/v1/schemas/ActivityBody.json
              */
             readonly $schema?: string;
+            /** @description Goals achieved within the range, oldest first */
+            achievements: components["schemas"]["AchievedGoalBody"][];
             /** @description Days with practice only, oldest first */
             days: components["schemas"]["DayActivityBody"][];
             streak: components["schemas"]["StreakBody"];
@@ -1552,7 +1611,11 @@ export interface components {
             /** @description Marked achieved, or the current value meets the target */
             achieved: boolean;
             achievedAt: string | null;
-            comparator: string;
+            /**
+             * @description Null for a custom goal
+             * @enum {string|null}
+             */
+            comparator: "gte" | "lte" | null;
             createdAt: string;
             /**
              * Format: double
@@ -1560,8 +1623,14 @@ export interface components {
              */
             current: number | null;
             deadline: string | null;
+            /** @description A custom goal's text, ticked off by hand; null for a stat goal */
+            description: string | null;
             id: string;
-            metric: string;
+            /**
+             * @description A stat goal's metric; null for a custom goal
+             * @enum {string|null}
+             */
+            metric: "catches" | "duration" | null;
             /**
              * Format: double
              * @description How close the goal is, from 0 to 1 (1 once achieved)
@@ -1572,9 +1641,16 @@ export interface components {
              * @enum {string|null}
              */
             side: "left" | "right" | null;
-            stat: string;
-            /** Format: double */
-            target: number;
+            /**
+             * @description Null for a custom goal
+             * @enum {string|null}
+             */
+            stat: "best" | "mean" | "total" | null;
+            /**
+             * Format: double
+             * @description Null for a custom goal
+             */
+            target: number | null;
             trick: components["schemas"]["GoalTrickBody"];
             trickId: string;
             updatedAt: string;
@@ -1714,12 +1790,17 @@ export interface components {
             videos: string[];
         };
         Item: {
+            /** @description A custom goal's text */
+            description?: string;
             /** @description Client-generated UUIDv7, used if the goal is created */
             id: string;
-            /** @description Instead of trickId: the user's trick for this siteswap, created if they have none */
+            /** @description Instead of trickId: the user's trick for this siteswap (or a rotation of it), created if they have none */
             siteswap?: string;
-            /** Format: double */
-            target: number;
+            /**
+             * Format: double
+             * @description A stat goal's target
+             */
+            target?: number;
             /** @description The trick the goal is on */
             trickId?: string;
         };
@@ -1831,13 +1912,18 @@ export interface components {
              */
             readonly $schema?: string;
             /** @enum {string} */
-            comparator: "gte" | "lte";
+            comparator?: "gte" | "lte";
             /** Format: date-time */
             deadline?: string;
-            /** @enum {string} */
-            stat: "best" | "mean" | "total";
+            /** @description A custom goal's new text */
+            description?: string;
+            /**
+             * @description A stat goal's new stat, comparator and target
+             * @enum {string}
+             */
+            stat?: "best" | "mean" | "total";
             /** Format: double */
-            target: number;
+            target?: number;
             /** Format: int32 */
             windowSessions?: number;
         };
@@ -2015,14 +2101,32 @@ export interface components {
              */
             readonly $schema?: string;
             /** @enum {string} */
-            comparator: "gte" | "lte";
+            comparator?: "gte" | "lte";
             items: components["schemas"]["Item"][] | null;
-            /** @enum {string} */
-            metric: "catches" | "duration";
+            /**
+             * @description The stat goals' metric, with stat and comparator; omit all three for custom goals
+             * @enum {string}
+             */
+            metric?: "catches" | "duration";
             /** @description A project of the user's to add every goal to */
             projectId?: string;
+            /** @description Take every other goal out of the project (they stay on their tricks) */
+            replaceProjectGoals?: boolean;
             /** @enum {string} */
-            stat: "best" | "mean" | "total";
+            stat?: "best" | "mean" | "total";
+        };
+        "Post-goals-by-id-achieveRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-goals-by-id-achieveRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description When it was achieved, if not just now
+             */
+            achievedAt?: string;
         };
         "Post-goalsRequest": {
             /**
@@ -2032,22 +2136,27 @@ export interface components {
              */
             readonly $schema?: string;
             /** @enum {string} */
-            comparator: "gte" | "lte";
+            comparator?: "gte" | "lte";
             /** Format: date-time */
             deadline?: string;
+            /** @description Instead of a stat target: a custom goal's text, which only the user ticks off */
+            description?: string;
             /** @description Client-generated UUIDv7 */
             id: string;
-            /** @enum {string} */
-            metric: "catches" | "duration";
+            /**
+             * @description A stat goal's metric, with stat, comparator and target; omit all four for a custom goal
+             * @enum {string}
+             */
+            metric?: "catches" | "duration";
             /**
              * @description Count only the logs on this hand
              * @enum {string}
              */
             side?: "left" | "right";
             /** @enum {string} */
-            stat: "best" | "mean" | "total";
+            stat?: "best" | "mean" | "total";
             /** Format: double */
-            target: number;
+            target?: number;
             trickId: string;
             /** Format: int32 */
             windowSessions?: number;
@@ -2236,6 +2345,25 @@ export interface components {
             label?: string;
             /** Format: uri */
             url: string;
+        };
+        "Post-tricks-by-id-mergeRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-tricks-by-id-mergeRequest.json
+             */
+            readonly $schema?: string;
+            description?: string;
+            /** Format: int32 */
+            difficulty?: number;
+            /** @description Trick name; a trick needs a name, a siteswap, or both */
+            name?: string;
+            /** Format: int32 */
+            numProps?: number;
+            /** @description Siteswap notation; empty for none */
+            siteswap?: string;
+            /** @description The tricks merged into it, deleted afterwards */
+            sources: string[] | null;
         };
         "Post-tricks-by-id-referencesRequest": {
             /**
@@ -2673,6 +2801,11 @@ export interface components {
             kind: "variation" | "prerequisite" | "related";
             /** @description The trick it refers to: from's prerequisite, variation, or related trick */
             to: string;
+        };
+        TrickGroupBody: {
+            /** @description The canonical rotation their siteswaps share */
+            pattern: string;
+            tricks: components["schemas"]["TrickBody"][];
         };
         TrickInput: {
             /**
@@ -3474,6 +3607,41 @@ export interface operations {
         };
     };
     "post-goals-by-id-achieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Post-goals-by-id-achieveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-goals-by-id-achieve": {
         parameters: {
             query?: never;
             header?: never;
@@ -5198,6 +5366,35 @@ export interface operations {
             };
         };
     };
+    "list-tricks-duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickGroupBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-tricks-for-siteswap": {
         parameters: {
             query: {
@@ -5282,6 +5479,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestedTrickBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-tricks-same-pattern": {
+        parameters: {
+            query: {
+                /** @description Siteswap notation */
+                siteswap: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"][] | null;
                 };
             };
             /** @description Error */
@@ -5574,6 +5803,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-tricks-by-id-merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The trick that stays */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-tricks-by-id-mergeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
                 };
             };
             /** @description Error */

@@ -1,13 +1,50 @@
+import type { QueryClient } from '@tanstack/react-query'
 import type { Goal, Metric } from '../api/types'
-import { formatDuration } from './duration'
+import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
 
-/** A goal in words, e.g. "best ≥ 100 catches", "total ≥ 1h 00m 00s" or "best ≥ 20 catches, left". */
-export function goalSummary(goal: Pick<Goal, 'stat' | 'comparator' | 'target' | 'metric'> & { side?: Goal['side'] }): string {
-  const op = goal.comparator === 'gte' ? '≥' : '≤'
+/** How long a custom goal's text may be, as the server checks. */
+export const MAX_GOAL_DESCRIPTION = 200
+
+type GoalShape = Pick<Goal, 'stat' | 'comparator' | 'target' | 'metric'> & {
+  description?: string | null
+  side?: Goal['side']
+}
+
+/** A stat goal: one on a stat of the trick's logs, which practice can meet. */
+export type StatGoal<G extends GoalShape = Goal> = G & {
+  metric: Metric
+  stat: NonNullable<Goal['stat']>
+  comparator: NonNullable<Goal['comparator']>
+  target: number
+}
+
+/**
+ * Whether goal is a stat goal rather than a custom one (a text only its
+ * owner ticks off, e.g. "PLZ Challenge 1663: Gruyères").
+ */
+export const isStatGoal = <G extends GoalShape>(goal: G): goal is StatGoal<G> =>
+  goal.metric != null && goal.stat != null && goal.comparator != null && goal.target != null
+
+/**
+ * A goal in words, e.g. "best ≥ 100 catches", "total ≥ 1h 00m 00s" or
+ * "best ≥ 20 catches, left", or a custom goal's text.
+ */
+export function goalSummary(goal: GoalShape): string {
   const side = goal.side ? `, ${sideLabel(goal.side).toLowerCase()}` : ''
+  if (!isStatGoal(goal)) return `${goal.description ?? ''}${side}`
+  const op = goal.comparator === 'gte' ? '≥' : '≤'
   if (goal.metric === 'duration') return `${goal.stat} ${op} ${formatDuration(goal.target)}${side}`
   return `${goal.stat} ${op} ${goal.target} ${goal.metric}${side}`
+}
+
+/**
+ * Where a stat goal's stat stands, e.g. "57 catches"'s "57", or null for a
+ * custom goal and a stat goal without logs.
+ */
+export function goalCurrent(goal: Goal): string | null {
+  if (!isStatGoal(goal) || goal.current == null) return null
+  return formatMetricValue(goal.metric, goal.current, goal.stat === 'mean' ? 1 : 0)
 }
 
 /** A goal with its trick, e.g. "753: best ≥ 100 catches". */
@@ -85,4 +122,12 @@ export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'
     case 'added':
       return sorted
   }
+}
+
+/**
+ * Refetches what shows a goal: the goal lists (a trick's and the
+ * profile's), projects, and the activity heatmap's achievements.
+ */
+export function invalidateGoals(queryClient: QueryClient) {
+  for (const key of ['goals', 'projects', 'project', 'activity']) queryClient.invalidateQueries({ queryKey: [key] })
 }

@@ -4,10 +4,12 @@ import { lazy, useMemo, useState } from 'react'
 import { dangerColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListIcon, SearchIcon } from '../icons'
-import { fetchMountainDataset, filterMountains, imageCredit } from '../lib/mountainData'
+import { useSiteswapChallenge } from '../hooks/useSiteswapChallenge'
+import { fetchMountainDataset, filterMountains, imageCredit, MOUNTAIN_CHALLENGE, mountainChallengeEntry } from '../lib/mountainData'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { MountainThumbnail } from './MountainThumbnail'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
+import { ChallengeBar, ChallengeStatusCell } from './SiteswapChallenge'
 import { SiteswapLink } from './SiteswapLink'
 
 // leaflet is only needed here (and on the PLZ page), keep it out of the main bundle
@@ -20,6 +22,8 @@ export function MountainSiteswapsPanel() {
   const query = useQuery({ queryKey: ['mountain-dataset'], queryFn: fetchMountainDataset })
   const entries = useMemo(() => query.data?.entries ?? [], [query.data])
   const visible = useMemo(() => filterMountains(entries, search), [entries, search])
+  const challengeEntries = useMemo(() => entries.map(mountainChallengeEntry), [entries])
+  const challenge = useSiteswapChallenge(MOUNTAIN_CHALLENGE, challengeEntries)
 
   if (query.error instanceof Error) {
     return (
@@ -31,13 +35,21 @@ export function MountainSiteswapsPanel() {
 
   return (
     <Stack gap="sm">
-      <Text size="sm" c="dimmed">
-        {entries.length} of the mountains in{' '}
-        <Anchor href={query.data?.source} target="_blank" rel="noopener noreferrer">
-          Wikipedia's list of Swiss mountains
-        </Anchor>{' '}
-        have a height in metres that is a valid siteswap.
-      </Text>
+      <ChallengeBar
+        challenge={challenge}
+        noun="mountains"
+        where="on its summit"
+        pitch="Climb them all: the Mountain Challenge tracks which heights you have juggled on the summit."
+        summary={
+          <>
+            {entries.length} of the mountains in{' '}
+            <Anchor href={query.data?.source} target="_blank" rel="noopener noreferrer">
+              Wikipedia's list of Swiss mountains
+            </Anchor>{' '}
+            have a height in metres that is a valid siteswap.
+          </>
+        }
+      />
 
       <Group gap="sm" justify="space-between">
         <TextInput
@@ -74,6 +86,7 @@ export function MountainSiteswapsPanel() {
               <Table.Th>Normalized</Table.Th>
               <Table.Th>Balls</Table.Th>
               <Table.Th>Region</Table.Th>
+              {challenge.project ? <Table.Th>Challenge</Table.Th> : null}
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -106,6 +119,11 @@ export function MountainSiteswapsPanel() {
                 <Table.Td>
                   <Text size="sm">{[entry.region, entry.massif].filter(Boolean).join(', ')}</Text>
                 </Table.Td>
+                {challenge.project ? (
+                  <Table.Td>
+                    <ChallengeStatusCell entryKey={entry.height} challenge={challenge} />
+                  </Table.Td>
+                ) : null}
               </Table.Tr>
             ))}
           </Table.Tbody>

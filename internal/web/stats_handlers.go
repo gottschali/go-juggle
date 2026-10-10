@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	// The server image has no system zone database; activity days are
@@ -56,8 +57,14 @@ type streakBody struct {
 }
 
 type activityBody struct {
-	Days   []dayActivityBody `json:"days" nullable:"false" doc:"Days with practice only, oldest first"`
-	Streak streakBody        `json:"streak"`
+	Days         []dayActivityBody  `json:"days" nullable:"false" doc:"Days with practice only, oldest first"`
+	Streak       streakBody         `json:"streak"`
+	Achievements []achievedGoalBody `json:"achievements" nullable:"false" doc:"Goals achieved within the range, oldest first"`
+}
+
+type achievedGoalBody struct {
+	Date string   `json:"date" doc:"Local date the goal was achieved, YYYY-MM-DD"`
+	Goal goalBody `json:"goal"`
 }
 
 type suggestedTrickBody struct {
@@ -68,6 +75,7 @@ type suggestedTrickBody struct {
 func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	stats := service.NewStatsService(deps.Queries)
+	goals := service.NewGoalService(deps.Queries)
 
 	// Profile-level totals across all of the user's practice.
 	huma.Get(api, "/stats/summary", func(ctx context.Context, _ *struct{}) (*struct{ Body statsSummaryBody }, error) {
@@ -115,6 +123,29 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 		for i, d := range days {
 			body.Days[i] = dayActivityBody{Date: d.Date, Logs: d.Logs, Sessions: d.Sessions, Seconds: d.Seconds}
+		}
+		achievements, err := goals.Achievements(ctx, user.ID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to load achieved goals", err)
+		}
+		slices.SortFunc(achievements, func(a, b service.GoalAchievement) int { return a.At.Compare(b.At) })
+		var inRange []service.GoalAchievement
+		for _, a := range achievements {
+			if date := a.At.In(loc).Format(time.DateOnly); date >= input.From && date <= input.To {
+				inRange = append(inRange, a)
+			}
+		}
+		views := make([]service.GoalView, len(inRange))
+		for i, a := range inRange {
+			views[i] = a.Goal
+		}
+		goalList, err := goalBodies(ctx, tricks, views)
+		if err != nil {
+			return nil, err
+		}
+		body.Achievements = make([]achievedGoalBody, len(inRange))
+		for i, a := range inRange {
+			body.Achievements[i] = achievedGoalBody{Date: a.At.In(loc).Format(time.DateOnly), Goal: goalList[i]}
 		}
 		return &struct{ Body activityBody }{Body: body}, nil
 	}, requireAuth(api, auth))

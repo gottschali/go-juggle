@@ -26,6 +26,14 @@ type Querier interface {
 	// Accounts (the system account aside) and how many are banned or were
 	// active within the last day, week, and month.
 	AdminUserCounts(ctx context.Context) (AdminUserCountsRow, error)
+	// Puts goal_id into every project from_goal_id is in.
+	CopyProjectGoalMemberships(ctx context.Context, arg CopyProjectGoalMembershipsParams) error
+	// A snooze on either trick carries over; the later one wins.
+	CopyTrickSnoozesTo(ctx context.Context, arg CopyTrickSnoozesToParams) error
+	// Moving everything that hangs off a trick (source) onto another (target),
+	// for TrickService.Merge. Each query keeps the target's unique keys intact:
+	// what the target already has stays, the source's copy is dropped.
+	CopyTrickTagsTo(ctx context.Context, arg CopyTrickTagsToParams) error
 	CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, error)
 	CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error)
 	CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error)
@@ -47,14 +55,27 @@ type Querier interface {
 	// Removes the built-in facts the data no longer has.
 	DeleteBuiltinTriviaExcept(ctx context.Context, keep []string) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) error
+	// An expired snooze hides nothing, so snoozing again clears the user's
+	// old ones rather than keeping a row per trick ever snoozed.
+	DeleteExpiredSnoozes(ctx context.Context, arg DeleteExpiredSnoozesParams) error
 	DeleteSession(ctx context.Context, id pgtype.UUID) error
 	DeleteTrickLink(ctx context.Context, id pgtype.UUID) error
+	DeleteTrickLinksOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrickNote(ctx context.Context, arg DeleteTrickNoteParams) error
+	DeleteTrickNotesOf(ctx context.Context, trickID pgtype.UUID) error
+	DeleteTrickSnoozesOf(ctx context.Context, trickID pgtype.UUID) error
+	DeleteTrickTagsOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrivia(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
 	DeleteUserSessions(ctx context.Context, userID pgtype.UUID) error
+	// The target's deleted items in the lists the source is live in, which
+	// would otherwise block moving the source's item there (the key is
+	// (list, trick), tombstones included).
+	DropTrickListTombstones(ctx context.Context, arg DropTrickListTombstonesParams) error
 	// Ending a paused session closes its pause first.
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
+	// FindEqualGoal for a custom goal: the same text on the same trick.
+	FindEqualCustomGoal(ctx context.Context, arg FindEqualCustomGoalParams) (Goal, error)
 	// A live goal of the user's on a trick that asks for exactly this, so
 	// setting the same goal again reuses it instead of adding a duplicate.
 	FindEqualGoal(ctx context.Context, arg FindEqualGoalParams) (Goal, error)
@@ -105,6 +126,10 @@ type Querier interface {
 	// built-in ones, own first. is_built_in marks the system account's lists;
 	// other owners stay anonymous.
 	ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error)
+	// Every user's live goals on a trick, achieved ones first, so merging
+	// keeps an achieved goal over an equal open one.
+	ListLiveGoalsOfTrick(ctx context.Context, trickID pgtype.UUID) ([]Goal, error)
+	ListLiveLogsOfTricks(ctx context.Context, trickIds []pgtype.UUID) ([]PracticeLog, error)
 	ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error)
 	ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams) ([]PracticeLog, error)
 	// A page of a user's logs, newest first, from just before a time: the
@@ -113,6 +138,10 @@ type Querier interface {
 	// Every live log of a user with its trick and session, oldest first: the
 	// rows of the practice CSV export.
 	ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]ListLogsForExportRow, error)
+	// The owner's live tricks that have a siteswap, with its notation, in
+	// GetOwnedTrickForSiteswap's order of preference: finding the tricks that
+	// share a pattern (rotations included) needs every notation at hand.
+	ListOwnedSiteswapTricks(ctx context.Context, ownerID pgtype.UUID) ([]ListOwnedSiteswapTricksRow, error)
 	ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
 	// Every (project, live goal) pair of a user's live projects, oldest
 	// membership first: one query for the whole projects page. A deleted
@@ -155,6 +184,7 @@ type Querier interface {
 	// Which of a user's own lists hold a trick: backs the trick page's save
 	// control.
 	ListTrickListsContaining(ctx context.Context, arg ListTrickListsContainingParams) ([]pgtype.UUID, error)
+	ListTrickNotesOf(ctx context.Context, trickIds []pgtype.UUID) ([]TrickNote, error)
 	ListTricksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Trick, error)
 	ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([]Trick, error)
 	// The facts about a pattern and its rotations: built-in ones first (in
@@ -165,13 +195,27 @@ type Querier interface {
 	// indexes. The key is arbitrary but fixed.
 	LockBuiltinSeed(ctx context.Context) error
 	MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedParams) (Goal, error)
+	MoveTrickGoals(ctx context.Context, arg MoveTrickGoalsParams) error
+	// The source's links the target doesn't have; DeleteTrickLinksOf drops the
+	// rest.
+	MoveTrickLinks(ctx context.Context, arg MoveTrickLinksParams) error
+	// The source's place in each list the target isn't on yet.
+	MoveTrickListItems(ctx context.Context, arg MoveTrickListItemsParams) error
+	MoveTrickLogs(ctx context.Context, arg MoveTrickLogsParams) error
+	// Points the source's live references (both ways) at the target, unless
+	// that would make one refer to itself or repeat one the target has.
+	MoveTrickReferences(ctx context.Context, arg MoveTrickReferencesParams) error
 	PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error)
+	// Takes every goal but keep out of a project; the goals themselves stay.
+	RemoveOtherProjectGoals(ctx context.Context, arg RemoveOtherProjectGoalsParams) error
 	RemoveProjectGoal(ctx context.Context, arg RemoveProjectGoalParams) error
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
 	ResumePracticeSession(ctx context.Context, arg ResumePracticeSessionParams) (PracticeSession, error)
 	SessionHasLogs(ctx context.Context, sessionID pgtype.UUID) (bool, error)
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
+	// Turns a log into the summary of a merged (session, metric).
+	SetMergedLog(ctx context.Context, arg SetMergedLogParams) error
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetUserBanned(ctx context.Context, arg SetUserBannedParams) (User, error)
 	SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error
@@ -184,7 +228,9 @@ type Querier interface {
 	SoftDeleteTag(ctx context.Context, arg SoftDeleteTagParams) error
 	SoftDeleteTrick(ctx context.Context, arg SoftDeleteTrickParams) error
 	SoftDeleteTrickList(ctx context.Context, arg SoftDeleteTrickListParams) error
+	SoftDeleteTrickListItemsOf(ctx context.Context, arg SoftDeleteTrickListItemsOfParams) error
 	SoftDeleteTrickReference(ctx context.Context, arg SoftDeleteTrickReferenceParams) error
+	SoftDeleteTrickReferencesOf(ctx context.Context, arg SoftDeleteTrickReferencesOfParams) error
 	// Records that the user is active, at most once an hour.
 	TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error
 	TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error)
@@ -209,7 +255,9 @@ type Querier interface {
 	// rows. NULL only when no log for the metric recorded a value.
 	TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error)
 	UnfollowTrickList(ctx context.Context, arg UnfollowTrickListParams) error
+	UnmarkGoalAchieved(ctx context.Context, arg UnmarkGoalAchievedParams) (Goal, error)
 	UnsnoozeTrick(ctx context.Context, arg UnsnoozeTrickParams) error
+	UpdateCustomGoal(ctx context.Context, arg UpdateCustomGoalParams) (Goal, error)
 	UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, error)
 	UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeLog, error)
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)

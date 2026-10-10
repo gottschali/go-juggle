@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5"
@@ -23,41 +25,91 @@ func NewGoalService(q *dbgen.Queries) *GoalService {
 	return &GoalService{q: q}
 }
 
-// CreateGoalParams mirrors goal's columns.
+// ErrInvalidGoal is returned for a goal that is neither a complete stat
+// goal nor a custom one.
+var ErrInvalidGoal = errors.New("invalid goal")
+
+// MaxGoalDescription is how long a custom goal's text may be, matching the
+// goal table's check.
+const MaxGoalDescription = 200
+
+// GoalTarget is what a stat goal asks for: stat comparator target over
+// the trick's logs of metric, e.g. best >= 100 catches.
+type GoalTarget struct {
+	Metric     dbgen.Metric
+	Stat       dbgen.GoalStat
+	Comparator dbgen.Comparator
+	Target     float64
+}
+
+// CreateGoalParams mirrors goal's columns. A goal is a stat goal (Target
+// set) or a custom one (Description set), never both: a custom goal is a
+// short text only its owner can tick off, since nothing logged meets it.
 type CreateGoalParams struct {
 	ID             pgtype.UUID
 	TrickID        pgtype.UUID
-	Metric         dbgen.Metric
-	Stat           dbgen.GoalStat
-	Comparator     dbgen.Comparator
-	Target         float64
+	Target         *GoalTarget
+	Description    *string
 	WindowSessions *int32
 	Deadline       *time.Time
 	// Side limits the goal to logs on that hand, if set.
 	Side dbgen.NullHandSide
 }
 
+// goalColumns validates a goal's kind and turns it into goal's nullable
+// columns.
+func goalColumns(target *GoalTarget, description *string, window *int32) (dbgen.CreateGoalParams, error) {
+	var cols dbgen.CreateGoalParams
+	switch {
+	case (target == nil) == (description == nil):
+		return cols, fmt.Errorf("%w: a goal has either a target or a description", ErrInvalidGoal)
+	case description != nil:
+		text, err := goalDescription(*description)
+		if err != nil {
+			return cols, err
+		}
+		if window != nil {
+			return cols, fmt.Errorf("%w: a custom goal has no session window", ErrInvalidGoal)
+		}
+		cols.Description = pgtype.Text{String: text, Valid: true}
+	default:
+		n, err := numericFromFloat64(target.Target)
+		if err != nil {
+			return cols, fmt.Errorf("goal: target: %w", err)
+		}
+		cols.Metric = dbgen.NullMetric{Metric: target.Metric, Valid: true}
+		cols.Stat = dbgen.NullGoalStat{GoalStat: target.Stat, Valid: true}
+		cols.Comparator = dbgen.NullComparator{Comparator: target.Comparator, Valid: true}
+		cols.Target = n
+	}
+	return cols, nil
+}
+
+// goalDescription trims a custom goal's text and checks its length.
+func goalDescription(text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if text == "" || utf8.RuneCountInString(text) > MaxGoalDescription {
+		return "", fmt.Errorf("%w: a custom goal's text is 1 to %d characters", ErrInvalidGoal, MaxGoalDescription)
+	}
+	return text, nil
+}
+
 // Create adds a goal owned by owner.
 func (s *GoalService) Create(ctx context.Context, owner pgtype.UUID, p CreateGoalParams) (dbgen.Goal, error) {
-	target, err := numericFromFloat64(p.Target)
+	cols, err := goalColumns(p.Target, p.Description, p.WindowSessions)
 	if err != nil {
-		return dbgen.Goal{}, fmt.Errorf("goal: target: %w", err)
+		return dbgen.Goal{}, err
 	}
 	now := requiredTimestamptz(time.Now())
-	goal, err := s.q.CreateGoal(ctx, dbgen.CreateGoalParams{
-		ID:             p.ID,
-		UserID:         owner,
-		TrickID:        p.TrickID,
-		Metric:         p.Metric,
-		Stat:           p.Stat,
-		Comparator:     p.Comparator,
-		Target:         target,
-		WindowSessions: optionalInt4(p.WindowSessions),
-		Deadline:       optionalTimestamptz(p.Deadline),
-		CreatedAt:      now,
-		CreatedBy:      owner,
-		Side:           p.Side,
-	})
+	cols.ID = p.ID
+	cols.UserID = owner
+	cols.TrickID = p.TrickID
+	cols.WindowSessions = optionalInt4(p.WindowSessions)
+	cols.Deadline = optionalTimestamptz(p.Deadline)
+	cols.CreatedAt = now
+	cols.CreatedBy = owner
+	cols.Side = p.Side
+	goal, err := s.q.CreateGoal(ctx, cols)
 	if err != nil {
 		return dbgen.Goal{}, fmt.Errorf("goal: create: %w", err)
 	}
@@ -82,19 +134,47 @@ func (s *GoalService) ListByTrick(ctx context.Context, owner, trickID pgtype.UUI
 	return list, nil
 }
 
-// UpdateGoalParams edits an existing goal's target/window/deadline.
+// UpdateGoalParams edits an existing goal: a stat goal's stat,
+// comparator, target and window, or a custom goal's description, and
+// either one's deadline. The metric, and so the goal's kind, stays.
 type UpdateGoalParams struct {
 	Stat           dbgen.GoalStat
 	Comparator     dbgen.Comparator
 	Target         float64
+	Description    *string
 	WindowSessions *int32
 	Deadline       *time.Time
 }
 
 // Update edits a goal owner owns.
 func (s *GoalService) Update(ctx context.Context, owner, id pgtype.UUID, p UpdateGoalParams) (dbgen.Goal, error) {
-	if _, err := s.getOwned(ctx, owner, id); err != nil {
+	goal, err := s.getOwned(ctx, owner, id)
+	if err != nil {
 		return dbgen.Goal{}, err
+	}
+	now := requiredTimestamptz(time.Now())
+	if goal.Description.Valid {
+		if p.Description == nil {
+			return dbgen.Goal{}, fmt.Errorf("%w: a custom goal keeps its text", ErrInvalidGoal)
+		}
+		text, err := goalDescription(*p.Description)
+		if err != nil {
+			return dbgen.Goal{}, err
+		}
+		updated, err := s.q.UpdateCustomGoal(ctx, dbgen.UpdateCustomGoalParams{
+			ID:          id,
+			Description: pgtype.Text{String: text, Valid: true},
+			Deadline:    optionalTimestamptz(p.Deadline),
+			UpdatedAt:   now,
+			UpdatedBy:   owner,
+		})
+		if err != nil {
+			return dbgen.Goal{}, fmt.Errorf("goal: update: %w", err)
+		}
+		return updated, nil
+	}
+	if p.Description != nil {
+		return dbgen.Goal{}, fmt.Errorf("%w: a stat goal has no text", ErrInvalidGoal)
 	}
 	target, err := numericFromFloat64(p.Target)
 	if err != nil {
@@ -102,12 +182,12 @@ func (s *GoalService) Update(ctx context.Context, owner, id pgtype.UUID, p Updat
 	}
 	updated, err := s.q.UpdateGoal(ctx, dbgen.UpdateGoalParams{
 		ID:             id,
-		Stat:           p.Stat,
-		Comparator:     p.Comparator,
+		Stat:           dbgen.NullGoalStat{GoalStat: p.Stat, Valid: true},
+		Comparator:     dbgen.NullComparator{Comparator: p.Comparator, Valid: true},
 		Target:         target,
 		WindowSessions: optionalInt4(p.WindowSessions),
 		Deadline:       optionalTimestamptz(p.Deadline),
-		UpdatedAt:      requiredTimestamptz(time.Now()),
+		UpdatedAt:      now,
 		UpdatedBy:      owner,
 	})
 	if err != nil {
@@ -118,16 +198,38 @@ func (s *GoalService) Update(ctx context.Context, owner, id pgtype.UUID, p Updat
 
 // MarkAchieved records when a goal was achieved.
 func (s *GoalService) MarkAchieved(ctx context.Context, owner, id pgtype.UUID, achievedAt time.Time) (dbgen.Goal, error) {
+	now := time.Now()
+	if achievedAt.After(now.Add(time.Minute)) {
+		return dbgen.Goal{}, fmt.Errorf("%w: a goal can't be achieved in the future", ErrInvalidGoal)
+	}
 	if _, err := s.getOwned(ctx, owner, id); err != nil {
 		return dbgen.Goal{}, err
 	}
 	updated, err := s.q.MarkGoalAchieved(ctx, dbgen.MarkGoalAchievedParams{
 		ID:         id,
 		AchievedAt: requiredTimestamptz(achievedAt),
+		UpdatedAt:  requiredTimestamptz(now),
 		UpdatedBy:  owner,
 	})
 	if err != nil {
 		return dbgen.Goal{}, fmt.Errorf("goal: mark achieved: %w", err)
+	}
+	return updated, nil
+}
+
+// UnmarkAchieved takes back a goal's tick, e.g. one ticked by mistake. A
+// stat goal whose logs meet its target stays achieved regardless.
+func (s *GoalService) UnmarkAchieved(ctx context.Context, owner, id pgtype.UUID) (dbgen.Goal, error) {
+	if _, err := s.getOwned(ctx, owner, id); err != nil {
+		return dbgen.Goal{}, err
+	}
+	updated, err := s.q.UnmarkGoalAchieved(ctx, dbgen.UnmarkGoalAchievedParams{
+		ID:        id,
+		UpdatedAt: requiredTimestamptz(time.Now()),
+		UpdatedBy: owner,
+	})
+	if err != nil {
+		return dbgen.Goal{}, fmt.Errorf("goal: unmark achieved: %w", err)
 	}
 	return updated, nil
 }

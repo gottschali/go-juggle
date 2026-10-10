@@ -301,12 +301,16 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 	index := map[string]int{}
 	for _, r := range records {
 		key := strings.ToLower(r.TrickName)
+		if guess := siteswap.GuessFromName(r.TrickName); guess != "" && guess == strings.TrimSpace(r.TrickName) {
+			// Records named by a bare pattern: 1663 and 6631 are one trick.
+			key = "siteswap:" + CanonicalNotation(guess)
+		}
 		i, seen := index[key]
 		if !seen {
 			i = len(plan.Tricks)
 			index[key] = i
 			trick := ImportTrick{Name: r.TrickName, Siteswap: siteswap.GuessFromName(r.TrickName)}
-			if existing, ok := byName[key]; ok {
+			if existing, ok := byName[strings.ToLower(r.TrickName)]; ok {
 				trick.Existing, trick.ExistingName = existing.ID, existing.Name.String
 			} else if trick.Siteswap != "" {
 				if existing, err := NewTrickService(s.q, s.db).FindForSiteswap(ctx, owner, trick.Siteswap); err == nil {
@@ -403,7 +407,7 @@ func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []
 				if name == "" && strings.TrimSpace(t.Siteswap) == "" {
 					return fmt.Errorf("%w: a trick needs a name or a siteswap", ErrInvalidImport)
 				}
-				siteswapID, err := GetOrCreateSiteswap(ctx, q, t.Siteswap)
+				siteswapID, err := GetOrCreateSiteswap(ctx, q, CanonicalNotation(t.Siteswap))
 				if err != nil {
 					return fmt.Errorf("%w: %q: %w", ErrInvalidImport, name, err)
 				}

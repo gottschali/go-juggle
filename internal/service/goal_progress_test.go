@@ -3,6 +3,7 @@ package service
 import (
 	"math"
 	"testing"
+	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -22,7 +23,12 @@ func TestGoalProgress(t *testing.T) {
 		return []dbgen.TrickStatsRow{{Metric: dbgen.MetricCatches, TotalAttempts: 3, Best: num(t, best), Mean: num(t, mean), TotalValue: num(t, total)}}
 	}
 	goal := func(stat dbgen.GoalStat, cmp dbgen.Comparator, target float64) dbgen.Goal {
-		return dbgen.Goal{Metric: dbgen.MetricCatches, Stat: stat, Comparator: cmp, Target: num(t, target)}
+		return dbgen.Goal{
+			Metric:     dbgen.NullMetric{Metric: dbgen.MetricCatches, Valid: true},
+			Stat:       dbgen.NullGoalStat{GoalStat: stat, Valid: true},
+			Comparator: dbgen.NullComparator{Comparator: cmp, Valid: true},
+			Target:     num(t, target),
+		}
 	}
 	tests := []struct {
 		name         string
@@ -59,6 +65,16 @@ func TestGoalProgress(t *testing.T) {
 	if got := goalProgress(marked, nil); !got.Achieved || got.Progress != 1 {
 		t.Errorf("marked achieved = %+v, want achieved with progress 1", got)
 	}
+
+	// A custom goal ignores the logs: only ticking it off achieves it.
+	custom := dbgen.Goal{Description: pgtype.Text{String: "PLZ Challenge 1663", Valid: true}}
+	if got := goalProgress(custom, catches(1000, 500, 5000)); got.Achieved || got.Progress != 0 || got.Current != nil {
+		t.Errorf("custom goal with logs = %+v, want open with no current value", got)
+	}
+	custom.AchievedAt = pgtype.Timestamptz{Valid: true}
+	if got := goalProgress(custom, nil); !got.Achieved || got.Progress != 1 {
+		t.Errorf("ticked custom goal = %+v, want achieved with progress 1", got)
+	}
 }
 
 // The example from the projects feature: two goals of 100 catches, with
@@ -73,5 +89,44 @@ func TestProjectCompletion(t *testing.T) {
 	}
 	if empty := projectCompletion(nil); empty.Completed() {
 		t.Error("a project without goals isn't completed")
+	}
+}
+
+func TestAchievedSince(t *testing.T) {
+	day := func(d int) time.Time { return time.Date(2026, 10, d, 12, 0, 0, 0, time.UTC) }
+	catch := func(d int, v float64) dbgen.PracticeLog {
+		return dbgen.PracticeLog{
+			Metric: dbgen.MetricCatches, Attempts: 1, SumValue: num(t, v), MaxValue: num(t, v), MinValue: num(t, v),
+			PerformedAt: pgtype.Timestamptz{Time: day(d), Valid: true},
+		}
+	}
+	goal := func(stat dbgen.GoalStat, target float64) dbgen.Goal {
+		return dbgen.Goal{
+			Metric:     dbgen.NullMetric{Metric: dbgen.MetricCatches, Valid: true},
+			Stat:       dbgen.NullGoalStat{GoalStat: stat, Valid: true},
+			Comparator: dbgen.NullComparator{Comparator: dbgen.ComparatorGte, Valid: true},
+			Target:     num(t, target),
+		}
+	}
+	logs := []dbgen.PracticeLog{catch(1, 10), catch(2, 30), catch(3, 5), catch(4, 40)}
+	tests := []struct {
+		name   string
+		goal   dbgen.Goal
+		want   time.Time
+		wantOK bool
+	}{
+		{"best: the first log to reach it", goal(dbgen.GoalStatBest, 25), day(2), true},
+		{"total: the log that brings the sum there", goal(dbgen.GoalStatTotal, 45), day(3), true},
+		// Means 10, 20, 15, 21.25: over 18 on day 2, under on day 3, over again on day 4.
+		{"mean: the last climb over", goal(dbgen.GoalStatMean, 18), day(4), true},
+		{"not met", goal(dbgen.GoalStatBest, 100), time.Time{}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := achievedSince(tt.goal, logs)
+			if ok != tt.wantOK || !got.Equal(tt.want) {
+				t.Errorf("achievedSince = %v, %v; want %v, %v", got, ok, tt.want, tt.wantOK)
+			}
+		})
 	}
 }

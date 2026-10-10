@@ -89,6 +89,9 @@ func (s *StatsService) Snooze(ctx context.Context, owner, trickID pgtype.UUID) (
 	}
 	now := time.Now()
 	until := now.AddDate(0, 0, int(settings.SnoozeDays))
+	if err := s.q.DeleteExpiredSnoozes(ctx, dbgen.DeleteExpiredSnoozesParams{UserID: owner, Until: requiredTimestamptz(now)}); err != nil {
+		return time.Time{}, fmt.Errorf("stats: clear expired snoozes: %w", err)
+	}
 	if _, err := s.q.SnoozeTrick(ctx, dbgen.SnoozeTrickParams{
 		UserID: owner, TrickID: trickID, Until: requiredTimestamptz(until), CreatedAt: requiredTimestamptz(now),
 	}); err != nil {

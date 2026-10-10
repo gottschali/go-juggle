@@ -38,8 +38,8 @@ import {
   updateProject,
 } from '../api/projects'
 import type { Goal, GoalStat, Metric, Project } from '../api/types'
-import { formatMetricValue } from '../lib/duration'
-import { goalLabel, goalOrderOptions, goalSummary, sortGoals, type GoalOrder } from '../lib/goals'
+import { goalCurrent, goalLabel, goalOrderOptions, goalSummary, isStatGoal, sortGoals, type GoalOrder } from '../lib/goals'
+import { GoalAchieveButton } from './GoalAchieveButton'
 import { projectOrderOptions, sortProjects, type ProjectOrder } from '../lib/projectSort'
 import { looseOptionsFilter } from '../lib/search'
 import { isSingleGrapheme } from '../lib/text'
@@ -295,7 +295,7 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
           )}
           <Text size="sm" c="dimmed" truncate>
             {goalSummary(goal)}
-            {goal.current != null ? ` (now ${formatMetricValue(goal.metric, goal.current, goal.stat === 'mean' ? 1 : 0)})` : ''}
+            {goalCurrent(goal) != null ? ` (now ${goalCurrent(goal)})` : ''}
           </Text>
         </Group>
         <Group gap={4} wrap="nowrap">
@@ -303,11 +303,13 @@ function ProjectGoalRow({ project, goal }: { project: Project; goal: Goal }) {
             <Badge color={achievedColor} variant="light">
               Achieved
             </Badge>
-          ) : (
+          ) : !isStatGoal(goal) && project.owned ? (
+            <GoalAchieveButton goal={goal} />
+          ) : isStatGoal(goal) ? (
             <Text size="xs" c="dimmed">
               {Math.round(goal.progress * 100)}%
             </Text>
-          )}
+          ) : null}
           {project.owned ? (
           <Tooltip label="Remove from project (the goal stays)">
             <ActionIcon
