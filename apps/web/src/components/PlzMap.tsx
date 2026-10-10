@@ -6,8 +6,8 @@ import { useEffect } from 'react'
 import { Circle, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import type { PlzEntry } from '../lib/plzData'
 import type { LatLon } from '../lib/plzGeo'
-import type { PlzChallenge } from '../hooks/usePlzChallenge'
-import { PlzStatusCell } from './PlzChallenge'
+import type { SiteswapChallenge } from '../hooks/useSiteswapChallenge'
+import { ChallengeStatusCell } from './SiteswapChallenge'
 import { CantonFlag, TownCoat } from './PlzFlags'
 import { SiteswapLink } from './SiteswapLink'
 import { mapFilterColor } from '../colors'
@@ -45,7 +45,7 @@ function FlyToFilter({ center }: { center: LatLon | null }) {
 
 interface PlzMapProps {
   entries: PlzEntry[]
-  challenge: PlzChallenge
+  challenge: SiteswapChallenge
   filterCenter: LatLon | null
   radiusKm: number
 }
@@ -104,7 +104,7 @@ export default function PlzMap({
                       ) : null}
                       , {entry.balls} balls
                     </Text>
-                    {challenge.project ? <PlzStatusCell plz={entry.plz} challenge={challenge} /> : null}
+                    {challenge.project ? <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} /> : null}
                   </Stack>
                 </Popup>
               </Marker>

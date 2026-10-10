@@ -25,6 +25,10 @@ ON CONFLICT (project_id, goal_id) DO NOTHING;
 -- name: RemoveProjectGoal :exec
 DELETE FROM project_goal WHERE project_id = $1 AND goal_id = $2;
 
+-- name: RemoveOtherProjectGoals :exec
+-- Takes every goal but keep out of a project; the goals themselves stay.
+DELETE FROM project_goal WHERE project_id = $1 AND NOT (goal_id = ANY (sqlc.arg(keep)::uuid[]));
+
 -- name: ListProjectGoalsByUser :many
 -- Every (project, live goal) pair of a user's live projects, oldest
 -- membership first: one query for the whole projects page. A deleted

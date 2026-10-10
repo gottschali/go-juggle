@@ -3,9 +3,9 @@ import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
 import { groupBySiteswap, type PlzEntry } from '../lib/plzData'
 import { applyDirection, compareBy } from '../lib/tableSort'
-import type { PlzStatus } from '../lib/plzChallenge'
-import type { PlzChallenge } from '../hooks/usePlzChallenge'
-import { PlzStatusCell } from './PlzChallenge'
+import type { ChallengeStatus } from '../lib/siteswapChallenge'
+import type { SiteswapChallenge } from '../hooks/useSiteswapChallenge'
+import { ChallengeStatusCell } from './SiteswapChallenge'
 import { CantonFlag, TownCoat } from './PlzFlags'
 import { SiteswapLink } from './SiteswapLink'
 
@@ -14,11 +14,11 @@ export type PlzViewMode = 'plz' | 'siteswap'
 interface PlzTableProps {
   entries: PlzEntry[]
   viewMode: PlzViewMode
-  challenge: PlzChallenge
+  challenge: SiteswapChallenge
 }
 
 // Sorting by status puts the done ones first, then the partly done.
-const statusRank: Record<PlzStatus, number> = { done: 0, partial: 1, open: 2 }
+const statusRank: Record<ChallengeStatus, number> = { done: 0, partial: 1, open: 2 }
 
 const PAGE_SIZES = [25, 50, 100, 300]
 const DEFAULT_PAGE_SIZE = 50
@@ -38,7 +38,7 @@ function PlzEntriesTable({
   compact = false,
 }: {
   entries: PlzEntry[]
-  challenge: PlzChallenge
+  challenge: SiteswapChallenge
   compact?: boolean
 }) {
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<PlzEntry>>({
@@ -126,7 +126,7 @@ function PlzEntriesTable({
                 accessor: 'status',
                 title: 'Challenge',
                 sortable: true,
-                render: (entry: PlzEntry) => <PlzStatusCell plz={entry.plz} challenge={challenge} />,
+                render: (entry: PlzEntry) => <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} />,
               },
             ]
           : []),
@@ -143,7 +143,7 @@ interface SiteswapGroupRow {
   entries: PlzEntry[]
 }
 
-function SiteswapGroupsTable({ entries, challenge }: { entries: PlzEntry[]; challenge: PlzChallenge }) {
+function SiteswapGroupsTable({ entries, challenge }: { entries: PlzEntry[]; challenge: SiteswapChallenge }) {
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<SiteswapGroupRow>>({
     columnAccessor: 'siteswap',
     direction: 'asc',

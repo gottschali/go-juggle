@@ -101,6 +101,8 @@ export { BellSimpleZIcon as SnoozeIcon } from '@phosphor-icons/react/dist/icons/
 export { FireIcon as StreakIcon } from '@phosphor-icons/react/dist/icons/Fire'
 export { TargetIcon as GoalIcon } from '@phosphor-icons/react/dist/icons/Target'
 export { FlagIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Flag'
+export { NotePencilIcon as CustomGoalIcon } from '@phosphor-icons/react/dist/icons/NotePencil'
+export { ArrowUUpLeftIcon as UndoIcon } from '@phosphor-icons/react/dist/icons/ArrowUUpLeft'
 export { CirclesThreeIcon as PropsIcon } from '@phosphor-icons/react/dist/icons/CirclesThree'
 export { MetronomeIcon } from '@phosphor-icons/react/dist/icons/Metronome'
 export { MicrophoneIcon } from '@phosphor-icons/react/dist/icons/Microphone'
@@ -116,6 +118,7 @@ export { CodeIcon } from '@phosphor-icons/react/dist/icons/Code'
 export { GraphIcon as TrickGraphIcon } from '@phosphor-icons/react/dist/icons/Graph'
 export { TagIcon } from '@phosphor-icons/react/dist/icons/Tag'
 export { HandPalmIcon as HandSideIcon } from '@phosphor-icons/react/dist/icons/HandPalm'
+export { GitMergeIcon as MergeIcon } from '@phosphor-icons/react/dist/icons/GitMerge'
 
 // About
 export { HeartIcon as LoveIcon } from '@phosphor-icons/react/dist/icons/Heart'

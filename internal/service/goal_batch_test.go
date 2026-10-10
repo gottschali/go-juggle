@@ -81,3 +81,73 @@ func TestGoalBatchService_Set(t *testing.T) {
 	}
 	_ = pgtype.UUID{}
 }
+
+// The PLZ Challenge's goals: custom ones, two rotations on one trick, and
+// they replace the project's earlier catches goals.
+func TestGoalBatchService_SetCustom(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	tricks := NewTrickService(q, pool)
+	projects := NewProjectService(q, pool)
+	batches := NewGoalBatchService(q, pool)
+
+	project, err := projects.Create(ctx, owner.ID, newTestUUID(t), "PLZ Challenge", nil, nil)
+	if err != nil {
+		t.Fatalf("create project: %v", err)
+	}
+	old, err := batches.Set(ctx, owner.ID, GoalBatchParams{
+		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, ProjectID: project.ID,
+		Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "1663", Target: 8}},
+	})
+	if err != nil {
+		t.Fatalf("Set catches: %v", err)
+	}
+
+	params := GoalBatchParams{
+		ProjectID:           project.ID,
+		ReplaceProjectGoals: true,
+		Items: []GoalBatchItem{
+			{ID: newTestUUID(t), Siteswap: "1663", Description: "PLZ Challenge 1663"},
+			{ID: newTestUUID(t), Siteswap: "6631", Description: "PLZ Challenge 6631"},
+		},
+	}
+	goals, err := batches.Set(ctx, owner.ID, params)
+	if err != nil {
+		t.Fatalf("Set custom: %v", err)
+	}
+	if len(goals) != 2 || goals[0].TrickID != old[0].TrickID || goals[1].TrickID != old[0].TrickID {
+		t.Fatalf("custom goals = %+v, want both on the trick the catches goal is on", goals)
+	}
+	if goals[0].Metric.Valid || goals[0].Description.String != "PLZ Challenge 1663" {
+		t.Errorf("goal = %+v, want a custom goal with its text", goals[0])
+	}
+	if same, _ := tricks.SamePattern(ctx, owner.ID, "1663"); len(same) != 1 {
+		t.Errorf("tricks for 1663's pattern = %d, want 1", len(same))
+	}
+	view, err := projects.Get(ctx, owner.ID, project.ID)
+	if err != nil || len(view.Goals) != 2 {
+		t.Fatalf("project goals = %+v, %v; want just the two custom goals", view.Goals, err)
+	}
+	if all, _ := NewGoalService(q).ListByUser(ctx, owner.ID); len(all) != 3 {
+		t.Errorf("user has %d goals, want 3: the replaced one stays on its trick", len(all))
+	}
+
+	// Again: the equal custom goals are reused.
+	params.Items[0].ID, params.Items[1].ID = newTestUUID(t), newTestUUID(t)
+	again, err := batches.Set(ctx, owner.ID, params)
+	if err != nil || again[0].ID != goals[0].ID || again[1].ID != goals[1].ID {
+		t.Errorf("setting the custom goals again = %v; want the same goals", err)
+	}
+
+	if _, err := batches.Set(ctx, owner.ID, GoalBatchParams{
+		Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "3"}},
+	}); !errors.Is(err, ErrInvalidGoal) {
+		t.Errorf("custom goal without text: err = %v, want ErrInvalidGoal", err)
+	}
+	if _, err := batches.Set(ctx, owner.ID, GoalBatchParams{
+		ReplaceProjectGoals: true, Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "3", Description: "x"}},
+	}); !errors.Is(err, ErrInvalidBatch) {
+		t.Errorf("replacing without a project: err = %v, want ErrInvalidBatch", err)
+	}
+}

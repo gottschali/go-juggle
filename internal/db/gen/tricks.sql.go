@@ -186,6 +186,42 @@ func (q *Queries) IsTrickReadable(ctx context.Context, arg IsTrickReadableParams
 	return readable, err
 }
 
+const listOwnedSiteswapTricks = `-- name: ListOwnedSiteswapTricks :many
+SELECT t.id, s.notation
+FROM tricks t
+JOIN siteswaps s ON s.id = t.siteswap_id
+WHERE t.owner_id = $1 AND t.deleted_at IS NULL
+ORDER BY (t.name IS NULL) DESC, t.created_at
+`
+
+type ListOwnedSiteswapTricksRow struct {
+	ID       pgtype.UUID `json:"id"`
+	Notation string      `json:"notation"`
+}
+
+// The owner's live tricks that have a siteswap, with its notation, in
+// GetOwnedTrickForSiteswap's order of preference: finding the tricks that
+// share a pattern (rotations included) needs every notation at hand.
+func (q *Queries) ListOwnedSiteswapTricks(ctx context.Context, ownerID pgtype.UUID) ([]ListOwnedSiteswapTricksRow, error) {
+	rows, err := q.db.Query(ctx, listOwnedSiteswapTricks, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOwnedSiteswapTricksRow{}
+	for rows.Next() {
+		var i ListOwnedSiteswapTricksRow
+		if err := rows.Scan(&i.ID, &i.Notation); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listReadableTricks = `-- name: ListReadableTricks :many
 SELECT id, owner_id, name, siteswap_id, description, difficulty, num_props, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tricks t
 WHERE t.deleted_at IS NULL

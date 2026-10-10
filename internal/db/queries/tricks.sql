@@ -65,6 +65,16 @@ RETURNING *;
 -- name: SoftDeleteTrick :exec
 UPDATE tricks SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1;
 
+-- name: ListOwnedSiteswapTricks :many
+-- The owner's live tricks that have a siteswap, with its notation, in
+-- GetOwnedTrickForSiteswap's order of preference: finding the tricks that
+-- share a pattern (rotations included) needs every notation at hand.
+SELECT t.id, s.notation
+FROM tricks t
+JOIN siteswaps s ON s.id = t.siteswap_id
+WHERE t.owner_id = $1 AND t.deleted_at IS NULL
+ORDER BY (t.name IS NULL) DESC, t.created_at;
+
 -- name: GetOwnedTrickForSiteswap :one
 -- The owner's trick for a siteswap, preferring the siteswap-only one (the
 -- one saving a bare pattern creates) over a named trick that happens to

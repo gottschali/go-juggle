@@ -1,6 +1,6 @@
 -- name: CreateGoal :one
-INSERT INTO goal (id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, created_at, created_by, updated_at, updated_by, side)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $10, $11, $12)
+INSERT INTO goal (id, user_id, trick_id, metric, stat, comparator, target, description, window_sessions, deadline, created_at, created_by, updated_at, updated_by, side)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $11, $12, $13)
 RETURNING *;
 
 -- name: GetGoal :one
@@ -17,8 +17,18 @@ UPDATE goal SET stat = $2, comparator = $3, target = $4, window_sessions = $5, d
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 
+-- name: UpdateCustomGoal :one
+UPDATE goal SET description = $2, deadline = $3, updated_at = $4, updated_by = $5
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING *;
+
 -- name: MarkGoalAchieved :one
-UPDATE goal SET achieved_at = $2, updated_at = $2, updated_by = $3
+UPDATE goal SET achieved_at = $2, updated_at = $3, updated_by = $4
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING *;
+
+-- name: UnmarkGoalAchieved :one
+UPDATE goal SET achieved_at = NULL, updated_at = $2, updated_by = $3
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 
@@ -32,5 +42,13 @@ SELECT * FROM goal
 WHERE user_id = $1 AND trick_id = $2 AND metric = $3 AND stat = $4 AND comparator = $5 AND target = $6
   AND side IS NOT DISTINCT FROM $7
   AND window_sessions IS NULL AND deadline IS NULL AND deleted_at IS NULL
+ORDER BY created_at
+LIMIT 1;
+
+-- name: FindEqualCustomGoal :one
+-- FindEqualGoal for a custom goal: the same text on the same trick.
+SELECT * FROM goal
+WHERE user_id = $1 AND trick_id = $2 AND description = $3 AND side IS NOT DISTINCT FROM $4
+  AND deadline IS NULL AND deleted_at IS NULL
 ORDER BY created_at
 LIMIT 1;

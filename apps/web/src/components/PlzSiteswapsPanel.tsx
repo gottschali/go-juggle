@@ -1,4 +1,4 @@
-import { Alert, Group, SegmentedControl, Stack, TextInput } from '@mantine/core'
+import { Alert, Group, SegmentedControl, Stack, Text, TextInput } from '@mantine/core'
 import { SearchIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useMemo, useState } from 'react'
@@ -6,8 +6,9 @@ import { fetchPlzDataset, filterEntries } from '../lib/plzData'
 import { withinRadius } from '../lib/plzGeo'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { PlzLocationFilter, type LocationFilterValue } from './PlzLocationFilter'
-import { usePlzChallenge } from '../hooks/usePlzChallenge'
-import { PlzChallengeBar } from './PlzChallenge'
+import { useSiteswapChallenge } from '../hooks/useSiteswapChallenge'
+import { PLZ_CHALLENGE, plzChallengeEntry } from '../lib/plzChallenge'
+import { ChallengeBar } from './SiteswapChallenge'
 import { PlzTable, type PlzViewMode } from './PlzTable'
 import { dangerColor } from '../colors'
 
@@ -30,7 +31,8 @@ export function PlzSiteswapsPanel() {
     return filterEntries(inRadius, search)
   }, [entries, location, radiusKm, search])
 
-  const challenge = usePlzChallenge(entries)
+  const challengeEntries = useMemo(() => entries.map(plzChallengeEntry), [entries])
+  const challenge = useSiteswapChallenge(PLZ_CHALLENGE, challengeEntries)
 
   if (query.error instanceof Error) {
     return (
@@ -42,7 +44,26 @@ export function PlzSiteswapsPanel() {
 
   return (
     <Stack gap="sm">
-      <PlzChallengeBar entries={entries} challenge={challenge} shown={visibleEntries.length} />
+      <ChallengeBar
+        challenge={challenge}
+        noun="postal codes"
+        where="in its town"
+        pitch="Collect them all: the PLZ Challenge tracks which ones you have juggled in their town."
+        summary={
+          <>
+            <Text span fw={600}>
+              {entries.length}
+            </Text>{' '}
+            postal codes are valid siteswaps
+            {visibleEntries.length !== entries.length ? (
+              <Text span c="dimmed">
+                {' '}
+                ({visibleEntries.length} shown)
+              </Text>
+            ) : null}
+          </>
+        }
+      />
 
       <Group gap="sm" wrap="wrap">
         <TextInput

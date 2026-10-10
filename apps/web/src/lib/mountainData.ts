@@ -5,6 +5,8 @@
 // metres is a valid siteswap, with coordinates and a thumbnail of its
 // picture (from Wikimedia Commons, with its credit).
 
+import type { ChallengeEntry, ChallengeSpec } from './siteswapChallenge'
+
 export interface MountainEntry {
   name: string
   /** The height in metres, which is the siteswap as written. */
@@ -68,3 +70,17 @@ export function filterMountains(entries: MountainEntry[], query: string): Mounta
     ),
   )
 }
+
+/** The Mountain Challenge: juggling every mountain's height on its summit. */
+export const MOUNTAIN_CHALLENGE: ChallengeSpec = {
+  name: 'Mountain Challenge',
+  description:
+    'Juggle every Swiss mountain whose height is a valid siteswap, on its summit. Tick each goal off by hand once you have.',
+  goalPrefix: 'Mountain Challenge',
+}
+
+export const mountainChallengeEntry = (entry: MountainEntry): ChallengeEntry => ({
+  key: entry.height,
+  pattern: entry.siteswap,
+  place: entry.name,
+})
