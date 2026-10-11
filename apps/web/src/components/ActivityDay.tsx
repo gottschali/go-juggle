@@ -3,20 +3,33 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { fetchLeastRecentlyPracticed, fetchLogs } from '../api/practice'
 import { trickLabel } from '../api/tricks'
-import type { DayActivity } from '../api/types'
-import { RemoveIcon } from '../icons'
+import type { AchievedGoal, DayActivity } from '../api/types'
+import { AchievedIcon, RemoveIcon } from '../icons'
+import { goalSummary } from '../lib/goals'
 import { formatDuration, formatLogValue } from '../lib/duration'
 import { sessionHref, trickHref } from '../lib/routes'
 import { HandSideBadge } from './HandSide'
+import { activityAchievementColor } from '../colors'
 
 /** The most logs one day's details load. */
 const DAY_LIMIT = 500
 
 /**
- * One day of the activity calendar opened up: how long was juggled and
- * every log of the day, loaded only once the day is picked.
+ * One day of the activity calendar opened up: how long was juggled, the
+ * goals achieved, and every log of the day, loaded only once the day is
+ * picked.
  */
-export function ActivityDay({ date, day, onClose }: { date: Date; day: DayActivity | undefined; onClose: () => void }) {
+export function ActivityDay({
+  date,
+  day,
+  achievements,
+  onClose,
+}: {
+  date: Date
+  day: DayActivity | undefined
+  achievements: AchievedGoal[]
+  onClose: () => void
+}) {
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate())
   const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
   const logsQuery = useQuery({
@@ -46,6 +59,21 @@ export function ActivityDay({ date, day, onClose }: { date: Date; day: DayActivi
             <RemoveIcon size={14} />
           </ActionIcon>
         </Group>
+        {achievements.length > 0 ? (
+          <Stack gap={2} data-testid="activity-day-goals">
+            {achievements.map(({ goal }) => (
+              <Group key={goal.id} gap={6} wrap="nowrap">
+                <AchievedIcon size={14} color={activityAchievementColor} style={{ flexShrink: 0 }} />
+                <Text size="sm">
+                  <Anchor component={Link} to={trickHref(goal.trickId)}>
+                    {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
+                  </Anchor>
+                  : {goalSummary(goal)}
+                </Text>
+              </Group>
+            ))}
+          </Stack>
+        ) : null}
         {!day || day.logs === 0 ? (
           <Text size="sm" c="dimmed">
             No logs this day.

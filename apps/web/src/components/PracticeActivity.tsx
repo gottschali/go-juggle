@@ -26,7 +26,7 @@ export function PracticeActivity() {
               {activity.days.length} practice days, {formatDuration(practiced)} in the last year
             </Text>
           </Group>
-          <ActivityHeatmap days={activity.days} end={end} />
+          <ActivityHeatmap days={activity.days} achievements={activity.achievements} end={end} />
         </Stack>
       </Paper>
     </Stack>

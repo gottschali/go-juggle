@@ -148,6 +148,7 @@ export type SuggestedTrick = Schemas['SuggestedTrickBody']
 export type StatsSummary = Schemas['StatsSummaryBody']
 export type Activity = Schemas['ActivityBody']
 export type DayActivity = Schemas['DayActivityBody']
+export type AchievedGoal = Schemas['AchievedGoalBody']
 export type Metric = 'catches' | 'duration'
 export type GoalStat = 'best' | 'mean' | 'total'
 export type Comparator = 'gte' | 'lte'
