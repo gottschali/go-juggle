@@ -174,6 +174,24 @@ trick_review_event (id, user_id, trick_id, graded_at, grade, source, log_id NULL
 - A trick with neither a criterion nor a manual grade has no schedule. It still
   appears in queue suggestions on staleness, where any log counts as practice.
 
+### The schedule is inspectable on the trick page
+
+A spaced-repetition schedule that cannot be examined is impossible to trust or
+debug, and `trick_review_event` already holds the history. The trick page gets a
+section, **collapsed by default** (it is machinery, not everyday reading),
+showing:
+
+- the current schedule: next due, interval, ease, lapses, and whether the trick
+  is excluded from review;
+- the grade history: when, which grade, derived or manual, which log it came
+  from, and the interval it produced;
+- the actions: grade by hand, snooze, exclude, and edit the criterion.
+
+So `trick_review_event` stores the resulting `interval_days` and `due_at`
+alongside the grade. It is denormalized - the interval function could recompute
+it - but a stored snapshot is what makes the history readable after the
+algorithm is tuned.
+
 ### Templates
 
 `practice_template` + `practice_template_item` mirror `practice_session` +
