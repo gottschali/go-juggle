@@ -4,7 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -108,19 +108,10 @@ type route struct {
 func parseRoutes(t *testing.T) []route {
 	t.Helper()
 	fset := token.NewFileSet()
-	pkgs, err := parser.ParseDir(fset, ".", func(fi fs.FileInfo) bool {
-		return !strings.HasSuffix(fi.Name(), "_test.go")
-	}, 0)
-	if err != nil {
-		t.Fatalf("parse package: %v", err)
-	}
-	pkg, ok := pkgs["web"]
-	if !ok {
-		t.Fatalf("package web not found in %v", pkgs)
-	}
+	files := parsePackageFiles(t, fset)
 
 	var routes []route
-	for name, file := range pkg.Files {
+	for name, file := range files {
 		ast.Inspect(file, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
@@ -257,4 +248,31 @@ func stringLit(e ast.Expr) string {
 		return ""
 	}
 	return s
+}
+
+// parsePackageFiles parses this directory's non-test Go files, keyed by
+// path. It walks the directory rather than using parser.ParseDir, which is
+// deprecated, and needs no package-loading dependency.
+func parsePackageFiles(t *testing.T, fset *token.FileSet) map[string]*ast.File {
+	t.Helper()
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatalf("read package directory: %v", err)
+	}
+	files := map[string]*ast.File{}
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(fset, name, nil, 0)
+		if err != nil {
+			t.Fatalf("parse %s: %v", name, err)
+		}
+		files[name] = file
+	}
+	if len(files) == 0 {
+		t.Fatal("no Go files found to lint")
+	}
+	return files
 }
