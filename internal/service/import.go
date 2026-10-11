@@ -513,9 +513,20 @@ func importVideos(ctx context.Context, q *dbgen.Queries, owner, trickID pgtype.U
 	}
 	added := 0
 	label := "Video"
-	for _, url := range videos {
-		url = normalizeVideoURL(url)
-		if url == "" || containsLink(links, url) {
+	for _, raw := range videos {
+		url := normalizeVideoURL(raw)
+		if url == "" {
+			continue
+		}
+		// A CSV's video column is arbitrary user input that no request
+		// schema constrains, so it is checked here rather than trusted.
+		// A row with an unusable link is skipped, not fatal: the import
+		// is one reviewed batch and a single bad cell shouldn't sink it.
+		url, err := ValidateLinkURL(url)
+		if err != nil {
+			continue
+		}
+		if containsLink(links, url) {
 			continue
 		}
 		id, err := newV7()

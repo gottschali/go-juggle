@@ -1,0 +1,74 @@
+name: Security
+
+# Advisories are published against code that hasn't changed, so this runs on
+# a schedule as well as on PRs: a weekly run is what catches a CVE filed
+# against a dependency nobody touched since the last push.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    # Mondays, 06:17 UTC. Off the hour, as GitHub drops scheduled runs that
+    # pile up on popular minutes.
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: '1.26'
+  NODE_VERSION: '22'
+
+jobs:
+  govulncheck:
+    name: Go vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      # govulncheck reports only vulnerabilities in code paths the binary
+      # can actually reach, so a finding here is worth acting on rather
+      # than triaging away.
+      - name: Run govulncheck
+        uses: golang/govulncheck-action@v1
+        with:
+          go-version-input: ${{ env.GO_VERSION }}
+          repo-checkout: false
+
+  pnpm-audit:
+    name: JS dependency advisories
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      # Only the dependencies that reach the browser gate the build. The
+      # build and test tooling (vite, vitest, postcss and the globbing
+      # libraries under them) carries a steady stream of DoS advisories
+      # that an attacker would have to already be running our CI to use,
+      # so those are reported below without failing.
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level high
+
+      - name: Audit every dependency (informational)
+        if: '!cancelled()'
+        continue-on-error: true
+        run: pnpm audit --audit-level moderate

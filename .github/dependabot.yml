@@ -1,0 +1,40 @@
+# Dependabot opens the bump PRs, so a new advisory turns into a reviewable
+# change rather than something a human has to notice. The weekly
+# Security workflow is the backstop for anything it cannot bump.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      # Matches the repo's Conventional Commits convention (see AGENTS.md).
+      prefix: chore
+      prefix-development: chore
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+    groups:
+      # The build and test tooling moves together and is reviewed as one
+      # change; a dozen separate PRs for the vite/vitest tree is noise.
+      dev-tooling:
+        dependency-type: development
+        patterns:
+          - '*'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci

@@ -4,6 +4,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"slices"
@@ -131,14 +132,22 @@ func (s *SiteswapService) MakeGraphSVG(
 			return "", err
 		}
 	} else {
-		if _, _, err := ParseBoundedRange(height, 0, 20); err != nil {
+		_, maxHeight, err := ParseBoundedRange(height, 0, 20)
+		if err != nil {
 			return "", fmt.Errorf("invalid height: %w", err)
 		}
-		if _, err := parseStrictIntInRange(props, 1, 20); err != nil {
+		p, err := parseStrictIntInRange(props, 1, 20)
+		if err != nil {
 			return "", fmt.Errorf("invalid props: %w", err)
 		}
-		if _, err := parseStrictIntInRange(multiplex, 1, 10); err != nil {
+		m, err := parseStrictIntInRange(multiplex, 1, 10)
+		if err != nil {
 			return "", fmt.Errorf("invalid multiplex: %w", err)
+		}
+		// Those ranges still admit graphs far too big to build, lay out and
+		// ship as SVG; graphviz would be handed the whole thing.
+		if err := checkGraphSize(p, siteswap.Height(maxHeight), m); err != nil {
+			return "", err
 		}
 		dotString, err = s.MakeGraph(props, height, multiplex)
 		if err != nil {
@@ -156,10 +165,95 @@ func (s *SiteswapService) MakeGraphSVG(
 	return string(output), nil
 }
 
+// maxGraphStates caps the state graph the HTTP API will build in one
+// request. The graph grows as choose(height, props), and everything about a
+// response grows with it: at 12870 states (8 props, height 16) the JSON is
+// already ~5 MB and the build holds ~28 MB, while the parameters the schema
+// otherwise accepts (10 props, height 20) reach 184756 states, two orders of
+// magnitude of JSON and hundreds of megabytes of heap -- per request, on an
+// endpoint that needs no account. The browser builds the same graphs through
+// the wasm module without this cap, because there the memory spent is the
+// user's own.
+const maxGraphStates = 20000
+
+// ErrGraphTooLarge is returned for parameters whose state graph exceeds
+// maxGraphStates.
+var ErrGraphTooLarge = errors.New("the state graph for these parameters is too large to build in one request")
+
+// checkGraphSize reports whether a graph for these parameters is small
+// enough to build. multiplex states are a superset of the vanilla ones, so
+// the vanilla count is scaled by it to stay a conservative over-estimate
+// rather than an undercount.
+func checkGraphSize(props int, height siteswap.Height, multiplex int) error {
+	if multiplex < 1 {
+		multiplex = 1
+	}
+	states := siteswap.NumStates(props, height)
+	if states*multiplex > maxGraphStates {
+		return fmt.Errorf("%w: %d props and height %d give %d states, the limit is %d",
+			ErrGraphTooLarge, props, int(height), states, maxGraphStates)
+	}
+	return nil
+}
+
+// MakeGraphJSONBounded is MakeGraphJSON with a cap on the size of the graph
+// it will build, for the HTTP API. See maxGraphStates.
+func (s *SiteswapService) MakeGraphJSONBounded(props, height, multiplex string) (*siteswap.GraphJSON, error) {
+	p, err := parseNonNegative(props)
+	if err != nil {
+		return nil, err
+	}
+	h, err := parseNonNegative(height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height: %w", err)
+	}
+	m, err := parseNonNegative(multiplex)
+	if err != nil {
+		return nil, fmt.Errorf("invalid multiplex: %w", err)
+	}
+	if err := checkGraphSize(p, siteswap.Height(h), m); err != nil {
+		return nil, err
+	}
+	return s.MakeGraphJSON(props, height, multiplex)
+}
+
+// MakeDiagramBounded is MakeDiagram with the same cap, for the HTTP API.
+func (s *SiteswapService) MakeDiagramBounded(params DiagramParams) (*DiagramResult, error) {
+	p, err := parseNonNegative(params.Props)
+	if err != nil {
+		return nil, err
+	}
+	h, err := parseNonNegative(params.Height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height: %w", err)
+	}
+	if err := checkGraphSize(p, siteswap.Height(h), 1); err != nil {
+		return nil, err
+	}
+	return s.MakeDiagram(params)
+}
+
+// MakeDiagramGridBounded is MakeDiagramGrid with the same cap, for the HTTP
+// API.
+func (s *SiteswapService) MakeDiagramGridBounded(props, height string) (*siteswap.DiagramGrid, error) {
+	p, err := parseNonNegative(props)
+	if err != nil {
+		return nil, err
+	}
+	h, err := parseNonNegative(height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height: %w", err)
+	}
+	if err := checkGraphSize(p, siteswap.Height(h), 1); err != nil {
+		return nil, err
+	}
+	return s.MakeDiagramGrid(props, height)
+}
+
 // GeneratePatternsBounded rejects open-ended or oversized ranges before
 // delegating to the generator. It is used by the HTTP API, while the CLI can
 // keep using GeneratePatterns for its more permissive range syntax.
-func (s *SiteswapService) GeneratePatternsBounded(params GenerateParams) (*GenerateResult, error) {
+func (s *SiteswapService) GeneratePatternsBounded(ctx context.Context, params GenerateParams) (*GenerateResult, error) {
 	if _, err := parseStrictIntInRange(params.Props, 1, 20); err != nil {
 		return nil, fmt.Errorf("invalid props: %w", err)
 	}
@@ -169,7 +263,7 @@ func (s *SiteswapService) GeneratePatternsBounded(params GenerateParams) (*Gener
 	if _, _, err := ParseBoundedRange(params.Period, 1, 20); err != nil {
 		return nil, fmt.Errorf("invalid period range: %w", err)
 	}
-	return s.GeneratePatterns(params)
+	return s.generate(ctx, params, nil)
 }
 
 // MakeGraphJSON generates a structured siteswap state graph (nodes + edges)
@@ -270,7 +364,7 @@ type GenerateParams struct {
 
 // GeneratePatterns generates siteswap patterns based on the given parameters
 func (s *SiteswapService) GeneratePatterns(params GenerateParams) (*GenerateResult, error) {
-	return s.generate(params, nil)
+	return s.generate(context.Background(), params, nil)
 }
 
 // GeneratePatternsStream generates the same patterns as GeneratePatterns, but
@@ -287,13 +381,13 @@ func (s *SiteswapService) GeneratePatternsStream(
 	if emit == nil {
 		return nil, fmt.Errorf("generate stream: emit function must not be nil")
 	}
-	return s.generate(params, emit)
+	return s.generate(context.Background(), params, emit)
 }
 
 // generate is the shared body of GeneratePatterns and GeneratePatternsStream.
 // A nil emit collects everything into the result instead of streaming it.
 func (s *SiteswapService) generate(
-	params GenerateParams, emit func([]*siteswap.Siteswap) bool,
+	ctx context.Context, params GenerateParams, emit func([]*siteswap.Siteswap) bool,
 ) (*GenerateResult, error) {
 	filters, err := ParseFilter(params.Filters)
 	if err != nil {
@@ -369,7 +463,7 @@ func (s *SiteswapService) generate(
 	if err != nil {
 		return nil, err
 	}
-	out := newCollector(keep, params.Limit, emit)
+	out := newCollector(ctx, keep, params.Limit, emit)
 
 	switch search, usePrimeSearch := primeSearchFor(
 		props, maxHeight, minPeriod, maxPeriod, allowed, filters,
@@ -420,6 +514,15 @@ func (s *SiteswapService) generate(
 		}
 	}
 
+	// A search the caller gave up on has no result worth sorting and
+	// returning: reporting what it happened to reach before the context
+	// ended would pass a partial answer off as a complete one.
+	if out.canceled {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
+
 	// always add a tiebreaker
 	sorters = append(sorters, sortByNotation)
 	return out.result(sorters), nil
@@ -448,17 +551,53 @@ type collector struct {
 	lastFlush time.Time
 	truncated bool
 	stopped   bool
+	canceled  bool
+	// done is the caller's cancellation signal, nil when there is none.
+	// Checked every cancelCheckEvery patterns rather than on each one: the
+	// check is a channel receive, while a pattern can be as cheap as a few
+	// hundred nanoseconds.
+	done <-chan struct{}
+	seen int
 }
 
+// cancelCheckEvery is how many patterns pass between cancellation checks.
+const cancelCheckEvery = 256
+
 func newCollector(
-	keep func(*siteswap.Siteswap) bool, limit int, emit func([]*siteswap.Siteswap) bool,
+	ctx context.Context, keep func(*siteswap.Siteswap) bool, limit int,
+	emit func([]*siteswap.Siteswap) bool,
 ) *collector {
-	return &collector{
+	c := &collector{
 		keep:      keep,
 		limit:     limit,
 		emit:      emit,
 		all:       make([]*siteswap.Siteswap, 0),
 		lastFlush: time.Now(),
+	}
+	if ctx != nil {
+		c.done = ctx.Done()
+	}
+	return c
+}
+
+// canceledNow reports whether the caller has given up on this search, so
+// the producers can be told to stop. Without it a generation runs to
+// completion even though nothing is left to receive it: the HTTP handlers
+// discard the request context, so a client that disconnects (or a request
+// that outlives its timeout) leaves the search burning CPU to the end.
+func (c *collector) canceledNow() bool {
+	if c.done == nil {
+		return false
+	}
+	c.seen++
+	if c.seen%cancelCheckEvery != 0 {
+		return false
+	}
+	select {
+	case <-c.done:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -483,6 +622,11 @@ func (c *collector) also(keep ...func(*siteswap.Siteswap) bool) {
 // on. A rejected pattern is not a reason to stop, a full result is.
 func (c *collector) add(ss *siteswap.Siteswap) bool {
 	if c.stopped {
+		return false
+	}
+	if c.canceledNow() {
+		c.canceled = true
+		c.stopped = true
 		return false
 	}
 	if !c.keep(ss) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -54,9 +55,8 @@ func loginResponse(user dbgen.User, token string) *loginOutput {
 	return resp
 }
 
-// registerAuthRoutes registers email/password auth, plus the deprecated
-// passwordless dev login when devLogin is set.
-func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *service.SettingsService, devLogin bool) {
+// registerAuthRoutes registers the email/password auth endpoints.
+func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *service.SettingsService) {
 	huma.Post(api, "/auth/register", func(ctx context.Context, input *registerInput) (*loginOutput, error) {
 		user, token, err := auth.Register(ctx, input.Body.Email, input.Body.Username, input.Body.Password)
 		switch {
@@ -64,7 +64,8 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *servi
 			return nil, huma.Error409Conflict("an account with this email already exists")
 		case errors.Is(err, service.ErrUsernameTaken):
 			return nil, huma.Error409Conflict("this username is taken")
-		case errors.Is(err, service.ErrWeakPassword), errors.Is(err, service.ErrInvalidUsername):
+		case errors.Is(err, service.ErrWeakPassword), errors.Is(err, service.ErrInvalidUsername),
+			errors.Is(err, service.ErrReservedUsername):
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		case err != nil:
 			return nil, huma.Error500InternalServerError("failed to register", err)
@@ -90,28 +91,6 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *servi
 		}
 		return loginResponse(user, token), nil
 	})
-
-	if devLogin {
-		huma.Register(api, huma.Operation{
-			OperationID: "post-auth-dev-login",
-			Method:      http.MethodPost,
-			Path:        "/auth/dev-login",
-			Summary:     "Passwordless dev login",
-			Description: "Deprecated: log in with one of the seeded test users instead " +
-				"(see internal/devseed). Only registered when DEV_LOGIN_ENABLED is set.",
-			Deprecated: true,
-		}, func(ctx context.Context, input *struct {
-			Body struct {
-				Email string `json:"email" format:"email" doc:"Email to log in as; creates the user if it doesn't exist yet"`
-			}
-		}) (*loginOutput, error) {
-			user, token, err := auth.DevLogin(ctx, input.Body.Email) //nolint:staticcheck // the deprecated endpoint's own implementation
-			if err != nil {
-				return nil, huma.Error500InternalServerError("failed to log in", err)
-			}
-			return loginResponse(user, token), nil
-		})
-	}
 
 	type logoutOutput struct {
 		SetCookie http.Cookie `header:"Set-Cookie"`
@@ -144,12 +123,25 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *servi
 	}, requireAuth(api, auth))
 }
 
+// insecureCookies allows the session cookie to be sent over plain HTTP.
+// Local development does not need it, as browsers count http://localhost as
+// a secure context and send Secure cookies to it anyway; it is for the
+// cases that are not localhost, such as reaching a dev server over a LAN
+// IP or driving the API with a curl cookie jar. Every real deployment is
+// HTTPS and must leave it unset.
+var insecureCookies = os.Getenv("INSECURE_COOKIES") != ""
+
 func sessionCookie(value string, expires time.Time) http.Cookie {
 	return http.Cookie{
 		Name:     sessionCookieName,
 		Value:    value,
 		Path:     "/",
 		HttpOnly: true,
+		// Without this the 30-day session token travels in cleartext on
+		// any plain-HTTP request to the domain (a typed URL, a stale
+		// bookmark, an attacker-forced http:// subresource), where it can
+		// be read off the wire and replayed.
+		Secure: !insecureCookies,
 		// Lax: sent on same-site requests of any method (our SPA and API
 		// share an origin) and on top-level cross-site GET navigations,
 		// but withheld from cross-site POST/fetch/XHR — the standard CSRF

@@ -23,10 +23,32 @@ var (
 // usernamePattern matches the users_username_format constraint.
 var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9_.-]{4,20}$`)
 
-// ValidateUsername reports whether name is a well-formed username.
+// reservedUsernames are names an ordinary account may not take, because
+// holding one lets its owner pass for the site itself or for staff. Matched
+// case-insensitively, like the uniqueness index.
+var reservedUsernames = map[string]bool{
+	"admin": true, "administrator": true, "root": true, "superuser": true,
+	"moderator": true, "mod": true, "staff": true, "support": true,
+	"help": true, "security": true, "abuse": true, "billing": true,
+	"system": true, "sysadmin": true, "official": true, "team": true,
+	"gojuggle": true, "go-juggle": true, "juggle": true, "juggle-ch": true,
+	"api": true, "www": true, "mail": true, "noreply": true, "no-reply": true,
+	"postmaster": true, "webmaster": true, "hostmaster": true,
+	"me": true, "you": true, "null": true, "undefined": true, "anonymous": true,
+	"deleted": true, "guest": true, "test": true,
+}
+
+// ErrReservedUsername is returned for a username on the reserved list.
+var ErrReservedUsername = errors.New("that username is reserved")
+
+// ValidateUsername reports whether name is a well-formed username that an
+// account is allowed to hold.
 func ValidateUsername(name string) error {
 	if !usernamePattern.MatchString(name) {
 		return ErrInvalidUsername
+	}
+	if reservedUsernames[strings.ToLower(name)] {
+		return ErrReservedUsername
 	}
 	return nil
 }

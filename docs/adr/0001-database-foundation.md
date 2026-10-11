@@ -51,15 +51,17 @@ and the API around it, so later changes can see why things are the way they are.
 - **Email and password** (`/auth/register`, `/auth/login`), bcrypt hashes in
   `users.password_hash`. Login returns the same 401 for an unknown email and a
   wrong password, so the endpoint can't be used to find accounts.
-- **Opaque session tokens** in an HttpOnly cookie, stored as sha256 hashes in
-  `sessions`, so a database leak can't be replayed. Expired sessions are swept
-  periodically.
-- **Dev-login is deprecated.** `/auth/dev-login` (passwordless, gated on
-  `DEV_LOGIN_ENABLED`) predates passwords. `make seed` now creates test users
+- **Opaque session tokens** in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie,
+  stored as sha256 hashes in `sessions`, so a database leak can't be replayed.
+  Expired sessions are swept periodically. `Secure` can be turned off with
+  `INSECURE_COOKIES` for local development over `http://localhost` only.
+- **Dev-login has been removed.** `/auth/dev-login` (passwordless, gated on
+  `DEV_LOGIN_ENABLED`) predated passwords and would log in as, or create, any
+  account given only an email. `make seed` creates test users instead
   (`dev@example.com` / `devpassword123`, `test@example.com` /
-  `testpassword123`), so the endpoint is marked deprecated in the OpenAPI spec,
-  the server logs a warning when it is enabled, and the frontend no longer uses
-  it. Remove it once nothing depends on it.
+  `testpassword123`), so the endpoint, its service method and the environment
+  variable are gone: a login bypass guarded only by an environment variable is
+  one deploy mistake away from being a total account takeover.
 
 ### Tricks
 
