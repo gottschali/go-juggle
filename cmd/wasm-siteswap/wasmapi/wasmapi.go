@@ -34,6 +34,7 @@ var ServerOnly = map[string]string{
 	"MakeGraphJSONBounded":    "state-graph size cap for the HTTP API; in the browser the memory spent is the user's own, so `graph` wraps the uncapped MakeGraphJSON",
 	"MakeDiagramBounded":      "state-graph size cap for the HTTP API; `diagram` wraps the uncapped MakeDiagram",
 	"MakeDiagramGridBounded":  "state-graph size cap for the HTTP API; `diagramGrid` wraps the uncapped MakeDiagramGrid",
+	"MakeDiagramPathBounded":  "state-graph size cap for the HTTP API; `diagramPath` wraps the uncapped MakeDiagramPath",
 	"MakeGraphSVG":            "pre-rendered SVG endpoint; the frontend renders the /graph JSON itself",
 	"MakeGraph":               "DOT output backing MakeGraphSVG",
 	"MakeGraphForPattern":     "DOT output backing MakeGraphSVG",

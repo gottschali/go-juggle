@@ -176,8 +176,22 @@ func (s *SiteswapService) MakeGraphSVG(
 // user's own.
 const maxGraphStates = 20000
 
-// ErrGraphTooLarge is returned for parameters whose state graph exceeds
-// maxGraphStates.
+// maxDiagramCells caps the transition-diagram endpoints, which cost
+// quadratically rather than linearly: BuildDiagramGrid fills a
+// states-by-states grid, so the cells grow as the square of the state
+// count. maxGraphStates would be the wrong budget for them -- the 12870
+// states it allows is 165 million cells, several gigabytes, which is slow
+// enough to look like a hang.
+//
+// 100000 cells is about 316 states, in the same range as the frontend's
+// own LARGE_STATE_GRAPH (300, see apps/web/src/lib/stateGraphSize.ts),
+// above which it won't draw a graph without being asked. A diagram is
+// rendered as a table of these cells and read by a human, so nothing
+// legible is being refused.
+const maxDiagramCells = 100_000
+
+// ErrGraphTooLarge is returned for parameters whose state graph, or
+// transition diagram, is too big to build in one request.
 var ErrGraphTooLarge = errors.New("the state graph for these parameters is too large to build in one request")
 
 // checkGraphSize reports whether a graph for these parameters is small
@@ -192,6 +206,21 @@ func checkGraphSize(props int, height siteswap.Height, multiplex int) error {
 	if states*multiplex > maxGraphStates {
 		return fmt.Errorf("%w: %d props and height %d give %d states, the limit is %d",
 			ErrGraphTooLarge, props, int(height), states, maxGraphStates)
+	}
+	return nil
+}
+
+// checkDiagramSize is checkGraphSize for the transition-diagram endpoints,
+// whose cost is the square of the state count. See maxDiagramCells.
+func checkDiagramSize(props int, height siteswap.Height) error {
+	states := siteswap.NumStates(props, height)
+	// Compared in float64 to keep states*states from overflowing on the
+	// parameters the schema still accepts (184756 states squared is well
+	// past a 32-bit int, and the multiplication is the thing being
+	// guarded).
+	if float64(states)*float64(states) > float64(maxDiagramCells) {
+		return fmt.Errorf("%w: %d props and height %d give %d states, a %d-cell diagram, the limit is %d cells",
+			ErrGraphTooLarge, props, int(height), states, states*states, maxDiagramCells)
 	}
 	return nil
 }
@@ -227,7 +256,7 @@ func (s *SiteswapService) MakeDiagramBounded(params DiagramParams) (*DiagramResu
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %w", err)
 	}
-	if err := checkGraphSize(p, siteswap.Height(h), 1); err != nil {
+	if err := checkDiagramSize(p, siteswap.Height(h)); err != nil {
 		return nil, err
 	}
 	return s.MakeDiagram(params)
@@ -244,10 +273,28 @@ func (s *SiteswapService) MakeDiagramGridBounded(props, height string) (*siteswa
 	if err != nil {
 		return nil, fmt.Errorf("invalid height: %w", err)
 	}
-	if err := checkGraphSize(p, siteswap.Height(h), 1); err != nil {
+	if err := checkDiagramSize(p, siteswap.Height(h)); err != nil {
 		return nil, err
 	}
 	return s.MakeDiagramGrid(props, height)
+}
+
+// MakeDiagramPathBounded is MakeDiagramPath with the diagram cap, for the
+// HTTP API. The state count comes from the pattern's own prop count, so
+// the parameters have to be read before the size is known.
+func (s *SiteswapService) MakeDiagramPathBounded(pattern, height string) (*siteswap.DiagramPath, error) {
+	ss, err := siteswap.New(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("invalid pattern: %w", err)
+	}
+	h, err := parseNonNegative(height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height: %w", err)
+	}
+	if err := checkDiagramSize(ss.Props, siteswap.Height(h)); err != nil {
+		return nil, err
+	}
+	return s.MakeDiagramPath(pattern, height)
 }
 
 // GeneratePatternsBounded rejects open-ended or oversized ranges before
