@@ -142,3 +142,69 @@ export function buildPatternOverlay(
   if (!walk) return null
   return { highlightPath: { nodeIds: walk.stateIds, edgeIds: [...new Set(walk.edgeIds)] } }
 }
+
+// ---------------------------------------------------------------------------
+// Pruning to cycles
+// ---------------------------------------------------------------------------
+
+/**
+ * The part of graph that some pattern can use: the throws on a cycle and
+ * the states they join. With heights left out, some states can no longer
+ * be left (or reached) and some throws lead only to them, e.g. excluding
+ * 0, 3 and 4 with 3 balls up to height 5 leaves 01011, 00111 and 01101 as
+ * dead ends. A throw is on a cycle exactly when both its states are in
+ * one strongly connected component, so the rest is dropped.
+ */
+export function onCycles<N, E>(graph: { nodes: N[]; edges: E[] }, id: (n: N) => string, ends: (e: E) => [string, string]) {
+  // Kosaraju, iteratively: finish order on the graph, then components on its reverse.
+  const out = new Map<string, string[]>()
+  const into = new Map<string, string[]>()
+  for (const n of graph.nodes) {
+    out.set(id(n), [])
+    into.set(id(n), [])
+  }
+  for (const e of graph.edges) {
+    const [s, t] = ends(e)
+    out.get(s)?.push(t)
+    into.get(t)?.push(s)
+  }
+  const order: string[] = []
+  const seen = new Set<string>()
+  for (const start of out.keys()) {
+    if (seen.has(start)) continue
+    seen.add(start)
+    const stack: [string, number][] = [[start, 0]]
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1]
+      const next = out.get(top[0])![top[1]++]
+      if (next === undefined) {
+        order.push(top[0])
+        stack.pop()
+      } else if (!seen.has(next)) {
+        seen.add(next)
+        stack.push([next, 0])
+      }
+    }
+  }
+  const component = new Map<string, number>()
+  for (let i = order.length - 1; i >= 0; i--) {
+    const root = order[i]
+    if (component.has(root)) continue
+    component.set(root, i)
+    const stack = [root]
+    while (stack.length > 0) {
+      for (const prev of into.get(stack.pop()!)!) {
+        if (!component.has(prev)) {
+          component.set(prev, i)
+          stack.push(prev)
+        }
+      }
+    }
+  }
+  const edges = graph.edges.filter((e) => {
+    const [s, t] = ends(e)
+    return component.has(s) && component.get(s) === component.get(t)
+  })
+  const used = new Set(edges.flatMap(ends))
+  return { nodes: graph.nodes.filter((n) => used.has(id(n))), edges }
+}

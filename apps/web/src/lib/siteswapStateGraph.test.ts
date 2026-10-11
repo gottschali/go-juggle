@@ -3,6 +3,7 @@ import {
   buildPatternOverlay,
   derivePattern,
   makeEdgeId,
+  onCycles,
   walkPattern,
   type StateEdge,
 } from './siteswapStateGraph'
@@ -197,5 +198,49 @@ describe('walkPattern', () => {
 
   it('returns null for an untraceable pattern', () => {
     expect(walkPattern('999', graph)).toBeNull()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// onCycles - what is left once heights are excluded
+// ---------------------------------------------------------------------------
+
+describe('onCycles', () => {
+  const prune = (excluded: number[]) =>
+    onCycles(
+      { nodes: graph.nodes, edges: graph.edges.filter((e) => !excluded.includes(e.meta!.height)) },
+      (n) => n.id,
+      (e) => [e.source, e.target],
+    )
+
+  it('keeps the whole graph when nothing is excluded', () => {
+    const all = prune([])
+    expect(all.nodes).toHaveLength(graph.nodes.length)
+    expect(all.edges).toHaveLength(graph.edges.length)
+  })
+
+  it('drops the states only the left-out heights connect (issue #63)', () => {
+    // Without 0, 3 and 4, nothing leaves 01011, 00111 and 01101 but a 5,
+    // and no 5 is left to throw from them.
+    const ids = new Set(prune([0, 3, 4]).nodes.map((n) => n.id))
+    expect(ids.has('111')).toBe(true)
+    for (const dead of ['01011', '00111', '01101']) expect(ids.has(dead)).toBe(false)
+  })
+
+  it('keeps only throws between states that can reach each other', () => {
+    const { nodes, edges } = prune([0, 3, 4])
+    const ids = new Set(nodes.map((n) => n.id))
+    expect(edges.every((e) => ids.has(e.source) && ids.has(e.target))).toBe(true)
+    // 51 throws neither 0, 3 nor 4, so it is still there.
+    expect(walkPattern('51', { nodes, edges })).not.toBeNull()
+  })
+
+  it('removes a chain that never closes', () => {
+    const chain = onCycles(
+      { nodes: ['a', 'b', 'c'], edges: [['a', 'b'], ['b', 'a'], ['b', 'c']] as [string, string][] },
+      (n) => n,
+      (e) => e,
+    )
+    expect(chain).toEqual({ nodes: ['a', 'b'], edges: [['a', 'b'], ['b', 'a']] })
   })
 })
