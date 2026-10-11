@@ -35,3 +35,25 @@ func TestUsernameFromEmail(t *testing.T) {
 		}
 	}
 }
+
+// TestValidateNewUsernameRejectsReserved checks the registration policy,
+// and that it stays separate from the format check: a derived username
+// like the system account's has to remain valid even though a person may
+// not choose it.
+func TestValidateNewUsernameRejectsReserved(t *testing.T) {
+	for _, name := range []string{"admin", "Admin", "ADMIN", "support", "moderator", "juggle", "noreply", "system"} {
+		if err := ValidateNewUsername(name); !errors.Is(err, ErrReservedUsername) {
+			t.Errorf("ValidateNewUsername(%q) = %v, want ErrReservedUsername", name, err)
+		}
+		// The same name is still well-formed, which is what lets the
+		// system account and the usernames migration hold it.
+		if err := ValidateUsername(name); err != nil {
+			t.Errorf("ValidateUsername(%q) = %v, want nil", name, err)
+		}
+	}
+	for _, name := range []string{"anna.maria", "juggler42", "dev0", "a-very-long-loca"} {
+		if err := ValidateNewUsername(name); err != nil {
+			t.Errorf("ValidateNewUsername(%q) = %v, want nil", name, err)
+		}
+	}
+}

@@ -41,11 +41,30 @@ var reservedUsernames = map[string]bool{
 // ErrReservedUsername is returned for a username on the reserved list.
 var ErrReservedUsername = errors.New("that username is reserved")
 
-// ValidateUsername reports whether name is a well-formed username that an
-// account is allowed to hold.
+// ValidateUsername reports whether name is a well-formed username.
+//
+// Format only: it says nothing about whether an account may choose the
+// name. See ValidateNewUsername for that.
 func ValidateUsername(name string) error {
 	if !usernamePattern.MatchString(name) {
 		return ErrInvalidUsername
+	}
+	return nil
+}
+
+// ValidateNewUsername is ValidateUsername plus the reserved-name policy,
+// for a username an account is choosing for itself.
+//
+// The two are separate because the policy does not apply to every name in
+// the database: the system account's username is derived from its email
+// (UsernameFromEmail, "system@gojuggle.invalid" -> "system") and so are
+// the names the usernames migration gave existing accounts. "system" is a
+// legitimate username for the system account and an illegitimate one for
+// a person, so only the path where a person picks a name consults the
+// list.
+func ValidateNewUsername(name string) error {
+	if err := ValidateUsername(name); err != nil {
+		return err
 	}
 	if reservedUsernames[strings.ToLower(name)] {
 		return ErrReservedUsername

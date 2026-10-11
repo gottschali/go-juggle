@@ -61,7 +61,7 @@ func NewAuthService(q *dbgen.Queries) *AuthService {
 
 // Register creates an account and logs it in.
 func (s *AuthService) Register(ctx context.Context, email, username, password string) (dbgen.User, string, error) {
-	if err := ValidateUsername(username); err != nil {
+	if err := ValidateNewUsername(username); err != nil {
 		return dbgen.User{}, "", err
 	}
 	hash, err := HashPassword(password)
