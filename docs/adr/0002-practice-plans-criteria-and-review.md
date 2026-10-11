@@ -1,0 +1,218 @@
+# ADR 0002: Practice plans, criteria, and spaced repetition
+
+- Status: proposed
+- Date: 2026-10-11
+- Issues: #136 (practice queue), #119 (practice routines), #84 (spaced repetition)
+
+## Context
+
+Three open issues describe what turned out to be one feature seen from three
+sides. Each is an **ordered list of trick entries with a target and a
+done/not-done state**; they differ only in where the entries come from:
+
+| Issue | Really is |
+| --- | --- |
+| #136 "Up next" queue | the plan of the next, not-yet-started session, filled by hand |
+| #119 practice plan | the same plan, once the session is running |
+| #119 template | a blueprint that stamps out a plan |
+| #84 spaced repetition | a scheduler that proposes entries for a plan |
+
+So #84 is not a screen of its own: it is a source feeding the same plan. The
+reverse direction (#119's "save the review queue as a routine") is rejected.
+
+A crude version of #84 already ships: `trick_snoozes` (migration 13) plus the
+`LeastRecentlyPracticedTricks` query behind "Haven't practiced in a while". A
+snooze is already "push this trick's next appearance out by `snooze_days`", and
+the widget is already "order by when it should come back". Landing #84 beside it
+would leave two competing notions of when a trick resurfaces.
+
+## Decisions
+
+### Sessions gain a state
+
+`practice_session` gets `status` (`planned` | `active` | `done`) and a nullable
+`scheduled_for`. A plan is therefore a session that has not started, which is
+what makes "pick a planned session when you start logging" possible.
+
+- `started_at` becomes **nullable**, set when the session starts, with
+  `CHECK ((status = 'planned') = (started_at IS NULL))`. The alternative -
+  keeping it NOT NULL and filtering `status <> 'planned'` in the stats queries -
+  was rejected: `DailyActivity` and `ActiveDays` count sessions by `started_at`,
+  so one forgotten filter would let a plan made on Tuesday for Saturday light up
+  Tuesday on the heatmap and keep a streak alive with no catches. A NULL cannot
+  be forgotten.
+- Planned sessions **are** shown on the heatmap, as a distinct upcoming marker
+  on `scheduled_for`, and never counted in the streak.
+- A scheduled date that passes unused leaves the session `planned`, shown as
+  overdue, and still offered first next time. It is never rolled forward
+  silently.
+
+### "Up next" is a planned session without a date
+
+#136 needs no table of its own: adding a trick to the queue appends to the
+user's undated planned session, creating it if there is none. One mechanism, and
+"carry the unfinished entries forward" is an `UPDATE` of `session_id`.
+
+Tricks sitting in the queue stay available as **suggestions** when building any
+other session, so a hand-built session can pull from the queue rather than
+having to adopt it wholesale.
+
+### `plan_item`
+
+```
+plan_item (
+  id, user_id, session_id, position text COLLATE "C",
+  kind plan_item_kind,          -- 'trick' | 'note' | 'review_slot'
+  trick_id uuid NULL,           -- NULL for note and unresolved review_slot
+  note text NULL,
+  -- criterion override, NULL = use the trick's criterion
+  metric, stat, comparator, target, side,
+  ...audit
+)
+```
+
+- Ordering reuses `internal/fracindex` and the dnd-kit UI, like
+  `trick_list_items`.
+- `kind = 'note'` covers "stretch 5 minutes" without inventing a trick. Storing
+  warmups as rows in `tricks` (floated in #119) was rejected: `tricks` enforces
+  `name IS NOT NULL OR siteswap_id IS NOT NULL` and a unique `(owner_id, name)`,
+  so a warmup would occupy a library slot and surface in search, the picker and
+  the staleness suggestions forever.
+- `kind = 'review_slot'` is #119's "reserve space for a spaced-repetition
+  routine": an entry with no trick, filled by the scheduler when the session
+  starts.
+- Nested plans are out of scope.
+
+### `practice_criterion`: the bar for a trick
+
+At most one live row per `(user_id, trick_id)` - the baseline that says what
+counts as a successful practice ("50 catches").
+
+```
+practice_criterion (
+  id, user_id, trick_id,
+  metric metric,          -- catches | duration
+  stat goal_stat,         -- best (default) | mean
+  comparator comparator,  -- gte | lte
+  target numeric,
+  side hand_side NULL,
+  ...audit
+)
+```
+
+- Same **shape** as `goal`, deliberately a separate entity: a goal is an
+  ambition that is reached once (`achieved_at`); a criterion is a recurring bar
+  that is tuned over time.
+- Evaluated **over one session**: by default `MAX(max_value)` of that session's
+  logs for the trick (and side) `>= target`.
+- `stat` is limited to `best` and `mean`. Median was asked for and rejected: a
+  `grain = 'summary'` log keeps only `attempts`, `sum_value`, `max_value`,
+  `min_value`, so there is no distribution to take a median of, and the stat
+  would silently work only for sessions logged attempt by attempt. `best` and
+  `mean` fold from the stored columns at any grain.
+- When a trick has no criterion, the UI **suggests** one from past logs; it is
+  stored only once the user accepts it. Adjusting it is one tap ("too easy" /
+  "too hard").
+
+### The override decides doneness, the baseline decides the schedule
+
+A plan entry may carry its own bar (an easy one for a warmup, a hard one for a
+focused session). That override decides whether the **entry** is ticked off.
+Grading for spaced repetition always compares the achieved value against the
+trick's **baseline** criterion, so a deliberately easy warmup bar cannot inflate
+review intervals, and a focused session needs no special case: beating the
+baseline by a wide margin already derives as `easy`.
+
+An entry leaves the plan when its bar is met. A log that misses it leaves the
+entry open, and it carries forward into the next plan.
+
+### Session score is derived, never stored
+
+`done` sessions show "how well achieved" and `active` ones "how much achieved so
+far": the share of plan entries whose bar was met, recomputed on read, the way
+`GoalService.WithProgress` already works. Fixing a log afterwards corrects the
+score instead of leaving a frozen number behind.
+
+### `trick_review` absorbs `trick_snoozes`
+
+```
+trick_review (
+  user_id, trick_id,
+  due_at timestamptz NOT NULL,
+  interval_days integer NULL,   -- NULL until the first grade
+  ease numeric NULL,
+  lapses integer NOT NULL DEFAULT 0,
+  excluded boolean NOT NULL DEFAULT false,
+  last_reviewed_at timestamptz NULL,
+  PRIMARY KEY (user_id, trick_id)
+)
+```
+
+- Snoozing becomes `due_at = now() + snooze_days`; `trick_snoozes` is dropped and
+  its rows migrated.
+- Two tiers, one list: tricks with a real schedule rank by `due_at`, tricks that
+  have never been graded fall back to the existing staleness ordering. So the
+  scheduler needs no bootstrapping period to be useful.
+- Opting a trick out of review is `excluded` here, not a tag: tags are a
+  property of the trick in the library, while review state is per user.
+
+### Grading is a replayable event log
+
+```
+trick_review_event (id, user_id, trick_id, graded_at, grade, source, log_id NULL)
+  grade  review_grade -- 'fail' | 'hard' | 'good' | 'easy'
+  source review_source -- 'derived' | 'manual'
+```
+
+- A trick with a criterion is graded automatically from the session's logs; a
+  trick without one, or a user who disagrees, gets manual Fail/Hard/Good/Easy.
+- Storing the grade as a column on `practice_log` was rejected: a grade is not a
+  property of a measurement, it must be possible without a log, and deleting a
+  log would silently rewrite the schedule's history.
+- The interval update is an SM-2-style pure function in `internal/service`,
+  unit-testable without a database.
+- A trick with neither a criterion nor a manual grade has no schedule. It still
+  appears in queue suggestions on staleness, where any log counts as practice.
+
+### Templates
+
+`practice_template` + `practice_template_item` mirror `practice_session` +
+`plan_item`, including the per-item criterion override (this is #119's "local
+goal", persisted so it can be tuned).
+
+- Created from a finished session ("save as template"), from a `trick_list`, or
+  by hand; freely editable afterwards.
+- Starting a log offers a planned session (preselected when `scheduled_for <=
+  today`) or a template, and the resulting plan can still be edited before and
+  during the session.
+- Sharing templates is intended but deferred; when it lands it reuses
+  `list_visibility`.
+
+### Not built on `trick_lists`
+
+A plan item carries a criterion override, a kind, and a session; a list item
+carries membership and order. The ordering machinery (`fracindex`, the dnd-kit
+UI) is shared, the tables are not. Seeding a plan or template from a list is a
+conversion, not a join.
+
+## Consequences
+
+- `practice_session` grows a state, so every place that treats "no `ended_at`"
+  as "running" has to distinguish `planned` from `active`, and the stats queries
+  must ignore sessions that never started.
+- Streaks and the heatmap stay honest by construction (NULL `started_at`), at
+  the cost of a nullable column that older queries assumed was always present.
+- "Haven't practiced in a while" becomes one ranked list over both tiers, so the
+  widget keeps working for users who never set a criterion.
+- Four new tables (`plan_item`, `practice_criterion`, `trick_review`,
+  `trick_review_event`) plus two for templates, and `trick_snoozes` goes away.
+
+## Open questions
+
+- How many `review_slot` entries a plan gets by default, and whether the
+  scheduler fills them at session start or on demand.
+- Whether review ordering should use prerequisite depth from
+  `trick_references (kind = 'prerequisite')`, as #119 sketched, or just due date
+  and difficulty.
+- Whether a criterion should ever be derived from an existing `goal` on the same
+  trick, instead of being set independently.
