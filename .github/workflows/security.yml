@@ -56,7 +56,7 @@ jobs:
       # action-setup needs an explicit version as the root package.json has
       # no packageManager field.
       - name: Set up pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: latest
 
