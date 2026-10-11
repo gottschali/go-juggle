@@ -36,7 +36,7 @@ func ValidateLinkURL(raw string) (string, error) {
 	}
 	u, err := url.Parse(trimmed)
 	if err != nil {
-		return "", fmt.Errorf("%w: %s", ErrInvalidLinkURL, err)
+		return "", fmt.Errorf("%w: %w", ErrInvalidLinkURL, err)
 	}
 	// Compared lowercased: scheme is case-insensitive, so JavaScript: and
 	// HTTP: both have to be judged on the same footing.

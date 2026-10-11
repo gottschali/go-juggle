@@ -73,27 +73,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/dev-login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Passwordless dev login
-         * @deprecated
-         * @description Deprecated: log in with one of the seeded test users instead (see internal/devseed). Only registered when DEV_LOGIN_ENABLED is set.
-         */
-        post: operations["post-auth-dev-login"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -2080,19 +2059,6 @@ export interface components {
             /** @description The new password, shown only this once */
             password: string;
         };
-        "Post-auth-dev-loginRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-auth-dev-loginRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: email
-             * @description Email to log in as; creates the user if it doesn't exist yet
-             */
-            email: string;
-        };
         "Post-goals-batchRequest": {
             /**
              * Format: uri
@@ -3072,40 +3038,6 @@ export interface operations {
             };
         };
     };
-    "post-auth-dev-login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-auth-dev-loginRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    "Set-Cookie"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoginOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
     "post-auth-login": {
         parameters: {
             query?: never;
@@ -3420,7 +3352,7 @@ export interface operations {
                  */
                 sorters?: string;
                 /**
-                 * @description Stop after this many siteswaps (0 for no limit); the response is then marked truncated
+                 * @description Stop after this many siteswaps; the response is then marked truncated
                  * @example 1000
                  */
                 limit?: number;

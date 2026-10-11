@@ -47,7 +47,7 @@ func TestClientErrorsKeepDetails(t *testing.T) {
 		OperationID: "echo",
 		Method:      "POST",
 		Path:        "/echo",
-	}, func(_ context.Context, input *struct {
+	}, func(_ context.Context, _ *struct {
 		Body struct {
 			Count int `json:"count" minimum:"5"`
 		}

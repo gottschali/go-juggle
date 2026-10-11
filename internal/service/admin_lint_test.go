@@ -4,7 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"io/fs"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -47,19 +47,9 @@ func TestAdminServiceMethodsCheckRole(t *testing.T) {
 func adminServiceMethods(t *testing.T) map[string]bool {
 	t.Helper()
 	fset := token.NewFileSet()
-	pkgs, err := parser.ParseDir(fset, ".", func(fi fs.FileInfo) bool {
-		return !strings.HasSuffix(fi.Name(), "_test.go")
-	}, 0)
-	if err != nil {
-		t.Fatalf("parse package: %v", err)
-	}
-	pkg, ok := pkgs["service"]
-	if !ok {
-		t.Fatalf("package service not found in %v", pkgs)
-	}
 
 	methods := map[string]bool{}
-	for _, file := range pkg.Files {
+	for _, file := range parsePackageFiles(t, fset) {
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Recv == nil || fn.Name == nil || !fn.Name.IsExported() {
@@ -114,13 +104,7 @@ func callsIsAdmin(body *ast.BlockStmt) bool {
 // source positions: IsAdmin must appear before any call to the query layer.
 func TestAdminRoleCheckComesFirst(t *testing.T) {
 	fset := token.NewFileSet()
-	pkgs, err := parser.ParseDir(fset, ".", func(fi fs.FileInfo) bool {
-		return !strings.HasSuffix(fi.Name(), "_test.go")
-	}, 0)
-	if err != nil {
-		t.Fatalf("parse package: %v", err)
-	}
-	for _, file := range pkgs["service"].Files {
+	for _, file := range parsePackageFiles(t, fset) {
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Recv == nil || fn.Name == nil || !fn.Name.IsExported() {
@@ -168,4 +152,31 @@ func isQueryReceiver(e ast.Expr) bool {
 		return x.Sel != nil && x.Sel.Name == "q"
 	}
 	return false
+}
+
+// parsePackageFiles parses this directory's non-test Go files, keyed by
+// path. It walks the directory rather than using parser.ParseDir, which is
+// deprecated, and needs no package-loading dependency.
+func parsePackageFiles(t *testing.T, fset *token.FileSet) map[string]*ast.File {
+	t.Helper()
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatalf("read package directory: %v", err)
+	}
+	files := map[string]*ast.File{}
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(fset, name, nil, 0)
+		if err != nil {
+			t.Fatalf("parse %s: %v", name, err)
+		}
+		files[name] = file
+	}
+	if len(files) == 0 {
+		t.Fatal("no Go files found to lint")
+	}
+	return files
 }
