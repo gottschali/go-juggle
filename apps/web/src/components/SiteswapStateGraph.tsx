@@ -6,6 +6,7 @@ import { ClearIcon } from '../icons'
 import {
   buildPatternOverlay,
   derivePattern,
+  onCycles,
   type StateEdge,
   type StateGraphData,
   type StateNode,
@@ -32,6 +33,11 @@ export interface SiteswapStateGraphProps {
   condensed?: boolean
   /** Throw heights to hide from the graph (client-side filter). */
   excludeHeights?: number[]
+  /**
+   * With heights hidden, also hide the states and throws no pattern can
+   * use any more (those on no cycle). Defaults to true.
+   */
+  hideDeadEnds?: boolean
   /** Graph data, computed by the Go WASM module (fetchGraphJSON). */
   data: StateGraphData
   onPatternSelect?: (pattern: string) => void
@@ -62,7 +68,7 @@ function nodeId(n: SimLink['source']): string {
 
 export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapStateGraphProps>(
   function SiteswapStateGraph(
-    { patternView, condensed, excludeHeights, data, onPatternSelect, layout = 'force', forceConfig = DEFAULT_FORCE_CONFIG },
+    { patternView, condensed, excludeHeights, hideDeadEnds = true, data, onPatternSelect, layout = 'force', forceConfig = DEFAULT_FORCE_CONFIG },
     ref,
   ) {
     const svgRef = useRef<SVGSVGElement>(null)
@@ -87,8 +93,12 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       const nodes = filterSet ? data.nodes.filter((n) => filterSet!.has(n.id)) : data.nodes
       const edges = (filterSet ? data.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target)) : data.edges)
         .filter((e) => !excludeHeights?.includes(e.meta!.height))
-      return { renderGraph: { nodes, edges }, highlightEdgeIds: highlight }
-    }, [data, patternView, condensed, excludeHeights])
+      const renderGraph =
+        hideDeadEnds && excludeHeights && excludeHeights.length > 0
+          ? onCycles({ nodes, edges }, (n) => n.id, (e) => [e.source, e.target])
+          : { nodes, edges }
+      return { renderGraph, highlightEdgeIds: highlight }
+    }, [data, patternView, condensed, excludeHeights, hideDeadEnds])
 
     const links = useMemo(() => buildLinks(renderGraph), [renderGraph])
     linksRef.current = links

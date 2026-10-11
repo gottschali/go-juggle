@@ -5,6 +5,7 @@ import {
   Paper,
   SegmentedControl,
   Stack,
+  Switch,
   Text,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
@@ -69,6 +70,7 @@ export function SiteswapGraphPanel() {
   const [multiplex, setMultiplex] = useState<number | string>(1)
   const [patternValue, setPatternValue] = useState(() => searchParams.get('pattern') ?? '')
   const [heightStates, setHeightStates] = useState<Record<number, HeightState>>({})
+  const [hideDeadEnds, setHideDeadEnds] = useState(true)
   const [debouncedProps] = useDebouncedValue(propsValue, 350)
   const [debouncedHeight] = useDebouncedValue(heightValue, 350)
   const [debouncedMultiplex] = useDebouncedValue(multiplex, 350)
@@ -187,6 +189,15 @@ export function SiteswapGraphPanel() {
                 data={LAYOUT_OPTIONS}
               />
             ) : null}
+            {mode === 'interactive' ? (
+              <Switch
+                size="xs"
+                label="Hide dead ends"
+                description="With heights left out, hide the states and throws no pattern can use any more"
+                checked={hideDeadEnds}
+                onChange={(e) => setHideDeadEnds(e.currentTarget.checked)}
+              />
+            ) : null}
             {mode === 'interactive' && layout === 'force' ? (
               <ForceExpertPanel value={forceConfig} onChange={setForceConfig} />
             ) : null}
@@ -200,6 +211,7 @@ export function SiteswapGraphPanel() {
               graphQuery.data ? (
                 <SiteswapStateGraph
                   excludeHeights={excludeHeights}
+                  hideDeadEnds={hideDeadEnds}
                   data={graphQuery.data}
                   patternView={patternView}
                   layout={layout}
