@@ -1,9 +1,9 @@
 import { Group, ScrollArea, Stack, Text } from '@mantine/core'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isoDate } from '../api/stats'
-import type { DayActivity } from '../api/types'
+import type { AchievedGoal, DayActivity } from '../api/types'
 import { formatDuration } from '../lib/duration'
-import { activityPalette } from '../colors'
+import { activityAchievementColor, activityPalette } from '../colors'
 import { ActivityDay } from './ActivityDay'
 
 const CELL = 12
@@ -31,24 +31,41 @@ function startOfWeek(d: Date): Date {
   return out
 }
 
-function describe(date: Date, day: DayActivity | undefined): string {
+function describe(date: Date, day: DayActivity | undefined, achieved: number): string {
   const when = date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-  if (!day) return `${when}: no practice`
+  const goals = achieved > 0 ? `, ${achieved} ${achieved === 1 ? 'goal' : 'goals'} achieved` : ''
+  if (!day) return `${when}: no practice${goals}`
   const parts = []
   if (day.logs > 0) parts.push(`${day.logs} ${day.logs === 1 ? 'log' : 'logs'}`)
   if (day.sessions > 0) parts.push(`${day.sessions} ${day.sessions === 1 ? 'session' : 'sessions'}`)
   if (day.seconds > 0) parts.push(formatDuration(day.seconds))
-  return `${when}: ${parts.join(', ')}`
+  return `${when}: ${parts.join(', ')}${goals}`
 }
 
 /**
  * A GitHub-style calendar of practice: one square per day, a column per
  * week (Monday on top), shaded by how long was practiced. `weeks` columns
- * end with the week holding `end`. Clicking a day opens it below: the
- * time juggled and its logs.
+ * end with the week holding `end`. A day on which a goal was achieved has
+ * a gold dot. Clicking a day opens it below: the time juggled, its logs,
+ * and the goals achieved.
  */
-export function ActivityHeatmap({ days, end, weeks = 53 }: { days: DayActivity[]; end: Date; weeks?: number }) {
+export function ActivityHeatmap({
+  days,
+  achievements = [],
+  end,
+  weeks = 53,
+}: {
+  days: DayActivity[]
+  achievements?: AchievedGoal[]
+  end: Date
+  weeks?: number
+}) {
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days])
+  const achievedByDate = useMemo(() => {
+    const map = new Map<string, AchievedGoal[]>()
+    for (const a of achievements) map.set(a.date, [...(map.get(a.date) ?? []), a])
+    return map
+  }, [achievements])
   const [selected, setSelected] = useState<Date | null>(null)
   const selectedKey = selected ? isoDate(selected) : null
   // On a narrow screen, start at the recent end rather than a year ago.
@@ -78,6 +95,7 @@ export function ActivityHeatmap({ days, end, weeks = 53 }: { days: DayActivity[]
       }
       const key = isoDate(date)
       const day = byDate.get(key)
+      const achieved = achievedByDate.get(key) ?? []
       cells.push(
         <rect
           key={`${w}-${dow}`}
@@ -94,9 +112,22 @@ export function ActivityHeatmap({ days, end, weeks = 53 }: { days: DayActivity[]
           data-date={key}
           data-level={activityLevel(day)}
         >
-          <title>{describe(date, day)}</title>
+          <title>{describe(date, day, achieved.length)}</title>
         </rect>,
       )
+      if (achieved.length > 0) {
+        cells.push(
+          <circle
+            key={`${w}-${dow}-goal`}
+            cx={LEFT + w * STEP + CELL / 2}
+            cy={TOP + dow * STEP + CELL / 2}
+            r={2.5}
+            fill={activityAchievementColor}
+            pointerEvents="none"
+            data-achieved={key}
+          />,
+        )
+      }
     }
   }
 
@@ -135,9 +166,26 @@ export function ActivityHeatmap({ days, end, weeks = 53 }: { days: DayActivity[]
         <Text size="xs" c="dimmed">
           More
         </Text>
+        {achievements.length > 0 ? (
+          <>
+            <svg width={CELL} height={CELL} aria-hidden style={{ marginLeft: 8 }}>
+              <rect width={CELL} height={CELL} rx={2} fill={levelColors[0]} />
+              <circle cx={CELL / 2} cy={CELL / 2} r={2.5} fill={activityAchievementColor} />
+            </svg>
+            <Text size="xs" c="dimmed">
+              Goal achieved
+            </Text>
+          </>
+        ) : null}
       </Group>
       {selected ? (
-        <ActivityDay key={selectedKey} date={selected} day={byDate.get(selectedKey!)} onClose={() => setSelected(null)} />
+        <ActivityDay
+          key={selectedKey}
+          date={selected}
+          day={byDate.get(selectedKey!)}
+          achievements={achievedByDate.get(selectedKey!) ?? []}
+          onClose={() => setSelected(null)}
+        />
       ) : null}
     </Stack>
   )
