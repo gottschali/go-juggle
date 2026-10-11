@@ -241,21 +241,22 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		return resp, nil
 	}, requireAuth(api, auth))
 
-	// The user's tricks for a pattern, rotations included, so adding a
-	// trick can say which ones the user already has.
+	// The pattern a new trick's siteswap is stored as (its canonical
+	// rotation), and the user's tricks for it, rotations included, so
+	// adding a trick can say which ones the user already has.
 	huma.Get(api, "/tricks/same-pattern", func(ctx context.Context, input *struct {
 		Siteswap string `query:"siteswap" required:"true" minLength:"1" doc:"Siteswap notation"`
-	}) (*struct{ Body []trickBody }, error) {
+	}) (*struct{ Body trickGroupBody }, error) {
 		user, _ := UserFromContext(ctx)
 		same, err := tricks.SamePattern(ctx, user.ID, input.Siteswap)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to look up tricks", err)
 		}
-		body, err := trickBodies(ctx, tricks, user.ID, same)
+		list, err := trickBodies(ctx, tricks, user.ID, same)
 		if err != nil {
 			return nil, err
 		}
-		return &struct{ Body []trickBody }{Body: body}, nil
+		return &struct{ Body trickGroupBody }{Body: trickGroupBody{Pattern: service.CanonicalNotation(input.Siteswap), Tricks: list}}, nil
 	}, requireAuth(api, auth))
 
 	// The user's tricks that share a pattern, e.g. 1663 and 6631 from an

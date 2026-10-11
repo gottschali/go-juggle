@@ -1,24 +1,27 @@
-import { Alert, Button, Group, Loader, Stack, Text, TextInput, Title, Tooltip } from '@mantine/core'
-import { SettingsIcon, TrickGraphIcon, UploadIcon } from '../icons'
+import { Alert, Anchor, Button, Group, Loader, Stack, Text, TextInput, Title, Tooltip } from '@mantine/core'
+import { useDebouncedValue } from '@mantine/hooks'
+import { MergeIcon, SettingsIcon, TrickGraphIcon, UploadIcon, WarningIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { legacyResourceHref, trickHref } from '../lib/routes'
 import { fetchLeastRecentlyPracticed } from '../api/practice'
 import { errorMessage } from '../api/auth'
-import { createTrick, fetchTricks } from '../api/tricks'
+import { createTrick, fetchSamePattern, fetchTricks, trickLabel } from '../api/tricks'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { uuidv7 } from '../lib/uuid'
+import { DuplicateTricksModal } from './DuplicateTricksModal'
 import { ImportTricksWizard } from './ImportTricksWizard'
 import { ManageTagsModal } from './ManageTagsModal'
+import { MergeTricksModal } from './MergeTricksModal'
 import { RequireSession } from './RequireSession'
 import { TrickDetail } from './TrickDetail'
 import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
 import { TrickTable } from './TrickTable'
 import { TrickTags } from './TrickTags'
-import { dangerColor, neutralColor } from '../colors'
+import { dangerColor, neutralColor, warningColor } from '../colors'
 
 
 function TrickLibrary() {
@@ -30,7 +33,18 @@ function TrickLibrary() {
   const [importing, setImporting] = useState(false)
   const [graphOpened, setGraphOpened] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [duplicatesOpened, setDuplicatesOpened] = useState(false)
+  const [mergingSelected, setMergingSelected] = useState(false)
   const navigate = useNavigate()
+  const [typedSiteswap] = useDebouncedValue(newSiteswap.trim(), 350)
+  // The user's tricks of the typed pattern, rotations included, and the
+  // rotation it will be stored as.
+  const samePatternQuery = useQuery({
+    queryKey: ['tricks', 'same-pattern', typedSiteswap],
+    queryFn: () => fetchSamePattern(typedSiteswap),
+    enabled: typedSiteswap !== '',
+  })
+  const samePattern = typedSiteswap !== '' && typedSiteswap === newSiteswap.trim() ? samePatternQuery.data : undefined
   useTrickAutofill({ name: newTrickName, siteswap: newSiteswap, setName: setNewTrickName, setSiteswap: setNewSiteswap })
 
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
@@ -70,6 +84,11 @@ function TrickLibrary() {
               Import
             </Button>
           </Tooltip>
+          <Tooltip label="Your tricks whose siteswaps are rotations of each other, to merge">
+            <Button size="xs" variant="subtle" leftSection={<MergeIcon size={14} />} onClick={() => setDuplicatesOpened(true)}>
+              Duplicates
+            </Button>
+          </Tooltip>
           <Button size="xs" variant="subtle" leftSection={<SettingsIcon size={14} />} onClick={() => setManageTagsOpened(true)}>
             Manage tags
           </Button>
@@ -78,6 +97,7 @@ function TrickLibrary() {
 
       <ManageTagsModal opened={manageTagsOpened} onClose={() => setManageTagsOpened(false)} />
       <ImportTricksWizard opened={importing} onClose={() => setImporting(false)} />
+      <DuplicateTricksModal opened={duplicatesOpened} onClose={() => setDuplicatesOpened(false)} />
       <TrickGraphModal
         opened={graphOpened}
         onClose={() => setGraphOpened(false)}
@@ -108,6 +128,27 @@ function TrickLibrary() {
           Add trick
         </Button>
       </Group>
+      {samePattern && samePattern.tricks.length > 0 ? (
+        <Alert color={warningColor} p="xs" icon={<WarningIcon size={16} />} data-testid="same-pattern">
+          <Text size="sm">
+            You already have this pattern:{' '}
+            {samePattern.tricks.map((t, i) => (
+              <span key={t.id}>
+                {i > 0 ? ', ' : ''}
+                <Anchor component={Link} to={trickHref(t.id)} size="sm">
+                  {trickLabel(t)}
+                </Anchor>
+                {t.name && t.siteswap ? ` (${t.siteswap})` : ''}
+              </span>
+            ))}
+            .{samePattern.pattern !== newSiteswap.trim() ? ` A new trick is saved as ${samePattern.pattern}, the same pattern rotated.` : ''}
+          </Text>
+        </Alert>
+      ) : samePattern && samePattern.pattern !== newSiteswap.trim() ? (
+        <Text size="xs" c="dimmed" data-testid="same-pattern">
+          Saved as {samePattern.pattern}, the same pattern rotated.
+        </Text>
+      ) : null}
       {createError ? (
         <Alert color={dangerColor} title="Could not add trick">
           {createError}
@@ -134,10 +175,23 @@ function TrickLibrary() {
                 {selectedIds.length} {selectedIds.length === 1 ? 'trick' : 'tricks'} selected:
               </Text>
               <TrickBatchActions trickIds={selectedIds} />
+              {selectedIds.length >= 2 ? (
+                <Button size="xs" variant="light" leftSection={<MergeIcon size={14} />} onClick={() => setMergingSelected(true)}>
+                  Merge
+                </Button>
+              ) : null}
               <Button size="xs" variant="subtle" color={neutralColor} onClick={() => setSelectedIds([])}>
                 Clear selection
               </Button>
             </Group>
+          ) : null}
+          {mergingSelected ? (
+            <MergeTricksModal
+              opened
+              tricks={(tricksQuery.data ?? []).filter((t) => selectedIds.includes(t.id))}
+              onClose={() => setMergingSelected(false)}
+              onMerged={(trick) => setSelectedIds([trick.id])}
+            />
           ) : null}
           <TrickTable
             rows={rows}

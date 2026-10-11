@@ -116,13 +116,16 @@ func moveTrickData(ctx context.Context, q *dbgen.Queries, owner, target, src pgt
 		{"references", func() error {
 			return q.SoftDeleteTrickReferencesOf(ctx, dbgen.SoftDeleteTrickReferencesOfParams{FromTrickID: src, DeletedAt: now, DeletedBy: owner})
 		}},
+		// A list place moves in three statements: drop the target's
+		// tombstones so a re-add isn't blocked, move src's places over,
+		// then tombstone what is left of src's.
 		{"lists", func() error {
-			return q.DropTrickListTombstones(ctx, dbgen.DropTrickListTombstonesParams{Target: target, Source: src})
-		}},
-		{"lists", func() error {
-			return q.MoveTrickListItems(ctx, dbgen.MoveTrickListItemsParams{Target: target, Source: src, Now: now, UserID: owner})
-		}},
-		{"lists", func() error {
+			if err := q.DropTrickListTombstones(ctx, dbgen.DropTrickListTombstonesParams{Target: target, Source: src}); err != nil {
+				return err
+			}
+			if err := q.MoveTrickListItems(ctx, dbgen.MoveTrickListItemsParams{Target: target, Source: src, Now: now, UserID: owner}); err != nil {
+				return err
+			}
 			return q.SoftDeleteTrickListItemsOf(ctx, dbgen.SoftDeleteTrickListItemsOfParams{TrickID: src, DeletedAt: now, DeletedBy: owner})
 		}},
 		{"snoozes", func() error {
