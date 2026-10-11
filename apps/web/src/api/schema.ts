@@ -989,8 +989,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tricks same pattern */
-        get: operations["list-tricks-same-pattern"];
+        /** Get tricks same pattern */
+        get: operations["get-tricks-same-pattern"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2803,6 +2803,12 @@ export interface components {
             to: string;
         };
         TrickGroupBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TrickGroupBody.json
+             */
+            readonly $schema?: string;
             /** @description The canonical rotation their siteswaps share */
             pattern: string;
             tricks: components["schemas"]["TrickBody"][];
@@ -5492,7 +5498,7 @@ export interface operations {
             };
         };
     };
-    "list-tricks-same-pattern": {
+    "get-tricks-same-pattern": {
         parameters: {
             query: {
                 /** @description Siteswap notation */
@@ -5510,7 +5516,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TrickBody"][] | null;
+                    "application/json": components["schemas"]["TrickGroupBody"];
                 };
             };
             /** @description Error */

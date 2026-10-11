@@ -121,6 +121,8 @@ export interface GraphJSON {
 type Schemas = components['schemas']
 
 export type Trick = Schemas['TrickBody']
+/** Tricks that share a pattern: their siteswaps are rotations of `pattern`. */
+export type TrickGroup = Schemas['TrickGroupBody']
 export type TrickInput = Omit<Schemas['TrickInput'], '$schema'>
 export type TrickLink = Schemas['LinkBody']
 export type LinkKind = TrickLink['kind']

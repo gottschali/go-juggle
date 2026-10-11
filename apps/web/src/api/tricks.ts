@@ -1,7 +1,17 @@
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
 import { apiClient } from './client'
 import { fetchSiteswapInfo } from './siteswap'
-import type { LinkKind, ReferenceKind, Trick, TrickGraph, TrickInput, TrickLink, TrickNote, TrickReference } from './types'
+import type {
+  LinkKind,
+  ReferenceKind,
+  Trick,
+  TrickGraph,
+  TrickGroup,
+  TrickInput,
+  TrickLink,
+  TrickNote,
+  TrickReference,
+} from './types'
 
 /** The current user's own tricks. */
 export const fetchTricks = async (): Promise<Trick[]> => apiClient.get('tricks').json<Trick[]>()
@@ -15,6 +25,26 @@ export const fetchTrick = async (id: string): Promise<Trick> => apiClient.get(`t
 
 export const createTrick = async (id: string, fields: TrickInput): Promise<Trick> =>
   apiClient.post('tricks', { json: { id, ...fields } }).json<Trick>()
+
+/**
+ * The pattern a new trick with this siteswap is stored as (its canonical
+ * rotation: 1663 becomes 6631), and the user's tricks that already have it
+ * in any rotation.
+ */
+export const fetchSamePattern = async (siteswap: string): Promise<TrickGroup> =>
+  apiClient.get('tricks/same-pattern', { searchParams: { siteswap } }).json<TrickGroup>()
+
+/** Every group of the user's tricks that share a pattern: candidates for merging. */
+export const fetchDuplicateTricks = async (): Promise<TrickGroup[]> =>
+  apiClient.get('tricks/duplicates').json<TrickGroup[]>()
+
+/**
+ * Folds sources into target: their logs, goals, tags, links, relations,
+ * list places, and notes move to it, and they are deleted. fields become
+ * the target's own.
+ */
+export const mergeTricks = async (target: string, sources: string[], fields: TrickInput): Promise<Trick> =>
+  apiClient.post(`tricks/${target}/merge`, { json: { sources, ...fields }, timeout: 60_000 }).json<Trick>()
 
 export const renameTrick = async (id: string, name: string): Promise<Trick> =>
   apiClient.patch(`tricks/${id}`, { json: { name } }).json<Trick>()
