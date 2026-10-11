@@ -23,7 +23,7 @@ func TestUsernameFromEmail(t *testing.T) {
 		"dev@example.com":                     "dev0",
 		"anna.maria+juggling@example.com":     "anna.mariajuggli",
 		"x@y.z":                               "x000",
-		"system@gojuggle.invalid":             "system",
+		"system@gojuggle.invalid":             systemUsername,
 		"a-very-long-local-part-here@exa.com": "a-very-long-loca",
 	} {
 		got := UsernameFromEmail(email)
@@ -41,7 +41,7 @@ func TestUsernameFromEmail(t *testing.T) {
 // like the system account's has to remain valid even though a person may
 // not choose it.
 func TestValidateNewUsernameRejectsReserved(t *testing.T) {
-	for _, name := range []string{"admin", "Admin", "ADMIN", "support", "moderator", "juggle", "noreply", "system"} {
+	for _, name := range []string{"admin", "Admin", "ADMIN", "support", "moderator", "juggle", "noreply", systemUsername} {
 		if err := ValidateNewUsername(name); !errors.Is(err, ErrReservedUsername) {
 			t.Errorf("ValidateNewUsername(%q) = %v, want ErrReservedUsername", name, err)
 		}
