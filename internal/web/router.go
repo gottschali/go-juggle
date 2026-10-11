@@ -199,9 +199,9 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		Pattern string `path:"pattern" maxLength:"256" example:"531" doc:"The siteswap pattern"`
 		Height  int    `query:"height" minimum:"1" maximum:"20" example:"5" doc:"Maximum height of throws"`
 	}) (*diagramPathOutput, error) {
-		res, err := sss.MakeDiagramPath(input.Pattern, fmt.Sprintf("%d", input.Height))
+		res, err := sss.MakeDiagramPathBounded(input.Pattern, fmt.Sprintf("%d", input.Height))
 		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
+			return nil, graphSizeStatus(err)
 		}
 		return &diagramPathOutput{Body: *res}, nil
 	})
