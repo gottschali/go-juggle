@@ -9,6 +9,28 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
+// TestMigrationVersionsUnique builds the provider without a database: goose
+// collects the embedded migrations up front and rejects two files sharing a
+// version number, which otherwise only surfaces when the server starts. Two
+// branches that each add the next-numbered migration merge cleanly in git,
+// so this is the check that catches it.
+func TestMigrationVersionsUnique(t *testing.T) {
+	// sql.Open doesn't connect, so no Postgres is needed here.
+	sqlDB, err := sql.Open("pgx", "")
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defer func() {
+		if err := sqlDB.Close(); err != nil {
+			t.Errorf("close: %v", err)
+		}
+	}()
+
+	if _, err := NewMigrationProvider(sqlDB); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // TestMigrate runs the embedded migrations against a real Postgres. It's an
 // integration test gated on DATABASE_URL (see `make db-up`), not part of
 // the normal `go test ./...` run.
