@@ -398,6 +398,10 @@ func (s *TrickService) ListLinks(ctx context.Context, user, trickID pgtype.UUID)
 
 // AddLink attaches a link to a trick owner owns.
 func (s *TrickService) AddLink(ctx context.Context, owner, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string) (dbgen.TrickLink, error) {
+	url, err := ValidateLinkURL(url)
+	if err != nil {
+		return dbgen.TrickLink{}, err
+	}
 	if _, err := s.getOwned(ctx, owner, trickID); err != nil {
 		return dbgen.TrickLink{}, err
 	}

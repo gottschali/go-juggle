@@ -38,6 +38,15 @@ func maxRotation[T cmp.Ordered](a []T) []T {
 	return slices.Clone(s[best : best+n])
 }
 
+// NumStates is how many vanilla states a pattern with this many props and
+// this maximum throw height has: the ways to place props in the height slots
+// of the state, i.e. choose(maxHeight, props). It is the size of the state
+// graph NewFullGraph builds, so callers can find out what a graph would cost
+// before building it.
+func NumStates(props int, maxHeight Height) int {
+	return choose(int(maxHeight), props)
+}
+
 // choose calculates the binomial coefficient "n choose k",
 // which is the number of ways to choose k elements from a set of n elements.
 // It is defined as n! / (k! * (n - k)!)

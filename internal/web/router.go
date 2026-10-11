@@ -3,6 +3,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -33,6 +34,30 @@ var pwaRootFiles = []string{
 	"/apple-touch-icon.png",
 }
 
+// generateTimeout bounds one /generate request. The generator can search a
+// long way without producing anything the filters accept, so the result
+// limit alone does not bound the work; this does, and the collector notices
+// the expired context and stops.
+const generateTimeout = 20 * time.Second
+
+// graphSizeStatus reports a graph the server declined to build, or any
+// other parameter problem, as 422. Both are the client asking for something
+// it can fix by asking for less, or differently; returning the bare error
+// would make huma render them as 500s.
+func graphSizeStatus(err error) error {
+	return huma.Error422UnprocessableEntity(err.Error())
+}
+
+// generateStatus separates a search that ran out of time from a bad
+// request, so a client can tell "ask for less" from "ask differently".
+func generateStatus(err error) error {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		return huma.Error503ServiceUnavailable(
+			"the search did not finish in time; narrow the ranges or lower the limit")
+	}
+	return huma.Error422UnprocessableEntity(err.Error())
+}
+
 // TODO refactor the handlers in their respective files
 
 // Deps bundles the optional, DB-backed dependencies SetupRoutes needs.
@@ -44,9 +69,6 @@ type Deps struct {
 	// DB starts the transactions a few operations need (moving a list
 	// item, forking a trick). The pool behind Queries.
 	DB service.TxBeginner
-	// DevLoginEnabled registers the deprecated passwordless
-	// /auth/dev-login endpoint.
-	DevLoginEnabled bool
 }
 
 // SetupRoutes configures routes for an existing Gin engine (used by cmd/server)
@@ -113,6 +135,10 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 
 	apiGroup := r.Group(apiPrefix + "/" + apiVersion)
 
+	// Keep internal failures (database errors and the like) out of the
+	// responses they would otherwise describe themselves in.
+	hideServerErrorDetails()
+
 	// Set up Huma API
 	cfg := huma.DefaultConfig("gojuggle-siteswap-api", apiVersion)
 	cfg.Servers = []*huma.Server{
@@ -139,12 +165,12 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		Height int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
 	}) (*diagramOutput, error) {
 		resp := &diagramOutput{}
-		res, err := sss.MakeDiagram(service.DiagramParams{
+		res, err := sss.MakeDiagramBounded(service.DiagramParams{
 			Props:  fmt.Sprintf("%d", input.Props),
 			Height: fmt.Sprintf("%d", input.Height),
 		})
 		if err != nil {
-			return nil, err
+			return nil, graphSizeStatus(err)
 		}
 		resp.Body = *res
 		return resp, nil
@@ -157,12 +183,12 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		Props  int `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
 		Height int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
 	}) (*diagramGridOutput, error) {
-		res, err := sss.MakeDiagramGrid(
+		res, err := sss.MakeDiagramGridBounded(
 			fmt.Sprintf("%d", input.Props),
 			fmt.Sprintf("%d", input.Height),
 		)
 		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
+			return nil, graphSizeStatus(err)
 		}
 		return &diagramGridOutput{Body: *res}, nil
 	})
@@ -170,7 +196,7 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 	// Cells that a siteswap pattern traces through the transition diagram, used
 	// to highlight the pattern. The diagram is sized from the pattern's props.
 	huma.Get(api, "/diagram/path/{pattern}", func(_ context.Context, input *struct {
-		Pattern string `path:"pattern" example:"531" doc:"The siteswap pattern"`
+		Pattern string `path:"pattern" maxLength:"256" example:"531" doc:"The siteswap pattern"`
 		Height  int    `query:"height" minimum:"1" maximum:"20" example:"5" doc:"Maximum height of throws"`
 	}) (*diagramPathOutput, error) {
 		res, err := sss.MakeDiagramPath(input.Pattern, fmt.Sprintf("%d", input.Height))
@@ -180,7 +206,7 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		return &diagramPathOutput{Body: *res}, nil
 	})
 
-	huma.Get(api, "/generate", func(_ context.Context, input *struct {
+	huma.Get(api, "/generate", func(ctx context.Context, input *struct {
 		Props          int    `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
 		Height         string `query:"height" doc:"Height range"`
 		Period         string `query:"period" doc:"Period range"`
@@ -189,10 +215,13 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		MustHeights    string `query:"must_heights" example:"5,7" doc:"Comma-separated list of heights that must each appear (repeats mean required counts)"`
 		Filter         string `query:"filter" example:"prime=only,single_orbit=only" doc:"Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit. Types: include, exclude, only."`
 		Sorters        string `query:"sorters" example:"props=asc,excited=asc,notation=asc" doc:"Sorting specification"`
-		Limit          int    `query:"limit" minimum:"0" maximum:"100000" default:"0" example:"1000" doc:"Stop after this many siteswaps (0 for no limit); the response is then marked truncated"`
+		Limit          int    `query:"limit" minimum:"1" maximum:"100000" default:"10000" example:"1000" doc:"Stop after this many siteswaps; the response is then marked truncated"`
 	}) (*generateOutput, error) {
+		ctx, cancel := context.WithTimeout(ctx, generateTimeout)
+		defer cancel()
+
 		resp := &generateOutput{}
-		res, err := sss.GeneratePatternsBounded(service.GenerateParams{
+		res, err := sss.GeneratePatternsBounded(ctx, service.GenerateParams{
 			Props:          fmt.Sprintf("%d", input.Props),
 			Height:         input.Height,
 			Period:         input.Period,
@@ -204,14 +233,14 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 			Limit:          input.Limit,
 		})
 		if err != nil {
-			return nil, err
+			return nil, generateStatus(err)
 		}
 		resp.Body = *res
 		return resp, nil
 	})
 
 	huma.Get(api, "/info/{pattern}", func(_ context.Context, input *struct {
-		Pattern string `path:"pattern" example:"7441" doc:"The siteswap pattern to analyze"`
+		Pattern string `path:"pattern" maxLength:"256" example:"7441" doc:"The siteswap pattern to analyze"`
 	}) (*infoOutput, error) {
 		resp := &infoOutput{}
 		resp.Body = *sss.GetSiteswapInfo(input.Pattern)
@@ -226,20 +255,20 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		Height    int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
 		Multiplex int `query:"multiplex" minimum:"1" maximum:"10" default:"1" example:"1" doc:"Multiplex number"`
 	}) (*graphOutput, error) {
-		res, err := sss.MakeGraphJSON(
+		res, err := sss.MakeGraphJSONBounded(
 			fmt.Sprintf("%d", input.Props),
 			fmt.Sprintf("%d", input.Height),
 			fmt.Sprintf("%d", input.Multiplex),
 		)
 		if err != nil {
-			return nil, err
+			return nil, graphSizeStatus(err)
 		}
 		return &graphOutput{Body: *res}, nil
 	})
 
 	// Structured JSON representation of the state graph for a specific pattern.
 	huma.Get(api, "/graph/{pattern}", func(_ context.Context, input *struct {
-		Pattern  string `path:"pattern" example:"531" doc:"The siteswap pattern"`
+		Pattern  string `path:"pattern" maxLength:"256" example:"531" doc:"The siteswap pattern"`
 		Compress bool   `query:"compress" example:"false" doc:"Merge parallel edges between the same pair of states"`
 	}) (*graphOutput, error) {
 		res, err := sss.MakeGraphForPatternJSON(input.Pattern, input.Compress)
@@ -253,7 +282,7 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 	// sense with a database configured.
 	if deps.Queries != nil {
 		auth := service.NewAuthService(deps.Queries)
-		registerAuthRoutes(api, auth, service.NewSettingsService(deps.Queries), deps.DevLoginEnabled)
+		registerAuthRoutes(api, auth, service.NewSettingsService(deps.Queries))
 		registerTrickRoutes(api, deps, auth)
 		registerListRoutes(api, deps, auth)
 		registerTagRoutes(api, deps, auth)

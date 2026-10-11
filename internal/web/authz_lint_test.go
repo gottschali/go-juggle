@@ -1,0 +1,260 @@
+package web
+
+import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// This file is a lint, not a behaviour test: it reads the package's own
+// source and checks that each registered route makes a deliberate choice
+// about authentication, and that every admin action re-checks the role.
+//
+// Those invariants hold today by convention, and a convention is exactly
+// what a new route forgets. Checking them structurally rather than by
+// calling the endpoints means the lint needs no database, so it runs in the
+// ordinary `go test ./...` CI job rather than only under `make test-db`.
+
+// publicRoutes are the endpoints that deliberately take no session at all.
+// Everything else must carry requireAuth (session required) or
+// optionalAuth (richer response when signed in, public data otherwise).
+//
+// Adding a route here makes it reachable by anyone on the internet, so the
+// entry should say why that is intended.
+var publicRoutes = map[string]string{
+	// Auth itself: these are how a caller gets a session.
+	"POST /auth/register": "creating an account cannot require one",
+	"POST /auth/login":    "logging in cannot require being logged in",
+
+	// The siteswap library endpoints. They touch no user data and no
+	// database; they are the public API advertised in the README.
+	"GET /health":                 "liveness probe, no data",
+	"GET /diagram":                "pure siteswap maths, no user data",
+	"GET /diagram/grid":           "pure siteswap maths, no user data",
+	"GET /diagram/path/{pattern}": "pure siteswap maths, no user data",
+	"GET /generate":               "pure siteswap maths, no user data",
+	"GET /info/{pattern}":         "pure siteswap maths, no user data",
+	"GET /graph":                  "pure siteswap maths, no user data",
+	"GET /graph/{pattern}":        "pure siteswap maths, no user data",
+
+	// Trivia is admin-authored content keyed by siteswap pattern, shown on
+	// the Info page to everyone. Writing it is admin-only (TriviaService
+	// checks IsAdmin) and the wire body carries no author, so the read is
+	// the same for everybody.
+	"GET /trivia": "admin-authored facts about a pattern, shown to everyone",
+}
+
+// TestEveryRouteDeclaresItsAuth checks that each huma route registration in
+// this package either applies an auth middleware or is listed as public.
+func TestEveryRouteDeclaresItsAuth(t *testing.T) {
+	for _, r := range parseRoutes(t) {
+		if r.path == "(dynamic)" {
+			continue // already known to carry a guard; see parseRoutes
+		}
+		key := r.method + " " + r.path
+		reason, isPublic := publicRoutes[key]
+
+		switch {
+		case r.guard == "" && !isPublic:
+			t.Errorf("%s: route %q has no requireAuth/optionalAuth.\n"+
+				"Add one, or if it is meant to be reachable without an account, "+
+				"add %q to publicRoutes in this file with the reason why.",
+				r.pos, key, key)
+		case r.guard != "" && isPublic:
+			t.Errorf("%s: route %q applies %s but is also listed in publicRoutes (%q); remove one.",
+				r.pos, key, r.guard, reason)
+		}
+	}
+}
+
+// TestPublicRoutesAllExist keeps the allowlist honest: an entry for a route
+// that no longer exists would silently permit a future route of the same
+// name.
+func TestPublicRoutesAllExist(t *testing.T) {
+	found := map[string]bool{}
+	for _, r := range parseRoutes(t) {
+		found[r.method+" "+r.path] = true
+	}
+	for key := range publicRoutes {
+		if !found[key] {
+			t.Errorf("publicRoutes lists %q, which no longer exists; remove the entry", key)
+		}
+	}
+}
+
+// TestRoutesWereFound guards against the parsing itself breaking and
+// turning the two lints above into no-ops.
+func TestRoutesWereFound(t *testing.T) {
+	const atLeast = 50
+	if n := len(parseRoutes(t)); n < atLeast {
+		t.Fatalf("found only %d routes, expected at least %d: the AST walk in this file "+
+			"has probably stopped matching how routes are registered", n, atLeast)
+	}
+}
+
+type route struct {
+	method string
+	path   string
+	guard  string // "requireAuth", "optionalAuth", or "" for neither
+	pos    string
+}
+
+// parseRoutes finds every huma route registration in this package.
+func parseRoutes(t *testing.T) []route {
+	t.Helper()
+	fset := token.NewFileSet()
+	pkgs, err := parser.ParseDir(fset, ".", func(fi fs.FileInfo) bool {
+		return !strings.HasSuffix(fi.Name(), "_test.go")
+	}, 0)
+	if err != nil {
+		t.Fatalf("parse package: %v", err)
+	}
+	pkg, ok := pkgs["web"]
+	if !ok {
+		t.Fatalf("package web not found in %v", pkgs)
+	}
+
+	var routes []route
+	for name, file := range pkg.Files {
+		ast.Inspect(file, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			sel, ok := call.Fun.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			pkgIdent, ok := sel.X.(*ast.Ident)
+			if !ok || pkgIdent.Name != "huma" {
+				return true
+			}
+			method, isRoute := humaMethod(sel.Sel.Name)
+			if !isRoute || len(call.Args) < 2 {
+				return true
+			}
+
+			r := route{
+				method: method,
+				guard:  guardIn(call.Args),
+				pos:    filepath.Base(name) + ":" + strconv.Itoa(fset.Position(call.Pos()).Line),
+			}
+			if sel.Sel.Name == "Register" {
+				r.method, r.path = operationMethodAndPath(call.Args[1])
+			} else {
+				r.path = stringLit(call.Args[1])
+			}
+			if r.path == "" {
+				// Some routes build their path from a variable (a pair
+				// registered in a loop, say), so it cannot be read here.
+				// That only matters for looking the route up in
+				// publicRoutes, which is about routes that have no guard:
+				// one that applies a guard is already proven safe, whatever
+				// its path. One without needs a readable path so it can be
+				// allowlisted deliberately.
+				if r.guard == "" {
+					t.Errorf("%s: a %s registration has neither an auth middleware nor a "+
+						"path this lint can read; give it a literal path so it can be "+
+						"checked against publicRoutes", r.pos, sel.Sel.Name)
+					return true
+				}
+				r.path = "(dynamic)"
+			}
+			routes = append(routes, r)
+			return true
+		})
+	}
+	return routes
+}
+
+// humaMethod maps a huma convenience function to its HTTP method.
+func humaMethod(fn string) (string, bool) {
+	switch fn {
+	case "Get":
+		return "GET", true
+	case "Post":
+		return "POST", true
+	case "Put":
+		return "PUT", true
+	case "Patch":
+		return "PATCH", true
+	case "Delete":
+		return "DELETE", true
+	case "Register":
+		return "", true // read from the huma.Operation literal
+	}
+	return "", false
+}
+
+// guardIn reports which auth middleware, if any, a registration applies.
+func guardIn(args []ast.Expr) string {
+	var found string
+	for _, arg := range args {
+		ast.Inspect(arg, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			if id, ok := call.Fun.(*ast.Ident); ok {
+				switch id.Name {
+				case "requireAuth", "optionalAuth":
+					found = id.Name
+					return false
+				}
+			}
+			return true
+		})
+		if found != "" {
+			return found
+		}
+	}
+	return ""
+}
+
+// operationMethodAndPath pulls Method and Path out of a huma.Operation
+// composite literal.
+func operationMethodAndPath(arg ast.Expr) (method, path string) {
+	lit, ok := arg.(*ast.CompositeLit)
+	if !ok {
+		return "", ""
+	}
+	for _, elt := range lit.Elts {
+		kv, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		key, ok := kv.Key.(*ast.Ident)
+		if !ok {
+			continue
+		}
+		switch key.Name {
+		case "Path":
+			path = stringLit(kv.Value)
+		case "Method":
+			// Written as http.MethodPost and friends.
+			if sel, ok := kv.Value.(*ast.SelectorExpr); ok {
+				method = strings.ToUpper(strings.TrimPrefix(sel.Sel.Name, "Method"))
+			} else {
+				method = stringLit(kv.Value)
+			}
+		}
+	}
+	return method, path
+}
+
+func stringLit(e ast.Expr) string {
+	lit, ok := e.(*ast.BasicLit)
+	if !ok || lit.Kind != token.STRING {
+		return ""
+	}
+	s, err := strconv.Unquote(lit.Value)
+	if err != nil {
+		return ""
+	}
+	return s
+}

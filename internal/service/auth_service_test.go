@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 )
 
 func testEmail(t *testing.T) string {
@@ -99,37 +101,20 @@ func TestAuthService_PasswordlessAccountsCantLogIn(t *testing.T) {
 	auth := NewAuthService(q)
 	ctx := context.Background()
 
-	// A dev-login account (and the system account) has no password hash.
-	user, _, err := auth.DevLogin(ctx, testEmail(t))
+	// The system account has no password hash, and neither do the accounts
+	// the usernames migration carried over, so Login has to reject them
+	// rather than treat a missing hash as a match.
+	email := testEmail(t)
+	user, err := q.CreateUser(ctx, dbgen.CreateUserParams{
+		ID:       newTestUUID(t),
+		Email:    email,
+		Username: testUsername(t),
+	})
 	if err != nil {
-		t.Fatalf("DevLogin: %v", err)
+		t.Fatalf("CreateUser: %v", err)
 	}
 	if _, _, err := auth.Login(ctx, user.Email, ""); !errors.Is(err, ErrInvalidCredentials) {
 		t.Errorf("Login to a passwordless account = %v, want ErrInvalidCredentials", err)
-	}
-}
-
-func TestAuthService_DevLogin(t *testing.T) {
-	q := newTestQueries(t)
-	auth := NewAuthService(q)
-	ctx := context.Background()
-	email := testEmail(t)
-
-	user1, token1, err := auth.DevLogin(ctx, email)
-	if err != nil {
-		t.Fatalf("first DevLogin: %v", err)
-	}
-
-	user2, token2, err := auth.DevLogin(ctx, email)
-	if err != nil {
-		t.Fatalf("second DevLogin: %v", err)
-	}
-
-	if user1.ID != user2.ID {
-		t.Errorf("DevLogin with the same email created two users: %v != %v", user1.ID, user2.ID)
-	}
-	if token1 == token2 {
-		t.Error("DevLogin should mint a fresh session token each call, got the same token twice")
 	}
 }
 

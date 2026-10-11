@@ -38,7 +38,9 @@ make docs       # regenerate doc/schema after changing a migration (needs a migr
 
 `go run ./cmd/devdb --help` lists the rest (`down`, `rollback`, `status`, `psql`, `destroy`; `--test` targets the test database). Without `DATABASE_URL`, the Postgres-backed Go tests skip rather than fail, so plain `make test` does not exercise them; use `make test-db`.
 
-Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and lists) and `test@example.com` / `testpassword123`. Log in as one of these. The passwordless `/auth/dev-login` (`DEV_LOGIN_ENABLED`) is deprecated, so don't build on it.
+Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and lists) and `test@example.com` / `testpassword123`. Log in as one of these; the passwordless `/auth/dev-login` has been removed.
+
+The session cookie is `Secure` by default. Browsers treat `http://localhost` as a secure context, so ordinary local development and the Playwright e2e run need no change. `INSECURE_COOKIES=1` turns the flag off, for the cases that are not localhost: reaching a dev server over a LAN IP, or a `curl` cookie jar over plain HTTP. Never set it in a deployment.
 
 ## Architecture
 

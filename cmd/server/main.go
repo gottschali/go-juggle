@@ -5,7 +5,9 @@ package main
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"log"
+	"net/http"
 	"os"
 	"time"
 
@@ -65,12 +67,7 @@ func main() {
 		}
 	}
 
-	deps := web.Deps{
-		DevLoginEnabled: os.Getenv("DEV_LOGIN_ENABLED") != "",
-	}
-	if deps.DevLoginEnabled {
-		log.Print("DEV_LOGIN_ENABLED is deprecated: log in as a seeded test user instead (see internal/devseed)")
-	}
+	deps := web.Deps{}
 
 	// DATABASE_URL is optional: without it, the server still serves the
 	// siteswap-only endpoints, just none of the DB-backed routes. Local dev
@@ -112,7 +109,21 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
-	if err := router.Run(":" + port); err != nil {
+	// gin's router.Run would use http.ListenAndServe's zero timeouts, where
+	// a connection that sends its request a byte at a time (or never
+	// finishes reading the response) holds its goroutine and socket for as
+	// long as it likes. These bound every phase instead.
+	srv := &http.Server{
+		Addr:    ":" + port,
+		Handler: router,
+		// Generous: the largest response is the ~3.8 MB wasm module, which
+		// a slow mobile connection may legitimately take a while over.
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      120 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("Failed to start server: %v", err)
 	}
 }

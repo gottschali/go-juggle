@@ -23,8 +23,7 @@ func main() {
 	r := gin.New()
 
 	deps := web.Deps{
-		Queries:         dbgen.New(nil),
-		DevLoginEnabled: true,
+		Queries: dbgen.New(nil),
 	}
 	web.SetupRoutes(r, deps)
 

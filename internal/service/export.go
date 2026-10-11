@@ -35,8 +35,8 @@ func WritePracticeCSV(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, 
 	for _, r := range rows {
 		record := []string{
 			csvTime(r.PerformedAt),
-			r.TrickName.String,
-			r.Siteswap.String,
+			csvText(r.TrickName.String),
+			csvText(r.Siteswap.String),
 			string(r.Metric),
 			string(r.Grain),
 			strconv.Itoa(int(r.Attempts)),
@@ -46,7 +46,7 @@ func WritePracticeCSV(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, 
 			string(r.Side.HandSide),
 			csvUUID(r.SessionID),
 			csvTime(r.SessionStartedAt),
-			r.SessionLocation.String,
+			csvText(r.SessionLocation.String),
 			csvUUID(r.ID),
 		}
 		if err := out.Write(record); err != nil {
@@ -58,6 +58,24 @@ func WritePracticeCSV(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, 
 		return fmt.Errorf("export: write: %w", err)
 	}
 	return nil
+}
+
+// csvText prepares a free-text field for the CSV.
+//
+// A spreadsheet treats a cell starting with =, +, - or @ as a formula, so a
+// trick named `=HYPERLINK("http://...")` would run on open rather than read
+// as a name. Names are not always the exporter's own either: forking
+// another user's public trick copies theirs. A leading apostrophe is the
+// usual escape, and spreadsheets hide it again on display.
+func csvText(s string) string {
+	if s == "" {
+		return s
+	}
+	switch s[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return "'" + s
+	}
+	return s
 }
 
 func csvTime(t pgtype.Timestamptz) string {

@@ -31,6 +31,9 @@ var Functions = map[string]string{
 // method forces a decision about its WASM exposure.
 var ServerOnly = map[string]string{
 	"GeneratePatternsBounded": "range limits for the HTTP API; in the browser the work is the user's own, so `generate` wraps the unbounded GeneratePatterns",
+	"MakeGraphJSONBounded":    "state-graph size cap for the HTTP API; in the browser the memory spent is the user's own, so `graph` wraps the uncapped MakeGraphJSON",
+	"MakeDiagramBounded":      "state-graph size cap for the HTTP API; `diagram` wraps the uncapped MakeDiagram",
+	"MakeDiagramGridBounded":  "state-graph size cap for the HTTP API; `diagramGrid` wraps the uncapped MakeDiagramGrid",
 	"MakeGraphSVG":            "pre-rendered SVG endpoint; the frontend renders the /graph JSON itself",
 	"MakeGraph":               "DOT output backing MakeGraphSVG",
 	"MakeGraphForPattern":     "DOT output backing MakeGraphSVG",

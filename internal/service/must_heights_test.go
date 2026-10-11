@@ -212,15 +212,15 @@ func TestGenerateMustHeightsInvalid(t *testing.T) {
 
 func TestGeneratePatternsBoundedRejectsOpenEndedRanges(t *testing.T) {
 	s := NewSiteswapService()
-	_, err := s.GeneratePatternsBounded(GenerateParams{Props: "3", Period: "3-", Height: height0to7})
+	_, err := s.GeneratePatternsBounded(context.Background(), GenerateParams{Props: "3", Period: "3-", Height: height0to7})
 	if err == nil {
 		t.Fatal("expected open-ended period to be rejected")
 	}
-	_, err = s.GeneratePatternsBounded(GenerateParams{Props: "3", Period: "3", Height: "5-"})
+	_, err = s.GeneratePatternsBounded(context.Background(), GenerateParams{Props: "3", Period: "3", Height: "5-"})
 	if err == nil {
 		t.Fatal("expected open-ended height to be rejected")
 	}
-	_, err = s.GeneratePatternsBounded(GenerateParams{Props: "25", Period: "3", Height: height0to7})
+	_, err = s.GeneratePatternsBounded(context.Background(), GenerateParams{Props: "25", Period: "3", Height: height0to7})
 	if err == nil {
 		t.Fatal("expected oversized props to be rejected")
 	}

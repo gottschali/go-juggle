@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/google/uuid"
@@ -139,43 +140,6 @@ func HashPassword(password string) (string, error) {
 // failed login costs the same whether or not the account exists.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("not-a-real-password"), bcrypt.DefaultCost)
 
-// DevLogin gets or creates a user by email and mints a new session for it,
-// no password needed.
-//
-// Deprecated: the dev seed creates test users with passwords (see
-// internal/devseed); log in as one of them instead. Kept behind
-// DEV_LOGIN_ENABLED until nothing relies on it.
-func (s *AuthService) DevLogin(ctx context.Context, email string) (dbgen.User, string, error) {
-	user, err := s.q.GetUserByEmail(ctx, email)
-	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return dbgen.User{}, "", fmt.Errorf("auth: look up user: %w", err)
-		}
-		id, err := uuid.NewV7()
-		if err != nil {
-			return dbgen.User{}, "", fmt.Errorf("auth: generate user id: %w", err)
-		}
-		username, err := UsernameForEmail(ctx, s.q, email)
-		if err != nil {
-			return dbgen.User{}, "", err
-		}
-		user, err = s.q.CreateUser(ctx, dbgen.CreateUserParams{
-			ID:       pgtype.UUID{Bytes: id, Valid: true},
-			Email:    email,
-			Username: username,
-		})
-		if err != nil {
-			return dbgen.User{}, "", fmt.Errorf("auth: create user: %w", err)
-		}
-	}
-
-	token, err := s.newSession(ctx, user.ID)
-	if err != nil {
-		return dbgen.User{}, "", err
-	}
-	return user, token, nil
-}
-
 // newSession mints a session for userID and returns its plaintext token.
 func (s *AuthService) newSession(ctx context.Context, userID pgtype.UUID) (string, error) {
 	token, tokenHash, err := newSessionToken()
@@ -220,8 +184,13 @@ func (s *AuthService) Authenticate(ctx context.Context, token string) (dbgen.Use
 	if user.BannedAt.Valid {
 		return dbgen.User{}, ErrUnauthenticated
 	}
+	// Bookkeeping for the admin panel's statistics, so a failure here is
+	// logged rather than returned: propagating it would turn every
+	// authenticated request into a 401 whenever the database can't be
+	// written to (a failover, a full disk, a read-only replica), logging
+	// out users whose sessions are perfectly valid.
 	if err := s.q.TouchUserLastSeen(ctx, user.ID); err != nil {
-		return dbgen.User{}, fmt.Errorf("auth: note activity: %w", err)
+		log.Printf("auth: note activity for %x: %v", user.ID.Bytes, err)
 	}
 	return user, nil
 }
