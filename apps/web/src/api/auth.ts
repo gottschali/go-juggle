@@ -41,11 +41,13 @@ export const logout = async (): Promise<void> => {
  */
 export const errorMessage = async (err: unknown): Promise<string> => {
   if (err instanceof HTTPError) {
-    try {
-      const body = (await err.response.clone().json()) as { detail?: string }
-      if (body.detail) return body.detail
-    } catch {
-      // not JSON; fall through
+    // ky parses the body into `data` itself and consumes the response doing
+    // it, so reading `err.response` here would throw; `data` is the string
+    // fallback or undefined when the body was not JSON.
+    const body = err.data
+    if (typeof body === 'object' && body !== null && 'detail' in body) {
+      const { detail } = body as { detail?: string }
+      if (detail) return detail
     }
     return err.response.statusText || err.message
   }
