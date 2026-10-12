@@ -95,11 +95,16 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *servi
 	type logoutOutput struct {
 		SetCookie http.Cookie `header:"Set-Cookie"`
 	}
+	// The cookie is taken as a string, not an http.Cookie: huma 2.35.0's
+	// header-parsing fix documents an http.Cookie input field with the Go
+	// struct's shape, which would put net/http's Cookie (Domain, MaxAge,
+	// Partitioned, ...) into the public spec for what is a string on the
+	// wire. Only the value is used either way.
 	huma.Post(api, "/auth/logout", func(ctx context.Context, input *struct {
-		Cookie http.Cookie `cookie:"session"`
+		Session string `cookie:"session"`
 	}) (*logoutOutput, error) {
-		if input.Cookie.Value != "" {
-			if err := auth.Logout(ctx, input.Cookie.Value); err != nil {
+		if input.Session != "" {
+			if err := auth.Logout(ctx, input.Session); err != nil {
 				return nil, huma.Error500InternalServerError("failed to log out", err)
 			}
 		}
