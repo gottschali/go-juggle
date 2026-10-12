@@ -3168,15 +3168,9 @@ export interface operations {
     "get-diagram": {
         parameters: {
             query?: {
-                /**
-                 * @description Number of props
-                 * @example 3
-                 */
+                /** @description Number of props */
                 props?: number;
-                /**
-                 * @description Maximum height of throws
-                 * @example 5
-                 */
+                /** @description Maximum height of throws */
                 height?: number;
             };
             header?: never;
@@ -3208,15 +3202,9 @@ export interface operations {
     "get-diagram-grid": {
         parameters: {
             query?: {
-                /**
-                 * @description Number of props
-                 * @example 3
-                 */
+                /** @description Number of props */
                 props?: number;
-                /**
-                 * @description Maximum height of throws
-                 * @example 5
-                 */
+                /** @description Maximum height of throws */
                 height?: number;
             };
             header?: never;
@@ -3248,18 +3236,12 @@ export interface operations {
     "get-diagram-path-by-pattern": {
         parameters: {
             query?: {
-                /**
-                 * @description Maximum height of throws
-                 * @example 5
-                 */
+                /** @description Maximum height of throws */
                 height?: number;
             };
             header?: never;
             path: {
-                /**
-                 * @description The siteswap pattern
-                 * @example 531
-                 */
+                /** @description The siteswap pattern */
                 pattern: string;
             };
             cookie?: never;
@@ -3320,10 +3302,7 @@ export interface operations {
     "get-generate": {
         parameters: {
             query?: {
-                /**
-                 * @description Number of props
-                 * @example 3
-                 */
+                /** @description Number of props */
                 props?: number;
                 /** @description Height range */
                 height?: string;
@@ -3331,30 +3310,15 @@ export interface operations {
                 period?: string;
                 /** @description Multiplex number */
                 multiplex?: string;
-                /**
-                 * @description Comma-separated list of heights to exclude
-                 * @example 1,2
-                 */
+                /** @description Comma-separated list of heights to exclude */
                 exclude_heights?: string;
-                /**
-                 * @description Comma-separated list of heights that must each appear (repeats mean required counts)
-                 * @example 5,7
-                 */
+                /** @description Comma-separated list of heights that must each appear (repeats mean required counts) */
                 must_heights?: string;
-                /**
-                 * @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit. Types: include, exclude, only.
-                 * @example prime=only,single_orbit=only
-                 */
+                /** @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit. Types: include, exclude, only. */
                 filter?: string;
-                /**
-                 * @description Sorting specification
-                 * @example props=asc,excited=asc,notation=asc
-                 */
+                /** @description Sorting specification */
                 sorters?: string;
-                /**
-                 * @description Stop after this many siteswaps; the response is then marked truncated
-                 * @example 1000
-                 */
+                /** @description Stop after this many siteswaps; the response is then marked truncated */
                 limit?: number;
             };
             header?: never;
@@ -3613,20 +3577,11 @@ export interface operations {
     "get-graph": {
         parameters: {
             query?: {
-                /**
-                 * @description Number of props
-                 * @example 3
-                 */
+                /** @description Number of props */
                 props?: number;
-                /**
-                 * @description Maximum height of throws
-                 * @example 5
-                 */
+                /** @description Maximum height of throws */
                 height?: number;
-                /**
-                 * @description Multiplex number
-                 * @example 1
-                 */
+                /** @description Multiplex number */
                 multiplex?: number;
             };
             header?: never;
@@ -3658,18 +3613,12 @@ export interface operations {
     "get-graph-by-pattern": {
         parameters: {
             query?: {
-                /**
-                 * @description Merge parallel edges between the same pair of states
-                 * @example false
-                 */
+                /** @description Merge parallel edges between the same pair of states */
                 compress?: boolean;
             };
             header?: never;
             path: {
-                /**
-                 * @description The siteswap pattern
-                 * @example 531
-                 */
+                /** @description The siteswap pattern */
                 pattern: string;
             };
             cookie?: never;
@@ -3796,10 +3745,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /**
-                 * @description The siteswap pattern to analyze
-                 * @example 7441
-                 */
+                /** @description The siteswap pattern to analyze */
                 pattern: string;
             };
             cookie?: never;
@@ -6135,10 +6081,7 @@ export interface operations {
     "list-trivia": {
         parameters: {
             query: {
-                /**
-                 * @description Facts about this pattern and its rotations
-                 * @example 5111
-                 */
+                /** @description Facts about this pattern and its rotations */
                 siteswap: string;
             };
             header?: never;
