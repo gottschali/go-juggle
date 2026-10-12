@@ -23,6 +23,15 @@ updates:
     commit-message:
       prefix: chore
       prefix-development: chore
+    ignore:
+      # node-web-audio-api 2.x decodes MP3 differently (encoder-delay
+      # trimming and different sample values; WAV is bit-identical), which
+      # moves every number in audio-tracker-core's replay baseline. That
+      # baseline is the tuning target for the open signal-path work, so the
+      # decoder should be changed deliberately there, not by a tooling bump.
+      - dependency-name: node-web-audio-api
+        update-types: [version-update:semver-major]
+
     groups:
       # The build and test tooling moves together and is reviewed as one
       # change; a dozen separate PRs for the vite/vitest tree is noise.
