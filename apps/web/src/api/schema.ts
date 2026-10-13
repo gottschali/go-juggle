@@ -906,6 +906,113 @@ export interface paths {
         patch: operations["patch-practice-sessions-by-id-times"];
         trace?: never;
     };
+    "/practice-template-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete practice template entries by ID */
+        delete: operations["delete-practice-template-entries-by-id"];
+        options?: never;
+        head?: never;
+        /** Patch practice template entries by ID */
+        patch: operations["patch-practice-template-entries-by-id"];
+        trace?: never;
+    };
+    "/practice-template-entries/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post practice template entries by ID move */
+        post: operations["post-practice-template-entries-by-id-move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List practice templates */
+        get: operations["list-practice-templates"];
+        put?: never;
+        /** Post practice templates */
+        post: operations["post-practice-templates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get practice templates by ID */
+        get: operations["get-practice-templates-by-id"];
+        put?: never;
+        post?: never;
+        /** Delete practice templates by ID */
+        delete: operations["delete-practice-templates-by-id"];
+        options?: never;
+        head?: never;
+        /** Patch practice templates by ID */
+        patch: operations["patch-practice-templates-by-id"];
+        trace?: never;
+    };
+    "/practice-templates/{id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List practice templates by ID entries */
+        get: operations["list-practice-templates-by-id-entries"];
+        put?: never;
+        /** Post practice templates by ID entries */
+        post: operations["post-practice-templates-by-id-entries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-templates/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post practice templates by ID plan */
+        post: operations["post-practice-templates-by-id-plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects": {
         parameters: {
             query?: never;
@@ -2368,6 +2475,31 @@ export interface components {
             location?: string;
             note?: string;
         };
+        "Patch-practice-template-entries-by-idRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Patch-practice-template-entries-by-idRequest.json
+             */
+            readonly $schema?: string;
+            alarm?: boolean;
+            /** @description Null clears the override, so the trick's criterion applies again */
+            bar: components["schemas"]["BarBody"];
+            note: string | null;
+        };
+        "Patch-practice-templates-by-idRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Patch-practice-templates-by-idRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Null clears it */
+            description: string | null;
+            /** @description Null clears it */
+            icon: string | null;
+            name: string;
+        };
         "Patch-projects-by-idRequest": {
             /**
              * Format: uri
@@ -2741,6 +2873,68 @@ export interface components {
             note?: string;
             /** Format: date-time */
             startedAt: string;
+        };
+        "Post-practice-template-entries-by-id-moveRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-practice-template-entries-by-id-moveRequest.json
+             */
+            readonly $schema?: string;
+            /** @description The entry it goes after; null for the top */
+            afterId: string | null;
+            /** @description The entry it goes before; null for the bottom */
+            beforeId: string | null;
+        };
+        "Post-practice-templates-by-id-entriesRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-practice-templates-by-id-entriesRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Only a total-duration bar can ring */
+            alarm?: boolean;
+            /** @description This entry's own bar; omit to use the trick's criterion */
+            bar?: components["schemas"]["BarBody"];
+            /** @description Client-generated UUIDv7 */
+            id: string;
+            /**
+             * @default trick
+             * @enum {string}
+             */
+            kind: "trick" | "note" | "review_slot";
+            note?: string;
+            trickId?: string;
+        };
+        "Post-practice-templates-by-id-planRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-practice-templates-by-id-planRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Client-generated UUIDv7 for the plan */
+            id: string;
+            /** @description Local day YYYY-MM-DD; omit for the Up next queue, which must be free */
+            scheduledFor?: string;
+        };
+        "Post-practice-templatesRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-practice-templatesRequest.json
+             */
+            readonly $schema?: string;
+            description?: string;
+            /** @description One trick entry per item of this list */
+            fromListId?: string;
+            /** @description Copy the entries of this session's plan */
+            fromSessionId?: string;
+            icon?: string;
+            /** @description Client-generated UUIDv7 */
+            id: string;
+            name: string;
         };
         "Post-projectsRequest": {
             /**
@@ -3290,6 +3484,39 @@ export interface components {
             /** @description System tags (owned by no user) can't be renamed or deleted */
             isFixed: boolean;
             name: string;
+        };
+        TemplateBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TemplateBody.json
+             */
+            readonly $schema?: string;
+            createdAt: string;
+            description: string | null;
+            /** @description A Phosphor icon name, like a list's */
+            icon: string | null;
+            id: string;
+            name: string;
+            updatedAt: string;
+        };
+        TemplateEntryBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TemplateEntryBody.json
+             */
+            readonly $schema?: string;
+            /** @description Ring when a duration gate's target is crossed */
+            alarm: boolean;
+            bar: components["schemas"]["BarBody"];
+            /** @description The bar is this entry's own, not the trick's criterion */
+            fromOverride: boolean;
+            id: string;
+            /** @enum {string} */
+            kind: "trick" | "note" | "review_slot";
+            note: string | null;
+            trickId: string | null;
         };
         TrickBody: {
             /**
@@ -5721,6 +5948,363 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeSessionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-practice-template-entries-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-practice-template-entries-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch-practice-template-entries-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateEntryBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-practice-template-entries-by-id-move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-practice-template-entries-by-id-moveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateEntryBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-practice-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-practice-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-practice-templatesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-practice-templates-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-practice-templates-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "patch-practice-templates-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Patch-practice-templates-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-practice-templates-by-id-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateEntryBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-practice-templates-by-id-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-practice-templates-by-id-entriesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateEntryBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-practice-templates-by-id-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-practice-templates-by-id-planRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanBody"];
                 };
             };
             /** @description Error */
