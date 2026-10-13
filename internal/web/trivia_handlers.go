@@ -94,7 +94,7 @@ func registerTriviaRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	}) (*struct{ Body triviaBody }, error) {
 		user, _ := UserFromContext(ctx)
 		b := input.Body
-		id, err := parseUUID(b.ID)
+		id, err := parseNewUUID(b.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}

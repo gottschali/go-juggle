@@ -18,6 +18,31 @@ func parseUUID(s string) (pgtype.UUID, error) {
 	return u, nil
 }
 
+// parseNewUUID is parseUUID for a primary key the client is minting: the
+// id in a create request's body. Those must be UUIDv7. The server takes
+// the client's word for what a row is called, and v7's embedded
+// timestamp is what keeps the primary-key index roughly append-ordered;
+// a v4 gives that up with nothing failing, so it is worth rejecting at
+// the edge rather than discovering it in a query plan.
+//
+// Ids that merely refer to an existing row keep using parseUUID: what is
+// already stored is already named, and a bad one is a 404 anyway.
+func parseNewUUID(s string) (pgtype.UUID, error) {
+	u, err := parseUUID(s)
+	if err != nil {
+		return pgtype.UUID{}, err
+	}
+	// RFC 9562: version in the high nibble of octet 6, variant in the
+	// top two bits of octet 8. The nil UUID fails the version check.
+	if v := u.Bytes[6] >> 4; v != 7 {
+		return pgtype.UUID{}, fmt.Errorf("invalid id %q: a new id must be a UUIDv7, got version %d", s, v)
+	}
+	if u.Bytes[8]>>6 != 0b10 {
+		return pgtype.UUID{}, fmt.Errorf("invalid id %q: a new id must be an RFC 9562 variant UUID", s)
+	}
+	return u, nil
+}
+
 // parseTime parses a client-supplied RFC 3339 timestamp (practice log/
 // session timestamps are always client-set, per the ADR's "client controls
 // timestamps" convention -- there's no server-side now() fallback).

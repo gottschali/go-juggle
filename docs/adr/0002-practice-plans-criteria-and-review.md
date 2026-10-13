@@ -304,6 +304,32 @@ the entries correctly anyway: the lower warmup bar is reached first, a limit
 applies to the trick's whole time in the session however many entries mention
 it, and fixing a log afterwards corrects every entry at once.
 
+### Plan item ids come from both sides, on purpose
+
+ADR 0001 has the client mint primary keys, and `newV7` in
+`internal/service` is the standing exception: the server names rows it
+creates on the client's behalf, as it already does for a fork's copied links
+and everything the JIF importer ingests. Stamping a template into a plan is
+that case - the client asks for a session and cannot know how many entries
+the template holds - so those `plan_item` ids are server-minted.
+
+Entries added by hand are client-minted, as every other create is, and #134
+(offline practice) makes that compulsory rather than conventional: a plan
+built with no server to ask has to name its own rows.
+
+So `plan_item.id` has two origins and that is not a defect to tidy up later.
+The guarantee it does not weaken is retry safety: "start a session from this
+template" carries a client-minted *session* id, so a repeated request
+collides on that key and rolls the whole transaction back, derived entries
+included. The parent key guards the children.
+
+Client-minted ids are checked to be UUIDv7 at the edge (`parseNewUUID`), not
+merely well-formed. The server takes the client's word for what a row is
+called, and a v4 would quietly cost the primary-key index its append
+ordering with nothing failing. Ids that only *refer* to an existing row are
+not version-checked: what is stored is already named, and a wrong one is a
+404.
+
 ### Templates
 
 `practice_template` + `practice_template_item` mirror `practice_session` +
