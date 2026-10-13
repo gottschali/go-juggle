@@ -1,6 +1,16 @@
 # Dependabot opens the bump PRs, so a new advisory turns into a reviewable
 # change rather than something a human has to notice. The weekly
 # Security workflow is the backstop for anything it cannot bump.
+#
+# Note that version updates are not a security mechanism on their own: the
+# PRs Dependabot opens from this file clear an advisory only by coincidence.
+# Dependabot *security* updates (repository Settings -> Code security) are
+# what turn an alert into a PR, and neither `cooldown` nor `groups` below
+# applies to them.
+#
+# Routine bumps are grouped into one PR per ecosystem per week. Majors are
+# deliberately left out of every group so each one still arrives on its own
+# and gets read on its own.
 version: 2
 updates:
   - package-ecosystem: gomod
@@ -13,6 +23,23 @@ updates:
       # Matches the repo's Conventional Commits convention (see AGENTS.md).
       prefix: chore
       prefix-development: chore
+    # Let a release settle before it becomes a PR. Every golang.org/x module
+    # is 0.x and tags a new minor every few weeks, sometimes with no library
+    # change at all: x/image 0.47.0 was a single "go.mod: update
+    # golang.org/x dependencies" commit, which cost a full review for a
+    # no-op. Security updates ignore cooldown, so nothing urgent waits.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    groups:
+      # The routine Go bumps, as one PR a week. Note that for a 0.x module
+      # (all of golang.org/x) a 0.46 -> 0.47 bump counts as *minor*, so
+      # those land here rather than as individual PRs.
+      go-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns:
+          - '*'
 
   - package-ecosystem: npm
     directory: /
@@ -23,6 +50,9 @@ updates:
     commit-message:
       prefix: chore
       prefix-development: chore
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
     ignore:
       # node-web-audio-api 2.x decodes MP3 differently (encoder-delay
       # trimming and different sample values; WAV is bit-identical), which
@@ -39,6 +69,16 @@ updates:
         dependency-type: development
         patterns:
           - '*'
+      # The same treatment for the runtime dependencies, minus majors: a
+      # Mantine or react-query minor is a one-line manifest change, and
+      # reviewing seven of them separately is seven times the overhead for
+      # the same diff.
+      runtime-minor-and-patch:
+        applies-to: version-updates
+        dependency-type: production
+        update-types: [minor, patch]
+        patterns:
+          - '*'
 
   - package-ecosystem: github-actions
     directory: /
@@ -47,3 +87,16 @@ updates:
       day: monday
     commit-message:
       prefix: ci
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    groups:
+      # Actions pins are one-line changes in the same workflow files, so the
+      # routine ones belong in a single PR. Majors (actions/checkout 4 -> 7
+      # and friends) stay separate: those are the ones that change runner
+      # behaviour and need reading.
+      actions-minor-and-patch:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns:
+          - '*'
