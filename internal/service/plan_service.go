@@ -270,31 +270,20 @@ func (s *PlanService) MoveEntry(ctx context.Context, owner, itemID pgtype.UUID, 
 		if err != nil {
 			return fmt.Errorf("plan: entries: %w", err)
 		}
-		positions := map[pgtype.UUID]string{}
-		for _, it := range items {
-			positions[it.ID] = it.Position
+		entries := make([]orderedEntry, len(items))
+		for i, it := range items {
+			entries[i] = orderedEntry{ID: it.ID, Position: it.Position}
 		}
-		neighbour := func(id *pgtype.UUID) (*string, error) {
-			if id == nil {
-				return nil, nil
-			}
-			p, ok := positions[*id]
-			if !ok || *id == itemID {
-				return nil, fmt.Errorf("%w: neighbour is not in this plan", ErrInvalidPlanItem)
-			}
-			return &p, nil
-		}
-		afterPos, err := neighbour(after)
-		if err != nil {
+		reposition := func(id pgtype.UUID, position string) error {
+			_, err := q.MovePlanItem(ctx, dbgen.MovePlanItemParams{
+				ID: id, Position: position,
+				UpdatedAt: requiredTimestamptz(time.Now()), UpdatedBy: owner,
+			})
 			return err
 		}
-		beforePos, err := neighbour(before)
-		if err != nil {
-			return err
-		}
-		position, err := fracindex.Between(afterPos, beforePos)
-		if errors.Is(err, fracindex.ErrExhausted) {
-			position, err = s.respread(ctx, q, owner, items, itemID, afterPos)
+		position, err := movedPosition(entries, itemID, after, before, reposition)
+		if errors.Is(err, errUnknownNeighbour) {
+			return fmt.Errorf("%w: neighbour is not in this plan", ErrInvalidPlanItem)
 		}
 		if err != nil {
 			return fmt.Errorf("plan: position: %w", err)
@@ -312,40 +301,6 @@ func (s *PlanService) MoveEntry(ctx context.Context, owner, itemID pgtype.UUID, 
 		return dbgen.PlanItem{}, err
 	}
 	return moved, nil
-}
-
-// respread restores room between positions when fractional indexing runs
-// out of it, and returns the key the moved entry should take.
-func (s *PlanService) respread(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, items []dbgen.PlanItem, moved pgtype.UUID, afterPos *string) (string, error) {
-	order := make([]dbgen.PlanItem, 0, len(items))
-	for _, it := range items {
-		if it.ID != moved {
-			order = append(order, it)
-		}
-	}
-	keys := fracindex.Spread(len(order) + 1)
-	slot := 0
-	if afterPos != nil {
-		for i, it := range order {
-			if it.Position <= *afterPos {
-				slot = i + 1
-			}
-		}
-	}
-	now := requiredTimestamptz(time.Now())
-	k := 0
-	for i, it := range order {
-		if i == slot {
-			k++
-		}
-		if _, err := q.MovePlanItem(ctx, dbgen.MovePlanItemParams{
-			ID: it.ID, Position: keys[k], UpdatedAt: now, UpdatedBy: owner,
-		}); err != nil {
-			return "", err
-		}
-		k++
-	}
-	return keys[slot], nil
 }
 
 // SetEntryState ticks an entry off or sets it aside by hand. Trick
