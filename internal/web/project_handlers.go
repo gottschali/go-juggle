@@ -105,7 +105,7 @@ func registerProjectRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 	}) (*struct{ Body projectBody }, error) {
 		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.Body.ID)
+		id, err := parseNewUUID(input.Body.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}

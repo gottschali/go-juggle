@@ -172,7 +172,7 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		newID, err := parseUUID(input.Body.ID)
+		newID, err := parseNewUUID(input.Body.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
@@ -193,7 +193,7 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 	}) (*struct{ Body listBody }, error) {
 		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.Body.ID)
+		id, err := parseNewUUID(input.Body.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}

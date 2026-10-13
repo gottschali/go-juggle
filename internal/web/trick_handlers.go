@@ -174,7 +174,7 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 	}) (*struct{ Body trickBody }, error) {
 		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.Body.ID)
+		id, err := parseNewUUID(input.Body.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
@@ -397,7 +397,7 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		newID, err := parseUUID(input.Body.ID)
+		newID, err := parseNewUUID(input.Body.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
@@ -441,7 +441,7 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		id, err := parseUUID(input.Body.ID)
+		id, err := parseNewUUID(input.Body.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
@@ -511,7 +511,7 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		id, err := parseUUID(input.Body.ID)
+		id, err := parseNewUUID(input.Body.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
