@@ -27,7 +27,7 @@
         "@gojuggle/jif-io": "workspace:*",
         "@gojuggle/siteswap-core": "workspace:*",
         "@mantine/core": "^9.2.1",
-        "@mantine/hooks": "^9.2.1",
+        "@mantine/hooks": "^9.7.1",
         "@phosphor-icons/react": "^2.1.10",
         "@tanstack/react-query": "^5.104.1",
         "clsx": "^2.1.1",
