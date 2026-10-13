@@ -133,6 +133,9 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error)
 	GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalStatsRow, error)
+	// Which tricks a session has already produced grades for, so grading it
+	// twice is a no-op instead of a second push of every interval.
+	GradedTricksForSession(ctx context.Context, arg GradedTricksForSessionParams) ([]pgtype.UUID, error)
 	// A user can read a trick they own, or any trick on a live list that is
 	// public or theirs. Writing stays owner-only; this only gates reads (and
 	// the per-user data hanging off a trick: notes, logs, goals, tags).
@@ -281,6 +284,12 @@ type Querier interface {
 	RemoveProjectGoal(ctx context.Context, arg RemoveProjectGoalParams) error
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
+	// Fills a review slot with the trick the scheduler chose. The entry
+	// becomes an ordinary trick entry, which is what plan_item_trick_kind
+	// asks for and what lets the filled slot be edited like any other.
+	// Only a slot still waiting matches, so a second fill cannot overwrite
+	// the first.
+	ResolveReviewSlot(ctx context.Context, arg ResolveReviewSlotParams) (PlanItem, error)
 	RestoreTrickReviewDue(ctx context.Context, arg RestoreTrickReviewDueParams) error
 	ResumePracticeSession(ctx context.Context, arg ResumePracticeSessionParams) (PracticeSession, error)
 	// Writes the schedule a grade produced. Creates the row on first grade.

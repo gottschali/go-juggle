@@ -592,12 +592,19 @@ func (s *PlanService) getOwnedPlan(ctx context.Context, owner, id pgtype.UUID) (
 // getOwnedSession fetches any of owner's sessions: entries are read and
 // ticked off while a session runs, not only while it is a plan.
 func (s *PlanService) getOwnedSession(ctx context.Context, owner, id pgtype.UUID) (dbgen.PracticeSession, error) {
-	session, err := s.q.GetPracticeSession(ctx, id)
+	return ownedSession(ctx, s.q, owner, id)
+}
+
+// ownedSession fetches one of owner's sessions whatever state it is in.
+// PracticeSessionService.Get deliberately hides plans, since a plan has
+// no start time to render; the plan and review sides need them.
+func ownedSession(ctx context.Context, q *dbgen.Queries, owner, id pgtype.UUID) (dbgen.PracticeSession, error) {
+	session, err := q.GetPracticeSession(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return dbgen.PracticeSession{}, ErrNotFound
 		}
-		return dbgen.PracticeSession{}, fmt.Errorf("plan: get session: %w", err)
+		return dbgen.PracticeSession{}, fmt.Errorf("get session: %w", err)
 	}
 	if session.UserID != owner {
 		return dbgen.PracticeSession{}, ErrForbidden
