@@ -108,3 +108,23 @@ func pgNumeric(n pgtype.Numeric) *float64 {
 	}
 	return &f.Float64
 }
+
+// pgDateOptional renders a nullable date column (practice_session's
+// scheduled_for) as a plain YYYY-MM-DD day. A plan is for a day, not for
+// an instant, so it must not pick up a timezone on the way out.
+func pgDateOptional(d pgtype.Date) *string {
+	if !d.Valid {
+		return nil
+	}
+	s := d.Time.Format(time.DateOnly)
+	return &s
+}
+
+// pgNumericOrZero is pgNumeric where the column is NOT NULL, so the
+// caller has no null case to render (a criterion's target).
+func pgNumericOrZero(n pgtype.Numeric) float64 {
+	if f := pgNumeric(n); f != nil {
+		return *f
+	}
+	return 0
+}

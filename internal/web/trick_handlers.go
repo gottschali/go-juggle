@@ -143,7 +143,8 @@ func serviceErrStatus(err error) error {
 		return huma.Error403Forbidden("not owned by this user")
 	case errors.Is(err, service.ErrInvalidSiteswap), errors.Is(err, service.ErrUnidentifiedTrick), errors.Is(err, service.ErrInvalidSessionTimes),
 		errors.Is(err, service.ErrInvalidBatch), errors.Is(err, service.ErrInvalidIcon), errors.Is(err, service.ErrInvalidGoal),
-		errors.Is(err, service.ErrInvalidMerge), errors.Is(err, service.ErrInvalidLinkURL):
+		errors.Is(err, service.ErrInvalidMerge), errors.Is(err, service.ErrInvalidLinkURL),
+		errors.Is(err, service.ErrInvalidCriterion), errors.Is(err, service.ErrInvalidPlanItem):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrSessionEnded), errors.Is(err, service.ErrSessionNotEmpty):
 		return huma.Error409Conflict(err.Error())
