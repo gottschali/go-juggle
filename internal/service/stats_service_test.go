@@ -65,7 +65,12 @@ func TestStatsService_SnoozeHidesSuggestions(t *testing.T) {
 	}
 }
 
-func TestStatsService_SnoozeClearsExpired(t *testing.T) {
+// trick_snoozes was pruned of expired rows, because a snooze whose
+// `until` had passed hid nothing and the table would otherwise keep a
+// row per trick ever snoozed. A trick_review row whose due_at has passed
+// means the opposite -- the trick is due -- so nothing prunes it, and a
+// lapsed snooze has to leave the trick suggested rather than disappear.
+func TestStatsService_LapsedSnoozeLeavesTheTrickDue(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
 	stats := NewStatsService(q)
@@ -73,7 +78,7 @@ func TestStatsService_SnoozeClearsExpired(t *testing.T) {
 	owner := createTestUser(t, q)
 
 	var ids []pgtype.UUID
-	for _, name := range []string{"expired", "running", "fresh"} {
+	for _, name := range []string{"lapsed", "running", "fresh"} {
 		trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, name)))
 		if err != nil {
 			t.Fatalf("create trick: %v", err)
@@ -81,9 +86,9 @@ func TestStatsService_SnoozeClearsExpired(t *testing.T) {
 		ids = append(ids, trick.ID)
 	}
 	now := time.Now()
-	for i, until := range []time.Time{now.Add(-time.Hour), now.Add(time.Hour)} {
+	for i, due := range []time.Time{now.Add(-time.Hour), now.Add(time.Hour)} {
 		if _, err := q.SnoozeTrick(ctx, dbgen.SnoozeTrickParams{
-			UserID: owner.ID, TrickID: ids[i], Until: requiredTimestamptz(until), CreatedAt: requiredTimestamptz(now.AddDate(0, -1, 0)),
+			UserID: owner.ID, TrickID: ids[i], DueAt: requiredTimestamptz(due), CreatedAt: requiredTimestamptz(now.AddDate(0, -1, 0)),
 		}); err != nil {
 			t.Fatalf("seed snooze: %v", err)
 		}
@@ -92,15 +97,32 @@ func TestStatsService_SnoozeClearsExpired(t *testing.T) {
 	if _, err := stats.Snooze(ctx, owner.ID, ids[2]); err != nil {
 		t.Fatalf("Snooze: %v", err)
 	}
-	rows, err := pool.Query(ctx, "SELECT trick_id FROM trick_snoozes WHERE user_id = $1 ORDER BY until", owner.ID)
+
+	// Every row is still there: snoozing one trick does not tidy up
+	// another's schedule.
+	rows, err := pool.Query(ctx, "SELECT trick_id FROM trick_review WHERE user_id = $1 ORDER BY due_at", owner.ID)
 	if err != nil {
-		t.Fatalf("list snoozes: %v", err)
+		t.Fatalf("list reviews: %v", err)
 	}
 	left, err := pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
 	if err != nil {
-		t.Fatalf("list snoozes: %v", err)
+		t.Fatalf("list reviews: %v", err)
 	}
-	if want := ids[1:]; !slices.Equal(left, want) {
-		t.Errorf("snoozes left = %v, want the running and the new one %v", left, want)
+	if !slices.Equal(left, ids) {
+		t.Errorf("review rows = %v, want all three %v", left, ids)
+	}
+
+	suggested, err := stats.LeastRecentlyPracticed(ctx, owner.ID, 500, true)
+	if err != nil {
+		t.Fatalf("LeastRecentlyPracticed: %v", err)
+	}
+	var seen []pgtype.UUID
+	for _, r := range suggested {
+		if slices.Contains(ids, r.Trick.ID) {
+			seen = append(seen, r.Trick.ID)
+		}
+	}
+	if want := ids[:1]; !slices.Equal(seen, want) {
+		t.Errorf("suggested = %v, want only the lapsed one %v", seen, want)
 	}
 }

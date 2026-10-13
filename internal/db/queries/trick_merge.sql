@@ -80,17 +80,57 @@ WHERE s.trick_id = sqlc.arg(source)::uuid AND s.deleted_at IS NULL
 UPDATE trick_list_items SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3
 WHERE trick_id = $1 AND deleted_at IS NULL;
 
--- name: CopyTrickSnoozesTo :exec
--- A snooze on either trick carries over; the later one wins.
-INSERT INTO trick_snoozes (user_id, trick_id, until, created_at)
-SELECT user_id, sqlc.arg(target)::uuid, until, created_at
-FROM trick_snoozes
-WHERE trick_id = sqlc.arg(source)::uuid
-ON CONFLICT (user_id, trick_id) DO UPDATE
-    SET until = GREATEST(trick_snoozes.until, excluded.until);
+-- name: MoveTrickReviews :exec
+-- The source's review schedule for each user who has none on the target.
+-- The target's own schedule wins: it is the trick that survives, so its
+-- interval, ease and lapse count are the ones with history behind them.
+-- Moved rather than merged for the same reason -- there is no meaningful
+-- average of two schedules.
+UPDATE trick_review r
+SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now)
+WHERE r.trick_id = sqlc.arg(source)::uuid
+  AND NOT EXISTS (
+      SELECT 1 FROM trick_review t
+      WHERE t.user_id = r.user_id AND t.trick_id = sqlc.arg(target)::uuid
+  );
 
--- name: DeleteTrickSnoozesOf :exec
-DELETE FROM trick_snoozes WHERE trick_id = $1;
+-- name: DeleteTrickReviewsOf :exec
+DELETE FROM trick_review WHERE trick_id = $1;
+
+-- name: MoveTrickReviewEvents :exec
+-- Append-only history with no unique key, so all of it moves: the
+-- grades stay readable, and nothing recomputes the schedule from them.
+UPDATE trick_review_event SET trick_id = sqlc.arg(target)::uuid
+WHERE trick_id = sqlc.arg(source)::uuid;
+
+-- name: MoveTrickCriteria :exec
+-- Same rule as the schedule: at most one live criterion per (user,
+-- trick), and the target's bar is the one the user has been practicing
+-- against, so the source's only moves where there is no target bar.
+UPDATE practice_criterion c
+SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+WHERE c.trick_id = sqlc.arg(source)::uuid AND c.deleted_at IS NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM practice_criterion t
+      WHERE t.user_id = c.user_id AND t.trick_id = sqlc.arg(target)::uuid AND t.deleted_at IS NULL
+  );
+
+-- name: SoftDeleteTrickCriteriaOf :exec
+UPDATE practice_criterion SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3
+WHERE trick_id = $1 AND deleted_at IS NULL;
+
+-- name: MoveTrickPlanItems :exec
+-- Unlike a list place, a plan entry has no (plan, trick) uniqueness to
+-- defend: the same trick may appear twice in one plan, as a warmup entry
+-- and a focused one with different bars. So every entry just moves.
+UPDATE plan_item
+SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+WHERE trick_id = sqlc.arg(source)::uuid AND deleted_at IS NULL;
+
+-- name: MoveTrickTemplateItems :exec
+UPDATE practice_template_item
+SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)
+WHERE trick_id = sqlc.arg(source)::uuid AND deleted_at IS NULL;
 
 -- name: MoveTrickGoals :exec
 UPDATE goal SET trick_id = sqlc.arg(target)::uuid, updated_at = sqlc.arg(now), updated_by = sqlc.arg(user_id)

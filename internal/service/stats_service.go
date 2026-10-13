@@ -81,7 +81,10 @@ func (s *StatsService) LeastRecentlyPracticed(ctx context.Context, owner pgtype.
 }
 
 // Snooze hides a trick owner can read from their practice suggestions
-// for their configured number of days, returning until when.
+// for their configured number of days, returning until when. A snooze is
+// a push of the trick's review due date (#84): a trick with a schedule
+// keeps its interval and ease, one without gets a due date and nothing
+// else.
 func (s *StatsService) Snooze(ctx context.Context, owner, trickID pgtype.UUID) (time.Time, error) {
 	settings, err := NewSettingsService(s.q).Get(ctx, owner)
 	if err != nil {
@@ -89,21 +92,29 @@ func (s *StatsService) Snooze(ctx context.Context, owner, trickID pgtype.UUID) (
 	}
 	now := time.Now()
 	until := now.AddDate(0, 0, int(settings.SnoozeDays))
-	if err := s.q.DeleteExpiredSnoozes(ctx, dbgen.DeleteExpiredSnoozesParams{UserID: owner, Until: requiredTimestamptz(now)}); err != nil {
-		return time.Time{}, fmt.Errorf("stats: clear expired snoozes: %w", err)
-	}
+	// trick_snoozes used to be pruned of expired rows here, because an
+	// expired snooze hid nothing. A trick_review row with a due_at in
+	// the past is the opposite -- a trick that is due -- so there is
+	// nothing to clear.
 	if _, err := s.q.SnoozeTrick(ctx, dbgen.SnoozeTrickParams{
-		UserID: owner, TrickID: trickID, Until: requiredTimestamptz(until), CreatedAt: requiredTimestamptz(now),
+		UserID: owner, TrickID: trickID, DueAt: requiredTimestamptz(until), CreatedAt: requiredTimestamptz(now),
 	}); err != nil {
 		return time.Time{}, fmt.Errorf("stats: snooze: %w", err)
 	}
 	return until, nil
 }
 
-// Unsnooze brings a snoozed trick back into owner's suggestions.
+// Unsnooze brings a snoozed trick back into owner's suggestions. A trick
+// with no schedule loses its review row entirely; a graded one falls
+// back to the due date its last grade set, rather than becoming due now.
 func (s *StatsService) Unsnooze(ctx context.Context, owner, trickID pgtype.UUID) error {
 	if err := s.q.UnsnoozeTrick(ctx, dbgen.UnsnoozeTrickParams{UserID: owner, TrickID: trickID}); err != nil {
 		return fmt.Errorf("stats: unsnooze: %w", err)
+	}
+	if err := s.q.RestoreTrickReviewDue(ctx, dbgen.RestoreTrickReviewDueParams{
+		UserID: owner, TrickID: trickID, UpdatedAt: requiredTimestamptz(time.Now()),
+	}); err != nil {
+		return fmt.Errorf("stats: unsnooze: restore due: %w", err)
 	}
 	return nil
 }

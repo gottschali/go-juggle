@@ -96,6 +96,50 @@ func (ns NullComparator) Value() (driver.Value, error) {
 	return string(ns.Comparator), nil
 }
 
+type CriterionStat string
+
+const (
+	CriterionStatBest  CriterionStat = "best"
+	CriterionStatMean  CriterionStat = "mean"
+	CriterionStatTotal CriterionStat = "total"
+	CriterionStatCount CriterionStat = "count"
+)
+
+func (e *CriterionStat) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = CriterionStat(s)
+	case string:
+		*e = CriterionStat(s)
+	default:
+		return fmt.Errorf("unsupported scan type for CriterionStat: %T", src)
+	}
+	return nil
+}
+
+type NullCriterionStat struct {
+	CriterionStat CriterionStat `json:"criterion_stat"`
+	Valid         bool          `json:"valid"` // Valid is true if CriterionStat is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullCriterionStat) Scan(value interface{}) error {
+	if value == nil {
+		ns.CriterionStat, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.CriterionStat.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullCriterionStat) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.CriterionStat), nil
+}
+
 type GoalStat string
 
 const (
@@ -349,6 +393,49 @@ func (ns NullMetric) Value() (driver.Value, error) {
 	return string(ns.Metric), nil
 }
 
+type PlanItemKind string
+
+const (
+	PlanItemKindTrick      PlanItemKind = "trick"
+	PlanItemKindNote       PlanItemKind = "note"
+	PlanItemKindReviewSlot PlanItemKind = "review_slot"
+)
+
+func (e *PlanItemKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PlanItemKind(s)
+	case string:
+		*e = PlanItemKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PlanItemKind: %T", src)
+	}
+	return nil
+}
+
+type NullPlanItemKind struct {
+	PlanItemKind PlanItemKind `json:"plan_item_kind"`
+	Valid        bool         `json:"valid"` // Valid is true if PlanItemKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPlanItemKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.PlanItemKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PlanItemKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPlanItemKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PlanItemKind), nil
+}
+
 type ProjectVisibility string
 
 const (
@@ -434,6 +521,135 @@ func (ns NullRefKind) Value() (driver.Value, error) {
 	return string(ns.RefKind), nil
 }
 
+type ReviewGrade string
+
+const (
+	ReviewGradeFail ReviewGrade = "fail"
+	ReviewGradeHard ReviewGrade = "hard"
+	ReviewGradeGood ReviewGrade = "good"
+	ReviewGradeEasy ReviewGrade = "easy"
+)
+
+func (e *ReviewGrade) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ReviewGrade(s)
+	case string:
+		*e = ReviewGrade(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ReviewGrade: %T", src)
+	}
+	return nil
+}
+
+type NullReviewGrade struct {
+	ReviewGrade ReviewGrade `json:"review_grade"`
+	Valid       bool        `json:"valid"` // Valid is true if ReviewGrade is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullReviewGrade) Scan(value interface{}) error {
+	if value == nil {
+		ns.ReviewGrade, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ReviewGrade.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullReviewGrade) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ReviewGrade), nil
+}
+
+type ReviewSource string
+
+const (
+	ReviewSourceDerived ReviewSource = "derived"
+	ReviewSourceManual  ReviewSource = "manual"
+)
+
+func (e *ReviewSource) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ReviewSource(s)
+	case string:
+		*e = ReviewSource(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ReviewSource: %T", src)
+	}
+	return nil
+}
+
+type NullReviewSource struct {
+	ReviewSource ReviewSource `json:"review_source"`
+	Valid        bool         `json:"valid"` // Valid is true if ReviewSource is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullReviewSource) Scan(value interface{}) error {
+	if value == nil {
+		ns.ReviewSource, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ReviewSource.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullReviewSource) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ReviewSource), nil
+}
+
+type SessionStatus string
+
+const (
+	SessionStatusPlanned SessionStatus = "planned"
+	SessionStatusActive  SessionStatus = "active"
+	SessionStatusDone    SessionStatus = "done"
+)
+
+func (e *SessionStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = SessionStatus(s)
+	case string:
+		*e = SessionStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for SessionStatus: %T", src)
+	}
+	return nil
+}
+
+type NullSessionStatus struct {
+	SessionStatus SessionStatus `json:"session_status"`
+	Valid         bool          `json:"valid"` // Valid is true if SessionStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullSessionStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.SessionStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.SessionStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullSessionStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.SessionStatus), nil
+}
+
 type UserRole string
 
 const (
@@ -503,6 +719,46 @@ type Goal struct {
 	Description    pgtype.Text        `json:"description"`
 }
 
+type PlanItem struct {
+	ID          pgtype.UUID        `json:"id"`
+	SessionID   pgtype.UUID        `json:"session_id"`
+	Position    string             `json:"position"`
+	Kind        PlanItemKind       `json:"kind"`
+	TrickID     pgtype.UUID        `json:"trick_id"`
+	Note        pgtype.Text        `json:"note"`
+	Metric      NullMetric         `json:"metric"`
+	Stat        NullCriterionStat  `json:"stat"`
+	Comparator  NullComparator     `json:"comparator"`
+	Target      pgtype.Numeric     `json:"target"`
+	Side        NullHandSide       `json:"side"`
+	Alarm       bool               `json:"alarm"`
+	CompletedAt pgtype.Timestamptz `json:"completed_at"`
+	SkippedAt   pgtype.Timestamptz `json:"skipped_at"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+}
+
+type PracticeCriterion struct {
+	ID         pgtype.UUID        `json:"id"`
+	UserID     pgtype.UUID        `json:"user_id"`
+	TrickID    pgtype.UUID        `json:"trick_id"`
+	Metric     Metric             `json:"metric"`
+	Stat       CriterionStat      `json:"stat"`
+	Comparator Comparator         `json:"comparator"`
+	Target     pgtype.Numeric     `json:"target"`
+	Side       NullHandSide       `json:"side"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	CreatedBy  pgtype.UUID        `json:"created_by"`
+	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy  pgtype.UUID        `json:"updated_by"`
+	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy  pgtype.UUID        `json:"deleted_by"`
+}
+
 type PracticeLog struct {
 	ID          pgtype.UUID        `json:"id"`
 	UserID      pgtype.UUID        `json:"user_id"`
@@ -539,6 +795,45 @@ type PracticeSession struct {
 	DeletedBy     pgtype.UUID        `json:"deleted_by"`
 	PausedAt      pgtype.Timestamptz `json:"paused_at"`
 	PausedSeconds int32              `json:"paused_seconds"`
+	Status        SessionStatus      `json:"status"`
+	ScheduledFor  pgtype.Date        `json:"scheduled_for"`
+	TemplateID    pgtype.UUID        `json:"template_id"`
+}
+
+type PracticeTemplate struct {
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	Name        string             `json:"name"`
+	Description pgtype.Text        `json:"description"`
+	Icon        pgtype.Text        `json:"icon"`
+	Visibility  ListVisibility     `json:"visibility"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedBy   pgtype.UUID        `json:"created_by"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+}
+
+type PracticeTemplateItem struct {
+	ID         pgtype.UUID        `json:"id"`
+	TemplateID pgtype.UUID        `json:"template_id"`
+	Position   string             `json:"position"`
+	Kind       PlanItemKind       `json:"kind"`
+	TrickID    pgtype.UUID        `json:"trick_id"`
+	Note       pgtype.Text        `json:"note"`
+	Metric     NullMetric         `json:"metric"`
+	Stat       NullCriterionStat  `json:"stat"`
+	Comparator NullComparator     `json:"comparator"`
+	Target     pgtype.Numeric     `json:"target"`
+	Side       NullHandSide       `json:"side"`
+	Alarm      bool               `json:"alarm"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	CreatedBy  pgtype.UUID        `json:"created_by"`
+	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy  pgtype.UUID        `json:"updated_by"`
+	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy  pgtype.UUID        `json:"deleted_by"`
 }
 
 type Project struct {
@@ -676,11 +971,34 @@ type TrickReference struct {
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
 }
 
-type TrickSnooze struct {
-	UserID    pgtype.UUID        `json:"user_id"`
-	TrickID   pgtype.UUID        `json:"trick_id"`
-	Until     pgtype.Timestamptz `json:"until"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
+type TrickReview struct {
+	UserID         pgtype.UUID        `json:"user_id"`
+	TrickID        pgtype.UUID        `json:"trick_id"`
+	DueAt          pgtype.Timestamptz `json:"due_at"`
+	IntervalDays   pgtype.Int4        `json:"interval_days"`
+	Ease           pgtype.Numeric     `json:"ease"`
+	Lapses         int32              `json:"lapses"`
+	OptedOut       bool               `json:"opted_out"`
+	LastReviewedAt pgtype.Timestamptz `json:"last_reviewed_at"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+type TrickReviewEvent struct {
+	ID                pgtype.UUID        `json:"id"`
+	UserID            pgtype.UUID        `json:"user_id"`
+	TrickID           pgtype.UUID        `json:"trick_id"`
+	GradedAt          pgtype.Timestamptz `json:"graded_at"`
+	Grade             ReviewGrade        `json:"grade"`
+	Source            ReviewSource       `json:"source"`
+	LogID             pgtype.UUID        `json:"log_id"`
+	SessionID         pgtype.UUID        `json:"session_id"`
+	Achieved          pgtype.Numeric     `json:"achieved"`
+	Target            pgtype.Numeric     `json:"target"`
+	IntervalDaysAfter int32              `json:"interval_days_after"`
+	EaseAfter         pgtype.Numeric     `json:"ease_after"`
+	DueAtAfter        pgtype.Timestamptz `json:"due_at_after"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 }
 
 type TrickTag struct {
