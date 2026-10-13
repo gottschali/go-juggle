@@ -732,6 +732,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/practice-reviews/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List practice reviews due */
+        get: operations["list-practice-reviews-due"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice-sessions": {
         parameters: {
             query?: never;
@@ -832,6 +849,23 @@ export interface paths {
         put?: never;
         /** Post practice sessions by ID plan */
         post: operations["post-practice-sessions-by-id-plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-sessions/{id}/plan/fill-review-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post practice sessions by ID plan fill review slots */
+        post: operations["post-practice-sessions-by-id-plan-fill-review-slots"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1330,6 +1364,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get tricks by ID review */
+        get: operations["get-tricks-by-id-review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/{id}/review/grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post tricks by ID review grade */
+        post: operations["post-tricks-by-id-review-grade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/{id}/review/opt-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put tricks by ID review opt out */
+        put: operations["put-tricks-by-id-review-opt-out"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/{id}/snooze": {
         parameters: {
             query?: never;
@@ -1709,6 +1794,17 @@ export interface components {
              * @description How many lists match, across all pages
              */
             total: number;
+        };
+        DueTrickBody: {
+            dueAt: string;
+            /** Format: double */
+            ease: number | null;
+            /** Format: int32 */
+            intervalDays: number | null;
+            /** Format: int32 */
+            lapses: number;
+            lastReviewedAt: string | null;
+            trick: components["schemas"]["TrickBody"];
         };
         ErrorDetail: {
             /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
@@ -2737,6 +2833,18 @@ export interface components {
             /** @description The trick referred to; must be readable by the current user */
             toTrickId: string;
         };
+        "Post-tricks-by-id-review-gradeRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-tricks-by-id-review-gradeRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            grade: "fail" | "hard" | "good" | "easy";
+            /** @description Client-generated UUIDv7 for the grading */
+            id: string;
+        };
         "Post-tricksRequest": {
             /**
              * Format: uri
@@ -2871,6 +2979,15 @@ export interface components {
             /** @description Private free-text note; blank clears it */
             note?: string;
         };
+        "Put-tricks-by-id-review-opt-outRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Put-tricks-by-id-review-opt-outRequest.json
+             */
+            readonly $schema?: string;
+            optedOut: boolean;
+        };
         "Put-tricks-by-id-snoozeResponse": {
             /**
              * Format: uri
@@ -2916,6 +3033,57 @@ export interface components {
             name: string;
             siteswap: string;
             trickId: string;
+        };
+        ReviewBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ReviewBody.json
+             */
+            readonly $schema?: string;
+            /** @description The latest gradings, newest first */
+            history: components["schemas"]["ReviewEventBody"][] | null;
+            schedule: components["schemas"]["ReviewScheduleBody"];
+            /**
+             * Format: int64
+             * @description How many gradings there are in all
+             */
+            totalGradings: number;
+            trickId: string;
+        };
+        ReviewEventBody: {
+            /** Format: double */
+            achieved: number | null;
+            dueAtAfter: string;
+            /** Format: double */
+            easeAfter: number;
+            /** @enum {string} */
+            grade: "fail" | "hard" | "good" | "easy";
+            gradedAt: string;
+            id: string;
+            /** Format: int32 */
+            intervalDaysAfter: number;
+            logId: string | null;
+            sessionId: string | null;
+            /**
+             * @description Read from the session's logs, or given by hand
+             * @enum {string}
+             */
+            source: "derived" | "manual";
+            /** Format: double */
+            target: number | null;
+        };
+        ReviewScheduleBody: {
+            dueAt: string;
+            /** Format: double */
+            ease: number | null;
+            /** Format: int32 */
+            intervalDays: number | null;
+            /** Format: int32 */
+            lapses: number;
+            lastReviewedAt: string | null;
+            /** @description The user took this trick out of review */
+            optedOut: boolean;
         };
         SettingsBody: {
             /**
@@ -5110,6 +5278,37 @@ export interface operations {
             };
         };
     };
+    "list-practice-reviews-due": {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueTrickBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-practice-sessions": {
         parameters: {
             query?: never;
@@ -5421,6 +5620,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanEntryBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-practice-sessions-by-id-plan-fill-review-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanEntryBody"][] | null;
                 };
             };
             /** @description Error */
@@ -6835,6 +7065,110 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-tricks-by-id-review": {
+        parameters: {
+            query?: {
+                /** @description How many gradings to return */
+                history?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-tricks-by-id-review-grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-tricks-by-id-review-gradeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-tricks-by-id-review-opt-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-tricks-by-id-review-opt-outRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewBody"];
+                };
             };
             /** @description Error */
             default: {

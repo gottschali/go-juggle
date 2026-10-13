@@ -97,6 +97,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	sessions := service.NewPracticeSessionService(deps.Queries)
 	logs := service.NewPracticeLogService(deps.Queries)
+	reviews := service.NewReviewService(deps.DB, deps.Queries, tricks)
 
 	huma.Post(api, "/practice-sessions", func(ctx context.Context, input *struct {
 		Body struct {
@@ -190,6 +191,14 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		session, err := sessions.End(ctx, user.ID, id, endedAt)
 		if err != nil {
 			return nil, serviceErrStatus(err)
+		}
+		// Ending the session is where spaced repetition reads its
+		// grades: every log is in by now, and the bar is measured over
+		// the session as a whole. Grading again changes nothing, so a
+		// retry of a failed end is safe, and a session whose logs are
+		// corrected afterwards is not graded twice (docs/adr/0002).
+		if _, err := reviews.GradeSession(ctx, user.ID, id); err != nil {
+			return nil, huma.Error500InternalServerError("the session ended, but grading its tricks for review failed", err)
 		}
 		return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
 	}, requireAuth(api, auth))
