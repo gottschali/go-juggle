@@ -67,6 +67,7 @@ plan_item (
   note text NULL,
   -- criterion override, NULL = use the trick's criterion
   metric, stat, comparator, target, side,
+  alarm boolean,                -- ring when a duration gate is crossed
   ...audit
 )
 ```
@@ -92,8 +93,8 @@ counts as a successful practice ("50 catches").
 practice_criterion (
   id, user_id, trick_id,
   metric metric,          -- catches | duration
-  stat goal_stat,         -- best (default) | mean
-  comparator comparator,  -- gte | lte
+  stat criterion_stat,    -- best (default) | mean | total | count
+  comparator comparator,  -- gte (a target) | lte (a limit)
   target numeric,
   side hand_side NULL,
   ...audit
@@ -112,11 +113,19 @@ practice_criterion (
   free-text bar on a trick is wanting a goal.
 - Evaluated **over one session**: by default `MAX(max_value)` of that session's
   logs for the trick (and side) `>= target`.
-- `stat` is limited to `best` and `mean`. Median was asked for and rejected: a
+- `stat` is `criterion_stat`, its own enum rather than `goal`'s: `best`
+  (`MAX(max_value)`), `mean` (`SUM(sum_value)/SUM(attempts)`), `total`
+  (`SUM(sum_value)`) and `count` (`SUM(attempts)`). All four fold out of the
+  stored columns at either grain. A median was asked for and rejected: a
   `grain = 'summary'` log keeps only `attempts`, `sum_value`, `max_value`,
   `min_value`, so there is no distribution to take a median of, and the stat
-  would silently work only for sessions logged attempt by attempt. `best` and
-  `mean` fold from the stored columns at any grain.
+  would silently work only for sessions logged attempt by attempt.
+- Adding `total` and `count` to `goal_stat` instead was rejected. `count` is
+  meaningless outside one session, `goal` has no use for either, and
+  `ALTER TYPE ... ADD VALUE` is a change no Down migration can undo - a steep
+  price for sharing a name with an enum whose values have diverged. The
+  separate type also replaces the `CHECK (stat <> 'total')` the criterion
+  tables would otherwise need.
 - When a trick has no criterion, the UI **suggests** one from past logs; it is
   stored only once the user accepts it. Adjusting it is one tap ("too easy" /
   "too hard").
@@ -222,6 +231,79 @@ drops user data silently at merge time.
   the same trick may appear twice in one plan (a warmup entry and a focused one,
   with different overrides), so a plain `UPDATE` of `trick_id` suffices.
 
+### Volume and time are bars too
+
+"Enter ten attempts at 5 ball" and "ten minutes of 4 ball warmup" are the two
+building blocks #119 sketched as "target reps or duration" and "3 sets of 50".
+Neither needs a new `plan_item.kind`: both are the criterion override with a
+different `stat`.
+
+| Asked for | Bar |
+| --- | --- |
+| 10 attempts at 5 ball | `count`, `gte`, 10 |
+| 10 minutes of 4 ball | `duration`, `total`, `gte`, 600 |
+| at most 15 minutes of 7 ball | `duration`, `total`, `lte`, 900 |
+| 50 catches of 5 ball | `catches`, `best`, `gte`, 50 |
+
+Adding `rep_gate` and `duration_gate` kinds was rejected: a kind says what an
+entry *is* (a trick, a note, a slot the scheduler fills), and all four rows
+above are the same thing - a trick to practice - differing only in what counts
+as having practiced it. Separate kinds would also need their own target columns
+beside the override ones that already exist.
+
+`count` sums `attempts`, not rows. "Ten attempts" logged as one summary of ten
+counts the same as ten observations, so the gate measures the practice rather
+than how the user chose to type it in.
+
+A volume bar grades pass or fail and nothing between. Doing three times the
+reps asked for says the user put in three times the work, not that the trick
+has become easy, so reading an interval out of the margin - as `best` and
+`mean` do - would stretch the schedule for exactly the tricks being drilled
+hardest.
+
+### A target is open until reached; a limit is a budget
+
+The comparator already allows both directions, but they mean genuinely
+different things on a plan entry, and the duration cap is what forces the
+distinction:
+
+- **`gte` is a target.** The entry is open until the session reaches it and
+  ticks itself off when it does.
+- **`lte` is a limit.** Nothing can be achieved, so it never ticks itself off:
+  "at most 15 minutes of 7 ball" is satisfied for as long as it is respected,
+  and *breached*, not failed, once it is crossed.
+
+Collapsing the two into "the bar is met" was the tempting mistake: a limit is
+met at zero, so the entry would leave the plan before the user had thrown
+anything. Breaching a limit does not fail the session either; it is the point
+at which the entry is over.
+
+For the session score, a limit entry counts as met unless it was breached.
+
+### The alarm belongs to the duration gate
+
+A duration gate is the one bar whose crossing is a moment the client can
+predict from the clock instead of waiting for the next log, so it is the one
+that can ring: at ten minutes so the warmup ends, at fifteen so the 7 ball work
+stops. One `alarm` flag on the entry, constrained to `metric = 'duration' AND
+stat = 'total'`, rather than a user-wide setting - the ring is wanted on the
+7 ball cap and not on every entry.
+
+Timing a single run is a stopwatch, which is #130 and a different feature: it
+measures one throw-to-drop, while a gate measures a session's worth of them.
+
+### Logs are not attributed to plan entries
+
+A plan may hold the same trick twice - ten minutes of 4 ball as a warmup, then
+a focused entry at a real bar - and nothing says which log belongs to which
+entry. Every entry for a trick reads the same session aggregate.
+
+This is deliberate; a `practice_log.plan_item_id` was rejected. It would make
+every quick log a question ("which entry was that?"), and the aggregate answers
+the entries correctly anyway: the lower warmup bar is reached first, a limit
+applies to the trick's whole time in the session however many entries mention
+it, and fixing a log afterwards corrects every entry at once.
+
 ### Templates
 
 `practice_template` + `practice_template_item` mirror `practice_session` +
@@ -254,6 +336,9 @@ conversion, not a join.
   widget keeps working for users who never set a criterion.
 - Four new tables (`plan_item`, `practice_criterion`, `trick_review`,
   `trick_review_event`) plus two for templates, and `trick_snoozes` goes away.
+- Two vocabularies for "which statistic" now exist, `goal_stat` and
+  `criterion_stat`, and deriving a criterion from a goal has to map between
+  them. The alternative was an irreversible `ALTER TYPE`.
 
 ## Open questions
 
@@ -265,3 +350,5 @@ conversion, not a join.
 - Whether a criterion should ever be derived from an existing stat `goal` on the
   same trick (a custom goal has nothing to derive from), instead of being set
   independently.
+- Whether a breached limit should stop that entry's timer on its own, or only
+  ring and leave it to the user.
