@@ -289,6 +289,7 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		registerPracticeRoutes(api, deps, auth)
 		registerPlanRoutes(api, deps, auth)
 		registerReviewRoutes(api, deps, auth)
+		registerTemplateRoutes(api, deps, auth)
 		registerGoalRoutes(api, deps, auth)
 		registerStatsRoutes(api, deps, auth)
 		registerProjectRoutes(api, deps, auth)
