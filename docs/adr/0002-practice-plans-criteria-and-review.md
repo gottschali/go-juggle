@@ -179,13 +179,20 @@ trick_review (
 ### Grading is a replayable event log
 
 ```
-trick_review_event (id, user_id, trick_id, graded_at, grade, source, log_id NULL)
+trick_review_event (id, user_id, trick_id, graded_at, grade, source,
+                    log_id NULL, session_id NULL)
   grade  review_grade -- 'fail' | 'hard' | 'good' | 'easy'
   source review_source -- 'derived' | 'manual'
 ```
 
 - A trick with a criterion is graded automatically from the session's logs; a
   trick without one, or a user who disagrees, gets manual Fail/Hard/Good/Easy.
+- The derived grading runs when the **session ends**: every log is in by then,
+  and the bar is read over the session as a whole rather than per log. It skips
+  a trick that already has an event for this session, so ending a session
+  twice, or correcting its logs and ending it again, cannot push the interval
+  twice -- and a grading that fails is safe to retry. `session_id` on the event
+  is what makes that check possible.
 - Storing the grade as a column on `practice_log` was rejected: a grade is not a
   property of a measurement, it must be possible without a log, and deleting a
   log would silently rewrite the schedule's history.
@@ -193,6 +200,24 @@ trick_review_event (id, user_id, trick_id, graded_at, grade, source, log_id NULL
   unit-testable without a database.
 - A trick with neither a criterion nor a manual grade has no schedule. It still
   appears in queue suggestions on staleness, where any log counts as practice.
+
+### Review slots are filled on demand
+
+A `review_slot` is an entry the scheduler fills from the due queue, and it is
+filled when asked for, not when the session starts. A plan that rewrites itself
+the moment it is opened would be a plan the user cannot trust; proposing entries
+is the scheduler's job, deciding is not. Filling is therefore a request of its
+own, and a plan whose slots are never filled is simply a plan with a gap in it.
+
+- Filling sets `trick_id` and flips `kind` to `trick`, as
+  `plan_item_trick_kind` requires. The entry is then an ordinary one: it can be
+  reordered, given an override, or dropped, and nothing has to know it arrived
+  from the queue.
+- Tricks the plan already names are passed over, so filling cannot ask for the
+  same trick twice.
+- Slots left over when the queue runs dry stay empty rather than being removed:
+  an empty review queue is good news, and a vanished entry would look like a
+  bug.
 
 ### The schedule is inspectable on the trick page
 
@@ -337,7 +362,16 @@ not version-checked: what is stored is already named, and a wrong one is a
 goal", persisted so it can be tuned).
 
 - Created from a finished session ("save as template"), from a `trick_list`, or
-  by hand; freely editable afterwards.
+  by hand; freely editable afterwards. Seeding copies in one transaction: half a
+  routine is worse than none, because the user would have to work out which half
+  is missing.
+- Stamping a template copies its entries' `position` keys verbatim, so the
+  routine's shape survives exactly, and sets `practice_session.template_id`. The
+  copies' ids are server-minted, like a filled review slot's, since the client
+  asked for the routine and not for a list of entries.
+- A template entry may be a `review_slot` too: "warmup, three review slots,
+  cooldown" is a routine, and it is the scheduler and the blueprint meeting in
+  the one place they can.
 - Starting a log offers a planned session (preselected when `scheduled_for <=
   today`) or a template, and the resulting plan can still be edited before and
   during the session.
@@ -368,8 +402,9 @@ conversion, not a join.
 
 ## Open questions
 
-- How many `review_slot` entries a plan gets by default, and whether the
-  scheduler fills them at session start or on demand.
+- How many `review_slot` entries a plan gets by default (filling them is now
+  on demand, see above; how many a new plan starts with is a UI default nobody
+  has had to pick yet).
 - Whether review ordering should use prerequisite depth from
   `trick_references (kind = 'prerequisite')`, as #119 sketched, or just due date
   and difficulty.
