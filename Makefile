@@ -193,26 +193,32 @@ docs-diff: bin/tbls
 # cmd/openapi builds the spec with dbgen.New(nil): building it only walks
 # route registration/reflection, never executes a query, so this needs no
 # live Postgres.
+# openapi-typescript is a root devDependency, not apps/web's, so `pnpm exec`
+# runs it beside the typescript ~6.0.3 pinned there: it prints its output with
+# the TypeScript compiler API (ts.factory), which typescript 7 -- the native
+# rewrite the workspace packages typecheck with -- no longer exports.
+# `set -e` is what makes a failed generation fail the target: without it the
+# recipe's exit status is `rm`'s, and ts-types-check below sees an unchanged
+# schema.ts and passes.
 ts-types:
-	@tmp="$$(mktemp)"; \
+	@set -e; \
+	tmp="$$(mktemp)"; \
+	trap 'rm -f "$$tmp"' EXIT; \
 	go run ./cmd/openapi > "$$tmp"; \
-	cd apps/web && pnpm exec openapi-typescript "$$tmp" -o src/api/schema.ts; \
-	rm "$$tmp"
+	pnpm exec openapi-typescript "$$tmp" -o apps/web/src/api/schema.ts
 
-# Same restore-either-way approach as sqlc-check.
+# Same restore-either-way approach as sqlc-check, here with a trap so a
+# generation that dies halfway does not leave a truncated schema.ts behind.
 ts-types-check:
-	@tmp="$$(mktemp -d)"; \
+	@set -e; \
+	tmp="$$(mktemp -d)"; \
 	cp apps/web/src/api/schema.ts "$$tmp/before.ts"; \
+	trap 'cp "$$tmp/before.ts" apps/web/src/api/schema.ts; rm -rf "$$tmp"' EXIT; \
 	$(MAKE) ts-types >/dev/null; \
-	cp apps/web/src/api/schema.ts "$$tmp/after.ts"; \
-	cp "$$tmp/before.ts" apps/web/src/api/schema.ts; \
-	if diff -q "$$tmp/after.ts" apps/web/src/api/schema.ts >/dev/null 2>&1; then \
-		rm -rf "$$tmp"; \
-	else \
+	if ! diff -u "$$tmp/before.ts" apps/web/src/api/schema.ts >"$$tmp/diff.log"; then \
 		echo "apps/web/src/api/schema.ts is out of date with the server's OpenAPI spec." >&2; \
 		echo "Run 'make ts-types' and commit the regenerated file." >&2; \
-		diff -u "$$tmp/before.ts" "$$tmp/after.ts" >&2 || true; \
-		rm -rf "$$tmp"; \
+		cat "$$tmp/diff.log" >&2; \
 		exit 1; \
 	fi
 
