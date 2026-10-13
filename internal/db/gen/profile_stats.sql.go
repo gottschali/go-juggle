@@ -17,7 +17,8 @@ SELECT DISTINCT day::date AS day FROM (
     FROM practice_log pl WHERE pl.user_id = $2 AND pl.deleted_at IS NULL
     UNION
     SELECT (started_at AT TIME ZONE $1::text)::date AS day
-    FROM practice_session ps WHERE ps.user_id = $2 AND ps.deleted_at IS NULL
+    FROM practice_session ps
+    WHERE ps.user_id = $2 AND ps.deleted_at IS NULL AND ps.started_at IS NOT NULL
 ) d
 ORDER BY 1 DESC
 `
@@ -28,7 +29,8 @@ type ActiveDaysParams struct {
 }
 
 // Every local day (in time zone tz) with a log or a session, newest
-// first: what streaks are counted from.
+// first: what streaks are counted from. Planned sessions have no
+// started_at and must not count: a plan is not practice.
 func (q *Queries) ActiveDays(ctx context.Context, arg ActiveDaysParams) ([]pgtype.Date, error) {
 	rows, err := q.db.Query(ctx, activeDays, arg.Tz, arg.OwnerID)
 	if err != nil {
@@ -161,8 +163,9 @@ LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.user_id = $1 AND pl.delet
 WHERE t.deleted_at IS NULL
   AND (t.owner_id = $1 OR pl.id IS NOT NULL)
   AND NOT ($2::boolean AND EXISTS (
-    SELECT 1 FROM trick_snoozes s
-    WHERE s.user_id = $1 AND s.trick_id = t.id AND s.until > now()
+    SELECT 1 FROM trick_review r
+    WHERE r.user_id = $1 AND r.trick_id = t.id
+      AND (r.opted_out OR r.due_at > now())
   ))
 GROUP BY t.id
 ORDER BY last_practiced_at ASC NULLS FIRST
@@ -184,8 +187,10 @@ type LeastRecentlyPracticedTricksRow struct {
 // last-practiced. "The user's tricks" covers the ones they own plus any
 // readable trick they've logged (a built-in one, say). Backs the
 // practice-suggestions widget and the log form's trick picker.
-// With exclude_snoozed, tricks the user snoozed (until a time still to
-// come) are left out: the suggestions widget, not the picker.
+// With exclude_snoozed, tricks that are not waiting to come back are
+// left out: snoozed, opted out of review, or on a schedule that isn't
+// due yet (DueTricksForReview covers those). The suggestions widget uses
+// it, the picker doesn't.
 func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error) {
 	rows, err := q.db.Query(ctx, leastRecentlyPracticedTricks, arg.UserID, arg.ExcludeSnoozed, arg.RowLimit)
 	if err != nil {

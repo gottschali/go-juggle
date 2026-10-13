@@ -18,7 +18,8 @@ const MaxMergeSources = 20
 // Merge folds sources into target, all tricks owner owns: e.g. 1663 and
 // 3166, imported as two tricks, become one. Everything that hangs off a
 // source moves to the target (practice logs, goals, tags, links,
-// references, places on lists, notes, snoozes) and the sources are
+// references, places on lists, notes, review schedules, criteria, plan
+// and template entries) and the sources are
 // deleted. f replaces the target's own fields, so the caller decides
 // where the tricks disagreed.
 //
@@ -128,10 +129,29 @@ func moveTrickData(ctx context.Context, q *dbgen.Queries, owner, target, src pgt
 			}
 			return q.SoftDeleteTrickListItemsOf(ctx, dbgen.SoftDeleteTrickListItemsOfParams{TrickID: src, DeletedAt: now, DeletedBy: owner})
 		}},
-		{"snoozes", func() error {
-			return q.CopyTrickSnoozesTo(ctx, dbgen.CopyTrickSnoozesToParams{Target: target, Source: src})
+		// Review state moves per user, and only where the target has
+		// none: the target is the trick that survives, so its schedule
+		// and its bar are the ones with practice behind them. The event
+		// log has no unique key and moves whole.
+		{"review schedules", func() error {
+			return q.MoveTrickReviews(ctx, dbgen.MoveTrickReviewsParams{Target: target, Source: src, Now: now})
 		}},
-		{"snoozes", func() error { return q.DeleteTrickSnoozesOf(ctx, src) }},
+		{"review schedules", func() error { return q.DeleteTrickReviewsOf(ctx, src) }},
+		{"review history", func() error {
+			return q.MoveTrickReviewEvents(ctx, dbgen.MoveTrickReviewEventsParams{Target: target, Source: src})
+		}},
+		{"criteria", func() error {
+			return q.MoveTrickCriteria(ctx, dbgen.MoveTrickCriteriaParams{Target: target, Source: src, Now: now, UserID: owner})
+		}},
+		{"criteria", func() error {
+			return q.SoftDeleteTrickCriteriaOf(ctx, dbgen.SoftDeleteTrickCriteriaOfParams{TrickID: src, DeletedAt: now, DeletedBy: owner})
+		}},
+		{"plans", func() error {
+			return q.MoveTrickPlanItems(ctx, dbgen.MoveTrickPlanItemsParams{Target: target, Source: src, Now: now, UserID: owner})
+		}},
+		{"templates", func() error {
+			return q.MoveTrickTemplateItems(ctx, dbgen.MoveTrickTemplateItemsParams{Target: target, Source: src, Now: now, UserID: owner})
+		}},
 		{"goals", func() error {
 			return q.MoveTrickGoals(ctx, dbgen.MoveTrickGoalsParams{Target: target, Source: src, Now: now, UserID: owner})
 		}},

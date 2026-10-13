@@ -113,8 +113,8 @@ func createTestPracticeSession(t *testing.T, db *sql.DB, owner string) string {
 	t.Helper()
 	id, now := newUUID(t), time.Now()
 	_, err := db.Exec(`
-		INSERT INTO practice_session (id, user_id, started_at, created_at, created_by, updated_at, updated_by)
-		VALUES ($1, $2, $3, $3, $2, $3, $2)`, id, owner, now)
+		INSERT INTO practice_session (id, user_id, status, started_at, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, 'active', $3, $3, $2, $3, $2)`, id, owner, now)
 	if err != nil {
 		t.Fatalf("create practice session: %v", err)
 	}
@@ -433,8 +433,10 @@ func TestPracticeSessionTimeConstraints(t *testing.T) {
 	db := openTestDB(t)
 	owner := createTestUser(t, db)
 	session := createTestPracticeSession(t, db, owner)
+	// status moves with ended_at: practice_session_done_ended ties the
+	// two together, so a session given an end time is a done one.
 	setTimes := func(start, end time.Time) error {
-		_, err := db.Exec(`UPDATE practice_session SET started_at = $2, ended_at = $3 WHERE id = $1`, session, start, end)
+		_, err := db.Exec(`UPDATE practice_session SET started_at = $2, ended_at = $3, status = 'done' WHERE id = $1`, session, start, end)
 		return err
 	}
 	now := time.Now()
@@ -452,7 +454,101 @@ func TestPracticeSessionTimeConstraints(t *testing.T) {
 		wantPgErrorCode(t, setTimes(now.Add(-time.Hour), now.Add(time.Hour)), checkViolation)
 	})
 	t.Run("starts in the future", func(t *testing.T) {
-		_, err := db.Exec(`UPDATE practice_session SET started_at = $2, ended_at = NULL WHERE id = $1`, session, now.Add(time.Hour))
+		_, err := db.Exec(`UPDATE practice_session SET started_at = $2, ended_at = NULL, status = 'active' WHERE id = $1`, session, now.Add(time.Hour))
 		wantPgErrorCode(t, err, checkViolation)
 	})
+}
+
+// insertPlanItem adds one entry to a session's plan, with whatever bar
+// the caller is testing. position is unique per session, so each call
+// gets its own.
+func insertPlanItem(t *testing.T, db *sql.DB, session, trick string, metric, stat, comparator any, target any, alarm bool) error {
+	t.Helper()
+	id, now := newUUID(t), time.Now()
+	kind, trickID := "trick", any(trick)
+	if trick == "" {
+		kind, trickID = "note", nil
+	}
+	note := any(nil)
+	if kind == "note" {
+		note = "stretch 5 minutes"
+	}
+	_, err := db.Exec(`
+		INSERT INTO plan_item (id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, alarm, created_at, created_by, updated_at, updated_by)
+		SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, ps.user_id, $12, ps.user_id
+		FROM practice_session ps WHERE ps.id = $2`,
+		id, session, id, kind, trickID, note, metric, stat, comparator, target, alarm, now)
+	return err
+}
+
+func TestPlanItemConstraints(t *testing.T) {
+	db := openTestDB(t)
+	owner := createTestUser(t, db)
+	session := createTestPracticeSession(t, db, owner)
+	trick := createTestTrick(t, db, owner, "plan-"+newUUID(t))
+
+	t.Run("a bar is all four columns or none", func(t *testing.T) {
+		if err := insertPlanItem(t, db, session, trick, nil, nil, nil, nil, false); err != nil {
+			t.Errorf("an entry with no bar at all should be allowed: %v", err)
+		}
+		if err := insertPlanItem(t, db, session, trick, "catches", "best", "gte", 50, false); err != nil {
+			t.Errorf("a complete bar should be allowed: %v", err)
+		}
+		err := insertPlanItem(t, db, session, trick, "catches", "best", nil, 50, false)
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("the new gates", func(t *testing.T) {
+		// "10 attempts at 5 ball" and "10 minutes of 4 ball".
+		if err := insertPlanItem(t, db, session, trick, "catches", "count", "gte", 10, false); err != nil {
+			t.Errorf("a reps gate should be allowed: %v", err)
+		}
+		if err := insertPlanItem(t, db, session, trick, "duration", "total", "gte", 600, false); err != nil {
+			t.Errorf("a duration gate should be allowed: %v", err)
+		}
+		// "at most 15 minutes of 7 ball", ringing when the budget is up.
+		if err := insertPlanItem(t, db, session, trick, "duration", "total", "lte", 900, true); err != nil {
+			t.Errorf("a ringing duration limit should be allowed: %v", err)
+		}
+	})
+
+	t.Run("only a duration gate can ring", func(t *testing.T) {
+		// Nothing predicts from the clock when the tenth attempt lands.
+		err := insertPlanItem(t, db, session, trick, "catches", "count", "gte", 10, true)
+		wantPgErrorCode(t, err, checkViolation)
+		// Timing one run is a stopwatch (#130), not a gate.
+		err = insertPlanItem(t, db, session, trick, "duration", "best", "gte", 120, true)
+		wantPgErrorCode(t, err, checkViolation)
+		// A note has no bar to ring at.
+		err = insertPlanItem(t, db, session, "", nil, nil, nil, nil, true)
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("only a trick carries a bar", func(t *testing.T) {
+		err := insertPlanItem(t, db, session, "", "catches", "best", "gte", 50, false)
+		wantPgErrorCode(t, err, checkViolation)
+	})
+
+	t.Run("a median is not a stat a bar can read", func(t *testing.T) {
+		err := insertPlanItem(t, db, session, trick, "catches", "median", "gte", 50, false)
+		wantPgErrorCode(t, err, invalidTextRepresentation)
+	})
+}
+
+func TestPracticeSessionUpNextIsUnique(t *testing.T) {
+	db := openTestDB(t)
+	owner := createTestUser(t, db)
+	plan := func() error {
+		id, now := newUUID(t), time.Now()
+		_, err := db.Exec(`
+			INSERT INTO practice_session (id, user_id, status, started_at, created_at, created_by, updated_at, updated_by)
+			VALUES ($1, $2, 'planned', NULL, $3, $2, $3, $2)`, id, owner, now)
+		return err
+	}
+	if err := plan(); err != nil {
+		t.Fatalf("first undated plan: %v", err)
+	}
+	// "Up next" is the undated planned session, so there is only ever
+	// one: adding a trick to the queue is an upsert, not a new plan.
+	wantPgErrorCode(t, plan(), uniqueViolation)
 }
