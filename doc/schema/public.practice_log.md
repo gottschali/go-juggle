@@ -4,7 +4,7 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | uuid |  | false |  |  |  |
+| id | uuid |  | false | [public.trick_review_event](public.trick_review_event.md) |  |  |
 | user_id | uuid |  | false |  | [public.users](public.users.md) |  |
 | session_id | uuid |  | true |  | [public.practice_session](public.practice_session.md) |  |
 | trick_id | uuid |  | false |  | [public.tricks](public.tricks.md) |  |
@@ -59,6 +59,7 @@
 ```mermaid
 erDiagram
 
+"public.trick_review_event" }o--o| "public.practice_log" : "FOREIGN KEY (log_id) REFERENCES practice_log(id) ON DELETE SET NULL"
 "public.practice_log" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.practice_log" }o--o| "public.practice_session" : "FOREIGN KEY (session_id) REFERENCES practice_session(id) ON DELETE CASCADE"
 "public.practice_log" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
@@ -85,6 +86,22 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   hand_side side
+}
+"public.trick_review_event" {
+  uuid id
+  uuid user_id FK
+  uuid trick_id FK
+  timestamp_with_time_zone graded_at
+  review_grade grade
+  review_source source
+  uuid log_id FK
+  uuid session_id FK
+  numeric achieved
+  numeric target
+  integer interval_days_after
+  numeric ease_after
+  timestamp_with_time_zone due_at_after
+  timestamp_with_time_zone created_at
 }
 "public.users" {
   uuid id
@@ -113,6 +130,9 @@ erDiagram
   uuid deleted_by FK
   timestamp_with_time_zone paused_at
   integer paused_seconds
+  session_status status
+  date scheduled_for
+  uuid template_id FK
 }
 "public.tricks" {
   uuid id

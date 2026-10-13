@@ -7,10 +7,10 @@
 | id | uuid |  | false | [public.project_goal](public.project_goal.md) |  |  |
 | user_id | uuid |  | false |  | [public.users](public.users.md) |  |
 | trick_id | uuid |  | false |  | [public.tricks](public.tricks.md) |  |
-| metric | metric |  | false |  |  |  |
-| stat | goal_stat |  | false |  |  |  |
-| comparator | comparator |  | false |  |  |  |
-| target | numeric |  | false |  |  |  |
+| metric | metric |  | true |  |  |  |
+| stat | goal_stat |  | true |  |  |  |
+| comparator | comparator |  | true |  |  |  |
+| target | numeric |  | true |  |  |  |
 | window_sessions | integer |  | true |  |  |  |
 | deadline | timestamp with time zone |  | true |  |  |  |
 | achieved_at | timestamp with time zone |  | true |  |  |  |
@@ -21,12 +21,15 @@
 | deleted_at | timestamp with time zone |  | true |  |  |  |
 | deleted_by | uuid |  | true |  | [public.users](public.users.md) |  |
 | side | hand_side |  | true |  |  |  |
+| description | text |  | true |  |  |  |
 
 ## Constraints
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
 | goal_check | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
+| goal_description_check | CHECK | CHECK (((char_length(btrim(description)) >= 1) AND (char_length(btrim(description)) <= 200))) |
+| goal_kind_check | CHECK | CHECK ((((description IS NULL) AND (metric IS NOT NULL) AND (stat IS NOT NULL) AND (comparator IS NOT NULL) AND (target IS NOT NULL)) OR ((description IS NOT NULL) AND (metric IS NULL) AND (stat IS NULL) AND (comparator IS NULL) AND (target IS NULL) AND (window_sessions IS NULL)))) |
 | goal_created_by_fkey | FOREIGN KEY | FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE |
 | goal_deleted_by_fkey | FOREIGN KEY | FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE |
 | goal_updated_by_fkey | FOREIGN KEY | FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE |
@@ -72,6 +75,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   hand_side side
+  text description
 }
 "public.project_goal" {
   uuid project_id FK

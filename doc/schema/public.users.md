@@ -4,7 +4,7 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | uuid |  | false | [public.sessions](public.sessions.md) [public.tricks](public.tricks.md) [public.trick_lists](public.trick_lists.md) [public.trick_list_items](public.trick_list_items.md) [public.tags](public.tags.md) [public.trick_tags](public.trick_tags.md) [public.trick_references](public.trick_references.md) [public.trick_links](public.trick_links.md) [public.trick_notes](public.trick_notes.md) [public.practice_session](public.practice_session.md) [public.practice_log](public.practice_log.md) [public.goal](public.goal.md) [public.trick_list_follows](public.trick_list_follows.md) [public.project](public.project.md) [public.user_settings](public.user_settings.md) [public.trick_snoozes](public.trick_snoozes.md) [public.siteswap_trivia](public.siteswap_trivia.md) |  |  |
+| id | uuid |  | false | [public.sessions](public.sessions.md) [public.tricks](public.tricks.md) [public.trick_lists](public.trick_lists.md) [public.trick_list_items](public.trick_list_items.md) [public.tags](public.tags.md) [public.trick_tags](public.trick_tags.md) [public.trick_references](public.trick_references.md) [public.trick_links](public.trick_links.md) [public.trick_notes](public.trick_notes.md) [public.practice_session](public.practice_session.md) [public.practice_log](public.practice_log.md) [public.goal](public.goal.md) [public.trick_list_follows](public.trick_list_follows.md) [public.project](public.project.md) [public.user_settings](public.user_settings.md) [public.siteswap_trivia](public.siteswap_trivia.md) [public.plan_item](public.plan_item.md) [public.practice_criterion](public.practice_criterion.md) [public.trick_review](public.trick_review.md) [public.trick_review_event](public.trick_review_event.md) [public.practice_template](public.practice_template.md) [public.practice_template_item](public.practice_template_item.md) |  |  |
 | email | citext |  | false |  |  |  |
 | password_hash | text |  | true |  |  |  |
 | is_system | boolean | false | false |  |  |  |
@@ -76,9 +76,24 @@ erDiagram
 "public.project" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.project" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.user_settings" |o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
-"public.trick_snoozes" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.siteswap_trivia" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.siteswap_trivia" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.plan_item" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.plan_item" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.plan_item" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_criterion" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_criterion" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_criterion" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_criterion" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_review" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_review_event" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_template" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_template" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_template" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_template" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_template_item" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_template_item" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.practice_template_item" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
 
 "public.users" {
   uuid id
@@ -200,6 +215,9 @@ erDiagram
   uuid deleted_by FK
   timestamp_with_time_zone paused_at
   integer paused_seconds
+  session_status status
+  date scheduled_for
+  uuid template_id FK
 }
 "public.practice_log" {
   uuid id
@@ -239,6 +257,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   hand_side side
+  text description
 }
 "public.trick_list_follows" {
   uuid user_id FK
@@ -267,12 +286,6 @@ erDiagram
   integer snooze_days
   boolean news_emails
 }
-"public.trick_snoozes" {
-  uuid user_id FK
-  uuid trick_id FK
-  timestamp_with_time_zone until
-  timestamp_with_time_zone created_at
-}
 "public.siteswap_trivia" {
   uuid id
   text notation
@@ -288,6 +301,106 @@ erDiagram
   uuid created_by FK
   timestamp_with_time_zone updated_at
   uuid updated_by FK
+}
+"public.plan_item" {
+  uuid id
+  uuid session_id FK
+  text position
+  plan_item_kind kind
+  uuid trick_id FK
+  text note
+  metric metric
+  criterion_stat stat
+  comparator comparator
+  numeric target
+  hand_side side
+  boolean alarm
+  timestamp_with_time_zone completed_at
+  timestamp_with_time_zone skipped_at
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.practice_criterion" {
+  uuid id
+  uuid user_id FK
+  uuid trick_id FK
+  metric metric
+  criterion_stat stat
+  comparator comparator
+  numeric target
+  hand_side side
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.trick_review" {
+  uuid user_id FK
+  uuid trick_id FK
+  timestamp_with_time_zone due_at
+  integer interval_days
+  numeric ease
+  integer lapses
+  boolean opted_out
+  timestamp_with_time_zone last_reviewed_at
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
+}
+"public.trick_review_event" {
+  uuid id
+  uuid user_id FK
+  uuid trick_id FK
+  timestamp_with_time_zone graded_at
+  review_grade grade
+  review_source source
+  uuid log_id FK
+  uuid session_id FK
+  numeric achieved
+  numeric target
+  integer interval_days_after
+  numeric ease_after
+  timestamp_with_time_zone due_at_after
+  timestamp_with_time_zone created_at
+}
+"public.practice_template" {
+  uuid id
+  uuid user_id FK
+  text name
+  text description
+  text icon
+  list_visibility visibility
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+}
+"public.practice_template_item" {
+  uuid id
+  uuid template_id FK
+  text position
+  plan_item_kind kind
+  uuid trick_id FK
+  text note
+  metric metric
+  criterion_stat stat
+  comparator comparator
+  numeric target
+  hand_side side
+  boolean alarm
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
 }
 ```
 
