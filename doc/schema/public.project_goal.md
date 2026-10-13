@@ -68,6 +68,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   hand_side side
+  text description
 }
 ```
 
