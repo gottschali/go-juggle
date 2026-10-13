@@ -255,6 +255,13 @@ func (s *PracticeSessionService) getOwned(ctx context.Context, owner, id pgtype.
 	if session.UserID != owner {
 		return dbgen.PracticeSession{}, ErrForbidden
 	}
+	if session.Status == dbgen.SessionStatusPlanned {
+		// /practice-sessions is sessions that happened. A plan has no
+		// started_at to render and nothing to pause, end or retime, and
+		// it has its own endpoints; reaching it here is a 404 rather
+		// than a session whose start time reads as the zero date.
+		return dbgen.PracticeSession{}, ErrNotFound
+	}
 	return session, nil
 }
 

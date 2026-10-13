@@ -1,0 +1,622 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/fracindex"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+// ErrInvalidPlanItem is returned for an entry that does not describe
+// anything practicable.
+var ErrInvalidPlanItem = errors.New("invalid plan entry")
+
+// PlanService is the plan side of a practice session: a session that has
+// not started yet, and the ordered entries saying what it means to do
+// (#119, #136; docs/adr/0002). The undated plan is the "Up next" queue.
+type PlanService struct {
+	db     TxBeginner
+	q      *dbgen.Queries
+	tricks *TrickService
+}
+
+// NewPlanService constructs a PlanService.
+func NewPlanService(db TxBeginner, q *dbgen.Queries, tricks *TrickService) *PlanService {
+	return &PlanService{db: db, q: q, tricks: tricks}
+}
+
+// List is owner's plans: overdue and today first, then the rest of the
+// diary, then the undated "Up next".
+func (s *PlanService) List(ctx context.Context, owner pgtype.UUID) ([]dbgen.PracticeSession, error) {
+	list, err := s.q.ListPlannedSessions(ctx, owner)
+	if err != nil {
+		return nil, fmt.Errorf("plan: list: %w", err)
+	}
+	return list, nil
+}
+
+// Create makes a plan for a day, or an undated one. A user has at most
+// one undated plan, so creating a second is a conflict the database
+// raises rather than something to check for here.
+func (s *PlanService) Create(ctx context.Context, owner, id pgtype.UUID, scheduledFor *time.Time, location, note *string) (dbgen.PracticeSession, error) {
+	now := requiredTimestamptz(time.Now())
+	plan, err := s.q.CreatePlannedSession(ctx, dbgen.CreatePlannedSessionParams{
+		ID:           id,
+		UserID:       owner,
+		ScheduledFor: optionalDate(scheduledFor),
+		Location:     optionalText(location),
+		Note:         optionalText(note),
+		CreatedAt:    now,
+		CreatedBy:    owner,
+	})
+	if err != nil {
+		return dbgen.PracticeSession{}, fmt.Errorf("plan: create: %w", err)
+	}
+	return plan, nil
+}
+
+// UpNext is owner's undated plan, created if there is none. The id is
+// server-minted: the client asked to queue a trick, not to make a plan,
+// so it has no id of its own to give (docs/adr/0002).
+func (s *PlanService) UpNext(ctx context.Context, owner pgtype.UUID) (dbgen.PracticeSession, error) {
+	plan, err := s.q.GetUpNextSession(ctx, owner)
+	if err == nil {
+		return plan, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.PracticeSession{}, fmt.Errorf("plan: up next: %w", err)
+	}
+	id, err := newV7()
+	if err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	return s.Create(ctx, owner, id, nil, nil, nil)
+}
+
+// Reschedule moves a plan to another day, or to no day at all, which
+// puts it back in the "Up next" queue.
+func (s *PlanService) Reschedule(ctx context.Context, owner, id pgtype.UUID, scheduledFor *time.Time) (dbgen.PracticeSession, error) {
+	if _, err := s.getOwnedPlan(ctx, owner, id); err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	plan, err := s.q.UpdatePlannedSessionSchedule(ctx, dbgen.UpdatePlannedSessionScheduleParams{
+		ID:           id,
+		ScheduledFor: optionalDate(scheduledFor),
+		UpdatedAt:    requiredTimestamptz(time.Now()),
+		UpdatedBy:    owner,
+	})
+	if err != nil {
+		return dbgen.PracticeSession{}, fmt.Errorf("plan: reschedule: %w", err)
+	}
+	return plan, nil
+}
+
+// Start turns a plan into the running session. A scheduled day that has
+// passed is not an obstacle: the plan is simply overdue, and running it
+// late is the point of keeping it.
+func (s *PlanService) Start(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time) (dbgen.PracticeSession, error) {
+	if _, err := s.getOwnedPlan(ctx, owner, id); err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	if err := checkSessionTimes(startedAt, nil, time.Now()); err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	started, err := s.q.StartPlannedSession(ctx, dbgen.StartPlannedSessionParams{
+		ID:        id,
+		StartedAt: requiredTimestamptz(startedAt),
+		UpdatedAt: requiredTimestamptz(time.Now()),
+		UpdatedBy: owner,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			// Lost a race with another start, or it was never a plan.
+			return dbgen.PracticeSession{}, ErrNotFound
+		}
+		return dbgen.PracticeSession{}, fmt.Errorf("plan: start: %w", err)
+	}
+	return started, nil
+}
+
+// Delete removes a plan and, by cascade, its entries.
+func (s *PlanService) Delete(ctx context.Context, owner, id pgtype.UUID) error {
+	if _, err := s.getOwnedPlan(ctx, owner, id); err != nil {
+		return err
+	}
+	now := requiredTimestamptz(time.Now())
+	if err := s.q.SoftDeletePracticeSession(ctx, dbgen.SoftDeletePracticeSessionParams{
+		ID: id, DeletedAt: now, DeletedBy: owner,
+	}); err != nil {
+		return fmt.Errorf("plan: delete: %w", err)
+	}
+	return nil
+}
+
+// PlanEntry is what one entry of a plan asks for. A trick entry names a
+// trick and may carry its own bar; a note is free text; a review slot is
+// a space the scheduler fills when the session starts.
+type PlanEntry struct {
+	Kind    dbgen.PlanItemKind
+	TrickID *pgtype.UUID
+	Note    *string
+	// Bar is the entry's override, nil to use the trick's criterion.
+	Bar *Bar
+	// Alarm rings when a duration gate's target is crossed.
+	Alarm bool
+}
+
+func (e PlanEntry) validate() error {
+	switch e.Kind {
+	case dbgen.PlanItemKindTrick:
+		if e.TrickID == nil {
+			return fmt.Errorf("%w: a trick entry names a trick", ErrInvalidPlanItem)
+		}
+	case dbgen.PlanItemKindNote:
+		if e.Note == nil || *e.Note == "" {
+			return fmt.Errorf("%w: a note entry needs its text", ErrInvalidPlanItem)
+		}
+		if e.TrickID != nil || e.Bar != nil {
+			return fmt.Errorf("%w: a note has no trick and no bar", ErrInvalidPlanItem)
+		}
+	case dbgen.PlanItemKindReviewSlot:
+		if e.TrickID != nil {
+			return fmt.Errorf("%w: a review slot is filled by the scheduler", ErrInvalidPlanItem)
+		}
+	default:
+		return fmt.Errorf("%w: unknown kind %q", ErrInvalidPlanItem, e.Kind)
+	}
+	if e.Bar != nil {
+		if err := e.Bar.Validate(); err != nil {
+			return err
+		}
+	}
+	if e.Alarm {
+		// Mirrors plan_item_alarm_duration, for a readable error.
+		if e.Bar == nil || e.Bar.Metric != dbgen.MetricDuration || e.Bar.Stat != dbgen.CriterionStatTotal {
+			return fmt.Errorf("%w: only a total-duration bar can ring", ErrInvalidPlanItem)
+		}
+	}
+	return nil
+}
+
+// AddEntry appends an entry to a plan. Appending, not inserting: a new
+// entry goes at the end and is dragged into place afterwards, the same
+// way list items work.
+func (s *PlanService) AddEntry(ctx context.Context, owner, planID, itemID pgtype.UUID, e PlanEntry) (dbgen.PlanItem, error) {
+	if err := e.validate(); err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	if _, err := s.getOwnedSession(ctx, owner, planID); err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	if e.TrickID != nil {
+		if _, err := s.tricks.GetReadable(ctx, owner, *e.TrickID); err != nil {
+			return dbgen.PlanItem{}, err
+		}
+	}
+	position, err := s.nextPosition(ctx, planID)
+	if err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	params := dbgen.CreatePlanItemParams{
+		ID:        itemID,
+		SessionID: planID,
+		Position:  position,
+		Kind:      e.Kind,
+		Note:      optionalText(e.Note),
+		Alarm:     e.Alarm,
+		CreatedAt: requiredTimestamptz(time.Now()),
+		CreatedBy: owner,
+	}
+	if e.TrickID != nil {
+		params.TrickID = *e.TrickID
+	}
+	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, e.Bar); err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	item, err := s.q.CreatePlanItem(ctx, params)
+	if err != nil {
+		return dbgen.PlanItem{}, fmt.Errorf("plan: add entry: %w", err)
+	}
+	return item, nil
+}
+
+// UpdateEntry replaces an entry's note and bar. The bar moves as a
+// whole: nil clears the override, so the entry falls back to the trick's
+// own criterion.
+func (s *PlanService) UpdateEntry(ctx context.Context, owner, itemID pgtype.UUID, note *string, bar *Bar, alarm bool) (dbgen.PlanItem, error) {
+	item, err := s.getOwnedEntry(ctx, owner, itemID)
+	if err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	e := PlanEntry{Kind: item.Kind, Note: note, Bar: bar, Alarm: alarm}
+	if item.TrickID.Valid {
+		e.TrickID = &item.TrickID
+	}
+	if err := e.validate(); err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	params := dbgen.UpdatePlanItemParams{
+		ID:        itemID,
+		Note:      optionalText(note),
+		Alarm:     alarm,
+		UpdatedAt: requiredTimestamptz(time.Now()),
+		UpdatedBy: owner,
+	}
+	if err := applyBar(&params.Metric, &params.Stat, &params.Comparator, &params.Target, &params.Side, bar); err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	updated, err := s.q.UpdatePlanItem(ctx, params)
+	if err != nil {
+		return dbgen.PlanItem{}, fmt.Errorf("plan: update entry: %w", err)
+	}
+	return updated, nil
+}
+
+// MoveEntry puts an entry between two others, named by their ids. Either
+// may be nil, meaning the start or the end of the plan.
+func (s *PlanService) MoveEntry(ctx context.Context, owner, itemID pgtype.UUID, after, before *pgtype.UUID) (dbgen.PlanItem, error) {
+	item, err := s.getOwnedEntry(ctx, owner, itemID)
+	if err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	var moved dbgen.PlanItem
+	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		items, err := q.ListPlanItems(ctx, item.SessionID)
+		if err != nil {
+			return fmt.Errorf("plan: entries: %w", err)
+		}
+		positions := map[pgtype.UUID]string{}
+		for _, it := range items {
+			positions[it.ID] = it.Position
+		}
+		neighbour := func(id *pgtype.UUID) (*string, error) {
+			if id == nil {
+				return nil, nil
+			}
+			p, ok := positions[*id]
+			if !ok || *id == itemID {
+				return nil, fmt.Errorf("%w: neighbour is not in this plan", ErrInvalidPlanItem)
+			}
+			return &p, nil
+		}
+		afterPos, err := neighbour(after)
+		if err != nil {
+			return err
+		}
+		beforePos, err := neighbour(before)
+		if err != nil {
+			return err
+		}
+		position, err := fracindex.Between(afterPos, beforePos)
+		if errors.Is(err, fracindex.ErrExhausted) {
+			position, err = s.respread(ctx, q, owner, items, itemID, afterPos)
+		}
+		if err != nil {
+			return fmt.Errorf("plan: position: %w", err)
+		}
+		moved, err = q.MovePlanItem(ctx, dbgen.MovePlanItemParams{
+			ID: itemID, Position: position,
+			UpdatedAt: requiredTimestamptz(time.Now()), UpdatedBy: owner,
+		})
+		if err != nil {
+			return fmt.Errorf("plan: move entry: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	return moved, nil
+}
+
+// respread restores room between positions when fractional indexing runs
+// out of it, and returns the key the moved entry should take.
+func (s *PlanService) respread(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, items []dbgen.PlanItem, moved pgtype.UUID, afterPos *string) (string, error) {
+	order := make([]dbgen.PlanItem, 0, len(items))
+	for _, it := range items {
+		if it.ID != moved {
+			order = append(order, it)
+		}
+	}
+	keys := fracindex.Spread(len(order) + 1)
+	slot := 0
+	if afterPos != nil {
+		for i, it := range order {
+			if it.Position <= *afterPos {
+				slot = i + 1
+			}
+		}
+	}
+	now := requiredTimestamptz(time.Now())
+	k := 0
+	for i, it := range order {
+		if i == slot {
+			k++
+		}
+		if _, err := q.MovePlanItem(ctx, dbgen.MovePlanItemParams{
+			ID: it.ID, Position: keys[k], UpdatedAt: now, UpdatedBy: owner,
+		}); err != nil {
+			return "", err
+		}
+		k++
+	}
+	return keys[slot], nil
+}
+
+// SetEntryState ticks an entry off or sets it aside by hand. Trick
+// entries normally derive their doneness from the session's logs; this
+// is for notes, and for "done anyway" and "not today".
+func (s *PlanService) SetEntryState(ctx context.Context, owner, itemID pgtype.UUID, completed, skipped *time.Time) (dbgen.PlanItem, error) {
+	if _, err := s.getOwnedEntry(ctx, owner, itemID); err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	item, err := s.q.SetPlanItemState(ctx, dbgen.SetPlanItemStateParams{
+		ID:          itemID,
+		CompletedAt: optionalTimestamptz(completed),
+		SkippedAt:   optionalTimestamptz(skipped),
+		UpdatedAt:   requiredTimestamptz(time.Now()),
+		UpdatedBy:   owner,
+	})
+	if err != nil {
+		return dbgen.PlanItem{}, fmt.Errorf("plan: entry state: %w", err)
+	}
+	return item, nil
+}
+
+// RemoveEntry drops an entry from a plan.
+func (s *PlanService) RemoveEntry(ctx context.Context, owner, itemID pgtype.UUID) error {
+	if _, err := s.getOwnedEntry(ctx, owner, itemID); err != nil {
+		return err
+	}
+	now := requiredTimestamptz(time.Now())
+	if err := s.q.SoftDeletePlanItem(ctx, dbgen.SoftDeletePlanItemParams{
+		ID: itemID, DeletedAt: now, DeletedBy: owner,
+	}); err != nil {
+		return fmt.Errorf("plan: remove entry: %w", err)
+	}
+	return nil
+}
+
+// EntryView is a plan entry with where the session stands against it.
+type EntryView struct {
+	Item dbgen.PlanItem
+	// Bar is the bar in force: the entry's override, else the trick's
+	// criterion. Nil when neither exists, which is an entry that simply
+	// says "practice this".
+	Bar *Bar
+	// FromOverride distinguishes the entry's own bar from the trick's.
+	FromOverride bool
+	// Progress is nil when there is no bar to measure against.
+	Progress *GateProgress
+	// RingsAt is when the alarm should sound, in the bar's unit.
+	RingsAt *float64
+	// Done is whether the entry counts as finished: ticked off by hand,
+	// skipped, or its target reached.
+	Done bool
+}
+
+// Entries reads a session's plan with each entry's progress against the
+// logs recorded so far. It works for a running session and for a plan
+// that has not started, where every gate simply reads zero.
+func (s *PlanService) Entries(ctx context.Context, owner, sessionID pgtype.UUID) ([]EntryView, error) {
+	if _, err := s.getOwnedSession(ctx, owner, sessionID); err != nil {
+		return nil, err
+	}
+	items, err := s.q.ListPlanItems(ctx, sessionID)
+	if err != nil {
+		return nil, fmt.Errorf("plan: entries: %w", err)
+	}
+	trickIDs := make([]pgtype.UUID, 0, len(items))
+	for _, it := range items {
+		if it.TrickID.Valid {
+			trickIDs = append(trickIDs, it.TrickID)
+		}
+	}
+	criteria, err := s.q.ListPracticeCriteriaForTricks(ctx, dbgen.ListPracticeCriteriaForTricksParams{
+		UserID: owner, TrickIds: trickIDs,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("plan: criteria: %w", err)
+	}
+	byTrick := make(map[pgtype.UUID]dbgen.PracticeCriterion, len(criteria))
+	for _, c := range criteria {
+		byTrick[c.TrickID] = c
+	}
+	stats, err := s.q.SessionTrickStats(ctx, sessionID)
+	if err != nil {
+		return nil, fmt.Errorf("plan: session stats: %w", err)
+	}
+
+	views := make([]EntryView, 0, len(items))
+	for _, it := range items {
+		views = append(views, entryView(it, byTrick, stats))
+	}
+	return views, nil
+}
+
+// ViewEntry resolves a single entry the way Entries does, so the
+// endpoints that change one answer with its bar and progress rather than
+// a bare row the caller would have to re-read.
+func (s *PlanService) ViewEntry(ctx context.Context, owner pgtype.UUID, item dbgen.PlanItem) (EntryView, error) {
+	criteria := map[pgtype.UUID]dbgen.PracticeCriterion{}
+	if item.TrickID.Valid {
+		c, err := s.q.GetPracticeCriterion(ctx, dbgen.GetPracticeCriterionParams{UserID: owner, TrickID: item.TrickID})
+		switch {
+		case err == nil:
+			criteria[item.TrickID] = c
+		case errors.Is(err, pgx.ErrNoRows): // no baseline bar, which is the usual case
+		default:
+			return EntryView{}, fmt.Errorf("plan: criterion: %w", err)
+		}
+	}
+	stats, err := s.q.SessionTrickStats(ctx, item.SessionID)
+	if err != nil {
+		return EntryView{}, fmt.Errorf("plan: session stats: %w", err)
+	}
+	return entryView(item, criteria, stats), nil
+}
+
+// entryView decides an entry's bar and reads the session against it.
+func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriterion, stats []dbgen.SessionTrickStatsRow) EntryView {
+	v := EntryView{Item: it, Done: it.CompletedAt.Valid || it.SkippedAt.Valid}
+	if bar, ok := barFromItem(it); ok {
+		v.Bar, v.FromOverride = &bar, true
+	} else if c, ok := criteria[it.TrickID]; ok && it.TrickID.Valid {
+		bar := barFromCriterion(c)
+		v.Bar = &bar
+	}
+	if v.Bar == nil {
+		return v
+	}
+	progress := EvaluateGate(sessionValue(stats, it.TrickID, *v.Bar), v.Bar.Target, v.Bar.Comparator)
+	v.Progress = &progress
+	if !v.Done {
+		v.Done = progress.Done()
+	}
+	if at, ok := RingsAt(v.Bar.Metric, v.Bar.Stat, it.Alarm, v.Bar.Target); ok {
+		v.RingsAt = &at
+	}
+	return v
+}
+
+// sessionValue folds the session's logs for a trick down to the one
+// number this bar reads. Logs are not attributed to entries, so two
+// entries for the same trick see the same total (docs/adr/0002).
+func sessionValue(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID, bar Bar) float64 {
+	for _, st := range stats {
+		if st.TrickID != trickID || st.Metric != bar.Metric {
+			continue
+		}
+		// A one-sided bar reads only its own side; a two-sided one
+		// takes whichever rows there are.
+		if bar.Side != nil && (!st.Side.Valid || st.Side.HandSide != *bar.Side) {
+			continue
+		}
+		return SessionStats{
+			Best:     floatOrZero(st.Best),
+			Mean:     floatOrZero(st.Mean),
+			Total:    floatOrZero(st.Total),
+			Attempts: st.Attempts,
+		}.Value(bar.Stat)
+	}
+	return 0
+}
+
+func floatOrZero(n pgtype.Numeric) float64 {
+	if f := numericToFloat64(n); f != nil {
+		return *f
+	}
+	return 0
+}
+
+// barFromItem reads an entry's override, if it carries one. The four
+// columns move together, so the metric alone settles it.
+func barFromItem(it dbgen.PlanItem) (Bar, bool) {
+	if !it.Metric.Valid || !it.Stat.Valid || !it.Comparator.Valid {
+		return Bar{}, false
+	}
+	bar := Bar{
+		Metric:     it.Metric.Metric,
+		Stat:       it.Stat.CriterionStat,
+		Comparator: it.Comparator.Comparator,
+		Target:     floatOrZero(it.Target),
+	}
+	if it.Side.Valid {
+		side := it.Side.HandSide
+		bar.Side = &side
+	}
+	return bar, true
+}
+
+func barFromCriterion(c dbgen.PracticeCriterion) Bar {
+	bar := Bar{Metric: c.Metric, Stat: c.Stat, Comparator: c.Comparator, Target: floatOrZero(c.Target)}
+	if c.Side.Valid {
+		side := c.Side.HandSide
+		bar.Side = &side
+	}
+	return bar
+}
+
+// applyBar writes an optional bar into a query's override columns, all
+// four of which are NULL together when there is none.
+func applyBar(metric *dbgen.NullMetric, stat *dbgen.NullCriterionStat, comparator *dbgen.NullComparator, target *pgtype.Numeric, side *dbgen.NullHandSide, bar *Bar) error {
+	if bar == nil {
+		*metric, *stat, *comparator, *target, *side = dbgen.NullMetric{}, dbgen.NullCriterionStat{}, dbgen.NullComparator{}, pgtype.Numeric{}, dbgen.NullHandSide{}
+		return nil
+	}
+	t, err := numericFromFloat64(bar.Target)
+	if err != nil {
+		return fmt.Errorf("plan: target: %w", err)
+	}
+	*metric = dbgen.NullMetric{Metric: bar.Metric, Valid: true}
+	*stat = dbgen.NullCriterionStat{CriterionStat: bar.Stat, Valid: true}
+	*comparator = dbgen.NullComparator{Comparator: bar.Comparator, Valid: true}
+	*target = t
+	*side = nullHandSide(bar.Side)
+	return nil
+}
+
+// nextPosition is the fracindex key for an entry appended to a plan.
+func (s *PlanService) nextPosition(ctx context.Context, planID pgtype.UUID) (string, error) {
+	last, err := s.q.LastPlanItemPosition(ctx, planID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fracindex.First(), nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("plan: last position: %w", err)
+	}
+	position, err := fracindex.After(last)
+	if err != nil {
+		return "", fmt.Errorf("plan: position: %w", err)
+	}
+	return position, nil
+}
+
+// getOwnedPlan fetches a session that is still a plan.
+func (s *PlanService) getOwnedPlan(ctx context.Context, owner, id pgtype.UUID) (dbgen.PracticeSession, error) {
+	session, err := s.getOwnedSession(ctx, owner, id)
+	if err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	if session.Status != dbgen.SessionStatusPlanned {
+		return dbgen.PracticeSession{}, ErrNotFound
+	}
+	return session, nil
+}
+
+// getOwnedSession fetches any of owner's sessions: entries are read and
+// ticked off while a session runs, not only while it is a plan.
+func (s *PlanService) getOwnedSession(ctx context.Context, owner, id pgtype.UUID) (dbgen.PracticeSession, error) {
+	session, err := s.q.GetPracticeSession(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return dbgen.PracticeSession{}, ErrNotFound
+		}
+		return dbgen.PracticeSession{}, fmt.Errorf("plan: get session: %w", err)
+	}
+	if session.UserID != owner {
+		return dbgen.PracticeSession{}, ErrForbidden
+	}
+	return session, nil
+}
+
+// getOwnedEntry fetches an entry and checks the plan it belongs to is
+// owner's.
+func (s *PlanService) getOwnedEntry(ctx context.Context, owner, itemID pgtype.UUID) (dbgen.PlanItem, error) {
+	item, err := s.q.GetPlanItem(ctx, itemID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return dbgen.PlanItem{}, ErrNotFound
+		}
+		return dbgen.PlanItem{}, fmt.Errorf("plan: get entry: %w", err)
+	}
+	if _, err := s.getOwnedSession(ctx, owner, item.SessionID); err != nil {
+		return dbgen.PlanItem{}, err
+	}
+	return item, nil
+}
