@@ -76,11 +76,14 @@ export const removeTrickLink = async (trickId: string, linkId: string): Promise<
 export const fetchTrickReferences = async (trickId: string): Promise<TrickReference[]> =>
   apiClient.get(`tricks/${trickId}/references`).json<TrickReference[]>()
 
+// The endpoint answers 204, so there is no body to read: ky 2 throws on
+// `.json()` of an empty response where ky 1 quietly returned ''.
 export const addTrickReference = async (
   trickId: string,
   ref: { id: string; toTrickId: string; kind: ReferenceKind },
-): Promise<TrickReference> =>
-  apiClient.post(`tricks/${trickId}/references`, { json: ref }).json<TrickReference>()
+): Promise<void> => {
+  await apiClient.post(`tricks/${trickId}/references`, { json: ref })
+}
 
 export const removeTrickReference = async (trickId: string, refId: string): Promise<void> => {
   await apiClient.delete(`tricks/${trickId}/references/${refId}`)
