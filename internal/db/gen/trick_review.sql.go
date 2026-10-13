@@ -183,6 +183,38 @@ func (q *Queries) GetTrickReview(ctx context.Context, arg GetTrickReviewParams) 
 	return i, err
 }
 
+const gradedTricksForSession = `-- name: GradedTricksForSession :many
+SELECT DISTINCT trick_id FROM trick_review_event
+WHERE user_id = $1 AND session_id = $2
+`
+
+type GradedTricksForSessionParams struct {
+	UserID    pgtype.UUID `json:"user_id"`
+	SessionID pgtype.UUID `json:"session_id"`
+}
+
+// Which tricks a session has already produced grades for, so grading it
+// twice is a no-op instead of a second push of every interval.
+func (q *Queries) GradedTricksForSession(ctx context.Context, arg GradedTricksForSessionParams) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, gradedTricksForSession, arg.UserID, arg.SessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var trick_id pgtype.UUID
+		if err := rows.Scan(&trick_id); err != nil {
+			return nil, err
+		}
+		items = append(items, trick_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTrickReviewEvents = `-- name: ListTrickReviewEvents :many
 SELECT id, user_id, trick_id, graded_at, grade, source, log_id, session_id, achieved, target, interval_days_after, ease_after, due_at_after, created_at FROM trick_review_event
 WHERE user_id = $1 AND trick_id = $2

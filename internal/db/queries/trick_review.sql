@@ -68,3 +68,9 @@ LIMIT $3;
 
 -- name: CountTrickReviewEvents :one
 SELECT COUNT(*)::bigint FROM trick_review_event WHERE user_id = $1 AND trick_id = $2;
+
+-- name: GradedTricksForSession :many
+-- Which tricks a session has already produced grades for, so grading it
+-- twice is a no-op instead of a second push of every interval.
+SELECT DISTINCT trick_id FROM trick_review_event
+WHERE user_id = $1 AND session_id = $2;

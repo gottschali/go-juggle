@@ -385,6 +385,59 @@ func (q *Queries) MovePlanItem(ctx context.Context, arg MovePlanItemParams) (Pla
 	return i, err
 }
 
+const resolveReviewSlot = `-- name: ResolveReviewSlot :one
+UPDATE plan_item
+SET kind = 'trick', trick_id = $1,
+    updated_at = $2, updated_by = $3
+WHERE id = $4 AND kind = 'review_slot' AND deleted_at IS NULL
+RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+`
+
+type ResolveReviewSlotParams struct {
+	TrickID   pgtype.UUID        `json:"trick_id"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	ID        pgtype.UUID        `json:"id"`
+}
+
+// Fills a review slot with the trick the scheduler chose. The entry
+// becomes an ordinary trick entry, which is what plan_item_trick_kind
+// asks for and what lets the filled slot be edited like any other.
+// Only a slot still waiting matches, so a second fill cannot overwrite
+// the first.
+func (q *Queries) ResolveReviewSlot(ctx context.Context, arg ResolveReviewSlotParams) (PlanItem, error) {
+	row := q.db.QueryRow(ctx, resolveReviewSlot,
+		arg.TrickID,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+		arg.ID,
+	)
+	var i PlanItem
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Position,
+		&i.Kind,
+		&i.TrickID,
+		&i.Note,
+		&i.Metric,
+		&i.Stat,
+		&i.Comparator,
+		&i.Target,
+		&i.Side,
+		&i.Alarm,
+		&i.CompletedAt,
+		&i.SkippedAt,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+	)
+	return i, err
+}
+
 const setPlanItemState = `-- name: SetPlanItemState :one
 UPDATE plan_item
 SET completed_at = $1, skipped_at = $2,

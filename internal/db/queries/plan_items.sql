@@ -74,3 +74,15 @@ SET session_id = sqlc.arg(to_session_id), updated_at = sqlc.arg(updated_at), upd
 WHERE session_id = sqlc.arg(from_session_id) AND deleted_at IS NULL
   AND id = ANY(sqlc.arg(ids)::uuid[])
 RETURNING *;
+
+-- name: ResolveReviewSlot :one
+-- Fills a review slot with the trick the scheduler chose. The entry
+-- becomes an ordinary trick entry, which is what plan_item_trick_kind
+-- asks for and what lets the filled slot be edited like any other.
+-- Only a slot still waiting matches, so a second fill cannot overwrite
+-- the first.
+UPDATE plan_item
+SET kind = 'trick', trick_id = sqlc.arg(trick_id),
+    updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(updated_by)
+WHERE id = sqlc.arg(id) AND kind = 'review_slot' AND deleted_at IS NULL
+RETURNING *;
