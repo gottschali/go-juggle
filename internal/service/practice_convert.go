@@ -90,3 +90,14 @@ func newV7() (pgtype.UUID, error) {
 	}
 	return pgtype.UUID{Bytes: id, Valid: true}, nil
 }
+
+// optionalDate converts a day a plan is scheduled for. A plan is for a
+// day, not for 14:30, so scheduled_for is a date column; only the
+// calendar part of t is kept.
+func optionalDate(t *time.Time) pgtype.Date {
+	if t == nil {
+		return pgtype.Date{}
+	}
+	y, m, d := t.Date()
+	return pgtype.Date{Time: time.Date(y, m, d, 0, 0, 0, 0, time.UTC), Valid: true}
+}
