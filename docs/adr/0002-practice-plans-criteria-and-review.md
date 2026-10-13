@@ -100,9 +100,16 @@ practice_criterion (
 )
 ```
 
-- Same **shape** as `goal`, deliberately a separate entity: a goal is an
-  ambition that is reached once (`achieved_at`); a criterion is a recurring bar
-  that is tuned over time.
+- Same **shape** as a *stat* `goal`, deliberately a separate entity: a goal is
+  an ambition that is reached once (`achieved_at`); a criterion is a recurring
+  bar that is tuned over time. It carries none of `goal`'s one-shot machinery
+  (`achieved_at`, `deadline`) and no `window_sessions`, since a criterion is
+  always read over the single session being graded.
+- There is no custom (free-text) criterion, though `goal` grew one in migration
+  21. A custom goal is deliberately the kind that nothing logged can meet, so
+  only its owner ticks it off; a criterion has to decide an entry's doneness and
+  derive a review grade unprompted, so it must be machine-evaluable. Wanting a
+  free-text bar on a trick is wanting a goal.
 - Evaluated **over one session**: by default `MAX(max_value)` of that session's
   logs for the trick (and side) `>= target`.
 - `stat` is limited to `best` and `mean`. Median was asked for and rejected: a
@@ -148,8 +155,12 @@ trick_review (
 )
 ```
 
-- Snoozing becomes `due_at = now() + snooze_days`; `trick_snoozes` is dropped and
-  its rows migrated.
+- Snoozing becomes `due_at = now() + snooze_days`, so
+  `user_settings.snooze_days` stays on as the length of that push.
+  `trick_snoozes` is dropped and only its **unexpired** rows (`until > now()`)
+  are carried over: `DeleteExpiredSnoozes` treats a past `until` as "hides
+  nothing", while a past `due_at` means "due now", so migrating lapsed snoozes
+  would promote exactly those tricks to the top of the review list.
 - Two tiers, one list: tricks with a real schedule rank by `due_at`, tricks that
   have never been graded fall back to the existing staleness ordering. So the
   scheduler needs no bootstrapping period to be useful.
@@ -192,6 +203,25 @@ alongside the grade. It is denormalized - the interval function could recompute
 it - but a stored snapshot is what makes the history readable after the
 algorithm is tuned.
 
+### Merging two tricks has to carry the new tables
+
+`TrickService.Merge` (`internal/db/queries/trick_merge.sql`) is one query per
+table hanging off a trick, so each table here adds to it, and a forgotten one
+drops user data silently at merge time.
+
+- `practice_criterion` and `trick_review` are one row per `(user, trick)`, like
+  `trick_snoozes`: copy the source's row only where the target has none, so the
+  bar and the schedule tuned on the trick that was kept both survive. The
+  `CopyTrickSnoozesTo` / `DeleteTrickSnoozesOf` pair is replaced by the
+  `trick_review` equivalent, not kept beside it.
+- `trick_review_event` is append-only history with no unique key, so every row
+  moves to the target. The grades stay readable and the schedule is not
+  recomputed from them.
+- `plan_item` and `practice_template_item` move like `trick_list_items`, minus
+  the conflict handling: there is no `(plan, trick)` uniqueness to defend, since
+  the same trick may appear twice in one plan (a warmup entry and a focused one,
+  with different overrides), so a plain `UPDATE` of `trick_id` suffices.
+
 ### Templates
 
 `practice_template` + `practice_template_item` mirror `practice_session` +
@@ -232,5 +262,6 @@ conversion, not a join.
 - Whether review ordering should use prerequisite depth from
   `trick_references (kind = 'prerequisite')`, as #119 sketched, or just due date
   and difficulty.
-- Whether a criterion should ever be derived from an existing `goal` on the same
-  trick, instead of being set independently.
+- Whether a criterion should ever be derived from an existing stat `goal` on the
+  same trick (a custom goal has nothing to derive from), instead of being set
+  independently.
