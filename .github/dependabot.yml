@@ -61,6 +61,12 @@ updates:
       # decoder should be changed deliberately there, not by a tooling bump.
       - dependency-name: node-web-audio-api
         update-types: [version-update:semver-major]
+      # typescript 7 is the native rewrite, and its main export is a version
+      # string: the compiler API moved behind ./unstable/* subpaths. The root
+      # package.json therefore holds openapi-typescript beside a typescript 6
+      # (`make ts-types` drives ts.factory), which a major bump would undo.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
     groups:
       # The build and test tooling moves together and is reviewed as one
