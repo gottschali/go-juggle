@@ -1,5 +1,5 @@
 import { ActionIcon, Alert, Anchor, Badge, Button, Group, Stack, Table, Text, Textarea, TextInput, Title, Tooltip } from '@mantine/core'
-import { BackIcon, DeleteIcon, PlayIcon, SnoozeIcon, StaleIcon } from '../icons'
+import { BackIcon, DeleteIcon, PlanIcon, PlayIcon, SnoozeIcon, StaleIcon, TemplateIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -25,13 +25,21 @@ import { invalidatePracticeData } from '../lib/practiceQueries'
 import { isPaused, practicedSeconds, startedOverADayAgo } from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
 import { useActiveSession } from '../context/activeSession'
+import { AddToUpNextButton } from './AddToUpNextButton'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { HandSideBadge } from './HandSide'
 import { EndSessionDialog } from './EndSessionDialog'
 import { LogPracticeForm } from './LogPracticeForm'
+import { PlanDetail } from './PlanDetail'
+import { PlanEntries } from './PlanEntries'
+import { PracticePlans } from './PracticePlans'
+import { PracticeRoutines } from './PracticeRoutines'
 import { RequireSession } from './RequireSession'
+import { ReviewQueue } from './ReviewQueue'
 import { SessionControls } from './SessionControls'
 import { SessionTimesEditor } from './SessionTimesEditor'
+import { TemplateDetail } from './TemplateDetail'
+import { NewTemplateModal } from './TemplateForm'
 import { trickHref, sessionHref } from '../lib/routes'
 import { dangerColor, neutralColor, warningColor } from '../colors'
 
@@ -98,6 +106,7 @@ function Suggestions() {
                 </Tooltip>
                 <LogPracticeForm trickId={s.trick.id} siteswap={s.trick.siteswap} />
               </Group>
+              <AddToUpNextButton trickId={s.trick.id} trickName={name} compact />
               <Tooltip label={`Snooze: hide it here for ${length}`}>
                 <ActionIcon
                   variant="subtle"
@@ -210,6 +219,12 @@ function SessionList() {
           />
         </>
       ) : null}
+
+      <PracticePlans />
+
+      <PracticeRoutines />
+
+      <ReviewQueue />
 
       <Suggestions />
 
@@ -373,6 +388,7 @@ function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; on
 
   const [noteDraft, setNoteDraft] = useState<string | null>(null)
   const noteValue = noteDraft ?? session?.note ?? ''
+  const [savingTemplate, setSavingTemplate] = useState(false)
 
   const noteMutation = useMutation({
     mutationFn: (note: string) => updatePracticeSession(sessionId, { note }),
@@ -390,6 +406,11 @@ function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; on
         </Group>
         {session ? (
           <Group gap="xs" wrap="nowrap">
+            <Tooltip label="Keep this session's plan as a routine to run again">
+              <Button size="xs" variant="subtle" leftSection={<TemplateIcon size={14} />} onClick={() => setSavingTemplate(true)}>
+                Save as routine
+              </Button>
+            </Tooltip>
             <SessionControls session={session} />
             <DeleteSessionButton session={session} logCount={logsQuery.data?.length} onDeleted={onDeleted} />
           </Group>
@@ -397,6 +418,25 @@ function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; on
       </Group>
 
       {session ? <SessionTimesEditor key={session.updatedAt} session={session} /> : null}
+
+      {/* The plan the session is practising: the same entries it was
+          planned with, now reading their progress from the logs. */}
+      <Stack gap={4}>
+        <Group gap={4}>
+          <PlanIcon size={14} />
+          <Text size="sm" fw={500}>
+            Plan
+          </Text>
+        </Group>
+        <PlanEntries sessionId={sessionId} live={session !== undefined && session.endedAt === null} />
+      </Stack>
+
+      <NewTemplateModal
+        opened={savingTemplate}
+        onClose={() => setSavingTemplate(false)}
+        fromSessionId={sessionId}
+        title="Save this session as a routine"
+      />
 
       <Stack gap={4}>
         <Text size="sm" fw={500}>
@@ -451,18 +491,25 @@ function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; on
 }
 
 function PracticeLogOrSessionDetail() {
-  const { sessionId } = useParams()
+  const { sessionId, planId, templateId } = useParams()
   const { back, leave } = useBackNavigation('/apps/practice-log')
   const legacy = legacyResourceHref(useLocation().search)
   if (legacy) return <Navigate to={legacy} replace />
   if (sessionId) {
     return <SessionDetail key={sessionId} sessionId={sessionId} onBack={back} onDeleted={leave} />
   }
+  if (planId) {
+    return <PlanDetail key={planId} planId={planId} onBack={back} onDeleted={leave} />
+  }
+  if (templateId) {
+    return <TemplateDetail key={templateId} templateId={templateId} onBack={back} onDeleted={leave} />
+  }
   return <SessionList />
 }
 
 /**
- * Practice Log mini-app (#87): sessions, per-session logs, and a
+ * Practice Log mini-app (#87): plans and routines waiting to be
+ * practised, the review queue, sessions and their logs, and a
  * suggestions widget for tricks that haven't been logged in a while.
  * Gated on a session: shows the dev login form until one exists.
  */

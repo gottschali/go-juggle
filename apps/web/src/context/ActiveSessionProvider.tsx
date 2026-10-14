@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { endPracticeSession, fetchPracticeSessions, fetchSessionLogs } from '../api/practice'
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { invalidateSessionEnd } from '../lib/practiceQueries'
 import { INACTIVITY_LIMIT_MS, lastActivity, suggestedEnd } from '../lib/practiceSession'
 import { ActiveSessionContext, type ActiveSession } from './activeSession'
 
@@ -61,7 +62,7 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
     if (!autoEnd || !session || !logs || activity === null) return
     const end = () =>
       endPracticeSession(session.id, suggestedEnd(session, logs).toISOString())
-        .then(() => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] }))
+        .then(() => invalidateSessionEnd(queryClient))
         .catch(() => {
           // Left running: ask about it like a forgotten one.
           refreshNow()

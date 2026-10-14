@@ -1,0 +1,419 @@
+import { ActionIcon, Alert, Anchor, Badge, Button, Group, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { AddIcon, AlarmIcon, BarIcon, DeleteIcon, DragHandleIcon, PlanNoteIcon, ReviewSlotIcon } from '../icons'
+import { errorMessage } from '../api/auth'
+import { fetchReadableTricks, trickLabel } from '../api/tricks'
+import type { Bar, PlanEntryKind, Trick } from '../api/types'
+import { barPresets, volumePresets } from '../lib/bar'
+import { trickHref } from '../lib/routes'
+import { uuidv7 } from '../lib/uuid'
+import { alarmColor, dangerColor, dueColor, neutralColor, warningColor } from '../colors'
+import { BarBadge, BarEditor } from './BarEditor'
+import { TrickPicker } from './TrickPicker'
+
+/**
+ * One ordered entry of a plan or a template: a trick to practise, a note
+ * ("stretch 5 minutes"), or a review slot the scheduler fills. The two
+ * tables are separate but their entries carry the same fields, so the
+ * editor below serves both (docs/adr/0002).
+ */
+export interface PlanListEntry {
+  id: string
+  kind: PlanEntryKind
+  trickId: string | null
+  note: string | null
+  /** The bar in force, whether this entry's own or the trick's criterion. */
+  bar: Bar | null
+  fromOverride: boolean
+  alarm: boolean
+}
+
+/** What a plan entry asks for, as a new entry is created. */
+export interface NewEntry {
+  id: string
+  kind: PlanEntryKind
+  trickId?: string
+  note?: string
+}
+
+/** The four calls that change an ordered entry list, for a plan or a template. */
+export interface PlanEntryApi<E extends PlanListEntry> {
+  add: (input: NewEntry) => Promise<E>
+  update: (id: string, fields: { note: string | null; bar: Bar | null; alarm?: boolean }) => Promise<E>
+  move: (id: string, neighbours: { afterId: string | null; beforeId: string | null }) => Promise<E>
+  remove: (id: string) => Promise<void>
+}
+
+interface PlanEntryListProps<E extends PlanListEntry> {
+  entries: E[]
+  /** The query the entries come from, invalidated after every change. */
+  queryKey: readonly unknown[]
+  api: PlanEntryApi<E>
+  /** Where the session stands against the entry, and the tick/skip buttons: a plan has them, a template does not. */
+  trailing?: (entry: E) => ReactNode
+  editable?: boolean
+  emptyText?: string
+}
+
+/** The trick an entry names, from the tricks the user can read. */
+function useTrickLookup(): Map<string, Trick> {
+  const query = useQuery({ queryKey: ['tricks-readable'], queryFn: fetchReadableTricks })
+  return new Map((query.data ?? []).map((t) => [t.id, t]))
+}
+
+function EntryName({ entry, trick }: { entry: PlanListEntry; trick: Trick | undefined }) {
+  if (entry.kind === 'review_slot') {
+    return (
+      <Group gap={4} wrap="nowrap" flex={1} miw={0}>
+        <ReviewSlotIcon size={14} />
+        <Text size="sm" c="dimmed">
+          Review slot
+        </Text>
+      </Group>
+    )
+  }
+  if (entry.kind === 'note') {
+    return (
+      <Group gap={4} wrap="nowrap" flex={1} miw={0}>
+        <PlanNoteIcon size={14} />
+        <Text size="sm">{entry.note}</Text>
+      </Group>
+    )
+  }
+  if (!trick) {
+    return (
+      <Text size="sm" c="dimmed" flex={1}>
+        Trick
+      </Text>
+    )
+  }
+  return (
+    <Anchor component={Link} to={trickHref(trick.id)} size="sm" flex={1} truncate>
+      {trickLabel(trick)}
+    </Anchor>
+  )
+}
+
+/** The popover that sets, changes, or clears an entry's own bar. */
+function EntryBarButton<E extends PlanListEntry>({
+  entry,
+  trick,
+  api,
+  onChanged,
+}: {
+  entry: E
+  trick: Trick | undefined
+  api: PlanEntryApi<E>
+  onChanged: () => void
+}) {
+  const [opened, setOpened] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const save = useMutation({
+    mutationFn: (fields: { bar: Bar | null; alarm: boolean }) =>
+      api.update(entry.id, { note: entry.note, bar: fields.bar, alarm: fields.alarm }),
+    onSuccess: () => {
+      setError(null)
+      setOpened(false)
+      onChanged()
+    },
+    onError: async (err) => setError(await errorMessage(err)),
+  })
+
+  return (
+    <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow shadow="md" width={320} trapFocus>
+      <Popover.Target>
+        {entry.bar ? (
+          <ActionIcon
+            variant="subtle"
+            color={neutralColor}
+            size="sm"
+            aria-label={`Change the bar on ${trick ? trickLabel(trick) : 'this entry'}`}
+            onClick={() => setOpened((o) => !o)}
+          >
+            <BarIcon size={14} />
+          </ActionIcon>
+        ) : (
+          <Button size="compact-xs" variant="subtle" leftSection={<BarIcon size={12} />} onClick={() => setOpened((o) => !o)}>
+            Bar
+          </Button>
+        )}
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack gap="xs">
+          <Text size="xs" c="dimmed">
+            {entry.fromOverride
+              ? "This entry's own bar, which decides when it is ticked off."
+              : entry.bar
+                ? "The trick's own bar. Saving here gives this entry one of its own instead."
+                : 'What counts as having practised it in this session.'}
+          </Text>
+          <BarEditor
+            value={entry.bar}
+            siteswap={trick?.siteswap}
+            withAlarm
+            alarm={entry.alarm}
+            presets={[...barPresets(trick?.props), ...volumePresets]}
+            pending={save.isPending}
+            error={error}
+            onSave={(bar, alarm) => save.mutate({ bar, alarm })}
+            onClear={entry.fromOverride ? () => save.mutate({ bar: null, alarm: false }) : undefined}
+            clearLabel="Use the trick's bar"
+          />
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
+  )
+}
+
+function EntryRow<E extends PlanListEntry>({
+  entry,
+  trick,
+  api,
+  editable,
+  trailing,
+  onChanged,
+}: {
+  entry: E
+  trick: Trick | undefined
+  api: PlanEntryApi<E>
+  editable: boolean
+  trailing?: (entry: E) => ReactNode
+  onChanged: () => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: entry.id,
+    disabled: !editable,
+  })
+  const remove = useMutation({ mutationFn: () => api.remove(entry.id), onSuccess: onChanged })
+
+  return (
+    <Group
+      ref={setNodeRef}
+      gap="xs"
+      wrap="nowrap"
+      py={4}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.6 : 1,
+        borderBottom: '1px solid var(--mantine-color-default-border)',
+        background: 'var(--mantine-color-body)',
+      }}
+      data-entry-kind={entry.kind}
+    >
+      {editable ? (
+        <ActionIcon
+          variant="subtle"
+          color={neutralColor}
+          size="sm"
+          aria-label="Drag to reorder"
+          style={{ cursor: 'grab' }}
+          {...attributes}
+          {...listeners}
+        >
+          <DragHandleIcon size={14} />
+        </ActionIcon>
+      ) : null}
+      <EntryName entry={entry} trick={trick} />
+      {entry.bar ? <BarBadge bar={entry.bar} fromOverride={entry.fromOverride} /> : null}
+      {entry.alarm ? (
+        <Tooltip label="Rings when the time is up">
+          <Badge size="sm" variant="light" color={alarmColor} leftSection={<AlarmIcon size={11} />} aria-label="Has an alarm">
+            Alarm
+          </Badge>
+        </Tooltip>
+      ) : null}
+      {trailing?.(entry)}
+      {editable && entry.kind !== 'note' ? <EntryBarButton entry={entry} trick={trick} api={api} onChanged={onChanged} /> : null}
+      {editable ? (
+        <Tooltip label="Remove from the plan">
+          <ActionIcon
+            variant="subtle"
+            size="sm"
+            color={dangerColor}
+            aria-label="Remove entry"
+            onClick={() => remove.mutate()}
+            loading={remove.isPending}
+          >
+            <DeleteIcon size={14} />
+          </ActionIcon>
+        </Tooltip>
+      ) : null}
+    </Group>
+  )
+}
+
+/** Appends a trick, a note, or a review slot. New entries go at the end and are dragged into place. */
+function AddEntry<E extends PlanListEntry>({ api, onChanged }: { api: PlanEntryApi<E>; onChanged: () => void }) {
+  const [adding, setAdding] = useState<'trick' | 'note' | null>(null)
+  const [note, setNote] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const add = useMutation({
+    mutationFn: (input: NewEntry) => api.add(input),
+    onSuccess: () => {
+      setError(null)
+      setAdding(null)
+      setNote('')
+      onChanged()
+    },
+    onError: async (err) => setError(await errorMessage(err)),
+  })
+
+  return (
+    <Stack gap={6}>
+      <Group gap="xs">
+        <Button
+          size="xs"
+          variant={adding === 'trick' ? 'light' : 'subtle'}
+          leftSection={<AddIcon size={14} />}
+          onClick={() => setAdding(adding === 'trick' ? null : 'trick')}
+        >
+          Trick
+        </Button>
+        <Button
+          size="xs"
+          variant={adding === 'note' ? 'light' : 'subtle'}
+          leftSection={<PlanNoteIcon size={14} />}
+          onClick={() => setAdding(adding === 'note' ? null : 'note')}
+        >
+          Note
+        </Button>
+        <Tooltip label="A space for the scheduler to fill from the review queue">
+          <Button
+            size="xs"
+            variant="subtle"
+            color={dueColor}
+            leftSection={<ReviewSlotIcon size={14} />}
+            onClick={() => add.mutate({ id: uuidv7(), kind: 'review_slot' })}
+            loading={add.isPending && add.variables?.kind === 'review_slot'}
+          >
+            Review slot
+          </Button>
+        </Tooltip>
+      </Group>
+
+      {adding === 'trick' ? (
+        <TrickPicker value="" onChange={(trickId) => add.mutate({ id: uuidv7(), kind: 'trick', trickId })} placeholder="Which trick?" />
+      ) : null}
+      {adding === 'note' ? (
+        <Group gap="xs">
+          <TextInput
+            size="xs"
+            placeholder="Stretch 5 minutes"
+            aria-label="Note"
+            value={note}
+            onChange={(e) => setNote(e.currentTarget.value)}
+            w={240}
+            data-autofocus
+          />
+          <Button
+            size="xs"
+            onClick={() => add.mutate({ id: uuidv7(), kind: 'note', note: note.trim() })}
+            disabled={note.trim() === ''}
+            loading={add.isPending && add.variables?.kind === 'note'}
+          >
+            Add
+          </Button>
+        </Group>
+      ) : null}
+      {error ? (
+        <Text size="xs" c={dangerColor}>
+          {error}
+        </Text>
+      ) : null}
+    </Stack>
+  )
+}
+
+/**
+ * A plan's or a template's entries in order: drag to reorder, each with
+ * the bar it is held to, and the buttons to add, re-bar and drop them.
+ * The order reuses the same fractional-index move the trick lists do, so
+ * only the dragged entry is written.
+ */
+export function PlanEntryList<E extends PlanListEntry>({
+  entries,
+  queryKey,
+  api,
+  trailing,
+  editable = true,
+  emptyText = 'Nothing planned yet.',
+}: PlanEntryListProps<E>) {
+  const queryClient = useQueryClient()
+  const tricks = useTrickLookup()
+  const [moveError, setMoveError] = useState<string | null>(null)
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const refresh = () => queryClient.invalidateQueries({ queryKey })
+
+  const move = useMutation({
+    mutationFn: (args: { id: string; afterId: string | null; beforeId: string | null }) =>
+      api.move(args.id, { afterId: args.afterId, beforeId: args.beforeId }),
+    onSuccess: () => setMoveError(null),
+    onError: async (err) => setMoveError(await errorMessage(err)),
+    // Either way the server's order is the one to trust afterwards.
+    onSettled: refresh,
+  })
+
+  const ids = entries.map((e) => e.id)
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
+    const from = ids.indexOf(String(active.id))
+    const to = ids.indexOf(String(over.id))
+    if (from < 0 || to < 0) return
+    const reordered = arrayMove(entries, from, to)
+    // Optimistic: show the new order now, then name the neighbours it
+    // landed between so the server can key it in one write.
+    queryClient.setQueryData<E[]>(queryKey, reordered)
+    move.mutate({ id: String(active.id), afterId: reordered[to - 1]?.id ?? null, beforeId: reordered[to + 1]?.id ?? null })
+  }
+
+  return (
+    <Stack gap="xs">
+      {moveError ? (
+        <Alert color={warningColor} withCloseButton onClose={() => setMoveError(null)} p="xs">
+          <Text size="xs">{moveError}</Text>
+        </Alert>
+      ) : null}
+      {entries.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          {emptyText}
+        </Text>
+      ) : (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+            <Stack gap={0}>
+              {entries.map((entry) => (
+                <EntryRow
+                  key={entry.id}
+                  entry={entry}
+                  trick={entry.trickId ? tricks.get(entry.trickId) : undefined}
+                  api={api}
+                  editable={editable}
+                  trailing={trailing}
+                  onChanged={refresh}
+                />
+              ))}
+            </Stack>
+          </SortableContext>
+        </DndContext>
+      )}
+      {editable ? <AddEntry api={api} onChanged={refresh} /> : null}
+    </Stack>
+  )
+}
