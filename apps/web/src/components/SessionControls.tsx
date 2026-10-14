@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { endPracticeSession, pausePracticeSession, resumePracticeSession } from '../api/practice'
 import type { PracticeSession } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
+import { invalidateSessionEnd } from '../lib/practiceQueries'
 import { isPaused } from '../lib/practiceSession'
 import { EndSessionDialog } from './EndSessionDialog'
 import { dangerColor } from '../colors'
@@ -21,7 +22,9 @@ export function SessionControls({ session }: { session: PracticeSession }) {
   })
   const end = useMutation({
     mutationFn: () => endPracticeSession(session.id, new Date().toISOString()),
-    onSuccess,
+    // Ending a session is when its tricks are graded for review, so more
+    // than the session list has to be refreshed.
+    onSuccess: () => invalidateSessionEnd(queryClient),
   })
   // A forgotten session isn't ended now (hours after the practice), but
   // when the user says it ended.
