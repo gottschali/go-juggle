@@ -264,6 +264,10 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
 	}, requireAuth(api, auth))
 
+	// Where and what a session is: the two fields it carries from the
+	// moment it is planned, so this is the one session route a plan can
+	// still be reached through. An omitted field is left alone and an
+	// empty one is cleared, since each is edited from its own input.
 	huma.Patch(api, "/practice-sessions/{id}", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
 		Body struct {

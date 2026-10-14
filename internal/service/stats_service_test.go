@@ -65,6 +65,46 @@ func TestStatsService_SnoozeHidesSuggestions(t *testing.T) {
 	}
 }
 
+// A snooze and an opt-out live in the same row, and on a never-graded
+// trick both amount to "a row with no interval". Undoing the snooze must
+// not take the opt-out with it: opting out is a decision about whether
+// the trick is reviewed at all, not a preference about this month.
+func TestStatsService_UnsnoozeKeepsAnOptOut(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	stats := NewStatsService(q)
+	reviews := NewReviewService(pool, q, tricks)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "optedout")))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	if _, err := reviews.SetOptedOut(ctx, owner.ID, trick.ID, true); err != nil {
+		t.Fatalf("SetOptedOut: %v", err)
+	}
+	if _, err := stats.Snooze(ctx, owner.ID, trick.ID); err != nil {
+		t.Fatalf("Snooze: %v", err)
+	}
+	if err := stats.Unsnooze(ctx, owner.ID, trick.ID); err != nil {
+		t.Fatalf("Unsnooze: %v", err)
+	}
+
+	review, err := q.GetTrickReview(ctx, dbgen.GetTrickReviewParams{UserID: owner.ID, TrickID: trick.ID})
+	if err != nil {
+		t.Fatalf("the review row is gone, and the opt-out with it: %v", err)
+	}
+	if !review.OptedOut {
+		t.Error("undoing a snooze put an opted-out trick back into review")
+	}
+	// The snooze itself is lifted: an ungraded row has no interval to
+	// fall back on, so the trick is simply due again.
+	if review.DueAt.Time.After(time.Now()) {
+		t.Errorf("due_at = %v, want the snooze lifted to now or earlier", review.DueAt.Time)
+	}
+}
+
 // trick_snoozes was pruned of expired rows, because a snooze whose
 // `until` had passed hid nothing and the table would otherwise keep a
 // row per trick ever snoozed. A trick_review row whose due_at has passed

@@ -167,9 +167,7 @@ func (s *CriterionService) Suggest(ctx context.Context, owner, trickID pgtype.UU
 		if r.Sessions < minSessions || typical == nil || topped == nil || *typical <= 0 {
 			continue
 		}
-		// Prefer the metric with the most sessions behind it; catches
-		// breaks a tie, being the usual way a trick is measured.
-		if best != nil && (r.Sessions < best.Sessions || r.Metric == dbgen.MetricDuration) {
+		if best != nil && !preferredSuggestion(r.Sessions, r.Metric, best.Sessions, best.Bar.Metric) {
 			continue
 		}
 		best = &Suggestion{
@@ -189,6 +187,19 @@ func (s *CriterionService) Suggest(ctx context.Context, owner, trickID pgtype.UU
 		return nil, nil
 	}
 	return best, nil
+}
+
+// preferredSuggestion reports whether a candidate metric should take over
+// from the best one so far: the metric with the most sessions behind it
+// wins, and catches breaks a tie, being the usual way a trick is
+// measured. Written as a comparison rather than as a skip so the answer
+// does not depend on the order GROUP BY happened to return the metrics
+// in -- a metric appears once per trick, so this is a total order.
+func preferredSuggestion(sessions int64, metric dbgen.Metric, bestSessions int64, bestMetric dbgen.Metric) bool {
+	if sessions != bestSessions {
+		return sessions > bestSessions
+	}
+	return metric == dbgen.MetricCatches && bestMetric != dbgen.MetricCatches
 }
 
 // nullHandSide wraps an optional side for the generated params.

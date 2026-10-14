@@ -197,18 +197,35 @@ func checkSessionTimes(startedAt time.Time, endedAt *time.Time, now time.Time) e
 	return nil
 }
 
-// UpdateDetails updates a session's location/note.
+// UpdateDetails updates a session's location and note. A nil field is
+// left as it is and an empty one is cleared, the same patch semantics
+// lists and templates use: the two fields are edited from separate
+// inputs that save on their own, so sending one must not blank the other.
+//
+// A plan is reachable here, unlike the rest of /practice-sessions. The
+// location and the note are the two fields a session carries from the
+// moment it is planned -- CreatePlannedSession takes both -- and neither
+// needs the session to have started, so a plan's "the gym, after work"
+// stays editable right up until it is run (docs/adr/0002).
 func (s *PracticeSessionService) UpdateDetails(ctx context.Context, owner, id pgtype.UUID, location, note *string) (dbgen.PracticeSession, error) {
-	if _, err := s.getOwned(ctx, owner, id); err != nil {
+	session, err := s.getOwnedIncludingPlans(ctx, owner, id)
+	if err != nil {
 		return dbgen.PracticeSession{}, err
 	}
-	updated, err := s.q.UpdatePracticeSessionDetails(ctx, dbgen.UpdatePracticeSessionDetailsParams{
+	params := dbgen.UpdatePracticeSessionDetailsParams{
 		ID:        id,
-		Location:  optionalText(location),
-		Note:      optionalText(note),
+		Location:  session.Location,
+		Note:      session.Note,
 		UpdatedAt: requiredTimestamptz(time.Now()),
 		UpdatedBy: owner,
-	})
+	}
+	if location != nil {
+		params.Location = nonEmptyText(location)
+	}
+	if note != nil {
+		params.Note = nonEmptyText(note)
+	}
+	updated, err := s.q.UpdatePracticeSessionDetails(ctx, params)
 	if err != nil {
 		return dbgen.PracticeSession{}, fmt.Errorf("practice session: update: %w", err)
 	}
@@ -245,6 +262,23 @@ func (s *PracticeSessionService) Delete(ctx context.Context, owner, id pgtype.UU
 }
 
 func (s *PracticeSessionService) getOwned(ctx context.Context, owner, id pgtype.UUID) (dbgen.PracticeSession, error) {
+	session, err := s.getOwnedIncludingPlans(ctx, owner, id)
+	if err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	if session.Status == dbgen.SessionStatusPlanned {
+		// /practice-sessions is sessions that happened. A plan has no
+		// started_at to render and nothing to pause, end or retime, and
+		// it has its own endpoints; reaching it here is a 404 rather
+		// than a session whose start time reads as the zero date.
+		return dbgen.PracticeSession{}, ErrNotFound
+	}
+	return session, nil
+}
+
+// getOwnedIncludingPlans is getOwned without the "a plan is not a
+// session" rule, for the few things a plan and a session share.
+func (s *PracticeSessionService) getOwnedIncludingPlans(ctx context.Context, owner, id pgtype.UUID) (dbgen.PracticeSession, error) {
 	session, err := s.q.GetPracticeSession(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -254,13 +288,6 @@ func (s *PracticeSessionService) getOwned(ctx context.Context, owner, id pgtype.
 	}
 	if session.UserID != owner {
 		return dbgen.PracticeSession{}, ErrForbidden
-	}
-	if session.Status == dbgen.SessionStatusPlanned {
-		// /practice-sessions is sessions that happened. A plan has no
-		// started_at to render and nothing to pause, end or retime, and
-		// it has its own endpoints; reaching it here is a 404 rather
-		// than a session whose start time reads as the zero date.
-		return dbgen.PracticeSession{}, ErrNotFound
 	}
 	return session, nil
 }

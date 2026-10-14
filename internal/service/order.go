@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/gottschali/go-juggle/internal/fracindex"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -84,6 +85,17 @@ func respread(
 			if e.Position <= *afterPos {
 				slot = i + 1
 			}
+		}
+	}
+	// Positions are unique per collection and checked row by row, so a
+	// new key cannot be written over an old one that is still in the
+	// table. Park every row on a temporary key first: '~' sorts after
+	// every fracindex digit and never appears in a real key. The moved
+	// row is parked too -- its old key is as much in the way as any
+	// other -- and the caller writes its final position straight after.
+	for i, e := range entries {
+		if err := reposition(e.ID, fmt.Sprintf("~%08d", i)); err != nil {
+			return "", err
 		}
 	}
 	k := 0

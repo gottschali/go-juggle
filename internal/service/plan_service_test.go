@@ -371,3 +371,48 @@ func TestPlanService_PlansAreNotReachableAsSessions(t *testing.T) {
 		t.Errorf("Get a started plan = %v, want it to be an ordinary session now", err)
 	}
 }
+
+// Where and what a session is meant to be are set when it is planned, so
+// they stay editable while it is still a plan -- and each field is saved
+// from its own input, so writing one must leave the other alone.
+func TestPlanService_PlanDetailsStayEditable(t *testing.T) {
+	f := newPlanFixture(t)
+	sessions := NewPracticeSessionService(f.plans.q)
+	plan, err := f.plans.UpNext(f.ctx, f.owner)
+	if err != nil {
+		t.Fatalf("UpNext: %v", err)
+	}
+
+	gym := "the gym"
+	withLocation, err := sessions.UpdateDetails(f.ctx, f.owner, plan.ID, &gym, nil)
+	if err != nil {
+		t.Fatalf("set a plan's location: %v", err)
+	}
+	if withLocation.Location.String != gym {
+		t.Errorf("location = %q, want %q", withLocation.Location.String, gym)
+	}
+
+	warmups := "five minutes of warmups first"
+	withNote, err := sessions.UpdateDetails(f.ctx, f.owner, plan.ID, nil, &warmups)
+	if err != nil {
+		t.Fatalf("set a plan's note: %v", err)
+	}
+	if withNote.Note.String != warmups {
+		t.Errorf("note = %q, want %q", withNote.Note.String, warmups)
+	}
+	if withNote.Location.String != gym {
+		t.Errorf("location = %q after saving only the note, want the %q it was set to", withNote.Location.String, gym)
+	}
+
+	empty := ""
+	cleared, err := sessions.UpdateDetails(f.ctx, f.owner, plan.ID, &empty, nil)
+	if err != nil {
+		t.Fatalf("clear a plan's location: %v", err)
+	}
+	if cleared.Location.Valid {
+		t.Errorf("location = %q, want an empty one to clear it", cleared.Location.String)
+	}
+	if cleared.Note.String != warmups {
+		t.Error("clearing the location took the note with it")
+	}
+}

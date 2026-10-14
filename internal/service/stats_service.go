@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -107,12 +109,38 @@ func (s *StatsService) Snooze(ctx context.Context, owner, trickID pgtype.UUID) (
 // Unsnooze brings a snoozed trick back into owner's suggestions. A trick
 // with no schedule loses its review row entirely; a graded one falls
 // back to the due date its last grade set, rather than becoming due now.
+// A trick that is also opted out keeps its row either way: see below.
 func (s *StatsService) Unsnooze(ctx context.Context, owner, trickID pgtype.UUID) error {
+	review, err := s.q.GetTrickReview(ctx, dbgen.GetTrickReviewParams{UserID: owner, TrickID: trickID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Nothing is hiding this trick, so the end state asked for is
+		// the one already in place.
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("stats: unsnooze: read schedule: %w", err)
+	}
+	now := requiredTimestamptz(time.Now())
+	if review.OptedOut && !review.IntervalDays.Valid {
+		// UnsnoozeTrick drops an ungraded row, and an opt-out on a trick
+		// that was never graded *is* an ungraded row, so deleting it
+		// would quietly put the trick back into review. Lift the snooze
+		// by making the trick due now instead -- there is no interval to
+		// fall back on -- and leave the opt-out standing: taking a trick
+		// out of review is a decision of its own, not a side effect of
+		// undoing a snooze (#84).
+		if _, err := s.q.SnoozeTrick(ctx, dbgen.SnoozeTrickParams{
+			UserID: owner, TrickID: trickID, DueAt: now, CreatedAt: now,
+		}); err != nil {
+			return fmt.Errorf("stats: unsnooze: clear an opted-out snooze: %w", err)
+		}
+		return nil
+	}
 	if err := s.q.UnsnoozeTrick(ctx, dbgen.UnsnoozeTrickParams{UserID: owner, TrickID: trickID}); err != nil {
 		return fmt.Errorf("stats: unsnooze: %w", err)
 	}
 	if err := s.q.RestoreTrickReviewDue(ctx, dbgen.RestoreTrickReviewDueParams{
-		UserID: owner, TrickID: trickID, UpdatedAt: requiredTimestamptz(time.Now()),
+		UserID: owner, TrickID: trickID, UpdatedAt: now,
 	}); err != nil {
 		return fmt.Errorf("stats: unsnooze: restore due: %w", err)
 	}
