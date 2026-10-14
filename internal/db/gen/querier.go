@@ -90,9 +90,6 @@ type Querier interface {
 	DueTricksForReview(ctx context.Context, arg DueTricksForReviewParams) ([]DueTricksForReviewRow, error)
 	// Ending a paused session closes its pause first.
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
-	// Resolves a review slot: the scheduler picked a trick for it, so it
-	// becomes an ordinary trick entry in place.
-	FillReviewSlot(ctx context.Context, arg FillReviewSlotParams) (PlanItem, error)
 	// FindEqualGoal for a custom goal: the same text on the same trick.
 	FindEqualCustomGoal(ctx context.Context, arg FindEqualCustomGoalParams) (Goal, error)
 	// A live goal of the user's on a trick that asks for exactly this, so

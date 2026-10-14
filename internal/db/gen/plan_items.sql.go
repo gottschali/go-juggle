@@ -144,55 +144,6 @@ func (q *Queries) CreatePlanItem(ctx context.Context, arg CreatePlanItemParams) 
 	return i, err
 }
 
-const fillReviewSlot = `-- name: FillReviewSlot :one
-UPDATE plan_item
-SET kind = 'trick', trick_id = $1, updated_at = $2, updated_by = $3
-WHERE id = $4 AND kind = 'review_slot' AND deleted_at IS NULL
-RETURNING id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
-`
-
-type FillReviewSlotParams struct {
-	TrickID   pgtype.UUID        `json:"trick_id"`
-	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy pgtype.UUID        `json:"updated_by"`
-	ID        pgtype.UUID        `json:"id"`
-}
-
-// Resolves a review slot: the scheduler picked a trick for it, so it
-// becomes an ordinary trick entry in place.
-func (q *Queries) FillReviewSlot(ctx context.Context, arg FillReviewSlotParams) (PlanItem, error) {
-	row := q.db.QueryRow(ctx, fillReviewSlot,
-		arg.TrickID,
-		arg.UpdatedAt,
-		arg.UpdatedBy,
-		arg.ID,
-	)
-	var i PlanItem
-	err := row.Scan(
-		&i.ID,
-		&i.SessionID,
-		&i.Position,
-		&i.Kind,
-		&i.TrickID,
-		&i.Note,
-		&i.Metric,
-		&i.Stat,
-		&i.Comparator,
-		&i.Target,
-		&i.Side,
-		&i.Alarm,
-		&i.CompletedAt,
-		&i.SkippedAt,
-		&i.CreatedAt,
-		&i.CreatedBy,
-		&i.UpdatedAt,
-		&i.UpdatedBy,
-		&i.DeletedAt,
-		&i.DeletedBy,
-	)
-	return i, err
-}
-
 const getPlanItem = `-- name: GetPlanItem :one
 SELECT id, session_id, position, kind, trick_id, note, metric, stat, comparator, target, side, alarm, completed_at, skipped_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM plan_item WHERE id = $1 AND deleted_at IS NULL
 `

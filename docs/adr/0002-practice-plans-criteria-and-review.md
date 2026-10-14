@@ -46,6 +46,12 @@ what makes "pick a planned session when you start logging" possible.
 - A scheduled date that passes unused leaves the session `planned`, shown as
   overdue, and still offered first next time. It is never rolled forward
   silently.
+- The `/practice-sessions` routes are sessions that happened: a plan reaching
+  one is a 404 rather than a session whose start time reads as the zero date.
+  The exception is `PATCH /practice-sessions/{id}`, which sets only `location`
+  and `note` -- the two fields a session carries from the moment it is planned,
+  neither of which needs it to have started. Where you are going to practise and
+  what the session is for stay editable right up until it is run.
 
 ### "Up next" is a planned session without a date
 
@@ -175,6 +181,12 @@ trick_review (
   scheduler needs no bootstrapping period to be useful.
 - Opting a trick out of review is `excluded` here, not a tag: tags are a
   property of the trick in the library, while review state is per user.
+- A snooze and an opt-out share the row, and on a never-graded trick both look
+  like "a row with no interval". Undoing a snooze therefore has to check: it
+  drops the row only when the trick is not opted out, and otherwise lifts the
+  snooze by making the trick due again. Opting out is a decision about whether
+  the trick is reviewed at all, and undoing a month's snooze must not reverse
+  it.
 
 ### Grading is a replayable event log
 
@@ -200,6 +212,13 @@ trick_review_event (id, user_id, trick_id, graded_at, grade, source,
   unit-testable without a database.
 - A trick with neither a criterion nor a manual grade has no schedule. It still
   appears in queue suggestions on staleness, where any log counts as practice.
+- A bar reads **one** metric and, when it is one-sided, one hand. A session that
+  holds nothing the bar can read -- catches logged against a "ten minutes in
+  total" bar -- leaves the trick **ungraded**, not failed. Reading the missing
+  value as zero would be the one case where practising a trick pushes its
+  interval the wrong way, so the trick waits for a log its bar can read. The log
+  form offers the bar's own metric by default and says so when another is
+  chosen, which is what keeps this from being the common case.
 
 ### Review slots are filled on demand
 

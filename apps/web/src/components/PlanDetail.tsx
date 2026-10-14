@@ -70,14 +70,26 @@ function ScheduleEditor({ plan }: { plan: Plan }) {
   )
 }
 
-/** Where and what the session is meant to be: the same fields a logged session carries. */
+/**
+ * Where and what the session is meant to be: the same fields a logged
+ * session carries, and editable for as long as it is still a plan. Each
+ * saves on blur on its own, which the session patch takes as "leave the
+ * other one alone".
+ */
 function PlanDetailsEditor({ plan }: { plan: Plan }) {
   const queryClient = useQueryClient()
   const [location, setLocation] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: (fields: { location?: string; note?: string }) => updatePracticeSession(plan.id, fields),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['practice-plans'] }),
+    onSuccess: () => {
+      setError(null)
+      queryClient.invalidateQueries({ queryKey: ['practice-plans'] })
+    },
+    // A save that goes nowhere has to say so: the inputs keep showing what
+    // was typed, so silence would read as saved.
+    onError: async (err) => setError(await errorMessage(err)),
   })
 
   return (
@@ -105,6 +117,11 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
           if (note !== null && note !== (plan.note ?? '')) save.mutate({ note })
         }}
       />
+      {error ? (
+        <Text size="xs" c={dangerColor}>
+          {error}
+        </Text>
+      ) : null}
     </Stack>
   )
 }

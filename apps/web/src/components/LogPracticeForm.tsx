@@ -2,9 +2,11 @@ import { Button, Group, Stack, Text } from '@mantine/core'
 import { DoneIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { fetchCriteria } from '../api/criteria'
 import { fetchLeastRecentlyPracticed, logPractice } from '../api/practice'
 import { useActiveSession } from '../context/activeSession'
 import type { Metric } from '../api/types'
+import { barSummary } from '../lib/bar'
 import { isOneSided, type HandSide } from '../lib/handSide'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { HandSidePicker } from './HandSide'
@@ -44,7 +46,11 @@ export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap
   // A forgotten session takes no new logs: it's asked about instead.
   const sessionId = givenSessionId ?? (running.forgotten ? undefined : running.session?.id)
   const [trickId, setTrickId] = useState(fixedTrickId ?? '')
-  const [metric, setMetric] = useState<Metric>('catches')
+  // The metric the user picked by hand, if they did. Until then the
+  // trick's own bar chooses it: a log in the metric the bar reads is what
+  // ticks a plan entry off and what the review grade is read from, so
+  // offering that one by default saves noticing the toggle at all.
+  const [chosenMetric, setChosenMetric] = useState<Metric | null>(null)
   const [value, setValue] = useState<number | ''>('')
   // Kept between logs: several in a row are usually on the same side.
   const [side, setSide] = useState<HandSide | ''>('')
@@ -57,6 +63,14 @@ export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap
   const siteswap =
     fixedSiteswap !== undefined ? fixedSiteswap : tricksQuery.data?.find((s) => s.trick.id === trickId)?.trick.siteswap
   const oneSided = isOneSided(siteswap)
+  // Every bar the user has set, in one cached query shared by all the
+  // forms on a page, rather than a request per trick shown.
+  const criteriaQuery = useQuery({ queryKey: ['practice-criteria'], queryFn: fetchCriteria })
+  const criterion = criteriaQuery.data?.find((c) => c.trickId === trickId)
+  const metric = chosenMetric ?? criterion?.bar.metric ?? 'catches'
+  // A bar reads one metric, so a log in the other one is not measured
+  // against it: neither the plan entry nor the review grade sees it.
+  const unread = criterion && criterion.bar.metric !== metric ? criterion.bar : null
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -84,9 +98,18 @@ export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap
 
   return (
     <Stack gap="xs">
-      {fixedTrickId ? null : <TrickPicker value={trickId} onChange={(id) => setTrickId(id)} />}
+      {fixedTrickId ? null : (
+        <TrickPicker
+          value={trickId}
+          onChange={(id) => {
+            setTrickId(id)
+            // Another trick has another bar, so it gets to pick again.
+            setChosenMetric(null)
+          }}
+        />
+      )}
       <Group gap="xs" wrap="wrap">
-        <MetricValueInput metric={metric} onMetricChange={setMetric} value={value} onValueChange={setValue} siteswap={siteswap ?? null} />
+        <MetricValueInput metric={metric} onMetricChange={setChosenMetric} value={value} onValueChange={setValue} siteswap={siteswap ?? null} />
         {oneSided ? <HandSidePicker value={side} onChange={setSide} /> : null}
         <Button
           size="xs"
@@ -98,6 +121,11 @@ export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap
           Log
         </Button>
       </Group>
+      {unread ? (
+        <Text size="xs" c="dimmed">
+          This trick's bar is {barSummary(unread)}, so this log won't count towards it.
+        </Text>
+      ) : null}
       {mutation.isError ? (
         <Text size="xs" c={dangerColor}>
           {(mutation.error as Error).message}

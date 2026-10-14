@@ -43,14 +43,6 @@ UPDATE plan_item SET position = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 
--- name: FillReviewSlot :one
--- Resolves a review slot: the scheduler picked a trick for it, so it
--- becomes an ordinary trick entry in place.
-UPDATE plan_item
-SET kind = 'trick', trick_id = sqlc.arg(trick_id), updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(updated_by)
-WHERE id = sqlc.arg(id) AND kind = 'review_slot' AND deleted_at IS NULL
-RETURNING *;
-
 -- name: SetPlanItemState :one
 -- Ticks an entry off or sets it aside. Trick entries normally derive
 -- their doneness from the session's logs; this is the manual path.

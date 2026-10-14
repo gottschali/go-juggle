@@ -75,7 +75,22 @@ func (s *PlanService) UpNext(ctx context.Context, owner pgtype.UUID) (dbgen.Prac
 	if err != nil {
 		return dbgen.PracticeSession{}, err
 	}
-	return s.Create(ctx, owner, id, nil, nil, nil)
+	plan, err = s.Create(ctx, owner, id, nil, nil, nil)
+	if err == nil {
+		return plan, nil
+	}
+	// Two requests for a user's first queue both find nothing and both
+	// insert; practice_session_up_next_idx rejects the loser. Asking for
+	// the queue is a read as far as the caller is concerned, so the row
+	// the winner created is the answer, not a 409.
+	if !isUniqueViolation(err) {
+		return dbgen.PracticeSession{}, err
+	}
+	plan, err = s.q.GetUpNextSession(ctx, owner)
+	if err != nil {
+		return dbgen.PracticeSession{}, fmt.Errorf("plan: up next: %w", err)
+	}
+	return plan, nil
 }
 
 // Reschedule moves a plan to another day, or to no day at all, which
@@ -428,7 +443,10 @@ func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriteri
 	if v.Bar == nil {
 		return v
 	}
-	progress := EvaluateGate(sessionValue(stats, it.TrickID, *v.Bar), v.Bar.Target, v.Bar.Comparator)
+	// A gate shows how far the session has got, so a trick with nothing
+	// this bar can read is simply at zero.
+	achieved, _ := sessionValue(stats, it.TrickID, *v.Bar)
+	progress := EvaluateGate(achieved, v.Bar.Target, v.Bar.Comparator)
 	v.Progress = &progress
 	if !v.Done {
 		v.Done = progress.Done()
@@ -440,9 +458,14 @@ func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriteri
 }
 
 // sessionValue folds the session's logs for a trick down to the one
-// number this bar reads. Logs are not attributed to entries, so two
+// number this bar reads, and reports whether the session holds a log the
+// bar can read at all. Logs are not attributed to entries, so two
 // entries for the same trick see the same total (docs/adr/0002).
-func sessionValue(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID, bar Bar) float64 {
+//
+// The second return separates "practised, but not in this bar's terms"
+// from "practised and got nowhere": a gate reads both as no progress,
+// while grading must not read the first as a miss.
+func sessionValue(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID, bar Bar) (float64, bool) {
 	for _, st := range stats {
 		if st.TrickID != trickID || st.Metric != bar.Metric {
 			continue
@@ -457,9 +480,9 @@ func sessionValue(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID, bar B
 			Mean:     floatOrZero(st.Mean),
 			Total:    floatOrZero(st.Total),
 			Attempts: st.Attempts,
-		}.Value(bar.Stat)
+		}.Value(bar.Stat), true
 	}
-	return 0
+	return 0, false
 }
 
 func floatOrZero(n pgtype.Numeric) float64 {

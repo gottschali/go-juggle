@@ -202,7 +202,16 @@ func (s *ReviewService) GradeSession(ctx context.Context, owner, sessionID pgtyp
 				continue
 			}
 			bar := barFromCriterion(c)
-			achieved := sessionValue(stats, c.TrickID, bar)
+			achieved, read := sessionValue(stats, c.TrickID, bar)
+			if !read {
+				// The session holds nothing this bar can read: catches
+				// against a "ten minutes in total" bar, say, or the
+				// other hand's logs for a one-sided one. Reading that
+				// as zero would grade a miss and reset the interval of
+				// a trick that was in fact practised, so it is left
+				// ungraded until a log the bar can read turns up.
+				continue
+			}
 			eventID, err := newV7()
 			if err != nil {
 				return err
