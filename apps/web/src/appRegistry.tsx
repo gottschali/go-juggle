@@ -146,9 +146,10 @@ export const practiceApps: AppMeta[] = [
     navLabel: "Practice Log",
     to: "/apps/practice-log",
     Icon: PracticeLogIcon,
-    description: "Log practice attempts, track goals, and see your progress.",
-    pageDescription: "Log practice sessions and attempts, track goals per trick, and see personal records.",
-    subRoutes: ["sessions/:sessionId"],
+    description: "Plan sessions, log practice attempts, and see your progress.",
+    pageDescription:
+      "Plan what to practise and keep routines you run again, log practice sessions and attempts, and let spaced repetition say which tricks are due.",
+    subRoutes: ["sessions/:sessionId", "plans/:planId", "templates/:templateId"],
     page: <PracticeLogPanel />,
   },
   {

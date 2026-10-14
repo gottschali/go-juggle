@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { errorMessage } from '../api/auth'
 import { endPracticeSession } from '../api/practice'
 import type { PracticeSession } from '../api/types'
+import { invalidateSessionEnd } from '../lib/practiceQueries'
 import { fromLocalInput, sessionTimesProblem, toLocalInput } from '../lib/practiceSession'
 import { dangerColor, warningColor } from '../colors'
 
@@ -31,7 +32,7 @@ export function EndSessionDialog({ session, suggestedEnd, opened, onClose, onEnd
     mutationFn: () => endPracticeSession(session.id, fromLocalInput(end).toISOString()),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
-      queryClient.invalidateQueries({ queryKey: ['activity'] })
+      invalidateSessionEnd(queryClient)
       onClose()
       onEnded?.()
     },
