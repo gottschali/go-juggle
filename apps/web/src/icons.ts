@@ -104,6 +104,22 @@ export { FlagIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Flag'
 export { NotePencilIcon as CustomGoalIcon } from '@phosphor-icons/react/dist/icons/NotePencil'
 export { ArrowUUpLeftIcon as UndoIcon } from '@phosphor-icons/react/dist/icons/ArrowUUpLeft'
 export { CirclesThreeIcon as PropsIcon } from '@phosphor-icons/react/dist/icons/CirclesThree'
+
+// Practice plans, criteria, and spaced repetition (docs/adr/0002)
+export { ClipboardTextIcon as PlanIcon } from '@phosphor-icons/react/dist/icons/ClipboardText'
+export { QueueIcon as UpNextIcon } from '@phosphor-icons/react/dist/icons/Queue'
+export { CalendarPlusIcon as ScheduleIcon } from '@phosphor-icons/react/dist/icons/CalendarPlus'
+export { BlueprintIcon as TemplateIcon } from '@phosphor-icons/react/dist/icons/Blueprint'
+export { StampIcon as StampTemplateIcon } from '@phosphor-icons/react/dist/icons/Stamp'
+export { ArrowsClockwiseIcon as ReviewIcon } from '@phosphor-icons/react/dist/icons/ArrowsClockwise'
+export { CircleDashedIcon as ReviewSlotIcon } from '@phosphor-icons/react/dist/icons/CircleDashed'
+/** The bar a trick is held to: its practice criterion, or a plan entry's override. */
+export { RulerIcon as BarIcon } from '@phosphor-icons/react/dist/icons/Ruler'
+export { BellRingingIcon as AlarmIcon } from '@phosphor-icons/react/dist/icons/BellRinging'
+export { NoteIcon as PlanNoteIcon } from '@phosphor-icons/react/dist/icons/Note'
+export { MinusCircleIcon as SkipIcon } from '@phosphor-icons/react/dist/icons/MinusCircle'
+/** Taken out of review, the way a banned account is out of the app. */
+export { ProhibitIcon as ExcludeIcon } from '@phosphor-icons/react/dist/icons/Prohibit'
 export { MetronomeIcon } from '@phosphor-icons/react/dist/icons/Metronome'
 export { MicrophoneIcon } from '@phosphor-icons/react/dist/icons/Microphone'
 

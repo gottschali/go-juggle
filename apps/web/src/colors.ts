@@ -106,6 +106,27 @@ export const streakColor: MantineColor = 'orange'
 export const streakOffColor: MantineColor = 'gray.5'
 /** A practice session that is paused. */
 export const pausedColor: MantineColor = 'gray.5'
+
+// Practice plans, bars, and spaced repetition (docs/adr/0002)
+/** A plan: a practice session that has not started yet. */
+export const plannedColor: MantineColor = 'indigo'
+/** A plan whose scheduled day has passed unused. */
+export const overdueColor: MantineColor = 'yellow'
+/** A trick whose review has come around. */
+export const dueColor: MantineColor = 'violet'
+/** A bar that is a budget to stay under rather than a target to reach. */
+export const limitColor: MantineColor = 'grape'
+/** A limit that has been crossed: the entry is over, not failed. */
+export const breachedColor: MantineColor = 'orange'
+/** A duration gate's alarm, and the moment it rings. */
+export const alarmColor: MantineColor = 'orange'
+/** The four review grades, worst to best. */
+export const reviewGradeColors = {
+  fail: 'red',
+  hard: 'orange',
+  good: 'green',
+  easy: 'teal',
+} as const satisfies Record<string, MantineColor>
 /** Where a pattern walk has been on the state diagram. */
 export const trailColor: MantineColor = 'grape'
 /** The three balls of the loading animation. */

@@ -16,3 +16,17 @@ export function timeAgo(iso: string, now = Date.now()): string {
   }
   return 'just now'
 }
+
+/**
+ * When an ISO time is, in either direction: "3 days ago" for the past,
+ * "in 2 weeks" for the future. A review's due date goes both ways, which
+ * is what timeAgo (past only) cannot say.
+ */
+export function relativeTime(iso: string, now = Date.now()): string {
+  const seconds = (new Date(iso).getTime() - now) / 1000
+  const format = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) return format.format(Math.trunc(seconds / size), unit)
+  }
+  return 'just now'
+}
