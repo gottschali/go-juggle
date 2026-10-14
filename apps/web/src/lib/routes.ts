@@ -6,6 +6,9 @@ export const trickHref = (id: string) => `/apps/tricks/${id}`
 export const listHref = (id: string) => `/apps/lists/${id}`
 export const projectHref = (id: string) => `/apps/projects/${id}`
 export const sessionHref = (id: string) => `/apps/practice-log/sessions/${id}`
+/** A plan: a session that has not started, so it lives beside the sessions it becomes. */
+export const planHref = (id: string) => `/apps/practice-log/plans/${id}`
+export const templateHref = (id: string) => `/apps/practice-log/templates/${id}`
 
 /** The static pages, linked from the sidebar's footer and the settings. */
 export const staticPages = [
