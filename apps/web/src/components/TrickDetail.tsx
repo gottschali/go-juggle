@@ -55,6 +55,8 @@ import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { looseOptionsFilter } from '../lib/search'
 import { uuidv7 } from '../lib/uuid'
 import { TrickProgress } from './TrickProgress'
+import { TrickReview } from './TrickReview'
+import { AddToUpNextButton } from './AddToUpNextButton'
 import { trickHref } from '../lib/routes'
 import { dangerColor, difficultyColor, neutralColor, themeVar } from '../colors'
 
@@ -704,7 +706,14 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
                 </Button>
               </>
             ) : null}
-            {loggedIn ? <SaveToListMenu trickId={trick.id} /> : <LoginButton label="Log in to save or practice it" />}
+            {loggedIn ? (
+              <>
+                <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick)} />
+                <SaveToListMenu trickId={trick.id} />
+              </>
+            ) : (
+              <LoginButton label="Log in to save or practice it" />
+            )}
           </Group>
         ) : null}
       </Group>
@@ -734,6 +743,7 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
             <>
               <TrickNoteSection trickId={trick.id} />
               <TrickProgress trickId={trick.id} props={trick.props} siteswap={trick.siteswap} />
+              <TrickReview trick={trick} />
             </>
           ) : null}
           <TrickSiteswap trick={trick} />
