@@ -1,0 +1,84 @@
+import { apiClient } from './client'
+import type { Bar, Plan, PlanEntry, PlanEntryKind, PracticeSession } from './types'
+
+/**
+ * Practice plans: sessions that have not started (docs/adr/0002). The
+ * entries live under the session rather than the plan, because a session
+ * stops being a plan the moment it starts while its entries carry on
+ * mattering.
+ */
+
+/** The user's plans: overdue and today first, then the rest of the diary, then the undated "Up next". */
+export const fetchPlans = async (): Promise<Plan[]> => apiClient.get('practice-plans').json<Plan[]>()
+
+/** The "Up next" queue, made on first use, so its id comes from the server. */
+export const fetchUpNext = async (): Promise<Plan> => apiClient.get('practice-plans/up-next').json<Plan>()
+
+export interface PlanFields {
+  /** A local day, YYYY-MM-DD; omit for the "Up next" queue. */
+  scheduledFor?: string
+  location?: string
+  note?: string
+}
+
+export const createPlan = async (id: string, fields: PlanFields = {}): Promise<Plan> =>
+  apiClient.post('practice-plans', { json: { id, ...fields } }).json<Plan>()
+
+/** Moves a plan to another day, or back to the "Up next" queue with null. */
+export const reschedulePlan = async (id: string, scheduledFor: string | null): Promise<Plan> =>
+  apiClient.patch(`practice-plans/${id}`, { json: { scheduledFor } }).json<Plan>()
+
+/** Runs a plan: it becomes the active session, keeping its id and its entries. */
+export const startPlan = async (id: string, startedAt: string): Promise<PracticeSession> =>
+  apiClient.post(`practice-plans/${id}/start`, { json: { startedAt } }).json<PracticeSession>()
+
+export const deletePlan = async (id: string): Promise<void> => {
+  await apiClient.delete(`practice-plans/${id}`)
+}
+
+/** A session's plan, planned or running, with each entry's progress read from the logs. */
+export const fetchPlanEntries = async (sessionId: string): Promise<PlanEntry[]> =>
+  apiClient.get(`practice-sessions/${sessionId}/plan`).json<PlanEntry[]>()
+
+export interface PlanEntryInput {
+  id: string
+  kind: PlanEntryKind
+  trickId?: string
+  note?: string
+  /** This entry's own bar; omit to use the trick's criterion. */
+  bar?: Bar
+  /** Ring when the gate is crossed. Only a total-duration bar can. */
+  alarm?: boolean
+}
+
+export const addPlanEntry = async (sessionId: string, input: PlanEntryInput): Promise<PlanEntry> =>
+  apiClient.post(`practice-sessions/${sessionId}/plan`, { json: input }).json<PlanEntry>()
+
+/**
+ * Edits what an entry asks for. Both fields replace what is stored: a
+ * null bar clears the override, so the trick's criterion applies again,
+ * and the note has to be passed back to keep it.
+ */
+export const updatePlanEntry = async (
+  id: string,
+  fields: { note: string | null; bar: Bar | null; alarm?: boolean },
+): Promise<PlanEntry> => apiClient.patch(`practice-plan-entries/${id}`, { json: fields }).json<PlanEntry>()
+
+/** Moves an entry between two neighbours, named by their ids; null means the top or the bottom of the plan. */
+export const movePlanEntry = async (
+  id: string,
+  neighbours: { afterId: string | null; beforeId: string | null },
+): Promise<PlanEntry> =>
+  // retry: 0 because moving is not idempotent: a repeat would key the
+  // entry against neighbours that have meanwhile moved.
+  apiClient.post(`practice-plan-entries/${id}/move`, { json: neighbours, retry: 0 }).json<PlanEntry>()
+
+/** Ticks an entry off by hand, or sets it aside; null un-ticks and un-skips. */
+export const setPlanEntryState = async (
+  id: string,
+  state: { completedAt: string | null; skippedAt: string | null },
+): Promise<PlanEntry> => apiClient.post(`practice-plan-entries/${id}/state`, { json: state }).json<PlanEntry>()
+
+export const deletePlanEntry = async (id: string): Promise<void> => {
+  await apiClient.delete(`practice-plan-entries/${id}`)
+}
