@@ -92,14 +92,24 @@ export function hasPreset(
   )
 }
 
-export type GoalOrder = 'progress' | 'completion' | 'name' | 'added'
+export type GoalOrder = 'progress' | 'completion' | 'name' | 'added' | 'achieved'
 
 export const goalOrderOptions: { value: GoalOrder; label: string }[] = [
   { value: 'progress', label: 'In progress first' },
   { value: 'completion', label: 'Completion' },
+  { value: 'achieved', label: 'Achieved' },
   { value: 'name', label: 'Trick' },
   { value: 'added', label: 'Added' },
 ]
+
+/**
+ * When a goal was achieved, for ordering: the day it was ticked off, or
+ * for a stat goal the log from which on its logs have met it. Only
+ * `GET /goals` works that out, so it is empty elsewhere.
+ */
+export function goalAchievedOn(goal: { achievedOn?: string | null; achievedAt?: string | null }): string | null {
+  return goal.achievedOn ?? goal.achievedAt ?? null
+}
 
 function trickName(goal: Pick<Goal, 'trick'>): string {
   return goal.trick.name ?? goal.trick.siteswap ?? ''
@@ -108,15 +118,29 @@ function trickName(goal: Pick<Goal, 'trick'>): string {
 /**
  * goals in the given order. progress puts the open goals first, closest to
  * done at the top, then the achieved ones; completion is simply closest to
- * done first, achieved included; added keeps the given order.
+ * done first, achieved included; achieved puts the most recently achieved
+ * first and the open ones last; added keeps the given order.
  */
-export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'>>(goals: G[], order: GoalOrder): G[] {
+export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'> & Partial<Pick<Goal, 'achievedOn' | 'achievedAt'>>>(
+  goals: G[],
+  order: GoalOrder,
+): G[] {
   const sorted = [...goals]
   switch (order) {
     case 'progress':
       return sorted.sort((a, b) => Number(a.achieved) - Number(b.achieved) || b.progress - a.progress)
     case 'completion':
       return sorted.sort((a, b) => b.progress - a.progress)
+    case 'achieved':
+      return sorted.sort((a, b) => {
+        // Open goals, and achieved ones with no date to show, go last.
+        const left = goalAchievedOn(a)
+        const right = goalAchievedOn(b)
+        if (left === right) return 0
+        if (left == null) return 1
+        if (right == null) return -1
+        return right.localeCompare(left)
+      })
     case 'name':
       return sorted.sort((a, b) => trickName(a).localeCompare(trickName(b), undefined, { numeric: true }))
     case 'added':

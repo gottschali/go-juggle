@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { goalPresets, hasPreset, sortGoals } from './goals'
+import { goalAchievedOn, goalPresets, hasPreset, sortGoals } from './goals'
 
 describe('goalPresets', () => {
   it('offers a flash and a qualify for a known prop count', () => {
@@ -42,5 +42,25 @@ describe('sortGoals', () => {
 
   it('keeps the given order for added', () => {
     expect(names(sortGoals(goals, 'added'))).toEqual(['753', '441', '97531', '5'])
+  })
+
+  it('orders by when each was achieved, most recent first and the open ones last', () => {
+    const achieved = [
+      { ...goal('753', 1), achievedOn: '2026-02-01T10:00:00Z' },
+      { ...goal('5', 0.4), achievedOn: null },
+      { ...goal('441', 1), achievedAt: '2026-03-05T10:00:00Z' },
+      { ...goal('97531', 1), achievedOn: '2026-01-09T10:00:00Z' },
+    ]
+    expect(names(sortGoals(achieved, 'achieved'))).toEqual(['441', '753', '97531', '5'])
+  })
+})
+
+describe('goalAchievedOn', () => {
+  it('prefers the date the logs met the goal over the hand-made tick', () => {
+    expect(goalAchievedOn({ achievedOn: '2026-02-01T10:00:00Z', achievedAt: '2026-03-01T10:00:00Z' })).toBe(
+      '2026-02-01T10:00:00Z',
+    )
+    expect(goalAchievedOn({ achievedAt: '2026-03-01T10:00:00Z' })).toBe('2026-03-01T10:00:00Z')
+    expect(goalAchievedOn({})).toBeNull()
   })
 })
