@@ -270,14 +270,26 @@ func (s *TrickService) Delete(ctx context.Context, owner, id pgtype.UUID) error 
 		return err
 	}
 	now := pgtype.Timestamptz{Time: time.Now(), Valid: true}
-	if err := s.q.SoftDeleteTrick(ctx, dbgen.SoftDeleteTrickParams{
-		ID:        id,
-		DeletedAt: now,
-		DeletedBy: owner,
-	}); err != nil {
-		return fmt.Errorf("trick: delete: %w", err)
-	}
-	return nil
+	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		if err := q.SoftDeleteTrick(ctx, dbgen.SoftDeleteTrickParams{
+			ID:        id,
+			DeletedAt: now,
+			DeletedBy: owner,
+		}); err != nil {
+			return fmt.Errorf("trick: delete: %w", err)
+		}
+		// The goals go with it: one on a trick that is gone can never be
+		// met, and showed up on the lists it was set from with no way to
+		// reach it. Logs stay -- they are history, not a target.
+		if err := q.SoftDeleteGoalsOfTrick(ctx, dbgen.SoftDeleteGoalsOfTrickParams{
+			TrickID:   id,
+			DeletedAt: now,
+			DeletedBy: owner,
+		}); err != nil {
+			return fmt.Errorf("trick: delete goals: %w", err)
+		}
+		return nil
+	})
 }
 
 // Fork copies a trick user can read into user's own library as newID:

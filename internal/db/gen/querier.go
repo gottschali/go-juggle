@@ -320,6 +320,9 @@ type Querier interface {
 	// with just a due date, and a graded trick keeps its interval and ease.
 	SnoozeTrick(ctx context.Context, arg SnoozeTrickParams) (TrickReview, error)
 	SoftDeleteGoal(ctx context.Context, arg SoftDeleteGoalParams) error
+	// Every live goal on a trick, whoever set it: a deleted trick's goals
+	// can never be met and have no page left to manage them on.
+	SoftDeleteGoalsOfTrick(ctx context.Context, arg SoftDeleteGoalsOfTrickParams) error
 	SoftDeleteLog(ctx context.Context, arg SoftDeleteLogParams) error
 	SoftDeletePlanItem(ctx context.Context, arg SoftDeletePlanItemParams) error
 	SoftDeletePracticeCriterion(ctx context.Context, arg SoftDeletePracticeCriterionParams) error

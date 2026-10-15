@@ -533,6 +533,24 @@ func (q *Queries) SoftDeleteGoal(ctx context.Context, arg SoftDeleteGoalParams) 
 	return err
 }
 
+const softDeleteGoalsOfTrick = `-- name: SoftDeleteGoalsOfTrick :exec
+UPDATE goal SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3
+WHERE trick_id = $1 AND deleted_at IS NULL
+`
+
+type SoftDeleteGoalsOfTrickParams struct {
+	TrickID   pgtype.UUID        `json:"trick_id"`
+	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy pgtype.UUID        `json:"deleted_by"`
+}
+
+// Every live goal on a trick, whoever set it: a deleted trick's goals
+// can never be met and have no page left to manage them on.
+func (q *Queries) SoftDeleteGoalsOfTrick(ctx context.Context, arg SoftDeleteGoalsOfTrickParams) error {
+	_, err := q.db.Exec(ctx, softDeleteGoalsOfTrick, arg.TrickID, arg.DeletedAt, arg.DeletedBy)
+	return err
+}
+
 const unmarkGoalAchieved = `-- name: UnmarkGoalAchieved :one
 UPDATE goal SET achieved_at = NULL, updated_at = $2, updated_by = $3
 WHERE id = $1 AND deleted_at IS NULL
