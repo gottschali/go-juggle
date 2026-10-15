@@ -9,6 +9,7 @@ import {
   Paper,
   Progress,
   SegmentedControl,
+  Select,
   SimpleGrid,
   Stack,
   Switch,
@@ -27,6 +28,7 @@ import {
   LogOutIcon,
   PracticeLogIcon,
   SettingsIcon,
+  SortDescendingIcon,
   TrickLibraryIcon,
   TrickListsIcon,
 } from '../icons'
@@ -41,7 +43,7 @@ import { fetchStatsSummary } from '../api/stats'
 import { fetchSettings, updateSettings } from '../api/settings'
 import type { Settings } from '../api/types'
 import { fetchTricks, trickLabel } from '../api/tricks'
-import { goalSummary } from '../lib/goals'
+import { goalAchievedOn, goalOrderOptions, goalSummary, sortGoals, type GoalOrder } from '../lib/goals'
 import { PracticeLogTable } from '../components/PracticeLogTable'
 import { PracticeActivity } from '../components/PracticeActivity'
 import { RequireSession } from '../components/RequireSession'
@@ -169,6 +171,7 @@ function ListsTab() {
 }
 
 function GoalsTab() {
+  const [order, setOrder] = useState<GoalOrder>('progress')
   const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
   const goals = goalsQuery.data ?? []
 
@@ -181,36 +184,58 @@ function GoalsTab() {
     )
   }
   return (
-    <Table verticalSpacing={4}>
-      <Table.Tbody>
-        {goals.map((g) => (
-          <Table.Tr key={g.id}>
-            <Table.Td>
-              <Anchor component={Link} to={trickHref(g.trickId)} size="sm">
-                {g.trick.name ?? g.trick.siteswap ?? 'Trick'}
-              </Anchor>
-            </Table.Td>
-            <Table.Td>
-              <Text size="sm">{goalSummary(g)}</Text>
-            </Table.Td>
-            <Table.Td w={160}>
-              <Progress value={g.progress * 100} size="sm" color={g.achieved ? achievedColor : accentColor} />
-            </Table.Td>
-            <Table.Td ta="right">
-              {g.achieved ? (
-                <Badge color={achievedColor} variant="light">
-                  Achieved
-                </Badge>
-              ) : (
-                <Text size="xs" c="dimmed">
-                  {Math.round(g.progress * 100)}%
-                </Text>
-              )}
-            </Table.Td>
-          </Table.Tr>
-        ))}
-      </Table.Tbody>
-    </Table>
+    <Stack gap="xs">
+      <Group justify="flex-end">
+        <Select
+          size="xs"
+          aria-label="Sort goals"
+          leftSection={<SortDescendingIcon size={14} />}
+          data={goalOrderOptions}
+          value={order}
+          onChange={(v) => v && setOrder(v as GoalOrder)}
+          allowDeselect={false}
+          w={180}
+        />
+      </Group>
+      <Table verticalSpacing={4}>
+        <Table.Tbody>
+          {sortGoals(goals, order).map((g) => {
+            const achievedOn = goalAchievedOn(g)
+            return (
+              <Table.Tr key={g.id}>
+                <Table.Td>
+                  <Anchor component={Link} to={trickHref(g.trickId)} size="sm">
+                    {g.trick.name ?? g.trick.siteswap ?? 'Trick'}
+                  </Anchor>
+                </Table.Td>
+                <Table.Td>
+                  <Text size="sm">{goalSummary(g)}</Text>
+                </Table.Td>
+                <Table.Td w={160}>
+                  <Progress value={g.progress * 100} size="sm" color={g.achieved ? achievedColor : accentColor} />
+                </Table.Td>
+                <Table.Td ta="right" w={150}>
+                  {g.achieved ? (
+                    <Tooltip
+                      label={achievedOn ? `Achieved on ${new Date(achievedOn).toLocaleString()}` : 'Achieved'}
+                      disabled={!achievedOn}
+                    >
+                      <Badge color={achievedColor} variant="light" style={{ textTransform: 'none' }}>
+                        {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
+                      </Badge>
+                    </Tooltip>
+                  ) : (
+                    <Text size="xs" c="dimmed">
+                      {Math.round(g.progress * 100)}%
+                    </Text>
+                  )}
+                </Table.Td>
+              </Table.Tr>
+            )
+          })}
+        </Table.Tbody>
+      </Table>
+    </Stack>
   )
 }
 

@@ -2005,7 +2005,10 @@ export interface components {
             readonly $schema?: string;
             /** @description Marked achieved, or the current value meets the target */
             achieved: boolean;
+            /** @description When the goal was ticked off by hand, null when it never was */
             achievedAt: string | null;
+            /** @description When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and null while the goal is open */
+            achievedOn?: string;
             /**
              * @description Null for a custom goal
              * @enum {string|null}

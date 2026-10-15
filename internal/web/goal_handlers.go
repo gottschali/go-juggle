@@ -21,7 +21,8 @@ type goalBody struct {
 	Description    *string       `json:"description" doc:"A custom goal's text, ticked off by hand; null for a stat goal"`
 	WindowSessions *int32        `json:"windowSessions"`
 	Deadline       *string       `json:"deadline"`
-	AchievedAt     *string       `json:"achievedAt"`
+	AchievedAt     *string       `json:"achievedAt" doc:"When the goal was ticked off by hand, null when it never was"`
+	AchievedOn     *string       `json:"achievedOn,omitempty" doc:"When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and null while the goal is open"`
 	Side           *string       `json:"side" enum:"left,right" doc:"The hand whose logs the goal counts, null for every log"`
 	ListID         *string       `json:"listId" doc:"The list this goal belongs to, null when it stands on its trick alone"`
 	Current        *float64      `json:"current" doc:"The goal's stat over all of the user's logs, null before any log"`
@@ -260,6 +261,22 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		body, err := respondGoals(ctx, goals, tricks, user.ID, list)
 		if err != nil {
 			return nil, err
+		}
+		// When each one was achieved, so they can be ordered by it. Only
+		// here: it replays a trick's logs, which the pages that render a
+		// goal beside its trick don't need.
+		achieved, err := goals.Achievements(ctx, user.ID)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to load achieved goals", err)
+		}
+		when := make(map[string]string, len(achieved))
+		for _, a := range achieved {
+			when[pgUUID(a.Goal.ID)] = a.At.UTC().Format(time.RFC3339)
+		}
+		for i := range body {
+			if at, ok := when[body[i].ID]; ok {
+				body[i].AchievedOn = &at
+			}
 		}
 		return &struct{ Body []goalBody }{Body: body}, nil
 	}, requireAuth(api, auth))
