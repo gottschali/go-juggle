@@ -12,6 +12,16 @@ Add an entry per release at the top, e.g.
 
 ## October 2026
 
+- **Lists absorbed projects.** Every list can carry goals on its items, so there is one kind of collection instead of two. Your projects are lists now, with the same links.
+- **Help pages.** What tricks, lists, goals, logs, plans, routines and tags are, and what an account is for, at [/help](/help), with a question mark beside each of them in the app.
+- **Tag colors.** Pick a tag's color, or let the app keep choosing.
+- **The same pattern, your other tricks.** A trick's page links the tricks whose siteswap is a rotation of its own, with the record over all of them. Search finds them too: typing 1663 finds 6631.
+- **Correct a log.** Fix a log's value or date, and add one for practice that happened before the account or on paper.
+- **A goal's list.** A goal that sits on a list links to it.
+- **Goals by achievement date.** Sort your goals by when you reached them.
+- **Warm up first.** A plan can lay itself out as a session is practised: a prerequisite before the trick that needs it, otherwise the fewest props first.
+- **Review slots fall back to Up next.** Nothing due no longer means an empty slot while tricks wait in the queue, and a queued trick is no longer suggested as stale.
+- **Fixed:** a bar with no hand named counts both hands' logs, not whichever side came first. Reordering a plan or a list works on a phone. A plan row no longer says the bar twice. The animator stopped covering what came after it. The trivia dialog fits a phone. Deleting a trick takes its goals with it.
 - **Plan a session.** Lay out what you mean to practise on a day, in order, then start it: what you planned is what you log against.
 - **Up next.** Put a trick on the queue from its page, from the review list or from the suggestions, and it waits for your next session.
 - **Routines.** Keep a plan you run again (warmup, the tricks you are working on, a cooldown), or save a session you liked as one.
