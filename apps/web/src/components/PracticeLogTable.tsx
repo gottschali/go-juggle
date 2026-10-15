@@ -1,4 +1,4 @@
-import { ActionIcon, Anchor, Button, Group, Loader, Table, Text, Tooltip } from '@mantine/core'
+import { ActionIcon, Anchor, Button, Group, Loader, Stack, Table, Text, Tooltip } from '@mantine/core'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -6,18 +6,21 @@ import { deletePracticeLog, fetchLeastRecentlyPracticed, fetchLogs } from '../ap
 import { trickLabel } from '../api/tricks'
 import type { PracticeLog } from '../api/types'
 import { dangerColor } from '../colors'
-import { DeleteIcon } from '../icons'
+import { AddIcon, DeleteIcon, EditIcon } from '../icons'
 import { formatLogValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { sessionHref, trickHref } from '../lib/routes'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { EditLogModal } from './EditLogModal'
 import { HandSideBadge } from './HandSide'
+import { PastLogModal } from './PastLogModal'
 
 const PAGE_SIZE = 100
 
 function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string }) {
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
+  const [editing, setEditing] = useState(false)
   const name = trickName ?? 'Trick'
   const when = new Date(log.performedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
   const remove = async () => {
@@ -50,7 +53,13 @@ function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string 
           {log.side ? <HandSideBadge side={log.side} /> : null}
         </Group>
       </Table.Td>
-      <Table.Td w={40}>
+      <Table.Td w={76}>
+        <Tooltip label="Correct this log" openDelay={400}>
+          <ActionIcon size="sm" variant="subtle" aria-label={`Edit the ${name} log`} onClick={() => setEditing(true)}>
+            <EditIcon size={14} />
+          </ActionIcon>
+        </Tooltip>
+        {editing ? <EditLogModal log={log} opened onClose={() => setEditing(false)} /> : null}
         <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label={`Delete the ${name} log`} onClick={() => setConfirming(true)}>
           <DeleteIcon size={14} />
         </ActionIcon>
@@ -61,6 +70,19 @@ function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string 
         </DeleteConfirmModal>
       </Table.Td>
     </Table.Tr>
+  )
+}
+
+/** Opens the dated log form: practice from before the account, or a session written down on paper. */
+function AddPastLogButton() {
+  const [adding, setAdding] = useState(false)
+  return (
+    <>
+      <Button size="xs" variant="light" leftSection={<AddIcon size={14} />} onClick={() => setAdding(true)}>
+        Add a past log
+      </Button>
+      <PastLogModal opened={adding} onClose={() => setAdding(false)} />
+    </>
   )
 }
 
@@ -81,17 +103,23 @@ export function PracticeLogTable() {
   if (logsQuery.isLoading) return <Loader size="sm" />
   if (logs.length === 0) {
     return (
-      <Text size="sm" c="dimmed">
-        No logs yet. Log practice on a trick&apos;s page or in the{' '}
-        <Anchor component={Link} to="/apps/practice-log">
-          Practice Log
-        </Anchor>
-        .
-      </Text>
+      <Stack gap="xs" align="flex-start">
+        <AddPastLogButton />
+        <Text size="sm" c="dimmed">
+          No logs yet. Log practice on a trick&apos;s page or in the{' '}
+          <Anchor component={Link} to="/apps/practice-log">
+            Practice Log
+          </Anchor>
+          .
+        </Text>
+      </Stack>
     )
   }
   return (
     <>
+      <Group justify="flex-end" mb="xs">
+        <AddPastLogButton />
+      </Group>
       <Table.ScrollContainer minWidth={420}>
         <Table verticalSpacing={4} highlightOnHover>
           <Table.Thead>
