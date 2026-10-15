@@ -52,7 +52,7 @@ export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }
           key={tag.id}
           size="sm"
           variant="light"
-          color={tagColor(tag.id)}
+          color={tagColor(tag)}
           rightSection={
             <ActionIcon
               size="xs"

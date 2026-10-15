@@ -80,7 +80,7 @@ func (q *Queries) ListTagAssignments(ctx context.Context, taggedBy pgtype.UUID) 
 }
 
 const listTagsForTrick = `-- name: ListTagsForTrick :many
-SELECT t.id, t.owner_id, t.name, t.is_fixed, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by FROM tags t
+SELECT t.id, t.owner_id, t.name, t.is_fixed, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.color FROM tags t
 JOIN trick_tags tt ON tt.tag_id = t.id
 WHERE tt.trick_id = $1 AND tt.tagged_by = $2 AND t.deleted_at IS NULL
 ORDER BY t.name
@@ -113,6 +113,7 @@ func (q *Queries) ListTagsForTrick(ctx context.Context, arg ListTagsForTrickPara
 			&i.UpdatedBy,
 			&i.DeletedAt,
 			&i.DeletedBy,
+			&i.Color,
 		); err != nil {
 			return nil, err
 		}

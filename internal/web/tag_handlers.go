@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -9,9 +10,10 @@ import (
 )
 
 type tagBody struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	IsFixed bool   `json:"isFixed" doc:"System tags (owned by no user) can't be renamed or deleted"`
+	ID      string  `json:"id"`
+	Name    string  `json:"name"`
+	Color   *string `json:"color" doc:"The tag's palette color, null when the app derives one from its id"`
+	IsFixed bool    `json:"isFixed" doc:"System tags (owned by no user) can't be renamed or deleted"`
 }
 
 type tagAssignmentBody struct {
@@ -20,7 +22,7 @@ type tagAssignmentBody struct {
 }
 
 func toTagBody(t dbgen.Tag) tagBody {
-	return tagBody{ID: pgUUID(t.ID), Name: t.Name, IsFixed: t.IsFixed}
+	return tagBody{ID: pgUUID(t.ID), Name: t.Name, Color: pgText(t.Color), IsFixed: t.IsFixed}
 }
 
 func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
@@ -57,8 +59,9 @@ func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 
 	huma.Post(api, "/tags", func(ctx context.Context, input *struct {
 		Body struct {
-			ID   string `json:"id" doc:"Client-generated UUIDv7"`
-			Name string `json:"name" minLength:"1" doc:"Tag name"`
+			ID    string  `json:"id" doc:"Client-generated UUIDv7"`
+			Name  string  `json:"name" minLength:"1" doc:"Tag name"`
+			Color *string `json:"color,omitempty" doc:"A palette color name; omitted lets the app derive one"`
 		}
 	}) (*struct{ Body tagBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -66,8 +69,11 @@ func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		tag, err := tags.Create(ctx, user.ID, id, input.Body.Name)
+		tag, err := tags.Create(ctx, user.ID, id, input.Body.Name, input.Body.Color)
 		if err != nil {
+			if errors.Is(err, service.ErrInvalidTagColor) {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
 			return nil, huma.Error500InternalServerError("failed to create tag", err)
 		}
 		return &struct{ Body tagBody }{Body: toTagBody(tag)}, nil
@@ -142,7 +148,8 @@ func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	huma.Patch(api, "/tags/{id}", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
 		Body struct {
-			Name string `json:"name" minLength:"1" doc:"New tag name"`
+			Name  *string `json:"name,omitempty" minLength:"1" doc:"New tag name"`
+			Color *string `json:"color,omitempty" doc:"A palette color name; empty clears it"`
 		}
 	}) (*struct{ Body tagBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -150,8 +157,11 @@ func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		tag, err := tags.Rename(ctx, user.ID, id, input.Body.Name)
+		tag, err := tags.Update(ctx, user.ID, id, service.TagPatch{Name: input.Body.Name, Color: input.Body.Color})
 		if err != nil {
+			if errors.Is(err, service.ErrInvalidTagColor) {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
 			return nil, serviceErrStatus(err)
 		}
 		return &struct{ Body tagBody }{Body: toTagBody(tag)}, nil

@@ -3,11 +3,12 @@ import type { Tag, TagAssignment } from './types'
 
 export const fetchTags = async (): Promise<Tag[]> => apiClient.get('tags').json<Tag[]>()
 
-export const createTag = async (id: string, name: string): Promise<Tag> =>
-  apiClient.post('tags', { json: { id, name } }).json<Tag>()
+export const createTag = async (id: string, name: string, color?: string): Promise<Tag> =>
+  apiClient.post('tags', { json: { id, name, color } }).json<Tag>()
 
-export const renameTag = async (id: string, name: string): Promise<Tag> =>
-  apiClient.patch(`tags/${id}`, { json: { name } }).json<Tag>()
+/** Renames a tag, recolors it, or both; an empty color clears it back to the derived one. */
+export const updateTag = async (id: string, fields: { name?: string; color?: string }): Promise<Tag> =>
+  apiClient.patch(`tags/${id}`, { json: fields }).json<Tag>()
 
 export const deleteTag = async (id: string): Promise<void> => {
   await apiClient.delete(`tags/${id}`)

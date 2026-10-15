@@ -23,12 +23,38 @@ func NewTagService(q *dbgen.Queries) *TagService {
 	return &TagService{q: q}
 }
 
-// Create adds a new per-user tag.
-func (s *TagService) Create(ctx context.Context, owner, id pgtype.UUID, name string) (dbgen.Tag, error) {
+// ErrInvalidTagColor rejects a color that is not a palette name.
+var ErrInvalidTagColor = errors.New("a tag color is a palette name, lowercase letters only")
+
+// checkTagColor accepts the palette names the frontend offers (blue,
+// grape, ...). The set itself is the frontend's, which falls back to the
+// color derived from the tag's id for a name it does not know; the server
+// only keeps the column to a short token, as its CHECK does.
+func checkTagColor(color string) error {
+	if len(color) < 2 || len(color) > 16 {
+		return ErrInvalidTagColor
+	}
+	for i := 0; i < len(color); i++ {
+		if c := color[i]; c < 'a' || c > 'z' {
+			return ErrInvalidTagColor
+		}
+	}
+	return nil
+}
+
+// Create adds a new per-user tag, in the given palette color if any.
+func (s *TagService) Create(ctx context.Context, owner, id pgtype.UUID, name string, color *string) (dbgen.Tag, error) {
+	tagColor := nonEmptyText(color)
+	if tagColor.Valid {
+		if err := checkTagColor(tagColor.String); err != nil {
+			return dbgen.Tag{}, err
+		}
+	}
 	tag, err := s.q.CreateTag(ctx, dbgen.CreateTagParams{
 		ID:        id,
 		OwnerID:   owner,
 		Name:      name,
+		Color:     tagColor,
 		IsFixed:   false,
 		CreatedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
 		CreatedBy: owner,
@@ -98,20 +124,40 @@ func (s *TagService) RemoveFromTrick(ctx context.Context, trickID, tagID, tagged
 	return nil
 }
 
-// Rename renames a tag owner owns. Fixed (system) tags have no owner, so
-// getOwned's ownership check rejects renaming them too.
-func (s *TagService) Rename(ctx context.Context, owner, id pgtype.UUID, name string) (dbgen.Tag, error) {
-	if _, err := s.getOwned(ctx, owner, id); err != nil {
+// TagPatch is what can be changed about a tag: a nil field is left as it
+// is, and an empty Color clears it back to the color derived from the id.
+type TagPatch struct {
+	Name  *string
+	Color *string
+}
+
+// Update renames a tag owner owns and sets its color. Fixed (system) tags
+// have no owner, so getOwned's ownership check rejects changing them too.
+func (s *TagService) Update(ctx context.Context, owner, id pgtype.UUID, p TagPatch) (dbgen.Tag, error) {
+	current, err := s.getOwned(ctx, owner, id)
+	if err != nil {
 		return dbgen.Tag{}, err
 	}
-	updated, err := s.q.UpdateTagName(ctx, dbgen.UpdateTagNameParams{
+	// The query writes the color it is given, so a patch that says
+	// nothing about it carries the current one forward.
+	color := current.Color
+	if p.Color != nil {
+		color = nonEmptyText(p.Color)
+		if color.Valid {
+			if err := checkTagColor(color.String); err != nil {
+				return dbgen.Tag{}, err
+			}
+		}
+	}
+	updated, err := s.q.UpdateTag(ctx, dbgen.UpdateTagParams{
 		ID:        id,
-		Name:      name,
+		Name:      nonEmptyText(p.Name),
+		Color:     color,
 		UpdatedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true},
 		UpdatedBy: owner,
 	})
 	if err != nil {
-		return dbgen.Tag{}, fmt.Errorf("tag: rename: %w", err)
+		return dbgen.Tag{}, fmt.Errorf("tag: update: %w", err)
 	}
 	return updated, nil
 }

@@ -12,15 +12,16 @@ import (
 )
 
 const createTag = `-- name: CreateTag :one
-INSERT INTO tags (id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by)
-VALUES ($1, $2, $3, $4, $5, $6, $5, $6)
-RETURNING id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+INSERT INTO tags (id, owner_id, name, color, is_fixed, created_at, created_by, updated_at, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $6, $7)
+RETURNING id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, color
 `
 
 type CreateTagParams struct {
 	ID        pgtype.UUID        `json:"id"`
 	OwnerID   pgtype.UUID        `json:"owner_id"`
 	Name      string             `json:"name"`
+	Color     pgtype.Text        `json:"color"`
 	IsFixed   bool               `json:"is_fixed"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	CreatedBy pgtype.UUID        `json:"created_by"`
@@ -31,6 +32,7 @@ func (q *Queries) CreateTag(ctx context.Context, arg CreateTagParams) (Tag, erro
 		arg.ID,
 		arg.OwnerID,
 		arg.Name,
+		arg.Color,
 		arg.IsFixed,
 		arg.CreatedAt,
 		arg.CreatedBy,
@@ -47,12 +49,13 @@ func (q *Queries) CreateTag(ctx context.Context, arg CreateTagParams) (Tag, erro
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Color,
 	)
 	return i, err
 }
 
 const getTag = `-- name: GetTag :one
-SELECT id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tags WHERE id = $1 AND deleted_at IS NULL
+SELECT id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, color FROM tags WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetTag(ctx context.Context, id pgtype.UUID) (Tag, error) {
@@ -69,12 +72,13 @@ func (q *Queries) GetTag(ctx context.Context, id pgtype.UUID) (Tag, error) {
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Color,
 	)
 	return i, err
 }
 
 const listTagsForOwner = `-- name: ListTagsForOwner :many
-SELECT id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM tags WHERE (owner_id = $1 OR owner_id IS NULL) AND deleted_at IS NULL ORDER BY name
+SELECT id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, color FROM tags WHERE (owner_id = $1 OR owner_id IS NULL) AND deleted_at IS NULL ORDER BY name
 `
 
 // A user's own tags plus every fixed (system, owner_id NULL) tag.
@@ -98,6 +102,7 @@ func (q *Queries) ListTagsForOwner(ctx context.Context, ownerID pgtype.UUID) ([]
 			&i.UpdatedBy,
 			&i.DeletedAt,
 			&i.DeletedBy,
+			&i.Color,
 		); err != nil {
 			return nil, err
 		}
@@ -124,25 +129,34 @@ func (q *Queries) SoftDeleteTag(ctx context.Context, arg SoftDeleteTagParams) er
 	return err
 }
 
-const updateTagName = `-- name: UpdateTagName :one
-UPDATE tags SET name = $2, updated_at = $3, updated_by = $4
-WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+const updateTag = `-- name: UpdateTag :one
+UPDATE tags
+SET name = COALESCE($1, name),
+    color = $2,
+    updated_at = $3,
+    updated_by = $4
+WHERE id = $5 AND deleted_at IS NULL
+RETURNING id, owner_id, name, is_fixed, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, color
 `
 
-type UpdateTagNameParams struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      string             `json:"name"`
+type UpdateTagParams struct {
+	Name      pgtype.Text        `json:"name"`
+	Color     pgtype.Text        `json:"color"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
 	UpdatedBy pgtype.UUID        `json:"updated_by"`
+	ID        pgtype.UUID        `json:"id"`
 }
 
-func (q *Queries) UpdateTagName(ctx context.Context, arg UpdateTagNameParams) (Tag, error) {
-	row := q.db.QueryRow(ctx, updateTagName,
-		arg.ID,
+// Renames a tag and sets its color. Both are given in full: a NULL name
+// keeps the current one, and a NULL color clears it back to the derived
+// one, so the caller says which of the two it means.
+func (q *Queries) UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error) {
+	row := q.db.QueryRow(ctx, updateTag,
 		arg.Name,
+		arg.Color,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.ID,
 	)
 	var i Tag
 	err := row.Scan(
@@ -156,6 +170,7 @@ func (q *Queries) UpdateTagName(ctx context.Context, arg UpdateTagNameParams) (T
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Color,
 	)
 	return i, err
 }
