@@ -126,6 +126,26 @@ function GoalListMenu({ goal }: { goal: Goal }) {
   )
 }
 
+/**
+ * The list a goal sits on, as a link beside it: a goal that belongs to a
+ * list is usually read as part of that list, so make it one click away.
+ */
+function GoalListLink({ goal }: { goal: Goal }) {
+  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
+  const list = goal.listId ? listsQuery.data?.find((l) => l.id === goal.listId) : undefined
+  if (!list) return null
+  return (
+    <Tooltip label={`Open ${list.name}`} openDelay={300}>
+      <Anchor component={Link} to={listHref(list.id)} size="xs" c="dimmed" style={{ flexShrink: 0 }}>
+        <Group gap={2} wrap="nowrap">
+          <ListIcon name={list.icon} size={12} />
+          {list.name}
+        </Group>
+      </Anchor>
+    </Tooltip>
+  )
+}
+
 function GoalRow({ goal }: { goal: Goal }) {
   const queryClient = useQueryClient()
   const invalidate = () => invalidateGoals(queryClient)
@@ -150,6 +170,7 @@ function GoalRow({ goal }: { goal: Goal }) {
             {goalSummary(goal)}
             {stat ? (current != null ? ` (now ${current})` : ' (no data yet)') : null}
           </Text>
+          <GoalListLink goal={goal} />
         </Group>
         <Group gap={4} wrap="nowrap">
           {achieved ? (
