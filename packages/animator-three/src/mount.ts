@@ -362,6 +362,14 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   el.appendChild(renderer.domElement)
   renderer.domElement.style.touchAction = 'none'
   renderer.domElement.style.cursor = 'grab'
+  // resize() sizes the drawing buffer in device pixels and leaves the CSS
+  // size alone (setSize's updateStyle = false), so the canvas has to be
+  // told to fill its box here. Without it, a screen with a pixel ratio
+  // above 1 lays the canvas out at the buffer's size, overflowing the box
+  // and covering whatever comes after the animator on the page.
+  renderer.domElement.style.display = 'block'
+  renderer.domElement.style.width = '100%'
+  renderer.domElement.style.height = '100%'
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(45, 1, 1, 6000)
