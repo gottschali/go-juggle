@@ -148,9 +148,11 @@ type Querier interface {
 	// readable trick they've logged (a built-in one, say). Backs the
 	// practice-suggestions widget and the log form's trick picker.
 	// With exclude_snoozed, tricks that are not waiting to come back are
-	// left out: snoozed, opted out of review, or on a schedule that isn't
-	// due yet (DueTricksForReview covers those). The suggestions widget uses
-	// it, the picker doesn't.
+	// left out: snoozed, opted out of review, on a schedule that isn't due
+	// yet (DueTricksForReview covers those), or already waiting in a plan
+	// the user has not run (the "Up next" queue among them), since a trick
+	// they have queued needs no suggesting. The suggestions widget uses it,
+	// the picker doesn't.
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
 	ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickParams) ([]Goal, error)
 	// A list's goals, oldest first: what its items are aimed at. A goal whose

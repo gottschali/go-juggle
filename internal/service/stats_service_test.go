@@ -166,3 +166,62 @@ func TestStatsService_LapsedSnoozeLeavesTheTrickDue(t *testing.T) {
 		t.Errorf("suggested = %v, want only the lapsed one %v", seen, want)
 	}
 }
+
+// A trick the user has queued needs no suggesting: they have already
+// said they mean to practise it.
+func TestStatsService_QueuedTrickIsNotSuggested(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	stats := NewStatsService(q)
+	plans := NewPlanService(pool, q, tricks)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+
+	queued, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "queued")))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	stale, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "stale")))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+
+	upNext, err := plans.UpNext(ctx, owner.ID)
+	if err != nil {
+		t.Fatalf("UpNext: %v", err)
+	}
+	if _, err := plans.AddEntry(ctx, owner.ID, upNext.ID, newTestUUID(t), PlanEntry{
+		Kind: dbgen.PlanItemKindTrick, TrickID: &queued.ID,
+	}); err != nil {
+		t.Fatalf("AddEntry: %v", err)
+	}
+
+	suggested, err := stats.LeastRecentlyPracticed(ctx, owner.ID, 500, true)
+	if err != nil {
+		t.Fatalf("LeastRecentlyPracticed: %v", err)
+	}
+	var sawQueued, sawStale bool
+	for _, r := range suggested {
+		sawQueued = sawQueued || r.Trick.ID == queued.ID
+		sawStale = sawStale || r.Trick.ID == stale.ID
+	}
+	if sawQueued {
+		t.Error("a trick waiting in the queue was suggested again")
+	}
+	if !sawStale {
+		t.Error("a trick nobody queued should still be suggested")
+	}
+
+	// The log form's picker wants every trick, queued or not.
+	all, err := stats.LeastRecentlyPracticed(ctx, owner.ID, 500, false)
+	if err != nil {
+		t.Fatalf("LeastRecentlyPracticed without the filter: %v", err)
+	}
+	found := false
+	for _, r := range all {
+		found = found || r.Trick.ID == queued.ID
+	}
+	if !found {
+		t.Error("the picker should still offer a queued trick")
+	}
+}

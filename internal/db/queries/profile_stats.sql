@@ -95,9 +95,11 @@ GROUP BY metric;
 -- readable trick they've logged (a built-in one, say). Backs the
 -- practice-suggestions widget and the log form's trick picker.
 -- With exclude_snoozed, tricks that are not waiting to come back are
--- left out: snoozed, opted out of review, or on a schedule that isn't
--- due yet (DueTricksForReview covers those). The suggestions widget uses
--- it, the picker doesn't.
+-- left out: snoozed, opted out of review, on a schedule that isn't due
+-- yet (DueTricksForReview covers those), or already waiting in a plan
+-- the user has not run (the "Up next" queue among them), since a trick
+-- they have queued needs no suggesting. The suggestions widget uses it,
+-- the picker doesn't.
 SELECT sqlc.embed(t), MAX(pl.performed_at)::timestamptz AS last_practiced_at
 FROM tricks t
 LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.user_id = sqlc.arg(user_id) AND pl.deleted_at IS NULL
@@ -107,6 +109,12 @@ WHERE t.deleted_at IS NULL
     SELECT 1 FROM trick_review r
     WHERE r.user_id = sqlc.arg(user_id) AND r.trick_id = t.id
       AND (r.opted_out OR r.due_at > now())
+  ))
+  AND NOT (sqlc.arg(exclude_snoozed)::boolean AND EXISTS (
+    SELECT 1 FROM plan_item pi
+    JOIN practice_session ps ON ps.id = pi.session_id
+    WHERE pi.trick_id = t.id AND pi.deleted_at IS NULL
+      AND ps.user_id = sqlc.arg(user_id) AND ps.status = 'planned' AND ps.deleted_at IS NULL
   ))
 GROUP BY t.id
 ORDER BY last_practiced_at ASC NULLS FIRST
