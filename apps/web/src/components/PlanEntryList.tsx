@@ -39,6 +39,12 @@ export interface PlanListEntry {
   bar: Bar | null
   fromOverride: boolean
   alarm: boolean
+  /**
+   * Where the session stands against the bar, for a plan being run; a
+   * template entry and an unstarted plan have none. The row only reads it
+   * to know whether its trailing content already states the bar.
+   */
+  achieved?: number | null
 }
 
 /** What a plan entry asks for, as a new entry is created. */
@@ -135,21 +141,20 @@ function EntryBarButton<E extends PlanListEntry>({
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow shadow="md" width={320} trapFocus>
       <Popover.Target>
-        {entry.bar ? (
+        <Tooltip
+          label={entry.bar ? 'Change the bar' : 'Set a bar: what counts as having practised it in this session'}
+          disabled={opened}
+        >
           <ActionIcon
             variant="subtle"
             color={neutralColor}
             size="sm"
-            aria-label={`Change the bar on ${trick ? trickLabel(trick) : 'this entry'}`}
+            aria-label={`${entry.bar ? 'Change' : 'Set'} the bar on ${trick ? trickLabel(trick) : 'this entry'}`}
             onClick={() => setOpened((o) => !o)}
           >
             <BarIcon size={14} />
           </ActionIcon>
-        ) : (
-          <Button size="compact-xs" variant="subtle" leftSection={<BarIcon size={12} />} onClick={() => setOpened((o) => !o)}>
-            Bar
-          </Button>
-        )}
+        </Tooltip>
       </Popover.Target>
       <Popover.Dropdown>
         <Stack gap="xs">
@@ -228,7 +233,12 @@ function EntryRow<E extends PlanListEntry>({
         </ActionIcon>
       ) : null}
       <EntryName entry={entry} trick={trick} />
-      {entry.bar ? <BarBadge bar={entry.bar} fromOverride={entry.fromOverride} /> : null}
+      {entry.bar ? (
+        // The progress beside a running plan's entry already reads "63 of
+        // 50 c.", so the badge drops to its icon rather than saying the
+        // bar twice over on a narrow screen.
+        <BarBadge bar={entry.bar} fromOverride={entry.fromOverride} withText={entry.achieved == null} />
+      ) : null}
       {entry.alarm ? (
         <Tooltip label="Rings when the time is up">
           <Badge size="sm" variant="light" color={alarmColor} leftSection={<AlarmIcon size={11} />} aria-label="Has an alarm">

@@ -25,13 +25,13 @@ const planEntriesKey = (sessionId: string) => ['plan-entries', sessionId] as con
 
 /** Where the session stands against one entry's bar. */
 function EntryGate({ entry }: { entry: PlanEntry }) {
-  const label = entryProgress(entry)
+  const label = entryProgress(entry, { compact: true })
   if (!entry.bar || label === null) return null
   const limit = isLimit(entry.bar)
   const share = entryShare(entry) ?? 0
   const met = entryMet(entry)
   return (
-    <Tooltip label={limit ? `${label} of the budget used` : `${label} towards the bar`}>
+    <Tooltip label={limit ? `${entryProgress(entry)} of the budget used` : `${entryProgress(entry)} towards the bar`}>
       <Stack gap={2} w={96} aria-label="Progress against the bar">
         <Text size="xs" c={entry.breached ? breachedColor : met ? achievedColor : 'dimmed'} ta="right">
           {label}

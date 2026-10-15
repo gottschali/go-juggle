@@ -40,27 +40,36 @@ export const statOptions: { value: CriterionStat; label: string; description: st
   { value: 'count', label: 'Attempts', description: 'How many attempts the session holds' },
 ]
 
+/**
+ * Catches abbreviated for a badge or a table cell, spelled out in prose.
+ * A phone's plan row has no width to spare for "catches" twice over.
+ */
+const catchesUnit = (compact: boolean) => (compact ? 'c.' : 'catches')
+
 /** How much a bar asks for, without saying whether it is a target or a limit. */
-function quantity(bar: Bar): string {
+function quantity(bar: Bar, compact: boolean): string {
   if (bar.stat === 'count') {
     const kind = bar.metric === 'duration' ? 'timed attempt' : 'attempt'
-    return `${bar.target} ${kind}${bar.target === 1 ? '' : 's'}`
+    return compact ? `${bar.target}x` : `${bar.target} ${kind}${bar.target === 1 ? '' : 's'}`
   }
   const value = formatMetricValue(bar.metric, bar.target, bar.stat === 'mean' ? 1 : 0)
-  const amount = bar.metric === 'catches' ? `${value} catches` : value
-  if (bar.stat === 'mean') return `${amount} on average`
-  if (bar.stat === 'total') return `${amount} in total`
+  const amount = bar.metric === 'catches' ? `${value} ${catchesUnit(compact)}` : value
+  if (bar.stat === 'mean') return `${amount} ${compact ? 'avg' : 'on average'}`
+  if (bar.stat === 'total') return `${amount} ${compact ? 'total' : 'in total'}`
   return amount
 }
 
 /**
  * A bar in words, as the plan reads it: "50 catches", "10m 00s in total",
  * "10 attempts", "at most 15m 00s in total", each with ", left" or
- * ", right" when it counts one hand only.
+ * ", right" when it counts one hand only. `compact` is the same bar for a
+ * badge, where every character costs width: "50 c.", "10x", "<= 15m 00s
+ * total".
  */
-export function barSummary(bar: Bar): string {
+export function barSummary(bar: Bar, { compact = false }: { compact?: boolean } = {}): string {
   const side = bar.side ? `, ${sideLabel(bar.side).toLowerCase()}` : ''
-  return `${isLimit(bar) ? 'at most ' : ''}${quantity(bar)}${side}`
+  const limit = isLimit(bar) ? (compact ? '\u2264' : 'at most ') : ''
+  return `${limit}${quantity(bar, compact)}${side}`
 }
 
 /**
@@ -77,13 +86,16 @@ export function barExact(bar: Bar): string {
 /**
  * Where the session stands against an entry's bar: "32 of 50 catches",
  * "7m 30s of 10m 00s", or null for an entry with no bar or no progress
- * read yet.
+ * read yet. `compact` abbreviates catches, for a plan row on a phone.
  */
-export function entryProgress(entry: Pick<PlanEntry, 'bar' | 'achieved'>): string | null {
+export function entryProgress(
+  entry: Pick<PlanEntry, 'bar' | 'achieved'>,
+  { compact = false }: { compact?: boolean } = {},
+): string | null {
   const { bar, achieved } = entry
   if (!bar || achieved == null) return null
   if (bar.stat === 'count') return `${Math.round(achieved)} of ${bar.target}`
-  const unit = bar.metric === 'catches' ? ' catches' : ''
+  const unit = bar.metric === 'catches' ? ` ${catchesUnit(compact)}` : ''
   const decimals = bar.stat === 'mean' ? 1 : 0
   return `${formatMetricValue(bar.metric, achieved, decimals)} of ${formatMetricValue(bar.metric, bar.target, decimals)}${unit}`
 }

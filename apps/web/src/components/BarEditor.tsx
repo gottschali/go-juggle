@@ -9,18 +9,33 @@ import { HandSidePicker } from './HandSide'
 import { MetricValueInput } from './MetricValueInput'
 
 /** A bar as a badge: what it asks for, with the stored form in a tooltip. */
-export function BarBadge({ bar, fromOverride = false }: { bar: Bar; fromOverride?: boolean }) {
+export function BarBadge({
+  bar,
+  fromOverride = false,
+  withText = true,
+}: {
+  bar: Bar
+  fromOverride?: boolean
+  /**
+   * False leaves the bar to its icon, for a row that already says what
+   * the bar asks for (a plan entry's progress reads "63 of 50 c."). The
+   * text is still in the tooltip.
+   */
+  withText?: boolean
+}) {
   const limit = isLimit(bar)
+  const own = fromOverride ? ", this entry's own" : ''
   return (
-    <Tooltip label={`${barExact(bar)}${fromOverride ? ", this entry's own" : ''}`}>
+    <Tooltip label={withText ? `${barExact(bar)}${own}` : `${barSummary(bar)} (${barExact(bar)})${own}`}>
       <Badge
         size="sm"
         variant={fromOverride ? 'filled' : 'light'}
         color={limit ? limitColor : undefined}
         leftSection={<BarIcon size={11} />}
         style={{ textTransform: 'none' }}
+        aria-label={`Bar: ${barSummary(bar)}`}
       >
-        {barSummary(bar)}
+        {withText ? barSummary(bar, { compact: true }) : ''}
       </Badge>
     </Tooltip>
   )
