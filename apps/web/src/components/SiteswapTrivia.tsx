@@ -1,4 +1,5 @@
-import { ActionIcon, Alert, Anchor, Button, Divider, Group, Modal, Stack, Text, Textarea, TextInput, ThemeIcon, Title, Tooltip } from '@mantine/core'
+import { ActionIcon, Alert, Anchor, Button, Divider, Group, Modal, ScrollArea, Stack, Text, Textarea, TextInput, ThemeIcon, Title, Tooltip } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -126,9 +127,9 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
           value={fields.imagePath ?? ''}
           onChange={set('imagePath')}
         />
-        <Group grow>
-          <TextInput label="Picture credit" value={fields.imageCredit ?? ''} onChange={set('imageCredit')} />
-          <TextInput label="Original picture" placeholder="https://" value={fields.imageSource ?? ''} onChange={set('imageSource')} />
+        <Group grow wrap="wrap">
+          <TextInput label="Picture credit" miw={180} value={fields.imageCredit ?? ''} onChange={set('imageCredit')} />
+          <TextInput label="Original picture" miw={180} placeholder="https://" value={fields.imageSource ?? ''} onChange={set('imageSource')} />
         </Group>
         {error ? <Alert color={dangerColor}>{error}</Alert> : null}
         <Group justify="flex-end">
@@ -162,6 +163,7 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
   const query = useQuery({ queryKey: ['trivia', notation], queryFn: () => fetchTrivia(notation), retry: false })
   // undefined: no form; null: a new fact; a Trivia: editing it.
   const [form, setForm] = useState<Trivia | null | undefined>(undefined)
+  const narrow = useMediaQuery('(max-width: 48em)') ?? false
   const [deleting, setDeleting] = useState<Trivia | null>(null)
 
   const trivia = query.data ?? []
@@ -226,7 +228,15 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
         ))}
       </Stack>
 
-      <Modal opened={form !== undefined} onClose={() => setForm(undefined)} title={form ? 'Edit trivia' : 'Add trivia'}>
+      <Modal
+        opened={form !== undefined}
+        onClose={() => setForm(undefined)}
+        title={form ? 'Edit trivia' : 'Add trivia'}
+        // Seven fields do not fit a phone in a centered box: full screen
+        // there, and scrollable either way.
+        fullScreen={narrow}
+        scrollAreaComponent={ScrollArea.Autosize}
+      >
         {form !== undefined ? <TriviaForm editing={form} notation={notation} onClose={() => setForm(undefined)} /> : null}
       </Modal>
       <DeleteConfirmModal
