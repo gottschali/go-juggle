@@ -73,6 +73,13 @@ export const movePlanEntry = async (
   // entry against neighbours that have meanwhile moved.
   apiClient.post(`practice-plan-entries/${id}/move`, { json: neighbours, retry: 0 }).json<PlanEntry>()
 
+/**
+ * Lays the plan out as a warmup: a prerequisite before the trick that
+ * needs it, otherwise the fewest props first. Notes keep their places.
+ */
+export const sortPlanEntries = async (sessionId: string): Promise<PlanEntry[]> =>
+  apiClient.post(`practice-sessions/${sessionId}/plan/sort`).json<PlanEntry[]>()
+
 /** Ticks an entry off by hand, or sets it aside; null un-ticks and un-skips. */
 export const setPlanEntryState = async (
   id: string,

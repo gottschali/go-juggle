@@ -1,7 +1,7 @@
 import { ActionIcon, Badge, Button, Group, Loader, Popover, Progress, Stack, Text, Tooltip } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { CatchesIcon, DoneIcon, ReviewSlotIcon, SkipIcon, UndoIcon } from '../icons'
+import { CatchesIcon, DoneIcon, ReviewSlotIcon, SkipIcon, SortIcon, UndoIcon } from '../icons'
 import { errorMessage } from '../api/auth'
 import {
   addPlanEntry,
@@ -9,6 +9,7 @@ import {
   fetchPlanEntries,
   movePlanEntry,
   setPlanEntryState,
+  sortPlanEntries,
   updatePlanEntry,
 } from '../api/plans'
 import { fillReviewSlots } from '../api/reviews'
@@ -161,6 +162,29 @@ function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots:
   )
 }
 
+/** Lays the plan out as a session is practised: warm up first, and a prerequisite before what needs it. */
+function SortPlanButton({ sessionId }: { sessionId: string }) {
+  const queryClient = useQueryClient()
+  const sort = useMutation({
+    mutationFn: () => sortPlanEntries(sessionId),
+    onSuccess: (entries) => queryClient.setQueryData(planEntriesKey(sessionId), entries),
+  })
+  return (
+    <Tooltip label="Order the tricks for a warmup: a prerequisite before the trick that needs it, otherwise the fewest props first. Notes stay where they are." multiline w={280}>
+      <Button
+        size="xs"
+        variant="subtle"
+        color={neutralColor}
+        leftSection={<SortIcon size={14} />}
+        onClick={() => sort.mutate()}
+        loading={sort.isPending}
+      >
+        Warm up first
+      </Button>
+    </Tooltip>
+  )
+}
+
 /** How much of the plan has been achieved, recomputed on every read rather than stored. */
 export function PlanScore({ entries }: { entries: PlanEntry[] }) {
   const { met, total, share } = planScore(entries)
@@ -237,7 +261,10 @@ export function PlanEntries({ sessionId, editable = true, live = false }: PlanEn
         editable={editable}
         emptyText="Nothing planned yet. Add the tricks you mean to practise, in the order you mean to."
       />
-      {slots > 0 ? <FillReviewSlotsButton sessionId={sessionId} slots={slots} /> : null}
+      <Group gap="xs">
+        {slots > 0 ? <FillReviewSlotsButton sessionId={sessionId} slots={slots} /> : null}
+        {editable && entries.filter((e) => e.trickId).length > 1 ? <SortPlanButton sessionId={sessionId} /> : null}
+      </Group>
     </Stack>
   )
 }

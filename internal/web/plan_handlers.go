@@ -297,6 +297,31 @@ func registerPlanRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		return &struct{ Body []planEntryBody }{Body: body}, nil
 	}, requireAuth(api, auth))
 
+	// Laying the plan out as a warmup, asked for rather than automatic:
+	// an order the user has set by hand is not something to overwrite on
+	// its own (docs/adr/0002).
+	huma.Post(api, "/practice-sessions/{id}/plan/sort", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{ Body []planEntryBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		if _, err := plans.SortEntries(ctx, user.ID, id); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		views, err := plans.Entries(ctx, user.ID, id)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		body := make([]planEntryBody, len(views))
+		for i, v := range views {
+			body[i] = toPlanEntryBody(v)
+		}
+		return &struct{ Body []planEntryBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
 	huma.Post(api, "/practice-sessions/{id}/plan", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
 		Body struct {
