@@ -81,3 +81,9 @@ RETURNING *;
 -- their tricks.
 UPDATE goal SET trick_list_id = NULL, updated_at = $2, updated_by = $3
 WHERE trick_list_id = $1 AND deleted_at IS NULL AND NOT (id = ANY (sqlc.arg(keep)::uuid[]));
+
+-- name: SoftDeleteGoalsOfTrick :exec
+-- Every live goal on a trick, whoever set it: a deleted trick's goals
+-- can never be met and have no page left to manage them on.
+UPDATE goal SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3
+WHERE trick_id = $1 AND deleted_at IS NULL;

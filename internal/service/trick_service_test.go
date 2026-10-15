@@ -517,3 +517,61 @@ func containsEdge(g TrickGraph, trickID pgtype.UUID) bool {
 	}
 	return false
 }
+
+// Deleting a trick takes its goals with it: one on a trick that is gone
+// can never be met, and used to keep showing up on the list it was set
+// from with no page left to reach it.
+func TestTrickService_DeleteRemovesGoals(t *testing.T) {
+	q, pool := newTestDB(t)
+	ctx := context.Background()
+	tricks := NewTrickService(q, pool)
+	goals := NewGoalService(q)
+	lists := NewListService(q, pool)
+	owner := createTestUser(t, q)
+
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "shower")))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	goal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
+		ID:      newTestUUID(t),
+		TrickID: trick.ID,
+		Target:  &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 100},
+	})
+	if err != nil {
+		t.Fatalf("create goal: %v", err)
+	}
+	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
+		Name: uniqueName(t, "working on"), Visibility: dbgen.ListVisibilityPrivate,
+	})
+	if err != nil {
+		t.Fatalf("create list: %v", err)
+	}
+	if err := lists.AddGoal(ctx, owner.ID, list.ID, goal.ID); err != nil {
+		t.Fatalf("add goal to list: %v", err)
+	}
+
+	if err := tricks.Delete(ctx, owner.ID, trick.ID); err != nil {
+		t.Fatalf("delete trick: %v", err)
+	}
+
+	left, err := goals.ListByUser(ctx, owner.ID)
+	if err != nil {
+		t.Fatalf("list goals: %v", err)
+	}
+	for _, g := range left {
+		if g.ID == goal.ID {
+			t.Error("the deleted trick's goal is still among the user's goals")
+		}
+	}
+	view, err := lists.GetReadable(ctx, owner.ID, list.ID)
+	if err != nil {
+		t.Fatalf("get list: %v", err)
+	}
+	if len(view.Goals) != 0 {
+		t.Errorf("list goals = %+v, want none: its only goal's trick is gone", view.Goals)
+	}
+	if view.Completion.Goals != 0 || view.Completion.Completed() {
+		t.Errorf("completion = %+v, want an empty one rather than a finished list", view.Completion)
+	}
+}
