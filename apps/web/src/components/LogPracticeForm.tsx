@@ -25,9 +25,10 @@ interface LogPracticeFormProps {
   siteswap?: string | null
   /**
    * Attaches the log to a session (e.g. opened from a session's detail
-   * page). Without one, logs go into the running session, if any.
+   * page). Without one, logs go into the running session, if any; null
+   * keeps the log out of every session, as a backdated one must be.
    */
-  sessionId?: string
+  sessionId?: string | null
   onLogged?: () => void
   /** When the logs are dated, as an ISO time; now by default. */
   performedAt?: string
@@ -44,7 +45,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap
   const queryClient = useQueryClient()
   const running = useActiveSession()
   // A forgotten session takes no new logs: it's asked about instead.
-  const sessionId = givenSessionId ?? (running.forgotten ? undefined : running.session?.id)
+  const sessionId = givenSessionId === null ? undefined : (givenSessionId ?? (running.forgotten ? undefined : running.session?.id))
   const [trickId, setTrickId] = useState(fixedTrickId ?? '')
   // The metric the user picked by hand, if they did. Until then the
   // trick's own bar chooses it: a log in the metric the bar reads is what

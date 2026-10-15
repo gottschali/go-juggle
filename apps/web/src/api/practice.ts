@@ -69,6 +69,19 @@ export interface LogPracticeInput {
 export const logPractice = async (input: LogPracticeInput): Promise<PracticeLog> =>
   apiClient.post('practice-logs', { json: { ...input, grain: 'observation' } }).json<PracticeLog>()
 
+/** The fields a log can be corrected in: what was read, and when. */
+export interface EditLogInput {
+  attempts: number
+  sumValue?: number
+  maxValue?: number
+  minValue?: number
+  performedAt: string
+}
+
+/** Corrects an existing log, e.g. a typo or a date entered from a notebook. */
+export const updatePracticeLog = async (id: string, input: EditLogInput): Promise<PracticeLog> =>
+  apiClient.patch(`practice-logs/${id}`, { json: input }).json<PracticeLog>()
+
 export const deletePracticeLog = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-logs/${id}`)
 }
