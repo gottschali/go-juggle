@@ -61,6 +61,32 @@ func (s *StatsService) TrickStats(ctx context.Context, owner, trickID pgtype.UUI
 	return out, nil
 }
 
+// CombinedStats returns one MetricStats per metric over several tricks
+// at once, as if they were one: the record across every rotation of a
+// pattern, say. Empty for no tricks.
+func (s *StatsService) CombinedStats(ctx context.Context, owner pgtype.UUID, trickIDs []pgtype.UUID) ([]MetricStats, error) {
+	if len(trickIDs) == 0 {
+		return nil, nil
+	}
+	rows, err := s.q.TricksCombinedStats(ctx, dbgen.TricksCombinedStatsParams{TrickIds: trickIDs, UserID: owner})
+	if err != nil {
+		return nil, fmt.Errorf("stats: combined stats: %w", err)
+	}
+	out := make([]MetricStats, len(rows))
+	for i, r := range rows {
+		out[i] = MetricStats{
+			Metric:          r.Metric,
+			TotalAttempts:   r.TotalAttempts,
+			TotalValue:      numericToFloat64(r.TotalValue),
+			Best:            numericToFloat64(r.Best),
+			Mean:            numericToFloat64(r.Mean),
+			LongestRun:      numericToFloat64(r.LongestRun),
+			LastPracticedAt: r.LastPracticedAt,
+		}
+	}
+	return out, nil
+}
+
 // GlobalStats returns the profile-level summary across all of owner's
 // tricks.
 func (s *StatsService) GlobalStats(ctx context.Context, owner pgtype.UUID) (dbgen.GlobalStatsRow, error) {

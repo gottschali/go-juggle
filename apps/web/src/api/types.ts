@@ -143,6 +143,8 @@ export type PracticeLog = Schemas['PracticeLogBody']
 export type Goal = Schemas['GoalBody']
 export type Settings = Omit<Schemas['SettingsBody'], '$schema'>
 export type MetricStats = Schemas['MetricStatsBody']
+/** A trick's pattern siblings: the user's other tricks for the same throw sequence, and the record over all of them. */
+export type PatternStats = Schemas['PatternStatsBody']
 export type SuggestedTrick = Schemas['SuggestedTrickBody']
 export type StatsSummary = Schemas['StatsSummaryBody']
 export type Activity = Schemas['ActivityBody']

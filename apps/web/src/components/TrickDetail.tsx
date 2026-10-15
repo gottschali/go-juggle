@@ -58,6 +58,7 @@ import { TrickProgress } from './TrickProgress'
 import { TrickReview } from './TrickReview'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { trickHref } from '../lib/routes'
+import { fetchTrickPattern } from '../api/practice'
 import { dangerColor, difficultyColor, neutralColor, themeVar } from '../colors'
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
@@ -423,6 +424,39 @@ function TrickReferences({ trick }: { trick: Trick }) {
 }
 
 /**
+ * The user's other tricks for the same pattern: 1663 and 6631 are one
+ * throw sequence, so each is worth a link from the other. Nothing to show
+ * for a trick without a siteswap, or one the user keeps only once.
+ */
+function SamePatternTricks({ trick }: { trick: Trick }) {
+  const patternQuery = useQuery({
+    queryKey: ['trick-pattern', trick.id],
+    queryFn: () => fetchTrickPattern(trick.id),
+    enabled: Boolean(trick.siteswap),
+  })
+  const others = patternQuery.data?.tricks ?? []
+  if (others.length === 0) return null
+
+  return (
+    <Stack gap={4}>
+      <SectionTitle>Same pattern</SectionTitle>
+      <Group gap={4} align="baseline">
+        <Text size="xs" c="dimmed" w={100}>
+          {patternQuery.data?.pattern}
+        </Text>
+        {others.map((t) => (
+          <Badge key={t.id} variant="light" style={{ textTransform: 'none' }}>
+            <Anchor component={Link} to={trickHref(t.id)} size="xs" inherit>
+              {trickLabel(t)}
+            </Anchor>
+          </Badge>
+        ))}
+      </Group>
+    </Stack>
+  )
+}
+
+/**
  * The user's private note and difficulty rating, saved a moment after they
  * stop typing. Mounted once the note has loaded, so its state starts from
  * the saved value.
@@ -739,6 +773,7 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
           {loggedIn ? <TrickTagsSection trick={trick} /> : null}
           <TrickLinks trick={trick} />
           <TrickReferences trick={trick} />
+          {loggedIn ? <SamePatternTricks trick={trick} /> : null}
           {loggedIn ? (
             <>
               <TrickNoteSection trickId={trick.id} />

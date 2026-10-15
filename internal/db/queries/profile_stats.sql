@@ -73,6 +73,22 @@ SELECT
 FROM practice_log
 WHERE trick_id = $1 AND user_id = $2 AND metric = $3 AND deleted_at IS NULL;
 
+-- name: TricksCombinedStats :many
+-- TrickStats and TrickRecords folded over several tricks at once: the
+-- record across every trick that shares a pattern, say. One row per
+-- metric, as if the tricks were one.
+SELECT
+    metric,
+    SUM(attempts)::bigint AS total_attempts,
+    SUM(sum_value)::numeric AS total_value,
+    MAX(max_value)::numeric AS best,
+    (SUM(sum_value) / SUM(attempts))::numeric AS mean,
+    MAX(attempts) FILTER (WHERE grain = 'summary')::numeric AS longest_run,
+    MAX(performed_at)::timestamptz AS last_practiced_at
+FROM practice_log
+WHERE trick_id = ANY (sqlc.arg(trick_ids)::uuid[]) AND user_id = sqlc.arg(user_id) AND deleted_at IS NULL
+GROUP BY metric;
+
 -- name: LeastRecentlyPracticedTricks :many
 -- The user's tricks ordered by staleness: never-logged first, then oldest
 -- last-practiced. "The user's tricks" covers the ones they own plus any

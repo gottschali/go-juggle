@@ -1,6 +1,6 @@
 import type { HandSide } from '../lib/handSide'
 import { apiClient } from './client'
-import type { Comparator, Metric, MetricStats, PracticeLog, PracticeSession, SuggestedTrick } from './types'
+import type { Comparator, Metric, MetricStats, PatternStats, PracticeLog, PracticeSession, SuggestedTrick } from './types'
 
 export const fetchPracticeSessions = async (): Promise<PracticeSession[]> =>
   apiClient.get('practice-sessions').json<PracticeSession[]>()
@@ -75,6 +75,14 @@ export const deletePracticeLog = async (id: string): Promise<void> => {
 
 export const fetchTrickStats = async (trickId: string): Promise<MetricStats[]> =>
   apiClient.get(`tricks/${trickId}/stats`).json<MetricStats[]>()
+
+/**
+ * The user's other tricks for the same pattern (1663 and 6631 are one
+ * throw sequence), and the record over all of them together. Empty for a
+ * trick without a siteswap or without rotations of its own.
+ */
+export const fetchTrickPattern = async (trickId: string): Promise<PatternStats> =>
+  apiClient.get(`tricks/${trickId}/pattern`).json<PatternStats>()
 
 /** The user's tricks, least recently practiced first; excludeSnoozed leaves out those they snoozed in their suggestions. */
 export const fetchLeastRecentlyPracticed = async (limit = 5, excludeSnoozed = false): Promise<SuggestedTrick[]> =>

@@ -12,6 +12,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type metricStatsBody struct {
@@ -65,6 +66,17 @@ type activityBody struct {
 type achievedGoalBody struct {
 	Date string   `json:"date" doc:"Local date the goal was achieved, YYYY-MM-DD"`
 	Goal goalBody `json:"goal"`
+}
+
+// patternStatsBody is what a trick shares with its rotations: the user's
+// other tricks for the same pattern, and the record over all of them,
+// this trick included. Empty for a trick without a siteswap, or one with
+// no rotations of its own.
+type patternStatsBody struct {
+	Pattern    string            `json:"pattern" doc:"The canonical rotation the tricks' siteswaps share"`
+	Tricks     []trickBody       `json:"tricks" nullable:"false" doc:"The user's other tricks for this pattern"`
+	Stats      []metricStatsBody `json:"stats" nullable:"false" doc:"One per metric, over every trick for the pattern"`
+	TrickCount int               `json:"trickCount" doc:"How many tricks the record covers, this one included"`
 }
 
 type suggestedTrickBody struct {
@@ -215,6 +227,60 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			body[i] = toMetricStatsBody(r)
 		}
 		return &struct{ Body []metricStatsBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	// The user's other tricks for the same pattern, and the record over
+	// all of them together: 1663 and 6631 are the same throw sequence, so
+	// what you managed on one says something about the other.
+	huma.Get(api, "/tricks/{id}/pattern", func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{ Body patternStatsBody }, error) {
+		user, _ := UserFromContext(ctx)
+		trickID, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		trick, err := tricks.GetReadable(ctx, user.ID, trickID)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		view, err := tricks.View(ctx, trick)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to load the trick", err)
+		}
+		body := patternStatsBody{Pattern: service.CanonicalNotation(view.Siteswap), Tricks: []trickBody{}, Stats: []metricStatsBody{}}
+		if view.Siteswap == "" {
+			return &struct{ Body patternStatsBody }{Body: body}, nil
+		}
+		same, err := tricks.SamePattern(ctx, user.ID, view.Siteswap)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to look up the pattern's tricks", err)
+		}
+		ids := []pgtype.UUID{trickID}
+		others := make([]dbgen.Trick, 0, len(same))
+		for _, t := range same {
+			if t.ID == trickID {
+				continue
+			}
+			ids = append(ids, t.ID)
+			others = append(others, t)
+		}
+		if len(others) == 0 {
+			return &struct{ Body patternStatsBody }{Body: body}, nil
+		}
+		if body.Tricks, err = trickBodies(ctx, tricks, user.ID, others); err != nil {
+			return nil, err
+		}
+		rows, err := stats.CombinedStats(ctx, user.ID, ids)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to load the pattern's stats", err)
+		}
+		body.Stats = make([]metricStatsBody, len(rows))
+		for i, r := range rows {
+			body.Stats[i] = toMetricStatsBody(r)
+		}
+		body.TrickCount = len(ids)
+		return &struct{ Body patternStatsBody }{Body: body}, nil
 	}, requireAuth(api, auth))
 
 	// Tricks ordered by staleness (never-logged first), for both the

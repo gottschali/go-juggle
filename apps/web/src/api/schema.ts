@@ -1399,6 +1399,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/{id}/pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get tricks by ID pattern */
+        get: operations["get-tricks-by-id-pattern"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/{id}/references": {
         parameters: {
             query?: never;
@@ -2521,6 +2538,25 @@ export interface components {
             readonly $schema?: string;
             /** @description New trick name */
             name: string;
+        };
+        PatternStatsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PatternStatsBody.json
+             */
+            readonly $schema?: string;
+            /** @description The canonical rotation the tricks' siteswaps share */
+            pattern: string;
+            /** @description One per metric, over every trick for the pattern */
+            stats: components["schemas"]["MetricStatsBody"][];
+            /**
+             * Format: int64
+             * @description How many tricks the record covers, this one included
+             */
+            trickCount: number;
+            /** @description The user's other tricks for this pattern */
+            tricks: components["schemas"]["TrickBody"][];
         };
         PlanBody: {
             /**
@@ -7313,6 +7349,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoteBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-tricks-by-id-pattern": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternStatsBody"];
                 };
             };
             /** @description Error */

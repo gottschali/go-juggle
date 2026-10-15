@@ -323,6 +323,66 @@ func (q *Queries) TrickStats(ctx context.Context, arg TrickStatsParams) ([]Trick
 	return items, nil
 }
 
+const tricksCombinedStats = `-- name: TricksCombinedStats :many
+SELECT
+    metric,
+    SUM(attempts)::bigint AS total_attempts,
+    SUM(sum_value)::numeric AS total_value,
+    MAX(max_value)::numeric AS best,
+    (SUM(sum_value) / SUM(attempts))::numeric AS mean,
+    MAX(attempts) FILTER (WHERE grain = 'summary')::numeric AS longest_run,
+    MAX(performed_at)::timestamptz AS last_practiced_at
+FROM practice_log
+WHERE trick_id = ANY ($1::uuid[]) AND user_id = $2 AND deleted_at IS NULL
+GROUP BY metric
+`
+
+type TricksCombinedStatsParams struct {
+	TrickIds []pgtype.UUID `json:"trick_ids"`
+	UserID   pgtype.UUID   `json:"user_id"`
+}
+
+type TricksCombinedStatsRow struct {
+	Metric          Metric             `json:"metric"`
+	TotalAttempts   int64              `json:"total_attempts"`
+	TotalValue      pgtype.Numeric     `json:"total_value"`
+	Best            pgtype.Numeric     `json:"best"`
+	Mean            pgtype.Numeric     `json:"mean"`
+	LongestRun      pgtype.Numeric     `json:"longest_run"`
+	LastPracticedAt pgtype.Timestamptz `json:"last_practiced_at"`
+}
+
+// TrickStats and TrickRecords folded over several tricks at once: the
+// record across every trick that shares a pattern, say. One row per
+// metric, as if the tricks were one.
+func (q *Queries) TricksCombinedStats(ctx context.Context, arg TricksCombinedStatsParams) ([]TricksCombinedStatsRow, error) {
+	rows, err := q.db.Query(ctx, tricksCombinedStats, arg.TrickIds, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TricksCombinedStatsRow{}
+	for rows.Next() {
+		var i TricksCombinedStatsRow
+		if err := rows.Scan(
+			&i.Metric,
+			&i.TotalAttempts,
+			&i.TotalValue,
+			&i.Best,
+			&i.Mean,
+			&i.LongestRun,
+			&i.LastPracticedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const tricksSideStats = `-- name: TricksSideStats :many
 SELECT
     trick_id,
