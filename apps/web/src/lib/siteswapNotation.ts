@@ -57,3 +57,18 @@ export function isSameSiteswap(a: string, b: string): boolean {
   const y = clean(b)
   return x.length > 0 && x.length === y.length && (x + x).includes(y)
 }
+
+/**
+ * Whether a search string appears in notation read as a cycle: 1663, 316
+ * and 16 all find 6631, since a pattern can be written starting from any
+ * of its throws. Only for bracket-free vanilla notation, where every
+ * rotation is a shift of the characters; anything else never matches.
+ */
+export function matchesRotation(notation: string, search: string): boolean {
+  const clean = (s: string) => s.replace(/\s+/g, '').toLowerCase()
+  const haystack = clean(notation)
+  const needle = clean(search)
+  if (needle.length === 0 || needle.length > haystack.length) return false
+  if (!/^[0-9a-z]+$/.test(haystack) || !/^[0-9a-z]+$/.test(needle)) return false
+  return (haystack + haystack).includes(needle)
+}

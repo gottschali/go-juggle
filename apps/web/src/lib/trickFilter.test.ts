@@ -27,6 +27,11 @@ describe('filterTricks', () => {
     expect(ids(filterTricks(rows, { ...emptyTrickFilter, search: 'MESS' }, tags))).toEqual(['b'])
     expect(ids(filterTricks(rows, { ...emptyTrickFilter, search: '74' }, tags))).toEqual(['c'])
   })
+  it('searches the rotations of a siteswap', () => {
+    expect(ids(filterTricks(rows, { ...emptyTrickFilter, search: '447' }, tags))).toEqual(['c'])
+    expect(ids(filterTricks(rows, { ...emptyTrickFilter, search: '474' }, tags))).toEqual(['c'])
+    expect(ids(filterTricks(rows, { ...emptyTrickFilter, search: '477' }, tags))).toEqual([])
+  })
   it('filters by props, all given tags, and difficulty', () => {
     expect(ids(filterTricks(rows, { ...emptyTrickFilter, props: [5] }, tags))).toEqual(['c'])
     expect(ids(filterTricks(rows, { ...emptyTrickFilter, tagIds: ['warmup', 'technical'] }, tags))).toEqual(['b'])
