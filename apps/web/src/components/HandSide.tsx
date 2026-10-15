@@ -29,7 +29,11 @@ export function HandSidePicker({
 }: {
   value: HandSide | ''
   onChange: (side: HandSide | '') => void
-  /** What no side is called: "Any" for a log, "Both" for a goal. */
+  /**
+   * What no side is called: "Any" for a log, which is simply not saying,
+   * and "Either" for a goal or a bar, where the logs of both hands and
+   * the untagged ones all count towards it.
+   */
   anyLabel?: string
 }) {
   return (

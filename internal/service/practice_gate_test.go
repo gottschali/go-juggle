@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func TestSessionStatsValue(t *testing.T) {
@@ -132,5 +133,65 @@ func TestRingsAt(t *testing.T) {
 		if _, ok := RingsAt(tc.metric, tc.stat, tc.alarm, 600); ok {
 			t.Errorf("%s: should not ring", tc.name)
 		}
+	}
+}
+
+// sessionValue folds the per-side rows SessionTrickStats returns. A bar
+// that names no side counts the whole session's work on the trick, which
+// is what a user who logged a left run and an untagged one expects.
+func TestSessionValueFoldsSides(t *testing.T) {
+	trick := pgtype.UUID{Bytes: [16]byte{1}, Valid: true}
+	other := pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
+	num := func(f float64) pgtype.Numeric {
+		n, err := numericFromFloat64(f)
+		if err != nil {
+			t.Fatalf("numericFromFloat64(%v): %v", f, err)
+		}
+		return n
+	}
+	left := dbgen.NullHandSide{HandSide: dbgen.HandSideLeft, Valid: true}
+	right := dbgen.NullHandSide{HandSide: dbgen.HandSideRight, Valid: true}
+	stats := []dbgen.SessionTrickStatsRow{
+		// A left run of 43 over two attempts, a right one of 63, and an
+		// untagged one of 20.
+		{TrickID: trick, Metric: dbgen.MetricCatches, Side: left, Best: num(43), Total: num(70), Attempts: 2},
+		{TrickID: trick, Metric: dbgen.MetricCatches, Side: right, Best: num(63), Total: num(63), Attempts: 1},
+		{TrickID: trick, Metric: dbgen.MetricCatches, Best: num(20), Total: num(20), Attempts: 1},
+		// Another trick, and another metric, are none of this bar's business.
+		{TrickID: other, Metric: dbgen.MetricCatches, Best: num(999), Total: num(999), Attempts: 1},
+		{TrickID: trick, Metric: dbgen.MetricDuration, Best: num(900), Total: num(900), Attempts: 1},
+	}
+	bar := func(stat dbgen.CriterionStat, side *dbgen.HandSide) Bar {
+		return Bar{Metric: dbgen.MetricCatches, Stat: stat, Comparator: dbgen.ComparatorGte, Target: 50, Side: side}
+	}
+
+	for _, tc := range []struct {
+		name string
+		bar  Bar
+		want float64
+	}{
+		{"best over every side", bar(dbgen.CriterionStatBest, nil), 63},
+		{"total over every side", bar(dbgen.CriterionStatTotal, nil), 153},
+		{"attempts over every side", bar(dbgen.CriterionStatCount, nil), 4},
+		// 153 catches over 4 attempts, not the mean of the three means.
+		{"mean over every side", bar(dbgen.CriterionStatMean, nil), 153.0 / 4},
+		{"best on the left only", bar(dbgen.CriterionStatBest, ptr(dbgen.HandSideLeft)), 43},
+		{"best on the right only", bar(dbgen.CriterionStatBest, ptr(dbgen.HandSideRight)), 63},
+	} {
+		got, read := sessionValue(stats, trick, tc.bar)
+		if !read {
+			t.Errorf("%s: nothing read", tc.name)
+			continue
+		}
+		if got != tc.want {
+			t.Errorf("%s = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+
+	// Nothing logged in the bar's metric is "not in this bar's terms",
+	// which grading must not read as a miss.
+	empty := Bar{Metric: dbgen.MetricCatches, Stat: dbgen.CriterionStatBest, Comparator: dbgen.ComparatorGte, Target: 50}
+	if _, read := sessionValue(nil, trick, empty); read {
+		t.Error("an empty session should read nothing")
 	}
 }

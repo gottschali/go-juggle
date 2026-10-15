@@ -332,7 +332,7 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
           />
         </>
       )}
-      {oneSided ? <HandSidePicker value={side} onChange={setSide} anyLabel="Both" /> : null}
+      {oneSided ? <HandSidePicker value={side} onChange={setSide} anyLabel="Either" /> : null}
       <Button size="xs" variant="light" onClick={() => mutation.mutate()} loading={mutation.isPending} disabled={!ready}>
         Add goal
       </Button>

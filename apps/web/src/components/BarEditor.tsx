@@ -123,7 +123,7 @@ export function BarEditor({
           onValueChange={setTarget}
           siteswap={siteswap ?? null}
         />
-        {isOneSided(siteswap) ? <HandSidePicker value={side} onChange={setSide} anyLabel="Both" /> : null}
+        {isOneSided(siteswap) ? <HandSidePicker value={side} onChange={setSide} anyLabel="Either" /> : null}
       </Group>
 
       <Stack gap={2}>
