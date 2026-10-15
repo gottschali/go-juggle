@@ -225,7 +225,10 @@ function EntryRow<E extends PlanListEntry>({
           color={neutralColor}
           size="sm"
           aria-label="Drag to reorder"
-          style={{ cursor: 'grab' }}
+          // PointerSensor only sees a touch drag if the browser is told
+          // not to scroll from the handle instead (dnd-kit's touch-action
+          // requirement), which is why reordering did nothing on a phone.
+          style={{ cursor: 'grab', touchAction: 'none' }}
           {...attributes}
           {...listeners}
         >
