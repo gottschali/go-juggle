@@ -542,7 +542,16 @@ function EntryRow({
     >
       <Group gap="xs" wrap="nowrap">
         {editable ? (
-          <ActionIcon variant="subtle" color={neutralColor} aria-label="Drag to reorder" style={{ cursor: 'grab' }} {...attributes} {...listeners}>
+          <ActionIcon
+            variant="subtle"
+            color={neutralColor}
+            aria-label="Drag to reorder"
+            // Touch drags need the handle to opt out of scrolling; see
+            // the same note in PlanEntryList.
+            style={{ cursor: 'grab', touchAction: 'none' }}
+            {...attributes}
+            {...listeners}
+          >
             <DragHandleIcon size={16} />
           </ActionIcon>
         ) : null}
