@@ -58,6 +58,7 @@ export { CornersOutIcon as FullscreenIcon } from '@phosphor-icons/react/dist/ico
 export { CornersInIcon as ExitFullscreenIcon } from '@phosphor-icons/react/dist/icons/CornersIn'
 export { SortAscendingIcon } from '@phosphor-icons/react/dist/icons/SortAscending'
 export { SortDescendingIcon } from '@phosphor-icons/react/dist/icons/SortDescending'
+export { SortAscendingIcon as SortIcon } from '@phosphor-icons/react/dist/icons/SortAscending'
 
 // Playback and recording
 export { PlayIcon } from '@phosphor-icons/react/dist/icons/Play'
