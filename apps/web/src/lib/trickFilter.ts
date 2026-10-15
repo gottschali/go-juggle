@@ -1,5 +1,6 @@
 import type { Trick } from '../api/types'
 import { matchesSearch } from './search'
+import { matchesRotation } from './siteswapNotation'
 
 /** A trick as tables of tricks show it: with when it was last practiced, if ever. */
 export interface TrickRow {
@@ -9,7 +10,11 @@ export interface TrickRow {
 
 /** What a table of tricks is narrowed down to. Empty fields don't filter. */
 export interface TrickFilter {
-  /** Matched loosely (see matchesSearch) against the name and the siteswap. */
+  /**
+   * Matched loosely (see matchesSearch) against the name and the
+   * siteswap, and against every rotation of the siteswap: 1663 finds the
+   * trick kept as 6631.
+   */
   search: string
   /** Prop counts to keep; a trick without one never matches a non-empty list. */
   props: number[]
@@ -30,7 +35,13 @@ export function filterTricks<R extends TrickRow>(rows: R[], filter: TrickFilter,
   const [minDifficulty, maxDifficulty] = filter.difficulty
   const difficultyFilters = minDifficulty > 1 || maxDifficulty < 10
   return rows.filter(({ trick }) => {
-    if (search && !matchesSearch(`${trick.name ?? ''}\n${trick.siteswap ?? ''}`, search)) return false
+    if (
+      search &&
+      !matchesSearch(`${trick.name ?? ''}\n${trick.siteswap ?? ''}`, search) &&
+      !(trick.siteswap && matchesRotation(trick.siteswap, search))
+    ) {
+      return false
+    }
     if (filter.props.length > 0 && (trick.props == null || !filter.props.includes(trick.props))) return false
     if (filter.tagIds.length > 0) {
       const tags = tagsByTrick.get(trick.id) ?? []
