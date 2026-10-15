@@ -48,8 +48,9 @@ import { PracticeLogTable } from '../components/PracticeLogTable'
 import { PracticeActivity } from '../components/PracticeActivity'
 import { RequireSession } from '../components/RequireSession'
 import { ListGroup } from '../components/TrickListsPanel'
+import { ListIcon } from '../components/ListIcon'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { trickHref } from '../lib/routes'
+import { listHref, trickHref } from '../lib/routes'
 import type { ListOrder } from '../lib/listSort'
 import classes from './ProfilePage.module.css'
 import { AppVersionSettings } from '../components/AppVersionSettings'
@@ -173,6 +174,8 @@ function ListsTab() {
 function GoalsTab() {
   const [order, setOrder] = useState<GoalOrder>('progress')
   const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
+  // Names the list a goal sits on, so the row can link to it.
+  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
   const goals = goalsQuery.data ?? []
 
   if (goalsQuery.isLoading) return <Loader size="sm" />
@@ -210,6 +213,20 @@ function GoalsTab() {
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm">{goalSummary(g)}</Text>
+                </Table.Td>
+                <Table.Td>
+                  {(() => {
+                    const list = g.listId ? listsQuery.data?.find((l) => l.id === g.listId) : undefined
+                    if (!list) return null
+                    return (
+                      <Anchor component={Link} to={listHref(list.id)} size="xs" c="dimmed">
+                        <Group gap={2} wrap="nowrap">
+                          <ListIcon name={list.icon} size={12} />
+                          {list.name}
+                        </Group>
+                      </Anchor>
+                    )
+                  })()}
                 </Table.Td>
                 <Table.Td w={160}>
                   <Progress value={g.progress * 100} size="sm" color={g.achieved ? achievedColor : accentColor} />
