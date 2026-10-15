@@ -133,6 +133,7 @@ export { CodeIcon } from '@phosphor-icons/react/dist/icons/Code'
 // Tricks
 export { GraphIcon as TrickGraphIcon } from '@phosphor-icons/react/dist/icons/Graph'
 export { TagIcon } from '@phosphor-icons/react/dist/icons/Tag'
+export { PaletteIcon as ColorIcon } from '@phosphor-icons/react/dist/icons/Palette'
 export { HandPalmIcon as HandSideIcon } from '@phosphor-icons/react/dist/icons/HandPalm'
 export { GitMergeIcon as MergeIcon } from '@phosphor-icons/react/dist/icons/GitMerge'
 

@@ -1,14 +1,54 @@
-import { ActionIcon, Badge, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core'
-import { AddIcon, DeleteIcon, EditIcon } from '../icons'
+import { ActionIcon, Badge, Button, ColorSwatch, Group, Modal, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import { AddIcon, ColorIcon, DeleteIcon, EditIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
-import { createTag, deleteTag, fetchTags, renameTag } from '../api/tags'
+import { createTag, deleteTag, fetchTags, updateTag } from '../api/tags'
 import type { Tag } from '../api/types'
 import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
-import { dangerColor } from '../colors'
+import { dangerColor, tagPalette, themeVar } from '../colors'
+
+/**
+ * Picks a tag's color from the palette, or clears it back to the one
+ * derived from its id. The palette is categorical: ten colors a tag can
+ * be told apart by, not a scale.
+ */
+function TagColorPicker({ tag, onPick, saving }: { tag: Tag; onPick: (color: string) => void; saving: boolean }) {
+  return (
+    <Popover position="bottom-end" withArrow>
+      <Popover.Target>
+        <Tooltip label="Color">
+          <ActionIcon size="sm" variant="subtle" aria-label={`Color ${tag.name}`} loading={saving}>
+            <ColorIcon size={14} />
+          </ActionIcon>
+        </Tooltip>
+      </Popover.Target>
+      <Popover.Dropdown p="xs">
+        <Stack gap={6}>
+          <Group gap={6} maw={170}>
+            {tagPalette.map((color) => (
+              <ColorSwatch
+                key={color}
+                component="button"
+                type="button"
+                color={themeVar(color)}
+                size={20}
+                aria-label={color}
+                onClick={() => onPick(color)}
+                style={{ cursor: 'pointer' }}
+              />
+            ))}
+          </Group>
+          <Button size="xs" variant="subtle" onClick={() => onPick('')} disabled={!tag.color}>
+            Pick for me
+          </Button>
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
+  )
+}
 
 function TagManageRow({ tag }: { tag: Tag }) {
   const queryClient = useQueryClient()
@@ -23,11 +63,16 @@ function TagManageRow({ tag }: { tag: Tag }) {
   }
 
   const renameMutation = useMutation({
-    mutationFn: (newName: string) => renameTag(tag.id, newName),
+    mutationFn: (newName: string) => updateTag(tag.id, { name: newName }),
     onSuccess: () => {
       setEditing(false)
       invalidate()
     },
+  })
+
+  const recolorMutation = useMutation({
+    mutationFn: (color: string) => updateTag(tag.id, { color }),
+    onSuccess: invalidate,
   })
 
   return (
@@ -43,12 +88,13 @@ function TagManageRow({ tag }: { tag: Tag }) {
           </Button>
         </Group>
       ) : (
-        <Badge variant="light" color={tagColor(tag.id)}>
+        <Badge variant="light" color={tagColor(tag)}>
           {tag.name}
         </Badge>
       )}
       {editing || tag.isFixed ? null : (
         <Group gap={4} wrap="nowrap">
+          <TagColorPicker tag={tag} onPick={(color) => recolorMutation.mutate(color)} saving={recolorMutation.isPending} />
           <ActionIcon size="sm" variant="subtle" aria-label={`Rename ${tag.name}`} onClick={() => setEditing(true)}>
             <EditIcon size={14} />
           </ActionIcon>

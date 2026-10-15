@@ -384,7 +384,10 @@ type Querier interface {
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)
 	UpdatePracticeSessionTimes(ctx context.Context, arg UpdatePracticeSessionTimesParams) (PracticeSession, error)
 	UpdatePracticeTemplate(ctx context.Context, arg UpdatePracticeTemplateParams) (PracticeTemplate, error)
-	UpdateTagName(ctx context.Context, arg UpdateTagNameParams) (Tag, error)
+	// Renames a tag and sets its color. Both are given in full: a NULL name
+	// keeps the current one, and a NULL color clears it back to the derived
+	// one, so the caller says which of the two it means.
+	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
 	UpdateTemplateItem(ctx context.Context, arg UpdateTemplateItemParams) (PracticeTemplateItem, error)
 	UpdateTrick(ctx context.Context, arg UpdateTrickParams) (Trick, error)
 	UpdateTrickList(ctx context.Context, arg UpdateTrickListParams) (TrickList, error)

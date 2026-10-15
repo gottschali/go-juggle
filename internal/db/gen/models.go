@@ -828,6 +828,7 @@ type Tag struct {
 	UpdatedBy pgtype.UUID        `json:"updated_by"`
 	DeletedAt pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy pgtype.UUID        `json:"deleted_by"`
+	Color     pgtype.Text        `json:"color"`
 }
 
 type Trick struct {

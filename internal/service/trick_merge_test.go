@@ -151,7 +151,7 @@ func TestTrickService_Merge(t *testing.T) {
 	}
 
 	// Tags, list places, notes.
-	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "plz"))
+	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "plz"), nil)
 	if err != nil {
 		t.Fatalf("tag: %v", err)
 	}

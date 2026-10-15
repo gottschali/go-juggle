@@ -2526,8 +2526,10 @@ export interface components {
              * @example /api/v1/schemas/Patch-tags-by-idRequest.json
              */
             readonly $schema?: string;
+            /** @description A palette color name; empty clears it */
+            color?: string;
             /** @description New tag name */
-            name: string;
+            name?: string;
         };
         "Patch-tricks-by-idRequest": {
             /**
@@ -2954,6 +2956,8 @@ export interface components {
              * @example /api/v1/schemas/Post-tagsRequest.json
              */
             readonly $schema?: string;
+            /** @description A palette color name; omitted lets the app derive one */
+            color?: string;
             /** @description Client-generated UUIDv7 */
             id: string;
             /** @description Tag name */
@@ -3432,6 +3436,8 @@ export interface components {
              * @example /api/v1/schemas/TagBody.json
              */
             readonly $schema?: string;
+            /** @description The tag's palette color, null when the app derives one from its id */
+            color: string | null;
             id: string;
             /** @description System tags (owned by no user) can't be renamed or deleted */
             isFixed: boolean;
