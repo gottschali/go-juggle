@@ -1,0 +1,41 @@
+import { Anchor, Breadcrumbs, Container, Stack } from '@mantine/core'
+import { Link, useParams } from 'react-router-dom'
+import account from '../content/help/account.md?raw'
+import goals from '../content/help/goals.md?raw'
+import index from '../content/help/index.md?raw'
+import lists from '../content/help/lists.md?raw'
+import plans from '../content/help/plans.md?raw'
+import practice from '../content/help/practice.md?raw'
+import tags from '../content/help/tags.md?raw'
+import tricks from '../content/help/tricks.md?raw'
+import { MarkdownContent } from '../components/MarkdownContent'
+
+/**
+ * The help articles, written in Markdown under src/content/help: what the
+ * app's concepts are and what they are for. The index links them all, and
+ * `helpHref` (lib/routes) is how the rest of the app points at one.
+ */
+const articles = { index, account, goals, lists, plans, practice, tags, tricks } as const
+
+export type HelpTopic = Exclude<keyof typeof articles, 'index'>
+
+/** One help article, or the index for no topic and for a topic that doesn't exist. */
+export function HelpPage() {
+  const { topic } = useParams<{ topic?: string }>()
+  const known = topic && topic in articles && topic !== 'index' ? (topic as HelpTopic) : null
+
+  return (
+    <Container size="sm" py="md">
+      <Stack gap="sm">
+        {known ? (
+          <Breadcrumbs>
+            <Anchor component={Link} to="/help" size="sm">
+              Help
+            </Anchor>
+          </Breadcrumbs>
+        ) : null}
+        <MarkdownContent markdown={articles[known ?? 'index']} />
+      </Stack>
+    </Container>
+  )
+}

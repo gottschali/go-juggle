@@ -1,8 +1,10 @@
-import { Alert, Button, Checkbox, Group, PasswordInput, SegmentedControl, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Anchor, Button, Checkbox, Group, PasswordInput, SegmentedControl, Stack, Text, TextInput } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { errorMessage, login, register, USERNAME_PATTERN } from '../api/auth'
 import { dangerColor } from '../colors'
+import { helpHref } from '../lib/routes'
 
 type Mode = 'login' | 'register'
 
@@ -48,6 +50,12 @@ export function LoginForm() {
             { value: 'register', label: 'Create account' },
           ]}
         />
+        <Text size="xs" c="dimmed">
+          The siteswap tools need no account.{' '}
+          <Anchor component={Link} to={helpHref('account')} size="xs" inherit>
+            What an account is for
+          </Anchor>
+        </Text>
         <TextInput
           label="Email"
           type="email"

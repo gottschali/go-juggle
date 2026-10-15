@@ -9,8 +9,15 @@ export const sessionHref = (id: string) => `/apps/practice-log/sessions/${id}`
 export const planHref = (id: string) => `/apps/practice-log/plans/${id}`
 export const templateHref = (id: string) => `/apps/practice-log/templates/${id}`
 
+/**
+ * A help article, or the help index without a topic. The topics are the
+ * files under src/content/help (see pages/HelpPage).
+ */
+export const helpHref = (topic?: string) => (topic ? `/help/${topic}` : '/help')
+
 /** The static pages, linked from the sidebar's footer and the settings. */
 export const staticPages = [
+  { to: '/help', label: 'Help' },
   { to: '/about', label: 'About' },
   { to: '/privacy', label: 'Privacy' },
   { to: '/changelog', label: 'Changelog' },

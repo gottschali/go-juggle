@@ -18,6 +18,7 @@ import { MiniAppPage } from './pages/MiniAppPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { AdminPage } from './pages/AdminPage'
 import { StaticPage } from './pages/StaticPage'
+import { HelpPage } from './pages/HelpPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -57,7 +58,7 @@ const router = createBrowserRouter(
       path: '/',
       element: <App />,
       errorElement: <RouterErrorPage />,
-      children: [{ index: true, element: <Dashboard /> }, { path: 'profile', element: <ProfilePage /> }, { path: 'admin', element: <AdminPage /> }, { path: 'about', element: <StaticPage name="about" /> }, { path: 'privacy', element: <StaticPage name="privacy" /> }, { path: 'changelog', element: <StaticPage name="changelog" /> }, { path: 'jif', element: <StaticPage name="jif" /> }, ...appRoutes, { path: 'apps/projects', element: <LegacyProjectRedirect /> }, { path: 'apps/projects/:projectId', element: <LegacyProjectRedirect /> }],
+      children: [{ index: true, element: <Dashboard /> }, { path: 'profile', element: <ProfilePage /> }, { path: 'admin', element: <AdminPage /> }, { path: 'about', element: <StaticPage name="about" /> }, { path: 'privacy', element: <StaticPage name="privacy" /> }, { path: 'changelog', element: <StaticPage name="changelog" /> }, { path: 'jif', element: <StaticPage name="jif" /> }, { path: 'help', element: <HelpPage /> }, { path: 'help/:topic', element: <HelpPage /> }, ...appRoutes, { path: 'apps/projects', element: <LegacyProjectRedirect /> }, { path: 'apps/projects/:projectId', element: <LegacyProjectRedirect /> }],
     },
   ],
   { basename: routerBasename },

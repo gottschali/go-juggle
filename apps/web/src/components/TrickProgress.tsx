@@ -44,6 +44,7 @@ import { HandSideBadge, HandSidePicker } from './HandSide'
 import { invalidatePracticeData } from '../lib/practiceQueries'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { GoalAchieveButton } from './GoalAchieveButton'
+import { HelpLink } from './HelpLink'
 import { LogPracticeForm } from './LogPracticeForm'
 import { ListIcon } from './ListIcon'
 import { MetricValueInput } from './MetricValueInput'
@@ -426,9 +427,12 @@ export function TrickProgress({ trickId, props, siteswap }: { trickId: string; p
   return (
     <>
       <Stack gap={4}>
-        <Text size="sm" fw={500}>
-          Log practice
-        </Text>
+        <Group gap={4}>
+          <Text size="sm" fw={500}>
+            Log practice
+          </Text>
+          <HelpLink topic="practice" label="What a log is, how sessions group them, and the records they add up to" />
+        </Group>
         <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
       </Stack>
 
@@ -455,9 +459,12 @@ export function TrickProgress({ trickId, props, siteswap }: { trickId: string; p
       </Stack>
 
       <Stack gap={4}>
-        <Text size="sm" fw={500}>
-          Goals
-        </Text>
+        <Group gap={4}>
+          <Text size="sm" fw={500}>
+            Goals
+          </Text>
+          <HelpLink topic="goals" label="Goals read from your logs, and goals you tick off yourself" />
+        </Group>
         {sortGoals(goalsQuery.data ?? [], 'completion').map((g) => (
           <GoalRow key={g.id} goal={g} />
         ))}

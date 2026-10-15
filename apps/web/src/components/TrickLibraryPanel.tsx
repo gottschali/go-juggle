@@ -13,6 +13,7 @@ import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { uuidv7 } from '../lib/uuid'
 import { DuplicateTricksModal } from './DuplicateTricksModal'
 import { ImportTricksWizard } from './ImportTricksWizard'
+import { HelpLink } from './HelpLink'
 import { ManageTagsModal } from './ManageTagsModal'
 import { MergeTricksModal } from './MergeTricksModal'
 import { RequireSession } from './RequireSession'
@@ -72,7 +73,10 @@ function TrickLibrary() {
   return (
     <Stack gap="sm">
       <Group justify="space-between">
-        <Title order={4}>Your tricks</Title>
+        <Group gap={4}>
+          <Title order={4}>Your tricks</Title>
+          <HelpLink topic="tricks" label="What a trick carries: a pattern, links, related tricks, tags and your notes" />
+        </Group>
         <Group gap="xs">
           <Tooltip label="How your tricks connect: prerequisites, variations, and related tricks">
             <Button size="xs" variant="subtle" leftSection={<TrickGraphIcon size={14} />} onClick={() => setGraphOpened(true)}>

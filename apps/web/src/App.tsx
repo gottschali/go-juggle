@@ -24,6 +24,7 @@ import { ActiveSessionProvider } from "./context/ActiveSessionProvider";
 import { PracticeReminder } from "./components/PracticeReminder";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { useCurrentUser } from "./hooks/useCurrentUser";
+import { LoginButton } from "./components/LoginButton";
 import { useDetectedSiteswap } from "./hooks/useDetectedSiteswap";
 import { useEdgeSwipe } from "./hooks/useEdgeSwipe";
 
@@ -190,7 +191,11 @@ function App() {
                     <AccountIcon size={22} />
                   </ActionIcon>
                 </Tooltip>
-              ) : null}
+              ) : meQuery.isLoading ? null : (
+                // The same corner, signed out: the way in rather than a
+                // profile that is nobody's.
+                <LoginButton label="Log in" />
+              )}
             </Group>
           </Group>
         </AppShell.Header>
