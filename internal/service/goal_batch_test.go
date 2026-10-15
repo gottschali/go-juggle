@@ -14,21 +14,21 @@ func TestGoalBatchService_Set(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 	tricks := NewTrickService(q, pool)
-	projects := NewProjectService(q, pool)
+	lists := NewListService(q, pool)
 	batches := NewGoalBatchService(q, pool)
 
 	cascade, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Siteswap: "3"})
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
-	project, err := projects.Create(ctx, owner.ID, newTestUUID(t), "100 each", nil, nil)
+	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{Name: "100 each", Visibility: dbgen.ListVisibilityPrivate})
 	if err != nil {
-		t.Fatalf("create project: %v", err)
+		t.Fatalf("create list: %v", err)
 	}
 
 	params := GoalBatchParams{
 		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte,
-		ProjectID: project.ID,
+		ListID: list.ID,
 		Items: []GoalBatchItem{
 			{ID: newTestUUID(t), TrickID: cascade.ID, Target: 100},
 			{ID: newTestUUID(t), Siteswap: "441", Target: 100},
@@ -44,9 +44,12 @@ func TestGoalBatchService_Set(t *testing.T) {
 	if _, err := tricks.FindForSiteswap(ctx, owner.ID, "441"); err != nil {
 		t.Errorf("the siteswap item should have created a trick for 441: %v", err)
 	}
-	view, err := projects.Get(ctx, owner.ID, project.ID)
+	view, err := lists.GetReadable(ctx, owner.ID, list.ID)
 	if err != nil || len(view.Goals) != 2 {
-		t.Fatalf("project = %+v, %v; want both goals", view.Goals, err)
+		t.Fatalf("list = %+v, %v; want both goals", view.Goals, err)
+	}
+	if entries, err := lists.Entries(ctx, owner.ID, list.ID); err != nil || len(entries) != 2 {
+		t.Fatalf("list entries = %+v, %v; want the goals' tricks on the list", entries, err)
 	}
 
 	// Setting the same goals again reuses them.
@@ -62,13 +65,13 @@ func TestGoalBatchService_Set(t *testing.T) {
 		t.Errorf("user has %d goals, want 2", len(all))
 	}
 
-	// Someone else's project, or an item without a trick, sets nothing.
+	// Someone else's list, or an item without a trick, sets nothing.
 	other := createTestUser(t, q)
 	if _, err := batches.Set(ctx, other.ID, GoalBatchParams{
 		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte,
-		ProjectID: project.ID, Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "3", Target: 1}},
+		ListID: list.ID, Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "3", Target: 1}},
 	}); !errors.Is(err, ErrNotFound) {
-		t.Errorf("someone else's project: err = %v, want ErrNotFound", err)
+		t.Errorf("someone else's list: err = %v, want ErrNotFound", err)
 	}
 	if _, err := batches.Set(ctx, owner.ID, GoalBatchParams{
 		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte,
@@ -83,21 +86,21 @@ func TestGoalBatchService_Set(t *testing.T) {
 }
 
 // The PLZ Challenge's goals: custom ones, two rotations on one trick, and
-// they replace the project's earlier catches goals.
+// they replace the list's earlier catches goals.
 func TestGoalBatchService_SetCustom(t *testing.T) {
 	q, pool := newTestDB(t)
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 	tricks := NewTrickService(q, pool)
-	projects := NewProjectService(q, pool)
+	lists := NewListService(q, pool)
 	batches := NewGoalBatchService(q, pool)
 
-	project, err := projects.Create(ctx, owner.ID, newTestUUID(t), "PLZ Challenge", nil, nil)
+	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{Name: "PLZ Challenge", Visibility: dbgen.ListVisibilityPrivate})
 	if err != nil {
-		t.Fatalf("create project: %v", err)
+		t.Fatalf("create list: %v", err)
 	}
 	old, err := batches.Set(ctx, owner.ID, GoalBatchParams{
-		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, ProjectID: project.ID,
+		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, ListID: list.ID,
 		Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "1663", Target: 8}},
 	})
 	if err != nil {
@@ -105,8 +108,8 @@ func TestGoalBatchService_SetCustom(t *testing.T) {
 	}
 
 	params := GoalBatchParams{
-		ProjectID:           project.ID,
-		ReplaceProjectGoals: true,
+		ListID:           list.ID,
+		ReplaceListGoals: true,
 		Items: []GoalBatchItem{
 			{ID: newTestUUID(t), Siteswap: "1663", Description: "PLZ Challenge 1663"},
 			{ID: newTestUUID(t), Siteswap: "6631", Description: "PLZ Challenge 6631"},
@@ -125,9 +128,9 @@ func TestGoalBatchService_SetCustom(t *testing.T) {
 	if same, _ := tricks.SamePattern(ctx, owner.ID, "1663"); len(same) != 1 {
 		t.Errorf("tricks for 1663's pattern = %d, want 1", len(same))
 	}
-	view, err := projects.Get(ctx, owner.ID, project.ID)
+	view, err := lists.GetReadable(ctx, owner.ID, list.ID)
 	if err != nil || len(view.Goals) != 2 {
-		t.Fatalf("project goals = %+v, %v; want just the two custom goals", view.Goals, err)
+		t.Fatalf("list goals = %+v, %v; want just the two custom goals", view.Goals, err)
 	}
 	if all, _ := NewGoalService(q).ListByUser(ctx, owner.ID); len(all) != 3 {
 		t.Errorf("user has %d goals, want 3: the replaced one stays on its trick", len(all))
@@ -146,8 +149,8 @@ func TestGoalBatchService_SetCustom(t *testing.T) {
 		t.Errorf("custom goal without text: err = %v, want ErrInvalidGoal", err)
 	}
 	if _, err := batches.Set(ctx, owner.ID, GoalBatchParams{
-		ReplaceProjectGoals: true, Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "3", Description: "x"}},
+		ReplaceListGoals: true, Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "3", Description: "x"}},
 	}); !errors.Is(err, ErrInvalidBatch) {
-		t.Errorf("replacing without a project: err = %v, want ErrInvalidBatch", err)
+		t.Errorf("replacing without a list: err = %v, want ErrInvalidBatch", err)
 	}
 }

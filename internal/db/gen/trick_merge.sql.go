@@ -11,22 +11,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const copyProjectGoalMemberships = `-- name: CopyProjectGoalMemberships :exec
-INSERT INTO project_goal (project_id, goal_id, created_at)
-SELECT project_id, $1::uuid, created_at
-FROM project_goal
-WHERE goal_id = $2::uuid
-ON CONFLICT (project_id, goal_id) DO NOTHING
+const adoptGoalTrickList = `-- name: AdoptGoalTrickList :exec
+UPDATE goal k
+SET trick_list_id = d.trick_list_id
+FROM goal d
+WHERE k.id = $1::uuid AND d.id = $2::uuid
+  AND k.trick_list_id IS NULL AND d.trick_list_id IS NOT NULL
 `
 
-type CopyProjectGoalMembershipsParams struct {
+type AdoptGoalTrickListParams struct {
 	GoalID     pgtype.UUID `json:"goal_id"`
 	FromGoalID pgtype.UUID `json:"from_goal_id"`
 }
 
-// Puts goal_id into every project from_goal_id is in.
-func (q *Queries) CopyProjectGoalMemberships(ctx context.Context, arg CopyProjectGoalMembershipsParams) error {
-	_, err := q.db.Exec(ctx, copyProjectGoalMemberships, arg.GoalID, arg.FromGoalID)
+// Gives the kept goal the list the equal goal being dropped was on, so
+// merging two tricks does not take a list's goal away. The kept goal's
+// own list wins when it has one.
+func (q *Queries) AdoptGoalTrickList(ctx context.Context, arg AdoptGoalTrickListParams) error {
+	_, err := q.db.Exec(ctx, adoptGoalTrickList, arg.GoalID, arg.FromGoalID)
 	return err
 }
 
@@ -111,7 +113,7 @@ func (q *Queries) DropTrickListTombstones(ctx context.Context, arg DropTrickList
 }
 
 const listLiveGoalsOfTrick = `-- name: ListLiveGoalsOfTrick :many
-SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description FROM goal
+SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id FROM goal
 WHERE trick_id = $1 AND deleted_at IS NULL
 ORDER BY achieved_at NULLS LAST, created_at
 `
@@ -146,6 +148,7 @@ func (q *Queries) ListLiveGoalsOfTrick(ctx context.Context, trickID pgtype.UUID)
 			&i.DeletedBy,
 			&i.Side,
 			&i.Description,
+			&i.TrickListID,
 		); err != nil {
 			return nil, err
 		}

@@ -4,7 +4,7 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | uuid |  | false | [public.trick_lists](public.trick_lists.md) [public.trick_list_items](public.trick_list_items.md) [public.trick_list_follows](public.trick_list_follows.md) |  |  |
+| id | uuid |  | false | [public.trick_lists](public.trick_lists.md) [public.trick_list_items](public.trick_list_items.md) [public.goal](public.goal.md) [public.trick_list_follows](public.trick_list_follows.md) |  |  |
 | user_id | uuid |  | false |  | [public.users](public.users.md) |  |
 | name | text |  | false |  |  |  |
 | description | text |  | true |  |  |  |
@@ -36,8 +36,8 @@
 | ---- | ---------- |
 | trick_lists_pkey | CREATE UNIQUE INDEX trick_lists_pkey ON public.trick_lists USING btree (id) |
 | trick_lists_user_id_idx | CREATE INDEX trick_lists_user_id_idx ON public.trick_lists USING btree (user_id) |
-| trick_lists_public_name_idx | CREATE INDEX trick_lists_public_name_idx ON public.trick_lists USING btree (name) WHERE ((visibility = 'public'::list_visibility) AND (deleted_at IS NULL)) |
 | trick_lists_forked_from_id_idx | CREATE INDEX trick_lists_forked_from_id_idx ON public.trick_lists USING btree (forked_from_id) WHERE (forked_from_id IS NOT NULL) |
+| trick_lists_public_name_idx | CREATE INDEX trick_lists_public_name_idx ON public.trick_lists USING btree (name) WHERE ((visibility = 'public'::list_visibility) AND (deleted_at IS NULL)) |
 
 ## Relations
 
@@ -46,6 +46,7 @@ erDiagram
 
 "public.trick_lists" }o--o| "public.trick_lists" : "FOREIGN KEY (forked_from_id) REFERENCES trick_lists(id) ON DELETE SET NULL"
 "public.trick_list_items" }o--|| "public.trick_lists" : "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE"
+"public.goal" }o--o| "public.trick_lists" : "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE SET NULL"
 "public.trick_list_follows" }o--|| "public.trick_lists" : "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE"
 "public.trick_lists" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_lists" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
@@ -77,6 +78,27 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+}
+"public.goal" {
+  uuid id
+  uuid user_id FK
+  uuid trick_id FK
+  metric metric
+  goal_stat stat
+  comparator comparator
+  numeric target
+  integer window_sessions
+  timestamp_with_time_zone deadline
+  timestamp_with_time_zone achieved_at
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+  hand_side side
+  text description
+  uuid trick_list_id FK
 }
 "public.trick_list_follows" {
   uuid user_id FK

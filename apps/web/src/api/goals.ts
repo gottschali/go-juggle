@@ -28,6 +28,8 @@ export type CreateGoalInput = {
   deadline?: string
   /** Count only the logs on this hand (one-sided patterns); a custom goal just shows it. */
   side?: HandSide
+  /** A list of the user's the goal belongs to; its trick joins the list. */
+  listId?: string
 } & (StatGoalInput | CustomGoalInput)
 
 export const createGoal = async (input: CreateGoalInput): Promise<Goal> =>
@@ -45,10 +47,10 @@ export const deleteGoal = async (id: string): Promise<void> => {
 }
 
 interface GoalBatchCommon {
-  /** A project of the user's to add every goal to. */
-  projectId?: string
-  /** Take every other goal out of the project; they stay on their tricks. */
-  replaceProjectGoals?: boolean
+  /** A list of the user's to put every goal on; the tricks join the list. */
+  listId?: string
+  /** Take every other goal off the list; they stay on their tricks. */
+  replaceListGoals?: boolean
 }
 
 /** Each item is on a trick, or on the user's trick for a siteswap (or a rotation of it), created if missing. */
@@ -63,7 +65,7 @@ export type GoalBatchInput = GoalBatchCommon &
 /**
  * Sets one kind of goal (or custom goals, each with its own text) on many
  * tricks at once. A trick that already has an equal goal keeps it instead of getting a duplicate; either way every goal
- * comes back, in item order, and lands in the project if one is given.
+ * comes back, in item order, and lands on the list if one is given.
  */
 export const setGoalBatch = async (input: GoalBatchInput): Promise<Goal[]> =>
   apiClient.post('goals/batch', { json: input, timeout: 60_000 }).json<Goal[]>()

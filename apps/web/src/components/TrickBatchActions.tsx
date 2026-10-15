@@ -4,12 +4,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { setGoalBatch } from '../api/goals'
-import { createProject, fetchProjects } from '../api/projects'
+import { createList, fetchLists } from '../api/lists'
 import { assignTag, createTag, fetchTags } from '../api/tags'
 import type { GoalStat, Metric, Tag } from '../api/types'
 import { GoalIcon, TagIcon } from '../icons'
-import { goalSummary } from '../lib/goals'
-import { projectHref } from '../lib/routes'
+import { goalSummary, invalidateGoals } from '../lib/goals'
+import { listHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { MetricValueInput } from './MetricValueInput'
@@ -64,46 +64,58 @@ function BatchTagButton({ trickIds }: { trickIds: string[] }) {
   )
 }
 
-type ProjectChoice = 'none' | 'existing' | 'new'
+type ListChoice = 'none' | 'existing' | 'new'
 
 /**
  * Sets the same goal (e.g. best ≥ 100 catches) on every trick, and can
- * gather the goals into a project, new or existing. A trick that already
- * has that goal keeps it.
+ * gather the goals onto a list, new or existing, adding the tricks to it.
+ * A trick that already has that goal keeps it.
  */
-function BatchGoalModal({ trickIds, opened, onClose }: { trickIds: string[]; opened: boolean; onClose: () => void }) {
+function BatchGoalModal({
+  trickIds,
+  listId,
+  opened,
+  onClose,
+}: {
+  trickIds: string[]
+  /** The list the tricks came from, offered as the goals' home. */
+  listId?: string
+  opened: boolean
+  onClose: () => void
+}) {
   const queryClient = useQueryClient()
-  const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: fetchProjects, enabled: opened })
+  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists, enabled: opened })
+  const ownLists = (listsQuery.data ?? []).filter((l) => l.owned)
   const [metric, setMetric] = useState<Metric>('catches')
   const [stat, setStat] = useState<GoalStat>('best')
   const [target, setTarget] = useState<number | ''>(100)
-  const [projectChoice, setProjectChoice] = useState<ProjectChoice>('none')
-  const [projectId, setProjectId] = useState<string | null>(null)
-  const [projectName, setProjectName] = useState('')
+  const [listChoice, setListChoice] = useState<ListChoice>(listId ? 'existing' : 'none')
+  const [pickedList, setPickedList] = useState<string | null>(listId ?? null)
+  const [listName, setListName] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<{ goals: number; projectId?: string; projectName?: string } | null>(null)
+  const [done, setDone] = useState<{ goals: number; listId?: string; listName?: string } | null>(null)
 
   const save = useMutation({
     mutationFn: async () => {
-      let project: { id: string; name: string } | undefined
-      if (projectChoice === 'new') {
-        project = await createProject({ id: uuidv7(), name: projectName.trim() })
-      } else if (projectChoice === 'existing' && projectId) {
-        project = projectsQuery.data?.find((p) => p.id === projectId)
+      let list: { id: string; name: string } | undefined
+      if (listChoice === 'new') {
+        list = await createList(uuidv7(), { name: listName.trim(), visibility: 'private' })
+      } else if (listChoice === 'existing' && pickedList) {
+        list = ownLists.find((l) => l.id === pickedList)
       }
       const goals = await setGoalBatch({
         metric,
         stat,
         comparator: 'gte',
-        projectId: project?.id,
+        listId: list?.id,
         items: trickIds.map((trickId) => ({ id: uuidv7(), trickId, target: Number(target) })),
       })
-      return { goals: goals.length, projectId: project?.id, projectName: project?.name }
+      return { goals: goals.length, listId: list?.id, listName: list?.name }
     },
     onSuccess: (result) => {
       setError(null)
       setDone(result)
-      for (const key of ['goals', 'projects', 'project']) queryClient.invalidateQueries({ queryKey: [key] })
+      invalidateGoals(queryClient)
     },
     onError: async (err) => setError(await errorMessage(err)),
   })
@@ -113,8 +125,7 @@ function BatchGoalModal({ trickIds, opened, onClose }: { trickIds: string[]; ope
     setError(null)
     onClose()
   }
-  const projectMissing =
-    (projectChoice === 'new' && !projectName.trim()) || (projectChoice === 'existing' && !projectId)
+  const listMissing = (listChoice === 'new' && !listName.trim()) || (listChoice === 'existing' && !pickedList)
 
   return (
     <Modal opened={opened} onClose={close} title={`Set a goal for ${trickIds.length} ${trickIds.length === 1 ? 'trick' : 'tricks'}`}>
@@ -122,11 +133,11 @@ function BatchGoalModal({ trickIds, opened, onClose }: { trickIds: string[]; ope
         <Stack gap="sm">
           <Text size="sm">
             Every trick now has the goal {goalSummary({ metric, stat, comparator: 'gte', target: Number(target) })}
-            {done.projectId ? (
+            {done.listId ? (
               <>
-                , gathered in{' '}
-                <Anchor component={Link} to={projectHref(done.projectId)} onClick={close}>
-                  {done.projectName}
+                , gathered on{' '}
+                <Anchor component={Link} to={listHref(done.listId)} onClick={close}>
+                  {done.listName}
                 </Anchor>
               </>
             ) : null}
@@ -169,28 +180,28 @@ function BatchGoalModal({ trickIds, opened, onClose }: { trickIds: string[]; ope
           </Group>
           <Stack gap={4}>
             <Text size="xs" fw={500}>
-              Project
+              Gather on a list
             </Text>
             <SegmentedControl
               size="xs"
-              value={projectChoice}
-              onChange={(v) => setProjectChoice(v as ProjectChoice)}
+              value={listChoice}
+              onChange={(v) => setListChoice(v as ListChoice)}
               data={[
                 { value: 'none', label: 'None' },
-                { value: 'new', label: 'New project' },
-                { value: 'existing', label: 'Existing', disabled: (projectsQuery.data ?? []).length === 0 },
+                { value: 'new', label: 'New list' },
+                { value: 'existing', label: 'Existing', disabled: ownLists.length === 0 },
               ]}
             />
-            {projectChoice === 'new' ? (
-              <TextInput size="xs" placeholder="Project name" value={projectName} onChange={(e) => setProjectName(e.currentTarget.value)} />
+            {listChoice === 'new' ? (
+              <TextInput size="xs" placeholder="List name" value={listName} onChange={(e) => setListName(e.currentTarget.value)} />
             ) : null}
-            {projectChoice === 'existing' ? (
+            {listChoice === 'existing' ? (
               <Select
                 size="xs"
-                placeholder="Pick a project"
-                data={(projectsQuery.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
-                value={projectId}
-                onChange={setProjectId}
+                placeholder="Pick a list"
+                data={ownLists.map((l) => ({ value: l.id, label: l.name }))}
+                value={pickedList}
+                onChange={setPickedList}
                 searchable
               />
             ) : null}
@@ -207,7 +218,7 @@ function BatchGoalModal({ trickIds, opened, onClose }: { trickIds: string[]; ope
             <Button variant="default" onClick={close}>
               Cancel
             </Button>
-            <Button onClick={() => save.mutate()} loading={save.isPending} disabled={target === '' || projectMissing}>
+            <Button onClick={() => save.mutate()} loading={save.isPending} disabled={target === '' || listMissing}>
               Set {trickIds.length} {trickIds.length === 1 ? 'goal' : 'goals'}
             </Button>
           </Group>
@@ -219,9 +230,9 @@ function BatchGoalModal({ trickIds, opened, onClose }: { trickIds: string[]; ope
 
 /**
  * What can be done to many tricks at once: tag them all, or give them all
- * the same goal (optionally gathered in a project).
+ * the same goal (optionally gathered on a list).
  */
-export function TrickBatchActions({ trickIds }: { trickIds: string[] }) {
+export function TrickBatchActions({ trickIds, listId }: { trickIds: string[]; listId?: string }) {
   const [settingGoal, setSettingGoal] = useState(false)
   return (
     <Group gap="xs">
@@ -229,7 +240,7 @@ export function TrickBatchActions({ trickIds }: { trickIds: string[] }) {
       <Button size="xs" variant="light" leftSection={<GoalIcon size={14} />} onClick={() => setSettingGoal(true)}>
         Set goal
       </Button>
-      <BatchGoalModal trickIds={trickIds} opened={settingGoal} onClose={() => setSettingGoal(false)} />
+      <BatchGoalModal trickIds={trickIds} listId={listId} opened={settingGoal} onClose={() => setSettingGoal(false)} />
     </Group>
   )
 }

@@ -79,15 +79,15 @@ func TestGoalProgress(t *testing.T) {
 
 // The example from the projects feature: two goals of 100 catches, with
 // 140 and 50 caught, are half complete in total but 75% of the way there.
-func TestProjectCompletion(t *testing.T) {
-	c := projectCompletion([]GoalView{{Achieved: true, Progress: 1}, {Progress: 0.5}})
+func TestGoalCompletion(t *testing.T) {
+	c := goalCompletion([]GoalView{{Achieved: true, Progress: 1}, {Progress: 0.5}})
 	if c.Total != 0.5 || c.Relative != 0.75 || c.Completed() {
 		t.Errorf("completion = %+v (completed %v), want total 0.5, relative 0.75, not completed", c, c.Completed())
 	}
-	if done := projectCompletion([]GoalView{{Achieved: true, Progress: 1}}); !done.Completed() {
+	if done := goalCompletion([]GoalView{{Achieved: true, Progress: 1}}); !done.Completed() {
 		t.Errorf("all goals achieved should complete the project: %+v", done)
 	}
-	if empty := projectCompletion(nil); empty.Completed() {
+	if empty := goalCompletion(nil); empty.Completed() {
 		t.Error("a project without goals isn't completed")
 	}
 }

@@ -126,8 +126,9 @@ export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'
 
 /**
  * Refetches what shows a goal: the goal lists (a trick's and the
- * profile's), projects, and the activity heatmap's achievements.
+ * profile's), the trick lists the goals sit on, and the activity
+ * heatmap's achievements.
  */
 export function invalidateGoals(queryClient: QueryClient) {
-  for (const key of ['goals', 'projects', 'project', 'activity']) queryClient.invalidateQueries({ queryKey: [key] })
+  for (const key of ['goals', 'lists', 'list', 'list-entries', 'activity']) queryClient.invalidateQueries({ queryKey: [key] })
 }

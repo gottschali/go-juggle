@@ -26,31 +26,29 @@ import {
   GoalIcon,
   LogOutIcon,
   PracticeLogIcon,
-  ProjectsIcon,
   SettingsIcon,
   TrickLibraryIcon,
   TrickListsIcon,
 } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { logout } from '../api/auth'
 import { apiUrl } from '../api/client'
 import { fetchGoals } from '../api/goals'
 import { fetchLists } from '../api/lists'
 import { fetchStatsSummary } from '../api/stats'
-import { fetchProjects } from '../api/projects'
 import { fetchSettings, updateSettings } from '../api/settings'
 import type { Settings } from '../api/types'
 import { fetchTricks, trickLabel } from '../api/tricks'
 import { goalSummary } from '../lib/goals'
 import { PracticeLogTable } from '../components/PracticeLogTable'
 import { PracticeActivity } from '../components/PracticeActivity'
-import { ProjectGrid } from '../components/ProjectsPanel'
 import { RequireSession } from '../components/RequireSession'
 import { ListGroup } from '../components/TrickListsPanel'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { trickHref } from '../lib/routes'
+import type { ListOrder } from '../lib/listSort'
 import classes from './ProfilePage.module.css'
 import { AppVersionSettings } from '../components/AppVersionSettings'
 import { accentColor, achievedColor, dangerColor } from '../colors'
@@ -152,12 +150,19 @@ function TricksTab() {
 }
 
 function ListsTab() {
+  const [order, setOrder] = useState<ListOrder>('progress')
   const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
   if (listsQuery.isLoading) return <Loader size="sm" />
   const lists = listsQuery.data ?? []
   return (
     <Stack gap="md">
-      <ListGroup title="Your lists" lists={lists.filter((l) => l.owned)} empty="No lists yet." />
+      <ListGroup
+        title="Your lists"
+        lists={lists.filter((l) => l.owned)}
+        empty={'No lists yet. Make one in Trick Lists to collect tricks and set goals on them.'}
+        order={order}
+        onOrderChange={setOrder}
+      />
       <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
     </Stack>
   )
@@ -207,19 +212,6 @@ function GoalsTab() {
       </Table.Tbody>
     </Table>
   )
-}
-
-function ProjectsTab() {
-  const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
-  if (projectsQuery.isLoading) return <Loader size="sm" />
-  if ((projectsQuery.data ?? []).length === 0) {
-    return (
-      <Text size="sm" c="dimmed">
-        No projects yet. Group goals into one in <Anchor component={Link} to="/apps/projects">Projects</Anchor>.
-      </Text>
-    )
-  }
-  return <ProjectGrid projects={projectsQuery.data ?? []} />
 }
 
 /** Settings, grouped by topic. */
@@ -347,7 +339,7 @@ function AccountSettings() {
   )
 }
 
-const tabs = ['overview', 'logs', 'tricks', 'lists', 'goals', 'projects', 'settings'] as const
+const tabs = ['overview', 'logs', 'tricks', 'lists', 'goals', 'settings'] as const
 type Tab = (typeof tabs)[number]
 
 function Profile() {
@@ -402,9 +394,6 @@ function Profile() {
           <Tabs.Tab value="goals" leftSection={<GoalIcon size={14} />}>
             Goals
           </Tabs.Tab>
-          <Tabs.Tab value="projects" leftSection={<ProjectsIcon size={14} />}>
-            Projects
-          </Tabs.Tab>
           <Tabs.Tab value="settings" leftSection={<SettingsIcon size={14} />}>
             Settings
           </Tabs.Tab>
@@ -423,9 +412,6 @@ function Profile() {
         </Tabs.Panel>
         <Tabs.Panel value="goals" pt="md">
           <GoalsTab />
-        </Tabs.Panel>
-        <Tabs.Panel value="projects" pt="md">
-          <ProjectsTab />
         </Tabs.Panel>
         <Tabs.Panel value="settings" pt="md">
           <SettingsTab />

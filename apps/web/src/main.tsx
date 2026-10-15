@@ -10,6 +10,7 @@ import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 import App from './App'
 import { apps, devApps } from './appRegistry'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { LegacyProjectRedirect } from './components/LegacyProjectRedirect'
 import { RouterErrorPage } from './components/RouterErrorPage'
 import './index.css'
 import { Dashboard } from './pages/Dashboard'
@@ -56,7 +57,7 @@ const router = createBrowserRouter(
       path: '/',
       element: <App />,
       errorElement: <RouterErrorPage />,
-      children: [{ index: true, element: <Dashboard /> }, { path: 'profile', element: <ProfilePage /> }, { path: 'admin', element: <AdminPage /> }, { path: 'about', element: <StaticPage name="about" /> }, { path: 'privacy', element: <StaticPage name="privacy" /> }, { path: 'changelog', element: <StaticPage name="changelog" /> }, { path: 'jif', element: <StaticPage name="jif" /> }, ...appRoutes],
+      children: [{ index: true, element: <Dashboard /> }, { path: 'profile', element: <ProfilePage /> }, { path: 'admin', element: <AdminPage /> }, { path: 'about', element: <StaticPage name="about" /> }, { path: 'privacy', element: <StaticPage name="privacy" /> }, { path: 'changelog', element: <StaticPage name="changelog" /> }, { path: 'jif', element: <StaticPage name="jif" /> }, ...appRoutes, { path: 'apps/projects', element: <LegacyProjectRedirect /> }, { path: 'apps/projects/:projectId', element: <LegacyProjectRedirect /> }],
     },
   ],
   { basename: routerBasename },

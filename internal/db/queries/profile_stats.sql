@@ -27,17 +27,34 @@ FROM practice_log
 WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL
 GROUP BY metric;
 
--- name: TrickSideStats :many
--- TrickStats over the logs on one side only, for goals with a side.
+-- name: TricksStats :many
+-- TrickStats for many tricks in one query, so a page of goals costs one
+-- round trip instead of one per trick.
 SELECT
+    trick_id,
     metric,
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
     MAX(max_value)::numeric AS best,
     (SUM(sum_value) / SUM(attempts))::numeric AS mean
 FROM practice_log
-WHERE trick_id = $1 AND user_id = $2 AND side = $3 AND deleted_at IS NULL
-GROUP BY metric;
+WHERE trick_id = ANY (sqlc.arg(trick_ids)::uuid[]) AND user_id = sqlc.arg(user_id) AND deleted_at IS NULL
+GROUP BY trick_id, metric;
+
+-- name: TricksSideStats :many
+-- TricksStats split by hand, for the goals that count one side only.
+SELECT
+    trick_id,
+    side,
+    metric,
+    SUM(attempts)::bigint AS total_attempts,
+    SUM(sum_value)::numeric AS total_value,
+    MAX(max_value)::numeric AS best,
+    (SUM(sum_value) / SUM(attempts))::numeric AS mean
+FROM practice_log
+WHERE trick_id = ANY (sqlc.arg(trick_ids)::uuid[]) AND user_id = sqlc.arg(user_id)
+  AND side IS NOT NULL AND deleted_at IS NULL
+GROUP BY trick_id, side, metric;
 
 -- name: GlobalStats :one
 SELECT

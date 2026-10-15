@@ -313,6 +313,7 @@ type ListVisibility string
 
 const (
 	ListVisibilityPrivate ListVisibility = "private"
+	ListVisibilityShared  ListVisibility = "shared"
 	ListVisibilityPublic  ListVisibility = "public"
 )
 
@@ -434,48 +435,6 @@ func (ns NullPlanItemKind) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.PlanItemKind), nil
-}
-
-type ProjectVisibility string
-
-const (
-	ProjectVisibilityPrivate ProjectVisibility = "private"
-	ProjectVisibilityShared  ProjectVisibility = "shared"
-)
-
-func (e *ProjectVisibility) Scan(src interface{}) error {
-	switch s := src.(type) {
-	case []byte:
-		*e = ProjectVisibility(s)
-	case string:
-		*e = ProjectVisibility(s)
-	default:
-		return fmt.Errorf("unsupported scan type for ProjectVisibility: %T", src)
-	}
-	return nil
-}
-
-type NullProjectVisibility struct {
-	ProjectVisibility ProjectVisibility `json:"project_visibility"`
-	Valid             bool              `json:"valid"` // Valid is true if ProjectVisibility is not NULL
-}
-
-// Scan implements the Scanner interface.
-func (ns *NullProjectVisibility) Scan(value interface{}) error {
-	if value == nil {
-		ns.ProjectVisibility, ns.Valid = "", false
-		return nil
-	}
-	ns.Valid = true
-	return ns.ProjectVisibility.Scan(value)
-}
-
-// Value implements the driver Valuer interface.
-func (ns NullProjectVisibility) Value() (driver.Value, error) {
-	if !ns.Valid {
-		return nil, nil
-	}
-	return string(ns.ProjectVisibility), nil
 }
 
 type RefKind string
@@ -717,6 +676,7 @@ type Goal struct {
 	DeletedBy      pgtype.UUID        `json:"deleted_by"`
 	Side           NullHandSide       `json:"side"`
 	Description    pgtype.Text        `json:"description"`
+	TrickListID    pgtype.UUID        `json:"trick_list_id"`
 }
 
 type PlanItem struct {
@@ -834,27 +794,6 @@ type PracticeTemplateItem struct {
 	UpdatedBy  pgtype.UUID        `json:"updated_by"`
 	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy  pgtype.UUID        `json:"deleted_by"`
-}
-
-type Project struct {
-	ID          pgtype.UUID        `json:"id"`
-	UserID      pgtype.UUID        `json:"user_id"`
-	Name        string             `json:"name"`
-	Description pgtype.Text        `json:"description"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	CreatedBy   pgtype.UUID        `json:"created_by"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy   pgtype.UUID        `json:"updated_by"`
-	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy   pgtype.UUID        `json:"deleted_by"`
-	Visibility  ProjectVisibility  `json:"visibility"`
-	Icon        pgtype.Text        `json:"icon"`
-}
-
-type ProjectGoal struct {
-	ProjectID pgtype.UUID        `json:"project_id"`
-	GoalID    pgtype.UUID        `json:"goal_id"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type Session struct {

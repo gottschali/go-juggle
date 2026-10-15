@@ -363,8 +363,8 @@ func keyOfGoal(g dbgen.Goal) goalKey {
 }
 
 // dedupeGoals keeps one of each set of equal goals on target, the first
-// in ListLiveGoalsOfTrick's order (achieved first), and puts it in the
-// projects the others were in.
+// in ListLiveGoalsOfTrick's order (achieved first), and gives it the list
+// one of the others was on when it has none itself.
 func dedupeGoals(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, now pgtype.Timestamptz) error {
 	goals, err := q.ListLiveGoalsOfTrick(ctx, target)
 	if err != nil {
@@ -378,8 +378,8 @@ func dedupeGoals(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUI
 			kept[k] = g.ID
 			continue
 		}
-		if err := q.CopyProjectGoalMemberships(ctx, dbgen.CopyProjectGoalMembershipsParams{GoalID: keep, FromGoalID: g.ID}); err != nil {
-			return fmt.Errorf("trick merge: keep goal's projects: %w", err)
+		if err := q.AdoptGoalTrickList(ctx, dbgen.AdoptGoalTrickListParams{GoalID: keep, FromGoalID: g.ID}); err != nil {
+			return fmt.Errorf("trick merge: keep goal's list: %w", err)
 		}
 		if err := q.SoftDeleteGoal(ctx, dbgen.SoftDeleteGoalParams{ID: g.ID, DeletedAt: now, DeletedBy: owner}); err != nil {
 			return fmt.Errorf("trick merge: drop equal goal: %w", err)

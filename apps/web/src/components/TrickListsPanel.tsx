@@ -9,7 +9,10 @@ import {
   Loader,
   Modal,
   Pagination,
+  Popover,
+  Progress,
   SegmentedControl,
+  Select,
   SimpleGrid,
   Stack,
   Text,
@@ -28,7 +31,21 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { AddIcon, BackIcon, DeleteIcon, DragHandleIcon, EditIcon, FollowersIcon, ForkIcon, PublicIcon, SearchIcon } from '../icons'
+import {
+  AddIcon,
+  BackIcon,
+  CompletedIcon,
+  DeleteIcon,
+  DragHandleIcon,
+  EditIcon,
+  FollowersIcon,
+  ForkIcon,
+  GoalIcon,
+  PublicIcon,
+  RemoveIcon,
+  SearchIcon,
+  SortDescendingIcon,
+} from '../icons'
 import { useDebouncedValue } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
@@ -48,13 +65,21 @@ import {
   forkList,
   moveInList,
   removeFromList,
+  removeGoalFromList,
   unfollowList,
   updateList,
   type DiscoverSort,
   type ListFields,
 } from '../api/lists'
 import { createTrick, trickFieldsFromName, fetchReadableTricks, trickLabel } from '../api/tricks'
-import type { ListEntry, TrickList } from '../api/types'
+import type { Goal, GoalStat, ListEntry, Metric, TrickList } from '../api/types'
+import { createGoal } from '../api/goals'
+import { goalCurrent, goalSummary, invalidateGoals, isStatGoal } from '../lib/goals'
+import { listOrderOptions, sortLists, type ListOrder } from '../lib/listSort'
+import { CompletionProgress } from './CompletionProgress'
+import { GoalAchieveButton } from './GoalAchieveButton'
+import { MetricValueInput } from './MetricValueInput'
+import { ShareButton } from './ShareButton'
 import { ListIcon } from './ListIcon'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
@@ -65,22 +90,38 @@ import { TrickBatchActions } from './TrickBatchActions'
 import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, trickHref } from '../lib/routes'
-import { dangerColor, neutralColor, sharedColor, warningColor } from '../colors'
+import { achievedColor, dangerColor, neutralColor, partialColor, sharedColor, warningColor } from '../colors'
 
 function VisibilityBadge({ list }: { list: TrickList }) {
   if (list.builtIn) return <Badge variant="light">Built-in</Badge>
-  return list.visibility === 'public' ? (
-    <Badge variant="light" color={sharedColor} leftSection={<PublicIcon size={10} />}>
-      Public
-    </Badge>
-  ) : (
-    <PrivateBadge />
+  if (list.visibility === 'private') return <PrivateBadge />
+  return (
+    <Tooltip
+      label={
+        list.visibility === 'public'
+          ? 'Public: listed for everyone to find, follow and fork'
+          : 'Shared by link: anyone with the link can see it, but it is listed nowhere'
+      }
+    >
+      <Badge variant="light" color={sharedColor} leftSection={<PublicIcon size={10} />}>
+        {list.visibility === 'public' ? 'Public' : 'By link'}
+      </Badge>
+    </Tooltip>
   )
 }
 
-/** "12 tricks · 3 followers · 1 fork", leaving out zero counts other than tricks. */
+/** "3 goals, 1 achieved", or "" for a list without goals. */
+function goalStats(list: TrickList): string {
+  if (list.goals.length === 0) return ''
+  const achieved = list.goals.filter((g) => g.achieved).length
+  return `${list.goals.length} ${list.goals.length === 1 ? 'goal' : 'goals'}, ${achieved} achieved`
+}
+
+/** "12 tricks · 3 goals, 1 achieved · 3 followers · 1 fork", leaving out zero counts other than tricks. */
 function listStats(list: TrickList): string {
   const parts = [`${list.itemCount} ${list.itemCount === 1 ? 'trick' : 'tricks'}`]
+  const goals = goalStats(list)
+  if (goals) parts.push(goals)
   if (list.followerCount > 0) parts.push(`${list.followerCount} ${list.followerCount === 1 ? 'follower' : 'followers'}`)
   if (list.forkCount > 0) parts.push(`${list.forkCount} ${list.forkCount === 1 ? 'fork' : 'forks'}`)
   return parts.join(' · ')
@@ -128,7 +169,13 @@ export function ListCard({ list }: { list: TrickList }) {
               {list.name}
             </Text>
           </Group>
-          <VisibilityBadge list={list} />
+          {list.completed ? (
+            <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
+              Done
+            </Badge>
+          ) : (
+            <VisibilityBadge list={list} />
+          )}
         </Group>
         {list.description ? (
           <Text size="xs" c="dimmed" lineClamp={2}>
@@ -141,25 +188,55 @@ export function ListCard({ list }: { list: TrickList }) {
           </Text>
           {canFollow ? <FollowButton list={list} size="compact-xs" /> : null}
         </Group>
+        {list.goals.length > 0 ? (
+          <CompletionProgress total={list.totalCompletion} relative={list.relativeCompletion} size="sm" withLabel={false} />
+        ) : null}
       </Stack>
     </Card>
   )
 }
 
-export function ListGroup({ title, lists, empty }: { title: string; lists: TrickList[]; empty?: string }) {
+export function ListGroup({
+  title,
+  lists,
+  empty,
+  order,
+  onOrderChange,
+}: {
+  title: string
+  lists: TrickList[]
+  empty?: string
+  order?: ListOrder
+  onOrderChange?: (order: ListOrder) => void
+}) {
   if (lists.length === 0 && !empty) return null
+  const shown = order ? sortLists(lists, order) : lists
   return (
     <Stack gap="xs">
-      <Text size="sm" fw={500}>
-        {title}
-      </Text>
+      <Group justify="space-between" gap="xs">
+        <Text size="sm" fw={500}>
+          {title}
+        </Text>
+        {order && onOrderChange && lists.length > 1 ? (
+          <Select
+            size="xs"
+            aria-label={`Sort ${title.toLowerCase()}`}
+            leftSection={<SortDescendingIcon size={14} />}
+            data={listOrderOptions}
+            value={order}
+            onChange={(v) => v && onOrderChange(v as ListOrder)}
+            allowDeselect={false}
+            w={170}
+          />
+        ) : null}
+      </Group>
       {lists.length === 0 ? (
         <Text size="sm" c="dimmed">
           {empty}
         </Text>
       ) : (
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
-          {lists.map((l) => (
+          {shown.map((l) => (
             <ListCard key={l.id} list={l} />
           ))}
         </SimpleGrid>
@@ -249,6 +326,7 @@ function DiscoverLists() {
 
 function ListsOverview() {
   const [creating, setCreating] = useState(false)
+  const [order, setOrder] = useState<ListOrder>('progress')
   const loggedIn = Boolean(useCurrentUser().data)
   // Without an account this is just the built-in lists.
   const listsQuery = useQuery({ queryKey: ['lists', loggedIn], queryFn: fetchLists })
@@ -277,7 +355,13 @@ function ListsOverview() {
       {listsQuery.data ? (
         <>
           {loggedIn ? (
-            <ListGroup title="Your lists" lists={lists.filter((l) => l.owned)} empty="No lists yet. Create one to collect and order tricks." />
+            <ListGroup
+              title="Your lists"
+              lists={lists.filter((l) => l.owned)}
+              empty="No lists yet. Create one to collect tricks, order them, and set goals on them."
+              order={order}
+              onOrderChange={setOrder}
+            />
           ) : null}
           <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
           <ListGroup title="Built-in" lists={lists.filter((l) => l.builtIn)} />
@@ -288,12 +372,148 @@ function ListsOverview() {
   )
 }
 
+/** One goal of a list item: what it asks for, where it stands, and the way off the list. */
+function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
+  const queryClient = useQueryClient()
+  const remove = useMutation({
+    mutationFn: () => removeGoalFromList(list.id, goal.id),
+    onSuccess: () => invalidateGoals(queryClient),
+  })
+  const current = goalCurrent(goal)
+  return (
+    <Stack gap={2}>
+      <Group gap="xs" wrap="nowrap" justify="space-between">
+        <Text size="xs" c="dimmed" truncate>
+          {goalSummary(goal)}
+          {current != null ? ` (now ${current})` : ''}
+        </Text>
+        <Group gap={4} wrap="nowrap">
+          {goal.achieved ? (
+            <Badge size="xs" color={achievedColor} variant="light">
+              Achieved
+            </Badge>
+          ) : isStatGoal(goal) ? (
+            <Text size="xs" c="dimmed">
+              {Math.round(goal.progress * 100)}%
+            </Text>
+          ) : list.owned ? (
+            <GoalAchieveButton goal={goal} />
+          ) : null}
+          {list.owned ? (
+            <Tooltip label="Take this goal off the list (it stays on the trick)">
+              <ActionIcon
+                size="sm"
+                variant="subtle"
+                color={neutralColor}
+                aria-label={`Take ${goalSummary(goal)} off the list`}
+                onClick={() => remove.mutate()}
+                loading={remove.isPending}
+              >
+                <RemoveIcon size={14} />
+              </ActionIcon>
+            </Tooltip>
+          ) : null}
+        </Group>
+      </Group>
+      <Progress value={goal.progress * 100} size="xs" color={goal.achieved ? achievedColor : partialColor} />
+    </Stack>
+  )
+}
+
+/** Sets a goal on one item of the list: what to reach on that trick. */
+function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
+  const queryClient = useQueryClient()
+  const [opened, setOpened] = useState(false)
+  const [metric, setMetric] = useState<Metric>('catches')
+  const [stat, setStat] = useState<GoalStat>('best')
+  const [target, setTarget] = useState<number | ''>('')
+  const [error, setError] = useState<string | null>(null)
+  const add = useMutation({
+    mutationFn: () =>
+      createGoal({
+        id: uuidv7(),
+        trickId: entry.trick.id,
+        listId: list.id,
+        metric,
+        stat,
+        comparator: 'gte',
+        target: Number(target),
+      }),
+    onSuccess: () => {
+      setTarget('')
+      setError(null)
+      setOpened(false)
+      invalidateGoals(queryClient)
+    },
+    onError: async (err) => setError(await errorMessage(err)),
+  })
+  return (
+    <Popover opened={opened} onChange={setOpened} position="bottom-end" shadow="md" trapFocus>
+      <Popover.Target>
+        <Tooltip label="Set a goal on this trick, on this list">
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            color={neutralColor}
+            aria-label={`Set a goal on ${trickLabel(entry.trick)}`}
+            onClick={() => setOpened((o) => !o)}
+          >
+            <GoalIcon size={14} />
+          </ActionIcon>
+        </Tooltip>
+      </Popover.Target>
+      <Popover.Dropdown p="xs">
+        <Stack gap={6}>
+          <Text size="xs" c="dimmed">
+            Goal for {trickLabel(entry.trick)}
+          </Text>
+          <Group gap={4} wrap="wrap">
+            <Select
+              size="xs"
+              aria-label="Stat"
+              value={stat}
+              onChange={(v) => setStat((v ?? 'best') as GoalStat)}
+              data={[
+                { value: 'best', label: 'Best' },
+                { value: 'mean', label: 'Mean' },
+                { value: 'total', label: 'Total' },
+              ]}
+              allowDeselect={false}
+              w={90}
+            />
+            <MetricValueInput
+              metric={metric}
+              onMetricChange={(m) => {
+                if (m !== metric) setTarget('')
+                setMetric(m)
+              }}
+              value={target}
+              onValueChange={setTarget}
+              siteswap={entry.trick.siteswap}
+            />
+            <Button size="xs" onClick={() => add.mutate()} loading={add.isPending} disabled={target === ''}>
+              Set goal
+            </Button>
+          </Group>
+          {error ? (
+            <Text size="xs" c={dangerColor} maw={240}>
+              {error}
+            </Text>
+          ) : null}
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
+  )
+}
+
 function EntryRow({
+  list,
   entry,
   index,
   editable,
   onRemove,
 }: {
+  list: TrickList
   entry: ListEntry
   index: number
   editable: boolean
@@ -304,10 +524,9 @@ function EntryRow({
     disabled: !editable,
   })
   return (
-    <Group
+    <Stack
       ref={setNodeRef}
-      gap="xs"
-      wrap="nowrap"
+      gap={2}
       py={4}
       style={{
         transform: CSS.Transform.toString(transform),
@@ -317,30 +536,40 @@ function EntryRow({
         background: 'var(--mantine-color-body)',
       }}
     >
-      {editable ? (
-        <ActionIcon variant="subtle" color={neutralColor} aria-label="Drag to reorder" style={{ cursor: 'grab' }} {...attributes} {...listeners}>
-          <DragHandleIcon size={16} />
-        </ActionIcon>
-      ) : null}
-      <Text size="xs" c="dimmed" w={24} ta="right">
-        {index + 1}
-      </Text>
-      <Anchor component={Link} to={trickHref(entry.trick.id)} size="sm" flex={1} truncate>
-        {trickLabel(entry.trick)}
-      </Anchor>
-      {entry.trick.siteswap ? (
-        <Badge variant="outline" style={{ textTransform: 'none' }}>
-          {entry.trick.siteswap}
-        </Badge>
-      ) : null}
-      {editable ? (
-        <Tooltip label="Remove from list">
-          <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label={`Remove ${trickLabel(entry.trick)}`} onClick={onRemove}>
-            <DeleteIcon size={14} />
+      <Group gap="xs" wrap="nowrap">
+        {editable ? (
+          <ActionIcon variant="subtle" color={neutralColor} aria-label="Drag to reorder" style={{ cursor: 'grab' }} {...attributes} {...listeners}>
+            <DragHandleIcon size={16} />
           </ActionIcon>
-        </Tooltip>
+        ) : null}
+        <Text size="xs" c="dimmed" w={24} ta="right">
+          {index + 1}
+        </Text>
+        <Anchor component={Link} to={trickHref(entry.trick.id)} size="sm" flex={1} truncate>
+          {trickLabel(entry.trick)}
+        </Anchor>
+        {entry.trick.siteswap ? (
+          <Badge variant="outline" style={{ textTransform: 'none' }}>
+            {entry.trick.siteswap}
+          </Badge>
+        ) : null}
+        {editable ? <AddEntryGoal list={list} entry={entry} /> : null}
+        {editable ? (
+          <Tooltip label="Remove from list">
+            <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label={`Remove ${trickLabel(entry.trick)}`} onClick={onRemove}>
+              <DeleteIcon size={14} />
+            </ActionIcon>
+          </Tooltip>
+        ) : null}
+      </Group>
+      {entry.goals.length > 0 ? (
+        <Stack gap={2} pl={editable ? 60 : 32} pr={4}>
+          {entry.goals.map((g) => (
+            <EntryGoalRow key={g.id} list={list} goal={g} />
+          ))}
+        </Stack>
       ) : null}
-    </Group>
+    </Stack>
   )
 }
 
@@ -448,7 +677,7 @@ function ListEntries({ list }: { list: TrickList }) {
           <Text size="sm" c="dimmed">
             All {entries.length} {entries.length === 1 ? 'trick' : 'tricks'}:
           </Text>
-          <TrickBatchActions trickIds={ids} />
+          <TrickBatchActions trickIds={ids} listId={list.owned ? list.id : undefined} />
         </Group>
       ) : null}
       {moveError ? (
@@ -468,6 +697,7 @@ function ListEntries({ list }: { list: TrickList }) {
             {entries.map((entry, i) => (
               <EntryRow
                 key={entry.trick.id}
+                list={list}
                 entry={entry}
                 index={i}
                 editable={list.owned}
@@ -541,9 +771,19 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
               <ListIcon name={list.icon} size={22} />
               <Title order={4}>{list.name}</Title>
               <VisibilityBadge list={list} />
+              {list.completed ? (
+                <Badge color={achievedColor} leftSection={<CompletedIcon size={12} />}>
+                  Done
+                </Badge>
+              ) : null}
             </>
           ) : null}
         </Group>
+        {list && !list.owned && list.owner ? (
+          <Badge variant="light" color={sharedColor} leftSection={<PublicIcon size={10} />} style={{ textTransform: 'none' }}>
+            {list.builtIn ? 'Built-in' : `Shared by ${list.owner}`}
+          </Badge>
+        ) : null}
         {list && !list.owned && loggedIn ? (
           <Group gap={4} wrap="nowrap">
             {list.builtIn ? null : <FollowButton list={list} />}
@@ -553,6 +793,17 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
         {list && !loggedIn ? <LoginButton label="Log in to follow or fork" /> : null}
         {list?.owned ? (
           <Group gap={4} wrap="nowrap">
+            {/* The title already carries the visibility badge; this is the way to send the link. */}
+            {list.visibility === 'private' ? null : (
+              <ShareButton
+                size={28}
+                content={() => ({
+                  title: list.name,
+                  text: `My juggling list "${list.name}" on Go Juggle`,
+                  url: window.location.origin + listHref(list.id),
+                })}
+              />
+            )}
             <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
               Edit
             </Button>
@@ -594,6 +845,9 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
         <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
           {list.description}
         </Text>
+      ) : null}
+      {list && list.goals.length > 0 ? (
+        <CompletionProgress total={list.totalCompletion} relative={list.relativeCompletion} size="lg" />
       ) : null}
       {list ? (
         <Group gap="xs">

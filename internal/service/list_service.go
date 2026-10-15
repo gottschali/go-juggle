@@ -12,6 +12,7 @@ import (
 	"github.com/gottschali/go-juggle/internal/fracindex"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/rivo/uniseg"
 )
 
 // ErrStaleNeighbours is returned by ListService.Move when the neighbours
@@ -23,6 +24,35 @@ var ErrStaleNeighbours = errors.New("list: neighbours no longer adjacent")
 // library already.
 var ErrOwnList = errors.New("that list is your own")
 
+// ErrListNotPublic is returned for following a list shared only by link:
+// the library lists public ones, so a follow would go nowhere visible.
+var ErrListNotPublic = errors.New("only a public list can be followed")
+
+// ErrInvalidIcon is returned for a list icon that is neither a Phosphor
+// icon name nor a single character or emoji.
+var ErrInvalidIcon = errors.New("a list icon is an icon name or a single character or emoji")
+
+// checkIcon validates a list's icon: the name of one of the icons the
+// frontend offers (an unknown name falls back to a default there), or a
+// single grapheme cluster, which is shown as it is -- one emoji or
+// character, however many code points it takes.
+func checkIcon(icon string) error {
+	if uniseg.GraphemeClusterCount(icon) == 1 && len(icon) <= 32 {
+		return nil
+	}
+	if len(icon) > 64 {
+		return ErrInvalidIcon
+	}
+	for i := 0; i < len(icon); i++ {
+		switch c := icon[i]; {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9':
+		default:
+			return ErrInvalidIcon
+		}
+	}
+	return nil
+}
+
 // ListService wraps trick lists: the user's own (private or public) and
 // the built-in ones, which are public lists owned by the system account.
 // Anyone can read a public list; only its owner can change it.
@@ -30,12 +60,13 @@ type ListService struct {
 	q      *dbgen.Queries
 	db     TxBeginner
 	tricks *TrickService
+	goals  *GoalService
 }
 
 // NewListService constructs a ListService. db is used to rebalance a
 // list's positions atomically.
 func NewListService(q *dbgen.Queries, db TxBeginner) *ListService {
-	return &ListService{q: q, db: db, tricks: NewTrickService(q, db)}
+	return &ListService{q: q, db: db, tricks: NewTrickService(q, db), goals: NewGoalService(q)}
 }
 
 // ListView is a list plus what the API shows alongside it, from the
@@ -50,6 +81,34 @@ type ListView struct {
 	// ForkedFromName is the source list's name, "" when it isn't a fork
 	// or the viewer can no longer read the source.
 	ForkedFromName string
+	// OwnerName is the list owner's username, shown on a list someone
+	// else shared.
+	OwnerName string
+	// Goals are the goals on the list's items, with their progress, in
+	// the order they were set. They are the list owner's, so a list read
+	// by someone else shows what its owner is aiming for. Left out of
+	// other owners' lists in Library, which would need a query each: the
+	// list's own page has them.
+	Goals []GoalView
+	// Completion summarises Goals; its Goals count is 0 for a list with
+	// none, which is also how "not loaded" reads.
+	Completion GoalCompletion
+}
+
+// withGoals attaches a list's goals and completion, reading the owner's
+// progress on each.
+func (s *ListService) withGoals(ctx context.Context, view ListView) (ListView, error) {
+	goals, err := s.goals.ListByTrickList(ctx, view.ID)
+	if err != nil {
+		return ListView{}, err
+	}
+	views, err := s.goals.WithProgress(ctx, view.UserID, goals)
+	if err != nil {
+		return ListView{}, err
+	}
+	view.Goals = views
+	view.Completion = goalCompletion(views)
+	return view, nil
 }
 
 // DiscoverSort orders Discover's results.
@@ -86,14 +145,23 @@ type ListPatch struct {
 	Visibility  *dbgen.ListVisibility
 }
 
-// ListEntry is one item of a list, in list order.
+// ListEntry is one item of a list, in list order, with the goals set on
+// it.
 type ListEntry struct {
 	Position string
 	Trick    TrickView
+	// Goals are the list owner's goals on this item's trick that belong
+	// to this list, oldest first.
+	Goals []GoalView
 }
 
 // Create adds a list owned by owner.
 func (s *ListService) Create(ctx context.Context, owner, id pgtype.UUID, f ListFields) (dbgen.TrickList, error) {
+	if icon := nonEmptyText(f.Icon); icon.Valid {
+		if err := checkIcon(icon.String); err != nil {
+			return dbgen.TrickList{}, err
+		}
+	}
 	list, err := s.q.CreateTrickList(ctx, dbgen.CreateTrickListParams{
 		ID:          id,
 		UserID:      owner,
@@ -122,7 +190,30 @@ func (s *ListService) Library(ctx context.Context, user pgtype.UUID) ([]ListView
 		views[i] = ListView{
 			TrickList: r.TrickList, BuiltIn: r.IsBuiltIn, ItemCount: r.ItemCount, Following: r.Following,
 			FollowerCount: r.FollowerCount, ForkCount: r.ForkCount, ForkedFromName: r.ForkedFromName,
+			OwnerName: r.OwnerUsername,
 		}
+	}
+	// The user's own lists get their goals from one query; the followed
+	// and built-in ones are someone else's, and their goals wait for
+	// their page.
+	own, err := s.goals.ListOnLists(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+	progress, err := s.goals.WithProgress(ctx, user, own)
+	if err != nil {
+		return nil, err
+	}
+	byList := map[pgtype.UUID][]GoalView{}
+	for _, g := range progress {
+		byList[g.TrickListID] = append(byList[g.TrickListID], g)
+	}
+	for i := range views {
+		if views[i].UserID != user {
+			continue
+		}
+		views[i].Goals = byList[views[i].ID]
+		views[i].Completion = goalCompletion(views[i].Goals)
 	}
 	return views, nil
 }
@@ -146,6 +237,7 @@ func (s *ListService) Discover(ctx context.Context, user pgtype.UUID, p Discover
 		views[i] = ListView{
 			TrickList: r.TrickList, BuiltIn: r.IsBuiltIn, ItemCount: r.ItemCount, Following: r.Following,
 			FollowerCount: r.FollowerCount, ForkCount: r.ForkCount, ForkedFromName: r.ForkedFromName,
+			OwnerName: r.OwnerUsername,
 		}
 		total = r.TotalCount
 	}
@@ -160,8 +252,9 @@ func (s *ListService) Discover(ctx context.Context, user pgtype.UUID, p Discover
 	return views, total, nil
 }
 
-// GetReadable fetches a list user owns or that is public. Anyone else's
-// private list is ErrNotFound, so its existence doesn't leak.
+// GetReadable fetches a list user owns, or one that is public or shared
+// by link. Anyone else's private list is ErrNotFound, so its existence
+// doesn't leak.
 func (s *ListService) GetReadable(ctx context.Context, user, id pgtype.UUID) (ListView, error) {
 	row, err := s.q.GetTrickListWithOwner(ctx, dbgen.GetTrickListWithOwnerParams{ID: id, UserID: user})
 	if err != nil {
@@ -170,24 +263,28 @@ func (s *ListService) GetReadable(ctx context.Context, user, id pgtype.UUID) (Li
 		}
 		return ListView{}, fmt.Errorf("list: get: %w", err)
 	}
-	if row.TrickList.UserID != user && row.TrickList.Visibility != dbgen.ListVisibilityPublic {
+	if row.TrickList.UserID != user && row.TrickList.Visibility == dbgen.ListVisibilityPrivate {
 		return ListView{}, ErrNotFound
 	}
-	return ListView{
+	return s.withGoals(ctx, ListView{
 		TrickList: row.TrickList, BuiltIn: row.IsBuiltIn, ItemCount: row.ItemCount, Following: row.Following,
 		FollowerCount: row.FollowerCount, ForkCount: row.ForkCount, ForkedFromName: row.ForkedFromName,
-	}, nil
+		OwnerName: row.OwnerUsername,
+	})
 }
 
 // Follow adds someone else's public list to user's library. Following a
 // list twice is a no-op.
 func (s *ListService) Follow(ctx context.Context, user, id pgtype.UUID) error {
-	list, err := s.GetReadable(ctx, user, id)
+	list, err := s.readable(ctx, user, id)
 	if err != nil {
 		return err
 	}
 	if list.UserID == user {
 		return ErrOwnList
+	}
+	if list.Visibility != dbgen.ListVisibilityPublic {
+		return ErrListNotPublic
 	}
 	if err := s.q.FollowTrickList(ctx, dbgen.FollowTrickListParams{
 		UserID: user, TrickListID: id, CreatedAt: requiredTimestamptz(time.Now()),
@@ -210,7 +307,7 @@ func (s *ListService) Unfollow(ctx context.Context, user, id pgtype.UUID) error 
 // newID: its name, description, icon, and items in order. The copy holds
 // the same tricks (not copies of them) and is independent from then on.
 func (s *ListService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.TrickList, error) {
-	src, err := s.GetReadable(ctx, user, id)
+	src, err := s.readable(ctx, user, id)
 	if err != nil {
 		return dbgen.TrickList{}, err
 	}
@@ -277,6 +374,11 @@ func (s *ListService) Update(ctx context.Context, owner, id pgtype.UUID, p ListP
 	}
 	if p.Icon != nil {
 		params.Icon = nonEmptyText(p.Icon)
+		if params.Icon.Valid {
+			if err := checkIcon(params.Icon.String); err != nil {
+				return dbgen.TrickList{}, err
+			}
+		}
 	}
 	if p.Visibility != nil {
 		params.Visibility = *p.Visibility
@@ -305,7 +407,8 @@ func (s *ListService) Delete(ctx context.Context, owner, id pgtype.UUID) error {
 
 // Entries returns the tricks on a list user can read, in list order.
 func (s *ListService) Entries(ctx context.Context, user, id pgtype.UUID) ([]ListEntry, error) {
-	if _, err := s.GetReadable(ctx, user, id); err != nil {
+	list, err := s.readable(ctx, user, id)
+	if err != nil {
 		return nil, err
 	}
 	rows, err := s.q.ListTrickListEntries(ctx, id)
@@ -320,9 +423,21 @@ func (s *ListService) Entries(ctx context.Context, user, id pgtype.UUID) ([]List
 	if err != nil {
 		return nil, err
 	}
+	goals, err := s.goals.ListByTrickList(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	progress, err := s.goals.WithProgress(ctx, list.UserID, goals)
+	if err != nil {
+		return nil, err
+	}
+	byTrick := map[pgtype.UUID][]GoalView{}
+	for _, g := range progress {
+		byTrick[g.TrickID] = append(byTrick[g.TrickID], g)
+	}
 	entries := make([]ListEntry, len(rows))
 	for i, r := range rows {
-		entries[i] = ListEntry{Position: r.Position, Trick: views[i]}
+		entries[i] = ListEntry{Position: r.Position, Trick: views[i], Goals: byTrick[r.Trick.ID]}
 	}
 	return entries, nil
 }
@@ -346,7 +461,14 @@ func (s *ListService) AddTrick(ctx context.Context, owner, listID, trickID pgtyp
 	if _, err := s.tricks.GetReadable(ctx, owner, trickID); err != nil {
 		return err
 	}
-	_, err := s.q.GetTrickListItem(ctx, dbgen.GetTrickListItemParams{TrickListID: listID, TrickID: trickID})
+	return appendListItem(ctx, s.q, owner, listID, trickID, requiredTimestamptz(time.Now()))
+}
+
+// appendListItem puts a trick at the end of a list, leaving a trick
+// that's already on it where it is. Takes a Queries so it can run inside
+// a transaction (a goal batch, say).
+func appendListItem(ctx context.Context, q *dbgen.Queries, owner, listID, trickID pgtype.UUID, now pgtype.Timestamptz) error {
+	_, err := q.GetTrickListItem(ctx, dbgen.GetTrickListItemParams{TrickListID: listID, TrickID: trickID})
 	if err == nil {
 		return nil
 	}
@@ -354,7 +476,7 @@ func (s *ListService) AddTrick(ctx context.Context, owner, listID, trickID pgtyp
 		return fmt.Errorf("list: get item: %w", err)
 	}
 	position := fracindex.First()
-	last, err := s.q.LastTrickListPosition(ctx, listID)
+	last, err := q.LastTrickListPosition(ctx, listID)
 	switch {
 	case err == nil:
 		if position, err = fracindex.After(last); err != nil {
@@ -363,8 +485,7 @@ func (s *ListService) AddTrick(ctx context.Context, owner, listID, trickID pgtyp
 	case !errors.Is(err, pgx.ErrNoRows):
 		return fmt.Errorf("list: last position: %w", err)
 	}
-	now := requiredTimestamptz(time.Now())
-	if _, err := s.q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
+	if _, err := q.AddTrickListItem(ctx, dbgen.AddTrickListItemParams{
 		TrickListID: listID,
 		TrickID:     trickID,
 		Position:    position,
@@ -372,6 +493,52 @@ func (s *ListService) AddTrick(ctx context.Context, owner, listID, trickID pgtyp
 		CreatedBy:   owner,
 	}); err != nil {
 		return fmt.Errorf("list: add item: %w", err)
+	}
+	return nil
+}
+
+// AddGoal puts one of owner's goals on one of their lists, and its trick
+// on the list if it isn't there yet: a goal belongs to a list item, so
+// the item has to exist. A goal already on another list moves.
+func (s *ListService) AddGoal(ctx context.Context, owner, listID, goalID pgtype.UUID) error {
+	if _, err := s.getOwned(ctx, owner, listID); err != nil {
+		return err
+	}
+	goal, err := s.goals.getOwned(ctx, owner, goalID)
+	if err != nil {
+		return err
+	}
+	return inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		now := requiredTimestamptz(time.Now())
+		if err := appendListItem(ctx, q, owner, listID, goal.TrickID, now); err != nil {
+			return err
+		}
+		if _, err := q.SetGoalTrickList(ctx, dbgen.SetGoalTrickListParams{
+			ID: goalID, TrickListID: listID, UpdatedAt: now, UpdatedBy: owner,
+		}); err != nil {
+			return fmt.Errorf("list: add goal: %w", err)
+		}
+		return nil
+	})
+}
+
+// RemoveGoal takes a goal off a list; the goal stays on its trick, and
+// the trick stays on the list. A goal that isn't on the list is a no-op.
+func (s *ListService) RemoveGoal(ctx context.Context, owner, listID, goalID pgtype.UUID) error {
+	if _, err := s.getOwned(ctx, owner, listID); err != nil {
+		return err
+	}
+	goal, err := s.goals.getOwned(ctx, owner, goalID)
+	if err != nil {
+		return err
+	}
+	if goal.TrickListID != listID {
+		return nil
+	}
+	if _, err := s.q.SetGoalTrickList(ctx, dbgen.SetGoalTrickListParams{
+		ID: goalID, UpdatedAt: requiredTimestamptz(time.Now()), UpdatedBy: owner,
+	}); err != nil {
+		return fmt.Errorf("list: remove goal: %w", err)
 	}
 	return nil
 }
@@ -590,15 +757,31 @@ func rebalance(
 	return position, nil
 }
 
+// readable returns a list user may read, without the goals GetReadable
+// attaches: the ownership and membership operations only need the row.
+func (s *ListService) readable(ctx context.Context, user, id pgtype.UUID) (dbgen.TrickList, error) {
+	list, err := s.q.GetTrickList(ctx, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return dbgen.TrickList{}, ErrNotFound
+		}
+		return dbgen.TrickList{}, fmt.Errorf("list: get: %w", err)
+	}
+	if list.UserID != user && list.Visibility == dbgen.ListVisibilityPrivate {
+		return dbgen.TrickList{}, ErrNotFound
+	}
+	return list, nil
+}
+
 func (s *ListService) getOwned(ctx context.Context, owner, id pgtype.UUID) (dbgen.TrickList, error) {
-	view, err := s.GetReadable(ctx, owner, id)
+	list, err := s.readable(ctx, owner, id)
 	if err != nil {
 		return dbgen.TrickList{}, err
 	}
-	if view.UserID != owner {
+	if list.UserID != owner {
 		return dbgen.TrickList{}, ErrForbidden
 	}
-	return view.TrickList, nil
+	return list, nil
 }
 
 // nonEmptyText is optionalText that also treats a blank string as NULL,
