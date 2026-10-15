@@ -23,7 +23,7 @@ import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { createGoal, deleteGoal, fetchGoalsForTrick, unachieveGoal } from '../api/goals'
 import { addGoalToList, fetchLists, removeGoalFromList } from '../api/lists'
-import { deletePracticeLog, fetchTrickLogs, fetchTrickStats } from '../api/practice'
+import { deletePracticeLog, fetchTrickLogs, fetchTrickPattern, fetchTrickStats } from '../api/practice'
 import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
@@ -361,7 +361,7 @@ function LogRow({ log }: { log: PracticeLog }) {
   )
 }
 
-function TrickStatCard({ stats }: { stats: MetricStats }) {
+function TrickStatCard({ stats, pattern, patternTrickCount }: { stats: MetricStats; pattern?: MetricStats; patternTrickCount?: number }) {
   const fmt = (v: number, decimals = 0) => formatMetricValue(stats.metric, v, decimals)
   return (
     <Stack gap={2} p="xs" style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 4 }}>
@@ -372,6 +372,13 @@ function TrickStatCard({ stats }: { stats: MetricStats }) {
       <Text size="xs">Mean: {stats.mean != null ? fmt(stats.mean, stats.metric === 'duration' ? 0 : 1) : 'n/a'}</Text>
       <Text size="xs">Total: {stats.totalValue != null ? fmt(stats.totalValue) : stats.totalAttempts}</Text>
       {stats.longestRun != null ? <Text size="xs">Longest run: {stats.longestRun.toFixed(0)}</Text> : null}
+      {pattern?.best != null && patternTrickCount ? (
+        <Tooltip label={`Best over all ${patternTrickCount} of your tricks for this pattern`} openDelay={300}>
+          <Text size="xs" c="dimmed">
+            Pattern best: {fmt(pattern.best)}
+          </Text>
+        </Tooltip>
+      ) : null}
       <Text size="xs" c="dimmed">
         Last practiced: {stats.lastPracticedAt ? new Date(stats.lastPracticedAt).toLocaleDateString() : 'never'}
       </Text>
@@ -382,6 +389,14 @@ function TrickStatCard({ stats }: { stats: MetricStats }) {
 /** The current user's practice on one trick: quick log, records, goals, and recent logs. */
 export function TrickProgress({ trickId, props, siteswap }: { trickId: string; props?: number | null; siteswap?: string | null }) {
   const statsQuery = useQuery({ queryKey: ['trick-stats', trickId], queryFn: () => fetchTrickStats(trickId) })
+  // The record over every trick of the user's that shares this pattern,
+  // shown beside the per-trick one. Only there when they keep more than
+  // one trick for the pattern.
+  const patternQuery = useQuery({
+    queryKey: ['trick-pattern', trickId],
+    queryFn: () => fetchTrickPattern(trickId),
+    enabled: Boolean(siteswap),
+  })
   const goalsQuery = useQuery({ queryKey: ['goals', trickId], queryFn: () => fetchGoalsForTrick(trickId) })
   const logsQuery = useQuery({ queryKey: ['trick-logs', trickId], queryFn: () => fetchTrickLogs(trickId) })
 
@@ -407,7 +422,12 @@ export function TrickProgress({ trickId, props, siteswap }: { trickId: string; p
         ) : (
           <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
             {stats.map((s) => (
-              <TrickStatCard key={s.metric} stats={s} />
+              <TrickStatCard
+                key={s.metric}
+                stats={s}
+                pattern={patternQuery.data?.stats.find((p) => p.metric === s.metric)}
+                patternTrickCount={patternQuery.data?.trickCount}
+              />
             ))}
           </SimpleGrid>
         )}
