@@ -466,23 +466,35 @@ func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriteri
 // from "practised and got nowhere": a gate reads both as no progress,
 // while grading must not read the first as a miss.
 func sessionValue(stats []dbgen.SessionTrickStatsRow, trickID pgtype.UUID, bar Bar) (float64, bool) {
+	// The rows come grouped by side, so a bar that names no side has to
+	// add them up: left, right and the untagged logs are one session's
+	// work on the trick. Reading a single row would hold the bar against
+	// whichever side happened to come first.
+	var folded SessionStats
+	read := false
 	for _, st := range stats {
 		if st.TrickID != trickID || st.Metric != bar.Metric {
 			continue
 		}
-		// A one-sided bar reads only its own side; a two-sided one
-		// takes whichever rows there are.
+		// A one-sided bar reads only its own side.
 		if bar.Side != nil && (!st.Side.Valid || st.Side.HandSide != *bar.Side) {
 			continue
 		}
-		return SessionStats{
-			Best:     floatOrZero(st.Best),
-			Mean:     floatOrZero(st.Mean),
-			Total:    floatOrZero(st.Total),
-			Attempts: st.Attempts,
-		}.Value(bar.Stat), true
+		read = true
+		folded.Best = max(folded.Best, floatOrZero(st.Best))
+		folded.Total += floatOrZero(st.Total)
+		folded.Attempts += st.Attempts
 	}
-	return 0, false
+	if !read {
+		return 0, false
+	}
+	// The mean over the sides together, not the mean of their means: a
+	// side with one attempt would otherwise weigh as much as one with
+	// twenty.
+	if folded.Attempts > 0 {
+		folded.Mean = folded.Total / float64(folded.Attempts)
+	}
+	return folded.Value(bar.Stat), true
 }
 
 func floatOrZero(n pgtype.Numeric) float64 {
