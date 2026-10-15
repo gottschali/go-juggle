@@ -107,8 +107,14 @@ export const goalOrderOptions: { value: GoalOrder; label: string }[] = [
  * for a stat goal the log from which on its logs have met it. Only
  * `GET /goals` works that out, so it is empty elsewhere.
  */
-export function goalAchievedOn(goal: { achievedOn?: string | null; achievedAt?: string | null }): string | null {
+export function goalAchievedOn(goal: AchievedDates): string | null {
   return goal.achievedOn ?? goal.achievedAt ?? null
+}
+
+/** The two dates a goal may carry; both are absent on a goal rendered from less than a whole one. */
+interface AchievedDates {
+  achievedOn?: string | null
+  achievedAt?: string | null
 }
 
 function trickName(goal: Pick<Goal, 'trick'>): string {
@@ -121,7 +127,7 @@ function trickName(goal: Pick<Goal, 'trick'>): string {
  * done first, achieved included; achieved puts the most recently achieved
  * first and the open ones last; added keeps the given order.
  */
-export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'> & Partial<Pick<Goal, 'achievedOn' | 'achievedAt'>>>(
+export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'> & AchievedDates>(
   goals: G[],
   order: GoalOrder,
 ): G[] {
