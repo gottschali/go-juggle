@@ -26,6 +26,7 @@ import {
   DownloadIcon,
   GoalIcon,
   LogOutIcon,
+  PracticeIcon,
   PracticeLogIcon,
   SettingsIcon,
   SortDescendingIcon,
@@ -46,11 +47,13 @@ import { fetchTricks, trickLabel } from '../api/tricks'
 import { goalAchievedOn, goalOrderOptions, goalSummary, sortGoals, type GoalOrder } from '../lib/goals'
 import { PracticeLogTable } from '../components/PracticeLogTable'
 import { PracticeActivity } from '../components/PracticeActivity'
+import { PracticePlans } from '../components/PracticePlans'
+import { PracticeRoutines } from '../components/PracticeRoutines'
 import { RequireSession } from '../components/RequireSession'
 import { ListGroup } from '../components/TrickListsPanel'
 import { ListIcon } from '../components/ListIcon'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { listHref, trickHref } from '../lib/routes'
+import { helpHref, listHref, trickHref } from '../lib/routes'
 import type { ListOrder } from '../lib/listSort'
 import classes from './ProfilePage.module.css'
 import { AppVersionSettings } from '../components/AppVersionSettings'
@@ -256,6 +259,33 @@ function GoalsTab() {
   )
 }
 
+/**
+ * What the user has planned, beside their tricks and lists: the plans
+ * waiting to be run and the routines they keep. The Practice Log is where
+ * these are used; this is the same shelf as the Tricks and Lists tabs, so
+ * everything of theirs can be found in one place without another nav
+ * entry.
+ */
+function PracticeTab() {
+  return (
+    <Stack gap="lg">
+      <PracticePlans />
+      <PracticeRoutines />
+      <Text size="sm" c="dimmed">
+        Run them, log against them and see what is due in the{' '}
+        <Anchor component={Link} to="/apps/practice-log">
+          Practice Log
+        </Anchor>
+        , or read{' '}
+        <Anchor component={Link} to={helpHref('plans')}>
+          what plans and routines are
+        </Anchor>
+        .
+      </Text>
+    </Stack>
+  )
+}
+
 /** Settings, grouped by topic. */
 function SettingsTab() {
   const queryClient = useQueryClient()
@@ -381,7 +411,7 @@ function AccountSettings() {
   )
 }
 
-const tabs = ['overview', 'logs', 'tricks', 'lists', 'goals', 'settings'] as const
+const tabs = ['overview', 'logs', 'tricks', 'lists', 'goals', 'practice', 'settings'] as const
 type Tab = (typeof tabs)[number]
 
 function Profile() {
@@ -436,6 +466,9 @@ function Profile() {
           <Tabs.Tab value="goals" leftSection={<GoalIcon size={14} />}>
             Goals
           </Tabs.Tab>
+          <Tabs.Tab value="practice" leftSection={<PracticeIcon size={14} />}>
+            Practice
+          </Tabs.Tab>
           <Tabs.Tab value="settings" leftSection={<SettingsIcon size={14} />}>
             Settings
           </Tabs.Tab>
@@ -454,6 +487,9 @@ function Profile() {
         </Tabs.Panel>
         <Tabs.Panel value="goals" pt="md">
           <GoalsTab />
+        </Tabs.Panel>
+        <Tabs.Panel value="practice" pt="md">
+          <PracticeTab />
         </Tabs.Panel>
         <Tabs.Panel value="settings" pt="md">
           <SettingsTab />
