@@ -86,7 +86,7 @@ export function MountainSiteswapsPanel() {
               <Table.Th>Normalized</Table.Th>
               <Table.Th>Balls</Table.Th>
               <Table.Th>Region</Table.Th>
-              {challenge.project ? <Table.Th>Challenge</Table.Th> : null}
+              {challenge.list ? <Table.Th>Challenge</Table.Th> : null}
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -119,7 +119,7 @@ export function MountainSiteswapsPanel() {
                 <Table.Td>
                   <Text size="sm">{[entry.region, entry.massif].filter(Boolean).join(', ')}</Text>
                 </Table.Td>
-                {challenge.project ? (
+                {challenge.list ? (
                   <Table.Td>
                     <ChallengeStatusCell entryKey={entry.height} challenge={challenge} />
                   </Table.Td>

@@ -104,7 +104,7 @@ export default function PlzMap({
                       ) : null}
                       , {entry.balls} balls
                     </Text>
-                    {challenge.project ? <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} /> : null}
+                    {challenge.list ? <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} /> : null}
                   </Stack>
                 </Popup>
               </Marker>

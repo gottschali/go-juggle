@@ -5,7 +5,8 @@ describe('legacyResourceHref', () => {
   it('maps the old query parameters to paths', () => {
     expect(legacyResourceHref('?trick=a')).toBe('/apps/tricks/a')
     expect(legacyResourceHref('?list=b')).toBe('/apps/lists/b')
-    expect(legacyResourceHref('?project=c')).toBe('/apps/projects/c')
+    // Projects became lists, keeping their ids.
+    expect(legacyResourceHref('?project=c')).toBe('/apps/lists/c')
     expect(legacyResourceHref('?session=d')).toBe('/apps/practice-log/sessions/d')
   })
 

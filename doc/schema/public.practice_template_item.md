@@ -27,7 +27,7 @@
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| practice_template_item_alarm_duration | CHECK | CHECK (((NOT alarm) OR ((metric = 'duration'::metric) AND (stat = 'total'::criterion_stat)))) |
+| practice_template_item_alarm_duration | CHECK | CHECK (((NOT alarm) OR (((metric = 'duration'::metric) AND (stat = 'total'::criterion_stat)) IS TRUE))) |
 | practice_template_item_check | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
 | practice_template_item_note_text | CHECK | CHECK (((kind = 'note'::plan_item_kind) = (note IS NOT NULL))) |
 | practice_template_item_override_complete | CHECK | CHECK (((num_nulls(metric, stat, comparator, target) = ANY (ARRAY[0, 4])) AND ((metric IS NULL) OR (trick_id IS NOT NULL)))) |

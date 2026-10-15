@@ -120,7 +120,7 @@ function PlzEntriesTable({
           sortable: true,
           render: (entry) => <SiteswapLink pattern={entry.siteswap} />,
         },
-        ...(challenge.project
+        ...(challenge.list
           ? [
               {
                 accessor: 'status',
@@ -196,7 +196,7 @@ function SiteswapGroupsTable({ entries, challenge }: { entries: PlzEntry[]; chal
         },
         { accessor: 'balls', title: 'Balls', sortable: true, textAlign: 'right' },
         { accessor: 'places', title: 'Places', sortable: true, textAlign: 'right' },
-        ...(challenge.project
+        ...(challenge.list
           ? [
               {
                 accessor: 'done',

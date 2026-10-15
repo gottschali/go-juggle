@@ -6,10 +6,10 @@ export function invalidatePracticeData(queryClient: QueryClient, trickId: string
   queryClient.invalidateQueries({ queryKey: ['trick-logs', trickId] })
   queryClient.invalidateQueries({ queryKey: ['least-recent'] })
   queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })
-  // Goals (and the projects made of them) measure progress from logs.
+  // Goals (and the lists they sit on) measure progress from logs.
   queryClient.invalidateQueries({ queryKey: ['goals'] })
-  queryClient.invalidateQueries({ queryKey: ['projects'] })
-  queryClient.invalidateQueries({ queryKey: ['project'] })
+  queryClient.invalidateQueries({ queryKey: ['lists'] })
+  queryClient.invalidateQueries({ queryKey: ['list'] })
   queryClient.invalidateQueries({ queryKey: ['activity'] })
   queryClient.invalidateQueries({ queryKey: ['stats-summary'] })
   queryClient.invalidateQueries({ queryKey: ['all-logs'] })

@@ -1,16 +1,16 @@
 // Place challenges: juggling every entry of a dataset of places whose
 // number is a siteswap (a postal code, a mountain's height) at that place.
-// A challenge is an ordinary project of custom goals, one per entry, each
-// on the user's trick for its pattern. A custom goal is only ever ticked
-// off by hand, so practising the pattern somewhere else doesn't complete
-// it. The project is found by name, and an entry's goal by its text, so a
-// user who never starts a challenge has nothing extra.
+// A challenge is an ordinary trick list of custom goals, one per entry,
+// each on the user's trick for its pattern. A custom goal is only ever
+// ticked off by hand, so practising the pattern somewhere else doesn't
+// complete it. The list is found by name, and an entry's goal by its
+// text, so a user who never starts a challenge has nothing extra.
 
-import type { Goal, Project } from '../api/types'
+import type { Goal, TrickList } from '../api/types'
 import { isStatGoal } from './goals'
 
 export interface ChallengeSpec {
-  /** The project's name, by which it is found. */
+  /** The list's name, by which it is found. */
   name: string
   description: string
   /** Starts every goal's text, followed by the entry's key. */
@@ -42,21 +42,21 @@ export function challengeGoalKey(spec: ChallengeSpec, goal: Goal): string | unde
   return goal.description.slice(prefix.length).split(':')[0].trim() || undefined
 }
 
-/** The user's project for spec, if they started one. */
-export const findChallenge = (spec: ChallengeSpec, projects: Project[] | undefined): Project | undefined =>
-  projects?.find((p) => p.name === spec.name)
+/** The user's list for spec, if they started one. */
+export const findChallenge = (spec: ChallengeSpec, lists: TrickList[] | undefined): TrickList | undefined =>
+  lists?.find((l) => l.owned && l.name === spec.name)
 
 /**
- * Stat goals left in the project from before challenges used custom goals:
+ * Stat goals left on the list from before challenges used custom goals:
  * practice anywhere meets them, so they should be switched.
  */
-export const legacyChallengeGoals = (project: Project | undefined): Goal[] =>
-  (project?.goals ?? []).filter((g) => isStatGoal(g))
+export const legacyChallengeGoals = (list: TrickList | undefined): Goal[] =>
+  (list?.goals ?? []).filter((g) => isStatGoal(g))
 
 /** The challenge's goals by their entry's key. */
-export function goalsByKey(spec: ChallengeSpec, project: Project | undefined): Map<string, Goal> {
+export function goalsByKey(spec: ChallengeSpec, list: TrickList | undefined): Map<string, Goal> {
   const byKey = new Map<string, Goal>()
-  for (const goal of project?.goals ?? []) {
+  for (const goal of list?.goals ?? []) {
     const key = challengeGoalKey(spec, goal)
     // A key with several goals counts as done once any one is.
     if (key && (!byKey.has(key) || goal.achieved)) byKey.set(key, goal)

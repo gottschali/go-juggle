@@ -164,6 +164,7 @@ erDiagram
   uuid deleted_by FK
   hand_side side
   text description
+  uuid trick_list_id FK
 }
 "public.plan_item" {
   uuid id

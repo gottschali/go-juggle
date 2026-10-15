@@ -14,11 +14,11 @@ SELECT * FROM trick_lists WHERE user_id = $1 AND deleted_at IS NULL ORDER BY nam
 
 -- name: ListLibraryTrickLists :many
 -- A user's library: their own lists, the public lists they follow, and the
--- built-in ones, own first. is_built_in marks the system account's lists;
--- other owners stay anonymous.
+-- built-in ones, own first. is_built_in marks the system account's lists.
 SELECT
     sqlc.embed(l),
     u.is_system AS is_built_in,
+    u.username AS owner_username,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -48,6 +48,7 @@ ORDER BY (l.user_id = sqlc.arg(user_id)) DESC, u.is_system DESC, l.name;
 SELECT
     sqlc.embed(l),
     u.is_system AS is_built_in,
+    u.username AS owner_username,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -79,6 +80,7 @@ LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 SELECT
     sqlc.embed(l),
     u.is_system AS is_built_in,
+    u.username AS owner_username,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,

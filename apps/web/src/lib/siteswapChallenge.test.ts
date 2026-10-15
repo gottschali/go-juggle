@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Goal, Project } from '../api/types'
+import type { Goal, TrickList } from '../api/types'
 import { PLZ_CHALLENGE, plzChallengeEntry } from './plzChallenge'
 import type { PlzEntry } from './plzData'
 import {
@@ -90,30 +90,33 @@ describe('goal texts', () => {
   })
 })
 
-describe('the challenge project', () => {
-  const project = {
+describe('the challenge list', () => {
+  const list = {
     name: 'PLZ Challenge',
+    owned: true,
     goals: [
       customGoal('PLZ Challenge 4112: Town', false),
       customGoal('PLZ Challenge 4112: Town', true),
       customGoal('PLZ Challenge 5300: Town', false),
       catchGoal('1124', false, null),
     ],
-  } as unknown as Project
+  } as unknown as TrickList
 
-  it('is found by name', () => {
-    expect(findChallenge(PLZ_CHALLENGE, [{ name: 'Other' } as Project, project])).toBe(project)
+  it('is found by name among the lists the user owns', () => {
+    expect(findChallenge(PLZ_CHALLENGE, [{ name: 'Other', owned: true } as TrickList, list])).toBe(list)
     expect(findChallenge(PLZ_CHALLENGE, [])).toBeUndefined()
+    // Someone else's list of the same name is not the user's challenge.
+    expect(findChallenge(PLZ_CHALLENGE, [{ name: 'PLZ Challenge', owned: false } as TrickList])).toBeUndefined()
   })
 
   it('maps goals by key, preferring an achieved one', () => {
-    const byKey = goalsByKey(PLZ_CHALLENGE, project)
+    const byKey = goalsByKey(PLZ_CHALLENGE, list)
     expect(byKey.get('4112')?.achieved).toBe(true)
     expect(byKey.get('5300')?.achieved).toBe(false)
     expect(byKey.get('1124')?.metric).toBe('catches')
   })
 
   it('picks out the catch goals left to switch', () => {
-    expect(legacyChallengeGoals(project).map((g) => g.trick.siteswap)).toEqual(['1124'])
+    expect(legacyChallengeGoals(list).map((g) => g.trick.siteswap)).toEqual(['1124'])
   })
 })

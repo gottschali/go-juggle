@@ -4,11 +4,11 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { achieveGoal, setGoalBatch } from '../api/goals'
-import { createProject } from '../api/projects'
+import { createList } from '../api/lists'
 import type { SiteswapChallenge } from '../hooks/useSiteswapChallenge'
-import { CompletedIcon, GoalIcon, ProjectsIcon } from '../icons'
+import { CompletedIcon, GoalIcon, TrickListsIcon } from '../icons'
 import { invalidateGoals } from '../lib/goals'
-import { projectHref, trickHref } from '../lib/routes'
+import { listHref, trickHref } from '../lib/routes'
 import { challengeGoalKey, challengeGoalText, type ChallengeStats } from '../lib/siteswapChallenge'
 import { uuidv7 } from '../lib/uuid'
 import { achievedColor, dangerColor, partialColor, partialTextColor } from '../colors'
@@ -16,22 +16,28 @@ import { GoalAchieveButton } from './GoalAchieveButton'
 import { LoginButton } from './LoginButton'
 
 /**
- * Creates the challenge project (unless it exists) and sets a custom goal
- * per entry in it, each on the user's trick for that siteswap. Safe to run
- * again: equal goals are reused, so it only fills in what's missing.
- * Switching a project of catch goals over takes those out of it, and
- * keeps the ticks made by hand.
+ * Creates the challenge list (unless it exists) and sets a custom goal
+ * per entry on it, each on the user's trick for that siteswap. Safe to
+ * run again: equal goals are reused, so it only fills in what's missing.
+ * Switching a list of catch goals over takes those off it, and keeps the
+ * ticks made by hand.
  */
 function useStartChallenge(challenge: SiteswapChallenge) {
   const queryClient = useQueryClient()
-  const { spec, entries, project, legacyGoals } = challenge
+  const { spec, entries, list, legacyGoals } = challenge
   return useMutation({
     mutationFn: async () => {
       const target =
-        project ?? (await createProject({ id: uuidv7(), name: spec.name, description: spec.description }))
+        list ??
+        (await createList(uuidv7(), {
+          name: spec.name,
+          description: spec.description,
+          icon: 'Target',
+          visibility: 'private',
+        }))
       const goals = await setGoalBatch({
-        projectId: target.id,
-        replaceProjectGoals: legacyGoals.length > 0,
+        listId: target.id,
+        replaceListGoals: legacyGoals.length > 0,
         items: entries.map((e) => ({ id: uuidv7(), siteswap: e.key, description: challengeGoalText(spec, e) })),
       })
       const ticked = new Map<string, string>()
@@ -83,12 +89,12 @@ export function ChallengeBar({
   /** What the entries are, in the plural: "postal codes". */
   noun: string
 }) {
-  const { spec, entries, stats, project, loggedIn, legacyGoals } = challenge
+  const { spec, entries, stats, list, loggedIn, legacyGoals } = challenge
   const [confirming, setConfirming] = useState(false)
   const start = useStartChallenge(challenge)
   const [error, setError] = useState<string | null>(null)
   // Entries the challenge has no goal for yet, e.g. after the dataset grew.
-  const missing = project ? entries.filter((e) => !challenge.goal(e.key)).length : entries.length
+  const missing = list ? entries.filter((e) => !challenge.goal(e.key)).length : entries.length
   const legacy = legacyGoals.length
 
   const run = () =>
@@ -104,7 +110,7 @@ export function ChallengeBar({
     <Paper withBorder p="sm" radius="md">
       <Group justify="space-between" mb="xs" wrap="wrap">
         <Text size="sm">{summary}</Text>
-        {project ? (
+        {list ? (
           <Group gap="md">
             <Text size="sm" data-testid="challenge-completion">
               <Text span fw={600} c={achievedColor}>
@@ -118,16 +124,16 @@ export function ChallengeBar({
               </Text>{' '}
               by rotation ({stats.percentAny}%)
             </Text>
-            <Anchor component={Link} to={projectHref(project.id)} size="sm">
+            <Anchor component={Link} to={listHref(list.id)} size="sm">
               <Group gap={4} wrap="nowrap">
-                <ProjectsIcon size={14} />
-                Project
+                <TrickListsIcon size={14} />
+                List
               </Group>
             </Anchor>
           </Group>
         ) : null}
       </Group>
-      {project ? (
+      {list ? (
         <Stack gap="xs">
           <ChallengeProgress stats={stats} noun={noun} />
           {legacy > 0 ? (
@@ -177,12 +183,12 @@ export function ChallengeBar({
       <Modal opened={confirming} onClose={() => setConfirming(false)} title={`Start the ${spec.name}`}>
         <Stack gap="sm">
           <Text size="sm">
-            This adds a project called "{spec.name}" with a goal for each of the {entries.length} {noun}: juggle its
-            pattern {where}.
+            This adds a trick list called "{spec.name}" with a goal for each of the {entries.length} {noun}: juggle
+            its pattern {where}.
           </Text>
           <Text size="sm">
             Each goal goes on your trick for that siteswap; the ones you don't have yet are added to your trick
-            library. Practice doesn't complete these goals: tick each one off by hand once you have done it, here or on
+            library and to the list. Practice doesn't complete these goals: tick each one off by hand once you have done it, here or on
             the trick's page.
           </Text>
           {error ? (

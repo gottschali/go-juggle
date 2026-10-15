@@ -4,11 +4,11 @@ import { achievedColor, partialColor, partialTextColor } from '../colors'
 const pct = (f: number) => Math.round(f * 100)
 
 /**
- * A project's two completion measures in one bar: the solid part is the
- * share of goals achieved, the lighter part on top of it how much closer
- * the unfinished goals have got.
+ * The two completion measures of a set of goals (a list's) in one bar:
+ * the solid part is the share of goals achieved, the lighter part on top
+ * of it how much closer the unfinished goals have got.
  */
-export function ProjectProgress({
+export function CompletionProgress({
   total,
   relative,
   size = 'md',

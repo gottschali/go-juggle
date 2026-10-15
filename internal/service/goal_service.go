@@ -54,6 +54,8 @@ type CreateGoalParams struct {
 	Deadline       *time.Time
 	// Side limits the goal to logs on that hand, if set.
 	Side dbgen.NullHandSide
+	// TrickListID, when valid, is the list the goal belongs to.
+	TrickListID pgtype.UUID
 }
 
 // goalColumns validates a goal's kind and turns it into goal's nullable
@@ -109,6 +111,7 @@ func (s *GoalService) Create(ctx context.Context, owner pgtype.UUID, p CreateGoa
 	cols.CreatedAt = now
 	cols.CreatedBy = owner
 	cols.Side = p.Side
+	cols.TrickListID = p.TrickListID
 	goal, err := s.q.CreateGoal(ctx, cols)
 	if err != nil {
 		return dbgen.Goal{}, fmt.Errorf("goal: create: %w", err)
@@ -121,6 +124,28 @@ func (s *GoalService) ListByUser(ctx context.Context, owner pgtype.UUID) ([]dbge
 	list, err := s.q.ListGoalsByUser(ctx, owner)
 	if err != nil {
 		return nil, fmt.Errorf("goal: list: %w", err)
+	}
+	return list, nil
+}
+
+// ListByTrickList lists the goals on one list, oldest first. They are
+// the list owner's: a list shows what its owner is aiming for, like a
+// shared project did. A goal whose trick was deleted drops out, as the
+// list item for it does.
+func (s *GoalService) ListByTrickList(ctx context.Context, listID pgtype.UUID) ([]dbgen.Goal, error) {
+	list, err := s.q.ListGoalsByTrickList(ctx, listID)
+	if err != nil {
+		return nil, fmt.Errorf("goal: list by trick list: %w", err)
+	}
+	return list, nil
+}
+
+// ListOnLists lists every goal of owner's that sits on one of their
+// lists: one query behind the lists overview.
+func (s *GoalService) ListOnLists(ctx context.Context, owner pgtype.UUID) ([]dbgen.Goal, error) {
+	list, err := s.q.ListTrickListGoalsByUser(ctx, owner)
+	if err != nil {
+		return nil, fmt.Errorf("goal: list on lists: %w", err)
 	}
 	return list, nil
 }

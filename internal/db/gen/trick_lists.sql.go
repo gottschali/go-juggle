@@ -136,6 +136,7 @@ const getTrickListWithOwner = `-- name: GetTrickListWithOwner :one
 SELECT
     l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id,
     u.is_system AS is_built_in,
+    u.username AS owner_username,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -159,6 +160,7 @@ type GetTrickListWithOwnerParams struct {
 type GetTrickListWithOwnerRow struct {
 	TrickList      TrickList `json:"trick_list"`
 	IsBuiltIn      bool      `json:"is_built_in"`
+	OwnerUsername  string    `json:"owner_username"`
 	ItemCount      int64     `json:"item_count"`
 	Following      bool      `json:"following"`
 	FollowerCount  int64     `json:"follower_count"`
@@ -184,6 +186,7 @@ func (q *Queries) GetTrickListWithOwner(ctx context.Context, arg GetTrickListWit
 		&i.TrickList.DeletedBy,
 		&i.TrickList.ForkedFromID,
 		&i.IsBuiltIn,
+		&i.OwnerUsername,
 		&i.ItemCount,
 		&i.Following,
 		&i.FollowerCount,
@@ -197,6 +200,7 @@ const listLibraryTrickLists = `-- name: ListLibraryTrickLists :many
 SELECT
     l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id,
     u.is_system AS is_built_in,
+    u.username AS owner_username,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -223,6 +227,7 @@ ORDER BY (l.user_id = $1) DESC, u.is_system DESC, l.name
 type ListLibraryTrickListsRow struct {
 	TrickList      TrickList `json:"trick_list"`
 	IsBuiltIn      bool      `json:"is_built_in"`
+	OwnerUsername  string    `json:"owner_username"`
 	ItemCount      int64     `json:"item_count"`
 	Following      bool      `json:"following"`
 	FollowerCount  int64     `json:"follower_count"`
@@ -231,8 +236,7 @@ type ListLibraryTrickListsRow struct {
 }
 
 // A user's library: their own lists, the public lists they follow, and the
-// built-in ones, own first. is_built_in marks the system account's lists;
-// other owners stay anonymous.
+// built-in ones, own first. is_built_in marks the system account's lists.
 func (q *Queries) ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error) {
 	rows, err := q.db.Query(ctx, listLibraryTrickLists, userID)
 	if err != nil {
@@ -257,6 +261,7 @@ func (q *Queries) ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID)
 			&i.TrickList.DeletedBy,
 			&i.TrickList.ForkedFromID,
 			&i.IsBuiltIn,
+			&i.OwnerUsername,
 			&i.ItemCount,
 			&i.Following,
 			&i.FollowerCount,
@@ -277,6 +282,7 @@ const listPublicTrickLists = `-- name: ListPublicTrickLists :many
 SELECT
     l.id, l.user_id, l.name, l.description, l.icon, l.visibility, l.created_at, l.created_by, l.updated_at, l.updated_by, l.deleted_at, l.deleted_by, l.forked_from_id,
     u.is_system AS is_built_in,
+    u.username AS owner_username,
     (SELECT COUNT(*) FROM trick_list_items i
      JOIN tricks t ON t.id = i.trick_id
      WHERE i.trick_list_id = l.id AND i.deleted_at IS NULL AND t.deleted_at IS NULL)::bigint AS item_count,
@@ -316,6 +322,7 @@ type ListPublicTrickListsParams struct {
 type ListPublicTrickListsRow struct {
 	TrickList      TrickList `json:"trick_list"`
 	IsBuiltIn      bool      `json:"is_built_in"`
+	OwnerUsername  string    `json:"owner_username"`
 	ItemCount      int64     `json:"item_count"`
 	Following      bool      `json:"following"`
 	FollowerCount  int64     `json:"follower_count"`
@@ -357,6 +364,7 @@ func (q *Queries) ListPublicTrickLists(ctx context.Context, arg ListPublicTrickL
 			&i.TrickList.DeletedBy,
 			&i.TrickList.ForkedFromID,
 			&i.IsBuiltIn,
+			&i.OwnerUsername,
 			&i.ItemCount,
 			&i.Following,
 			&i.FollowerCount,

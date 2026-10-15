@@ -143,13 +143,15 @@ SELECT * FROM goal
 WHERE trick_id = $1 AND deleted_at IS NULL
 ORDER BY achieved_at NULLS LAST, created_at;
 
--- name: CopyProjectGoalMemberships :exec
--- Puts goal_id into every project from_goal_id is in.
-INSERT INTO project_goal (project_id, goal_id, created_at)
-SELECT project_id, sqlc.arg(goal_id)::uuid, created_at
-FROM project_goal
-WHERE goal_id = sqlc.arg(from_goal_id)::uuid
-ON CONFLICT (project_id, goal_id) DO NOTHING;
+-- name: AdoptGoalTrickList :exec
+-- Gives the kept goal the list the equal goal being dropped was on, so
+-- merging two tricks does not take a list's goal away. The kept goal's
+-- own list wins when it has one.
+UPDATE goal k
+SET trick_list_id = d.trick_list_id
+FROM goal d
+WHERE k.id = sqlc.arg(goal_id)::uuid AND d.id = sqlc.arg(from_goal_id)::uuid
+  AND k.trick_list_id IS NULL AND d.trick_list_id IS NOT NULL;
 
 -- name: ListLiveLogsOfTricks :many
 SELECT * FROM practice_log

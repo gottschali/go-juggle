@@ -26,51 +26,71 @@ type GoalView struct {
 	Achieved bool
 }
 
-// WithProgress attaches each goal's progress, reading the stats of every
-// trick (and side) involved once.
+// statsKey is the stats a goal is measured against: its trick's, over
+// one hand's logs when the goal names one.
+type statsKey struct {
+	trick pgtype.UUID
+	side  dbgen.NullHandSide
+}
+
+// WithProgress attaches each goal's progress. The stats come from two
+// queries over every trick involved, not one per goal, so a page of
+// goals costs the same whether it holds five or five hundred.
 func (s *GoalService) WithProgress(ctx context.Context, owner pgtype.UUID, goals []dbgen.Goal) ([]GoalView, error) {
-	type key struct {
-		trick pgtype.UUID
-		side  dbgen.NullHandSide
+	if len(goals) == 0 {
+		return nil, nil
 	}
-	stats := map[key][]dbgen.TrickStatsRow{}
+	tricks := make([]pgtype.UUID, 0, len(goals))
+	seen := map[pgtype.UUID]bool{}
+	sided := false
 	for _, g := range goals {
-		k := key{g.TrickID, g.Side}
-		if _, ok := stats[k]; ok {
-			continue
+		if !seen[g.TrickID] {
+			seen[g.TrickID] = true
+			tricks = append(tricks, g.TrickID)
 		}
-		rows, err := s.trickStats(ctx, owner, g.TrickID, g.Side)
-		if err != nil {
-			return nil, err
-		}
-		stats[k] = rows
+		sided = sided || g.Side.Valid
+	}
+	stats, err := s.statsByKey(ctx, owner, tricks, sided)
+	if err != nil {
+		return nil, err
 	}
 	views := make([]GoalView, len(goals))
 	for i, g := range goals {
-		views[i] = goalProgress(g, stats[key{g.TrickID, g.Side}])
+		views[i] = goalProgress(g, stats[statsKey{g.TrickID, g.Side}])
 	}
 	return views, nil
 }
 
-// trickStats is the owner's per-metric stats on a trick, over the logs on
-// side only when it is set.
-func (s *GoalService) trickStats(ctx context.Context, owner, trickID pgtype.UUID, side dbgen.NullHandSide) ([]dbgen.TrickStatsRow, error) {
-	if !side.Valid {
-		rows, err := s.q.TrickStats(ctx, dbgen.TrickStatsParams{TrickID: trickID, UserID: owner})
-		if err != nil {
-			return nil, fmt.Errorf("goal: trick stats: %w", err)
-		}
-		return rows, nil
+// statsByKey reads the per-metric stats of every trick, and (only when
+// some goal asks for one) of every hand of every trick.
+func (s *GoalService) statsByKey(
+	ctx context.Context, owner pgtype.UUID, tricks []pgtype.UUID, sided bool,
+) (map[statsKey][]dbgen.TrickStatsRow, error) {
+	both, err := s.q.TricksStats(ctx, dbgen.TricksStatsParams{TrickIds: tricks, UserID: owner})
+	if err != nil {
+		return nil, fmt.Errorf("goal: trick stats: %w", err)
 	}
-	sided, err := s.q.TrickSideStats(ctx, dbgen.TrickSideStatsParams{TrickID: trickID, UserID: owner, Side: side})
+	stats := make(map[statsKey][]dbgen.TrickStatsRow, len(tricks))
+	for _, r := range both {
+		k := statsKey{trick: r.TrickID}
+		stats[k] = append(stats[k], dbgen.TrickStatsRow{
+			Metric: r.Metric, TotalAttempts: r.TotalAttempts, TotalValue: r.TotalValue, Best: r.Best, Mean: r.Mean,
+		})
+	}
+	if !sided {
+		return stats, nil
+	}
+	perSide, err := s.q.TricksSideStats(ctx, dbgen.TricksSideStatsParams{TrickIds: tricks, UserID: owner})
 	if err != nil {
 		return nil, fmt.Errorf("goal: trick side stats: %w", err)
 	}
-	rows := make([]dbgen.TrickStatsRow, len(sided))
-	for i, r := range sided {
-		rows[i] = dbgen.TrickStatsRow(r)
+	for _, r := range perSide {
+		k := statsKey{trick: r.TrickID, side: r.Side}
+		stats[k] = append(stats[k], dbgen.TrickStatsRow{
+			Metric: r.Metric, TotalAttempts: r.TotalAttempts, TotalValue: r.TotalValue, Best: r.Best, Mean: r.Mean,
+		})
 	}
-	return rows, nil
+	return stats, nil
 }
 
 // goalProgress evaluates a goal against its trick's per-metric stats. A
@@ -230,10 +250,11 @@ func clamp01(f float64) float64 {
 	return max(0, min(1, f))
 }
 
-// ProjectCompletion summarises a project's goals two ways: Total counts
-// only achieved goals (half the goals achieved is 0.5), Relative averages
-// each goal's progress (one achieved, one halfway is 0.75).
-type ProjectCompletion struct {
+// GoalCompletion summarises a set of goals (a list's, say) two ways:
+// Total counts only achieved goals (half the goals achieved is 0.5),
+// Relative averages each goal's progress (one achieved, one halfway is
+// 0.75).
+type GoalCompletion struct {
 	Goals    int
 	Achieved int
 	Total    float64
@@ -241,12 +262,12 @@ type ProjectCompletion struct {
 }
 
 // Completed reports whether every goal is achieved (and there is one).
-func (c ProjectCompletion) Completed() bool {
+func (c GoalCompletion) Completed() bool {
 	return c.Goals > 0 && c.Achieved == c.Goals
 }
 
-func projectCompletion(goals []GoalView) ProjectCompletion {
-	c := ProjectCompletion{Goals: len(goals)}
+func goalCompletion(goals []GoalView) GoalCompletion {
+	c := GoalCompletion{Goals: len(goals)}
 	if len(goals) == 0 {
 		return c
 	}

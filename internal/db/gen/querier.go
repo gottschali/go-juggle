@@ -15,7 +15,6 @@ type Querier interface {
 	// first: what streaks are counted from. Planned sessions have no
 	// started_at and must not count: a plan is not practice.
 	ActiveDays(ctx context.Context, arg ActiveDaysParams) ([]pgtype.Date, error)
-	AddProjectGoal(ctx context.Context, arg AddProjectGoalParams) error
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
 	AddTrickTag(ctx context.Context, arg AddTrickTagParams) (TrickTag, error)
 	// Every account but the system one, newest first, matching a search on
@@ -27,13 +26,18 @@ type Querier interface {
 	// Accounts (the system account aside) and how many are banned or were
 	// active within the last day, week, and month.
 	AdminUserCounts(ctx context.Context) (AdminUserCountsRow, error)
+	// Gives the kept goal the list the equal goal being dropped was on, so
+	// merging two tricks does not take a list's goal away. The kept goal's
+	// own list wins when it has one.
+	AdoptGoalTrickList(ctx context.Context, arg AdoptGoalTrickListParams) error
 	// Moves entries to another session (the "Up next" plan, when a session
 	// ends with work left over). Which entries are unfinished is decided by
 	// the caller, not here: a trick entry's doneness comes from the
 	// session's logs, which this table cannot see.
 	CarryPlanItemsForward(ctx context.Context, arg CarryPlanItemsForwardParams) ([]PlanItem, error)
-	// Puts goal_id into every project from_goal_id is in.
-	CopyProjectGoalMemberships(ctx context.Context, arg CopyProjectGoalMembershipsParams) error
+	// Takes every goal but keep off a list; the goals themselves stay on
+	// their tricks.
+	ClearTrickListGoals(ctx context.Context, arg ClearTrickListGoalsParams) error
 	// Moving everything that hangs off a trick (source) onto another (target),
 	// for TrickService.Merge. Each query keeps the target's unique keys intact:
 	// what the target already has stays, the source's copy is dropped.
@@ -50,7 +54,6 @@ type Querier interface {
 	// later goes through CreatePlannedSession instead.
 	CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error)
 	CreatePracticeTemplate(ctx context.Context, arg CreatePracticeTemplateParams) (PracticeTemplate, error)
-	CreateProject(ctx context.Context, arg CreateProjectParams) (Project, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (Siteswap, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
@@ -108,7 +111,6 @@ type Querier interface {
 	GetPracticeCriterion(ctx context.Context, arg GetPracticeCriterionParams) (PracticeCriterion, error)
 	GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error)
 	GetPracticeTemplate(ctx context.Context, id pgtype.UUID) (PracticeTemplate, error)
-	GetProject(ctx context.Context, id pgtype.UUID) (Project, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetSiteswap(ctx context.Context, id pgtype.UUID) (Siteswap, error)
 	GetSiteswapByNotation(ctx context.Context, notation string) (Siteswap, error)
@@ -151,10 +153,12 @@ type Querier interface {
 	// it, the picker doesn't.
 	LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error)
 	ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickParams) ([]Goal, error)
+	// A list's goals, oldest first: what its items are aimed at. A goal whose
+	// trick was deleted drops out, like the list item for it does.
+	ListGoalsByTrickList(ctx context.Context, trickListID pgtype.UUID) ([]Goal, error)
 	ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
 	// A user's library: their own lists, the public lists they follow, and the
-	// built-in ones, own first. is_built_in marks the system account's lists;
-	// other owners stay anonymous.
+	// built-in ones, own first. is_built_in marks the system account's lists.
 	ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error)
 	// Every user's live goals on a trick, achieved ones first, so merging
 	// keeps an achieved goal over an equal open one.
@@ -190,11 +194,6 @@ type Querier interface {
 	// started_at to sort by and belong to ListPlannedSessions.
 	ListPracticeSessionsByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeSession, error)
 	ListPracticeTemplatesByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeTemplate, error)
-	// Every (project, live goal) pair of a user's live projects, oldest
-	// membership first: one query for the whole projects page. A deleted
-	// goal drops out of its projects.
-	ListProjectGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]ListProjectGoalsByUserRow, error)
-	ListProjectsByUser(ctx context.Context, userID pgtype.UUID) ([]Project, error)
 	// One page of other users' public lists (built-in ones are listed in every
 	// library already), filtered by a name search and ordered by popularity
 	// (followers plus forks) or recency. total_count is the unpaged count.
@@ -227,6 +226,9 @@ type Querier interface {
 	// A list's live items with their tricks, in list order. An item whose
 	// trick was deleted drops out rather than showing a dangling row.
 	ListTrickListEntries(ctx context.Context, trickListID pgtype.UUID) ([]ListTrickListEntriesRow, error)
+	// Every goal of a user's that sits on one of their lists, oldest first:
+	// one query for the whole lists page.
+	ListTrickListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
 	ListTrickListItems(ctx context.Context, trickListID pgtype.UUID) ([]TrickListItem, error)
 	ListTrickListsByUser(ctx context.Context, userID pgtype.UUID) ([]TrickList, error)
 	// Which of a user's own lists hold a trick: backs the trick page's save
@@ -276,9 +278,6 @@ type Querier interface {
 	MoveTrickReviews(ctx context.Context, arg MoveTrickReviewsParams) error
 	MoveTrickTemplateItems(ctx context.Context, arg MoveTrickTemplateItemsParams) error
 	PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error)
-	// Takes every goal but keep out of a project; the goals themselves stay.
-	RemoveOtherProjectGoals(ctx context.Context, arg RemoveOtherProjectGoalsParams) error
-	RemoveProjectGoal(ctx context.Context, arg RemoveProjectGoalParams) error
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
 	// Fills a review slot with the trick the scheduler chose. The entry
@@ -305,6 +304,8 @@ type Querier interface {
 	// gate's remaining budget is target - total.
 	SessionTrickStats(ctx context.Context, sessionID pgtype.UUID) ([]SessionTrickStatsRow, error)
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
+	// Moves a goal onto a list, or off every list with a NULL.
+	SetGoalTrickList(ctx context.Context, arg SetGoalTrickListParams) (Goal, error)
 	// Turns a log into the summary of a merged (session, metric).
 	SetMergedLog(ctx context.Context, arg SetMergedLogParams) error
 	// Ticks an entry off or sets it aside. Trick entries normally derive
@@ -324,7 +325,6 @@ type Querier interface {
 	SoftDeletePracticeCriterion(ctx context.Context, arg SoftDeletePracticeCriterionParams) error
 	SoftDeletePracticeSession(ctx context.Context, arg SoftDeletePracticeSessionParams) error
 	SoftDeletePracticeTemplate(ctx context.Context, arg SoftDeletePracticeTemplateParams) error
-	SoftDeleteProject(ctx context.Context, arg SoftDeleteProjectParams) error
 	SoftDeleteTag(ctx context.Context, arg SoftDeleteTagParams) error
 	SoftDeleteTemplateItem(ctx context.Context, arg SoftDeleteTemplateItemParams) error
 	SoftDeleteTrick(ctx context.Context, arg SoftDeleteTrickParams) error
@@ -338,8 +338,6 @@ type Querier interface {
 	// Records that the user is active, at most once an hour.
 	TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error
 	TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error)
-	// TrickStats over the logs on one side only, for goals with a side.
-	TrickSideStats(ctx context.Context, arg TrickSideStatsParams) ([]TrickSideStatsRow, error)
 	// Associative rollups, per #87: best=MAX(max_value),
 	// mean=SUM(sum_value)/SUM(attempts).
 	// Never a stored avg -- these mix observations and summaries with no
@@ -358,6 +356,11 @@ type Querier interface {
 	// count of logged entries and is always 1-per-log for observation-grain
 	// rows. NULL only when no log for the metric recorded a value.
 	TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error)
+	// TricksStats split by hand, for the goals that count one side only.
+	TricksSideStats(ctx context.Context, arg TricksSideStatsParams) ([]TricksSideStatsRow, error)
+	// TrickStats for many tricks in one query, so a page of goals costs one
+	// round trip instead of one per trick.
+	TricksStats(ctx context.Context, arg TricksStatsParams) ([]TricksStatsRow, error)
 	UnfollowTrickList(ctx context.Context, arg UnfollowTrickListParams) error
 	UnmarkGoalAchieved(ctx context.Context, arg UnmarkGoalAchievedParams) (Goal, error)
 	// Undoing a snooze on a trick with no schedule removes the row; a graded
@@ -374,7 +377,6 @@ type Querier interface {
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)
 	UpdatePracticeSessionTimes(ctx context.Context, arg UpdatePracticeSessionTimesParams) (PracticeSession, error)
 	UpdatePracticeTemplate(ctx context.Context, arg UpdatePracticeTemplateParams) (PracticeTemplate, error)
-	UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error)
 	UpdateTagName(ctx context.Context, arg UpdateTagNameParams) (Tag, error)
 	UpdateTemplateItem(ctx context.Context, arg UpdateTemplateItemParams) (PracticeTemplateItem, error)
 	UpdateTrick(ctx context.Context, arg UpdateTrickParams) (Trick, error)

@@ -1,5 +1,5 @@
 import { apiDocsUrl } from "./api/client";
-import { AnimatorIcon, ExperimentalIcon, ApiDocsIcon, AudioCounterIcon, DashboardIcon, DiagramIcon, ExplorerIcon, GeneratorIcon, JugglingCardsIcon, MatrixIcon, MountainsIcon, PlzIcon, PracticeIcon, PracticeLogIcon, ProjectsIcon, SiteswapInfoIcon, SiteswapToolsIcon, StateGraphIcon, TrainerIcon, TrickLibraryIcon, TrickListsIcon, type Icon } from "./icons";
+import { AnimatorIcon, ExperimentalIcon, ApiDocsIcon, AudioCounterIcon, DashboardIcon, DiagramIcon, ExplorerIcon, GeneratorIcon, JugglingCardsIcon, MatrixIcon, MountainsIcon, PlzIcon, PracticeIcon, PracticeLogIcon, SiteswapInfoIcon, SiteswapToolsIcon, StateGraphIcon, TrainerIcon, TrickLibraryIcon, TrickListsIcon, type Icon } from "./icons";
 import type { ReactNode } from "react";
 import { AnimatorPanel } from "./components/AnimatorPanel";
 import { AudioCounterPanel } from "./components/AudioCounterPanel";
@@ -9,7 +9,6 @@ import { PatternAnimatorHarness } from "./components/PatternAnimatorHarness";
 import { PlaceholderPanel } from "./components/PlaceholderPanel";
 import { PlzSiteswapsPanel } from "./components/PlzSiteswapsPanel";
 import { PracticeLogPanel } from "./components/PracticeLogPanel";
-import { ProjectsPanel } from "./components/ProjectsPanel";
 import { SiteswapDiagramPanel } from "./components/SiteswapDiagramPanel";
 import { SiteswapExplorerPanel } from "./components/SiteswapExplorerPanel";
 import { SiteswapGeneratorPanel } from "./components/SiteswapGeneratorPanel";
@@ -169,23 +168,11 @@ export const practiceApps: AppMeta[] = [
     navLabel: "Trick Lists",
     to: "/apps/lists",
     Icon: TrickListsIcon,
-    description: "Collect tricks into ordered lists, and browse built-in ones.",
+    description: "Collect tricks into ordered lists, set goals on them, and browse built-in ones.",
     pageDescription:
-      "Collect tricks into ordered lists you can keep private or share, and browse the built-in lists such as the Library of Juggling.",
+      "Collect tricks into ordered lists you can keep private, share by link or publish, set goals on the tricks you put on them, and browse the built-in lists such as the Library of Juggling.",
     subRoutes: [":listId"],
     page: <TrickListsPanel />,
-  },
-  {
-    id: "projects",
-    label: "Projects",
-    navLabel: "Projects",
-    to: "/apps/projects",
-    Icon: ProjectsIcon,
-    description: "Group goals into projects and track how close you are.",
-    pageDescription:
-      "Group goals into projects. A project is done once all its goals are; the bar shows both the goals achieved and how far along you are on the rest.",
-    subRoutes: [":projectId"],
-    page: <ProjectsPanel />,
   },
   {
     id: "trainer",

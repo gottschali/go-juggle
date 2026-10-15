@@ -85,7 +85,6 @@ func TestTrickService_Merge(t *testing.T) {
 	sessions := NewPracticeSessionService(q)
 	logs := NewPracticeLogService(q)
 	goals := NewGoalService(q)
-	projects := NewProjectService(q, pool)
 	tags := NewTagService(q)
 	lists := NewListService(q, pool)
 	owner := createTestUser(t, q)
@@ -123,7 +122,7 @@ func TestTrickService_Merge(t *testing.T) {
 	logOn(source.ID, session.ID, dbgen.GrainObservation, 1, 2, 2, 2)
 	lone := logOn(source.ID, pgtype.UUID{}, dbgen.GrainSummary, 4, 40, 12, 8)
 
-	// Goals: an equal one on each (the source's achieved and in a project),
+	// Goals: an equal one on each (the source's achieved and on a list),
 	// and one only the source has.
 	catches := &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 8}
 	if _, err := goals.Create(ctx, owner.ID, CreateGoalParams{ID: newTestUUID(t), TrickID: target.ID, Target: catches}); err != nil {
@@ -141,11 +140,13 @@ func TestTrickService_Merge(t *testing.T) {
 	if err != nil {
 		t.Fatalf("custom goal: %v", err)
 	}
-	project, err := projects.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "challenge"), nil, nil)
+	challenge, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
+		Name: uniqueName(t, "challenge"), Visibility: dbgen.ListVisibilityPrivate,
+	})
 	if err != nil {
-		t.Fatalf("project: %v", err)
+		t.Fatalf("goal list: %v", err)
 	}
-	if err := projects.AddGoal(ctx, owner.ID, project.ID, achieved.ID); err != nil {
+	if err := lists.AddGoal(ctx, owner.ID, challenge.ID, achieved.ID); err != nil {
 		t.Fatalf("add goal: %v", err)
 	}
 
@@ -225,9 +226,9 @@ func TestTrickService_Merge(t *testing.T) {
 	if len(all) != 2 || !containsUUID(kept, achieved.ID) || !containsUUID(kept, custom.ID) {
 		t.Errorf("goals after merge = %v, want the achieved catches goal and the custom one", kept)
 	}
-	view, err := projects.Get(ctx, owner.ID, project.ID)
+	view, err := lists.GetReadable(ctx, owner.ID, challenge.ID)
 	if err != nil || len(view.Goals) != 1 || view.Goals[0].ID != achieved.ID {
-		t.Errorf("project goals = %+v, %v; want the kept goal", view.Goals, err)
+		t.Errorf("list goals = %+v, %v; want the kept goal", view.Goals, err)
 	}
 
 	if tagged, _ := tags.ListForTrick(ctx, target.ID, owner.ID); len(tagged) != 1 || tagged[0].ID != tag.ID {

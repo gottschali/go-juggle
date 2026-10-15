@@ -5,6 +5,7 @@ import { errorMessage } from '../api/auth'
 import { createList, type ListFields } from '../api/lists'
 import type { TrickList } from '../api/types'
 import { listIcons } from '../icons'
+import { isSingleGrapheme } from '../lib/text'
 import { uuidv7 } from '../lib/uuid'
 import { ListIcon } from './ListIcon'
 import { dangerColor } from '../colors'
@@ -42,10 +43,16 @@ export function ListForm({
   error: string | null
   onSubmit: (fields: ListFields) => void
 }) {
+  const initialIcon = initial?.icon ?? ''
+  // One field or the other: an emoji is shown as it is, a name picks one
+  // of the app's icons.
+  const initialEmoji = initialIcon && !listIcons[initialIcon] && isSingleGrapheme(initialIcon) ? initialIcon : ''
   const [name, setName] = useState(initial?.name ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
-  const [icon, setIcon] = useState<string | null>(initial?.icon ?? 'ListBullets')
+  const [icon, setIcon] = useState<string | null>(initialEmoji ? 'ListBullets' : initialIcon || 'ListBullets')
+  const [emoji, setEmoji] = useState(initialEmoji)
   const [visibility, setVisibility] = useState<ListFields['visibility']>(initial?.visibility ?? 'private')
+  const emojiProblem = emoji.trim() !== '' && !isSingleGrapheme(emoji.trim()) ? 'One emoji or character' : null
 
   return (
     <Stack gap="xs">
@@ -57,38 +64,55 @@ export function ListForm({
         value={description}
         onChange={(e) => setDescription(e.currentTarget.value)}
       />
-      <Select
-        label="Icon"
-        data={iconOptions}
-        value={icon}
-        onChange={setIcon}
-        leftSection={<ListIcon name={icon} size={16} />}
-        renderOption={({ option, checked }) => (
-          <Group gap="xs" wrap="nowrap">
-            <ListIcon name={option.value} size={16} />
-            <Text size="sm" fw={checked ? 600 : undefined}>
-              {option.label}
-            </Text>
-          </Group>
-        )}
-        allowDeselect={false}
-      />
+      <Group gap="xs" align="flex-start" wrap="nowrap">
+        <Select
+          label="Icon"
+          data={iconOptions}
+          value={icon}
+          onChange={setIcon}
+          leftSection={<ListIcon name={icon} size={16} />}
+          renderOption={({ option, checked }) => (
+            <Group gap="xs" wrap="nowrap">
+              <ListIcon name={option.value} size={16} />
+              <Text size="sm" fw={checked ? 600 : undefined}>
+                {option.label}
+              </Text>
+            </Group>
+          )}
+          allowDeselect={false}
+          disabled={emoji.trim() !== ''}
+          flex={1}
+        />
+        <TextInput
+          label="Or an emoji"
+          placeholder="🎯"
+          value={emoji}
+          onChange={(e) => setEmoji(e.currentTarget.value)}
+          error={emojiProblem}
+          w={110}
+          styles={{ input: { textAlign: 'center', fontSize: 18 } }}
+        />
+      </Group>
       <Stack gap={2}>
         <Text size="sm" fw={500}>
           Visibility
         </Text>
         <SegmentedControl
+          size="xs"
           value={visibility}
           onChange={(v) => setVisibility(v as ListFields['visibility'])}
           data={[
             { value: 'private', label: 'Private' },
+            { value: 'shared', label: 'Shared by link' },
             { value: 'public', label: 'Public' },
           ]}
         />
         <Text size="xs" c="dimmed">
           {visibility === 'public'
-            ? 'Anyone signed in can see this list and the tricks on it.'
-            : 'Only you can see this list.'}
+            ? 'Anyone can find this list, see the tricks and goals on it, and follow or fork it.'
+            : visibility === 'shared'
+              ? "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere."
+              : 'Only you can see this list.'}
         </Text>
       </Stack>
       {error ? (
@@ -98,9 +122,16 @@ export function ListForm({
       ) : null}
       <Group justify="flex-end">
         <Button
-          onClick={() => onSubmit({ name: name.trim(), description: description.trim(), icon: icon ?? '', visibility })}
+          onClick={() =>
+            onSubmit({
+              name: name.trim(),
+              description: description.trim(),
+              icon: emoji.trim() || icon || '',
+              visibility,
+            })
+          }
           loading={pending}
-          disabled={!name.trim()}
+          disabled={!name.trim() || emojiProblem !== null}
         >
           {submitLabel}
         </Button>

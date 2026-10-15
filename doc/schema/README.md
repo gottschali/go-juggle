@@ -1,4 +1,4 @@
-# juggle
+# juggle_cons
 
 ## Tables
 
@@ -17,11 +17,9 @@
 | [public.trick_notes](public.trick_notes.md) | 6 |  | BASE TABLE |
 | [public.practice_session](public.practice_session.md) | 17 |  | BASE TABLE |
 | [public.practice_log](public.practice_log.md) | 18 |  | BASE TABLE |
-| [public.goal](public.goal.md) | 18 |  | BASE TABLE |
+| [public.goal](public.goal.md) | 19 |  | BASE TABLE |
 | [public.builtin_seed](public.builtin_seed.md) | 3 |  | BASE TABLE |
 | [public.trick_list_follows](public.trick_list_follows.md) | 3 |  | BASE TABLE |
-| [public.project](public.project.md) | 12 |  | BASE TABLE |
-| [public.project_goal](public.project_goal.md) | 3 |  | BASE TABLE |
 | [public.user_settings](public.user_settings.md) | 6 |  | BASE TABLE |
 | [public.siteswap_trivia](public.siteswap_trivia.md) | 14 |  | BASE TABLE |
 | [public.plan_item](public.plan_item.md) | 20 |  | BASE TABLE |
@@ -73,10 +71,9 @@
 | public.grain | observation, summary |
 | public.hand_side | left, right |
 | public.link_kind | media, source |
-| public.list_visibility | private, public |
+| public.list_visibility | private, public, shared |
 | public.metric | catches, duration |
 | public.plan_item_kind | note, review_slot, trick |
-| public.project_visibility | private, shared |
 | public.ref_kind | prerequisite, related, variation |
 | public.review_grade | easy, fail, good, hard |
 | public.review_source | derived, manual |
@@ -135,14 +132,9 @@ erDiagram
 "public.goal" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+"public.goal" }o--o| "public.trick_lists" : "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE SET NULL"
 "public.trick_list_follows" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_list_follows" }o--|| "public.trick_lists" : "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE CASCADE"
-"public.project" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
-"public.project" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
-"public.project" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
-"public.project" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
-"public.project_goal" }o--|| "public.goal" : "FOREIGN KEY (goal_id) REFERENCES goal(id) ON DELETE CASCADE"
-"public.project_goal" }o--|| "public.project" : "FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE"
 "public.user_settings" |o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.siteswap_trivia" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.siteswap_trivia" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
@@ -347,6 +339,7 @@ erDiagram
   uuid deleted_by FK
   hand_side side
   text description
+  uuid trick_list_id FK
 }
 "public.builtin_seed" {
   text name
@@ -356,25 +349,6 @@ erDiagram
 "public.trick_list_follows" {
   uuid user_id FK
   uuid trick_list_id FK
-  timestamp_with_time_zone created_at
-}
-"public.project" {
-  uuid id
-  uuid user_id FK
-  text name
-  text description
-  timestamp_with_time_zone created_at
-  uuid created_by FK
-  timestamp_with_time_zone updated_at
-  uuid updated_by FK
-  timestamp_with_time_zone deleted_at
-  uuid deleted_by FK
-  project_visibility visibility
-  text icon
-}
-"public.project_goal" {
-  uuid project_id FK
-  uuid goal_id FK
   timestamp_with_time_zone created_at
 }
 "public.user_settings" {

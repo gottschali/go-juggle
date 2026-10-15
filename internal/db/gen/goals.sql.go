@@ -11,10 +11,34 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearTrickListGoals = `-- name: ClearTrickListGoals :exec
+UPDATE goal SET trick_list_id = NULL, updated_at = $2, updated_by = $3
+WHERE trick_list_id = $1 AND deleted_at IS NULL AND NOT (id = ANY ($4::uuid[]))
+`
+
+type ClearTrickListGoalsParams struct {
+	TrickListID pgtype.UUID        `json:"trick_list_id"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	Keep        []pgtype.UUID      `json:"keep"`
+}
+
+// Takes every goal but keep off a list; the goals themselves stay on
+// their tricks.
+func (q *Queries) ClearTrickListGoals(ctx context.Context, arg ClearTrickListGoalsParams) error {
+	_, err := q.db.Exec(ctx, clearTrickListGoals,
+		arg.TrickListID,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+		arg.Keep,
+	)
+	return err
+}
+
 const createGoal = `-- name: CreateGoal :one
-INSERT INTO goal (id, user_id, trick_id, metric, stat, comparator, target, description, window_sessions, deadline, created_at, created_by, updated_at, updated_by, side)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $11, $12, $13)
-RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description
+INSERT INTO goal (id, user_id, trick_id, metric, stat, comparator, target, description, window_sessions, deadline, created_at, created_by, updated_at, updated_by, side, trick_list_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $11, $12, $13, $14)
+RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id
 `
 
 type CreateGoalParams struct {
@@ -31,6 +55,7 @@ type CreateGoalParams struct {
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 	CreatedBy      pgtype.UUID        `json:"created_by"`
 	Side           NullHandSide       `json:"side"`
+	TrickListID    pgtype.UUID        `json:"trick_list_id"`
 }
 
 func (q *Queries) CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, error) {
@@ -48,6 +73,7 @@ func (q *Queries) CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, e
 		arg.CreatedAt,
 		arg.CreatedBy,
 		arg.Side,
+		arg.TrickListID,
 	)
 	var i Goal
 	err := row.Scan(
@@ -69,12 +95,13 @@ func (q *Queries) CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, e
 		&i.DeletedBy,
 		&i.Side,
 		&i.Description,
+		&i.TrickListID,
 	)
 	return i, err
 }
 
 const findEqualCustomGoal = `-- name: FindEqualCustomGoal :one
-SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description FROM goal
+SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id FROM goal
 WHERE user_id = $1 AND trick_id = $2 AND description = $3 AND side IS NOT DISTINCT FROM $4
   AND deadline IS NULL AND deleted_at IS NULL
 ORDER BY created_at
@@ -116,12 +143,13 @@ func (q *Queries) FindEqualCustomGoal(ctx context.Context, arg FindEqualCustomGo
 		&i.DeletedBy,
 		&i.Side,
 		&i.Description,
+		&i.TrickListID,
 	)
 	return i, err
 }
 
 const findEqualGoal = `-- name: FindEqualGoal :one
-SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description FROM goal
+SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id FROM goal
 WHERE user_id = $1 AND trick_id = $2 AND metric = $3 AND stat = $4 AND comparator = $5 AND target = $6
   AND side IS NOT DISTINCT FROM $7
   AND window_sessions IS NULL AND deadline IS NULL AND deleted_at IS NULL
@@ -171,12 +199,13 @@ func (q *Queries) FindEqualGoal(ctx context.Context, arg FindEqualGoalParams) (G
 		&i.DeletedBy,
 		&i.Side,
 		&i.Description,
+		&i.TrickListID,
 	)
 	return i, err
 }
 
 const getGoal = `-- name: GetGoal :one
-SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description FROM goal WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id FROM goal WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error) {
@@ -201,12 +230,13 @@ func (q *Queries) GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error) {
 		&i.DeletedBy,
 		&i.Side,
 		&i.Description,
+		&i.TrickListID,
 	)
 	return i, err
 }
 
 const listGoalsByTrick = `-- name: ListGoalsByTrick :many
-SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description FROM goal WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL ORDER BY created_at DESC
+SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id FROM goal WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL ORDER BY created_at DESC
 `
 
 type ListGoalsByTrickParams struct {
@@ -242,6 +272,56 @@ func (q *Queries) ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickPara
 			&i.DeletedBy,
 			&i.Side,
 			&i.Description,
+			&i.TrickListID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGoalsByTrickList = `-- name: ListGoalsByTrickList :many
+SELECT g.id, g.user_id, g.trick_id, g.metric, g.stat, g.comparator, g.target, g.window_sessions, g.deadline, g.achieved_at, g.created_at, g.created_by, g.updated_at, g.updated_by, g.deleted_at, g.deleted_by, g.side, g.description, g.trick_list_id FROM goal g
+JOIN tricks t ON t.id = g.trick_id
+WHERE g.trick_list_id = $1 AND g.deleted_at IS NULL AND t.deleted_at IS NULL
+ORDER BY g.created_at, g.id
+`
+
+// A list's goals, oldest first: what its items are aimed at. A goal whose
+// trick was deleted drops out, like the list item for it does.
+func (q *Queries) ListGoalsByTrickList(ctx context.Context, trickListID pgtype.UUID) ([]Goal, error) {
+	rows, err := q.db.Query(ctx, listGoalsByTrickList, trickListID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Goal{}
+	for rows.Next() {
+		var i Goal
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.TrickID,
+			&i.Metric,
+			&i.Stat,
+			&i.Comparator,
+			&i.Target,
+			&i.WindowSessions,
+			&i.Deadline,
+			&i.AchievedAt,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.DeletedAt,
+			&i.DeletedBy,
+			&i.Side,
+			&i.Description,
+			&i.TrickListID,
 		); err != nil {
 			return nil, err
 		}
@@ -254,7 +334,7 @@ func (q *Queries) ListGoalsByTrick(ctx context.Context, arg ListGoalsByTrickPara
 }
 
 const listGoalsByUser = `-- name: ListGoalsByUser :many
-SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description FROM goal WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC
+SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id FROM goal WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC
 `
 
 func (q *Queries) ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error) {
@@ -285,6 +365,57 @@ func (q *Queries) ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Go
 			&i.DeletedBy,
 			&i.Side,
 			&i.Description,
+			&i.TrickListID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTrickListGoalsByUser = `-- name: ListTrickListGoalsByUser :many
+SELECT g.id, g.user_id, g.trick_id, g.metric, g.stat, g.comparator, g.target, g.window_sessions, g.deadline, g.achieved_at, g.created_at, g.created_by, g.updated_at, g.updated_by, g.deleted_at, g.deleted_by, g.side, g.description, g.trick_list_id FROM goal g
+JOIN tricks t ON t.id = g.trick_id
+JOIN trick_lists l ON l.id = g.trick_list_id
+WHERE g.user_id = $1 AND g.deleted_at IS NULL AND t.deleted_at IS NULL AND l.deleted_at IS NULL
+ORDER BY g.created_at, g.id
+`
+
+// Every goal of a user's that sits on one of their lists, oldest first:
+// one query for the whole lists page.
+func (q *Queries) ListTrickListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error) {
+	rows, err := q.db.Query(ctx, listTrickListGoalsByUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Goal{}
+	for rows.Next() {
+		var i Goal
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.TrickID,
+			&i.Metric,
+			&i.Stat,
+			&i.Comparator,
+			&i.Target,
+			&i.WindowSessions,
+			&i.Deadline,
+			&i.AchievedAt,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.DeletedAt,
+			&i.DeletedBy,
+			&i.Side,
+			&i.Description,
+			&i.TrickListID,
 		); err != nil {
 			return nil, err
 		}
@@ -299,7 +430,7 @@ func (q *Queries) ListGoalsByUser(ctx context.Context, userID pgtype.UUID) ([]Go
 const markGoalAchieved = `-- name: MarkGoalAchieved :one
 UPDATE goal SET achieved_at = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description
+RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id
 `
 
 type MarkGoalAchievedParams struct {
@@ -336,6 +467,53 @@ func (q *Queries) MarkGoalAchieved(ctx context.Context, arg MarkGoalAchievedPara
 		&i.DeletedBy,
 		&i.Side,
 		&i.Description,
+		&i.TrickListID,
+	)
+	return i, err
+}
+
+const setGoalTrickList = `-- name: SetGoalTrickList :one
+UPDATE goal SET trick_list_id = $4, updated_at = $2, updated_by = $3
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id
+`
+
+type SetGoalTrickListParams struct {
+	ID          pgtype.UUID        `json:"id"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	TrickListID pgtype.UUID        `json:"trick_list_id"`
+}
+
+// Moves a goal onto a list, or off every list with a NULL.
+func (q *Queries) SetGoalTrickList(ctx context.Context, arg SetGoalTrickListParams) (Goal, error) {
+	row := q.db.QueryRow(ctx, setGoalTrickList,
+		arg.ID,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+		arg.TrickListID,
+	)
+	var i Goal
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TrickID,
+		&i.Metric,
+		&i.Stat,
+		&i.Comparator,
+		&i.Target,
+		&i.WindowSessions,
+		&i.Deadline,
+		&i.AchievedAt,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.Side,
+		&i.Description,
+		&i.TrickListID,
 	)
 	return i, err
 }
@@ -358,7 +536,7 @@ func (q *Queries) SoftDeleteGoal(ctx context.Context, arg SoftDeleteGoalParams) 
 const unmarkGoalAchieved = `-- name: UnmarkGoalAchieved :one
 UPDATE goal SET achieved_at = NULL, updated_at = $2, updated_by = $3
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description
+RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id
 `
 
 type UnmarkGoalAchievedParams struct {
@@ -389,6 +567,7 @@ func (q *Queries) UnmarkGoalAchieved(ctx context.Context, arg UnmarkGoalAchieved
 		&i.DeletedBy,
 		&i.Side,
 		&i.Description,
+		&i.TrickListID,
 	)
 	return i, err
 }
@@ -396,7 +575,7 @@ func (q *Queries) UnmarkGoalAchieved(ctx context.Context, arg UnmarkGoalAchieved
 const updateCustomGoal = `-- name: UpdateCustomGoal :one
 UPDATE goal SET description = $2, deadline = $3, updated_at = $4, updated_by = $5
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description
+RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id
 `
 
 type UpdateCustomGoalParams struct {
@@ -435,6 +614,7 @@ func (q *Queries) UpdateCustomGoal(ctx context.Context, arg UpdateCustomGoalPara
 		&i.DeletedBy,
 		&i.Side,
 		&i.Description,
+		&i.TrickListID,
 	)
 	return i, err
 }
@@ -442,7 +622,7 @@ func (q *Queries) UpdateCustomGoal(ctx context.Context, arg UpdateCustomGoalPara
 const updateGoal = `-- name: UpdateGoal :one
 UPDATE goal SET stat = $2, comparator = $3, target = $4, window_sessions = $5, deadline = $6, updated_at = $7, updated_by = $8
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description
+RETURNING id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id
 `
 
 type UpdateGoalParams struct {
@@ -487,6 +667,7 @@ func (q *Queries) UpdateGoal(ctx context.Context, arg UpdateGoalParams) (Goal, e
 		&i.DeletedBy,
 		&i.Side,
 		&i.Description,
+		&i.TrickListID,
 	)
 	return i, err
 }

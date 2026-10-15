@@ -19,7 +19,7 @@ import { MiniAppCard } from "../components/MiniAppCard";
 import { PlaceholderPanel } from "../components/PlaceholderPanel";
 import { PracticeActivity } from "../components/PracticeActivity";
 import { useCurrentUser } from "../hooks/useCurrentUser";
-import { CardDownIcon, CardUpIcon, GoalIcon, PracticeLogIcon, ProjectsIcon } from "../icons";
+import { CardDownIcon, CardUpIcon, GoalIcon, PracticeLogIcon, TrickListsIcon } from "../icons";
 import { apps } from "../appRegistry";
 import { openGoalColor } from "../colors";
 import { goalSummary, sortGoals } from "../lib/goals";
@@ -83,8 +83,8 @@ function YourPractice() {
           <Button component={Link} to="/apps/practice-log" size="xs" leftSection={<PracticeLogIcon size={14} />}>
             Log practice
           </Button>
-          <Button component={Link} to="/apps/projects" size="xs" variant="light" leftSection={<ProjectsIcon size={14} />}>
-            Projects
+          <Button component={Link} to="/apps/lists" size="xs" variant="light" leftSection={<TrickListsIcon size={14} />}>
+            Trick lists
           </Button>
         </Group>
       </Group>

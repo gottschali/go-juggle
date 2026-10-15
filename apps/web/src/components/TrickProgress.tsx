@@ -6,7 +6,6 @@ import {
   Checkbox,
   Group,
   Menu,
-  Modal,
   Progress,
   SegmentedControl,
   Select,
@@ -17,18 +16,18 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
-import { AchievedIcon, AddIcon, CustomGoalIcon, DeleteIcon, DurationIcon, GoalIcon, ProjectsIcon, UndoIcon } from '../icons'
+import { AchievedIcon, AddIcon, CustomGoalIcon, DeleteIcon, DurationIcon, GoalIcon, TrickListsIcon, UndoIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { createGoal, deleteGoal, fetchGoalsForTrick, unachieveGoal } from '../api/goals'
-import { addGoalToProject, fetchProjects, removeGoalFromProject } from '../api/projects'
+import { addGoalToList, fetchLists, removeGoalFromList } from '../api/lists'
 import { deletePracticeLog, fetchTrickLogs, fetchTrickStats } from '../api/practice'
 import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
-import { sessionHref } from '../lib/routes'
+import { listHref, sessionHref } from '../lib/routes'
 import {
   goalCurrent,
   goalPresets,
@@ -46,26 +45,29 @@ import { invalidatePracticeData } from '../lib/practiceQueries'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { LogPracticeForm } from './LogPracticeForm'
+import { ListIcon } from './ListIcon'
 import { MetricValueInput } from './MetricValueInput'
-import { ProjectForm } from './ProjectsPanel'
+import { NewListModal } from './ListForm'
 import { achievedColor, dangerColor, openGoalColor } from '../colors'
 
-/** Toggles a goal's membership in the user's projects, or starts a project with it. */
-function GoalProjectsMenu({ goal }: { goal: Goal }) {
+/**
+ * Which list the goal belongs to: picking one puts the goal (and its
+ * trick) on that list, picking the same one again takes it off. A goal
+ * belongs to at most one list, so this is a radio, not a set of checks.
+ */
+function GoalListMenu({ goal }: { goal: Goal }) {
   const queryClient = useQueryClient()
-  const projectsQuery = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
+  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const projects = projectsQuery.data ?? []
-  const inProjects = projects.filter((p) => p.goals.some((g) => g.id === goal.id))
-  const iconed = inProjects.find((p) => p.icon)
-  const toggle = useMutation({
-    mutationFn: ({ projectId, add }: { projectId: string; add: boolean }) =>
-      add ? addGoalToProject(projectId, goal.id) : removeGoalFromProject(projectId, goal.id),
+  const lists = (listsQuery.data ?? []).filter((l) => l.owned)
+  const on = lists.find((l) => l.id === goal.listId)
+  const move = useMutation({
+    mutationFn: ({ listId, add }: { listId: string; add: boolean }) =>
+      add ? addGoalToList(listId, goal.id) : removeGoalFromList(listId, goal.id),
     onSuccess: () => {
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['projects'] })
-      queryClient.invalidateQueries({ queryKey: ['project'] })
+      invalidateGoals(queryClient)
     },
     onError: async (err) => setError(await errorMessage(err)),
   })
@@ -74,25 +76,24 @@ function GoalProjectsMenu({ goal }: { goal: Goal }) {
     <>
       <Menu shadow="md" position="bottom-end" closeOnItemClick={false} onClose={() => setError(null)}>
         <Menu.Target>
-          <Tooltip label={inProjects.length > 0 ? `In ${inProjects.map((p) => p.name).join(', ')}` : 'Add to a project'}>
-            <ActionIcon size="sm" variant={inProjects.length > 0 ? 'light' : 'subtle'} aria-label="Projects">
-              {/* The project's own icon, once the goal is in one that has one. */}
-              {iconed ? <span style={{ fontSize: 13, lineHeight: 1 }}>{iconed.icon}</span> : <ProjectsIcon size={14} />}
+          <Tooltip label={on ? `On ${on.name}` : 'Put this goal on a list'}>
+            <ActionIcon size="sm" variant={on ? 'light' : 'subtle'} aria-label="List">
+              {on ? <ListIcon name={on.icon} size={14} /> : <TrickListsIcon size={14} />}
             </ActionIcon>
           </Tooltip>
         </Menu.Target>
         <Menu.Dropdown>
-          <Menu.Label>Projects</Menu.Label>
-          {projects.map((p) => {
-            const member = inProjects.includes(p)
+          <Menu.Label>On a list</Menu.Label>
+          {lists.map((l) => {
+            const member = l.id === goal.listId
             return (
               <Menu.Item
-                key={p.id}
-                leftSection={p.icon ? <span aria-hidden>{p.icon}</span> : undefined}
-                rightSection={<Checkbox size="xs" checked={member} readOnly tabIndex={-1} />}
-                onClick={() => toggle.mutate({ projectId: p.id, add: !member })}
+                key={l.id}
+                leftSection={<ListIcon name={l.icon} size={14} />}
+                rightSection={<Checkbox size="xs" radius="xl" checked={member} readOnly tabIndex={-1} />}
+                onClick={() => move.mutate({ listId: l.id, add: !member })}
               >
-                {p.name}
+                {l.name}
               </Menu.Item>
             )
           })}
@@ -101,15 +102,26 @@ function GoalProjectsMenu({ goal }: { goal: Goal }) {
               {error}
             </Text>
           ) : null}
-          {projects.length > 0 ? <Menu.Divider /> : null}
+          {on ? (
+            <>
+              <Menu.Divider />
+              <Menu.Item component={Link} to={listHref(on.id)} leftSection={<ListIcon name={on.icon} size={14} />}>
+                Open {on.name}
+              </Menu.Item>
+            </>
+          ) : null}
+          {lists.length > 0 ? <Menu.Divider /> : null}
           <Menu.Item leftSection={<AddIcon size={14} />} closeMenuOnClick onClick={() => setCreating(true)}>
-            New project...
+            New list...
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
-      <Modal opened={creating} onClose={() => setCreating(false)} title="New project">
-        <ProjectForm withGoals initialGoalIds={[goal.id]} submitLabel="Create project" onDone={() => setCreating(false)} />
-      </Modal>
+      <NewListModal
+        opened={creating}
+        onClose={() => setCreating(false)}
+        submitLabel="Create list"
+        onCreated={(list) => addGoalToList(list.id, goal.id).then(() => invalidateGoals(queryClient))}
+      />
     </>
   )
 }
@@ -162,7 +174,7 @@ function GoalRow({ goal }: { goal: Goal }) {
               </ActionIcon>
             </Tooltip>
           ) : null}
-          <GoalProjectsMenu goal={goal} />
+          <GoalListMenu goal={goal} />
           <Tooltip label="Delete goal">
             <ActionIcon
               size="sm"

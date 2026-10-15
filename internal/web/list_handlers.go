@@ -14,9 +14,10 @@ type listBody struct {
 	ID          string  `json:"id"`
 	Name        string  `json:"name"`
 	Description *string `json:"description"`
-	Icon        *string `json:"icon" doc:"Phosphor icon name"`
-	Visibility  string  `json:"visibility" enum:"private,public"`
+	Icon        *string `json:"icon" doc:"A Phosphor icon name, or a single emoji shown as it is"`
+	Visibility  string  `json:"visibility" enum:"private,shared,public" doc:"shared: anyone with the link can read it, but it is listed nowhere"`
 	Owned       bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this list"`
+	Owner       string  `json:"owner" doc:"The owner's username"`
 	BuiltIn     bool    `json:"builtIn" doc:"One of the app's built-in lists"`
 	ItemCount   int64   `json:"itemCount"`
 	Following   bool    `json:"following" doc:"Whether the current user follows this list"`
@@ -24,8 +25,17 @@ type listBody struct {
 	FollowerCount int64        `json:"followerCount"`
 	ForkCount     int64        `json:"forkCount"`
 	ForkedFrom    *listRefBody `json:"forkedFrom,omitempty" doc:"The list this one was forked from, if the current user can still read it"`
-	CreatedAt     string       `json:"createdAt"`
-	UpdatedAt     string       `json:"updatedAt"`
+	// The goals set on the list's items, in the order they were set, and
+	// how far along they are. Left empty on someone else's list in the
+	// library and the directory; its own page has them.
+	Goals []goalBody `json:"goals" nullable:"false"`
+	// Total counts achieved goals only; Relative averages every goal's
+	// progress, so it moves with each log.
+	TotalCompletion    float64 `json:"totalCompletion" doc:"Share of the list's goals achieved, 0 to 1"`
+	RelativeCompletion float64 `json:"relativeCompletion" doc:"Mean of the goals' progress, 0 to 1"`
+	Completed          bool    `json:"completed" doc:"The list has goals and every one is achieved"`
+	CreatedAt          string  `json:"createdAt"`
+	UpdatedAt          string  `json:"updatedAt"`
 }
 
 type listRefBody struct {
@@ -33,22 +43,27 @@ type listRefBody struct {
 	Name string `json:"name"`
 }
 
-func toListBody(l service.ListView, viewer pgtype.UUID) listBody {
+func toListBody(l service.ListView, viewer pgtype.UUID, goals []goalBody) listBody {
 	return listBody{
-		ID:            pgUUID(l.ID),
-		Name:          l.Name,
-		Description:   pgText(l.Description),
-		Icon:          pgText(l.Icon),
-		Visibility:    string(l.Visibility),
-		Owned:         l.UserID == viewer,
-		BuiltIn:       l.BuiltIn,
-		ItemCount:     l.ItemCount,
-		Following:     l.Following,
-		FollowerCount: l.FollowerCount,
-		ForkCount:     l.ForkCount,
-		ForkedFrom:    forkedFrom(l),
-		CreatedAt:     pgTime(l.CreatedAt),
-		UpdatedAt:     pgTime(l.UpdatedAt),
+		ID:                 pgUUID(l.ID),
+		Name:               l.Name,
+		Description:        pgText(l.Description),
+		Icon:               pgText(l.Icon),
+		Visibility:         string(l.Visibility),
+		Owned:              l.UserID == viewer,
+		Owner:              l.OwnerName,
+		BuiltIn:            l.BuiltIn,
+		ItemCount:          l.ItemCount,
+		Following:          l.Following,
+		FollowerCount:      l.FollowerCount,
+		ForkCount:          l.ForkCount,
+		ForkedFrom:         forkedFrom(l),
+		Goals:              goals,
+		TotalCompletion:    l.Completion.Total,
+		RelativeCompletion: l.Completion.Relative,
+		Completed:          l.Completion.Completed(),
+		CreatedAt:          pgTime(l.CreatedAt),
+		UpdatedAt:          pgTime(l.UpdatedAt),
 	}
 }
 
@@ -76,21 +91,27 @@ type reusedTrickBody struct {
 }
 
 type listEntryBody struct {
-	Position string    `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
-	Trick    trickBody `json:"trick"`
+	Position string     `json:"position" doc:"Opaque sort key; send a neighbour's key back to move an item next to it"`
+	Trick    trickBody  `json:"trick"`
+	Goals    []goalBody `json:"goals" nullable:"false" doc:"The goals the list sets on this trick, oldest first"`
 }
 
 func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	lists := service.NewListService(deps.Queries, deps.DB)
+	tricks := service.NewTrickService(deps.Queries, deps.DB)
 
 	// respond renders a list for the current user, re-reading it so the
-	// item count and built-in flag are current.
+	// item count, goals and built-in flag are current.
 	respond := func(ctx context.Context, user dbgen.User, id pgtype.UUID) (*struct{ Body listBody }, error) {
 		view, err := lists.GetReadable(ctx, user.ID, id)
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		return &struct{ Body listBody }{Body: toListBody(view, user.ID)}, nil
+		goals, err := goalBodies(ctx, tricks, view.Goals)
+		if err != nil {
+			return nil, err
+		}
+		return &struct{ Body listBody }{Body: toListBody(view, user.ID, goals)}, nil
 	}
 
 	// The user's library: own, followed, and built-in lists.
@@ -102,7 +123,11 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 		body := make([]listBody, len(views))
 		for i, v := range views {
-			body[i] = toListBody(v, user.ID)
+			goals, err := goalBodies(ctx, tricks, v.Goals)
+			if err != nil {
+				return nil, err
+			}
+			body[i] = toListBody(v, user.ID, goals)
 		}
 		return &struct{ Body []listBody }{Body: body}, nil
 	}, optionalAuth(auth))
@@ -125,7 +150,8 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 		body := discoverBody{Lists: make([]listBody, len(views)), Total: total}
 		for i, v := range views {
-			body.Lists[i] = toListBody(v, user.ID)
+			// Someone else's list: its goals wait for its own page.
+			body.Lists[i] = toListBody(v, user.ID, []goalBody{})
 		}
 		return &struct{ Body discoverBody }{Body: body}, nil
 	}, optionalAuth(auth))
@@ -139,7 +165,7 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
 		if err := lists.Follow(ctx, user.ID, id); err != nil {
-			if errors.Is(err, service.ErrOwnList) {
+			if errors.Is(err, service.ErrOwnList) || errors.Is(err, service.ErrListNotPublic) {
 				return nil, huma.Error422UnprocessableEntity(err.Error())
 			}
 			return nil, serviceErrStatus(err)
@@ -189,7 +215,7 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Name        string  `json:"name" minLength:"1"`
 			Description *string `json:"description,omitempty"`
 			Icon        *string `json:"icon,omitempty"`
-			Visibility  string  `json:"visibility" enum:"private,public" default:"private"`
+			Visibility  string  `json:"visibility" enum:"private,shared,public" default:"private"`
 		}
 	}) (*struct{ Body listBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -226,7 +252,7 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Name        *string `json:"name,omitempty" minLength:"1"`
 			Description *string `json:"description,omitempty" doc:"Empty clears it"`
 			Icon        *string `json:"icon,omitempty" doc:"Empty clears it"`
-			Visibility  *string `json:"visibility,omitempty" enum:"private,public"`
+			Visibility  *string `json:"visibility,omitempty" enum:"private,shared,public"`
 		}
 	}) (*struct{ Body listBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -273,7 +299,11 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 		body := make([]listEntryBody, len(entries))
 		for i, e := range entries {
-			body[i] = listEntryBody{Position: e.Position, Trick: toTrickBody(e.Trick, user.ID)}
+			goals, err := goalBodies(ctx, tricks, e.Goals)
+			if err != nil {
+				return nil, err
+			}
+			body[i] = listEntryBody{Position: e.Position, Trick: toTrickBody(e.Trick, user.ID), Goals: goals}
 		}
 		return &struct{ Body []listEntryBody }{Body: body}, nil
 	}, optionalAuth(auth))
@@ -371,5 +401,45 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}{}
 		resp.Body.Position = position
 		return resp, nil
+	}, requireAuth(api, auth))
+
+	type listGoalPath struct {
+		ID     string `path:"id"`
+		GoalID string `path:"goalId"`
+	}
+	parseListGoalPath := func(in *listGoalPath) (pgtype.UUID, pgtype.UUID, error) {
+		id, err := parseUUID(in.ID)
+		if err != nil {
+			return id, id, huma.Error422UnprocessableEntity(err.Error())
+		}
+		goalID, err := parseUUID(in.GoalID)
+		if err != nil {
+			return id, goalID, huma.Error422UnprocessableEntity(err.Error())
+		}
+		return id, goalID, nil
+	}
+
+	huma.Put(api, "/lists/{id}/goals/{goalId}", func(ctx context.Context, input *listGoalPath) (*struct{ Body listBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, goalID, err := parseListGoalPath(input)
+		if err != nil {
+			return nil, err
+		}
+		if err := lists.AddGoal(ctx, user.ID, id, goalID); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(ctx, user, id)
+	}, requireAuth(api, auth))
+
+	huma.Delete(api, "/lists/{id}/goals/{goalId}", func(ctx context.Context, input *listGoalPath) (*struct{ Body listBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, goalID, err := parseListGoalPath(input)
+		if err != nil {
+			return nil, err
+		}
+		if err := lists.RemoveGoal(ctx, user.ID, id, goalID); err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(ctx, user, id)
 	}, requireAuth(api, auth))
 }

@@ -177,7 +177,6 @@ export { CardsThreeIcon as JugglingCardsIcon } from '@phosphor-icons/react/dist/
 export { BookOpenIcon as TrickLibraryIcon } from '@phosphor-icons/react/dist/icons/BookOpen'
 export { ListBulletsIcon as TrickListsIcon } from '@phosphor-icons/react/dist/icons/ListBullets'
 export { NotebookIcon as PracticeLogIcon } from '@phosphor-icons/react/dist/icons/Notebook'
-export { FolderSimpleIcon as ProjectsIcon } from '@phosphor-icons/react/dist/icons/FolderSimple'
 export { MapPinIcon as PlzIcon } from '@phosphor-icons/react/dist/icons/MapPin'
 export { MountainsIcon } from '@phosphor-icons/react/dist/icons/Mountains'
 export { FilmSlateIcon as AnimatorIcon } from '@phosphor-icons/react/dist/icons/FilmSlate'

@@ -87,6 +87,17 @@ export const unfollowList = async (id: string): Promise<void> => {
   await apiClient.delete(`lists/${id}/follow`)
 }
 
+/**
+ * Puts one of the user's goals on a list, and its trick on the list if it
+ * isn't there yet: a goal belongs to a list item.
+ */
+export const addGoalToList = async (listId: string, goalId: string): Promise<TrickList> =>
+  apiClient.put(`lists/${listId}/goals/${goalId}`).json<TrickList>()
+
+/** Takes a goal off a list; the goal stays on its trick, and the trick on the list. */
+export const removeGoalFromList = async (listId: string, goalId: string): Promise<TrickList> =>
+  apiClient.delete(`lists/${listId}/goals/${goalId}`).json<TrickList>()
+
 /** Copies a readable list (its items, in order) into a new private list of the current user's. */
 export const forkList = async (id: string, copyId: string): Promise<TrickList> =>
   apiClient.post(`lists/${id}/fork`, { json: { id: copyId } }).json<TrickList>()

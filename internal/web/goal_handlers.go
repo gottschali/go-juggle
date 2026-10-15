@@ -23,6 +23,7 @@ type goalBody struct {
 	Deadline       *string       `json:"deadline"`
 	AchievedAt     *string       `json:"achievedAt"`
 	Side           *string       `json:"side" enum:"left,right" doc:"The hand whose logs the goal counts, null for every log"`
+	ListID         *string       `json:"listId" doc:"The list this goal belongs to, null when it stands on its trick alone"`
 	Current        *float64      `json:"current" doc:"The goal's stat over all of the user's logs, null before any log"`
 	Progress       float64       `json:"progress" doc:"How close the goal is, from 0 to 1 (1 once achieved)"`
 	Achieved       bool          `json:"achieved" doc:"Marked achieved, or the current value meets the target"`
@@ -60,6 +61,7 @@ func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 		Deadline:       pgTimeOptional(g.Deadline),
 		AchievedAt:     pgTimeOptional(g.AchievedAt),
 		Side:           handSideOptional(g.Side),
+		ListID:         pgUUIDOptional(g.TrickListID),
 		Current:        g.Current,
 		Progress:       g.Progress,
 		Achieved:       g.Achieved,
@@ -97,6 +99,7 @@ func respondGoals(ctx context.Context, goals *service.GoalService, tricks *servi
 func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	goals := service.NewGoalService(deps.Queries)
+	lists := service.NewListService(deps.Queries, deps.DB)
 
 	respondGoal := func(ctx context.Context, user pgtype.UUID, goal dbgen.Goal) (*struct{ Body goalBody }, error) {
 		body, err := respondGoals(ctx, goals, tricks, user, []dbgen.Goal{goal})
@@ -118,6 +121,7 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			WindowSessions *int32   `json:"windowSessions,omitempty"`
 			Deadline       *string  `json:"deadline,omitempty" format:"date-time"`
 			Side           string   `json:"side,omitempty" enum:"left,right" doc:"Count only the logs on this hand"`
+			ListID         string   `json:"listId,omitempty" doc:"A list of the user's the goal belongs to; its trick joins the list"`
 		}
 	}) (*struct{ Body goalBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -144,6 +148,11 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Deadline:       deadline,
 			Side:           handSide(input.Body.Side),
 		}
+		if input.Body.ListID != "" {
+			if params.TrickListID, err = parseUUID(input.Body.ListID); err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+		}
 		if input.Body.Metric != "" || input.Body.Target != nil {
 			if input.Body.Metric == "" || input.Body.Stat == "" || input.Body.Comparator == "" || input.Body.Target == nil {
 				return nil, huma.Error422UnprocessableEntity("a stat goal needs a metric, stat, comparator and target")
@@ -155,6 +164,21 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 				Target:     *input.Body.Target,
 			}
 		}
+		if params.TrickListID.Valid {
+			// The list has to be the user's, and the trick an item of it:
+			// AddGoal checks both and appends the item.
+			goal, err := goals.Create(ctx, user.ID, service.CreateGoalParams{
+				ID: params.ID, TrickID: params.TrickID, Target: params.Target, Description: params.Description,
+				WindowSessions: params.WindowSessions, Deadline: params.Deadline, Side: params.Side,
+			})
+			if err != nil {
+				return nil, serviceErrStatus(err)
+			}
+			if err := lists.AddGoal(ctx, user.ID, params.TrickListID, goal.ID); err != nil {
+				return nil, serviceErrStatus(err)
+			}
+			return respondGoal(ctx, user.ID, goal)
+		}
 		goal, err := goals.Create(ctx, user.ID, params)
 		if err != nil {
 			return nil, serviceErrStatus(err)
@@ -165,12 +189,12 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	batches := service.NewGoalBatchService(deps.Queries, deps.DB)
 	huma.Post(api, "/goals/batch", func(ctx context.Context, input *struct {
 		Body struct {
-			Metric              string `json:"metric,omitempty" enum:"catches,duration" doc:"The stat goals' metric, with stat and comparator; omit all three for custom goals"`
-			Stat                string `json:"stat,omitempty" enum:"best,mean,total"`
-			Comparator          string `json:"comparator,omitempty" enum:"gte,lte"`
-			ProjectID           string `json:"projectId,omitempty" doc:"A project of the user's to add every goal to"`
-			ReplaceProjectGoals bool   `json:"replaceProjectGoals,omitempty" doc:"Take every other goal out of the project (they stay on their tricks)"`
-			Items               []struct {
+			Metric           string `json:"metric,omitempty" enum:"catches,duration" doc:"The stat goals' metric, with stat and comparator; omit all three for custom goals"`
+			Stat             string `json:"stat,omitempty" enum:"best,mean,total"`
+			Comparator       string `json:"comparator,omitempty" enum:"gte,lte"`
+			ListID           string `json:"listId,omitempty" doc:"A list of the user's to put every goal on; the tricks join the list"`
+			ReplaceListGoals bool   `json:"replaceListGoals,omitempty" doc:"Take every other goal off the list (they stay on their tricks)"`
+			Items            []struct {
 				ID          string  `json:"id" doc:"Client-generated UUIDv7, used if the goal is created"`
 				TrickID     string  `json:"trickId,omitempty" doc:"The trick the goal is on"`
 				Siteswap    string  `json:"siteswap,omitempty" doc:"Instead of trickId: the user's trick for this siteswap (or a rotation of it), created if they have none"`
@@ -181,15 +205,15 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	}) (*struct{ Body []goalBody }, error) {
 		user, _ := UserFromContext(ctx)
 		params := service.GoalBatchParams{
-			Metric:              dbgen.Metric(input.Body.Metric),
-			Stat:                dbgen.GoalStat(input.Body.Stat),
-			Comparator:          dbgen.Comparator(input.Body.Comparator),
-			Items:               make([]service.GoalBatchItem, len(input.Body.Items)),
-			ReplaceProjectGoals: input.Body.ReplaceProjectGoals,
+			Metric:           dbgen.Metric(input.Body.Metric),
+			Stat:             dbgen.GoalStat(input.Body.Stat),
+			Comparator:       dbgen.Comparator(input.Body.Comparator),
+			Items:            make([]service.GoalBatchItem, len(input.Body.Items)),
+			ReplaceListGoals: input.Body.ReplaceListGoals,
 		}
 		var err error
-		if input.Body.ProjectID != "" {
-			if params.ProjectID, err = parseUUID(input.Body.ProjectID); err != nil {
+		if input.Body.ListID != "" {
+			if params.ListID, err = parseUUID(input.Body.ListID); err != nil {
 				return nil, huma.Error422UnprocessableEntity(err.Error())
 			}
 		}

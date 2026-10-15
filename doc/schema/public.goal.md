@@ -4,7 +4,7 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | uuid |  | false | [public.project_goal](public.project_goal.md) |  |  |
+| id | uuid |  | false |  |  |  |
 | user_id | uuid |  | false |  | [public.users](public.users.md) |  |
 | trick_id | uuid |  | false |  | [public.tricks](public.tricks.md) |  |
 | metric | metric |  | true |  |  |  |
@@ -22,6 +22,7 @@
 | deleted_by | uuid |  | true |  | [public.users](public.users.md) |  |
 | side | hand_side |  | true |  |  |  |
 | description | text |  | true |  |  |  |
+| trick_list_id | uuid |  | true |  | [public.trick_lists](public.trick_lists.md) |  |
 
 ## Constraints
 
@@ -35,6 +36,7 @@
 | goal_updated_by_fkey | FOREIGN KEY | FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE |
 | goal_user_id_fkey | FOREIGN KEY | FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE |
 | goal_trick_id_fkey | FOREIGN KEY | FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE |
+| goal_trick_list_id_fkey | FOREIGN KEY | FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE SET NULL |
 | goal_pkey | PRIMARY KEY | PRIMARY KEY (id) |
 
 ## Indexes
@@ -44,18 +46,19 @@
 | goal_pkey | CREATE UNIQUE INDEX goal_pkey ON public.goal USING btree (id) |
 | goal_user_id_idx | CREATE INDEX goal_user_id_idx ON public.goal USING btree (user_id) |
 | goal_trick_id_idx | CREATE INDEX goal_trick_id_idx ON public.goal USING btree (trick_id) |
+| goal_trick_list_id_idx | CREATE INDEX goal_trick_list_id_idx ON public.goal USING btree (trick_list_id) WHERE (trick_list_id IS NOT NULL) |
 
 ## Relations
 
 ```mermaid
 erDiagram
 
-"public.project_goal" }o--|| "public.goal" : "FOREIGN KEY (goal_id) REFERENCES goal(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.goal" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.goal" }o--o| "public.users" : "FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE"
+"public.goal" }o--o| "public.trick_lists" : "FOREIGN KEY (trick_list_id) REFERENCES trick_lists(id) ON DELETE SET NULL"
 
 "public.goal" {
   uuid id
@@ -76,11 +79,7 @@ erDiagram
   uuid deleted_by FK
   hand_side side
   text description
-}
-"public.project_goal" {
-  uuid project_id FK
-  uuid goal_id FK
-  timestamp_with_time_zone created_at
+  uuid trick_list_id FK
 }
 "public.users" {
   uuid id
@@ -108,6 +107,21 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+}
+"public.trick_lists" {
+  uuid id
+  uuid user_id FK
+  text name
+  text description
+  text icon
+  list_visibility visibility
+  timestamp_with_time_zone created_at
+  uuid created_by FK
+  timestamp_with_time_zone updated_at
+  uuid updated_by FK
+  timestamp_with_time_zone deleted_at
+  uuid deleted_by FK
+  uuid forked_from_id FK
 }
 ```
 
