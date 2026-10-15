@@ -95,3 +95,25 @@ describe('sameBar', () => {
     expect(sameBar(null, bar({}))).toBe(false)
   })
 })
+
+describe('barSummary compact', () => {
+  it('abbreviates catches, attempts and a limit for a badge', () => {
+    expect(barSummary({ metric: 'catches', stat: 'best', comparator: 'gte', target: 50 }, { compact: true })).toBe('50 c.')
+    expect(barSummary({ metric: 'catches', stat: 'count', comparator: 'gte', target: 10 }, { compact: true })).toBe('10x')
+    expect(barSummary({ metric: 'duration', stat: 'total', comparator: 'lte', target: 900 }, { compact: true })).toBe(
+      '\u226415m 00s total',
+    )
+  })
+
+  it('spells them out in prose, as before', () => {
+    expect(barSummary({ metric: 'catches', stat: 'best', comparator: 'gte', target: 50 })).toBe('50 catches')
+  })
+})
+
+describe('entryProgress compact', () => {
+  it('abbreviates catches', () => {
+    const entry = { bar: { metric: 'catches', stat: 'best', comparator: 'gte', target: 50 } as const, achieved: 63 }
+    expect(entryProgress(entry, { compact: true })).toBe('63 of 50 c.')
+    expect(entryProgress(entry)).toBe('63 of 50 catches')
+  })
+})

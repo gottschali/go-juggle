@@ -16,6 +16,7 @@ import { sessionHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor, dueColor, neutralColor, overdueColor, reviewGradeColors } from '../colors'
 import { BarBadge, BarEditor } from './BarEditor'
+import { HelpLink } from './HelpLink'
 
 const grades: ReviewGrade[] = ['fail', 'hard', 'good', 'easy']
 
@@ -78,11 +79,11 @@ function CriterionSection({ trick }: { trick: Trick }) {
           The bar
         </Text>
         {criterion ? <BarBadge bar={criterion.bar} /> : null}
+        <HelpLink
+          topic="plans"
+          label="What counts as having practised this trick in one session. A plan entry without a bar of its own uses this one, and the review grade is always read against it."
+        />
       </Group>
-      <Text size="xs" c="dimmed">
-        What counts as having practised this trick in one session. A plan entry without a bar of its own uses this one, and the review
-        grade is always read against it.
-      </Text>
       {suggestion && suggested ? (
         <Alert color={neutralColor} p="xs" variant="light">
           <Stack gap={4} align="flex-start">
@@ -239,13 +240,15 @@ function ReviewActions({ trickId, review }: { trickId: string; review: Review })
   return (
     <Stack gap="xs">
       <Stack gap={4}>
-        <Text size="sm" fw={500}>
-          Grade it by hand
-        </Text>
-        <Text size="xs" c="dimmed">
-          A trick with a bar is graded automatically when the session ends. Grade it here when there is no bar to read, or when you
-          disagree with what was read.
-        </Text>
+        <Group gap={4}>
+          <Text size="sm" fw={500}>
+            Grade it by hand
+          </Text>
+          <HelpLink
+            topic="plans"
+            label="A trick with a bar is graded automatically when the session ends. Grade it here when there is no bar to read, or when you disagree with what was read."
+          />
+        </Group>
         <Group gap="xs">
           {grades.map((g) => (
             <Button
