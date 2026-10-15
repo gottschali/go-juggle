@@ -6,6 +6,7 @@ import { AddIcon, TemplateIcon } from '../icons'
 import { fetchTemplates } from '../api/templates'
 import { templateHref } from '../lib/routes'
 import { plannedColor } from '../colors'
+import { HelpLink } from './HelpLink'
 import { ListIcon } from './ListIcon'
 import { StampTemplateButton } from './StampTemplateButton'
 import { NewTemplateModal } from './TemplateForm'
@@ -29,6 +30,7 @@ export function PracticeRoutines() {
           <Text size="sm" fw={500}>
             Routines
           </Text>
+          <HelpLink topic="plans" label="Plans, routines, the bar and spaced repetition: how the app decides what to practise" />
           {templates.length > 0 ? (
             <Badge size="xs" variant="light" color={plannedColor}>
               {templates.length}

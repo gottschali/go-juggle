@@ -167,6 +167,7 @@ export { LightbulbIcon as TriviaIcon } from '@phosphor-icons/react/dist/icons/Li
 // The mini apps, one each
 export { HouseIcon as DashboardIcon } from '@phosphor-icons/react/dist/icons/House'
 export { InfoIcon as SiteswapInfoIcon } from '@phosphor-icons/react/dist/icons/Info'
+export { QuestionIcon as HelpIcon } from '@phosphor-icons/react/dist/icons/Question'
 export { WrenchIcon as GeneratorIcon } from '@phosphor-icons/react/dist/icons/Wrench'
 export { GraphIcon as StateGraphIcon } from '@phosphor-icons/react/dist/icons/Graph'
 export { MapTrifoldIcon as DiagramIcon } from '@phosphor-icons/react/dist/icons/MapTrifold'

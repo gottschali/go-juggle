@@ -8,6 +8,7 @@ import type { Tag } from '../api/types'
 import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { HelpLink } from './HelpLink'
 import { dangerColor, tagPalette, themeVar } from '../colors'
 
 /**
@@ -179,6 +180,12 @@ export function ManageTagsModal({ opened, onClose }: { opened: boolean; onClose:
   return (
     <Modal opened={opened} onClose={onClose} title="Manage tags">
       <Stack gap="xs">
+        <Group gap={4}>
+          <Text size="xs" c="dimmed">
+            Labels you put on tricks, to filter your library by.
+          </Text>
+          <HelpLink topic="tags" label="What tags are for, and how they differ from lists" size={12} />
+        </Group>
         <AddTagForm existing={tags} />
         {tags.length === 0 ? (
           <Text size="sm" c="dimmed">

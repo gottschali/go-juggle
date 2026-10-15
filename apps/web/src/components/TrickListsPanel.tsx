@@ -80,6 +80,7 @@ import { CompletionProgress } from './CompletionProgress'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { MetricValueInput } from './MetricValueInput'
 import { ShareButton } from './ShareButton'
+import { HelpLink } from './HelpLink'
 import { ListIcon } from './ListIcon'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
@@ -335,7 +336,10 @@ function ListsOverview() {
   return (
     <Stack gap="md">
       <Group justify="space-between">
-        <Title order={4}>Trick lists</Title>
+        <Group gap={4}>
+          <Title order={4}>Trick lists</Title>
+          <HelpLink topic="lists" label="What a list is for: an order you choose, goals on its items, private or shared" />
+        </Group>
         {loggedIn ? (
           <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
             New list
