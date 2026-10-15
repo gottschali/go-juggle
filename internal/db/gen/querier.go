@@ -359,6 +359,10 @@ type Querier interface {
 	// count of logged entries and is always 1-per-log for observation-grain
 	// rows. NULL only when no log for the metric recorded a value.
 	TrickStats(ctx context.Context, arg TrickStatsParams) ([]TrickStatsRow, error)
+	// TrickStats and TrickRecords folded over several tricks at once: the
+	// record across every trick that shares a pattern, say. One row per
+	// metric, as if the tricks were one.
+	TricksCombinedStats(ctx context.Context, arg TricksCombinedStatsParams) ([]TricksCombinedStatsRow, error)
 	// TricksStats split by hand, for the goals that count one side only.
 	TricksSideStats(ctx context.Context, arg TricksSideStatsParams) ([]TricksSideStatsRow, error)
 	// TrickStats for many tricks in one query, so a page of goals costs one
