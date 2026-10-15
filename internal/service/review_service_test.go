@@ -401,3 +401,63 @@ func TestReviewService_FillsReviewSlotsFromTheQueue(t *testing.T) {
 		t.Errorf("filled %d slots on a second pass, want none", len(again))
 	}
 }
+
+func TestReviewService_FillsReviewSlotsFromUpNext(t *testing.T) {
+	f := newReviewFixture(t)
+	queued := f.newTrick("saved-for-later")
+
+	// Nothing is due: f.trick has no schedule at all, and the queue is
+	// the only place a trick is waiting.
+	upNext, err := f.plans.UpNext(f.ctx, f.owner)
+	if err != nil {
+		t.Fatalf("UpNext: %v", err)
+	}
+	queuedEntry, err := f.plans.AddEntry(f.ctx, f.owner, upNext.ID, newTestUUID(t), PlanEntry{
+		Kind: dbgen.PlanItemKindTrick, TrickID: &queued,
+	})
+	if err != nil {
+		t.Fatalf("AddEntry to the queue: %v", err)
+	}
+
+	day := time.Now().Add(24 * time.Hour)
+	plan, err := f.plans.Create(f.ctx, f.owner, newTestUUID(t), &day, nil, nil)
+	if err != nil {
+		t.Fatalf("Create plan: %v", err)
+	}
+	if _, err := f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
+		Kind: dbgen.PlanItemKindReviewSlot,
+	}); err != nil {
+		t.Fatalf("AddEntry review slot: %v", err)
+	}
+
+	filled, err := f.reviews.FillReviewSlots(f.ctx, f.owner, plan.ID)
+	if err != nil {
+		t.Fatalf("FillReviewSlots: %v", err)
+	}
+	if len(filled) != 1 {
+		t.Fatalf("filled %d slots, want the one from the queue", len(filled))
+	}
+	if filled[0].TrickID != queued {
+		t.Errorf("filled with %v, want the queued trick %v", filled[0].TrickID, queued)
+	}
+
+	// The trick left the queue with it, so it is not queued twice over.
+	left, err := f.plans.Entries(f.ctx, f.owner, upNext.ID)
+	if err != nil {
+		t.Fatalf("Entries of the queue: %v", err)
+	}
+	for _, e := range left {
+		if e.Item.ID == queuedEntry.ID {
+			t.Error("the trick is still in the queue after being pulled into a plan")
+		}
+	}
+
+	// And a second pass has nothing left to take.
+	again, err := f.reviews.FillReviewSlots(f.ctx, f.owner, plan.ID)
+	if err != nil {
+		t.Fatalf("FillReviewSlots again: %v", err)
+	}
+	if len(again) != 0 {
+		t.Errorf("filled %d slots on a second pass, want none", len(again))
+	}
+}

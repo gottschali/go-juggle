@@ -140,7 +140,7 @@ function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots:
   })
   return (
     <Group gap="xs">
-      <Tooltip label="Takes the tricks that have come due, skipping any the plan already names">
+      <Tooltip label="Takes the tricks that have come due, then the ones waiting in Up next, skipping any the plan already names">
         <Button
           size="xs"
           variant="light"
@@ -154,7 +154,7 @@ function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots:
       </Tooltip>
       {filled !== null ? (
         <Text size="xs" c="dimmed">
-          {filled === 0 ? 'Nothing is due: the slots are still open.' : `Filled ${filled}.`}
+          {filled === 0 ? 'Nothing is due and nothing is queued: the slots are still open.' : `Filled ${filled}.`}
         </Text>
       ) : null}
     </Group>

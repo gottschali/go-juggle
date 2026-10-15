@@ -274,8 +274,13 @@ func (s *ReviewService) SetOptedOut(ctx context.Context, owner, trickID pgtype.U
 // Tricks already named by an entry of this plan are passed over, so
 // filling the slots cannot ask for the same trick twice. A filled slot
 // becomes an ordinary trick entry, so it can be reordered, given a bar
-// or dropped like any other. Slots left over stay empty, which is what
-// an empty review queue looks like.
+// or dropped like any other.
+//
+// Slots the review queue cannot fill are taken from the "Up next" queue
+// instead, oldest first, and the trick leaves that queue as it arrives
+// here: a user who saved tricks for their next session means them to be
+// practised, and an empty review queue is no reason to leave the slots
+// blank. Slots left over after both stay empty.
 func (s *ReviewService) FillReviewSlots(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.PlanItem, error) {
 	if _, err := ownedSession(ctx, s.q, owner, sessionID); err != nil {
 		return nil, err
@@ -303,21 +308,31 @@ func (s *ReviewService) FillReviewSlots(ctx context.Context, owner, sessionID pg
 	if err != nil {
 		return nil, err
 	}
+	candidates := make([]slotCandidate, 0, len(due)+len(slots))
+	for _, d := range due {
+		candidates = append(candidates, slotCandidate{trickID: d.Trick.ID})
+	}
+	queued, err := s.upNextCandidates(ctx, owner, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	candidates = append(candidates, queued...)
+
 	now := requiredTimestamptz(time.Now())
 	filled := make([]dbgen.PlanItem, 0, len(slots))
 	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
 		next := 0
 		for _, slot := range slots {
-			for next < len(due) && taken[due[next].Trick.ID] {
+			for next < len(candidates) && taken[candidates[next].trickID] {
 				next++
 			}
-			if next >= len(due) {
+			if next >= len(candidates) {
 				return nil
 			}
-			trick := due[next].Trick.ID
+			candidate := candidates[next]
 			next++
 			item, err := q.ResolveReviewSlot(ctx, dbgen.ResolveReviewSlotParams{
-				ID: slot.ID, TrickID: trick, UpdatedAt: now, UpdatedBy: owner,
+				ID: slot.ID, TrickID: candidate.trickID, UpdatedAt: now, UpdatedBy: owner,
 			})
 			if err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
@@ -327,7 +342,16 @@ func (s *ReviewService) FillReviewSlots(ctx context.Context, owner, sessionID pg
 				}
 				return fmt.Errorf("review: fill slot: %w", err)
 			}
-			taken[trick] = true
+			// A trick pulled out of "Up next" is no longer waiting: it is
+			// in this plan now.
+			if candidate.queuedItemID.Valid {
+				if err := q.SoftDeletePlanItem(ctx, dbgen.SoftDeletePlanItemParams{
+					ID: candidate.queuedItemID, DeletedAt: now, DeletedBy: owner,
+				}); err != nil {
+					return fmt.Errorf("review: dequeue %s: %w", candidate.trickID, err)
+				}
+			}
+			taken[candidate.trickID] = true
 			filled = append(filled, item)
 		}
 		return nil
@@ -336,6 +360,43 @@ func (s *ReviewService) FillReviewSlots(ctx context.Context, owner, sessionID pg
 		return nil, err
 	}
 	return filled, nil
+}
+
+// slotCandidate is a trick a review slot can be filled with:
+// queuedItemID is set for one taken from the "Up next" queue, which is
+// then dropped from it.
+type slotCandidate struct {
+	trickID      pgtype.UUID
+	queuedItemID pgtype.UUID
+}
+
+// upNextCandidates are the tricks waiting in owner's "Up next" queue, in
+// its order. Empty when there is no queue, and when the plan being
+// filled is the queue itself, which would otherwise feed on its own
+// entries.
+func (s *ReviewService) upNextCandidates(ctx context.Context, owner, sessionID pgtype.UUID) ([]slotCandidate, error) {
+	queue, err := s.q.GetUpNextSession(ctx, owner)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("review: up next: %w", err)
+	}
+	if queue.ID == sessionID {
+		return nil, nil
+	}
+	items, err := s.q.ListPlanItems(ctx, queue.ID)
+	if err != nil {
+		return nil, fmt.Errorf("review: up next entries: %w", err)
+	}
+	candidates := make([]slotCandidate, 0, len(items))
+	for _, it := range items {
+		if it.Kind != dbgen.PlanItemKindTrick || !it.TrickID.Valid {
+			continue
+		}
+		candidates = append(candidates, slotCandidate{trickID: it.TrickID, queuedItemID: it.ID})
+	}
+	return candidates, nil
 }
 
 // grading is one grade about to be written: what it says, where it came

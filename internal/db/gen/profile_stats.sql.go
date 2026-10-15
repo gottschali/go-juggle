@@ -167,6 +167,12 @@ WHERE t.deleted_at IS NULL
     WHERE r.user_id = $1 AND r.trick_id = t.id
       AND (r.opted_out OR r.due_at > now())
   ))
+  AND NOT ($2::boolean AND EXISTS (
+    SELECT 1 FROM plan_item pi
+    JOIN practice_session ps ON ps.id = pi.session_id
+    WHERE pi.trick_id = t.id AND pi.deleted_at IS NULL
+      AND ps.user_id = $1 AND ps.status = 'planned' AND ps.deleted_at IS NULL
+  ))
 GROUP BY t.id
 ORDER BY last_practiced_at ASC NULLS FIRST
 LIMIT $3
@@ -188,9 +194,11 @@ type LeastRecentlyPracticedTricksRow struct {
 // readable trick they've logged (a built-in one, say). Backs the
 // practice-suggestions widget and the log form's trick picker.
 // With exclude_snoozed, tricks that are not waiting to come back are
-// left out: snoozed, opted out of review, or on a schedule that isn't
-// due yet (DueTricksForReview covers those). The suggestions widget uses
-// it, the picker doesn't.
+// left out: snoozed, opted out of review, on a schedule that isn't due
+// yet (DueTricksForReview covers those), or already waiting in a plan
+// the user has not run (the "Up next" queue among them), since a trick
+// they have queued needs no suggesting. The suggestions widget uses it,
+// the picker doesn't.
 func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRecentlyPracticedTricksParams) ([]LeastRecentlyPracticedTricksRow, error) {
 	rows, err := q.db.Query(ctx, leastRecentlyPracticedTricks, arg.UserID, arg.ExcludeSnoozed, arg.RowLimit)
 	if err != nil {
