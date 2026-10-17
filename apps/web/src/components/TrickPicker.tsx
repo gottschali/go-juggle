@@ -26,6 +26,8 @@ interface TrickPickerProps {
   recent?: number
   size?: 'xs' | 'sm'
   placeholder?: string
+  /** Tricks to leave out: the ones a plan or template already names. */
+  exclude?: ReadonlySet<string>
 }
 
 /** How many of the most recently practiced tricks the search offers before anything is typed. */
@@ -38,11 +40,11 @@ const RECENT_IN_SEARCH = 32
  * is typed, an advanced search to filter and sort them all, and a new
  * trick created by typing its name.
  */
-export function TrickPicker({ value, onChange, recent = 6, size = 'xs', placeholder = 'Which trick?' }: TrickPickerProps) {
+export function TrickPicker({ value, onChange, recent = 6, size = 'xs', placeholder = 'Which trick?', exclude }: TrickPickerProps) {
   const queryClient = useQueryClient()
   // Shares its cache with the practice log's other trick lookups.
   const tricksQuery = useQuery({ queryKey: ['tricks-least-recent', 500], queryFn: () => fetchLeastRecentlyPracticed(500) })
-  const tricks = byRecency(tricksQuery.data ?? [])
+  const tricks = byRecency(tricksQuery.data ?? []).filter((s) => !exclude?.has(s.trick.id))
   const chips = tricks.filter((t) => t.lastPracticedAt).slice(0, recent)
 
   const [searching, setSearching] = useState(false)

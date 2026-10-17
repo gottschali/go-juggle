@@ -19,13 +19,6 @@ import { sideLabel } from './handSide'
 export const isLimit = (bar: Pick<Bar, 'comparator'>) => bar.comparator === 'lte'
 
 /**
- * Whether the stat measures how much was practiced rather than how well.
- * Volume grades pass or fail: three times the reps asked for is three
- * times the work, not a trick that has become easy.
- */
-export const isVolume = (stat: CriterionStat) => stat === 'total' || stat === 'count'
-
-/**
  * Whether a bar can ring: only a total-duration one, the single bar whose
  * crossing can be predicted from the clock rather than from the next log.
  * The server rejects the alarm flag on any other.
@@ -139,15 +132,3 @@ export const volumePresets: BarPreset[] = [
   { id: 'minutes10', label: '10 minutes', bar: { metric: 'duration', stat: 'total', comparator: 'gte', target: 600 } },
   { id: 'cap15', label: 'At most 15 minutes', bar: { metric: 'duration', stat: 'total', comparator: 'lte', target: 900 } },
 ]
-
-/** Whether two bars ask for the same thing, so an unchanged one is not saved again. */
-export function sameBar(a: Bar | null, b: Bar | null): boolean {
-  if (!a || !b) return a === b
-  return (
-    a.metric === b.metric &&
-    a.stat === b.stat &&
-    a.comparator === b.comparator &&
-    a.target === b.target &&
-    (a.side ?? null) === (b.side ?? null)
-  )
-}

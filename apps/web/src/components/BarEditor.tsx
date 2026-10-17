@@ -122,6 +122,7 @@ export function BarEditor({
           value={target}
           onValueChange={setTarget}
           siteswap={siteswap ?? null}
+          asCount={stat === 'count'}
         />
         {isOneSided(siteswap) ? <HandSidePicker value={side} onChange={setSide} anyLabel="Either" /> : null}
       </Group>

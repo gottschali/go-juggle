@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PlanEntry } from '../api/types'
-import { emptySlots, entryMet, entryTrickIds, planDay, planIsDue, planIsOverdue, planScore, planTitle } from './plan'
+import { emptySlots, entryMet, entryTrickIds, isPlausibleDay, planDay, planIsOverdue, planScore, planTitle } from './plan'
 
 const today = new Date(2026, 9, 14)
 
@@ -30,17 +30,32 @@ describe('planDay', () => {
   })
 })
 
-describe('planIsOverdue and planIsDue', () => {
-  it('counts a day gone by as overdue, and today as due but not overdue', () => {
+describe('planIsOverdue', () => {
+  it('counts a day gone by as overdue, and today as not', () => {
     expect(planIsOverdue({ scheduledFor: '2026-10-13' }, today)).toBe(true)
     expect(planIsOverdue({ scheduledFor: '2026-10-14' }, today)).toBe(false)
-    expect(planIsDue({ scheduledFor: '2026-10-14' }, today)).toBe(true)
-    expect(planIsDue({ scheduledFor: '2026-10-15' }, today)).toBe(false)
   })
 
-  it('leaves the undated queue out of both: it has no day to miss', () => {
+  it('leaves the undated queue out: it has no day to miss', () => {
     expect(planIsOverdue({ scheduledFor: null }, today)).toBe(false)
-    expect(planIsDue({ scheduledFor: null }, today)).toBe(false)
+  })
+})
+
+describe('isPlausibleDay', () => {
+  it('takes a real day', () => {
+    expect(isPlausibleDay('2026-10-18')).toBe(true)
+  })
+
+  it('refuses the years a date input reports while one is typed', () => {
+    expect(isPlausibleDay('0002-10-18')).toBe(false)
+    expect(isPlausibleDay('0020-10-18')).toBe(false)
+    expect(isPlausibleDay('0202-10-18')).toBe(false)
+  })
+
+  it('refuses anything that is not a whole day', () => {
+    expect(isPlausibleDay('')).toBe(false)
+    expect(isPlausibleDay('2026-10')).toBe(false)
+    expect(isPlausibleDay('2026-10-1')).toBe(false)
   })
 })
 
