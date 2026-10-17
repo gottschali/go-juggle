@@ -17,7 +17,8 @@ import { trickQueries } from '../api/tricks'
 /** Refreshes everything computed from a trick's practice logs after one is added or removed. */
 export function invalidatePracticeData(queryClient: QueryClient, trickId: string) {
   for (const queryKey of [
-    // The trick's stats, logs and pattern, and its place in the
+    // The trick's stats, logs, pattern and rate (a run logged both ways
+    // moves its catches-per-minute, #203), and its place in the
     // least-recently-practised order.
     trickQueries.allForTrick(trickId),
     trickQueries.allLeastRecent(),

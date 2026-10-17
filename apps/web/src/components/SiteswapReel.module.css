@@ -75,10 +75,7 @@
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: linear-gradient(
-    var(--mantine-color-default) 0%,
-    transparent 42%
-  );
+  background: linear-gradient(var(--mantine-color-default) 0%, transparent 42%);
 }
 
 .label {

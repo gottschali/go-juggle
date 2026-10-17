@@ -7,6 +7,7 @@ import {
   fetchTrickPattern,
   fetchTrickStats,
 } from './practice'
+import { fetchTrickRate } from './rate'
 import { fetchSiteswapInfo } from './siteswap'
 import type {
   LinkKind,
@@ -152,7 +153,7 @@ export const ALL_TRICKS_LIMIT = 500
 // The cache subtree every trick-shaped read lives under. Hierarchical by
 // construction, so `['tricks']` covers all of them and `['tricks', id]`
 // covers one trick's detail, logs, stats, tags on lists, and so on. The
-// practice-derived reads (logs, stats, pattern, least recently practised)
+// practice-derived reads (logs, stats, pattern, rate, least recently practised)
 // are about tricks, so they sit here rather than under `['practice']`,
 // even though their fetchers live in ./practice.
 const key = ['tricks'] as const
@@ -183,6 +184,9 @@ export const trickQueries = {
     queryOptions({ queryKey: [...key, id, 'stats'], queryFn: () => fetchTrickStats(id) }),
   pattern: (id: string) =>
     queryOptions({ queryKey: [...key, id, 'pattern'], queryFn: () => fetchTrickPattern(id) }),
+  /** The catches-per-minute rate a duration and a catch count convert at (#203). */
+  rate: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'rate'], queryFn: () => fetchTrickRate(id) }),
   samePattern: (siteswap: string) =>
     queryOptions({
       queryKey: [...key, 'same-pattern', siteswap],

@@ -24,6 +24,10 @@ type GoalView struct {
 	// Achieved is true once the goal was marked achieved or Current meets
 	// the target.
 	Achieved bool
+	// Estimated is set when logs in the other metric were converted to
+	// read Current: a duration meeting a catches goal, or the other way
+	// round (#203). The figure is then an estimate, not a count.
+	Estimated bool
 }
 
 // statsKey is the stats a goal is measured against: its trick's, over
@@ -54,9 +58,17 @@ func (s *GoalService) WithProgress(ctx context.Context, owner pgtype.UUID, goals
 	if err != nil {
 		return nil, err
 	}
+	// The rate that reads one metric in the other, per trick and in as
+	// few queries as the stats above: a page of goals costs the same
+	// whether it holds five or five hundred. Not per side -- both hands
+	// throw the same pattern at the same tempo.
+	rates, err := trickRates(ctx, s.q, owner, tricks)
+	if err != nil {
+		return nil, err
+	}
 	views := make([]GoalView, len(goals))
 	for i, g := range goals {
-		views[i] = goalProgress(g, stats[statsKey{g.TrickID, g.Side}])
+		views[i] = goalProgress(g, stats[statsKey{g.TrickID, g.Side}], rates[g.TrickID].CatchesPerMinute)
 	}
 	return views, nil
 }
@@ -93,10 +105,44 @@ func (s *GoalService) statsByKey(
 	return stats, nil
 }
 
+// statsFor is the stats of one metric, nil when the trick has no logs in
+// it.
+func statsFor(stats []dbgen.TrickStatsRow, metric dbgen.Metric) *dbgen.TrickStatsRow {
+	for i := range stats {
+		if stats[i].Metric == metric {
+			return &stats[i]
+		}
+	}
+	return nil
+}
+
+// otherValue is the aggregate a stat reads, for the metric a goal is not
+// written in: an unset numeric when there are no logs in it. Only best
+// and total are read across metrics -- a mean is rebuilt from the sums,
+// since the two metrics' means cannot be averaged.
+func otherValue(stats *dbgen.TrickStatsRow, stat dbgen.GoalStat) pgtype.Numeric {
+	if stats == nil {
+		return pgtype.Numeric{}
+	}
+	if stat == dbgen.GoalStatBest {
+		return stats.Best
+	}
+	return stats.TotalValue
+}
+
 // goalProgress evaluates a goal against its trick's per-metric stats. A
 // custom goal has no stat to meet: it is done once ticked off, and not at
 // all before.
-func goalProgress(g dbgen.Goal, stats []dbgen.TrickStatsRow) GoalView {
+//
+// rate is the trick's catches per minute, which lets the logs of the
+// other metric be read in the goal's own: a 2-minute run counts towards
+// a catches goal, and a 300-catch run towards a duration goal (#203).
+// The converted value is an estimate, flagged as such; a rate of 0 (an
+// unknown one) leaves the goal reading its own metric alone. The
+// conversion is applied to the rollup rather than log by log, so
+// MinConvertibleSeconds is checked against the total for a total, and
+// against the best run for a best.
+func goalProgress(g dbgen.Goal, stats []dbgen.TrickStatsRow, rate float64) GoalView {
 	view := GoalView{Goal: g}
 	if !g.Metric.Valid {
 		if g.AchievedAt.Valid {
@@ -104,22 +150,74 @@ func goalProgress(g dbgen.Goal, stats []dbgen.TrickStatsRow) GoalView {
 		}
 		return view
 	}
-	for _, st := range stats {
-		if st.Metric != g.Metric.Metric {
-			continue
+	own := statsFor(stats, g.Metric.Metric)
+	other := statsFor(stats, otherMetric(g.Metric.Metric))
+	// read converts one of the other metric's aggregates into the goal's
+	// metric; nil when there is nothing to read or no rate to read it
+	// with.
+	read := func(n pgtype.Numeric) *float64 {
+		if other == nil {
+			return nil
 		}
-		switch g.Stat.GoalStat {
-		case dbgen.GoalStatBest:
-			view.Current = numericToFloat64(st.Best)
-		case dbgen.GoalStatMean:
-			view.Current = numericToFloat64(st.Mean)
-		case dbgen.GoalStatTotal:
-			view.Current = numericToFloat64(st.TotalValue)
-			if view.Current == nil {
-				// Logs without values still count as attempts.
-				attempts := float64(st.TotalAttempts)
-				view.Current = &attempts
+		v := numericToFloat64(n)
+		if v == nil {
+			return nil
+		}
+		c, ok := ConvertMetric(other.Metric, g.Metric.Metric, *v, rate)
+		if !ok {
+			return nil
+		}
+		return &c
+	}
+	switch g.Stat.GoalStat {
+	case dbgen.GoalStatBest:
+		if own != nil {
+			view.Current = numericToFloat64(own.Best)
+		}
+		// The best run of either metric, whichever is better read in the
+		// goal's own: higher for a target, lower for a limit.
+		if est := read(otherValue(other, dbgen.GoalStatBest)); est != nil {
+			better := view.Current == nil ||
+				(g.Comparator.Comparator == dbgen.ComparatorLte && *est < *view.Current) ||
+				(g.Comparator.Comparator != dbgen.ComparatorLte && *est > *view.Current)
+			if better {
+				view.Current, view.Estimated = est, true
 			}
+		}
+	case dbgen.GoalStatMean:
+		if own != nil {
+			view.Current = numericToFloat64(own.Mean)
+		}
+		// A mean over both metrics: the sums added up, over the attempts
+		// behind them. The other metric's attempts only count once its
+		// sum can be read at all.
+		if est := read(otherValue(other, dbgen.GoalStatTotal)); est != nil {
+			sum, attempts := *est, other.TotalAttempts
+			if own != nil {
+				if ownSum := numericToFloat64(own.TotalValue); ownSum != nil {
+					sum, attempts = sum+*ownSum, attempts+own.TotalAttempts
+				}
+			}
+			if attempts > 0 {
+				mean := sum / float64(attempts)
+				view.Current, view.Estimated = &mean, true
+			}
+		}
+	case dbgen.GoalStatTotal:
+		if own != nil {
+			view.Current = numericToFloat64(own.TotalValue)
+		}
+		if est := read(otherValue(other, dbgen.GoalStatTotal)); est != nil {
+			total := *est
+			if view.Current != nil {
+				total += *view.Current
+			}
+			view.Current, view.Estimated = &total, true
+		}
+		if view.Current == nil && own != nil {
+			// Logs without values still count as attempts.
+			attempts := float64(own.TotalAttempts)
+			view.Current = &attempts
 		}
 	}
 	target := 0.0
@@ -170,6 +268,20 @@ func (s *GoalService) Achievements(ctx context.Context, owner pgtype.UUID) ([]Go
 		return nil, err
 	}
 	logs := map[pgtype.UUID][]dbgen.PracticeLog{}
+	// The same rates the progress above was read with, so the day a goal
+	// was met agrees with the figure shown for it.
+	tricks := make([]pgtype.UUID, 0, len(views))
+	seen := map[pgtype.UUID]bool{}
+	for _, g := range views {
+		if !seen[g.TrickID] {
+			seen[g.TrickID] = true
+			tricks = append(tricks, g.TrickID)
+		}
+	}
+	rates, err := trickRates(ctx, s.q, owner, tricks)
+	if err != nil {
+		return nil, err
+	}
 	var out []GoalAchievement
 	for _, g := range views {
 		if !g.Achieved {
@@ -189,7 +301,7 @@ func (s *GoalService) Achievements(ctx context.Context, owner pgtype.UUID) ([]Go
 			slices.Reverse(trickLogs)
 			logs[g.TrickID] = trickLogs
 		}
-		if at, ok := achievedSince(g.Goal, trickLogs); ok {
+		if at, ok := achievedSince(g.Goal, trickLogs, rates[g.TrickID].CatchesPerMinute); ok {
 			out = append(out, GoalAchievement{Goal: g, At: at})
 		}
 	}
@@ -201,7 +313,11 @@ func (s *GoalService) Achievements(ctx context.Context, owner pgtype.UUID) ([]Go
 // met the target: for best and total the first log to reach it, for a
 // mean the last time it climbed back over. False when the logs don't meet
 // it now.
-func achievedSince(g dbgen.Goal, logs []dbgen.PracticeLog) (time.Time, bool) {
+//
+// A log in the other metric is read through rate, as goalProgress reads
+// the rollups -- here log by log, which is the stricter reading: a run
+// too short to convert is left out rather than folded into a total.
+func achievedSince(g dbgen.Goal, logs []dbgen.PracticeLog, rate float64) (time.Time, bool) {
 	if !g.Metric.Valid {
 		return time.Time{}, false
 	}
@@ -214,12 +330,21 @@ func achievedSince(g dbgen.Goal, logs []dbgen.PracticeLog) (time.Time, bool) {
 	var since time.Time
 	met := false
 	for _, l := range logs {
-		if l.Metric != g.Metric.Metric || (g.Side.Valid && l.Side != g.Side) {
+		if g.Side.Valid && l.Side != g.Side {
 			continue
 		}
+		logSum, logBest := numericToFloat64(l.SumValue), numericToFloat64(l.MaxValue)
+		if l.Metric != g.Metric.Metric {
+			// Only the readable part of the other metric counts: without
+			// a conversion the log says nothing about this goal.
+			logSum, logBest = convertOptional(l.Metric, g.Metric.Metric, logSum, rate), convertOptional(l.Metric, g.Metric.Metric, logBest, rate)
+			if logSum == nil && logBest == nil {
+				continue
+			}
+		}
 		attempts += int64(l.Attempts)
-		sum = addOptional(sum, numericToFloat64(l.SumValue))
-		best = pickOptional(best, numericToFloat64(l.MaxValue), math.Max)
+		sum = addOptional(sum, logSum)
+		best = pickOptional(best, logBest, math.Max)
 		var current *float64
 		switch g.Stat.GoalStat {
 		case dbgen.GoalStatBest:

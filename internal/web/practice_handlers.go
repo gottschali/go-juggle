@@ -71,6 +71,7 @@ type practiceLogBody struct {
 	MinValue    *float64 `json:"minValue"`
 	PerformedAt string   `json:"performedAt"`
 	Side        *string  `json:"side" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on, null if not said"`
+	RunID       *string  `json:"runId" doc:"Ties the two logs of one run measured both ways (catches and a duration); null for a log that measures one thing only"`
 	CreatedAt   string   `json:"createdAt"`
 	UpdatedAt   string   `json:"updatedAt"`
 }
@@ -88,6 +89,7 @@ func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
 		MinValue:    pgNumeric(l.MinValue),
 		PerformedAt: pgTime(l.PerformedAt),
 		Side:        handSideOptional(l.Side),
+		RunID:       pgUUIDOptional(l.RunID),
 		CreatedAt:   pgTime(l.CreatedAt),
 		UpdatedAt:   pgTime(l.UpdatedAt),
 	}
@@ -314,6 +316,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			MinValue    *float64 `json:"minValue,omitempty"`
 			PerformedAt string   `json:"performedAt" format:"date-time"`
 			Side        string   `json:"side,omitempty" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on"`
+			RunID       *string  `json:"runId,omitempty" doc:"Client-generated UUIDv7 shared by the two logs of one run entered as both catches and a duration (#203)"`
 		}
 	}) (*struct{ Body practiceLogBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -343,6 +346,13 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
+		var runID pgtype.UUID
+		if input.Body.RunID != nil {
+			runID, err = parseUUID(*input.Body.RunID)
+			if err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+		}
 		log, err := logs.Create(ctx, user.ID, service.CreateLogParams{
 			ID:          id,
 			SessionID:   sessionID,
@@ -355,6 +365,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			MinValue:    input.Body.MinValue,
 			PerformedAt: performedAt,
 			Side:        handSide(input.Body.Side),
+			RunID:       runID,
 		})
 		if err != nil {
 			return nil, dbConstraintStatus(err)

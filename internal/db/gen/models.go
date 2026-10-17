@@ -738,6 +738,7 @@ type PracticeLog struct {
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
 	Side        NullHandSide       `json:"side"`
+	RunID       pgtype.UUID        `json:"run_id"`
 }
 
 type PracticeSession struct {
@@ -898,6 +899,14 @@ type TrickNote struct {
 	Difficulty pgtype.Int2        `json:"difficulty"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt  pgtype.Timestamptz `json:"updated_at"`
+}
+
+type TrickRate struct {
+	UserID           pgtype.UUID        `json:"user_id"`
+	TrickID          pgtype.UUID        `json:"trick_id"`
+	CatchesPerMinute pgtype.Numeric     `json:"catches_per_minute"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
 }
 
 type TrickReference struct {

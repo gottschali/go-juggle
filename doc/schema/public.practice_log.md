@@ -22,6 +22,7 @@
 | deleted_at | timestamp with time zone |  | true |  |  |  |
 | deleted_by | uuid |  | true |  | [public.users](public.users.md) |  |
 | side | hand_side |  | true |  |  |  |
+| run_id | uuid |  | true |  |  |  |
 
 ## Constraints
 
@@ -47,6 +48,7 @@
 | practice_log_session_id_idx | CREATE INDEX practice_log_session_id_idx ON public.practice_log USING btree (session_id) |
 | practice_log_trick_id_idx | CREATE INDEX practice_log_trick_id_idx ON public.practice_log USING btree (trick_id) |
 | practice_log_summary_unique_idx | CREATE UNIQUE INDEX practice_log_summary_unique_idx ON public.practice_log USING btree (session_id, trick_id, metric) WHERE ((grain = 'summary'::grain) AND (deleted_at IS NULL)) |
+| practice_log_run_metric_idx | CREATE UNIQUE INDEX practice_log_run_metric_idx ON public.practice_log USING btree (run_id, metric) WHERE ((run_id IS NOT NULL) AND (deleted_at IS NULL)) |
 
 ## Triggers
 
@@ -86,6 +88,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   hand_side side
+  uuid run_id
 }
 "public.trick_review_event" {
   uuid id

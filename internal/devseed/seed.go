@@ -10,6 +10,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"math"
 	"math/rand/v2"
 	"time"
 
@@ -282,14 +283,46 @@ func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksB
 			if err != nil {
 				return err
 			}
+			trickID := tricks[rng.IntN(len(tricks))]
 			catches := float64(10 + rng.IntN(60+2*(historyDays-back)))
+			at := start.Add(time.Duration(i*5+2) * time.Minute)
+			// Now and then a run is timed as well as counted (#203): two
+			// logs of one run, tied by a run id, which is what the user's
+			// own catches-per-minute is read from. Only runs long enough
+			// to convert count, so the catches have to be worth a run.
+			var runID pgtype.UUID
+			timed := catches >= 40 && rng.Float64() < 0.3
+			if timed {
+				runID, err = builtin.NewUUID()
+				if err != nil {
+					return err
+				}
+			}
 			if _, err := logs.Create(ctx, owner, service.CreateLogParams{
-				ID: logID, SessionID: id, TrickID: tricks[rng.IntN(len(tricks))],
+				ID: logID, SessionID: id, TrickID: trickID,
 				Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation, Attempts: 1,
 				SumValue: &catches, MaxValue: &catches, MinValue: &catches,
-				PerformedAt: start.Add(time.Duration(i*5+2) * time.Minute),
+				PerformedAt: at, RunID: runID,
 			}); err != nil {
 				return fmt.Errorf("create log: %w", err)
+			}
+			if !timed {
+				continue
+			}
+			durationID, err := builtin.NewUUID()
+			if err != nil {
+				return err
+			}
+			// Somewhere around 200 catches a minute, so the rate read back
+			// off these runs differs a little from the pattern's own.
+			seconds := math.Round(catches * 60 / (180 + 40*rng.Float64()))
+			if _, err := logs.Create(ctx, owner, service.CreateLogParams{
+				ID: durationID, SessionID: id, TrickID: trickID,
+				Metric: dbgen.MetricDuration, Grain: dbgen.GrainObservation, Attempts: 1,
+				SumValue: &seconds, MaxValue: &seconds, MinValue: &seconds,
+				PerformedAt: at, RunID: runID,
+			}); err != nil {
+				return fmt.Errorf("create timed log: %w", err)
 			}
 		}
 		created++

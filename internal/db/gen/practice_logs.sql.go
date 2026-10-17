@@ -15,10 +15,10 @@ const createLog = `-- name: CreateLog :one
 INSERT INTO practice_log (
     id, user_id, session_id, trick_id, metric, grain, attempts,
     sum_value, max_value, min_value, performed_at,
-    created_at, created_by, updated_at, updated_by, side
+    created_at, created_by, updated_at, updated_by, side, run_id
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14)
-RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14, $15)
+RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, run_id
 `
 
 type CreateLogParams struct {
@@ -36,6 +36,7 @@ type CreateLogParams struct {
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	CreatedBy   pgtype.UUID        `json:"created_by"`
 	Side        NullHandSide       `json:"side"`
+	RunID       pgtype.UUID        `json:"run_id"`
 }
 
 func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error) {
@@ -54,6 +55,7 @@ func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) (PracticeL
 		arg.CreatedAt,
 		arg.CreatedBy,
 		arg.Side,
+		arg.RunID,
 	)
 	var i PracticeLog
 	err := row.Scan(
@@ -75,12 +77,13 @@ func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) (PracticeL
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Side,
+		&i.RunID,
 	)
 	return i, err
 }
 
 const getLog = `-- name: GetLog :one
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side FROM practice_log WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, run_id FROM practice_log WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error) {
@@ -105,12 +108,13 @@ func (q *Queries) GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, erro
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Side,
+		&i.RunID,
 	)
 	return i, err
 }
 
 const listLogsBySession = `-- name: ListLogsBySession :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL ORDER BY performed_at
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, run_id FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL ORDER BY performed_at
 `
 
 func (q *Queries) ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error) {
@@ -141,6 +145,7 @@ func (q *Queries) ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) 
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Side,
+			&i.RunID,
 		); err != nil {
 			return nil, err
 		}
@@ -153,7 +158,7 @@ func (q *Queries) ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) 
 }
 
 const listLogsByTrick = `-- name: ListLogsByTrick :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, run_id FROM practice_log
 WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL
 ORDER BY performed_at DESC
 LIMIT $3
@@ -193,6 +198,7 @@ func (q *Queries) ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Side,
+			&i.RunID,
 		); err != nil {
 			return nil, err
 		}
@@ -205,7 +211,7 @@ func (q *Queries) ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams
 }
 
 const listLogsByUser = `-- name: ListLogsByUser :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, run_id FROM practice_log
 WHERE user_id = $1 AND deleted_at IS NULL AND performed_at < $2
 ORDER BY performed_at DESC, id DESC
 LIMIT $3
@@ -247,6 +253,7 @@ func (q *Queries) ListLogsByUser(ctx context.Context, arg ListLogsByUserParams) 
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Side,
+			&i.RunID,
 		); err != nil {
 			return nil, err
 		}
@@ -359,7 +366,7 @@ UPDATE practice_log
 SET attempts = $2, sum_value = $3, max_value = $4, min_value = $5, performed_at = $6,
     updated_at = $7, updated_by = $8
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side
+RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, run_id
 `
 
 type UpdateLogParams struct {
@@ -404,6 +411,7 @@ func (q *Queries) UpdateLog(ctx context.Context, arg UpdateLogParams) (PracticeL
 		&i.DeletedAt,
 		&i.DeletedBy,
 		&i.Side,
+		&i.RunID,
 	)
 	return i, err
 }

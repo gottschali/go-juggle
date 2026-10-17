@@ -1,7 +1,5 @@
 .spinner {
-  --juggling-path: path(
-    'M 4 7 q 2,-8 4,0 a 1 1 0 1 1 -2 0 q -2,-8 -4,0 a 1 1 0 1 0 2 0 z'
-  );
+  --juggling-path: path('M 4 7 q 2,-8 4,0 a 1 1 0 1 1 -2 0 q -2,-8 -4,0 a 1 1 0 1 0 2 0 z');
   width: 72px;
   height: 72px;
 }

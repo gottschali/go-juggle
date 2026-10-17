@@ -26,6 +26,7 @@ type goalBody struct {
 	Side           *string       `json:"side" enum:"left,right" doc:"The hand whose logs the goal counts, null for every log"`
 	ListID         *string       `json:"listId" doc:"The list this goal belongs to, null when it stands on its trick alone"`
 	Current        *float64      `json:"current" doc:"The goal's stat over all of the user's logs, null before any log"`
+	Estimated      bool          `json:"estimated" doc:"The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203)"`
 	Progress       float64       `json:"progress" doc:"How close the goal is, from 0 to 1 (1 once achieved)"`
 	Achieved       bool          `json:"achieved" doc:"Marked achieved, or the current value meets the target"`
 	CreatedAt      string        `json:"createdAt"`
@@ -64,6 +65,7 @@ func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 		Side:           handSideOptional(g.Side),
 		ListID:         pgUUIDOptional(g.TrickListID),
 		Current:        g.Current,
+		Estimated:      g.Estimated,
 		Progress:       g.Progress,
 		Achieved:       g.Achieved,
 		CreatedAt:      pgTime(g.CreatedAt),

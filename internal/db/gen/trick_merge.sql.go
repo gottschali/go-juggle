@@ -161,7 +161,7 @@ func (q *Queries) ListLiveGoalsOfTrick(ctx context.Context, trickID pgtype.UUID)
 }
 
 const listLiveLogsOfTricks = `-- name: ListLiveLogsOfTricks :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, run_id FROM practice_log
 WHERE trick_id = ANY ($1::uuid[]) AND deleted_at IS NULL
 ORDER BY performed_at, id
 `
@@ -194,6 +194,7 @@ func (q *Queries) ListLiveLogsOfTricks(ctx context.Context, trickIds []pgtype.UU
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Side,
+			&i.RunID,
 		); err != nil {
 			return nil, err
 		}

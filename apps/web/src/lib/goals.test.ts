@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { goalAchievedOn, goalPresets, hasPreset, sortGoals } from './goals'
+import type { Goal } from '../api/types'
+import { goalAchievedOn, goalCurrent, goalPresets, hasPreset, sortGoals } from './goals'
 
 describe('goalPresets', () => {
   it('offers a flash and a qualify for a known prop count', () => {
@@ -24,6 +25,35 @@ describe('goalPresets', () => {
     expect(
       hasPreset([{ metric: 'catches', stat: 'mean', comparator: 'gte', target: 3 }], flash),
     ).toBe(false)
+  })
+})
+
+describe('goalCurrent', () => {
+  const goal = (fields: Partial<Goal>): Goal =>
+    ({
+      metric: 'catches',
+      stat: 'best',
+      comparator: 'gte',
+      target: 100,
+      current: 57,
+      estimated: false,
+      ...fields,
+    }) as Goal
+
+  it('reads a counted value as it is', () => {
+    expect(goalCurrent(goal({}))).toBe('57')
+    expect(goalCurrent(goal({ metric: 'duration', current: 65 }))).toBe('1m 05s')
+  })
+
+  it('marks a value read through the conversion with a tilde', () => {
+    expect(goalCurrent(goal({ estimated: true, current: 240 }))).toBe('~240')
+  })
+
+  it('has nothing to show without logs, or for a custom goal', () => {
+    expect(goalCurrent(goal({ current: null }))).toBeNull()
+    expect(
+      goalCurrent(goal({ metric: null, stat: null, comparator: null, target: null })),
+    ).toBeNull()
   })
 })
 

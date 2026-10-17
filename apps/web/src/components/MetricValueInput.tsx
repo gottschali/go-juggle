@@ -1,9 +1,19 @@
-import { NumberInput, Text, TextInput, Tooltip, UnstyledButton } from '@mantine/core'
+import {
+  ActionIcon,
+  Center,
+  NumberInput,
+  Text,
+  TextInput,
+  Tooltip,
+  UnstyledButton,
+  VisuallyHidden,
+} from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { siteswapQueries } from '../api/siteswap'
 import type { Metric } from '../api/types'
 import { dangerColor } from '../colors'
+import { CatchesIcon, DurationIcon, RemoveIcon } from '../icons'
 import { parseCatches } from '../lib/rounds'
 import { DurationInput } from './DurationInput'
 import { DurationTimer } from './DurationTimer'
@@ -108,26 +118,19 @@ function CatchesInput({
 }
 
 /**
- * The value of a practice log, with what it measures: the catches/duration
- * toggle and the field for it drawn as one input, so it's clear the
- * toggle says what the number means.
+ * The field a value is typed into, without the toggle that says what it
+ * measures: a duration as h/m/s with its stopwatch, catches as a number
+ * or as rounds, a count as a plain number.
  */
-export function MetricValueInput({
+function ValueField({
   metric,
-  onMetricChange,
   value,
   onValueChange,
   siteswap,
   asCount = false,
-}: MetricValueInputProps) {
+}: Omit<MetricValueInputProps, 'onMetricChange'>) {
   return (
-    <div className={classes.box}>
-      <MetricToggle
-        value={metric}
-        onChange={onMetricChange}
-        classNames={{ root: classes.toggle, indicator: classes.indicator, label: classes.label }}
-      />
-      <span className={classes.divider} />
+    <>
       {asCount ? (
         <NumberInput
           size="xs"
@@ -168,6 +171,73 @@ export function MetricValueInput({
           w={80}
         />
       )}
+    </>
+  )
+}
+
+/**
+ * The value of a practice log, with what it measures: the catches/duration
+ * toggle and the field for it drawn as one input, so it's clear the
+ * toggle says what the number means.
+ */
+export function MetricValueInput({
+  metric,
+  onMetricChange,
+  value,
+  onValueChange,
+  siteswap,
+  asCount = false,
+}: MetricValueInputProps) {
+  return (
+    <div className={classes.box}>
+      <MetricToggle
+        value={metric}
+        onChange={onMetricChange}
+        classNames={{ root: classes.toggle, indicator: classes.indicator, label: classes.label }}
+      />
+      <span className={classes.divider} />
+      <ValueField
+        metric={metric}
+        value={value}
+        onValueChange={onValueChange}
+        siteswap={siteswap}
+        asCount={asCount}
+      />
+    </div>
+  )
+}
+
+/**
+ * The same run measured the other way too: the field for the metric the
+ * main input is not set to, labelled rather than switchable, with a
+ * button to drop it again. A run entered both ways is what tells us the
+ * user's own catches per minute for the trick (#203), so the two logs it
+ * writes carry one run id.
+ */
+export function SecondReadingInput({
+  metric,
+  value,
+  onValueChange,
+  onRemove,
+  siteswap,
+}: Omit<MetricValueInputProps, 'onMetricChange' | 'asCount'> & { onRemove: () => void }) {
+  const Icon = metric === 'duration' ? DurationIcon : CatchesIcon
+  const label = metric === 'duration' ? 'Duration' : 'Catches'
+  return (
+    <div className={classes.box}>
+      <Tooltip label={`The same run as ${label.toLowerCase()}`}>
+        <Center px={4} c="dimmed">
+          <Icon size={14} />
+          <VisuallyHidden>{label}</VisuallyHidden>
+        </Center>
+      </Tooltip>
+      <span className={classes.divider} />
+      <ValueField metric={metric} value={value} onValueChange={onValueChange} siteswap={siteswap} />
+      <Tooltip label="Measure this run one way only">
+        <ActionIcon size="xs" c="dimmed" aria-label="Drop the second reading" onClick={onRemove}>
+          <RemoveIcon size={12} />
+        </ActionIcon>
+      </Tooltip>
     </div>
   )
 }

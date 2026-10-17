@@ -10,6 +10,7 @@
 | color_scheme | color_scheme | 'auto'::color_scheme | false |  |  |  |
 | snooze_days | integer | 30 | false |  |  |  |
 | news_emails | boolean | false | false |  |  |  |
+| tour_completed | boolean | false | false |  |  |  |
 
 ## Constraints
 
@@ -39,6 +40,7 @@ erDiagram
   color_scheme color_scheme
   integer snooze_days
   boolean news_emails
+  boolean tour_completed
 }
 "public.users" {
   uuid id

@@ -6,6 +6,8 @@ import {
   Checkbox,
   Group,
   Menu,
+  NumberInput,
+  Popover,
   Progress,
   SegmentedControl,
   Select,
@@ -34,9 +36,11 @@ import { trickQueries } from '../api/tricks'
 import { deletePracticeLog, practiceQueries } from '../api/practice'
 import { addGoalToList, listQueries, removeGoalFromList } from '../api/lists'
 import { createGoal, deleteGoal, goalQueries, unachieveGoal } from '../api/goals'
-import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/types'
+import { clearTrickRate, setTrickRate } from '../api/rate'
+import type { Goal, GoalStat, Metric, MetricStats, PracticeLog, TrickRate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
+import { estimateLabel, formatRate, rateSourceLabel } from '../lib/rate'
 import { listHref, sessionHref } from '../lib/routes'
 import {
   goalCurrent,
@@ -469,16 +473,118 @@ function LogRow({ log }: { log: PracticeLog }) {
   )
 }
 
+/**
+ * A trick's catches-per-minute rate: what a duration and a catch count
+ * convert into each other at (#203). Shown with where it comes from,
+ * since a rate read off the user's own runs says more than the pattern's
+ * default, and editable for the juggler who knows their own tempo.
+ */
+function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickRate }) {
+  const queryClient = useQueryClient()
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState<number | ''>('')
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: trickQueries.rate(trickId).queryKey })
+    // Goal progress converts through the rate.
+    invalidateGoals(queryClient)
+  }
+  const save = useMutation({
+    mutationFn: () => setTrickRate(trickId, Number(draft)),
+    onSuccess: () => {
+      setEditing(false)
+      invalidate()
+    },
+  })
+  const reset = useMutation({ mutationFn: () => clearTrickRate(trickId), onSuccess: invalidate })
+
+  if (rate.catchesPerMinute == null) return null
+  return (
+    <Group gap={6} wrap="nowrap">
+      <Tooltip
+        label={`A minute of this trick is about ${Math.round(rate.catchesPerMinute)} catches, from ${rateSourceLabel(rate)}. Runs under ${rate.minSeconds}s are too short to convert.`}
+        multiline
+        w={260}
+      >
+        <Text size="xs" c="dimmed">
+          {formatRate(rate.catchesPerMinute)}, from {rateSourceLabel(rate)}
+        </Text>
+      </Tooltip>
+      <Popover opened={editing} onChange={setEditing} position="bottom-start" trapFocus>
+        <Popover.Target>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            onClick={() => {
+              setDraft(Math.round(rate.catchesPerMinute ?? 0))
+              setEditing((open) => !open)
+            }}
+          >
+            {rate.manual != null ? 'Change' : 'Set your rate'}
+          </Button>
+        </Popover.Target>
+        <Popover.Dropdown>
+          <Stack gap="xs">
+            <NumberInput
+              size="xs"
+              label="Catches per minute"
+              description="Your own tempo for this trick, used instead of the pattern's"
+              value={draft}
+              onChange={(v) => setDraft(typeof v === 'number' ? v : '')}
+              min={10}
+              max={1200}
+              allowDecimal={false}
+              w={220}
+            />
+            <Group gap={6}>
+              <Button
+                size="compact-xs"
+                onClick={() => save.mutate()}
+                loading={save.isPending}
+                disabled={draft === ''}
+              >
+                Save
+              </Button>
+              {rate.manual != null ? (
+                <Button
+                  size="compact-xs"
+                  variant="subtle"
+                  onClick={() => {
+                    reset.mutate()
+                    setEditing(false)
+                  }}
+                  loading={reset.isPending}
+                >
+                  Use the default again
+                </Button>
+              ) : null}
+            </Group>
+            {save.isError ? (
+              <Text size="xs" c={dangerColor}>
+                {(save.error as Error).message}
+              </Text>
+            ) : null}
+          </Stack>
+        </Popover.Dropdown>
+      </Popover>
+    </Group>
+  )
+}
+
 function TrickStatCard({
   stats,
   pattern,
   patternTrickCount,
+  rate,
 }: {
   stats: MetricStats
   pattern?: MetricStats
   patternTrickCount?: number
+  rate?: TrickRate
 }) {
   const fmt = (v: number, decimals = 0) => formatMetricValue(stats.metric, v, decimals)
+  // The same record read in the other metric, for the comparison the two
+  // columns cannot make on their own.
+  const estimate = stats.best != null ? estimateLabel(stats.metric, stats.best, rate) : null
   return (
     <Stack
       gap={2}
@@ -488,7 +594,19 @@ function TrickStatCard({
       <Text size="xs" fw={600} tt="capitalize">
         {stats.metric}
       </Text>
-      <Text size="xs">Best: {stats.best != null ? fmt(stats.best) : 'n/a'}</Text>
+      <Text size="xs">
+        Best: {stats.best != null ? fmt(stats.best) : 'n/a'}
+        {estimate ? (
+          <Tooltip
+            label={`Estimated from ${formatRate(rate!.catchesPerMinute!)}, ${rateSourceLabel(rate!)}`}
+          >
+            <Text span size="xs" c="dimmed">
+              {' '}
+              ({estimate})
+            </Text>
+          </Tooltip>
+        ) : null}
+      </Text>
       <Text size="xs">
         Mean: {stats.mean != null ? fmt(stats.mean, stats.metric === 'duration' ? 0 : 1) : 'n/a'}
       </Text>
@@ -531,6 +649,9 @@ export function TrickProgress({
     ...trickQueries.pattern(trickId),
     enabled: Boolean(siteswap),
   })
+  // The rate that reads one metric in the other: shown with the records
+  // and used for the estimate behind each.
+  const rateQuery = useQuery(trickQueries.rate(trickId))
   const goalsQuery = useQuery(goalQueries.forTrick(trickId))
   const logsQuery = useQuery(trickQueries.logs(trickId))
 
@@ -555,6 +676,7 @@ export function TrickProgress({
         <Text size="sm" fw={500}>
           Records
         </Text>
+        {rateQuery.data ? <TrickRateLine trickId={trickId} rate={rateQuery.data} /> : null}
         {stats.length === 0 ? (
           <Text size="xs" c="dimmed">
             No logs yet.
@@ -567,6 +689,7 @@ export function TrickProgress({
                 stats={s}
                 pattern={patternQuery.data?.stats.find((p) => p.metric === s.metric)}
                 patternTrickCount={patternQuery.data?.trickCount}
+                rate={rateQuery.data}
               />
             ))}
           </SimpleGrid>

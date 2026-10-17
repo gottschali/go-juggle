@@ -66,6 +66,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  text color
 }
 "public.users" {
   uuid id
