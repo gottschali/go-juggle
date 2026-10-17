@@ -4,6 +4,11 @@ import { expect, test } from '@playwright/test'
 // the server-rendered graph SVG keeps working without a network connection
 // once the app (and the WASM artifact) has loaded.
 test('info and generator keep working offline', async ({ page, context }) => {
+  // The info page embeds a third-party animator (passist.org). Nothing here
+  // tests it, and waiting below for the network to fall quiet would otherwise
+  // wait on someone else's server.
+  await context.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => route.abort())
+
   // Loading the info panel triggers the first WASM call, which fetches the
   // module while the network is still up.
   await page.goto('/apps/info')
