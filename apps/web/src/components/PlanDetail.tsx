@@ -8,7 +8,7 @@ import { deletePlan, fetchPlans, reschedulePlan, startPlan } from '../api/plans'
 import { updatePracticeSession } from '../api/practice'
 import type { Plan } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
-import { planIsOverdue, planTitle } from '../lib/plan'
+import { isPlausibleDay, planIsOverdue, planTitle } from '../lib/plan'
 import { sessionHref } from '../lib/routes'
 import { invalidateSessionEnd } from '../lib/practiceQueries'
 import { dangerColor, neutralColor, overdueColor, plannedColor } from '../colors'
@@ -38,11 +38,14 @@ function ScheduleEditor({ plan }: { plan: Plan }) {
           label="Planned for"
           description={plan.scheduledFor ? undefined : 'Unplanned: the queue for your next session'}
           value={plan.scheduledFor ?? ''}
-          // Only a complete date is sent: a half-typed one reads as empty,
-          // and empty here would quietly move the plan to the Up next
-          // queue, which is what the button beside it is for.
+          // Only a plausible date is sent. A half-typed one reads as
+          // empty, and empty here would quietly move the plan to the Up
+          // next queue, which is what the button beside it is for; a year
+          // mid-typing reads as 0002, which is a date the user never
+          // picked.
           onChange={(e) => {
-            if (e.currentTarget.value) reschedule.mutate(e.currentTarget.value)
+            const day = e.currentTarget.value
+            if (isPlausibleDay(day)) reschedule.mutate(day)
           }}
           w={170}
         />

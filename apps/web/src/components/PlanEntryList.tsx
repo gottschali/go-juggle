@@ -18,6 +18,7 @@ import { errorMessage } from '../api/auth'
 import { fetchReadableTricks, trickLabel } from '../api/tricks'
 import type { Bar, PlanEntryKind, Trick } from '../api/types'
 import { barPresets, volumePresets } from '../lib/bar'
+import { entryTrickIds } from '../lib/plan'
 import { trickHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { alarmColor, dangerColor, dueColor, neutralColor, warningColor } from '../colors'
@@ -270,7 +271,16 @@ function EntryRow<E extends PlanListEntry>({
 }
 
 /** Appends a trick, a note, or a review slot. New entries go at the end and are dragged into place. */
-function AddEntry<E extends PlanListEntry>({ api, onChanged }: { api: PlanEntryApi<E>; onChanged: () => void }) {
+function AddEntry<E extends PlanListEntry>({
+  api,
+  entries,
+  onChanged,
+}: {
+  api: PlanEntryApi<E>
+  /** What the list already holds, so the picker does not offer a trick twice. */
+  entries: E[]
+  onChanged: () => void
+}) {
   const [adding, setAdding] = useState<'trick' | 'note' | null>(null)
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -319,7 +329,12 @@ function AddEntry<E extends PlanListEntry>({ api, onChanged }: { api: PlanEntryA
       </Group>
 
       {adding === 'trick' ? (
-        <TrickPicker value="" onChange={(trickId) => add.mutate({ id: uuidv7(), kind: 'trick', trickId })} placeholder="Which trick?" />
+        <TrickPicker
+          value=""
+          onChange={(trickId) => add.mutate({ id: uuidv7(), kind: 'trick', trickId })}
+          placeholder="Which trick?"
+          exclude={entryTrickIds(entries)}
+        />
       ) : null}
       {adding === 'note' ? (
         <Group gap="xs">
@@ -426,7 +441,7 @@ export function PlanEntryList<E extends PlanListEntry>({
           </SortableContext>
         </DndContext>
       )}
-      {editable ? <AddEntry api={api} onChanged={refresh} /> : null}
+      {editable ? <AddEntry api={api} entries={entries} onChanged={refresh} /> : null}
     </Stack>
   )
 }

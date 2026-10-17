@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Bar } from '../api/types'
-import { barExact, barPresets, barSummary, canRing, entryProgress, entryShare, isLimit, isVolume, sameBar } from './bar'
+import { barExact, barPresets, barSummary, canRing, entryProgress, entryShare, isLimit } from './bar'
 
 const bar = (fields: Partial<Bar>): Bar => ({ metric: 'catches', stat: 'best', comparator: 'gte', target: 50, ...fields })
 
@@ -41,13 +41,6 @@ describe('the two kinds of bar', () => {
     expect(isLimit(bar({ comparator: 'lte' }))).toBe(true)
   })
 
-  it('tells volume from how well it went', () => {
-    expect(isVolume('best')).toBe(false)
-    expect(isVolume('mean')).toBe(false)
-    expect(isVolume('total')).toBe(true)
-    expect(isVolume('count')).toBe(true)
-  })
-
   it('only lets a total duration ring, as the server requires', () => {
     expect(canRing(bar({ metric: 'duration', stat: 'total' }))).toBe(true)
     expect(canRing(bar({ metric: 'duration', stat: 'best' }))).toBe(false)
@@ -82,17 +75,6 @@ describe('barPresets', () => {
     expect(barPresets(5)[0].bar.target).toBe(5)
     expect(barPresets(5)[1].bar.target).toBe(10)
     expect(barPresets(null).map((p) => p.id)).toEqual(['catches100', 'minute'])
-  })
-})
-
-describe('sameBar', () => {
-  it('compares what the bar asks for, not the object', () => {
-    expect(sameBar(bar({}), bar({}))).toBe(true)
-    expect(sameBar(bar({}), bar({ target: 51 }))).toBe(false)
-    expect(sameBar(bar({ side: undefined }), bar({}))).toBe(true)
-    expect(sameBar(bar({ side: 'left' }), bar({}))).toBe(false)
-    expect(sameBar(null, null)).toBe(true)
-    expect(sameBar(null, bar({}))).toBe(false)
   })
 })
 

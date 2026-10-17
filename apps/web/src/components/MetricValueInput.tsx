@@ -17,6 +17,13 @@ interface MetricValueInputProps {
   onValueChange: (value: number | '') => void
   /** The trick's siteswap, so catches can be entered as rounds of it ("12r"). */
   siteswap?: string | null
+  /**
+   * The value counts attempts rather than measuring one. The metric still
+   * says what each attempt was measured in, but the number beside it is a
+   * plain count: it is neither read as rounds of the pattern nor typed as
+   * a duration.
+   */
+  asCount?: boolean
 }
 
 /**
@@ -99,7 +106,7 @@ function CatchesInput({ value, onValueChange, siteswap }: Pick<MetricValueInputP
  * toggle and the field for it drawn as one input, so it's clear the
  * toggle says what the number means.
  */
-export function MetricValueInput({ metric, onMetricChange, value, onValueChange, siteswap }: MetricValueInputProps) {
+export function MetricValueInput({ metric, onMetricChange, value, onValueChange, siteswap, asCount = false }: MetricValueInputProps) {
   return (
     <div className={classes.box}>
       <MetricToggle
@@ -108,7 +115,20 @@ export function MetricValueInput({ metric, onMetricChange, value, onValueChange,
         classNames={{ root: classes.toggle, indicator: classes.indicator, label: classes.label }}
       />
       <span className={classes.divider} />
-      {metric === 'duration' ? (
+      {asCount ? (
+        <NumberInput
+          size="xs"
+          variant="unstyled"
+          placeholder="Attempts"
+          aria-label="Attempts"
+          value={value}
+          onChange={(v) => onValueChange(typeof v === 'number' ? v : '')}
+          min={0}
+          hideControls
+          allowDecimal={false}
+          w={80}
+        />
+      ) : metric === 'duration' ? (
         <DurationInput size="xs" variant="unstyled" value={value} onChange={onValueChange} aria-label="Duration" />
       ) : siteswap !== undefined ? (
         <CatchesInput value={value} onValueChange={onValueChange} siteswap={siteswap} />

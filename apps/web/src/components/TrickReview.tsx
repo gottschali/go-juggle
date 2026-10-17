@@ -84,7 +84,11 @@ function CriterionSection({ trick }: { trick: Trick }) {
           label="What counts as having practised this trick in one session. A plan entry without a bar of its own uses this one, and the review grade is always read against it."
         />
       </Group>
-      {suggestion && suggested ? (
+      {/* Dropped as soon as there is a bar: the query that read the
+          suggestion is disabled from then on, but its answer stays
+          cached, so the card would otherwise sit there suggesting a bar
+          that has already been set. */}
+      {!criterion && suggestion && suggested ? (
         <Alert color={neutralColor} p="xs" variant="light">
           <Stack gap={4} align="flex-start">
             <Text size="xs">
