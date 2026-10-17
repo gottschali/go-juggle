@@ -10,6 +10,7 @@ import { fetchLeastRecentlyPracticed } from '../api/practice'
 import { errorMessage } from '../api/auth'
 import { createTrick, fetchSamePattern, fetchTricks, trickLabel } from '../api/tricks'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
+import { emitTourEvent } from '../lib/tour'
 import { uuidv7 } from '../lib/uuid'
 import { DuplicateTricksModal } from './DuplicateTricksModal'
 import { ImportTricksWizard } from './ImportTricksWizard'
@@ -57,6 +58,7 @@ function TrickLibrary() {
   }, [tricksQuery.data, recencyQuery.data])
 
   const createMutation = useMutation({
+    meta: { tourEvent: 'trick-created' },
     mutationFn: () =>
       createTrick(uuidv7(), { name: newTrickName.trim() || undefined, siteswap: newSiteswap.trim() || undefined }),
     onSuccess: (trick) => {
@@ -111,7 +113,7 @@ function TrickLibrary() {
         }}
       />
 
-      <Group gap="xs" wrap="nowrap">
+      <Group gap="xs" wrap="nowrap" data-tour="new-trick">
         <TextInput
           placeholder="Trick name (e.g. 3 ball cascade)"
           value={newTrickName}
@@ -201,6 +203,9 @@ function TrickLibrary() {
             rows={rows}
             renderTags={(trick, tags) => <TrickTags trick={trick} assigned={tags} />}
             selection={{ selectedIds, onChange: setSelectedIds }}
+            onSearch={(search, matching) =>
+              emitTourEvent({ name: 'library-searched', data: { search, trickIds: matching.map((t) => t.id) } })
+            }
           />
         </>
       ) : tricksQuery.data ? (

@@ -1,0 +1,23 @@
+import { chromium } from '/home/juggle/repos/go-juggle/node_modules/.pnpm/playwright@1.61.1/node_modules/playwright/index.mjs'
+const base = 'http://127.0.0.1:8123'
+const browser = await chromium.launch()
+const ctx = await browser.newContext({ viewport: { width: 1100, height: 1000 } })
+const page = await ctx.newPage()
+await page.goto(`${base}/profile`, { waitUntil: 'load' })
+await page.waitForTimeout(1500)
+await page.getByLabel('Email').fill('dev@example.com')
+await page.locator('input[type="password"]').first().fill('devpassword123')
+await page.getByRole('button', { name: /log in/i }).last().click()
+await page.waitForTimeout(2500)
+await page.goto(`${base}/apps/tricks/01a1411b-7ab9-76af-8079-2f2ab17a1d9c`, { waitUntil: 'load' })
+await page.waitForTimeout(2500)
+await page.screenshot({ path: '/tmp/gjshots/12-trick-same-pattern.png', fullPage: true })
+// The manage-tags dialog, with the color picker.
+await page.goto(`${base}/apps/tricks`, { waitUntil: 'load' })
+await page.waitForTimeout(2000)
+await page.getByRole('button', { name: 'Manage tags' }).click()
+await page.waitForTimeout(800)
+await page.getByRole('button', { name: /^Color / }).first().click()
+await page.waitForTimeout(600)
+await page.screenshot({ path: '/tmp/gjshots/13-tag-colors.png' })
+await browser.close()

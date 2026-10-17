@@ -203,17 +203,20 @@ export function ListGroup({
   empty,
   order,
   onOrderChange,
+  tour,
 }: {
   title: string
   lists: TrickList[]
   empty?: string
   order?: ListOrder
   onOrderChange?: (order: ListOrder) => void
+  /** The guided tour's anchor for this group, when it points one out. */
+  tour?: string
 }) {
   if (lists.length === 0 && !empty) return null
   const shown = order ? sortLists(lists, order) : lists
   return (
-    <Stack gap="xs">
+    <Stack gap="xs" data-tour={tour}>
       <Group justify="space-between" gap="xs">
         <Text size="sm" fw={500}>
           {title}
@@ -368,7 +371,7 @@ function ListsOverview() {
             />
           ) : null}
           <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
-          <ListGroup title="Built-in" lists={lists.filter((l) => l.builtIn)} />
+          <ListGroup title="Built-in" lists={lists.filter((l) => l.builtIn)} tour="builtin-lists" />
         </>
       ) : null}
       <DiscoverLists />

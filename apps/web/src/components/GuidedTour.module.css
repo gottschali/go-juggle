@@ -1,0 +1,36 @@
+/*
+ * The spotlight: a ring around the step's element whose huge shadow dims
+ * the rest of the page. It never takes clicks, so the page stays usable:
+ * the tour waits for the user to do each step themselves. Below Mantine's
+ * modals and menus (z-index 200 and up), which a step may open.
+ */
+.spotlight {
+  position: fixed;
+  z-index: 150;
+  pointer-events: none;
+  border-radius: var(--mantine-radius-md);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--color-tour-backdrop) 45%, transparent);
+  transition:
+    top 200ms ease,
+    left 200ms ease,
+    width 200ms ease,
+    height 200ms ease;
+}
+
+/* The step's explainer, out of the spotlight's way: at the bottom, or the top when the element is low on the screen. */
+.card {
+  position: fixed;
+  z-index: 190;
+  right: var(--mantine-spacing-md);
+  width: min(360px, calc(100vw - 2 * var(--mantine-spacing-md)));
+}
+
+.bottom {
+  bottom: var(--mantine-spacing-md);
+}
+
+.top {
+  top: calc(64px + var(--mantine-spacing-md));
+}

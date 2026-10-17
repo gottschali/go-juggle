@@ -103,6 +103,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
   useTrickAutofill({ name, siteswap, setName, setSiteswap })
 
   const mutation = useMutation({
+    meta: { tourEvent: 'trick-updated' },
     mutationFn: () =>
       updateTrick(trick.id, {
         name: name.trim() || undefined,
@@ -120,7 +121,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
   })
 
   return (
-    <Stack gap="xs" maw={520}>
+    <Stack gap="xs" maw={520} data-tour="trick-edit-form">
       <Group grow align="flex-start">
         <TextInput label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} />
         <TextInput
@@ -546,6 +547,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
   // The trick's own prop count wins; else the pattern's.
   const props = trick.props ?? (infoQuery.data?.valid ? infoQuery.data.props : undefined)
   const copy = useMutation({
+    meta: { tourEvent: 'trick-copied' },
     mutationFn: () => copyTrick(trick.id, uuidv7()),
     onSuccess: (copied) => {
       queryClient.invalidateQueries({ queryKey: ['tricks'] })
@@ -600,7 +602,14 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             openDelay={400}
             position="bottom-start"
           >
-            <Button size="xs" variant="light" leftSection={<CopyIcon size={14} />} onClick={() => copy.mutate()} loading={copy.isPending}>
+            <Button
+              size="xs"
+              variant="light"
+              leftSection={<CopyIcon size={14} />}
+              onClick={() => copy.mutate()}
+              loading={copy.isPending}
+              data-tour="copy-trick"
+            >
               Copy to my library
             </Button>
           </Tooltip>
@@ -694,6 +703,7 @@ function CopyOwnTrickButton({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const copy = useMutation({
+    meta: { tourEvent: 'trick-copied' },
     mutationFn: () => copyTrick(trick.id, uuidv7()),
     onSuccess: (copied) => {
       queryClient.invalidateQueries({ queryKey: ['tricks'] })
@@ -735,7 +745,7 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
             {trick.owned && !editing ? (
               <>
                 <CopyOwnTrickButton trick={trick} />
-                <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
+                <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)} data-tour="edit-trick">
                   Edit
                 </Button>
               </>

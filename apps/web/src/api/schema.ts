@@ -2535,6 +2535,7 @@ export interface components {
             practiceReminders?: boolean;
             /** Format: int32 */
             snoozeDays?: number;
+            tourCompleted?: boolean;
         };
         "Patch-tags-by-idRequest": {
             /**
@@ -3273,6 +3274,8 @@ export interface components {
              * @description How many days snoozing a practice suggestion hides it
              */
             snoozeDays: number;
+            /** @description Whether the user finished or dismissed the guided tour of the app; false shows it */
+            tourCompleted: boolean;
         };
         Siteswap: {
             /**
