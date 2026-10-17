@@ -6,6 +6,7 @@ import type { Metric } from '../api/types'
 import { dangerColor } from '../colors'
 import { parseCatches } from '../lib/rounds'
 import { DurationInput } from './DurationInput'
+import { DurationTimer } from './DurationTimer'
 import { MetricToggle } from './MetricToggle'
 import classes from './MetricValueInput.module.css'
 
@@ -129,7 +130,10 @@ export function MetricValueInput({ metric, onMetricChange, value, onValueChange,
           w={80}
         />
       ) : metric === 'duration' ? (
-        <DurationInput size="xs" variant="unstyled" value={value} onChange={onValueChange} aria-label="Duration" />
+        <>
+          <DurationInput size="xs" variant="unstyled" value={value} onChange={onValueChange} aria-label="Duration" />
+          <DurationTimer onUse={onValueChange} />
+        </>
       ) : siteswap !== undefined ? (
         <CatchesInput value={value} onValueChange={onValueChange} siteswap={siteswap} />
       ) : (
