@@ -22,6 +22,8 @@ function jitterVal(): number {
 export interface RenderView {
   readOnly?: boolean
   highlightEdgeIds?: Set<string>
+  /** A state to point out in the read-only view (e.g. picked from a list of states). */
+  highlightNodeId?: string | null
   selectedEdgeIds?: Set<string>
   nextTargetId?: string | null
   touchedNodeIds?: Set<string>
@@ -140,7 +142,13 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
         .classed(classes.nextEdge, () => false)
         .attr('stroke-width', (d) => (hl.has(d.edge.id) ? 3 : 1.5))
         .attr('opacity', (d) => (hl.has(d.edge.id) ? 1 : 0.2))
-      circles.attr('stroke', themeVar(graphNodeColors.rest)).attr('stroke-width', 1.5)
+      const hlNode = view.highlightNodeId ?? null
+      circles
+        .classed(classes.highlightNode, (d) => d.id === hlNode)
+        .attr('stroke', (d) => themeVar(d.id === hlNode ? graphNodeColors.next : graphNodeColors.rest))
+        // The glow (drop-shadow in currentColor) takes the stroke's color.
+        .style('color', (d) => themeVar(d.id === hlNode ? graphNodeColors.next : graphNodeColors.rest))
+        .attr('stroke-width', (d) => (d.id === hlNode ? 3.5 : 1.5))
       return
     }
     const selected = view.selectedEdgeIds ?? new Set<string>()
@@ -161,6 +169,7 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
         return 0.2
       })
     circles
+      .classed(classes.highlightNode, false)
       .attr('stroke', (d) => {
         if (d.id === nextTarget) return themeVar(graphNodeColors.next)
         if (touched.has(d.id)) return themeVar(graphNodeColors.touched)

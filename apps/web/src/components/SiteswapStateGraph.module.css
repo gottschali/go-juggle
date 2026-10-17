@@ -48,3 +48,9 @@
   font-size: 11px;
   font-weight: 600;
 }
+
+/* A state picked from outside the graph (the Info page's list of states). */
+.highlightNode {
+  filter: drop-shadow(0 0 6px currentColor);
+  animation: pulse 1s ease-in-out infinite alternate;
+}

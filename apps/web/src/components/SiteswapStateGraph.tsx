@@ -31,6 +31,11 @@ export interface SiteswapStateGraphProps {
    * Only show the states visited by `patternView`. Requires `patternView`.
    */
   condensed?: boolean
+  /**
+   * A state to point out (read-only `patternView` only). Matched ignoring
+   * trailing zeros, since the graph pads states to its height.
+   */
+  highlightState?: string | null
   /** Throw heights to hide from the graph (client-side filter). */
   excludeHeights?: number[]
   /**
@@ -62,13 +67,28 @@ interface SelectionSegment {
 
 interface Stats { nodes: number; edges: number }
 
+/** A vanilla state without its trailing (empty) beats: "11100" and "111" are one state. */
+function trimState(state: string): string {
+  return state.replace(/0+$/, '')
+}
+
 function nodeId(n: SimLink['source']): string {
   return typeof n === 'string' ? n : n.id
 }
 
 export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapStateGraphProps>(
   function SiteswapStateGraph(
-    { patternView, condensed, excludeHeights, hideDeadEnds = true, data, onPatternSelect, layout = 'force', forceConfig = DEFAULT_FORCE_CONFIG },
+    {
+      patternView,
+      condensed,
+      highlightState,
+      excludeHeights,
+      hideDeadEnds = true,
+      data,
+      onPatternSelect,
+      layout = 'force',
+      forceConfig = DEFAULT_FORCE_CONFIG,
+    },
     ref,
   ) {
     const svgRef = useRef<SVGSVGElement>(null)
@@ -109,6 +129,12 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
     )
 
     const isPatternView = Boolean(patternView)
+
+    const highlightNodeId = useMemo(() => {
+      if (!highlightState) return null
+      const want = trimState(highlightState)
+      return renderGraph.nodes.find((n) => trimState(n.id) === want)?.id ?? null
+    }, [renderGraph, highlightState])
 
     // ── Selection state machine (pure React; reacts to renderer events) ──────
     function commitSegments(segs: SelectionSegment[], activeIdx: number) {
@@ -296,7 +322,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       const r = rendererRef.current
       if (!r) return
       if (isPatternView) {
-        r.setView({ readOnly: true, highlightEdgeIds: highlightEdgeIds ?? new Set() })
+        r.setView({ readOnly: true, highlightEdgeIds: highlightEdgeIds ?? new Set(), highlightNodeId })
       } else {
         const selectedEdgeIds = new Set(segments.flatMap((s) => s.keys))
         const activeSeg = activeSegIdx >= 0 ? segments[activeSegIdx] : undefined
@@ -304,7 +330,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
         for (const s of segments) { touchedNodeIds.add(s.startSource); touchedNodeIds.add(s.currentTarget) }
         r.setView({ selectedEdgeIds, nextTargetId: activeSeg?.currentTarget ?? null, touchedNodeIds })
       }
-    }, [segments, activeSegIdx, isPatternView, highlightEdgeIds])
+    }, [segments, activeSegIdx, isPatternView, highlightEdgeIds, highlightNodeId])
 
     useImperativeHandle(ref, () => ({
       addNode: (node, anchorId) => rendererRef.current?.addNode(node, anchorId),
