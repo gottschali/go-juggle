@@ -14,7 +14,7 @@ import {
 import { useDebouncedValue } from '@mantine/hooks'
 import { TrickLibraryIcon, WarningIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
-import { lazy, useMemo, useState } from 'react'
+import { lazy, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchGraphJSON, fetchPatternGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
 import { fetchTricks, trickLabel } from '../api/tricks'
@@ -85,6 +85,9 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
   // The props/height whose large full graph the user asked to see anyway.
   const [approvedLargeGraph, setApprovedLargeGraph] = useState<string | null>(null)
   const meQuery = useCurrentUser()
+  // A state picked from the States row, pointed out in the state graph.
+  const [pickedState, setPickedState] = useState<{ pattern: string; state: string } | null>(null)
+  const graphSectionRef = useRef<HTMLDivElement>(null)
 
   const query = useQuery({
     queryKey: ['siteswap-info', debouncedPattern],
@@ -126,6 +129,20 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
     enabled: Boolean(canShowGraph) && graphMode === 'condensed',
   })
   const graphQuery = graphMode === 'full' ? fullGraphQuery : patternGraphQuery
+
+  // Only for the pattern it was picked in.
+  const highlightState = pickedState?.pattern === patternTrimmed ? pickedState.state : null
+  const showStateInGraph = (state: string) => {
+    if (state === highlightState) {
+      setPickedState(null)
+      return
+    }
+    setPickedState({ pattern: patternTrimmed, state })
+    // A large full graph waiting for approval draws nothing; the condensed
+    // one always has the pattern's states.
+    if (graphMode === 'full' && largeGraphPending) setGraphMode('condensed')
+    graphSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 
   // Build the "open in graph explorer" URL with props and height pre-filled
   const explorerUrl = canShowGraph
@@ -209,7 +226,12 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             </Alert>
           ) : null}
 
-          <SiteswapInfoTable info={info} details={!compact && info.valid} />
+          <SiteswapInfoTable
+            info={info}
+            details={!compact && info.valid}
+            onStateClick={canShowGraph ? showStateInGraph : undefined}
+            activeState={highlightState}
+          />
 
           {/* Full-page extras: ladder diagram (vanilla-only, like the
               permutation circle: it cannot draw multiplex or sync throws) */}
@@ -238,7 +260,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
           {canShowGraph ? (
             <>
               <Divider />
-              <Stack gap="xs">
+              <Stack gap="xs" ref={graphSectionRef}>
                 <Group justify="space-between" align="center">
                   <Title order={5}>State graph</Title>
                   <Group gap="xs">
@@ -273,7 +295,11 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                   </Alert>
                 ) : graphQuery.data ? (
                   <JugglingLoaderSuspense message="Loading state graph...">
-                    <SiteswapStateGraph data={graphQuery.data} patternView={patternTrimmed} />
+                    <SiteswapStateGraph
+                      data={graphQuery.data}
+                      patternView={patternTrimmed}
+                      highlightState={highlightState}
+                    />
                   </JugglingLoaderSuspense>
                 ) : graphQuery.isError ? (
                   <Text size="sm" c={dangerColor}>

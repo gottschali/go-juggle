@@ -34,7 +34,18 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * entry/exit, states, decomposition, orbits, and inverse. Shared by the
  * Siteswap Info page and the trick page.
  */
-export function SiteswapInfoTable({ info, details = true }: { info: SiteswapInfo; details?: boolean }) {
+export function SiteswapInfoTable({
+  info,
+  details = true,
+  onStateClick,
+  activeState,
+}: {
+  info: SiteswapInfo
+  details?: boolean
+  /** Makes the listed states clickable (the Info page points them out in its state graph). */
+  onStateClick?: (state: string) => void
+  activeState?: string | null
+}) {
   return (
     <>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xs">
@@ -66,7 +77,7 @@ export function SiteswapInfoTable({ info, details = true }: { info: SiteswapInfo
           ) : null}
           {info.states && info.states.length > 0 ? (
             <Row label="States">
-              <SiteswapStatesSequence states={info.states} />
+              <SiteswapStatesSequence states={info.states} onStateClick={onStateClick} activeState={activeState} />
             </Row>
           ) : null}
           {info.composition && info.composition.length > 0 ? (
