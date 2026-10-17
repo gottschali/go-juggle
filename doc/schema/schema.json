@@ -1,5 +1,5 @@
 {
-  "name": "juggle_cons",
+  "name": "juggle",
   "tables": [
     {
       "name": "public.users",
@@ -966,6 +966,11 @@
           "name": "deleted_by",
           "type": "uuid",
           "nullable": true
+        },
+        {
+          "name": "color",
+          "type": "text",
+          "nullable": true
         }
       ],
       "indexes": [
@@ -1016,6 +1021,16 @@
           "columns": [
             "deleted_at",
             "deleted_by"
+          ]
+        },
+        {
+          "name": "tags_color_check",
+          "type": "CHECK",
+          "def": "CHECK ((color ~ '^[a-z]{2,16}$'::text))",
+          "table": "public.tags",
+          "referenced_table": "",
+          "columns": [
+            "color"
           ]
         },
         {
@@ -1962,6 +1977,11 @@
           "name": "side",
           "type": "hand_side",
           "nullable": true
+        },
+        {
+          "name": "run_id",
+          "type": "uuid",
+          "nullable": true
         }
       ],
       "indexes": [
@@ -2005,6 +2025,15 @@
           "columns": [
             "session_id",
             "trick_id",
+            "metric"
+          ]
+        },
+        {
+          "name": "practice_log_run_metric_idx",
+          "def": "CREATE UNIQUE INDEX practice_log_run_metric_idx ON public.practice_log USING btree (run_id, metric) WHERE ((run_id IS NOT NULL) AND (deleted_at IS NULL))",
+          "table": "public.practice_log",
+          "columns": [
+            "run_id",
             "metric"
           ]
         }
@@ -2555,6 +2584,12 @@
         },
         {
           "name": "news_emails",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "tour_completed",
           "type": "boolean",
           "nullable": false,
           "default": "false"
@@ -3991,6 +4026,105 @@
           ]
         }
       ]
+    },
+    {
+      "name": "public.trick_rate",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "trick_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "catches_per_minute",
+          "type": "numeric",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "trick_rate_pkey",
+          "def": "CREATE UNIQUE INDEX trick_rate_pkey ON public.trick_rate USING btree (user_id, trick_id)",
+          "table": "public.trick_rate",
+          "columns": [
+            "user_id",
+            "trick_id"
+          ]
+        },
+        {
+          "name": "trick_rate_trick_id_idx",
+          "def": "CREATE INDEX trick_rate_trick_id_idx ON public.trick_rate USING btree (trick_id)",
+          "table": "public.trick_rate",
+          "columns": [
+            "trick_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "trick_rate_plausible",
+          "type": "CHECK",
+          "def": "CHECK (((catches_per_minute \u003e= (10)::numeric) AND (catches_per_minute \u003c= (1200)::numeric)))",
+          "table": "public.trick_rate",
+          "referenced_table": "",
+          "columns": [
+            "catches_per_minute"
+          ]
+        },
+        {
+          "name": "trick_rate_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+          "table": "public.trick_rate",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_rate_trick_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE",
+          "table": "public.trick_rate",
+          "referenced_table": "public.tricks",
+          "columns": [
+            "trick_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trick_rate_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (user_id, trick_id)",
+          "table": "public.trick_rate",
+          "referenced_table": "",
+          "columns": [
+            "user_id",
+            "trick_id"
+          ]
+        }
+      ]
     }
   ],
   "relations": [
@@ -5007,6 +5141,32 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (template_id) REFERENCES practice_template(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_rate",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.trick_rate",
+      "columns": [
+        "trick_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.tricks",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
     }
   ],
   "functions": [

@@ -14,6 +14,7 @@
 | updated_by | uuid |  | false |  | [public.users](public.users.md) |  |
 | deleted_at | timestamp with time zone |  | true |  |  |  |
 | deleted_by | uuid |  | true |  | [public.users](public.users.md) |  |
+| color | text |  | true |  |  |  |
 
 ## Constraints
 
@@ -21,6 +22,7 @@
 | ---- | ---- | ---------- |
 | tags_check | CHECK | CHECK ((is_fixed = (owner_id IS NULL))) |
 | tags_check1 | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
+| tags_color_check | CHECK | CHECK ((color ~ '^[a-z]{2,16}$'::text)) |
 | tags_created_by_fkey | FOREIGN KEY | FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE |
 | tags_deleted_by_fkey | FOREIGN KEY | FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE |
 | tags_owner_id_fkey | FOREIGN KEY | FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE |
@@ -57,6 +59,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  text color
 }
 "public.trick_tags" {
   uuid trick_id FK

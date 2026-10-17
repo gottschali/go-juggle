@@ -16,7 +16,7 @@ import (
 )
 
 type metricStatsBody struct {
-	Metric          string   `json:"metric"`
+	Metric          string   `json:"metric" enum:"catches,duration" doc:"What the rollup measures"`
 	TotalAttempts   int64    `json:"totalAttempts"`
 	TotalValue      *float64 `json:"totalValue" doc:"Cumulative sum of logged values (e.g. total catches); nil when no log recorded a value"`
 	Best            *float64 `json:"best"`

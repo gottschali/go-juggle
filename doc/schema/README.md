@@ -1,4 +1,4 @@
-# juggle_cons
+# juggle
 
 ## Tables
 
@@ -10,17 +10,17 @@
 | [public.tricks](public.tricks.md) | 13 |  | BASE TABLE |
 | [public.trick_lists](public.trick_lists.md) | 13 |  | BASE TABLE |
 | [public.trick_list_items](public.trick_list_items.md) | 9 |  | BASE TABLE |
-| [public.tags](public.tags.md) | 10 |  | BASE TABLE |
+| [public.tags](public.tags.md) | 11 |  | BASE TABLE |
 | [public.trick_tags](public.trick_tags.md) | 4 |  | BASE TABLE |
 | [public.trick_references](public.trick_references.md) | 8 |  | BASE TABLE |
 | [public.trick_links](public.trick_links.md) | 7 |  | BASE TABLE |
 | [public.trick_notes](public.trick_notes.md) | 6 |  | BASE TABLE |
 | [public.practice_session](public.practice_session.md) | 17 |  | BASE TABLE |
-| [public.practice_log](public.practice_log.md) | 18 |  | BASE TABLE |
+| [public.practice_log](public.practice_log.md) | 19 |  | BASE TABLE |
 | [public.goal](public.goal.md) | 19 |  | BASE TABLE |
 | [public.builtin_seed](public.builtin_seed.md) | 3 |  | BASE TABLE |
 | [public.trick_list_follows](public.trick_list_follows.md) | 3 |  | BASE TABLE |
-| [public.user_settings](public.user_settings.md) | 6 |  | BASE TABLE |
+| [public.user_settings](public.user_settings.md) | 7 |  | BASE TABLE |
 | [public.siteswap_trivia](public.siteswap_trivia.md) | 14 |  | BASE TABLE |
 | [public.plan_item](public.plan_item.md) | 20 |  | BASE TABLE |
 | [public.practice_criterion](public.practice_criterion.md) | 14 |  | BASE TABLE |
@@ -28,6 +28,7 @@
 | [public.trick_review_event](public.trick_review_event.md) | 14 |  | BASE TABLE |
 | [public.practice_template](public.practice_template.md) | 12 |  | BASE TABLE |
 | [public.practice_template_item](public.practice_template_item.md) | 18 |  | BASE TABLE |
+| [public.trick_rate](public.trick_rate.md) | 5 |  | BASE TABLE |
 
 ## Stored procedures and functions
 
@@ -163,6 +164,8 @@ erDiagram
 "public.practice_template_item" }o--|| "public.users" : "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE"
 "public.practice_template_item" }o--o| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.practice_template_item" }o--|| "public.practice_template" : "FOREIGN KEY (template_id) REFERENCES practice_template(id) ON DELETE CASCADE"
+"public.trick_rate" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+"public.trick_rate" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 
 "public.users" {
   uuid id
@@ -247,6 +250,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  text color
 }
 "public.trick_tags" {
   uuid trick_id FK
@@ -319,6 +323,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   hand_side side
+  uuid run_id
 }
 "public.goal" {
   uuid id
@@ -358,6 +363,7 @@ erDiagram
   color_scheme color_scheme
   integer snooze_days
   boolean news_emails
+  boolean tour_completed
 }
 "public.siteswap_trivia" {
   uuid id
@@ -474,6 +480,13 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+}
+"public.trick_rate" {
+  uuid user_id FK
+  uuid trick_id FK
+  numeric catches_per_minute
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
 }
 ```
 

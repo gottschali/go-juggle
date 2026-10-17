@@ -4,7 +4,7 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | uuid |  | false | [public.trick_list_items](public.trick_list_items.md) [public.trick_tags](public.trick_tags.md) [public.trick_references](public.trick_references.md) [public.trick_links](public.trick_links.md) [public.trick_notes](public.trick_notes.md) [public.practice_log](public.practice_log.md) [public.goal](public.goal.md) [public.plan_item](public.plan_item.md) [public.practice_criterion](public.practice_criterion.md) [public.trick_review](public.trick_review.md) [public.trick_review_event](public.trick_review_event.md) [public.practice_template_item](public.practice_template_item.md) |  |  |
+| id | uuid |  | false | [public.trick_list_items](public.trick_list_items.md) [public.trick_tags](public.trick_tags.md) [public.trick_references](public.trick_references.md) [public.trick_links](public.trick_links.md) [public.trick_notes](public.trick_notes.md) [public.practice_log](public.practice_log.md) [public.goal](public.goal.md) [public.plan_item](public.plan_item.md) [public.practice_criterion](public.practice_criterion.md) [public.trick_review](public.trick_review.md) [public.trick_review_event](public.trick_review_event.md) [public.practice_template_item](public.practice_template_item.md) [public.trick_rate](public.trick_rate.md) |  |  |
 | owner_id | uuid |  | false |  | [public.users](public.users.md) |  |
 | name | text |  | true |  |  |  |
 | siteswap_id | uuid |  | true |  | [public.siteswaps](public.siteswaps.md) |  |
@@ -60,6 +60,7 @@ erDiagram
 "public.trick_review" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.trick_review_event" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.practice_template_item" }o--o| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+"public.trick_rate" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
 "public.tricks" }o--|| "public.users" : "FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.tricks" }o--o| "public.siteswaps" : "FOREIGN KEY (siteswap_id) REFERENCES siteswaps(id)"
 "public.tricks" }o--|| "public.users" : "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE"
@@ -144,6 +145,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   hand_side side
+  uuid run_id
 }
 "public.goal" {
   uuid id
@@ -251,6 +253,13 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+}
+"public.trick_rate" {
+  uuid user_id FK
+  uuid trick_id FK
+  numeric catches_per_minute
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone updated_at
 }
 "public.users" {
   uuid id

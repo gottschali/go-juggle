@@ -61,6 +61,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		Inverse:       s.Inverse().Normalize().String(),
 
 		CatchesPerPeriod: s.CatchesPerPeriod(),
+		CatchesPerMinute: s.CatchesPerMinute(),
 	}
 }
 

@@ -51,6 +51,7 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 		Multiplex:   s.multiplex(),
 
 		CatchesPerPeriod: s.CatchesPerPeriod(),
+		CatchesPerMinute: s.CatchesPerMinute(),
 	}
 }
 

@@ -1,4 +1,4 @@
-import { Button, Group, Stack, Text } from '@mantine/core'
+import { Button, Group, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { DoneIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -10,7 +10,7 @@ import { barSummary } from '../lib/bar'
 import { isOneSided, type HandSide } from '../lib/handSide'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { HandSidePicker } from './HandSide'
-import { MetricValueInput } from './MetricValueInput'
+import { MetricValueInput, SecondReadingInput } from './MetricValueInput'
 import { TrickPicker } from './TrickPicker'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
@@ -63,6 +63,10 @@ export function LogPracticeForm({
   // offering that one by default saves noticing the toggle at all.
   const [chosenMetric, setChosenMetric] = useState<Metric | null>(null)
   const [value, setValue] = useState<number | ''>('')
+  // The same run measured the other way too, once the user asks for
+  // the second field: entering both is what tells us their own catches
+  // per minute for this trick (#203). null means the field is not open.
+  const [second, setSecond] = useState<number | '' | null>(null)
   // Kept between logs: several in a row are usually on the same side.
   const [side, setSide] = useState<HandSide | ''>('')
   // Shares its cache with the trick picker.
@@ -84,23 +88,37 @@ export function LogPracticeForm({
   // against it: neither the plan entry nor the review grade sees it.
   const unread = criterion && criterion.bar.metric !== metric ? criterion.bar : null
 
+  const otherMetric: Metric = metric === 'catches' ? 'duration' : 'catches'
+
   const mutation = useMutation({
     meta: { tourEvent: 'practice-logged' },
-    mutationFn: () =>
-      logPractice({
+    mutationFn: async () => {
+      const at = performedAt ?? new Date().toISOString()
+      const bothWays = second !== null && second !== ''
+      // One run measured twice is two logs tied by a run id: the stats
+      // fold each metric on its own, and the ratio of the two is this
+      // user's own rate for the trick.
+      const runId = bothWays ? uuidv7() : undefined
+      const reading = (readingMetric: Metric, readingValue: number) => ({
         id: uuidv7(),
         trickId,
         sessionId,
-        metric,
+        metric: readingMetric,
         attempts: 1,
-        sumValue: Number(value),
-        maxValue: Number(value),
-        minValue: Number(value),
-        performedAt: performedAt ?? new Date().toISOString(),
+        sumValue: readingValue,
+        maxValue: readingValue,
+        minValue: readingValue,
+        performedAt: at,
         side: oneSided && side ? side : undefined,
-      }),
+        runId,
+      })
+      const log = await logPractice(reading(metric, Number(value)))
+      if (bothWays) await logPractice(reading(otherMetric, Number(second)))
+      return log
+    },
     onSuccess: () => {
       setValue('')
+      if (second !== null) setSecond('')
       invalidatePracticeData(queryClient, trickId)
       if (sessionId)
         queryClient.invalidateQueries({ queryKey: practiceQueries.sessionLogs(sessionId).queryKey })
@@ -130,6 +148,28 @@ export function LogPracticeForm({
           onValueChange={setValue}
           siteswap={siteswap ?? null}
         />
+        {second === null ? (
+          <Tooltip
+            label={`Measure this run as ${otherMetric === 'duration' ? 'a duration' : 'catches'} too, which says how fast you juggle it`}
+          >
+            <UnstyledButton
+              fz="xs"
+              c="dimmed"
+              onClick={() => setSecond('')}
+              aria-label={`Also log ${otherMetric}`}
+            >
+              + {otherMetric === 'duration' ? 'time' : 'catches'}
+            </UnstyledButton>
+          </Tooltip>
+        ) : (
+          <SecondReadingInput
+            metric={otherMetric}
+            value={second}
+            onValueChange={setSecond}
+            onRemove={() => setSecond(null)}
+            siteswap={siteswap ?? null}
+          />
+        )}
         {oneSided ? <HandSidePicker value={side} onChange={setSide} /> : null}
         <Button
           size="xs"

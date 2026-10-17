@@ -1433,6 +1433,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tricks/{id}/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get tricks by ID rate */
+        get: operations["get-tricks-by-id-rate"];
+        /** Put tricks by ID rate */
+        put: operations["put-tricks-by-id-rate"];
+        post?: never;
+        /** Delete tricks by ID rate */
+        delete: operations["delete-tricks-by-id-rate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/{id}/references": {
         parameters: {
             query?: never;
@@ -2057,6 +2076,8 @@ export interface components {
             deadline: string | null;
             /** @description A custom goal's text, ticked off by hand; null for a stat goal */
             description: string | null;
+            /** @description The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203) */
+            estimated: boolean;
             id: string;
             /** @description The list this goal belongs to, null when it stands on its trick alone */
             listId: string | null;
@@ -2334,7 +2355,11 @@ export interface components {
             longestRun: number | null;
             /** Format: double */
             mean: number | null;
-            metric: string;
+            /**
+             * @description What the rollup measures
+             * @enum {string}
+             */
+            metric: "catches" | "duration";
             /** Format: int64 */
             totalAttempts: number;
             /**
@@ -2812,6 +2837,8 @@ export interface components {
             minValue?: number;
             /** Format: date-time */
             performedAt: string;
+            /** @description Client-generated UUIDv7 shared by the two logs of one run entered as both catches and a duration (#203) */
+            runId?: string;
             sessionId?: string;
             /**
              * @description The hand a one-sided (even period) pattern was done on
@@ -3088,6 +3115,8 @@ export interface components {
             /** Format: double */
             minValue: number | null;
             performedAt: string;
+            /** @description Ties the two logs of one run measured both ways (catches and a duration); null for a log that measures one thing only */
+            runId: string | null;
             sessionId: string | null;
             /**
              * @description The hand a one-sided (even period) pattern was done on, null if not said
@@ -3146,6 +3175,19 @@ export interface components {
             difficulty?: number;
             /** @description Private free-text note; blank clears it */
             note?: string;
+        };
+        "Put-tricks-by-id-rateRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Put-tricks-by-id-rateRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: double
+             * @description The user's own rate for this trick, overriding both their measured runs and the pattern
+             */
+            catchesPerMinute: number;
         };
         "Put-tricks-by-id-review-opt-outRequest": {
             /**
@@ -3284,6 +3326,12 @@ export interface components {
              * @example /api/v1/schemas/Siteswap.json
              */
             readonly $schema?: string;
+            /**
+             * Format: double
+             * @description Estimated catches per minute of the pattern, for converting between a duration and a catch count
+             * @example 160
+             */
+            catches_per_minute?: number;
             /**
              * Format: int64
              * @description Catches in one period (round) of the pattern: every throw but gaps (0) and holds (2)
@@ -3571,6 +3619,54 @@ export interface components {
             numProps?: number;
             /** @description Siteswap notation; empty for none */
             siteswap?: string;
+        };
+        TrickRateBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TrickRateBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: double
+             * @description The rate in force, null when the trick has none
+             */
+            catchesPerMinute: number | null;
+            /**
+             * Format: double
+             * @description The rate the user set by hand, null when they have not
+             */
+            manual: number | null;
+            /**
+             * Format: double
+             * @description From how long a run an estimated catch count is worth showing, in seconds
+             */
+            minEstimateSeconds: number;
+            /**
+             * Format: double
+             * @description The shortest run worth converting, in seconds
+             */
+            minSeconds: number;
+            /**
+             * Format: double
+             * @description The siteswap's own rate, shared by every user; null for a trick without a siteswap. The only rate a comparison between users may use
+             */
+            pattern: number | null;
+            /**
+             * Format: double
+             * @description The rate the user's runs measured both ways show, null when they have none
+             */
+            runs: number | null;
+            /**
+             * Format: int64
+             * @description How many runs the measured rate is based on
+             */
+            runsMeasured: number;
+            /**
+             * @description Where the rate in force comes from: the siteswap, the user's own runs measured both ways, or a rate they set
+             * @enum {string}
+             */
+            source: "none" | "pattern" | "runs" | "manual";
         };
         TriviaBody: {
             /**
@@ -7437,6 +7533,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatternStatsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-tricks-by-id-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickRateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-tricks-by-id-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-tricks-by-id-rateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickRateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-tricks-by-id-rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickRateBody"];
                 };
             };
             /** @description Error */

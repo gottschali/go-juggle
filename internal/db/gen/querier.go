@@ -78,6 +78,7 @@ type Querier interface {
 	DeleteTrickLinksOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrickNote(ctx context.Context, arg DeleteTrickNoteParams) error
 	DeleteTrickNotesOf(ctx context.Context, trickID pgtype.UUID) error
+	DeleteTrickRate(ctx context.Context, arg DeleteTrickRateParams) error
 	DeleteTrickReviewsOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrickTagsOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrivia(ctx context.Context, id pgtype.UUID) (int64, error)
@@ -237,6 +238,9 @@ type Querier interface {
 	// control.
 	ListTrickListsContaining(ctx context.Context, arg ListTrickListsContainingParams) ([]pgtype.UUID, error)
 	ListTrickNotesOf(ctx context.Context, trickIds []pgtype.UUID) ([]TrickNote, error)
+	// The rates the user set by hand, for a set of tricks: one query for a
+	// page of goals rather than one per trick.
+	ListTrickRates(ctx context.Context, arg ListTrickRatesParams) ([]TrickRate, error)
 	ListTrickReviewEvents(ctx context.Context, arg ListTrickReviewEventsParams) ([]TrickReviewEvent, error)
 	ListTrickReviewsForTricks(ctx context.Context, arg ListTrickReviewsForTricksParams) ([]TrickReview, error)
 	ListTricksByIDs(ctx context.Context, ids []pgtype.UUID) ([]Trick, error)
@@ -343,6 +347,16 @@ type Querier interface {
 	// Records that the user is active, at most once an hour.
 	TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error
 	TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error)
+	// The user's own catches-per-minute per trick, from the runs they
+	// measured both ways: a catches log and a duration log sharing a run_id.
+	// Summed rather than averaged per run, so the longer runs (where the
+	// rate is steadiest) weigh more, and folded over all of them so one
+	// miscounted run moves the figure little.
+	//
+	// Runs shorter than min_seconds are left out: the first seconds of a run
+	// are spent getting the pattern going, so a very short one says more
+	// about the start than about the tempo.
+	TrickRunRates(ctx context.Context, arg TrickRunRatesParams) ([]TrickRunRatesRow, error)
 	// Associative rollups, per #87: best=MAX(max_value),
 	// mean=SUM(sum_value)/SUM(attempts).
 	// Never a stored avg -- these mix observations and summaries with no
@@ -403,6 +417,8 @@ type Querier interface {
 	// one that is there. The partial unique index is the conflict target.
 	UpsertPracticeCriterion(ctx context.Context, arg UpsertPracticeCriterionParams) (PracticeCriterion, error)
 	UpsertTrickNote(ctx context.Context, arg UpsertTrickNoteParams) (TrickNote, error)
+	// Setting a rate again moves it; there is only ever one per (user, trick).
+	UpsertTrickRate(ctx context.Context, arg UpsertTrickRateParams) (TrickRate, error)
 	UpsertUserSettings(ctx context.Context, arg UpsertUserSettingsParams) (UserSetting, error)
 	UsernameTaken(ctx context.Context, username string) (bool, error)
 }

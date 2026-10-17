@@ -44,6 +44,9 @@ type Siteswap struct {
 	// CatchesPerPeriod is how many catches one round of the pattern makes,
 	// to turn a count of rounds into catches.
 	CatchesPerPeriod int `json:"catches_per_period,omitempty" example:"3" doc:"Catches in one period (round) of the pattern: every throw but gaps (0) and holds (2)"`
+	// CatchesPerMinute is how fast the pattern runs, the rate that turns a
+	// duration into a catch count and back. See rate.go for the model.
+	CatchesPerMinute float64 `json:"catches_per_minute,omitempty" example:"160" doc:"Estimated catches per minute of the pattern, for converting between a duration and a catch count"`
 }
 
 func (s *Siteswap) String() string {

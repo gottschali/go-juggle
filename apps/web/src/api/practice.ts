@@ -74,6 +74,12 @@ export interface LogPracticeInput {
   performedAt: string
   /** The hand a one-sided pattern was done on. */
   side?: HandSide
+  /**
+   * Ties this log to the other reading of the same run: a run entered as
+   * both a catch count and a duration is two logs sharing one id, which
+   * is what the user's own catches-per-minute is measured from.
+   */
+  runId?: string
 }
 
 // grain is always 'observation' from this app: a single quick-logged

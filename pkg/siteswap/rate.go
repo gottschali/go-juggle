@@ -1,0 +1,103 @@
+package siteswap
+
+import "math"
+
+// How fast a pattern runs, in catches per minute. Time and catches are
+// two readings of the same run, and a pattern's rate is what converts
+// one into the other ("2 minutes of 441" is about as much juggling as
+// "370 catches of 441").
+//
+// The model is the usual juggling arithmetic, in two steps.
+//
+// A throw of height h is in the air for (h - 2*Dwell) beats, where Dwell
+// is the fraction of a beat a hand holds a prop. How long a beat lasts
+// follows from how long that flight takes in seconds: the juggler throws
+// to a comfortable height, and the higher the pattern, the higher they
+// throw. Hang time therefore grows with the pattern -- as the square
+// root of its height, since a throw to twice the height hangs only
+// sqrt(2) times as long -- and it is calibrated on the one tempo
+// everybody knows, a 3-ball cascade at ReferenceAirtime seconds a throw.
+//
+// The second step is counting: one period of the pattern makes
+// CatchesPerPeriod catches and takes its beats, so the catches per
+// minute is the beat rate scaled by the catches a beat makes.
+//
+// The result is a default, not a measurement. It says a 3-ball cascade
+// runs at about 160 catches a minute, a 5-ball cascade at about 250, a
+// 7-ball at about 310 -- the right ballpark for each, and in the right
+// order, which is what a conversion between the two metrics needs. A
+// juggler who has timed their own runs knows better, and their own rate
+// (or a rate they set by hand) takes precedence over this one.
+const (
+	// Dwell is how much of a beat a prop spends in the hand, in beats.
+	// Half a beat is the usual working figure.
+	Dwell = 0.5
+	// ReferenceAirtime is how long a throw of ReferenceHeight hangs, in
+	// seconds: a 3-ball cascade at a comfortable tempo, 0.375s a beat.
+	ReferenceAirtime = 0.75
+	// ReferenceHeight is the height ReferenceAirtime was measured at.
+	ReferenceHeight = 3.0
+	// MaxBeatsPerSecond caps the tempo at what hands can actually do, so
+	// an absurd pattern ("99") gets an absurd-but-finite rate.
+	MaxBeatsPerSecond = 10.0
+)
+
+// airtime is how long a throw of height h hangs, in seconds, scaled from
+// the reference cascade: a juggler of a higher pattern throws higher, so
+// the hang time grows with the square root of the height.
+func airtime(h float64) float64 {
+	return ReferenceAirtime * math.Sqrt(h/ReferenceHeight)
+}
+
+// BeatsPerSecond is the tempo of a pattern whose throws run at height h:
+// how many throws a second it makes. Zero for a height no hand can hold
+// a rhythm at (h <= 2*Dwell, a throw with no flight time at all).
+func BeatsPerSecond(h float64) float64 {
+	flight := h - 2*Dwell
+	if flight <= 0 {
+		return 0
+	}
+	return min(flight/airtime(h), MaxBeatsPerSecond)
+}
+
+// effectiveHeight is the height the pattern's tempo is set by: between
+// its average throw (the prop count) and its highest one. The highest
+// throw bounds the tempo from above -- every beat has to leave room for
+// it -- and the average from below, and a pattern that throws high only
+// now and then (531, 97531) sits in between.
+func effectiveHeight(props int, maxHeight Height) float64 {
+	return (float64(props) + float64(maxHeight)) / 2
+}
+
+// catchesPerMinute folds the tempo together with the counting: catches in
+// one period over the beats that period takes. Zero when the pattern
+// makes no catches at all (0, 2) or runs at no tempo.
+func catchesPerMinute(props int, maxHeight Height, beats, catches int) float64 {
+	if beats <= 0 || catches <= 0 {
+		return 0
+	}
+	bps := BeatsPerSecond(effectiveHeight(props, maxHeight))
+	rate := 60 * bps * float64(catches) / float64(beats)
+	// One decimal: the model is a ballpark, and a stable short number
+	// reads better in an API response than 247.86666666666667.
+	return math.Round(rate*10) / 10
+}
+
+// CatchesPerMinute is how fast the pattern runs, in catches per minute:
+// the rate that turns a duration into a catch count and back. See the
+// model's description above.
+func (s *VanillaSiteswap) CatchesPerMinute() float64 {
+	return catchesPerMinute(s.Props(), s.Height(), s.Period(), s.CatchesPerPeriod())
+}
+
+// CatchesPerMinute is how fast the pattern runs, in catches per minute.
+// A sync period takes two beats per throw pair, since a sync beat is
+// two of the async beats the tempo is measured in. A passing pattern
+// counts every juggler's catches, the way a passing record is claimed.
+func (s *MultiHandedSiteswap) CatchesPerMinute() float64 {
+	beats := s.Period()
+	if s.flags.Sync {
+		beats *= 2
+	}
+	return catchesPerMinute(s.props, s.maxHeight, beats, s.CatchesPerPeriod())
+}

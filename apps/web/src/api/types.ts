@@ -21,6 +21,8 @@ export interface SiteswapInfo {
   multiplex?: number
   /** Catches in one round of the pattern, holds (2) and gaps (0) left out. */
   catches_per_period?: number
+  /** How fast the pattern runs, for converting between a duration and a catch count. */
+  catches_per_minute?: number
   inverse?: string
   entry?: string
   exit?: string
@@ -143,6 +145,9 @@ export type PracticeLog = Schemas['PracticeLogBody']
 export type Goal = Schemas['GoalBody']
 export type Settings = Omit<Schemas['SettingsBody'], '$schema'>
 export type MetricStats = Schemas['MetricStatsBody']
+/** The rate that converts between a duration and a catch count for one trick, and where it comes from. */
+export type TrickRate = Schemas['TrickRateBody']
+export type RateSource = TrickRate['source']
 /** A trick's pattern siblings: the user's other tricks for the same throw sequence, and the record over all of them. */
 export type PatternStats = Schemas['PatternStatsBody']
 export type SuggestedTrick = Schemas['SuggestedTrickBody']

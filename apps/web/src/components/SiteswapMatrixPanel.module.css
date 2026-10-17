@@ -25,24 +25,24 @@
   cursor: default;
 }
 
-.cell[data-state="selected"] {
+.cell[data-state='selected'] {
   background-color: var(--mantine-primary-color-filled);
   color: var(--mantine-primary-color-contrast);
 }
 
-.cell[data-state="selected"]:hover {
+.cell[data-state='selected']:hover {
   background-color: var(--mantine-primary-color-filled-hover);
 }
 
-.cell[data-state="empty"]:hover {
+.cell[data-state='empty']:hover {
   background-color: var(--mantine-color-default-hover);
 }
 
-.cell[data-state="blocked"] {
+.cell[data-state='blocked'] {
   background-color: var(--mantine-color-default);
   color: var(--mantine-color-dimmed);
 }
 
-.cell[data-state="invalid"] {
+.cell[data-state='invalid'] {
   color: var(--mantine-color-dimmed);
 }
