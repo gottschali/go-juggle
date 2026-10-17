@@ -74,6 +74,7 @@ export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap
   const unread = criterion && criterion.bar.metric !== metric ? criterion.bar : null
 
   const mutation = useMutation({
+    meta: { tourEvent: 'practice-logged' },
     mutationFn: () =>
       logPractice({
         id: uuidv7(),

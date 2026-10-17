@@ -64,6 +64,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
   const lists = (listsQuery.data ?? []).filter((l) => l.owned)
   const on = lists.find((l) => l.id === goal.listId)
   const move = useMutation({
+    meta: { tourEvent: 'goal-listed' },
     mutationFn: ({ listId, add }: { listId: string; add: boolean }) =>
       add ? addGoalToList(listId, goal.id) : removeGoalFromList(listId, goal.id),
     onSuccess: () => {
@@ -78,7 +79,13 @@ function GoalListMenu({ goal }: { goal: Goal }) {
       <Menu shadow="md" position="bottom-end" closeOnItemClick={false} onClose={() => setError(null)}>
         <Menu.Target>
           <Tooltip label={on ? `On ${on.name}` : 'Put this goal on a list'}>
-            <ActionIcon size="sm" variant={on ? 'light' : 'subtle'} aria-label="List">
+            <ActionIcon
+              size="sm"
+              variant={on ? 'light' : 'subtle'}
+              aria-label="List"
+              data-tour="goal-lists"
+              data-tour-goal={goal.id}
+            >
               {on ? <ListIcon name={on.icon} size={14} /> : <TrickListsIcon size={14} />}
             </ActionIcon>
           </Tooltip>
@@ -220,6 +227,7 @@ function GoalRow({ goal }: { goal: Goal }) {
 function GoalPresets({ trickId, props, goals }: { trickId: string; props: number | null | undefined; goals: Goal[] }) {
   const queryClient = useQueryClient()
   const mutation = useMutation({
+    meta: { tourEvent: 'goal-created' },
     mutationFn: (preset: GoalPreset) =>
       createGoal({
         id: uuidv7(),
@@ -267,6 +275,7 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
   const [side, setSide] = useState<HandSide | ''>('')
 
   const mutation = useMutation({
+    meta: { tourEvent: 'goal-created' },
     mutationFn: () => {
       const common = { id: uuidv7(), trickId, side: oneSided && side ? side : undefined }
       return kind === 'custom'
@@ -426,7 +435,7 @@ export function TrickProgress({ trickId, props, siteswap }: { trickId: string; p
 
   return (
     <>
-      <Stack gap={4}>
+      <Stack gap={4} data-tour="log-practice">
         <Group gap={4}>
           <Text size="sm" fw={500}>
             Log practice
@@ -458,7 +467,7 @@ export function TrickProgress({ trickId, props, siteswap }: { trickId: string; p
         )}
       </Stack>
 
-      <Stack gap={4}>
+      <Stack gap={4} data-tour="goals">
         <Group gap={4}>
           <Text size="sm" fw={500}>
             Goals

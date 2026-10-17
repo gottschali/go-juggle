@@ -129,6 +129,8 @@ export const reviewGradeColors = {
 } as const satisfies Record<string, MantineColor>
 /** Where a pattern walk has been on the state diagram. */
 export const trailColor: MantineColor = 'grape'
+/** The guided tour's dimmed page around the spotlit element (drawn translucent). */
+export const tourBackdropColor: MantineColor = 'dark.9'
 /** The three balls of the loading animation. */
 export const loaderBallColors = ['blue', 'grape.5', 'cyan.5'] as const satisfies MantineColor[]
 
@@ -269,6 +271,7 @@ export const cssColorVariables: Record<string, string> = {
   '--color-paused': themeVar(pausedColor),
   '--color-trail': themeVar(trailColor, 'light'),
   '--color-trail-text': themeVar(trailColor, 'light-color'),
+  '--color-tour-backdrop': themeVar(tourBackdropColor),
   '--color-loader-ball-1': themeVar(loaderBallColors[0]),
   '--color-loader-ball-2': themeVar(loaderBallColors[1]),
   '--color-loader-ball-3': themeVar(loaderBallColors[2]),

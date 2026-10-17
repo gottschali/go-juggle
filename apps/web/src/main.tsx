@@ -2,7 +2,7 @@ import '@mantine/core/styles.css'
 import 'mantine-datatable/styles.layer.css'
 import { MantineProvider } from '@mantine/core'
 import { cssVariablesResolver } from './colors'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -19,8 +19,16 @@ import { ProfilePage } from './pages/ProfilePage'
 import { AdminPage } from './pages/AdminPage'
 import { StaticPage } from './pages/StaticPage'
 import { HelpPage } from './pages/HelpPage'
+import { emitTourEvent } from './lib/tour'
 
 const queryClient = new QueryClient({
+  // Mutations tagged with a tour event report it to the guided tour.
+  mutationCache: new MutationCache({
+    onSuccess: (data, variables, _context, mutation) => {
+      const name = mutation.meta?.tourEvent
+      if (name) emitTourEvent({ name, data, variables })
+    },
+  }),
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,

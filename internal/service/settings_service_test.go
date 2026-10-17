@@ -39,6 +39,18 @@ func TestSettingsService_DefaultsAndUpdate(t *testing.T) {
 	if got, err = settings.Update(ctx, user.ID, SettingsPatch{NewsEmails: &on}); err != nil || !got.NewsEmails || got.ColorScheme != dark {
 		t.Fatalf("Update of news emails = %+v, %v; want them on, the rest kept", got, err)
 	}
+	// A new account hasn't taken the guided tour; finishing it sticks, and
+	// clearing it again (the rerun setting) brings it back.
+	if got.TourCompleted {
+		t.Error("the tour should be pending for a new account")
+	}
+	if got, err = settings.Update(ctx, user.ID, SettingsPatch{TourCompleted: &on}); err != nil || !got.TourCompleted || !got.NewsEmails {
+		t.Fatalf("Update of the tour = %+v, %v; want it completed, the rest kept", got, err)
+	}
+	off := false
+	if got, err = settings.Update(ctx, user.ID, SettingsPatch{TourCompleted: &off}); err != nil || got.TourCompleted {
+		t.Fatalf("rerun of the tour = %+v, %v; want it pending again", got, err)
+	}
 	// Settings are per user.
 	if other, _ := settings.Get(ctx, createTestUser(t, q).ID); other.PracticeReminders {
 		t.Error("another user's settings changed too")

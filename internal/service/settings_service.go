@@ -21,6 +21,9 @@ type Settings struct {
 	// NewsEmails is whether the user wants emails about news (new
 	// features); off unless they opt in.
 	NewsEmails bool
+	// TourCompleted is whether the user finished or dismissed the guided
+	// tour; a new account takes it once.
+	TourCompleted bool
 }
 
 // DefaultSettings are the settings of a user who never changed any.
@@ -34,6 +37,7 @@ type SettingsPatch struct {
 	ColorScheme       *dbgen.ColorScheme
 	SnoozeDays        *int32
 	NewsEmails        *bool
+	TourCompleted     *bool
 }
 
 // SettingsService reads and writes the current user's settings.
@@ -49,6 +53,7 @@ func NewSettingsService(q *dbgen.Queries) *SettingsService {
 func settingsFromRow(row dbgen.UserSetting) Settings {
 	return Settings{
 		PracticeReminders: row.PracticeReminders, ColorScheme: row.ColorScheme, SnoozeDays: row.SnoozeDays, NewsEmails: row.NewsEmails,
+		TourCompleted: row.TourCompleted,
 	}
 }
 
@@ -82,12 +87,16 @@ func (s *SettingsService) Update(ctx context.Context, user pgtype.UUID, p Settin
 	if p.NewsEmails != nil {
 		current.NewsEmails = *p.NewsEmails
 	}
+	if p.TourCompleted != nil {
+		current.TourCompleted = *p.TourCompleted
+	}
 	row, err := s.q.UpsertUserSettings(ctx, dbgen.UpsertUserSettingsParams{
 		UserID:            user,
 		PracticeReminders: current.PracticeReminders,
 		ColorScheme:       current.ColorScheme,
 		SnoozeDays:        current.SnoozeDays,
 		NewsEmails:        current.NewsEmails,
+		TourCompleted:     current.TourCompleted,
 		UpdatedAt:         requiredTimestamptz(time.Now()),
 	})
 	if err != nil {

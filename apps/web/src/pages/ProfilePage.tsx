@@ -30,6 +30,7 @@ import {
   PracticeLogIcon,
   SettingsIcon,
   SortDescendingIcon,
+  TourIcon,
   TrickLibraryIcon,
   TrickListsIcon,
 } from '../icons'
@@ -57,6 +58,7 @@ import { helpHref, listHref, trickHref } from '../lib/routes'
 import type { ListOrder } from '../lib/listSort'
 import classes from './ProfilePage.module.css'
 import { AppVersionSettings } from '../components/AppVersionSettings'
+import { resetTourProgress } from '../lib/tour'
 import { accentColor, achievedColor, dangerColor } from '../colors'
 
 
@@ -295,6 +297,7 @@ function SettingsTab() {
     onSuccess: (settings) => queryClient.setQueryData(['settings'], settings),
   })
   const { setColorScheme } = useMantineColorScheme()
+  const meQuery = useCurrentUser()
   const settings = settingsQuery.data
   if (!settings) return <Loader size="sm" />
   return (
@@ -370,6 +373,27 @@ function SettingsTab() {
             disabled={update.isPending}
             onChange={(e) => update.mutate({ newsEmails: e.currentTarget.checked })}
           />
+        </Stack>
+      </Paper>
+      <Paper withBorder p="md" radius="md">
+        <Stack gap="sm" align="flex-start">
+          <Title order={5}>Guided tour</Title>
+          <Text size="sm" c="dimmed">
+            A walk through the practice side, step by step: add and copy tricks, find them, set a goal, put it on a
+            list, and log your practice.
+          </Text>
+          <Button
+            size="xs"
+            variant="light"
+            leftSection={<TourIcon size={14} />}
+            disabled={!settings.tourCompleted || update.isPending}
+            onClick={() => {
+              if (meQuery.data) resetTourProgress(meQuery.data.id)
+              update.mutate({ tourCompleted: false })
+            }}
+          >
+            {settings.tourCompleted ? 'Take the tour again' : 'The tour is running'}
+          </Button>
         </Stack>
       </Paper>
       <AppVersionSettings />

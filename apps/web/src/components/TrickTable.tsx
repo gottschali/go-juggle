@@ -58,6 +58,7 @@ function TrickFilterBar({ filter, onChange, propOptions, tags }: TrickFilterBarP
         onChange={(e) => set({ search: e.currentTarget.value })}
         w={200}
         data-autofocus
+        data-tour="trick-search"
       />
       <MultiSelect
         size="xs"
@@ -119,6 +120,8 @@ interface TrickTableProps {
    * pages, and a callback for changes to them.
    */
   selection?: { selectedIds: string[]; onChange: (ids: string[]) => void }
+  /** Told each change of the search text, with the tricks it now matches (under all filters). */
+  onSearch?: (search: string, matching: Trick[]) => void
 }
 
 const pageSizes = [10, 25, 50, 100]
@@ -137,6 +140,7 @@ export function TrickTable({
   fetching,
   noRecordsText = 'No tricks',
   selection,
+  onSearch,
 }: TrickTableProps) {
   const [filter, setFilter] = useState<TrickFilter>(emptyTrickFilter)
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<TrickRow>>(defaultSort)
@@ -186,6 +190,7 @@ export function TrickTable({
         onChange={(next) => {
           setFilter(next)
           setPage(1)
+          if (onSearch && next.search !== filter.search) onSearch(next.search, filterTricks(rows, next, tagsByTrick).map((r) => r.trick))
         }}
         propOptions={propOptions}
         tags={tagsQuery.data ?? []}

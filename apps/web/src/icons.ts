@@ -141,6 +141,7 @@ export { GitMergeIcon as MergeIcon } from '@phosphor-icons/react/dist/icons/GitM
 
 // About
 export { HeartIcon as LoveIcon } from '@phosphor-icons/react/dist/icons/Heart'
+export { SignpostIcon as TourIcon } from '@phosphor-icons/react/dist/icons/Signpost'
 
 // Siteswap tools
 export { ArrowsLeftRightIcon as SwapSitesIcon } from '@phosphor-icons/react/dist/icons/ArrowsLeftRight'

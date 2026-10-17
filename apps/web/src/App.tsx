@@ -22,6 +22,7 @@ import { SidebarFooter } from "./components/SidebarFooter";
 import { ColorSchemeSync } from "./components/ColorSchemeSync";
 import { ActiveSessionProvider } from "./context/ActiveSessionProvider";
 import { PracticeReminder } from "./components/PracticeReminder";
+import { GuidedTour } from "./components/GuidedTour";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { useCurrentUser } from "./hooks/useCurrentUser";
 import { LoginButton } from "./components/LoginButton";
@@ -269,6 +270,7 @@ function App() {
           <UpdateBanner />
           <PracticeReminder />
           <Outlet />
+          {meQuery.data ? <GuidedTour key={meQuery.data.id} userId={meQuery.data.id} /> : null}
         </AppShell.Main>
       </AppShell>
     </ActiveSessionProvider>

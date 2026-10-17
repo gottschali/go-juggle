@@ -985,4 +985,5 @@ type UserSetting struct {
 	ColorScheme       ColorScheme        `json:"color_scheme"`
 	SnoozeDays        int32              `json:"snooze_days"`
 	NewsEmails        bool               `json:"news_emails"`
+	TourCompleted     bool               `json:"tour_completed"`
 }
