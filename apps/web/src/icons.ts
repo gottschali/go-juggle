@@ -97,6 +97,7 @@ export { DotsThreeVerticalIcon as MoreIcon } from '@phosphor-icons/react/dist/ic
 // Practice
 export { HashIcon as CatchesIcon } from '@phosphor-icons/react/dist/icons/Hash'
 export { WatchIcon as DurationIcon } from '@phosphor-icons/react/dist/icons/Watch'
+export { TimerIcon } from '@phosphor-icons/react/dist/icons/Timer'
 export { ClockIcon as StaleIcon } from '@phosphor-icons/react/dist/icons/Clock'
 export { BellSimpleZIcon as SnoozeIcon } from '@phosphor-icons/react/dist/icons/BellSimpleZ'
 export { FireIcon as StreakIcon } from '@phosphor-icons/react/dist/icons/Fire'
