@@ -80,7 +80,7 @@ The session cookie is `Secure` by default. Browsers treat `http://localhost` as 
 
 ## Testing
 
-- Go: `make test`; `make test-db` for the Postgres-backed tests in `internal/db`, `internal/service`. Most files in `pkg/siteswap` have an associated `_test.go`.
+- Go: `make test`; `make test-db` for the Postgres-backed tests in `internal/db`, `internal/service`. Most files in `pkg/siteswap` have an associated `_test.go`. CI's `go-test` job runs a `postgres:17-alpine` service and sets `DATABASE_URL`, so a test that skips on a plain `make test` still runs there.
 - TypeScript unit tests (vitest, one suite per workspace package) need the wasm module; `make test` builds it first.
 - Coverage: CI reports `pkg/siteswap` coverage on each PR (a sticky comment with the change against `main`, per file) and fails below 80%. `cmd/coverage-report` makes the report and the README badge; each push to `main` stores its profile and badge on the orphan `coverage` branch.
 - E2E: `make e2e` runs Playwright against the Vite dev server and Go backend; the Playwright config boots both automatically and reuses already-running ones locally. First-time setup: `cd apps/web && pnpm exec playwright install chromium`.
