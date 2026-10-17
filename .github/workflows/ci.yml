@@ -21,6 +21,29 @@ jobs:
       contents: write # push main's coverage to the coverage branch
       pull-requests: write # comment coverage on PRs
 
+    # The Postgres-backed tests (internal/db, internal/service,
+    # internal/builtin) skip without DATABASE_URL, so until now they ran
+    # nowhere but a developer's machine. Image, credentials and database name
+    # match cmd/devdb's container and the Makefile's TEST_DATABASE_URL, so
+    # what passes against `make test-db` passes here.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: juggle
+          POSTGRES_PASSWORD: juggle
+          POSTGRES_DB: juggle_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://juggle:juggle@localhost:5432/juggle_test?sslmode=disable
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
