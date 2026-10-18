@@ -189,6 +189,30 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
 
+    # Without a database the server leaves the DB-backed route groups
+    # unregistered, so the app under test is only its siteswap half: /auth/me
+    # 404s instead of answering "not logged in", and nothing behind an account
+    # (tricks, lists, the guided tour) can be reached at all. The Go server
+    # Playwright boots picks DATABASE_URL up from the environment and migrates
+    # on startup.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: juggle
+          POSTGRES_PASSWORD: juggle
+          POSTGRES_DB: juggle_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://juggle:juggle@localhost:5432/juggle_e2e?sslmode=disable
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e clean run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-migrate db-rollback db-redo db-status db-reset db-psql db-destroy seed test-db sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
+.PHONY: all generate fmt lint build test cover cover-html e2e e2e-db clean run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-migrate db-rollback db-redo db-status db-reset db-psql db-destroy seed test-db sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
 
 WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -41,6 +41,12 @@ clean:
  
 e2e: wasm
 	cd apps/web && pnpm run test:e2e
+
+# e2e with a database behind the server, the way CI's e2e job runs it: the
+# auth and trick routes exist, so /auth/me answers "not logged in" instead of
+# 404. Playwright passes its own environment on to the server it boots.
+e2e-db: wasm
+	cd apps/web && DATABASE_URL="$(TEST_DATABASE_URL)" pnpm run test:e2e
 
 run:
 	go run ./cmd/server
