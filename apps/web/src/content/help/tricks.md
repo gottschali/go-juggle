@@ -27,6 +27,13 @@ pattern and shows the record over all of them.
 
 ## Copying a trick
 
+The filter bar over the table narrows it by name or siteswap, prop count
+(any number of them at once), tags and difficulty. **Advanced** opens the
+pattern filters the [generator](/apps/generator) uses, over the tricks you
+already have: how many throws the pattern has, and which throw heights it
+must use or must leave out. Those two read the throws off the notation, so
+they only keep tricks written as a plain siteswap.
+
 Tricks from a built-in list (the Library of Juggling, say) are not yours
 to edit. Save one to a list or log practice against it and it still counts
 as yours to practise; use **Copy** if you want your own version to change.

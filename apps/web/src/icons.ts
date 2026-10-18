@@ -41,6 +41,7 @@ export { FloppyDiskIcon as SaveIcon } from '@phosphor-icons/react/dist/icons/Flo
 export { ArrowCounterClockwiseIcon as ResetIcon } from '@phosphor-icons/react/dist/icons/ArrowCounterClockwise'
 export { EraserIcon as ClearIcon } from '@phosphor-icons/react/dist/icons/Eraser'
 export { MagnifyingGlassIcon as SearchIcon } from '@phosphor-icons/react/dist/icons/MagnifyingGlass'
+export { FunnelIcon as FilterIcon } from '@phosphor-icons/react/dist/icons/Funnel'
 export { ShareNetworkIcon as ShareIcon } from '@phosphor-icons/react/dist/icons/ShareNetwork'
 export { ExportIcon } from '@phosphor-icons/react/dist/icons/Export'
 export { DownloadSimpleIcon as DownloadIcon } from '@phosphor-icons/react/dist/icons/DownloadSimple'
