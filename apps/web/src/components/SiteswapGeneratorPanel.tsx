@@ -5,23 +5,19 @@ import {
   Group,
   Paper,
   Radio,
-  RangeSlider,
   ScrollArea,
   Select,
   SimpleGrid,
   Stack,
   Text,
-  TextInput,
   Tooltip,
 } from '@mantine/core'
 import {
-  CodeIcon,
   CopyIcon,
   DoneIcon,
   ListViewIcon,
   PrintIcon,
   SaveToListIcon,
-  SearchIcon,
   TableViewIcon,
 } from '../icons'
 import type { FormEvent, ReactNode } from 'react'
@@ -31,8 +27,10 @@ import type { GenerateParams } from '../api/siteswap'
 import type { GeneratedSiteswap } from '../api/types'
 import { useGeneratorStream } from '../hooks/useGeneratorStream'
 import { throwToChar } from '../lib/siteswapNotation'
-import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
-import type { HeightState } from './HeightFilter'
+import { FilterRange } from './filters/FilterRange'
+import { FilterSearch } from './filters/FilterSearch'
+import { HEIGHT_EXCLUDE, HeightFilter } from './filters/HeightFilter'
+import type { HeightState } from './filters/HeightFilter'
 import { heightStatesToParams, paramsToHeightStates } from '../lib/heightStates'
 import { SiteswapLink } from './SiteswapLink'
 import { MultiplexInput } from './MultiplexInput'
@@ -48,7 +46,7 @@ import type { SortCriterion } from '../lib/sortOrder'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
-import { accentColor, dangerColor, infoColor, warningColor } from '../colors'
+import { dangerColor, infoColor, warningColor } from '../colors'
 import { Term } from './Term'
 
 type FilterMode = 'include' | 'exclude' | 'only'
@@ -329,60 +327,26 @@ export default function SiteswapGeneratorPanel() {
       <Stack gap="md">
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
           <PropsBallPicker value={propsValue} onChange={setPropsValue} />
-          <div>
-            <Group justify="space-between" mb={4}>
-              <Text size="sm" fw={600} lh={1.3}>
-                Height range
-              </Text>
-              <Text
-                size="sm"
-                fw={600}
-                c={accentColor}
-                style={{ fontVariantNumeric: 'tabular-nums' }}
-              >
-                {throwToChar(heightLow)} – {throwToChar(heightHigh)}
-              </Text>
-            </Group>
-            <RangeSlider
-              min={0}
-              max={20}
-              minRange={0}
-              value={[heightLow, heightHigh]}
-              onChange={([lo, hi]) => setHeightRange([lo, Math.max(hi, propsValue)])}
-              label={null}
-              thumbFromLabel="Lowest throw height"
-              thumbToLabel="Highest throw height"
-            />
-          </div>
+          <FilterRange
+            label="Height range"
+            min={0}
+            max={20}
+            value={[heightLow, heightHigh]}
+            onChange={([lo, hi]) => setHeightRange([lo, Math.max(hi, propsValue)])}
+            format={throwToChar}
+            thumbLabels={['Lowest throw height', 'Highest throw height']}
+          />
 
-          <div>
-            <Group justify="space-between" mb={4}>
-              <Text size="sm" fw={600} lh={1.3}>
-                Period
-              </Text>
-              <Text
-                size="sm"
-                fw={600}
-                c={accentColor}
-                style={{ fontVariantNumeric: 'tabular-nums' }}
-              >
-                {periodLow} – {periodHigh}
-              </Text>
-            </Group>
-            <RangeSlider
-              min={1}
-              max={11}
-              minRange={1}
-              value={periodRange}
-              onChange={setPeriodRange}
-              label={null}
-              thumbFromLabel="Shortest period"
-              thumbToLabel="Longest period"
-            />
-            <Text size="xs" c="dimmed" mt={2}>
-              Capped at 11 while generation runs on a single core - raise once it's faster.
-            </Text>
-          </div>
+          <FilterRange
+            label="Period"
+            min={1}
+            max={11}
+            minRange={1}
+            value={periodRange}
+            onChange={setPeriodRange}
+            thumbLabels={['Shortest period', 'Longest period']}
+            description="Capped at 11 while generation runs on a single core - raise once it's faster."
+          />
           <MultiplexInput value={multiplex} onChange={setMultiplex} />
         </SimpleGrid>
 
@@ -536,26 +500,14 @@ export default function SiteswapGeneratorPanel() {
               ) : null}
 
               {siteswaps.length > 0 ? (
-                <Group gap="xs" wrap="nowrap">
-                  <TextInput
-                    placeholder="Filter by notation"
-                    aria-label="Filter by notation"
-                    leftSection={<SearchIcon size={16} />}
-                    value={search}
-                    onChange={(event) => setSearch(event.currentTarget.value)}
-                    error={regexError}
-                    style={{ flex: 1 }}
-                  />
-                  <Tooltip label={regexMode ? 'Regex mode (on)' : 'Regex mode (off)'}>
-                    <ActionIcon
-                      variant={regexMode ? 'filled' : 'default'}
-                      aria-label="Toggle regex mode"
-                      onClick={() => setRegexMode((v) => !v)}
-                    >
-                      <CodeIcon size={18} />
-                    </ActionIcon>
-                  </Tooltip>
-                </Group>
+                <FilterSearch
+                  placeholder="Filter by notation"
+                  aria-label="Filter by notation"
+                  value={search}
+                  onChange={setSearch}
+                  error={regexError}
+                  regex={{ on: regexMode, onToggle: () => setRegexMode((v) => !v) }}
+                />
               ) : null}
 
               {siteswaps.length === 0 ? (

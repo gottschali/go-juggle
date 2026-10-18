@@ -1,9 +1,14 @@
 import type { CSSProperties } from 'react'
 import { Anchor, Group, Text, UnstyledButton } from '@mantine/core'
-import { DoneIcon, ResetIcon } from '../icons'
-import { throwToChar } from '../lib/siteswapNotation'
-import { HEIGHT_EXCLUDE, HEIGHT_INCLUDE, HEIGHT_MUST, type HeightState } from '../lib/heightStates'
-import { excludedHeightColor, heightChipColors, requiredHeightColor, themeVar } from '../colors'
+import { DoneIcon, ResetIcon } from '../../icons'
+import { throwToChar } from '../../lib/siteswapNotation'
+import {
+  HEIGHT_EXCLUDE,
+  HEIGHT_INCLUDE,
+  HEIGHT_MUST,
+  type HeightState,
+} from '../../lib/heightStates'
+import { excludedHeightColor, heightChipColors, requiredHeightColor, themeVar } from '../../colors'
 
 export { HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST }
 export type { HeightState }

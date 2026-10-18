@@ -1,14 +1,4 @@
-import {
-  Anchor,
-  Badge,
-  Button,
-  Group,
-  MultiSelect,
-  RangeSlider,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core'
+import { Anchor, Badge, Button, Group, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import type { DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -16,7 +6,6 @@ import { Link } from 'react-router-dom'
 import { tagQueries } from '../api/tags'
 import { trickLabel } from '../api/tricks'
 import type { Tag, Trick } from '../api/types'
-import { SearchIcon } from '../icons'
 import { timeAgo } from '../lib/relativeTime'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { tagColor } from '../lib/tagColor'
@@ -24,12 +13,14 @@ import {
   emptyTrickFilter,
   filterTricks,
   isFiltering,
+  maxTrickHeight,
   type TrickFilter,
   type TrickRow,
 } from '../lib/trickFilter'
 import { trickHref } from '../lib/routes'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
+import { TrickFilterBar } from './TrickFilterBar'
 
 type SortKey = 'name' | 'siteswap' | 'props' | 'difficulty' | 'lastPracticedAt'
 
@@ -96,75 +87,6 @@ export function TrickCard({
       ) : null}
       {tags}
     </Stack>
-  )
-}
-
-interface TrickFilterBarProps {
-  filter: TrickFilter
-  onChange: (filter: TrickFilter) => void
-  propOptions: number[]
-  tags: Tag[]
-}
-
-/** Search, prop count, tag, and difficulty filters over a table of tricks. */
-function TrickFilterBar({ filter, onChange, propOptions, tags }: TrickFilterBarProps) {
-  const set = (patch: Partial<TrickFilter>) => onChange({ ...filter, ...patch })
-  return (
-    <Group gap="sm" align="flex-end" wrap="wrap">
-      <TextInput
-        size="xs"
-        label="Search"
-        placeholder="Name or siteswap"
-        leftSection={<SearchIcon size={14} />}
-        value={filter.search}
-        onChange={(e) => set({ search: e.currentTarget.value })}
-        w={200}
-        data-autofocus
-        data-tour="trick-search"
-      />
-      <MultiSelect
-        size="xs"
-        label="Props"
-        placeholder={filter.props.length ? undefined : 'Any'}
-        data={propOptions.map((n) => ({ value: String(n), label: String(n) }))}
-        value={filter.props.map(String)}
-        onChange={(values) => set({ props: values.map(Number) })}
-        w={140}
-        clearable
-      />
-      <MultiSelect
-        size="xs"
-        label="Tags"
-        placeholder={filter.tagIds.length ? undefined : 'Any'}
-        data={tags.map((t) => ({ value: t.id, label: t.name }))}
-        value={filter.tagIds}
-        onChange={(tagIds) => set({ tagIds })}
-        w={200}
-        searchable
-        clearable
-      />
-      <Stack gap={2} w={160} pb={6}>
-        <Text size="xs" fw={500}>
-          Difficulty {filter.difficulty[0]}-{filter.difficulty[1]}
-        </Text>
-        <RangeSlider
-          size="sm"
-          min={1}
-          max={10}
-          minRange={0}
-          value={filter.difficulty}
-          onChange={(difficulty) => set({ difficulty })}
-          label={null}
-          thumbFromLabel="Lowest difficulty"
-          thumbToLabel="Highest difficulty"
-        />
-      </Stack>
-      {isFiltering(filter) ? (
-        <Button size="xs" variant="subtle" onClick={() => onChange(emptyTrickFilter)}>
-          Clear filters
-        </Button>
-      ) : null}
-    </Group>
   )
 }
 
@@ -235,6 +157,7 @@ export function TrickTable({
       ),
     [rows],
   )
+  const maxHeight = useMemo(() => maxTrickHeight(rows), [rows])
   const filtered = useMemo(() => {
     const key = sortKeys[sortStatus.columnAccessor as SortKey] ?? sortKeys.name
     return filterTricks(rows, filter, tagsByTrick).sort((a, b) =>
@@ -274,6 +197,7 @@ export function TrickTable({
         }}
         propOptions={propOptions}
         tags={tagsQuery.data ?? []}
+        maxHeight={maxHeight}
       />
       {selection &&
       selectedIds.size > 0 &&
