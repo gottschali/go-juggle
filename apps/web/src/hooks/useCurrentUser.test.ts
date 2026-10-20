@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
-import { currentUserQuery } from './useCurrentUser'
+import { authQueries } from '../api/auth'
 
 /**
  * The shape that used to loop: one reader always mounted (App's header) and
@@ -15,7 +15,7 @@ import { currentUserQuery } from './useCurrentUser'
 function countFetchesWhileGating(client: QueryClient, failing: () => Promise<never>) {
   let fetches = 0
   const options = client.defaultQueryOptions({
-    ...currentUserQuery,
+    ...authQueries.me(),
     queryFn: () => {
       fetches++
       return failing()

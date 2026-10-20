@@ -14,17 +14,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { CatchesIcon, DoneIcon, ReviewSlotIcon, SkipIcon, SortIcon, UndoIcon } from '../icons'
 import { errorMessage } from '../api/auth'
+import { trickLabel, trickQueries } from '../api/tricks'
+import { fillReviewSlots, reviewQueries } from '../api/reviews'
 import {
   addPlanEntry,
   deletePlanEntry,
-  fetchPlanEntries,
   movePlanEntry,
+  planQueries,
   setPlanEntryState,
   sortPlanEntries,
   updatePlanEntry,
 } from '../api/plans'
-import { fillReviewSlots } from '../api/reviews'
-import { fetchReadableTricks, trickLabel } from '../api/tricks'
 import type { PlanEntry } from '../api/types'
 import { entryProgress, entryShare, isLimit } from '../lib/bar'
 import { emptySlots, entryMet, planScore } from '../lib/plan'
@@ -40,7 +40,7 @@ import { GateAlarm } from './GateAlarm'
 import { LogPracticeForm } from './LogPracticeForm'
 import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
 
-const planEntriesKey = (sessionId: string) => ['plan-entries', sessionId] as const
+const planEntriesKey = (sessionId: string) => planQueries.entries(sessionId).queryKey
 
 /** Where the session stands against one entry's bar. */
 function EntryGate({ entry }: { entry: PlanEntry }) {
@@ -88,7 +88,7 @@ function EntryLogButton({
   trickName: string
 }) {
   const [opened, setOpened] = useState(false)
-  const tricksQuery = useQuery({ queryKey: ['tricks-readable'], queryFn: fetchReadableTricks })
+  const tricksQuery = useQuery(trickQueries.readable())
   const trick = tricksQuery.data?.find((t) => t.id === entry.trickId)
   return (
     <Popover
@@ -187,7 +187,7 @@ function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots:
     onSuccess: (entries) => {
       setFilled(entries.length)
       queryClient.invalidateQueries({ queryKey: planEntriesKey(sessionId) })
-      queryClient.invalidateQueries({ queryKey: ['reviews-due'] })
+      queryClient.invalidateQueries({ queryKey: reviewQueries.all() })
     },
   })
   return (
@@ -279,8 +279,8 @@ interface PlanEntriesProps {
  */
 export function PlanEntries({ sessionId, editable = true, live = false }: PlanEntriesProps) {
   const queryKey = planEntriesKey(sessionId)
-  const entriesQuery = useQuery({ queryKey, queryFn: () => fetchPlanEntries(sessionId) })
-  const tricksQuery = useQuery({ queryKey: ['tricks-readable'], queryFn: fetchReadableTricks })
+  const entriesQuery = useQuery(planQueries.entries(sessionId))
+  const tricksQuery = useQuery(trickQueries.readable())
   const entries = entriesQuery.data ?? []
   const slots = emptySlots(entries)
 

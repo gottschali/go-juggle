@@ -19,13 +19,7 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DataTable } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
-import {
-  fetchAdminStats,
-  fetchAdminUsers,
-  resetUserPassword,
-  setUserBanned,
-  type AdminUser,
-} from '../api/admin'
+import { adminQueries, resetUserPassword, setUserBanned, type AdminUser } from '../api/admin'
 import { errorMessage } from '../api/auth'
 import { TimeBarChart } from '../components/charts/TimeBarChart'
 import { useCurrentUser } from '../hooks/useCurrentUser'
@@ -68,7 +62,7 @@ const weekFormat = new Intl.DateTimeFormat(undefined, {
 })
 
 function Stats() {
-  const statsQuery = useQuery({ queryKey: ['admin-stats'], queryFn: fetchAdminStats })
+  const statsQuery = useQuery(adminQueries.stats())
   const signups = useMemo(
     () => (statsQuery.data?.signups ?? []).map((w) => ({ t: new Date(w.week), value: w.signups })),
     [statsQuery.data],
@@ -157,10 +151,7 @@ function Users({ selfId }: { selfId: string }) {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [debounced] = useDebouncedValue(search.trim(), 300)
-  const usersQuery = useQuery({
-    queryKey: ['admin-users', debounced],
-    queryFn: () => fetchAdminUsers(debounced),
-  })
+  const usersQuery = useQuery(adminQueries.users(debounced))
   const [error, setError] = useState<string | null>(null)
   const [reset, setReset] = useState<{ user: AdminUser; password: string } | null>(null)
   const [confirming, setConfirming] = useState<{ user: AdminUser; action: 'ban' | 'reset' } | null>(
@@ -171,10 +162,7 @@ function Users({ selfId }: { selfId: string }) {
   const lastPage = Math.max(1, Math.ceil(users.length / PAGE_SIZE))
   const currentPage = Math.min(page, lastPage)
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['admin-users'] })
-    queryClient.invalidateQueries({ queryKey: ['admin-stats'] })
-  }
+  const refresh = () => queryClient.invalidateQueries({ queryKey: adminQueries.all() })
   const ban = useMutation({
     mutationFn: ({ user, banned }: { user: AdminUser; banned: boolean }) =>
       setUserBanned(user.id, banned),

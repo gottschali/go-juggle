@@ -14,7 +14,6 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchGoals } from '../api/goals'
 import { MiniAppCard } from '../components/MiniAppCard'
 import { PlaceholderPanel } from '../components/PlaceholderPanel'
 import { PracticeActivity } from '../components/PracticeActivity'
@@ -24,13 +23,14 @@ import { apps } from '../appRegistry'
 import { openGoalColor } from '../colors'
 import { goalSummary, sortGoals } from '../lib/goals'
 import { trickHref } from '../lib/routes'
+import { goalQueries } from '../api/goals'
 
 /** How many open goals the dashboard shows, closest to done first. */
 const CLOSEST_GOALS = 3
 
 /** The open goals nearest to done, to pick what to practice next. */
 function ClosestGoals() {
-  const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
+  const goalsQuery = useQuery(goalQueries.list())
   const open = sortGoals(goalsQuery.data ?? [], 'progress')
     .filter((g) => !g.achieved)
     .slice(0, CLOSEST_GOALS)

@@ -39,12 +39,12 @@ import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { logout } from '../api/auth'
 import { apiUrl } from '../api/client'
-import { fetchGoals } from '../api/goals'
-import { fetchLists } from '../api/lists'
-import { fetchStatsSummary } from '../api/stats'
-import { fetchSettings, updateSettings } from '../api/settings'
+import { trickLabel, trickQueries } from '../api/tricks'
+import { settingsQueries, updateSettings } from '../api/settings'
+import { statsQueries } from '../api/stats'
+import { listQueries } from '../api/lists'
+import { goalQueries } from '../api/goals'
 import type { Settings } from '../api/types'
-import { fetchTricks, trickLabel } from '../api/tricks'
 import {
   goalAchievedOn,
   goalOrderOptions,
@@ -65,6 +65,7 @@ import type { ListOrder } from '../lib/listSort'
 import classes from './ProfilePage.module.css'
 import { AppVersionSettings } from '../components/AppVersionSettings'
 import { resetTourProgress } from '../lib/tour'
+import { invalidateSession } from '../lib/invalidate'
 import { accentColor, achievedColor, dangerColor } from '../colors'
 
 /** A number with its label; with to, the whole tile links to where the number comes from. */
@@ -94,10 +95,10 @@ function StatTile({ label, value, to }: { label: string; value: ReactNode; to?: 
 }
 
 function Overview() {
-  const summaryQuery = useQuery({ queryKey: ['stats-summary'], queryFn: fetchStatsSummary })
-  const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
-  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
-  const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
+  const summaryQuery = useQuery(statsQueries.summary())
+  const tricksQuery = useQuery(trickQueries.list())
+  const listsQuery = useQuery(listQueries.list())
+  const goalsQuery = useQuery(goalQueries.list())
   const summary = summaryQuery.data
   const goals = goalsQuery.data ?? []
   // achieved also counts goals the logs reached, not only ones marked achieved.
@@ -136,7 +137,7 @@ function Overview() {
 }
 
 function TricksTab() {
-  const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
+  const tricksQuery = useQuery(trickQueries.list())
   if (tricksQuery.isLoading) return <Loader size="sm" />
   const tricks = tricksQuery.data ?? []
   if (tricks.length === 0) {
@@ -180,7 +181,7 @@ function TricksTab() {
 
 function ListsTab() {
   const [order, setOrder] = useState<ListOrder>('progress')
-  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
+  const listsQuery = useQuery(listQueries.list())
   if (listsQuery.isLoading) return <Loader size="sm" />
   const lists = listsQuery.data ?? []
   return (
@@ -199,9 +200,9 @@ function ListsTab() {
 
 function GoalsTab() {
   const [order, setOrder] = useState<GoalOrder>('progress')
-  const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
+  const goalsQuery = useQuery(goalQueries.list())
   // Names the list a goal sits on, so the row can link to it.
-  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
+  const listsQuery = useQuery(listQueries.list())
   const goals = goalsQuery.data ?? []
 
   if (goalsQuery.isLoading) return <Loader size="sm" />
@@ -326,10 +327,10 @@ function PracticeTab() {
 /** Settings, grouped by topic. */
 function SettingsTab() {
   const queryClient = useQueryClient()
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: fetchSettings })
+  const settingsQuery = useQuery(settingsQueries.current())
   const update = useMutation({
     mutationFn: updateSettings,
-    onSuccess: (settings) => queryClient.setQueryData(['settings'], settings),
+    onSuccess: (settings) => queryClient.setQueryData(settingsQueries.current().queryKey, settings),
   })
   const { setColorScheme } = useMantineColorScheme()
   const meQuery = useCurrentUser()
@@ -349,7 +350,10 @@ function SettingsTab() {
               onChange={(value) => {
                 const colorScheme = value as Settings['colorScheme']
                 // Optimistic, so ColorSchemeSync doesn't switch back while saving.
-                queryClient.setQueryData(['settings'], { ...settings, colorScheme })
+                queryClient.setQueryData(settingsQueries.current().queryKey, {
+                  ...settings,
+                  colorScheme,
+                })
                 setColorScheme(colorScheme)
                 update.mutate({ colorScheme })
               }}
@@ -455,7 +459,7 @@ function AccountSettings() {
   const me = useCurrentUser().data
   const logoutMutation = useMutation({
     mutationFn: logout,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
+    onSuccess: () => invalidateSession(queryClient),
   })
   return (
     <Paper withBorder p="md" radius="md">

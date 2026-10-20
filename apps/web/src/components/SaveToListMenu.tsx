@@ -2,9 +2,9 @@ import { Button, Checkbox, Menu, Tooltip } from '@mantine/core'
 import { AddIcon, DoneIcon, PracticeIcon, SaveToListIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { addSiteswapsToList, addToList, fetchLists, removeFromList } from '../api/lists'
-import { addTemplateEntry, fetchTemplates } from '../api/templates'
-import { fetchListsContaining, fetchTrickForSiteswap } from '../api/tricks'
+import { addSiteswapsToList, addToList, listQueries, removeFromList } from '../api/lists'
+import { addTemplateEntry, templateQueries } from '../api/templates'
+import { trickQueries } from '../api/tricks'
 import type { TrickList } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { ListIcon } from './ListIcon'
@@ -31,7 +31,7 @@ interface ListMembershipMenuProps {
  * given bars on its own page, not unticked here.
  */
 function RoutineMenuItems({ onAdd }: { onAdd: (templateId: string) => Promise<unknown> }) {
-  const templatesQuery = useQuery({ queryKey: ['practice-templates'], queryFn: fetchTemplates })
+  const templatesQuery = useQuery(templateQueries.list())
   const [added, setAdded] = useState<string[]>([])
   const add = useMutation({
     mutationFn: onAdd,
@@ -68,7 +68,7 @@ function ListMembershipMenu({
   onCreate,
   onAddToRoutine,
 }: ListMembershipMenuProps) {
-  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
+  const listsQuery = useQuery(listQueries.list())
   const own = (listsQuery.data ?? []).filter((l) => l.owned)
   const [creating, setCreating] = useState(false)
   const [menuOpened, setMenuOpened] = useState(false)
@@ -133,19 +133,16 @@ function ListMembershipMenu({
 /** Toggles a trick's membership in the user's lists. */
 export function SaveToListMenu({ trickId }: { trickId: string }) {
   const queryClient = useQueryClient()
-  const containingQuery = useQuery({
-    queryKey: ['trick-lists', trickId],
-    queryFn: () => fetchListsContaining(trickId),
-  })
-  const invalidate = (listId: string) => {
-    queryClient.invalidateQueries({ queryKey: ['trick-lists', trickId] })
-    queryClient.invalidateQueries({ queryKey: ['lists'] })
-    queryClient.invalidateQueries({ queryKey: ['list-entries', listId] })
+  const containingQuery = useQuery(trickQueries.lists(trickId))
+  // The lists subtree covers the list itself and its items.
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: trickQueries.lists(trickId).queryKey })
+    queryClient.invalidateQueries({ queryKey: listQueries.all() })
   }
   const toggle = useMutation({
     mutationFn: ({ listId, add }: { listId: string; add: boolean }) =>
       add ? addToList(listId, trickId) : removeFromList(listId, trickId),
-    onSuccess: (_, { listId }) => invalidate(listId),
+    onSuccess: () => invalidate(),
   })
 
   return (
@@ -154,11 +151,11 @@ export function SaveToListMenu({ trickId }: { trickId: string }) {
       onToggle={(listId, add) => toggle.mutate({ listId, add })}
       onCreate={async (list) => {
         await addToList(list.id, trickId)
-        invalidate(list.id)
+        invalidate()
       }}
       onAddToRoutine={async (templateId) => {
         const entry = await addTemplateEntry(templateId, { id: uuidv7(), kind: 'trick', trickId })
-        queryClient.invalidateQueries({ queryKey: ['template-entries', templateId] })
+        queryClient.invalidateQueries({ queryKey: templateQueries.entries(templateId).queryKey })
         return entry
       }}
     />
@@ -172,29 +169,24 @@ export function SaveToListMenu({ trickId }: { trickId: string }) {
  */
 export function SaveSiteswapToListMenu({ notation }: { notation: string }) {
   const queryClient = useQueryClient()
-  const trickQuery = useQuery({
-    queryKey: ['trick-for-siteswap', notation],
-    queryFn: () => fetchTrickForSiteswap(notation),
-  })
+  const trickQuery = useQuery(trickQueries.forSiteswap(notation))
   const trickId = trickQuery.data?.id
   const containingQuery = useQuery({
-    queryKey: ['trick-lists', trickId],
-    queryFn: () => fetchListsContaining(trickId!),
+    ...trickQueries.lists(trickId ?? ''),
     enabled: Boolean(trickId),
   })
-  const invalidate = (listId: string) => {
-    queryClient.invalidateQueries({ queryKey: ['trick-for-siteswap', notation] })
-    queryClient.invalidateQueries({ queryKey: ['trick-lists'] })
-    queryClient.invalidateQueries({ queryKey: ['lists'] })
-    queryClient.invalidateQueries({ queryKey: ['list-entries', listId] })
-    queryClient.invalidateQueries({ queryKey: ['tricks'] })
+  // Adding a pattern can mint the user's trick for it, so the whole trick
+  // subtree goes along with the lists one.
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: trickQueries.all() })
+    queryClient.invalidateQueries({ queryKey: listQueries.all() })
   }
   const toggle = useMutation({
     mutationFn: async ({ listId, add }: { listId: string; add: boolean }) => {
       if (add) await addSiteswapsToList(listId, [notation])
       else if (trickId) await removeFromList(listId, trickId)
     },
-    onSuccess: (_, { listId }) => invalidate(listId),
+    onSuccess: () => invalidate(),
   })
 
   return (
@@ -203,7 +195,7 @@ export function SaveSiteswapToListMenu({ notation }: { notation: string }) {
       onToggle={(listId, add) => toggle.mutate({ listId, add })}
       onCreate={async (list) => {
         await addSiteswapsToList(list.id, [notation])
-        invalidate(list.id)
+        invalidate()
       }}
     />
   )

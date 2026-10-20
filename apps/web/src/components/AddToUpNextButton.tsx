@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { DoneIcon, UpNextIcon } from '../icons'
 import { errorMessage } from '../api/auth'
-import { addPlanEntry, fetchUpNext } from '../api/plans'
+import { addPlanEntry, fetchUpNext, planQueries } from '../api/plans'
 import { uuidv7 } from '../lib/uuid'
 import { achievedColor, dangerColor } from '../colors'
 
@@ -33,8 +33,7 @@ export function AddToUpNextButton({
     onSuccess: (entry) => {
       setAdded(true)
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['practice-plans'] })
-      queryClient.invalidateQueries({ queryKey: ['plan-entries'] })
+      queryClient.invalidateQueries({ queryKey: planQueries.all() })
       return entry
     },
     onError: async (err) => setError(await errorMessage(err)),

@@ -1,3 +1,4 @@
+import { queryOptions, infiniteQueryOptions } from '@tanstack/react-query'
 import type { HandSide } from '../lib/handSide'
 import { apiClient } from './client'
 import type {
@@ -127,3 +128,38 @@ export const unsnoozeTrick = async (trickId: string): Promise<void> => {
 }
 
 export type { Comparator, Metric }
+
+// The practice sessions and the raw log feed. The reads that are about one
+// trick (its logs, stats and pattern, and the least recently practised
+// tricks) are keyed under `['tricks', ...]` instead, in ./tricks, so that
+// one trick invalidation covers them.
+const key = ['practice'] as const
+
+export const practiceQueries = {
+  /** Every session and log read. */
+  all: () => key,
+  /** The user's sessions. Its key is also the prefix of one session's logs. */
+  sessions: () => queryOptions({ queryKey: [...key, 'sessions'], queryFn: fetchPracticeSessions }),
+  sessionLogs: (sessionId: string) =>
+    queryOptions({
+      queryKey: [...key, 'sessions', sessionId, 'logs'],
+      queryFn: () => fetchSessionLogs(sessionId),
+    }),
+  /** Every read of the whole-account log feed, page size and window alike. */
+  allLogs: () => [...key, 'logs'],
+  /** The newest logs first, a page at a time. */
+  logFeed: (pageSize: number) =>
+    infiniteQueryOptions({
+      queryKey: [...key, 'logs', 'feed', pageSize],
+      queryFn: ({ pageParam }: { pageParam: string | undefined }) => fetchLogs(pageParam, pageSize),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (last: PracticeLog[]) =>
+        last.length < pageSize ? undefined : last[last.length - 1].performedAt,
+    }),
+  /** One window of the log feed: the logs just before an instant. */
+  logsBefore: (before: string, limit: number) =>
+    queryOptions({
+      queryKey: [...key, 'logs', 'before', before, limit],
+      queryFn: () => fetchLogs(before, limit),
+    }),
+}

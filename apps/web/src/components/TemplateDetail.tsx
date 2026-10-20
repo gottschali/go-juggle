@@ -18,12 +18,11 @@ import {
   addTemplateEntry,
   deleteTemplate,
   deleteTemplateEntry,
-  fetchTemplate,
-  fetchTemplateEntries,
   moveTemplateEntry,
+  templateQueries,
+  type TemplateFields,
   updateTemplate,
   updateTemplateEntry,
-  type TemplateFields,
 } from '../api/templates'
 import type { TemplateEntry } from '../api/types'
 import { dangerColor } from '../colors'
@@ -48,15 +47,9 @@ export function TemplateDetail({
   onDeleted: () => void
 }) {
   const queryClient = useQueryClient()
-  const templateQuery = useQuery({
-    queryKey: ['practice-template', templateId],
-    queryFn: () => fetchTemplate(templateId),
-  })
-  const entriesKey = ['template-entries', templateId] as const
-  const entriesQuery = useQuery({
-    queryKey: entriesKey,
-    queryFn: () => fetchTemplateEntries(templateId),
-  })
+  const templateQuery = useQuery(templateQueries.detail(templateId))
+  const entriesKey = templateQueries.entries(templateId).queryKey
+  const entriesQuery = useQuery(templateQueries.entries(templateId))
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -67,15 +60,14 @@ export function TemplateDetail({
     onSuccess: () => {
       setError(null)
       setEditing(false)
-      queryClient.invalidateQueries({ queryKey: ['practice-template', templateId] })
-      queryClient.invalidateQueries({ queryKey: ['practice-templates'] })
+      queryClient.invalidateQueries({ queryKey: templateQueries.all() })
     },
     onError: async (err) => setError(await errorMessage(err)),
   })
 
   const remove = async () => {
     await deleteTemplate(templateId)
-    queryClient.invalidateQueries({ queryKey: ['practice-templates'] })
+    queryClient.invalidateQueries({ queryKey: templateQueries.all() })
     onDeleted()
   }
 

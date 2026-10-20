@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AddIcon, TemplateIcon } from '../icons'
-import { fetchTemplates } from '../api/templates'
+import { templateQueries } from '../api/templates'
 import { templateHref } from '../lib/routes'
 import { plannedColor } from '../colors'
 import { HelpLink } from './HelpLink'
@@ -19,7 +19,7 @@ import { NewTemplateModal } from './TemplateForm'
 export function PracticeRoutines() {
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
-  const templatesQuery = useQuery({ queryKey: ['practice-templates'], queryFn: fetchTemplates })
+  const templatesQuery = useQuery(templateQueries.list())
   const templates = templatesQuery.data ?? []
 
   return (

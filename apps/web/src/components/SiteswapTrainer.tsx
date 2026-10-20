@@ -10,7 +10,7 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { playChord, resumeAudio } from '../lib/beatAudio'
-import { heightToFrequency, parsePattern, type ParsedPattern } from '../lib/siteswapBeats'
+import { beatQueries, heightToFrequency, type ParsedPattern } from '../lib/siteswapBeats'
 import { PatternValidityIcon } from './PatternValidityIcon'
 import { SiteswapReel } from './SiteswapReel'
 import classes from './SiteswapTrainer.module.css'
@@ -50,8 +50,7 @@ export function SiteswapTrainer({ pattern, onPatternChange }: SiteswapTrainerPro
   // Parsing runs in the siteswap WASM module, hence async; keepPreviousData
   // avoids reel flicker while typing.
   const { data: parsed = PARSING } = useQuery({
-    queryKey: ['parsed-pattern', pattern],
-    queryFn: () => parsePattern(pattern),
+    ...beatQueries.parsed(pattern),
     placeholderData: keepPreviousData,
   })
   const period = parsed.period

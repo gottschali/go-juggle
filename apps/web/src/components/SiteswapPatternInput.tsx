@@ -1,7 +1,7 @@
 import { TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { fetchSiteswapInfo } from '../api/siteswap'
+import { siteswapQueries } from '../api/siteswap'
 import { PatternValidityIcon } from './PatternValidityIcon'
 
 interface Props {
@@ -17,8 +17,7 @@ export function SiteswapPatternInput({ value, onChange, label = 'Siteswap patter
 
   const { data } = useQuery({
     // Share the cache with SiteswapInfoPanel which uses the same key.
-    queryKey: ['siteswap-info', debouncedValue.trim()],
-    queryFn: () => fetchSiteswapInfo(debouncedValue.trim()),
+    ...siteswapQueries.info(debouncedValue.trim()),
     enabled: debouncedValue.trim().length > 0,
   })
 

@@ -20,6 +20,7 @@ import type { CellRef, DiagramCell, DiagramGrid, DiagramPath, SiteswapInfo } fro
 import { SiteswapLink } from './SiteswapLink'
 import styles from './StateDiagramVisualizer.module.css'
 import { compositeColor, primeColor, warningColor } from '../colors'
+import { siteswapQueries } from '../api/siteswap'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -463,7 +464,8 @@ export function StateDiagramVisualizer({
 
   // Look up prime/composite for the pattern discovered while walking.
   const discoveredQuery = useQuery({
-    queryKey: ['siteswap-info', walk.discovered],
+    ...siteswapQueries.info(walk.discovered ?? ''),
+    // The fetcher is injected, so only the key comes from the factory.
     queryFn: () => fetchInfo(walk.discovered as string),
     enabled: !!walk.discovered,
   })

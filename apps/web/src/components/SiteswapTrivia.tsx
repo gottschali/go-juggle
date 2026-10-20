@@ -20,7 +20,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
-import { createTrivia, deleteTrivia, fetchTrivia, updateTrivia } from '../api/trivia'
+import { createTrivia, deleteTrivia, triviaQueries, updateTrivia } from '../api/trivia'
 import type { Trivia, TriviaFields } from '../api/types'
 import { dangerColor, triviaColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
@@ -116,7 +116,7 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
   const save = useMutation({
     mutationFn: () => (editing ? updateTrivia(editing.id, fields) : createTrivia(uuidv7(), fields)),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['trivia'] })
+      queryClient.invalidateQueries({ queryKey: triviaQueries.all() })
       onClose()
     },
     onError: async (err) => setError(await errorMessage(err)),
@@ -208,12 +208,7 @@ interface SiteswapTriviaProps {
 export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
   const isAdmin = Boolean(useCurrentUser().data?.isAdmin)
   const queryClient = useQueryClient()
-  // No retries: a server without a database has no trivia route at all.
-  const query = useQuery({
-    queryKey: ['trivia', notation],
-    queryFn: () => fetchTrivia(notation),
-    retry: false,
-  })
+  const query = useQuery(triviaQueries.forPattern(notation))
   // undefined: no form; null: a new fact; a Trivia: editing it.
   const [form, setForm] = useState<Trivia | null | undefined>(undefined)
   const narrow = useMediaQuery('(max-width: 48em)') ?? false
@@ -315,7 +310,7 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
           onConfirm={async () => {
             if (!deleting) return
             await deleteTrivia(deleting.id)
-            await queryClient.invalidateQueries({ queryKey: ['trivia'] })
+            await queryClient.invalidateQueries({ queryKey: triviaQueries.all() })
           }}
         >
           {deleting ? <Text size="sm">{deleting.title}</Text> : null}

@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { HandSide } from '../lib/handSide'
 import type { Comparator, Goal, GoalStat, Metric } from './types'
@@ -75,3 +76,15 @@ export type GoalBatchInput = GoalBatchCommon &
  */
 export const setGoalBatch = async (input: GoalBatchInput): Promise<Goal[]> =>
   apiClient.post('goals/batch', { json: input, timeout: 60_000 }).json<Goal[]>()
+
+const key = ['goals'] as const
+
+export const goalQueries = {
+  all: () => key,
+  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: fetchGoals }),
+  forTrick: (trickId: string) =>
+    queryOptions({
+      queryKey: [...key, 'trick', trickId],
+      queryFn: () => fetchGoalsForTrick(trickId),
+    }),
+}

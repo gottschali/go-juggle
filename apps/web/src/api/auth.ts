@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { apiClient } from './client'
 import type { User } from './types'
@@ -51,4 +52,22 @@ export const errorMessage = async (err: unknown): Promise<string> => {
     return err.response.statusText || err.message
   }
   return err instanceof Error ? err.message : String(err)
+}
+
+const key = ['me'] as const
+
+export const authQueries = {
+  all: () => key,
+  /**
+   * The current session's user, read all over the tree under one key so
+   * every caller (session gates, profile UI, ...) sees the same login state.
+   *
+   * retryOnMount is off because some of those readers are mounted on this
+   * query's own loading state (the header's log-in button). A failed fetch
+   * leaves the query without data, so refetching it flips the status back to
+   * pending, which unmounts those readers and mounts them again when it
+   * fails -- each mount asking for another retry, forever. Retrying within a
+   * fetch (see main.tsx's retry) still applies.
+   */
+  me: () => queryOptions({ queryKey: key, queryFn: fetchCurrentUser, retryOnMount: false }),
 }

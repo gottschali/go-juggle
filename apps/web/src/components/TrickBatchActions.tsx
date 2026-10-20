@@ -16,11 +16,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { setGoalBatch } from '../api/goals'
-import { createList, fetchLists } from '../api/lists'
-import { assignTag, createTag, fetchTags } from '../api/tags'
+import { assignTag, createTag, tagQueries } from '../api/tags'
+import { createList, listQueries } from '../api/lists'
 import type { GoalStat, Metric, Tag } from '../api/types'
 import { GoalIcon, TagIcon } from '../icons'
-import { goalSummary, invalidateGoals } from '../lib/goals'
+import { goalSummary } from '../lib/goals'
+import { invalidateGoals } from '../lib/invalidate'
 import { listHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
@@ -38,7 +39,7 @@ async function inChunks<T>(items: T[], fn: (item: T) => Promise<unknown>, size =
 function BatchTagButton({ trickIds }: { trickIds: string[] }) {
   const queryClient = useQueryClient()
   const [opened, setOpened] = useState(false)
-  const tagsQuery = useQuery({ queryKey: ['tags'], queryFn: fetchTags, enabled: opened })
+  const tagsQuery = useQuery({ ...tagQueries.list(), enabled: opened })
   const tag = useMutation({
     mutationFn: async (pick: { tagId: string } | { name: string }) => {
       const tagId = 'tagId' in pick ? pick.tagId : (await createTag(uuidv7(), pick.name)).id
@@ -46,8 +47,7 @@ function BatchTagButton({ trickIds }: { trickIds: string[] }) {
     },
     onSuccess: () => {
       setOpened(false)
-      for (const key of ['tag-assignments', 'tags', 'trick-tags'])
-        queryClient.invalidateQueries({ queryKey: [key] })
+      queryClient.invalidateQueries({ queryKey: tagQueries.all() })
     },
   })
   return (
@@ -103,7 +103,7 @@ function BatchGoalModal({
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
-  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists, enabled: opened })
+  const listsQuery = useQuery({ ...listQueries.list(), enabled: opened })
   const ownLists = (listsQuery.data ?? []).filter((l) => l.owned)
   const [metric, setMetric] = useState<Metric>('catches')
   const [stat, setStat] = useState<GoalStat>('best')

@@ -2,10 +2,15 @@ import { Button, Group, Text } from '@mantine/core'
 import { PauseIcon, PlayIcon, StopIcon } from '../icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { endPracticeSession, pausePracticeSession, resumePracticeSession } from '../api/practice'
+import {
+  endPracticeSession,
+  pausePracticeSession,
+  practiceQueries,
+  resumePracticeSession,
+} from '../api/practice'
 import type { PracticeSession } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
-import { invalidateSessionEnd } from '../lib/practiceQueries'
+import { invalidateSessionEnd } from '../lib/invalidate'
 import { isPaused } from '../lib/practiceSession'
 import { EndSessionDialog } from './EndSessionDialog'
 import { dangerColor } from '../colors'
@@ -14,7 +19,8 @@ import { dangerColor } from '../colors'
 export function SessionControls({ session }: { session: PracticeSession }) {
   const queryClient = useQueryClient()
   const paused = isPaused(session)
-  const onSuccess = () => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
+  const onSuccess = () =>
+    queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
 
   const pauseOrResume = useMutation({
     mutationFn: () =>

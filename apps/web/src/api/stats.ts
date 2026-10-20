@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { Activity, StatsSummary } from './types'
 
@@ -19,3 +20,22 @@ export const fetchActivity = async (from: Date, to: Date): Promise<Activity> =>
       searchParams: { from: isoDate(from), to: isoDate(to), tz: localTimeZone() },
     })
     .json<Activity>()
+
+const key = ['stats'] as const
+
+export const statsQueries = {
+  all: () => key,
+  summary: () => queryOptions({ queryKey: [...key, 'summary'], queryFn: fetchStatsSummary }),
+  /**
+   * One window of the activity calendar. Both ends are in the key: keying
+   * on the end alone gave two different ranges that end today one cache
+   * entry, and whichever asked first won.
+   */
+  activity: (from: Date, to: Date) =>
+    queryOptions({
+      queryKey: [...key, 'activity', isoDate(from), isoDate(to)],
+      queryFn: () => fetchActivity(from, to),
+    }),
+  /** Every activity window. */
+  allActivity: () => [...key, 'activity'],
+}

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { lazy, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api/client'
-import { fetchGraphJSON } from '../api/siteswap'
+import { siteswapQueries } from '../api/siteswap'
 import { CornerSettingsPopover } from './CornerSettingsPopover'
 import { ForceExpertPanel } from '../graph/expert/ForceExpertPanel'
 import {
@@ -123,8 +123,7 @@ export function SiteswapGraphPanel() {
     mode === 'interactive' && Number.isInteger(propsNumber) && Number.isInteger(heightNumber)
 
   const graphQuery = useQuery({
-    queryKey: ['graph-json', Number(debouncedProps), Number(debouncedHeight), multiplexNumber],
-    queryFn: () => fetchGraphJSON(Number(debouncedProps), Number(debouncedHeight), multiplexNumber),
+    ...siteswapQueries.graph(Number(debouncedProps), Number(debouncedHeight), multiplexNumber),
     enabled: wantsGraph,
   })
 

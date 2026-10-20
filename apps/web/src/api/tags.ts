@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { Tag, TagAssignment } from './types'
 
@@ -30,3 +31,21 @@ export const removeTag = async (trickId: string, tagId: string): Promise<void> =
 /** Which of the current user's tags are on which tricks, all at once. */
 export const fetchTagAssignments = async (): Promise<TagAssignment[]> =>
   apiClient.get('tags/assignments').json<TagAssignment[]>()
+
+// The tags, the assignments, and one trick's tags all answer the same
+// question from different ends, and a tag edit moves all three: one
+// subtree, so `['tags']` is the single invalidation they need.
+const key = ['tags'] as const
+
+export const tagQueries = {
+  all: () => key,
+  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: fetchTags }),
+  /** Which tags are on which trick, for every tag at once. */
+  assignments: () =>
+    queryOptions({ queryKey: [...key, 'assignments'], queryFn: fetchTagAssignments }),
+  forTrick: (trickId: string) =>
+    queryOptions({
+      queryKey: [...key, 'trick', trickId],
+      queryFn: () => fetchTagsForTrick(trickId),
+    }),
+}

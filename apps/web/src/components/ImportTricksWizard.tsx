@@ -20,6 +20,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { commitPracticeImport, previewPracticeImport } from '../api/importing'
+import { statsQueries } from '../api/stats'
+import { tagQueries } from '../api/tags'
+import { goalQueries } from '../api/goals'
+import { trickQueries } from '../api/tricks'
 import type { ImportPlan, ImportResult, ImportTrick } from '../api/types'
 import { UploadIcon } from '../icons'
 import { formatMetricValue } from '../lib/duration'
@@ -335,18 +339,13 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
               onImported={(r) => {
                 setResult(r)
                 setStep(2)
-                for (const key of [
-                  'tricks',
-                  'tricks-readable',
-                  'tricks-least-recent',
-                  'least-recent',
-                  'tags',
-                  'tag-assignments',
-                  'activity',
-                  'stats-summary',
-                  'goals',
+                for (const queryKey of [
+                  trickQueries.all(),
+                  tagQueries.all(),
+                  statsQueries.all(),
+                  goalQueries.all(),
                 ]) {
-                  queryClient.invalidateQueries({ queryKey: [key] })
+                  queryClient.invalidateQueries({ queryKey })
                 }
               }}
             />

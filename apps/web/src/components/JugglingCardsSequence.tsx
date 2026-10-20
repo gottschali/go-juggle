@@ -21,7 +21,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { isClosedSequence, type JugglingCard } from '../lib/jugglingCards'
 import { countPatterns } from '../lib/jugglingCardsCounting'
-import { formatThrows, siteswapFromCards } from '../lib/jugglingCardsSiteswap'
+import { cardQueries, siteswapFromCards } from '../lib/jugglingCardsSiteswap'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import { SiteswapLink } from './SiteswapLink'
 import classes from './JugglingCardsSequence.module.css'
@@ -67,8 +67,7 @@ export function JugglingCardsSequence({
   // Validity is delegated to the siteswap WASM module, hence a query rather
   // than a plain synchronous call.
   const notationQuery = useQuery({
-    queryKey: ['format-throws', throws],
-    queryFn: () => formatThrows(throws!),
+    ...cardQueries.notation(throws ?? []),
     enabled: throws !== null,
   })
   const { notation, isValid } = notationQuery.data ?? { notation: '', isValid: false }

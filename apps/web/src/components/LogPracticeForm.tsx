@@ -2,18 +2,19 @@ import { Button, Group, Stack, Text } from '@mantine/core'
 import { DoneIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { fetchCriteria } from '../api/criteria'
-import { fetchLeastRecentlyPracticed, logPractice } from '../api/practice'
+import { criterionQueries } from '../api/criteria'
+import { logPractice, practiceQueries } from '../api/practice'
 import { useActiveSession } from '../context/activeSession'
 import type { Metric } from '../api/types'
 import { barSummary } from '../lib/bar'
 import { isOneSided, type HandSide } from '../lib/handSide'
-import { invalidatePracticeData } from '../lib/practiceQueries'
+import { invalidatePracticeData } from '../lib/invalidate'
 import { HandSidePicker } from './HandSide'
 import { MetricValueInput } from './MetricValueInput'
 import { TrickPicker } from './TrickPicker'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
+import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 
 interface LogPracticeFormProps {
   /** Fixes the trick (e.g. opened from a trick's detail page). Omit to show a trick picker. */
@@ -66,8 +67,7 @@ export function LogPracticeForm({
   const [side, setSide] = useState<HandSide | ''>('')
   // Shares its cache with the trick picker.
   const tricksQuery = useQuery({
-    queryKey: ['tricks-least-recent', 500],
-    queryFn: () => fetchLeastRecentlyPracticed(500),
+    ...trickQueries.leastRecent(ALL_TRICKS_LIMIT),
     enabled: fixedSiteswap === undefined,
   })
   const siteswap =
@@ -77,7 +77,7 @@ export function LogPracticeForm({
   const oneSided = isOneSided(siteswap)
   // Every bar the user has set, in one cached query shared by all the
   // forms on a page, rather than a request per trick shown.
-  const criteriaQuery = useQuery({ queryKey: ['practice-criteria'], queryFn: fetchCriteria })
+  const criteriaQuery = useQuery(criterionQueries.list())
   const criterion = criteriaQuery.data?.find((c) => c.trickId === trickId)
   const metric = chosenMetric ?? criterion?.bar.metric ?? 'catches'
   // A bar reads one metric, so a log in the other one is not measured
@@ -102,7 +102,8 @@ export function LogPracticeForm({
     onSuccess: () => {
       setValue('')
       invalidatePracticeData(queryClient, trickId)
-      if (sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', sessionId] })
+      if (sessionId)
+        queryClient.invalidateQueries({ queryKey: practiceQueries.sessionLogs(sessionId).queryKey })
       onLogged?.()
     },
   })

@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { endPracticeSession, fetchPracticeSessions, fetchSessionLogs } from '../api/practice'
+import { endPracticeSession, practiceQueries } from '../api/practice'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { invalidateSessionEnd } from '../lib/practiceQueries'
+import { invalidateSessionEnd } from '../lib/invalidate'
 import { INACTIVITY_LIMIT_MS, lastActivity, suggestedEnd } from '../lib/practiceSession'
 import { ActiveSessionContext, type ActiveSession } from './activeSession'
 
@@ -36,14 +36,12 @@ export function ActiveSessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const meQuery = useCurrentUser()
   const sessionsQuery = useQuery({
-    queryKey: ['practice-sessions'],
-    queryFn: fetchPracticeSessions,
+    ...practiceQueries.sessions(),
     enabled: Boolean(meQuery.data),
   })
   const session = (meQuery.data && sessionsQuery.data?.find((s) => !s.endedAt)) || null
   const logsQuery = useQuery({
-    queryKey: ['session-logs', session?.id],
-    queryFn: () => fetchSessionLogs(session!.id),
+    ...practiceQueries.sessionLogs(session?.id ?? ''),
     enabled: Boolean(session),
   })
   const logs = logsQuery.data

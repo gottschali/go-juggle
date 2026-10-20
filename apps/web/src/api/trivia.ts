@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { Trivia, TriviaFields } from './types'
 
@@ -13,4 +14,16 @@ export const updateTrivia = async (id: string, fields: TriviaFields): Promise<Tr
 
 export const deleteTrivia = async (id: string): Promise<void> => {
   await apiClient.delete(`trivia/${id}`)
+}
+
+const key = ['trivia'] as const
+
+export const triviaQueries = {
+  all: () => key,
+  forPattern: (siteswap: string) =>
+    queryOptions({
+      queryKey: [...key, siteswap],
+      queryFn: () => fetchTrivia(siteswap),
+      retry: false,
+    }),
 }

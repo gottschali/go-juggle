@@ -13,7 +13,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
-import { createList, type ListFields } from '../api/lists'
+import { createList, listQueries, type ListFields } from '../api/lists'
 import type { TrickList } from '../api/types'
 import { listIcons } from '../icons'
 import { isSingleGrapheme } from '../lib/text'
@@ -194,7 +194,7 @@ export function NewListModal({
     },
     onSuccess: () => {
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['lists'] })
+      queryClient.invalidateQueries({ queryKey: listQueries.all() })
       onClose()
     },
     onError: async (err) => setError(await errorMessage(err)),

@@ -17,9 +17,8 @@ import { useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { legacyResourceHref, trickHref } from '../lib/routes'
-import { fetchLeastRecentlyPracticed } from '../api/practice'
 import { errorMessage } from '../api/auth'
-import { createTrick, fetchSamePattern, fetchTricks, trickLabel } from '../api/tricks'
+import { ALL_TRICKS_LIMIT, createTrick, trickLabel, trickQueries } from '../api/tricks'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { emitTourEvent } from '../lib/tour'
 import { uuidv7 } from '../lib/uuid'
@@ -52,8 +51,7 @@ function TrickLibrary() {
   // The user's tricks of the typed pattern, rotations included, and the
   // rotation it will be stored as.
   const samePatternQuery = useQuery({
-    queryKey: ['tricks', 'same-pattern', typedSiteswap],
-    queryFn: () => fetchSamePattern(typedSiteswap),
+    ...trickQueries.samePattern(typedSiteswap),
     enabled: typedSiteswap !== '',
   })
   const samePattern =
@@ -65,12 +63,9 @@ function TrickLibrary() {
     setSiteswap: setNewSiteswap,
   })
 
-  const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
+  const tricksQuery = useQuery(trickQueries.list())
   // When each trick was last practiced; shares the trick picker's cache.
-  const recencyQuery = useQuery({
-    queryKey: ['tricks-least-recent', 500],
-    queryFn: () => fetchLeastRecentlyPracticed(500),
-  })
+  const recencyQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const rows = useMemo(() => {
     const lastPracticed = new Map(
       (recencyQuery.data ?? []).map((s) => [s.trick.id, s.lastPracticedAt]),
@@ -92,7 +87,7 @@ function TrickLibrary() {
       setNewTrickName('')
       setNewSiteswap('')
       setCreateError(null)
-      queryClient.invalidateQueries({ queryKey: ['tricks'] })
+      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
       // A new trick is mostly a name: open it to fill in the rest.
       navigate(trickHref(trick.id))
     },

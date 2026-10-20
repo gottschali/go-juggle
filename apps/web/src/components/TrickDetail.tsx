@@ -23,21 +23,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
-import { fetchSiteswapInfo } from '../api/siteswap'
+import { listQueries } from '../api/lists'
+import { tagQueries } from '../api/tags'
+import { siteswapQueries } from '../api/siteswap'
 import {
   addTrickLink,
   addTrickReference,
   copyTrick,
   deleteTrick,
-  fetchReadableTricks,
-  fetchTrick,
-  fetchTrickLinks,
-  fetchTrickNote,
-  fetchTrickReferences,
   removeTrickLink,
   removeTrickReference,
   saveTrickNote,
   trickLabel,
+  trickQueries,
   updateTrick,
 } from '../api/tricks'
 import type {
@@ -57,7 +55,6 @@ import { LoginButton } from './LoginButton'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
 import { TrickTags } from './TrickTags'
-import { fetchTagsForTrick } from '../api/tags'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { looseOptionsFilter } from '../lib/search'
 import { uuidv7 } from '../lib/uuid'
@@ -65,7 +62,6 @@ import { TrickProgress } from './TrickProgress'
 import { TrickReview } from './TrickReview'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { trickHref } from '../lib/routes'
-import { fetchTrickPattern } from '../api/practice'
 import { dangerColor, difficultyColor, neutralColor, themeVar } from '../colors'
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
@@ -123,8 +119,8 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
         numProps: numProps === '' ? undefined : numProps,
       }),
     onSuccess: (updated) => {
-      queryClient.setQueryData(['trick', trick.id], updated)
-      queryClient.invalidateQueries({ queryKey: ['tricks'] })
+      queryClient.setQueryData(trickQueries.detail(trick.id).queryKey, updated)
+      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
       onDone()
     },
     onError: async (err) => setError(await errorMessage(err)),
@@ -192,7 +188,8 @@ function LinkItem({
   const queryClient = useQueryClient()
   const remove = useMutation({
     mutationFn: () => removeTrickLink(trickId, link.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trick-links', trickId] }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey }),
   })
   const removeButton = editable ? (
     <ActionIcon
@@ -256,7 +253,7 @@ function AddLinkForm({ trickId }: { trickId: string }) {
       setUrl('')
       setLabel('')
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['trick-links', trickId] })
+      queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey })
     },
     onError: async (err) => setError(await errorMessage(err)),
   })
@@ -309,10 +306,7 @@ function AddLinkForm({ trickId }: { trickId: string }) {
 
 /** Sources are listed as links; media (gif/image animations) render inline. */
 function TrickLinks({ trick }: { trick: Trick }) {
-  const linksQuery = useQuery({
-    queryKey: ['trick-links', trick.id],
-    queryFn: () => fetchTrickLinks(trick.id),
-  })
+  const linksQuery = useQuery(trickQueries.links(trick.id))
   const links = linksQuery.data ?? []
   const media = links.filter((l) => l.kind === 'media')
   const sources = links.filter((l) => l.kind === 'source')
@@ -356,7 +350,7 @@ const relationOptions: { value: string; label: string; kind: ReferenceKind; inve
 
 function AddReferenceForm({ trickId }: { trickId: string }) {
   const queryClient = useQueryClient()
-  const tricksQuery = useQuery({ queryKey: ['tricks-readable'], queryFn: fetchReadableTricks })
+  const tricksQuery = useQuery(trickQueries.readable())
   const [relation, setRelation] = useState(relationOptions[0])
   const [target, setTarget] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -369,7 +363,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
     onSuccess: () => {
       setTarget(null)
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['trick-refs'] })
+      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
     onError: async (err) => setError(await errorMessage(err)),
   })
@@ -436,15 +430,12 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
  */
 function TrickReferences({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
-  const refsQuery = useQuery({
-    queryKey: ['trick-refs', trick.id],
-    queryFn: () => fetchTrickReferences(trick.id),
-  })
+  const refsQuery = useQuery(trickQueries.references(trick.id))
   const remove = useMutation({
     mutationFn: (ref: TrickReference) =>
       removeTrickReference(ref.direction === 'outgoing' ? trick.id : ref.trick.id, ref.id),
     // Both tricks list it.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trick-refs'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: trickQueries.all() }),
   })
   const refs = refsQuery.data ?? []
   if (refs.length === 0 && !trick.owned) return null
@@ -509,8 +500,7 @@ function TrickReferences({ trick }: { trick: Trick }) {
  */
 function SamePatternTricks({ trick }: { trick: Trick }) {
   const patternQuery = useQuery({
-    queryKey: ['trick-pattern', trick.id],
-    queryFn: () => fetchTrickPattern(trick.id),
+    ...trickQueries.pattern(trick.id),
     enabled: Boolean(trick.siteswap),
   })
   const others = patternQuery.data?.tricks ?? []
@@ -554,7 +544,7 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
       }),
     onMutate: () => setStatus('saving'),
     onSuccess: (data) => {
-      queryClient.setQueryData(['trick-note', trickId], data)
+      queryClient.setQueryData(trickQueries.note(trickId).queryKey, data)
       setStatus('saved')
     },
     onError: () => setStatus('error'),
@@ -619,10 +609,7 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
 }
 
 function TrickNoteSection({ trickId }: { trickId: string }) {
-  const noteQuery = useQuery({
-    queryKey: ['trick-note', trickId],
-    queryFn: () => fetchTrickNote(trickId),
-  })
+  const noteQuery = useQuery(trickQueries.note(trickId))
   if (!noteQuery.data) return null
   return <NoteEditor trickId={trickId} saved={noteQuery.data} />
 }
@@ -630,8 +617,7 @@ function TrickNoteSection({ trickId }: { trickId: string }) {
 /** A trick's siteswap analysed locally (WASM), or nothing for a trick without one. */
 function useTrickSiteswapInfo(trick: Trick) {
   return useQuery({
-    queryKey: ['siteswap-info', trick.siteswap],
-    queryFn: () => fetchSiteswapInfo(trick.siteswap!),
+    ...siteswapQueries.info(trick.siteswap ?? ''),
     enabled: Boolean(trick.siteswap),
   })
 }
@@ -646,7 +632,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
     meta: { tourEvent: 'trick-copied' },
     mutationFn: () => copyTrick(trick.id, uuidv7()),
     onSuccess: (copied) => {
-      queryClient.invalidateQueries({ queryKey: ['tricks'] })
+      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
       navigate(trickHref(copied.id), { state: { editing: true } })
     },
   })
@@ -754,12 +740,9 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
   const [confirming, setConfirming] = useState(false)
   const remove = async () => {
     await deleteTrick(trick.id)
-    queryClient.invalidateQueries({ queryKey: ['tricks'] })
-    queryClient.invalidateQueries({ queryKey: ['tricks-readable'] })
-    queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })
-    queryClient.invalidateQueries({ queryKey: ['least-recent'] })
-    queryClient.invalidateQueries({ queryKey: ['lists'] })
-    queryClient.removeQueries({ queryKey: ['trick', trick.id] })
+    queryClient.invalidateQueries({ queryKey: trickQueries.all() })
+    queryClient.invalidateQueries({ queryKey: listQueries.all() })
+    queryClient.removeQueries({ queryKey: trickQueries.allForTrick(trick.id) })
     onDeleted()
   }
 
@@ -800,10 +783,7 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
 
 /** The user's tags on the trick, editable like in the library. */
 function TrickTagsSection({ trick }: { trick: Trick }) {
-  const tagsQuery = useQuery({
-    queryKey: ['trick-tags', trick.id],
-    queryFn: () => fetchTagsForTrick(trick.id),
-  })
+  const tagsQuery = useQuery(tagQueries.forTrick(trick.id))
   return (
     <Group gap="xs" align="center">
       <Text size="sm" fw={500}>
@@ -822,7 +802,7 @@ function CopyOwnTrickButton({ trick }: { trick: Trick }) {
     meta: { tourEvent: 'trick-copied' },
     mutationFn: () => copyTrick(trick.id, uuidv7()),
     onSuccess: (copied) => {
-      queryClient.invalidateQueries({ queryKey: ['tricks'] })
+      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
       navigate(trickHref(copied.id), { state: { editing: true } })
     },
   })
@@ -855,7 +835,7 @@ export function TrickDetail({
   onBack: () => void
   onDeleted: () => void
 }) {
-  const trickQuery = useQuery({ queryKey: ['trick', trickId], queryFn: () => fetchTrick(trickId) })
+  const trickQuery = useQuery(trickQueries.detail(trickId))
   // A public trick can be read without an account; everything personal
   // (notes, practice, lists) needs one.
   const loggedIn = Boolean(useCurrentUser().data)

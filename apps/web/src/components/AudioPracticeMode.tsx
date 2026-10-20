@@ -12,7 +12,7 @@ import {
 import { DoneIcon, GoalIcon, PlayIcon, ResetIcon } from '../icons'
 import type { Sequence } from '@gojuggle/audio-tracker-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { createPracticeSession } from '../api/practice'
+import { createPracticeSession, practiceQueries } from '../api/practice'
 import { useAudioPracticeLog } from '../hooks/useAudioPracticeLog'
 import { uuidv7 } from '../lib/uuid'
 import { TrickPicker } from './TrickPicker'
@@ -108,7 +108,8 @@ export function AudioPracticeMode({
   const queryClient = useQueryClient()
   const startSession = useMutation({
     mutationFn: () => createPracticeSession(uuidv7(), new Date().toISOString()),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey }),
   })
   const session = practice.openSession
 

@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { ListEntry, ListVisibility, ReusedTrick, TrickList } from './types'
 
@@ -106,3 +107,24 @@ export const removeGoalFromList = async (listId: string, goalId: string): Promis
 /** Copies a readable list (its items, in order) into a new private list of the current user's. */
 export const forkList = async (id: string, copyId: string): Promise<TrickList> =>
   apiClient.post(`lists/${id}/fork`, { json: { id: copyId } }).json<TrickList>()
+
+// Every list-shaped read, under one hierarchical subtree: `['lists']`
+// refreshes all of them, `['lists', id]` one list and its items. These used
+// to be four unrelated roots ('lists', 'list', 'list-entries' and
+// 'lists-discover'), so keeping them in step meant naming each by hand.
+const key = ['lists'] as const
+
+export const listQueries = {
+  /** Every list read: what to invalidate when a list or its contents change. */
+  all: () => key,
+  /** The current user's lists plus every public and built-in one. */
+  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: fetchLists }),
+  detail: (id: string) => queryOptions({ queryKey: [...key, id], queryFn: () => fetchList(id) }),
+  entries: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'entries'], queryFn: () => fetchListEntries(id) }),
+  discover: (params: { q?: string; sort: DiscoverSort; limit: number; offset: number }) =>
+    queryOptions({
+      queryKey: [...key, 'discover', params.q ?? '', params.sort, params.limit, params.offset],
+      queryFn: () => discoverLists(params),
+    }),
+}

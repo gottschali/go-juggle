@@ -1,7 +1,7 @@
 import { ActionIcon, Badge, Group, Popover, Tooltip } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { assignTag, createTag, fetchTags, removeTag } from '../api/tags'
+import { assignTag, createTag, removeTag, tagQueries } from '../api/tags'
 import { trickLabel } from '../api/tricks'
 import type { Tag, Trick } from '../api/types'
 import { AddIcon, RemoveIcon } from '../icons'
@@ -18,13 +18,9 @@ import { neutralColor } from '../colors'
 export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }) {
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
-  const allTagsQuery = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
+  const allTagsQuery = useQuery(tagQueries.list())
 
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ['trick-tags', trick.id] })
-    queryClient.invalidateQueries({ queryKey: ['tag-assignments'] })
-    queryClient.invalidateQueries({ queryKey: ['tags'] })
-  }
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: tagQueries.all() })
 
   const assignMutation = useMutation({
     mutationFn: (tagId: string) => assignTag(trick.id, tagId),

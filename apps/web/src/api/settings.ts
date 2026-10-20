@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { Settings } from './types'
 
@@ -8,3 +9,10 @@ export const fetchSettings = async (): Promise<Settings> =>
 /** Changes the given settings and returns them all. */
 export const updateSettings = async (patch: Partial<Settings>): Promise<Settings> =>
   apiClient.patch('settings', { json: patch }).json<Settings>()
+
+const key = ['settings'] as const
+
+export const settingsQueries = {
+  all: () => key,
+  current: () => queryOptions({ queryKey: key, queryFn: fetchSettings }),
+}

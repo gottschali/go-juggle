@@ -1,8 +1,9 @@
 import type { Sequence } from '@gojuggle/audio-tracker-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
-import { deletePracticeLog, fetchPracticeSessions, logPractice } from '../api/practice'
+import { deletePracticeLog, logPractice, practiceQueries } from '../api/practice'
 import { uuidv7 } from '../lib/uuid'
+import { invalidatePracticeData } from '../lib/invalidate'
 
 /** What became of one completed run, practice-log-wise. */
 export type RunLog =
@@ -24,11 +25,7 @@ export function useAudioPracticeLog(enabled: boolean) {
   const [trick, setTrick] = useState<{ id: string; label: string } | null>(null)
   const [minCatches, setMinCatches] = useState(DEFAULT_MIN_CATCHES)
   const [runs, setRuns] = useState<Map<Sequence, RunLog>>(new Map())
-  const sessionsQuery = useQuery({
-    queryKey: ['practice-sessions'],
-    queryFn: fetchPracticeSessions,
-    enabled,
-  })
+  const sessionsQuery = useQuery({ ...practiceQueries.sessions(), enabled })
   const openSession = sessionsQuery.data?.find((s) => !s.endedAt)
 
   const setRun = useCallback(
@@ -38,20 +35,9 @@ export function useAudioPracticeLog(enabled: boolean) {
 
   const invalidate = useCallback(
     (trickId: string, sessionId?: string) => {
-      for (const key of [
-        ['trick-stats', trickId],
-        ['trick-logs', trickId],
-        ['goals'],
-        ['projects'],
-        ['project'],
-        ['activity'],
-        ['stats-summary'],
-        ['least-recent'],
-        ['tricks-least-recent'],
-      ]) {
-        queryClient.invalidateQueries({ queryKey: key })
-      }
-      if (sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', sessionId] })
+      invalidatePracticeData(queryClient, trickId)
+      if (sessionId)
+        queryClient.invalidateQueries({ queryKey: practiceQueries.sessionLogs(sessionId).queryKey })
     },
     [queryClient],
   )

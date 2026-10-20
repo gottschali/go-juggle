@@ -1,0 +1,73 @@
+import type { QueryClient } from '@tanstack/react-query'
+import { goalQueries } from '../api/goals'
+import { listQueries } from '../api/lists'
+import { planQueries } from '../api/plans'
+import { practiceQueries } from '../api/practice'
+import { reviewQueries } from '../api/reviews'
+import { statsQueries } from '../api/stats'
+import { trickQueries } from '../api/tricks'
+
+/**
+ * The cross-domain refreshes: one change to the practice log moves numbers
+ * on half a dozen screens, so the work of listing them is done once here
+ * rather than at each mutation. Each entry is a subtree key from an
+ * `api/*` factory, which covers every read under it.
+ */
+
+/** Refreshes everything computed from a trick's practice logs after one is added or removed. */
+export function invalidatePracticeData(queryClient: QueryClient, trickId: string) {
+  for (const queryKey of [
+    // The trick's stats, logs and pattern, and its place in the
+    // least-recently-practised order.
+    trickQueries.allForTrick(trickId),
+    trickQueries.allLeastRecent(),
+    // Goals (and the lists they sit on) measure progress from logs.
+    goalQueries.all(),
+    listQueries.all(),
+    // The summary counts and the activity calendar.
+    statsQueries.all(),
+    practiceQueries.allLogs(),
+    // A plan entry's progress against its bar is read from the session's
+    // logs on every request, so a log changes every open plan.
+    planQueries.all(),
+  ]) {
+    queryClient.invalidateQueries({ queryKey })
+  }
+}
+
+/**
+ * Refreshes what ending a session changes: the session itself, the
+ * activity calendar, and the review schedules, since the derived grading
+ * runs when the session ends (docs/adr/0002).
+ */
+export function invalidateSessionEnd(queryClient: QueryClient) {
+  for (const queryKey of [
+    practiceQueries.sessions().queryKey,
+    statsQueries.allActivity(),
+    planQueries.all(),
+    reviewQueries.all(),
+    trickQueries.allLeastRecent(),
+  ]) {
+    queryClient.invalidateQueries({ queryKey })
+  }
+}
+
+/**
+ * Refetches what shows a goal: the goal lists (a trick's and the
+ * profile's), the trick lists the goals sit on, and the activity
+ * heatmap's achievements.
+ */
+export function invalidateGoals(queryClient: QueryClient) {
+  for (const queryKey of [goalQueries.all(), listQueries.all(), statsQueries.allActivity()]) {
+    queryClient.invalidateQueries({ queryKey })
+  }
+}
+
+/**
+ * Refetches everything after a login or a logout. Every read is scoped to
+ * the signed-in user, so the whole cache goes stale at once; that is also
+ * why the lists query does not carry the login state in its key.
+ */
+export function invalidateSession(queryClient: QueryClient) {
+  queryClient.invalidateQueries()
+}

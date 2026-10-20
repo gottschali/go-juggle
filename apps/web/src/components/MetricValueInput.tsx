@@ -1,7 +1,7 @@
 import { NumberInput, Text, TextInput, Tooltip, UnstyledButton } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { fetchSiteswapInfo } from '../api/siteswap'
+import { siteswapQueries } from '../api/siteswap'
 import type { Metric } from '../api/types'
 import { dangerColor } from '../colors'
 import { parseCatches } from '../lib/rounds'
@@ -38,8 +38,7 @@ function CatchesInput({
   siteswap,
 }: Pick<MetricValueInputProps, 'value' | 'onValueChange' | 'siteswap'>) {
   const infoQuery = useQuery({
-    queryKey: ['siteswap-info', siteswap],
-    queryFn: () => fetchSiteswapInfo(siteswap!),
+    ...siteswapQueries.info(siteswap ?? ''),
     enabled: Boolean(siteswap),
     staleTime: Infinity,
   })

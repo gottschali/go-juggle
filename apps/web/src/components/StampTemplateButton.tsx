@@ -6,6 +6,7 @@ import { StampTemplateIcon, UpNextIcon } from '../icons'
 import { errorMessage } from '../api/auth'
 import { isoDate } from '../api/stats'
 import { stampTemplate } from '../api/templates'
+import { planQueries } from '../api/plans'
 import { planHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor, neutralColor } from '../colors'
@@ -34,7 +35,7 @@ export function StampTemplateButton({
     onSuccess: (plan) => {
       setError(null)
       setOpened(false)
-      queryClient.invalidateQueries({ queryKey: ['practice-plans'] })
+      queryClient.invalidateQueries({ queryKey: planQueries.all() })
       navigate(planHref(plan.id))
     },
     onError: async (err) => setError(await errorMessage(err)),

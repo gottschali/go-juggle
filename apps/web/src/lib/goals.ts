@@ -1,4 +1,3 @@
-import type { QueryClient } from '@tanstack/react-query'
 import type { Goal, Metric } from '../api/types'
 import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
@@ -172,14 +171,4 @@ export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'
     case 'added':
       return sorted
   }
-}
-
-/**
- * Refetches what shows a goal: the goal lists (a trick's and the
- * profile's), the trick lists the goals sit on, and the activity
- * heatmap's achievements.
- */
-export function invalidateGoals(queryClient: QueryClient) {
-  for (const key of ['goals', 'lists', 'list', 'list-entries', 'activity'])
-    queryClient.invalidateQueries({ queryKey: [key] })
 }

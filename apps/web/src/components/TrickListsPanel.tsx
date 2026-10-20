@@ -63,12 +63,9 @@ import { errorMessage } from '../api/auth'
 import {
   addToList,
   deleteList,
-  discoverLists,
-  fetchList,
-  fetchListEntries,
-  fetchLists,
   followList,
   forkList,
+  listQueries,
   moveInList,
   removeFromList,
   removeGoalFromList,
@@ -77,10 +74,11 @@ import {
   type DiscoverSort,
   type ListFields,
 } from '../api/lists'
-import { createTrick, trickFieldsFromName, fetchReadableTricks, trickLabel } from '../api/tricks'
+import { createTrick, trickFieldsFromName, trickLabel, trickQueries } from '../api/tricks'
 import type { Goal, GoalStat, ListEntry, Metric, TrickList } from '../api/types'
 import { createGoal } from '../api/goals'
-import { goalCurrent, goalSummary, invalidateGoals, isStatGoal } from '../lib/goals'
+import { goalCurrent, goalSummary, isStatGoal } from '../lib/goals'
+import { invalidateGoals } from '../lib/invalidate'
 import { listOrderOptions, sortLists, type ListOrder } from '../lib/listSort'
 import { CompletionProgress } from './CompletionProgress'
 import { GoalAchieveButton } from './GoalAchieveButton'
@@ -149,9 +147,7 @@ function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'c
     mutationFn: () =>
       list.following ? unfollowList(list.id) : followList(list.id).then(() => undefined),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['lists'] })
-      queryClient.invalidateQueries({ queryKey: ['lists-discover'] })
-      queryClient.invalidateQueries({ queryKey: ['list', list.id] })
+      queryClient.invalidateQueries({ queryKey: listQueries.all() })
     },
   })
   return (
@@ -287,14 +283,12 @@ function DiscoverLists() {
   const [sort, setSort] = useState<DiscoverSort>('popular')
   const [page, setPage] = useState(1)
   const query = useQuery({
-    queryKey: ['lists-discover', debouncedSearch, sort, page],
-    queryFn: () =>
-      discoverLists({
-        q: debouncedSearch,
-        sort,
-        limit: DISCOVER_PAGE_SIZE,
-        offset: (page - 1) * DISCOVER_PAGE_SIZE,
-      }),
+    ...listQueries.discover({
+      q: debouncedSearch,
+      sort,
+      limit: DISCOVER_PAGE_SIZE,
+      offset: (page - 1) * DISCOVER_PAGE_SIZE,
+    }),
     placeholderData: keepPreviousData,
   })
   const total = query.data?.total ?? 0
@@ -370,7 +364,7 @@ function ListsOverview() {
   const [order, setOrder] = useState<ListOrder>('progress')
   const loggedIn = Boolean(useCurrentUser().data)
   // Without an account this is just the built-in lists.
-  const listsQuery = useQuery({ queryKey: ['lists', loggedIn], queryFn: fetchLists })
+  const listsQuery = useQuery(listQueries.list())
 
   const lists = listsQuery.data ?? []
   return (
@@ -647,16 +641,13 @@ function EntryRow({
 /** Picks any readable trick (or creates a new one by name) and appends it to the list. */
 function AddTrickPicker({ listId, entries }: { listId: string; entries: ListEntry[] }) {
   const queryClient = useQueryClient()
-  const tricksQuery = useQuery({ queryKey: ['tricks-readable'], queryFn: fetchReadableTricks })
+  const tricksQuery = useQuery(trickQueries.readable())
   const onList = new Set(entries.map((e) => e.trick.id))
   const options = (tricksQuery.data ?? [])
     .filter((t) => !onList.has(t.id))
     .map((t) => ({ value: t.id, label: trickLabel(t) }))
 
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ['list-entries', listId] })
-    queryClient.invalidateQueries({ queryKey: ['lists'] })
-  }
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: listQueries.all() })
   const add = useMutation({
     mutationFn: (trickId: string) => addToList(listId, trickId),
     onSuccess: invalidate,
@@ -668,8 +659,7 @@ function AddTrickPicker({ listId, entries }: { listId: string; entries: ListEntr
     },
     onSuccess: () => {
       invalidate()
-      queryClient.invalidateQueries({ queryKey: ['tricks'] })
-      queryClient.invalidateQueries({ queryKey: ['tricks-readable'] })
+      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
   })
 
@@ -689,8 +679,8 @@ function AddTrickPicker({ listId, entries }: { listId: string; entries: ListEntr
 function ListEntries({ list }: { list: TrickList }) {
   const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
-  const key = ['list-entries', list.id]
-  const entriesQuery = useQuery({ queryKey: key, queryFn: () => fetchListEntries(list.id) })
+  const key = listQueries.entries(list.id).queryKey
+  const entriesQuery = useQuery(listQueries.entries(list.id))
   const [moveError, setMoveError] = useState<string | null>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -721,7 +711,7 @@ function ListEntries({ list }: { list: TrickList }) {
     mutationFn: (trickId: string) => removeFromList(list.id, trickId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: key })
-      queryClient.invalidateQueries({ queryKey: ['lists'] })
+      queryClient.invalidateQueries({ queryKey: listQueries.all() })
     },
   })
 
@@ -794,8 +784,7 @@ function ForkButton({ list }: { list: TrickList }) {
   const fork = useMutation({
     mutationFn: () => forkList(list.id, uuidv7()),
     onSuccess: (copy) => {
-      queryClient.invalidateQueries({ queryKey: ['lists'] })
-      queryClient.invalidateQueries({ queryKey: ['list', list.id] })
+      queryClient.invalidateQueries({ queryKey: listQueries.all() })
       navigate(listHref(copy.id))
     },
   })
@@ -825,7 +814,7 @@ function ListDetail({
 }) {
   const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
-  const listQuery = useQuery({ queryKey: ['list', listId], queryFn: () => fetchList(listId) })
+  const listQuery = useQuery(listQueries.detail(listId))
   const [editing, setEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -835,15 +824,15 @@ function ListDetail({
     onSuccess: (updated) => {
       setEditing(false)
       setError(null)
-      queryClient.setQueryData(['list', listId], updated)
-      queryClient.invalidateQueries({ queryKey: ['lists'] })
+      queryClient.setQueryData(listQueries.detail(listId).queryKey, updated)
+      queryClient.invalidateQueries({ queryKey: listQueries.all() })
     },
     onError: async (err) => setError(await errorMessage(err)),
   })
   const remove = useMutation({
     mutationFn: () => deleteList(listId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['lists'] })
+      queryClient.invalidateQueries({ queryKey: listQueries.all() })
       onDeleted()
     },
   })
