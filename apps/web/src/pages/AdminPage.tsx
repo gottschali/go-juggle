@@ -19,11 +19,25 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DataTable } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
-import { fetchAdminStats, fetchAdminUsers, resetUserPassword, setUserBanned, type AdminUser } from '../api/admin'
+import {
+  fetchAdminStats,
+  fetchAdminUsers,
+  resetUserPassword,
+  setUserBanned,
+  type AdminUser,
+} from '../api/admin'
 import { errorMessage } from '../api/auth'
 import { TimeBarChart } from '../components/charts/TimeBarChart'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { AdminIcon, BanIcon, CopyIcon, DoneIcon, MoreIcon, PasswordIcon, SearchIcon } from '../icons'
+import {
+  AdminIcon,
+  BanIcon,
+  CopyIcon,
+  DoneIcon,
+  MoreIcon,
+  PasswordIcon,
+  SearchIcon,
+} from '../icons'
 import { timeAgo } from '../lib/relativeTime'
 import { dangerColor, neutralColor } from '../colors'
 
@@ -46,7 +60,12 @@ function StatTile({ label, value, hint }: { label: string; value: number; hint?:
   )
 }
 
-const weekFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const weekFormat = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
 
 function Stats() {
   const statsQuery = useQuery({ queryKey: ['admin-stats'], queryFn: fetchAdminStats })
@@ -68,7 +87,11 @@ function Stats() {
       <SimpleGrid cols={{ base: 2, sm: 4, md: 7 }} spacing="sm">
         <StatTile label="Accounts" value={stats.users} />
         <StatTile label="New this week" value={stats.newWeek} />
-        <StatTile label="Active today" value={stats.activeDay} hint="used the app in the last 24 hours" />
+        <StatTile
+          label="Active today"
+          value={stats.activeDay}
+          hint="used the app in the last 24 hours"
+        />
         <StatTile label="Active this week" value={stats.activeWeek} hint="in the last 7 days" />
         <StatTile label="Active this month" value={stats.activeMonth} hint="in the last 30 days" />
         <StatTile label="Banned" value={stats.banned} />
@@ -80,7 +103,11 @@ function Stats() {
           <Text size="xs" c="dimmed">
             The last 52 weeks; weeks start on Monday (UTC).
           </Text>
-          <TimeBarChart data={signups} valueLabel="sign-ups" formatTime={(t) => `Week of ${weekFormat.format(t)}`} />
+          <TimeBarChart
+            data={signups}
+            valueLabel="sign-ups"
+            formatTime={(t) => `Week of ${weekFormat.format(t)}`}
+          />
         </Stack>
       </Paper>
     </Stack>
@@ -88,14 +115,22 @@ function Stats() {
 }
 
 /** Shows a freshly reset password once, for the admin to pass on. */
-function NewPasswordModal({ user, password, onClose }: { user: AdminUser | null; password: string | null; onClose: () => void }) {
+function NewPasswordModal({
+  user,
+  password,
+  onClose,
+}: {
+  user: AdminUser | null
+  password: string | null
+  onClose: () => void
+}) {
   return (
     <Modal opened={Boolean(user && password)} onClose={onClose} title="Password reset">
       {user && password ? (
         <Stack gap="sm">
           <Text size="sm">
-            {user.username} ({user.email}) has a new password and was logged out everywhere. Pass it on; it is not
-            shown again.
+            {user.username} ({user.email}) has a new password and was logged out everywhere. Pass it
+            on; it is not shown again.
           </Text>
           <Group gap="xs">
             <Code fz="md">{password}</Code>
@@ -122,10 +157,15 @@ function Users({ selfId }: { selfId: string }) {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [debounced] = useDebouncedValue(search.trim(), 300)
-  const usersQuery = useQuery({ queryKey: ['admin-users', debounced], queryFn: () => fetchAdminUsers(debounced) })
+  const usersQuery = useQuery({
+    queryKey: ['admin-users', debounced],
+    queryFn: () => fetchAdminUsers(debounced),
+  })
   const [error, setError] = useState<string | null>(null)
   const [reset, setReset] = useState<{ user: AdminUser; password: string } | null>(null)
-  const [confirming, setConfirming] = useState<{ user: AdminUser; action: 'ban' | 'reset' } | null>(null)
+  const [confirming, setConfirming] = useState<{ user: AdminUser; action: 'ban' | 'reset' } | null>(
+    null,
+  )
   const [page, setPage] = useState(1)
   const users = usersQuery.data ?? []
   const lastPage = Math.max(1, Math.ceil(users.length / PAGE_SIZE))
@@ -136,7 +176,8 @@ function Users({ selfId }: { selfId: string }) {
     queryClient.invalidateQueries({ queryKey: ['admin-stats'] })
   }
   const ban = useMutation({
-    mutationFn: ({ user, banned }: { user: AdminUser; banned: boolean }) => setUserBanned(user.id, banned),
+    mutationFn: ({ user, banned }: { user: AdminUser; banned: boolean }) =>
+      setUserBanned(user.id, banned),
     onSuccess: () => {
       setError(null)
       setConfirming(null)
@@ -209,8 +250,16 @@ function Users({ selfId }: { selfId: string }) {
             ),
           },
           { accessor: 'email' },
-          { accessor: 'createdAt', title: 'Joined', render: (u) => new Date(u.createdAt).toLocaleDateString() },
-          { accessor: 'lastSeenAt', title: 'Last seen', render: (u) => (u.lastSeenAt ? timeAgo(u.lastSeenAt) : 'never') },
+          {
+            accessor: 'createdAt',
+            title: 'Joined',
+            render: (u) => new Date(u.createdAt).toLocaleDateString(),
+          },
+          {
+            accessor: 'lastSeenAt',
+            title: 'Last seen',
+            render: (u) => (u.lastSeenAt ? timeAgo(u.lastSeenAt) : 'never'),
+          },
           { accessor: 'tricks', textAlign: 'right' },
           { accessor: 'logs', title: 'Practice logs', textAlign: 'right' },
           {
@@ -221,20 +270,34 @@ function Users({ selfId }: { selfId: string }) {
               u.id === selfId ? null : (
                 <Menu position="bottom-end" shadow="md">
                   <Menu.Target>
-                    <ActionIcon variant="subtle" color={neutralColor} aria-label={`Actions for ${u.username}`}>
+                    <ActionIcon
+                      variant="subtle"
+                      color={neutralColor}
+                      aria-label={`Actions for ${u.username}`}
+                    >
                       <MoreIcon size={16} />
                     </ActionIcon>
                   </Menu.Target>
                   <Menu.Dropdown>
-                    <Menu.Item leftSection={<PasswordIcon size={14} />} onClick={() => setConfirming({ user: u, action: 'reset' })}>
+                    <Menu.Item
+                      leftSection={<PasswordIcon size={14} />}
+                      onClick={() => setConfirming({ user: u, action: 'reset' })}
+                    >
                       Reset password
                     </Menu.Item>
                     {u.bannedAt ? (
-                      <Menu.Item leftSection={<BanIcon size={14} />} onClick={() => ban.mutate({ user: u, banned: false })}>
+                      <Menu.Item
+                        leftSection={<BanIcon size={14} />}
+                        onClick={() => ban.mutate({ user: u, banned: false })}
+                      >
                         Lift ban
                       </Menu.Item>
                     ) : (
-                      <Menu.Item color={dangerColor} leftSection={<BanIcon size={14} />} onClick={() => setConfirming({ user: u, action: 'ban' })}>
+                      <Menu.Item
+                        color={dangerColor}
+                        leftSection={<BanIcon size={14} />}
+                        onClick={() => setConfirming({ user: u, action: 'ban' })}
+                      >
                         Ban
                       </Menu.Item>
                     )}
@@ -275,7 +338,11 @@ function Users({ selfId }: { selfId: string }) {
           </Stack>
         ) : null}
       </Modal>
-      <NewPasswordModal user={reset?.user ?? null} password={reset?.password ?? null} onClose={() => setReset(null)} />
+      <NewPasswordModal
+        user={reset?.user ?? null}
+        password={reset?.password ?? null}
+        onClose={() => setReset(null)}
+      />
     </Stack>
   )
 }

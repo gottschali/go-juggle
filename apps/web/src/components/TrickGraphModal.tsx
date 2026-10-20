@@ -1,4 +1,14 @@
-import { Alert, Box, Chip, Group, Loader, Modal, SegmentedControl, Stack, Text } from '@mantine/core'
+import {
+  Alert,
+  Box,
+  Chip,
+  Group,
+  Loader,
+  Modal,
+  SegmentedControl,
+  Stack,
+  Text,
+} from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import * as d3 from 'd3'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -24,7 +34,15 @@ type SimNode = TrickGraphNode & d3.SimulationNodeDatum
 type SimLink = Omit<TrickGraphLink, 'source' | 'target'> & d3.SimulationLinkDatum<SimNode>
 
 /** The relations drawn with d3's force layout: drag nodes around, zoom and pan, click a trick to open it. */
-function TrickGraphView({ nodes, links, onPick }: { nodes: TrickGraphNode[]; links: TrickGraphLink[]; onPick: (id: string) => void }) {
+function TrickGraphView({
+  nodes,
+  links,
+  onPick,
+}: {
+  nodes: TrickGraphNode[]
+  links: TrickGraphLink[]
+  onPick: (id: string) => void
+}) {
   const svgRef = useRef<SVGSVGElement>(null)
   // Clicks read the latest onPick without redrawing the graph for a new one.
   const pickRef = useRef(onPick)
@@ -54,7 +72,10 @@ function TrickGraphView({ nodes, links, onPick }: { nodes: TrickGraphNode[]; lin
         .attr('fill', kindStyles[kind].color)
     }
     const g = svg.append('g')
-    const zoom = d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.1, 4]).on('zoom', (ev) => g.attr('transform', ev.transform))
+    const zoom = d3
+      .zoom<SVGSVGElement, unknown>()
+      .scaleExtent([0.1, 4])
+      .on('zoom', (ev) => g.attr('transform', ev.transform))
     svg.call(zoom)
 
     const edge = g
@@ -78,7 +99,9 @@ function TrickGraphView({ nodes, links, onPick }: { nodes: TrickGraphNode[]; lin
     node
       .append('circle')
       .attr('r', NODE_RADIUS)
-      .attr('fill', (d) => (d.owned ? 'var(--mantine-primary-color-filled)' : themeVar(sharedTrickColor)))
+      .attr('fill', (d) =>
+        d.owned ? 'var(--mantine-primary-color-filled)' : themeVar(sharedTrickColor),
+      )
       .attr('stroke', 'var(--mantine-color-body)')
       .attr('stroke-width', 1.5)
     node.append('title').text((d) => d.label)
@@ -96,7 +119,13 @@ function TrickGraphView({ nodes, links, onPick }: { nodes: TrickGraphNode[]; lin
 
     const simulation = d3
       .forceSimulation<SimNode>(simNodes)
-      .force('link', d3.forceLink<SimNode, SimLink>(simLinks).id((d) => d.id).distance(90))
+      .force(
+        'link',
+        d3
+          .forceLink<SimNode, SimLink>(simLinks)
+          .id((d) => d.id)
+          .distance(90),
+      )
       .force('charge', d3.forceManyBody().strength(-260))
       .force('collide', d3.forceCollide(34))
       .force('x', d3.forceX(WIDTH / 2).strength(0.05))
@@ -105,7 +134,13 @@ function TrickGraphView({ nodes, links, onPick }: { nodes: TrickGraphNode[]; lin
       edge.attr('d', (d) => {
         const s = d.source as SimNode
         const t = d.target as SimNode
-        return straightPath(s.x ?? 0, s.y ?? 0, t.x ?? 0, t.y ?? 0, d.directed ? NODE_RADIUS + 3 : 0).d
+        return straightPath(
+          s.x ?? 0,
+          s.y ?? 0,
+          t.x ?? 0,
+          t.y ?? 0,
+          d.directed ? NODE_RADIUS + 3 : 0,
+        ).d
       })
       node.attr('transform', (d) => `translate(${d.x ?? 0},${d.y ?? 0})`)
     }
@@ -116,11 +151,18 @@ function TrickGraphView({ nodes, links, onPick }: { nodes: TrickGraphNode[]; lin
     draw()
     const xs = simNodes.map((n) => n.x ?? 0)
     const ys = simNodes.map((n) => n.y ?? 0)
-    const [minX, maxX, minY, maxY] = [Math.min(...xs) - 30, Math.max(...xs) + 170, Math.min(...ys) - 30, Math.max(...ys) + 30]
+    const [minX, maxX, minY, maxY] = [
+      Math.min(...xs) - 30,
+      Math.max(...xs) + 170,
+      Math.min(...ys) - 30,
+      Math.max(...ys) + 30,
+    ]
     const scale = Math.min(1.4, WIDTH / (maxX - minX), HEIGHT / (maxY - minY))
     svg.call(
       zoom.transform,
-      d3.zoomIdentity.translate((WIDTH - scale * (minX + maxX)) / 2, (HEIGHT - scale * (minY + maxY)) / 2).scale(scale),
+      d3.zoomIdentity
+        .translate((WIDTH - scale * (minX + maxX)) / 2, (HEIGHT - scale * (minY + maxY)) / 2)
+        .scale(scale),
     )
     simulation.on('tick', draw)
 
@@ -149,7 +191,14 @@ function TrickGraphView({ nodes, links, onPick }: { nodes: TrickGraphNode[]; lin
     }
   }, [nodes, links])
 
-  return <svg ref={svgRef} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width="100%" style={{ display: 'block', maxHeight: '70vh' }} />
+  return (
+    <svg
+      ref={svgRef}
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      width="100%"
+      style={{ display: 'block', maxHeight: '70vh' }}
+    />
+  )
 }
 
 /**
@@ -157,12 +206,25 @@ function TrickGraphView({ nodes, links, onPick }: { nodes: TrickGraphNode[]; lin
  * tricks as a graph, of the user's own tricks or of every trick they can
  * read (the built-in lists bring many). Opened from the trick library.
  */
-export function TrickGraphModal({ opened, onClose, onPick }: { opened: boolean; onClose: () => void; onPick: (trickId: string) => void }) {
+export function TrickGraphModal({
+  opened,
+  onClose,
+  onPick,
+}: {
+  opened: boolean
+  onClose: () => void
+  onPick: (trickId: string) => void
+}) {
   const [scope, setScope] = useState<'owned' | 'readable'>('owned')
   const [kinds, setKinds] = useState<string[]>(allKinds)
-  const graphQuery = useQuery({ queryKey: ['trick-graph', scope], queryFn: () => fetchTrickGraph(scope), enabled: opened })
+  const graphQuery = useQuery({
+    queryKey: ['trick-graph', scope],
+    queryFn: () => fetchTrickGraph(scope),
+    enabled: opened,
+  })
   const drawn = useMemo(
-    () => (graphQuery.data ? layoutTrickGraph(graphQuery.data, new Set(kinds as ReferenceKind[])) : null),
+    () =>
+      graphQuery.data ? layoutTrickGraph(graphQuery.data, new Set(kinds as ReferenceKind[])) : null,
     [graphQuery.data, kinds],
   )
 
@@ -182,7 +244,18 @@ export function TrickGraphModal({ opened, onClose, onPick }: { opened: boolean; 
           <Chip.Group multiple value={kinds} onChange={setKinds}>
             <Group gap={6}>
               {allKinds.map((kind) => (
-                <Chip key={kind} value={kind} size="xs" color={kind === 'prerequisite' ? referenceColors.prerequisite : kind === 'variation' ? referenceColors.variation : referenceColors.related}>
+                <Chip
+                  key={kind}
+                  value={kind}
+                  size="xs"
+                  color={
+                    kind === 'prerequisite'
+                      ? referenceColors.prerequisite
+                      : kind === 'variation'
+                        ? referenceColors.variation
+                        : referenceColors.related
+                  }
+                >
                   {kindStyles[kind].label}
                 </Chip>
               ))}
@@ -190,8 +263,8 @@ export function TrickGraphModal({ opened, onClose, onPick }: { opened: boolean; 
           </Chip.Group>
         </Group>
         <Text size="xs" c="dimmed">
-          Arrows point onwards: from a prerequisite to the trick it leads to, from a trick to its variations. Drag to rearrange,
-          scroll to zoom, click a trick to open it.
+          Arrows point onwards: from a prerequisite to the trick it leads to, from a trick to its
+          variations. Drag to rearrange, scroll to zoom, click a trick to open it.
         </Text>
         {graphQuery.isLoading ? <Loader size="sm" /> : null}
         {graphQuery.error ? (
@@ -206,7 +279,13 @@ export function TrickGraphModal({ opened, onClose, onPick }: { opened: boolean; 
           </Text>
         ) : null}
         {drawn && drawn.nodes.length > 0 ? (
-          <Box style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 'var(--mantine-radius-md)', overflow: 'hidden' }}>
+          <Box
+            style={{
+              border: '1px solid var(--mantine-color-default-border)',
+              borderRadius: 'var(--mantine-radius-md)',
+              overflow: 'hidden',
+            }}
+          >
             <TrickGraphView nodes={drawn.nodes} links={drawn.links} onPick={onPick} />
           </Box>
         ) : null}

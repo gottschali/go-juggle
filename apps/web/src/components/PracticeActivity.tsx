@@ -10,7 +10,10 @@ import { PracticeStreak } from './PracticeStreak'
 export function PracticeActivity() {
   const [end] = useState(() => new Date())
   const start = new Date(end.getFullYear() - 1, end.getMonth(), end.getDate() - 7)
-  const activityQuery = useQuery({ queryKey: ['activity', isoDate(end)], queryFn: () => fetchActivity(start, end) })
+  const activityQuery = useQuery({
+    queryKey: ['activity', isoDate(end)],
+    queryFn: () => fetchActivity(start, end),
+  })
   const activity = activityQuery.data
   if (activityQuery.isLoading) return <Loader size="sm" />
   if (!activity) return null

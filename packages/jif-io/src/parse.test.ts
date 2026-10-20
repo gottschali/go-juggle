@@ -64,7 +64,9 @@ describe('parseJif over passist fixtures', () => {
 
 describe('parseJif normalization', () => {
   it('expands 2-element points to [x, 0, z]', () => {
-    const jif = parseJif('{"jugglers":[{"position":[1.5,2],"lookAt":[0,0]}],"limbs":[],"props":[],"throws":[]}')
+    const jif = parseJif(
+      '{"jugglers":[{"position":[1.5,2],"lookAt":[0,0]}],"limbs":[],"props":[],"throws":[]}',
+    )
     expect(jif.jugglers[0].position).toEqual([1.5, 0, 2])
     expect(jif.jugglers[0].lookAt).toEqual([0, 0, 0])
   })
@@ -98,7 +100,11 @@ describe('parseJif rejects what is not JIF', () => {
   })
 
   it('rejects a point that is not 2 or 3 numbers', () => {
-    rejects('{"jugglers":[{"position":[1],"lookAt":[0,0,1]}],"limbs":[],"props":[],"throws":[]}', ['jugglers', 0, 'position'])
+    rejects('{"jugglers":[{"position":[1],"lookAt":[0,0,1]}],"limbs":[],"props":[],"throws":[]}', [
+      'jugglers',
+      0,
+      'position',
+    ])
   })
 
   it('rejects a throw to a limb that does not exist', () => {

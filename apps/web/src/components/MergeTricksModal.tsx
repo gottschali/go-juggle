@@ -6,7 +6,14 @@ import { mergeTricks, trickLabel } from '../api/tricks'
 import type { Trick } from '../api/types'
 import { dangerColor } from '../colors'
 import { MergeIcon } from '../icons'
-import { conflictingFields, defaultPicks, fieldValues, mergedInput, mergeFields, type MergeField } from '../lib/trickMerge'
+import {
+  conflictingFields,
+  defaultPicks,
+  fieldValues,
+  mergedInput,
+  mergeFields,
+  type MergeField,
+} from '../lib/trickMerge'
 
 /** The trick to keep by default: the first one with a name, else the first. */
 const defaultKeep = (tricks: Trick[]) => tricks.find((t) => t.name) ?? tricks[0]
@@ -68,7 +75,12 @@ export function MergeTricksModal({
   return (
     <Modal opened={opened} onClose={onClose} title={`Merge ${tricks.length} tricks`} size="lg">
       <Stack gap="md">
-        <Radio.Group label="Keep" description="The others' logs, goals, tags, links, relations, list places and notes move to it, and they are deleted." value={keep.id} onChange={pickKeep}>
+        <Radio.Group
+          label="Keep"
+          description="The others' logs, goals, tags, links, relations, list places and notes move to it, and they are deleted."
+          value={keep.id}
+          onChange={pickKeep}
+        >
           <Stack gap={4} mt={6}>
             {tricks.map((t) => (
               <Radio
@@ -93,7 +105,8 @@ export function MergeTricksModal({
         {conflicts.length > 0 ? (
           <Stack gap={6}>
             <Text size="sm" fw={500}>
-              The tricks disagree on {conflicts.length === 1 ? 'one field' : `${conflicts.length} fields`}: pick the merged
+              The tricks disagree on{' '}
+              {conflicts.length === 1 ? 'one field' : `${conflicts.length} fields`}: pick the merged
               trick's
             </Text>
             {conflicts.map((field) => (
@@ -143,7 +156,11 @@ export function MergeTricksModal({
           <Button variant="default" onClick={onClose}>
             Cancel
           </Button>
-          <Button leftSection={<MergeIcon size={16} />} onClick={() => merge.mutate()} loading={merge.isPending}>
+          <Button
+            leftSection={<MergeIcon size={16} />}
+            onClick={() => merge.mutate()}
+            loading={merge.isPending}
+          >
             Merge into {trickLabel(keep)}
           </Button>
         </Group>

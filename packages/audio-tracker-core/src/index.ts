@@ -10,7 +10,7 @@
 // replay harness (`replay.ts`) is NOT re-exported here: it depends on the
 // node-only audio backend and is imported directly by its test.
 
-export { JugglingTracker } from "./tracker";
+export { JugglingTracker } from './tracker'
 export {
   DEFAULT_CONFIG,
   type Frame,
@@ -19,20 +19,14 @@ export {
   type TrackerEvent,
   type RunEndReason,
   type DebugInfo,
-} from "./types";
+} from './types'
 export {
   SignalAdapter,
   DEFAULT_SIGNAL_ADAPTER_CONFIG,
   type SignalAdapterConfig,
-} from "./SignalAdapter";
-export {
-  synthesize,
-  periodicRun,
-  makeRng,
-  type BumpSpec,
-  type SynthOptions,
-} from "./synth";
-export { AudioProcessor } from "./AudioProcessor";
-export { AudioPreparer } from "./AudioPreparer";
-export { TrackerBridge } from "./TrackerBridge";
-export { Sequence, type Event } from "./sequence";
+} from './SignalAdapter'
+export { synthesize, periodicRun, makeRng, type BumpSpec, type SynthOptions } from './synth'
+export { AudioProcessor } from './AudioProcessor'
+export { AudioPreparer } from './AudioPreparer'
+export { TrackerBridge } from './TrackerBridge'
+export { Sequence, type Event } from './sequence'

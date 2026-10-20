@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  filterEntries,
-  groupBySiteswap,
-  plzDataUrl,
-  type PlzEntry,
-} from './plzData'
+import { filterEntries, groupBySiteswap, plzDataUrl, type PlzEntry } from './plzData'
 
 function entry(overrides: Partial<PlzEntry>): PlzEntry {
   return {

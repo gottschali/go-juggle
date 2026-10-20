@@ -36,7 +36,8 @@ export const CARRY_HANDLE_KNEE_FACTOR = 0.85
 export const CARRY_HANDLE_CEIL_FACTOR = 1.5
 const carryKnee = (chordCm: number) =>
   Math.min(MAX_TANGENT_OFFSET_CM / 2, CARRY_HANDLE_KNEE_FACTOR * chordCm)
-const carryCeiling = (chordCm: number) => Math.min(MAX_TANGENT_OFFSET_CM, CARRY_HANDLE_CEIL_FACTOR * chordCm)
+const carryCeiling = (chordCm: number) =>
+  Math.min(MAX_TANGENT_OFFSET_CM, CARRY_HANDLE_CEIL_FACTOR * chordCm)
 // C1 soft-saturation: identity for len<=knee, then knee + (ceiling-knee)*(1 -
 // e^-r) with r=(len-knee)/(ceiling-knee) -- value=knee and slope=1 at len=knee,
 // asymptotes to ceiling. Handles get bent (and lose the exact velocity match)
@@ -124,7 +125,10 @@ export interface CarryHandle {
  * Bezier spans + centripetal knots for a carry, shared by carryEval and
  * carryDebug so what the overlay draws is exactly what the sampler evaluates.
  */
-function carryHandles(seg: CarrySeg, beatDur: number): { handles: CarryHandle[]; knots: number[]; span: number } {
+function carryHandles(
+  seg: CarrySeg,
+  beatDur: number,
+): { handles: CarryHandle[]; knots: number[]; span: number } {
   const pts = seg.pts
   const knots = [0]
   for (let i = 1; i < pts.length; i++) {
@@ -153,7 +157,10 @@ function carryHandles(seg: CarrySeg, beatDur: number): { handles: CarryHandle[];
     const dtNext = knots[i + 1] - knots[i]
     const slopePrev = scale3(sub3(pts[i], pts[i - 1]), 1 / dtPrev)
     const slopeNext = scale3(sub3(pts[i + 1], pts[i]), 1 / dtNext)
-    return add3(scale3(slopePrev, dtNext / (dtPrev + dtNext)), scale3(slopeNext, dtPrev / (dtPrev + dtNext)))
+    return add3(
+      scale3(slopePrev, dtNext / (dtPrev + dtNext)),
+      scale3(slopeNext, dtPrev / (dtPrev + dtNext)),
+    )
   })
 
   const handles: CarryHandle[] = []

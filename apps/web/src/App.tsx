@@ -10,45 +10,53 @@ import {
   TextInput,
   Title,
   Tooltip,
-} from "@mantine/core";
-import { useDisclosure, useMediaQuery } from "@mantine/hooks";
-import { AccountIcon, AdminIcon } from "./icons";
-import { useMemo, useState } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { apps, dashboardLink, isExternalLink, navGroups, type AppMeta, type NavGroup, type NavItem } from "./appRegistry";
-import { ActiveSessionIndicator } from "./components/ActiveSessionIndicator";
-import { BuildInfo } from "./components/BuildInfo";
-import { SidebarFooter } from "./components/SidebarFooter";
-import { ColorSchemeSync } from "./components/ColorSchemeSync";
-import { ActiveSessionProvider } from "./context/ActiveSessionProvider";
-import { PracticeReminder } from "./components/PracticeReminder";
-import { GuidedTour } from "./components/GuidedTour";
-import { UpdateBanner } from "./components/UpdateBanner";
-import { useCurrentUser } from "./hooks/useCurrentUser";
-import { LoginButton } from "./components/LoginButton";
-import { useDetectedSiteswap } from "./hooks/useDetectedSiteswap";
-import { useEdgeSwipe } from "./hooks/useEdgeSwipe";
+} from '@mantine/core'
+import { useDisclosure, useMediaQuery } from '@mantine/hooks'
+import { AccountIcon, AdminIcon } from './icons'
+import { useMemo, useState } from 'react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import {
+  apps,
+  dashboardLink,
+  isExternalLink,
+  navGroups,
+  type AppMeta,
+  type NavGroup,
+  type NavItem,
+} from './appRegistry'
+import { ActiveSessionIndicator } from './components/ActiveSessionIndicator'
+import { BuildInfo } from './components/BuildInfo'
+import { SidebarFooter } from './components/SidebarFooter'
+import { ColorSchemeSync } from './components/ColorSchemeSync'
+import { ActiveSessionProvider } from './context/ActiveSessionProvider'
+import { PracticeReminder } from './components/PracticeReminder'
+import { GuidedTour } from './components/GuidedTour'
+import { UpdateBanner } from './components/UpdateBanner'
+import { useCurrentUser } from './hooks/useCurrentUser'
+import { LoginButton } from './components/LoginButton'
+import { useDetectedSiteswap } from './hooks/useDetectedSiteswap'
+import { useEdgeSwipe } from './hooks/useEdgeSwipe'
 
-const siteswapInfoApp = apps.find((app) => app.to === "/apps/info")!;
+const siteswapInfoApp = apps.find((app) => app.to === '/apps/info')!
 const siteswapInfoHref = (pattern: string) =>
-  `${siteswapInfoApp.to}?pattern=${encodeURIComponent(pattern)}`;
+  `${siteswapInfoApp.to}?pattern=${encodeURIComponent(pattern)}`
 
-const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`;
+const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
 
 /** Only shown to admins. */
 const adminLink: AppMeta = {
-  id: "admin",
-  label: "Admin",
-  to: "/admin",
+  id: 'admin',
+  label: 'Admin',
+  to: '/admin',
   Icon: AdminIcon,
-  description: "Account statistics and administration.",
-};
+  description: 'Account statistics and administration.',
+}
 
-const navLabel = (item: NavItem) => ("navLabel" in item && item.navLabel) || item.label;
+const navLabel = (item: NavItem) => ('navLabel' in item && item.navLabel) || item.label
 
 const isActive = (item: NavItem, pathname: string) =>
   !isExternalLink(item) &&
-  (pathname === item.to || (item.to !== "/" && pathname.startsWith(`${item.to}/`)));
+  (pathname === item.to || (item.to !== '/' && pathname.startsWith(`${item.to}/`)))
 
 /** A collapsible nav section; searching opens every group with a match. */
 function NavGroupLink({
@@ -57,15 +65,15 @@ function NavGroupLink({
   searching,
   onNavigate,
 }: {
-  group: NavGroup;
-  items: NavItem[];
-  searching: boolean;
-  onNavigate: () => void;
+  group: NavGroup
+  items: NavItem[]
+  searching: boolean
+  onNavigate: () => void
 }) {
-  const location = useLocation();
+  const location = useLocation()
   const [opened, setOpened] = useState(
     () => group.defaultOpened || group.items.some((item) => isActive(item, location.pathname)),
-  );
+  )
   return (
     <NavLink
       label={group.label}
@@ -99,25 +107,25 @@ function NavGroupLink({
         ),
       )}
     </NavLink>
-  );
+  )
 }
 
 function App() {
-  const [opened, { toggle, open, close }] = useDisclosure();
+  const [opened, { toggle, open, close }] = useDisclosure()
   // Below the navbar's breakpoint (sm) it's a drawer, opened by a swipe too.
-  const drawer = useMediaQuery("(max-width: 47.99em)") ?? false;
-  useEdgeSwipe({ enabled: drawer, opened, onOpen: open, onClose: close });
-  const [searchTerm, setSearchTerm] = useState("");
-  const location = useLocation();
-  const meQuery = useCurrentUser();
-  const navigate = useNavigate();
+  const drawer = useMediaQuery('(max-width: 47.99em)') ?? false
+  useEdgeSwipe({ enabled: drawer, opened, onOpen: open, onClose: close })
+  const [searchTerm, setSearchTerm] = useState('')
+  const location = useLocation()
+  const meQuery = useCurrentUser()
+  const navigate = useNavigate()
   // A siteswap typed into the search offers its Siteswap Info page.
-  const searchedSiteswap = useDetectedSiteswap(searchTerm, 150).info;
-  const normalizedSearch = searchTerm.trim().toLowerCase();
-  const searching = normalizedSearch !== "";
+  const searchedSiteswap = useDetectedSiteswap(searchTerm, 150).info
+  const normalizedSearch = searchTerm.trim().toLowerCase()
+  const searching = normalizedSearch !== ''
   const matches = (item: NavItem) =>
     navLabel(item).toLowerCase().includes(normalizedSearch) ||
-    item.label.toLowerCase().includes(normalizedSearch);
+    item.label.toLowerCase().includes(normalizedSearch)
   const filteredGroups = useMemo(
     () =>
       navGroups
@@ -125,51 +133,41 @@ function App() {
         .filter(({ items }) => items.length > 0),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [normalizedSearch],
-  );
-  const showDashboard = matches(dashboardLink);
+  )
+  const showDashboard = matches(dashboardLink)
 
   const leaveSearch = () => {
-    setSearchTerm("");
-    close();
-  };
+    setSearchTerm('')
+    close()
+  }
   // Enter opens the first match: the siteswap, else the first page.
   const openFirstMatch = () => {
     const first = searchedSiteswap
       ? siteswapInfoHref(searchTerm.trim())
       : [...(showDashboard ? [dashboardLink] : []), ...filteredGroups.flatMap(({ items }) => items)]
           .filter((item) => !isExternalLink(item))
-          .map((item) => (item as AppMeta).to)[0];
-    if (!first) return;
-    navigate(first);
-    leaveSearch();
-  };
+          .map((item) => (item as AppMeta).to)[0]
+    if (!first) return
+    navigate(first)
+    leaveSearch()
+  }
 
   return (
     <ActiveSessionProvider>
       <ColorSchemeSync />
       <AppShell
         header={{ height: 64 }}
-        navbar={{ width: 260, breakpoint: "sm", collapsed: { mobile: !opened } }}
+        navbar={{ width: 260, breakpoint: 'sm', collapsed: { mobile: !opened } }}
         padding="md"
       >
         <AppShell.Header>
           <Group h="100%" px="md" justify="space-between">
             <Group>
-              <Burger
-                opened={opened}
-                onClick={toggle}
-                hiddenFrom="sm"
-                size="sm"
-              />
+              <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
               <Group gap="xs">
                 <Anchor component={Link} to="/" c="inherit" underline="never">
                   <Group gap="xs">
-                    <img
-                      src={faviconUrl}
-                      alt="Go Juggle"
-                      width={24}
-                      height={24}
-                    />
+                    <img src={faviconUrl} alt="Go Juggle" width={24} height={24} />
                     <Title order={3}>Go Juggle</Title>
                   </Group>
                 </Anchor>
@@ -178,7 +176,7 @@ function App() {
             </Group>
 
             <Group gap="md">
-              <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: "nowrap" }}>
+              <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: 'nowrap' }}>
                 Juggling, Algorithms, and Math.
               </Text>
               {meQuery.data ? (
@@ -209,7 +207,7 @@ function App() {
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.currentTarget.value)}
               onKeyDown={(event) => {
-                if (event.key === "Enter") openFirstMatch();
+                if (event.key === 'Enter') openFirstMatch()
               }}
             />
           </AppShell.Section>
@@ -221,7 +219,7 @@ function App() {
                 label={`Siteswap Info: ${searchTerm.trim()}`}
                 description={
                   searchedSiteswap.name ||
-                  `${searchedSiteswap.props} ${searchedSiteswap.props === 1 ? "prop" : "props"}`
+                  `${searchedSiteswap.props} ${searchedSiteswap.props === 1 ? 'prop' : 'props'}`
                 }
                 leftSection={<siteswapInfoApp.Icon size={18} />}
                 onClick={leaveSearch}
@@ -274,7 +272,7 @@ function App() {
         </AppShell.Main>
       </AppShell>
     </ActiveSessionProvider>
-  );
+  )
 }
 
-export default App;
+export default App

@@ -31,13 +31,7 @@ export function CornerSettingsPopover({
     <Box className={classes.wrapper}>
       {children}
 
-      <Popover
-        opened={opened}
-        onChange={setOpened}
-        position="bottom-end"
-        withArrow
-        shadow="md"
-      >
+      <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow shadow="md">
         <Popover.Target>
           <Tooltip label={label} disabled={opened}>
             <ActionIcon

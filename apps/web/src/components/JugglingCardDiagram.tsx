@@ -32,7 +32,12 @@ interface JugglingCardDiagramProps {
  * a ground node where the bottom group is caught and re-thrown. Reusable
  * standalone, e.g. `<JugglingCardDiagram card={card} />`.
  */
-export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext }: JugglingCardDiagramProps) {
+export function JugglingCardDiagram({
+  card,
+  size = 96,
+  connectPrev,
+  connectNext,
+}: JugglingCardDiagramProps) {
   const { arrival, departure, continuations, isThrow } = card
   const arrivalY = nodeYPositions(arrival.length)
   const departureY = nodeYPositions(departure.length)
@@ -42,12 +47,20 @@ export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext 
 
   if (connectPrev) {
     arrivalY.forEach((y, i) => {
-      paths.push({ key: `stub-a-${i}`, d: `M 0 ${y} L ${LEFT_X} ${y}`, color: themeVar(cardColors.prop) })
+      paths.push({
+        key: `stub-a-${i}`,
+        d: `M 0 ${y} L ${LEFT_X} ${y}`,
+        color: themeVar(cardColors.prop),
+      })
     })
   }
   if (connectNext) {
     departureY.forEach((y, i) => {
-      paths.push({ key: `stub-d-${i}`, d: `M ${RIGHT_X} ${y} L ${WIDTH} ${y}`, color: themeVar(cardColors.prop) })
+      paths.push({
+        key: `stub-d-${i}`,
+        d: `M ${RIGHT_X} ${y} L ${WIDTH} ${y}`,
+        color: themeVar(cardColors.prop),
+      })
     })
   }
 
@@ -84,7 +97,13 @@ export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext 
   const cardLabel = `Card: ${arrival.join(',') || 'empty'} to ${departure.join(',') || 'empty'}${isThrow ? ', throw' : ', no throw'}`
 
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={size} height={size} role="img" aria-label={cardLabel}>
+    <svg
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      width={size}
+      height={size}
+      role="img"
+      aria-label={cardLabel}
+    >
       {paths.map((p) => (
         <path key={p.key} d={p.d} stroke={p.color} strokeWidth={2} fill="none" />
       ))}
@@ -98,7 +117,13 @@ export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext 
         />
       ))}
       {departure.map((value, i) => (
-        <CardNode key={`d${i}`} x={RIGHT_X} y={departureY[i]} value={value} color={themeVar(cardColors.prop)} />
+        <CardNode
+          key={`d${i}`}
+          x={RIGHT_X}
+          y={departureY[i]}
+          value={value}
+          color={themeVar(cardColors.prop)}
+        />
       ))}
       {isThrow && (
         <circle
@@ -117,8 +142,23 @@ export function JugglingCardDiagram({ card, size = 96, connectPrev, connectNext 
 function CardNode({ x, y, value, color }: { x: number; y: number; value: number; color: string }) {
   return (
     <g>
-      <circle cx={x} cy={y} r={NODE_RADIUS} fill={color} stroke="var(--mantine-color-body)" strokeWidth={1.5} />
-      <text x={x} y={y} textAnchor="middle" dy="0.32em" fontSize={11} fontWeight={700} fill="var(--mantine-color-white)">
+      <circle
+        cx={x}
+        cy={y}
+        r={NODE_RADIUS}
+        fill={color}
+        stroke="var(--mantine-color-body)"
+        strokeWidth={1.5}
+      />
+      <text
+        x={x}
+        y={y}
+        textAnchor="middle"
+        dy="0.32em"
+        fontSize={11}
+        fontWeight={700}
+        fill="var(--mantine-color-white)"
+      >
         {value}
       </text>
     </g>

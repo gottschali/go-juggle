@@ -5,7 +5,13 @@ import { accentColor } from '../colors'
 import { ballColors, themeVar } from '../colors'
 
 // Phosphor "Sphere" fill icon - inline SVG (viewBox 0 0 256 256)
-function SphereIcon({ size = 28, color = 'var(--mantine-color-text)' }: { size?: number; color?: string }) {
+function SphereIcon({
+  size = 28,
+  color = 'var(--mantine-color-text)',
+}: {
+  size?: number
+  color?: string
+}) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -42,16 +48,7 @@ export function PropsBallPicker(props: PropsBallPickerProps) {
 
   if (props.mode === 'input') {
     const { value, onChange, label = 'Props', min, w } = props
-    return (
-      <NumberInput
-        label={label}
-        min={min}
-        max={max}
-        value={value}
-        onChange={onChange}
-        w={w}
-      />
-    )
+    return <NumberInput label={label} min={min} max={max} value={value} onChange={onChange} w={w} />
   }
 
   const { value, onChange, ballSize = 24 } = props
@@ -78,7 +75,11 @@ function PickerBody({
         Props
       </Text>
       <Group gap={12} align="center" wrap="nowrap">
-        <Group gap={4} onMouseLeave={() => setHover(0)} style={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 2 }}>
+        <Group
+          gap={4}
+          onMouseLeave={() => setHover(0)}
+          style={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 2 }}
+        >
           {Array.from({ length: max }, (_, i) => {
             const n = i + 1
             const filled = n <= active
@@ -96,8 +97,8 @@ function PickerBody({
                   borderRadius: 6,
                   transition: 'transform 80ms ease',
                 }}
-                onMouseDown={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
-                onMouseUp={(e) => e.currentTarget.style.transform = ''}
+                onMouseDown={(e) => (e.currentTarget.style.transform = 'translateY(-2px)')}
+                onMouseUp={(e) => (e.currentTarget.style.transform = '')}
               >
                 <SphereIcon
                   size={ballSize}
@@ -113,11 +114,15 @@ function PickerBody({
             )
           })}
         </Group>
-        <Text size="sm" c="dimmed" style={{ fontVariantNumeric: 'tabular-nums', userSelect: 'none', whiteSpace: 'nowrap' }}>
+        <Text
+          size="sm"
+          c="dimmed"
+          style={{ fontVariantNumeric: 'tabular-nums', userSelect: 'none', whiteSpace: 'nowrap' }}
+        >
           <Text component="span" fw={700} size="md" c={accentColor}>
             {value}
-          </Text>
-          {' '}prop{value !== 1 ? 's' : ''}
+          </Text>{' '}
+          prop{value !== 1 ? 's' : ''}
         </Text>
       </Group>
     </div>

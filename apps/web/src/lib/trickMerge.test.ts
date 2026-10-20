@@ -3,7 +3,15 @@ import type { Trick } from '../api/types'
 import { conflictingFields, defaultPicks, fieldValues, mergedInput } from './trickMerge'
 
 const trick = (fields: Partial<Trick>): Trick =>
-  ({ id: fields.siteswap ?? fields.name, name: null, siteswap: null, description: null, difficulty: null, numProps: null, ...fields }) as Trick
+  ({
+    id: fields.siteswap ?? fields.name,
+    name: null,
+    siteswap: null,
+    description: null,
+    difficulty: null,
+    numProps: null,
+    ...fields,
+  }) as Trick
 
 const bare = trick({ siteswap: '1663', numProps: 4 })
 const named = trick({ name: 'Kronberg', siteswap: '6631', description: 'Up the hill', numProps: 4 })

@@ -1,7 +1,11 @@
 import type { ComboboxItem, ComboboxParsedItem, OptionsFilter } from '@mantine/core'
 import { matchesRotation } from './siteswapNotation'
 
-const words = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
 
 /**
  * Whether text matches a search loosely: the search as a whole appears in
@@ -23,7 +27,8 @@ export function matchesSearch(text: string, search: string): boolean {
  * matchesSearch, plus the rotations of a label that is bare siteswap
  * notation: a trick kept as 6631 is found by typing 1663.
  */
-const matchesOption = (label: string, search: string) => matchesSearch(label, search) || matchesRotation(label, search)
+const matchesOption = (label: string, search: string) =>
+  matchesSearch(label, search) || matchesRotation(label, search)
 
 /** A Mantine Select/MultiSelect `filter` that matches options with matchesOption. */
 export const looseOptionsFilter: OptionsFilter = ({ options, search }) =>

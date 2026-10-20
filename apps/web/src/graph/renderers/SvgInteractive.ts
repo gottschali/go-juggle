@@ -1,7 +1,14 @@
 import * as d3 from 'd3'
 import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../expert/ForceConfig'
 import { getLayout } from '../layouts/registry'
-import type { ForceHandle, LayoutId, Positions, SimLink, SimNode, SimulationLayout } from '../layouts/types'
+import type {
+  ForceHandle,
+  LayoutId,
+  Positions,
+  SimLink,
+  SimNode,
+  SimulationLayout,
+} from '../layouts/types'
 import type { StateEdge, StateGraphData, StateNode } from '../../lib/siteswapStateGraph'
 import { buildLinks, reconcileNodes } from './reconcile'
 import { edgeColor, edgePath, NODE_RADIUS } from './edgePath'
@@ -50,7 +57,10 @@ export interface SvgInteractive {
   destroy(): void
 }
 
-export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteractiveOpts): SvgInteractive {
+export function mountSvgInteractive(
+  container: SVGSVGElement,
+  opts: SvgInteractiveOpts,
+): SvgInteractive {
   const width = opts.width ?? DEFAULT_WIDTH
   const height = opts.height ?? DEFAULT_HEIGHT
 
@@ -68,52 +78,83 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
   svg.selectAll('*').remove()
   svg.attr('viewBox', `0 0 ${width} ${height}`).attr('width', '100%')
   const defs = svg.append('defs')
-  defs.append('marker')
+  defs
+    .append('marker')
     .attr('id', 'arrowhead')
-    .attr('viewBox', '0 0 10 10').attr('refX', 9).attr('refY', 5)
-    .attr('markerWidth', 6).attr('markerHeight', 6).attr('orient', 'auto-start-reverse')
-    .append('path').attr('d', 'M 0 0 L 10 5 L 0 10 z').attr('fill', 'context-stroke')
+    .attr('viewBox', '0 0 10 10')
+    .attr('refX', 9)
+    .attr('refY', 5)
+    .attr('markerWidth', 6)
+    .attr('markerHeight', 6)
+    .attr('orient', 'auto-start-reverse')
+    .append('path')
+    .attr('d', 'M 0 0 L 10 5 L 0 10 z')
+    .attr('fill', 'context-stroke')
   const g = svg.append('g')
   const edgesGroup = g.append('g').attr('class', 'edges')
   const nodesGroup = g.append('g').attr('class', 'nodes')
   svg.call(
-    d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.3, 4]).on('zoom', (ev) => g.attr('transform', ev.transform)),
+    d3
+      .zoom<SVGSVGElement, unknown>()
+      .scaleExtent([0.3, 4])
+      .on('zoom', (ev) => g.attr('transform', ev.transform)),
   )
 
   let edgeEls: d3.Selection<SVGGElement, SimLink, SVGGElement, unknown>
   let nodeEls: d3.Selection<SVGGElement, SimNode, SVGGElement, unknown>
 
   function bindData() {
-    edgeEls = edgesGroup.selectAll<SVGGElement, SimLink>('g.edge')
+    edgeEls = edgesGroup
+      .selectAll<SVGGElement, SimLink>('g.edge')
       .data(links, (d) => d.edge.id)
       .join(
         (enter) => {
           const e = enter.append('g').attr('class', 'edge')
           e.append('path').attr('class', classes.hitArea)
-          e.append('path').attr('class', classes.edgePath).attr('stroke-width', 2).attr('marker-end', 'url(#arrowhead)').attr('pointer-events', 'none')
+          e.append('path')
+            .attr('class', classes.edgePath)
+            .attr('stroke-width', 2)
+            .attr('marker-end', 'url(#arrowhead)')
+            .attr('pointer-events', 'none')
           e.append('text').attr('class', classes.edgeLabel)
           return e
         },
         (update) => update,
         (exit) => exit.remove(),
       )
-    edgeEls.select<SVGPathElement>(`.${classes.edgePath}`).attr('stroke', (d) => edgeColor(d.height))
-    edgeEls.select<SVGTextElement>(`.${classes.edgeLabel}`).attr('fill', (d) => edgeColor(d.height)).text((d) => d.displayLabel)
-    edgeEls.select<SVGPathElement>(`.${classes.hitArea}`).on('click', (_ev, d) => { if (!view.readOnly) edgeClickCb(d.edge.id) })
+    edgeEls
+      .select<SVGPathElement>(`.${classes.edgePath}`)
+      .attr('stroke', (d) => edgeColor(d.height))
+    edgeEls
+      .select<SVGTextElement>(`.${classes.edgeLabel}`)
+      .attr('fill', (d) => edgeColor(d.height))
+      .text((d) => d.displayLabel)
+    edgeEls.select<SVGPathElement>(`.${classes.hitArea}`).on('click', (_ev, d) => {
+      if (!view.readOnly) edgeClickCb(d.edge.id)
+    })
 
-    nodeEls = nodesGroup.selectAll<SVGGElement, SimNode>('g.node')
+    nodeEls = nodesGroup
+      .selectAll<SVGGElement, SimNode>('g.node')
       .data(nodes, (d) => d.id)
       .join(
         (enter) => {
           const n = enter.append('g').attr('class', 'node')
-          n.append('circle').attr('r', NODE_RADIUS).attr('fill', 'var(--mantine-color-body)').attr('stroke', themeVar(graphNodeColors.rest)).attr('stroke-width', 1.5)
-          n.append('text').attr('class', classes.nodeLabel).text((d) => d.id)
+          n.append('circle')
+            .attr('r', NODE_RADIUS)
+            .attr('fill', 'var(--mantine-color-body)')
+            .attr('stroke', themeVar(graphNodeColors.rest))
+            .attr('stroke-width', 1.5)
+          n.append('text')
+            .attr('class', classes.nodeLabel)
+            .text((d) => d.id)
           return n
         },
         (update) => update,
         (exit) => exit.remove(),
       )
-    nodeEls.on('click', (_ev, d) => { if (!view.readOnly) nodeClickCb(d.id) })
+    nodeEls.on('click', (_ev, d) => {
+      if (!view.readOnly) nodeClickCb(d.id)
+    })
     nodeEls.style('cursor', () => (view.readOnly ? null : 'pointer'))
   }
 
@@ -122,7 +163,10 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
     edgeEls.each(function (d) {
       const s = byId.get(nodeId(d.source))
       const t = byId.get(nodeId(d.target))
-      const sx = s?.x ?? 0, sy = s?.y ?? 0, tx = t?.x ?? 0, ty = t?.y ?? 0
+      const sx = s?.x ?? 0,
+        sy = s?.y ?? 0,
+        tx = t?.x ?? 0,
+        ty = t?.y ?? 0
       const { d: pd, labelX, labelY } = edgePath(sx, sy, tx, ty, d.perpOffset, d.isSelfLoop)
       d3.select(this).select(`.${classes.edgePath}`).attr('d', pd)
       d3.select(this).select(`.${classes.hitArea}`).attr('d', pd)
@@ -145,9 +189,13 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
       const hlNode = view.highlightNodeId ?? null
       circles
         .classed(classes.highlightNode, (d) => d.id === hlNode)
-        .attr('stroke', (d) => themeVar(d.id === hlNode ? graphNodeColors.next : graphNodeColors.rest))
+        .attr('stroke', (d) =>
+          themeVar(d.id === hlNode ? graphNodeColors.next : graphNodeColors.rest),
+        )
         // The glow (drop-shadow in currentColor) takes the stroke's color.
-        .style('color', (d) => themeVar(d.id === hlNode ? graphNodeColors.next : graphNodeColors.rest))
+        .style('color', (d) =>
+          themeVar(d.id === hlNode ? graphNodeColors.next : graphNodeColors.rest),
+        )
         .attr('stroke-width', (d) => (d.id === hlNode ? 3.5 : 1.5))
       return
     }
@@ -185,10 +233,22 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
   function attachDrag() {
     if (layoutId === 'force' && handle) {
       nodeEls.call(
-        d3.drag<SVGGElement, SimNode>()
-          .on('start', (ev, d) => { if (!ev.active) handle!.simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y })
-          .on('drag', (ev, d) => { d.fx = ev.x; d.fy = ev.y })
-          .on('end', (ev, d) => { if (!ev.active) handle!.simulation.alphaTarget(0); d.fx = null; d.fy = null }),
+        d3
+          .drag<SVGGElement, SimNode>()
+          .on('start', (ev, d) => {
+            if (!ev.active) handle!.simulation.alphaTarget(0.3).restart()
+            d.fx = d.x
+            d.fy = d.y
+          })
+          .on('drag', (ev, d) => {
+            d.fx = ev.x
+            d.fy = ev.y
+          })
+          .on('end', (ev, d) => {
+            if (!ev.active) handle!.simulation.alphaTarget(0)
+            d.fx = null
+            d.fy = null
+          }),
       )
     } else {
       nodeEls.on('.drag', null)
@@ -196,7 +256,10 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
   }
 
   function place() {
-    if (handle) { handle.stop(); handle = null }
+    if (handle) {
+      handle.stop()
+      handle = null
+    }
     const layout = getLayout(layoutId)
     if (layout.kind === 'simulation') {
       handle = (layout as SimulationLayout).create(nodes, links, { width, height })
@@ -204,7 +267,13 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
       handle.onTick(renderFrame)
     } else {
       const positions = layout.compute(graph, { width, height })
-      for (const n of nodes) { const p = positions[n.id]; if (p) { n.x = p.x; n.y = p.y } }
+      for (const n of nodes) {
+        const p = positions[n.id]
+        if (p) {
+          n.x = p.x
+          n.y = p.y
+        }
+      }
       renderFrame()
     }
     attachDrag()
@@ -222,7 +291,13 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
       const layout = getLayout(layoutId)
       if (layout.kind === 'static') {
         const positions = layout.compute(graph, { width, height })
-        for (const n of nodes) { const p = positions[n.id]; if (p) { n.x = p.x; n.y = p.y } }
+        for (const n of nodes) {
+          const p = positions[n.id]
+          if (p) {
+            n.x = p.x
+            n.y = p.y
+          }
+        }
       }
       renderFrame()
     }
@@ -256,7 +331,13 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
     graph = { nodes: [...graph.nodes, node], edges: graph.edges }
     nodes = [...nodes, sn]
     bindData()
-    if (handle) { handle.addNode(sn); handle.simulation.alpha(0.3).restart(); attachDrag() } else { renderFrame() }
+    if (handle) {
+      handle.addNode(sn)
+      handle.simulation.alpha(0.3).restart()
+      attachDrag()
+    } else {
+      renderFrame()
+    }
     applyView()
   }
 
@@ -265,7 +346,12 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
     graph = { nodes: graph.nodes, edges: [...graph.edges, edge] }
     links = buildLinks(graph)
     bindData()
-    if (handle) { handle.reconcile(nodes, links, 0.3); attachDrag() } else { renderFrame() }
+    if (handle) {
+      handle.reconcile(nodes, links, 0.3)
+      attachDrag()
+    } else {
+      renderFrame()
+    }
     applyView()
   }
 
@@ -281,7 +367,10 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
   }
 
   function destroy() {
-    if (handle) { handle.stop(); handle = null }
+    if (handle) {
+      handle.stop()
+      handle = null
+    }
     svg.on('.zoom', null)
     svg.selectAll('*').remove()
   }
@@ -298,8 +387,12 @@ export function mountSvgInteractive(container: SVGSVGElement, opts: SvgInteracti
     setLayout,
     setView,
     setForceConfig,
-    onEdgeClick: (cb) => { edgeClickCb = cb },
-    onNodeClick: (cb) => { nodeClickCb = cb },
+    onEdgeClick: (cb) => {
+      edgeClickCb = cb
+    },
+    onNodeClick: (cb) => {
+      nodeClickCb = cb
+    },
     addNode,
     addEdge,
     settle,

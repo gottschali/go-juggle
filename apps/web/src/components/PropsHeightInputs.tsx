@@ -17,7 +17,13 @@ export function PropsHeightInputs({
   return (
     <Group grow>
       <PropsBallPicker mode="input" min={1} max={20} value={propsValue} onChange={onPropsChange} />
-      <NumberInput label="Max height" min={0} max={20} value={heightValue} onChange={onHeightChange} />
+      <NumberInput
+        label="Max height"
+        min={0}
+        max={20}
+        value={heightValue}
+        onChange={onHeightChange}
+      />
     </Group>
   )
 }

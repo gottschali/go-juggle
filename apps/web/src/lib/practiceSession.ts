@@ -9,7 +9,11 @@ const ms = (iso: string) => new Date(iso).getTime()
  * now, or the start of the pause it's in), less the time spent paused.
  */
 export function practicedSeconds(session: SessionTimes, now = Date.now()): number {
-  const until = session.endedAt ? ms(session.endedAt) : session.pausedAt ? ms(session.pausedAt) : now
+  const until = session.endedAt
+    ? ms(session.endedAt)
+    : session.pausedAt
+      ? ms(session.pausedAt)
+      : now
   return Math.max(0, (until - ms(session.startedAt)) / 1000 - session.pausedSeconds)
 }
 
@@ -23,13 +27,19 @@ export const MAX_SESSION_MS = 24 * 60 * 60 * 1000
  * in the server's own terms, or null if nothing is: neither in the
  * future, the end after the start, and at most a day between them.
  */
-export function sessionTimesProblem(startedAt: Date, endedAt: Date | null, now = new Date()): string | null {
-  if (Number.isNaN(startedAt.getTime()) || (endedAt && Number.isNaN(endedAt.getTime()))) return 'Enter a date and time.'
+export function sessionTimesProblem(
+  startedAt: Date,
+  endedAt: Date | null,
+  now = new Date(),
+): string | null {
+  if (Number.isNaN(startedAt.getTime()) || (endedAt && Number.isNaN(endedAt.getTime())))
+    return 'Enter a date and time.'
   if (startedAt > now) return "A session can't start in the future."
   if (!endedAt) return null
   if (endedAt > now) return "A session can't end in the future."
   if (endedAt <= startedAt) return 'A session has to end after it starts.'
-  if (endedAt.getTime() - startedAt.getTime() > MAX_SESSION_MS) return 'A session can last at most a day.'
+  if (endedAt.getTime() - startedAt.getTime() > MAX_SESSION_MS)
+    return 'A session can last at most a day.'
   return null
 }
 
@@ -57,7 +67,10 @@ export function lastLogAt(logs: Pick<PracticeLog, 'performedAt'>[]): number | nu
 }
 
 /** The last sign of life of a session: its start, last change (a pause, a resume, ...), or last log. */
-export function lastActivity(session: SessionActivity, logs: Pick<PracticeLog, 'performedAt'>[]): number {
+export function lastActivity(
+  session: SessionActivity,
+  logs: Pick<PracticeLog, 'performedAt'>[],
+): number {
   return Math.max(ms(session.startedAt), ms(session.updatedAt), lastLogAt(logs) ?? 0)
 }
 
@@ -66,9 +79,15 @@ export function lastActivity(session: SessionActivity, logs: Pick<PracticeLog, '
  * else half an hour after its last log (or its start), kept within what
  * the server accepts (after the start, at most a day, not in the future).
  */
-export function suggestedEnd(session: SessionTimes, logs: Pick<PracticeLog, 'performedAt'>[], now = Date.now()): Date {
+export function suggestedEnd(
+  session: SessionTimes,
+  logs: Pick<PracticeLog, 'performedAt'>[],
+  now = Date.now(),
+): Date {
   const start = ms(session.startedAt)
-  const guess = session.pausedAt ? ms(session.pausedAt) : (lastLogAt(logs) ?? start) + END_AFTER_LAST_LOG_MS
+  const guess = session.pausedAt
+    ? ms(session.pausedAt)
+    : (lastLogAt(logs) ?? start) + END_AFTER_LAST_LOG_MS
   const latest = Math.min(now, start + MAX_SESSION_MS)
   // Whole minutes, like the datetime-local inputs it's edited in.
   const minute = 60_000

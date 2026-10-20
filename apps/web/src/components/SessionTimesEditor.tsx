@@ -6,10 +6,16 @@ import { errorMessage } from '../api/auth'
 import { updatePracticeSessionTimes } from '../api/practice'
 import type { PracticeSession } from '../api/types'
 import { formatDuration } from '../lib/duration'
-import { fromLocalInput, practicedSeconds, sessionTimesProblem, toLocalInput } from '../lib/practiceSession'
+import {
+  fromLocalInput,
+  practicedSeconds,
+  sessionTimesProblem,
+  toLocalInput,
+} from '../lib/practiceSession'
 import { dangerColor, warningColor } from '../colors'
 
-const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+const when = (iso: string) =>
+  new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
 function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () => void }) {
   const queryClient = useQueryClient()
@@ -36,9 +42,21 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
   return (
     <Stack gap="xs" maw={520}>
       <Group gap="xs" align="flex-start" grow>
-        <TextInput type="datetime-local" size="xs" label="Started" value={start} onChange={(e) => setStart(e.currentTarget.value)} />
+        <TextInput
+          type="datetime-local"
+          size="xs"
+          label="Started"
+          value={start}
+          onChange={(e) => setStart(e.currentTarget.value)}
+        />
         {ended ? (
-          <TextInput type="datetime-local" size="xs" label="Ended" value={end} onChange={(e) => setEnd(e.currentTarget.value)} />
+          <TextInput
+            type="datetime-local"
+            size="xs"
+            label="Ended"
+            value={end}
+            onChange={(e) => setEnd(e.currentTarget.value)}
+          />
         ) : null}
       </Group>
       {problem ? (
@@ -52,7 +70,12 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
         </Alert>
       ) : null}
       <Group gap="xs">
-        <Button size="xs" onClick={() => save.mutate()} loading={save.isPending} disabled={problem !== null}>
+        <Button
+          size="xs"
+          onClick={() => save.mutate()}
+          loading={save.isPending}
+          disabled={problem !== null}
+        >
           Save
         </Button>
         <Button size="xs" variant="subtle" onClick={onDone}>
@@ -77,10 +100,17 @@ export function SessionTimesEditor({ session }: { session: PracticeSession }) {
     <Group gap="xs">
       <Text size="sm" c="dimmed">
         {when(session.startedAt)}
-        {session.endedAt ? ` to ${when(session.endedAt)}, ${formatDuration(practicedSeconds(session))} practiced` : ', still running'}
+        {session.endedAt
+          ? ` to ${when(session.endedAt)}, ${formatDuration(practicedSeconds(session))} practiced`
+          : ', still running'}
       </Text>
       <Tooltip label="Edit start and end">
-        <ActionIcon size="sm" variant="subtle" aria-label="Edit start and end" onClick={() => setEditing(true)}>
+        <ActionIcon
+          size="sm"
+          variant="subtle"
+          aria-label="Edit start and end"
+          onClick={() => setEditing(true)}
+        >
           <EditIcon size={14} />
         </ActionIcon>
       </Tooltip>

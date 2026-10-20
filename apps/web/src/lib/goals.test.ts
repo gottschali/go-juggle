@@ -18,13 +18,21 @@ describe('goalPresets', () => {
 
   it('recognises a goal the trick already has', () => {
     const [flash] = goalPresets(3)
-    expect(hasPreset([{ metric: 'catches', stat: 'best', comparator: 'gte', target: 3 }], flash)).toBe(true)
-    expect(hasPreset([{ metric: 'catches', stat: 'mean', comparator: 'gte', target: 3 }], flash)).toBe(false)
+    expect(
+      hasPreset([{ metric: 'catches', stat: 'best', comparator: 'gte', target: 3 }], flash),
+    ).toBe(true)
+    expect(
+      hasPreset([{ metric: 'catches', stat: 'mean', comparator: 'gte', target: 3 }], flash),
+    ).toBe(false)
   })
 })
 
 describe('sortGoals', () => {
-  const goal = (name: string, progress: number) => ({ trick: { name, siteswap: null }, progress, achieved: progress >= 1 })
+  const goal = (name: string, progress: number) => ({
+    trick: { name, siteswap: null },
+    progress,
+    achieved: progress >= 1,
+  })
   const goals = [goal('753', 0.2), goal('441', 1), goal('97531', 0.8), goal('5', 0)]
   const names = (gs: typeof goals) => gs.map((g) => g.trick.name)
 
@@ -57,9 +65,9 @@ describe('sortGoals', () => {
 
 describe('goalAchievedOn', () => {
   it('prefers the date the logs met the goal over the hand-made tick', () => {
-    expect(goalAchievedOn({ achievedOn: '2026-02-01T10:00:00Z', achievedAt: '2026-03-01T10:00:00Z' })).toBe(
-      '2026-02-01T10:00:00Z',
-    )
+    expect(
+      goalAchievedOn({ achievedOn: '2026-02-01T10:00:00Z', achievedAt: '2026-03-01T10:00:00Z' }),
+    ).toBe('2026-02-01T10:00:00Z')
     expect(goalAchievedOn({ achievedAt: '2026-03-01T10:00:00Z' })).toBe('2026-03-01T10:00:00Z')
     expect(goalAchievedOn({})).toBeNull()
   })

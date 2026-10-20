@@ -21,7 +21,15 @@ test('walking the corridors discovers a prime siteswap', async ({ page }) => {
 
   // Each press slides to the next junction: down to throw 4, down to throw 5,
   // right to its home, up to throw 3, left home, up to throw 1, left back to ↻.
-  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowUp', 'ArrowLeft']) {
+  for (const key of [
+    'ArrowDown',
+    'ArrowDown',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowLeft',
+    'ArrowUp',
+    'ArrowLeft',
+  ]) {
     await page.keyboard.press(key)
   }
 

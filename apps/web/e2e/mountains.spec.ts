@@ -26,9 +26,15 @@ test('shows every mountain on the map and in the table', async ({ page }) => {
   // Bachtel is 1115 m high: the height links to its Info page, and its
   // thumbnail to the full picture.
   const bachtel = rows.filter({ hasText: 'Bachtel' })
-  await expect(bachtel.getByRole('link', { name: '1115', exact: true })).toHaveAttribute('href', /\/apps\/info\?pattern=1115/)
+  await expect(bachtel.getByRole('link', { name: '1115', exact: true })).toHaveAttribute(
+    'href',
+    /\/apps\/info\?pattern=1115/,
+  )
   // Lazy-loaded below the fold, so check where it points rather than that it shows.
-  await expect(bachtel.getByRole('img', { name: 'Bachtel' })).toHaveAttribute('src', /mountains\/bachtel\.jpg$/)
+  await expect(bachtel.getByRole('img', { name: 'Bachtel' })).toHaveAttribute(
+    'src',
+    /mountains\/bachtel\.jpg$/,
+  )
   await expect(bachtel.locator('a[href*="commons.wikimedia.org"]')).toHaveCount(1)
 })
 

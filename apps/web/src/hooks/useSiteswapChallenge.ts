@@ -34,10 +34,17 @@ export interface SiteswapChallenge {
  * that name: an entry is done when its goal is ticked off, and partly
  * done when the goal of another entry with the same pattern is.
  */
-export function useSiteswapChallenge(spec: ChallengeSpec, entries: ChallengeEntry[]): SiteswapChallenge {
+export function useSiteswapChallenge(
+  spec: ChallengeSpec,
+  entries: ChallengeEntry[],
+): SiteswapChallenge {
   const me = useCurrentUser()
   const loggedIn = Boolean(me.data)
-  const listsQuery = useQuery({ queryKey: ['lists', loggedIn], queryFn: fetchLists, enabled: loggedIn })
+  const listsQuery = useQuery({
+    queryKey: ['lists', loggedIn],
+    queryFn: fetchLists,
+    enabled: loggedIn,
+  })
   const list = findChallenge(spec, listsQuery.data)
   const goals = useMemo(() => goalsByKey(spec, list), [spec, list])
   const statuses = useMemo(() => {

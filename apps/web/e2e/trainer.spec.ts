@@ -2,10 +2,7 @@ import { expect, test } from '@playwright/test'
 
 const currentChip = '[aria-current="true"]'
 
-
-test('play advances the reel and reset returns to the start', async ({
-  page,
-}) => {
+test('play advances the reel and reset returns to the start', async ({ page }) => {
   await page.goto('/apps/trainer')
 
   await expect(page.locator(currentChip)).toHaveText('9')
@@ -16,9 +13,10 @@ test('play advances the reel and reset returns to the start', async ({
   await page.getByRole('button', { name: 'Pause' }).click()
 
   await page.getByRole('button', { name: 'Reset to start' }).click()
-  await expect(
-    page.getByRole('button', { name: 'Jump to beat 1' }),
-  ).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('button', { name: 'Jump to beat 1' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
 })
 
 test('clicking a throw in the strip jumps to that beat', async ({ page }) => {
@@ -27,15 +25,14 @@ test('clicking a throw in the strip jumps to that beat', async ({ page }) => {
   // Beat 3 of 97531 is the throw "5".
   await page.getByRole('button', { name: 'Jump to beat 3' }).click()
 
-  await expect(
-    page.getByRole('button', { name: 'Jump to beat 3' }),
-  ).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('button', { name: 'Jump to beat 3' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
   await expect(page.locator(currentChip)).toHaveText('5')
 })
 
-test('fullscreen zen mode hides the chrome and Escape exits', async ({
-  page,
-}) => {
+test('fullscreen zen mode hides the chrome and Escape exits', async ({ page }) => {
   await page.goto('/apps/trainer')
 
   await expect(page.getByLabel('Siteswap pattern')).toBeVisible()
@@ -49,9 +46,7 @@ test('fullscreen zen mode hides the chrome and Escape exits', async ({
   await expect(page.getByLabel('Siteswap pattern')).toBeVisible()
 })
 
-test('the speed slider updates the beat duration and BPM label', async ({
-  page,
-}) => {
+test('the speed slider updates the beat duration and BPM label', async ({ page }) => {
   await page.goto('/apps/trainer')
 
   await expect(page.getByText('0.25 s/beat · 240 BPM')).toBeVisible()
@@ -63,9 +58,7 @@ test('the speed slider updates the beat duration and BPM label', async ({
   await expect(page.getByText('1.00 s/beat · 60 BPM')).toBeVisible()
 })
 
-test('an invalid pattern warns and empties the reel without disabling it', async ({
-  page,
-}) => {
+test('an invalid pattern warns and empties the reel without disabling it', async ({ page }) => {
   await page.goto('/apps/trainer')
 
   const input = page.getByLabel('Siteswap pattern')

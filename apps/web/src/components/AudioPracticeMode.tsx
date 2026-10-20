@@ -1,4 +1,14 @@
-import { ActionIcon, Badge, Button, Group, NumberInput, Paper, Stack, Text, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Group,
+  NumberInput,
+  Paper,
+  Stack,
+  Text,
+  Tooltip,
+} from '@mantine/core'
 import { DoneIcon, GoalIcon, PlayIcon, ResetIcon } from '../icons'
 import type { Sequence } from '@gojuggle/audio-tracker-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -34,11 +44,22 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
     case 'logged':
       return (
         <Group gap={4} wrap="nowrap">
-          <Badge size="sm" color={achievedColor} variant="light" leftSection={<DoneIcon size={10} />}>
+          <Badge
+            size="sm"
+            color={achievedColor}
+            variant="light"
+            leftSection={<DoneIcon size={10} />}
+          >
             {entry.trickLabel}
           </Badge>
           <Tooltip label="Undo: delete this log">
-            <ActionIcon size="sm" variant="subtle" color={neutralColor} aria-label="Undo log" onClick={() => void practice.unlog(seq)}>
+            <ActionIcon
+              size="sm"
+              variant="subtle"
+              color={neutralColor}
+              aria-label="Undo log"
+              onClick={() => void practice.unlog(seq)}
+            >
               <ResetIcon size={14} />
             </ActionIcon>
           </Tooltip>
@@ -77,7 +98,13 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
  * session if there is one. Runs below the noise floor are kept on screen
  * but not logged; every logged run can be undone from the run table.
  */
-export function AudioPracticeMode({ practice, onTrick }: { practice: PracticeLog; onTrick: (label: string) => void }) {
+export function AudioPracticeMode({
+  practice,
+  onTrick,
+}: {
+  practice: PracticeLog
+  onTrick: (label: string) => void
+}) {
   const queryClient = useQueryClient()
   const startSession = useMutation({
     mutationFn: () => createPracticeSession(uuidv7(), new Date().toISOString()),
@@ -106,15 +133,26 @@ export function AudioPracticeMode({ practice, onTrick }: { practice: PracticeLog
           <Group gap="md" align="flex-end" justify="space-between">
             <Text size="xs" c="dimmed">
               {session ? (
-                <>Adding to the session started {new Date(session.startedAt).toLocaleTimeString()}. </>
+                <>
+                  Adding to the session started {new Date(session.startedAt).toLocaleTimeString()}
+                  .{' '}
+                </>
               ) : (
                 <>Logging without a session. </>
               )}
-              {practice.loggedCatches > 0 ? `${practice.loggedCatches} catches logged so far.` : 'Each completed run is logged as it finishes.'}
+              {practice.loggedCatches > 0
+                ? `${practice.loggedCatches} catches logged so far.`
+                : 'Each completed run is logged as it finishes.'}
             </Text>
             <Group gap="xs" align="flex-end" wrap="nowrap">
               {session ? null : (
-                <Button size="xs" variant="light" leftSection={<PlayIcon size={14} />} onClick={() => startSession.mutate()} loading={startSession.isPending}>
+                <Button
+                  size="xs"
+                  variant="light"
+                  leftSection={<PlayIcon size={14} />}
+                  onClick={() => startSession.mutate()}
+                  loading={startSession.isPending}
+                >
                   Start session
                 </Button>
               )}
@@ -122,7 +160,11 @@ export function AudioPracticeMode({ practice, onTrick }: { practice: PracticeLog
                 size="xs"
                 w={150}
                 label="Skip runs under"
-                rightSection={<Text size="xs" c="dimmed" pr={28}>catches</Text>}
+                rightSection={
+                  <Text size="xs" c="dimmed" pr={28}>
+                    catches
+                  </Text>
+                }
                 rightSectionWidth={80}
                 min={1}
                 value={practice.minCatches}
@@ -132,7 +174,8 @@ export function AudioPracticeMode({ practice, onTrick }: { practice: PracticeLog
           </Group>
         ) : (
           <Text size="xs" c="dimmed">
-            Pick a trick to log each completed run automatically. Without one, the counter only counts.
+            Pick a trick to log each completed run automatically. Without one, the counter only
+            counts.
           </Text>
         )}
       </Stack>

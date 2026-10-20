@@ -1,5 +1,24 @@
-import { Alert, ActionIcon, Button, FileButton, Group, Loader, Stack, Table, Text, TextInput } from '@mantine/core'
-import { DeleteIcon, PrivacyIcon, RecordIcon, StopIcon, TableViewIcon, UploadIcon, WarningIcon } from '../icons'
+import {
+  Alert,
+  ActionIcon,
+  Button,
+  FileButton,
+  Group,
+  Loader,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+} from '@mantine/core'
+import {
+  DeleteIcon,
+  PrivacyIcon,
+  RecordIcon,
+  StopIcon,
+  TableViewIcon,
+  UploadIcon,
+  WarningIcon,
+} from '../icons'
 import { useAudioCounter } from '@gojuggle/audio-tracker-react'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useAudioPracticeLog } from '../hooks/useAudioPracticeLog'
@@ -34,10 +53,7 @@ export function AudioCounterPanel() {
   return (
     <Stack gap="md">
       {loggedIn ? (
-        <AudioPracticeMode
-          practice={practice}
-          onTrick={(label) => setPattern(label)}
-        />
+        <AudioPracticeMode practice={practice} onTrick={(label) => setPattern(label)} />
       ) : (
         <TextInput
           label="Pattern"
@@ -53,7 +69,13 @@ export function AudioCounterPanel() {
           color={dangerColor}
           variant={isRecording ? 'filled' : 'light'}
           className={isRecording ? classes.pulsing : undefined}
-          leftSection={isRecording ? <StopIcon size={18} weight="fill" /> : <RecordIcon size={18} weight="fill" />}
+          leftSection={
+            isRecording ? (
+              <StopIcon size={18} weight="fill" />
+            ) : (
+              <RecordIcon size={18} weight="fill" />
+            )
+          }
           onClick={toggle}
         >
           {isRecording ? 'Stop recording' : 'Start recording'}
@@ -65,9 +87,7 @@ export function AudioCounterPanel() {
               {...props}
               variant="default"
               disabled={isRecording || isAnalyzing}
-              leftSection={
-                isAnalyzing ? <Loader size={16} /> : <UploadIcon size={18} />
-              }
+              leftSection={isAnalyzing ? <Loader size={16} /> : <UploadIcon size={18} />}
             >
               {isAnalyzing ? 'Analyzing…' : 'Upload a recording'}
             </Button>
@@ -88,23 +108,28 @@ export function AudioCounterPanel() {
       ) : null}
 
       {error ? (
-        <Alert color={dangerColor} variant="light" icon={<WarningIcon size={18} />} title="Microphone unavailable">
-          {error}. Check that a microphone is connected and that this site is
-          allowed to use it, then try again.
+        <Alert
+          color={dangerColor}
+          variant="light"
+          icon={<WarningIcon size={18} />}
+          title="Microphone unavailable"
+        >
+          {error}. Check that a microphone is connected and that this site is allowed to use it,
+          then try again.
         </Alert>
       ) : null}
 
       <Alert color={neutralColor} variant="light" icon={<PrivacyIcon size={18} />}>
         <Text size="sm">
-          This is an early experiment with a very naive tracker: counts can
-          be inaccurate. We're working on making it more robust.
+          This is an early experiment with a very naive tracker: counts can be inaccurate. We're
+          working on making it more robust.
         </Text>
         <Text size="sm" mt={4}>
           Audio is processed entirely on your device and never leaves it.
         </Text>
         <Text size="sm" c="dimmed" mt={4}>
-          Counting works best in a quiet room. Background noise, music, or
-          conversation nearby can throw off the count.
+          Counting works best in a quiet room. Background noise, music, or conversation nearby can
+          throw off the count.
         </Text>
       </Alert>
 

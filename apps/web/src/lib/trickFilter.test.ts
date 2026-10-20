@@ -3,7 +3,19 @@ import type { Trick } from '../api/types'
 import { emptyTrickFilter, filterTricks, isFiltering, type TrickRow } from './trickFilter'
 
 const trick = (id: string, fields: Partial<Trick>): TrickRow => ({
-  trick: { id, name: null, siteswap: null, description: null, difficulty: null, numProps: null, props: null, owned: true, createdAt: '', updatedAt: '', ...fields },
+  trick: {
+    id,
+    name: null,
+    siteswap: null,
+    description: null,
+    difficulty: null,
+    numProps: null,
+    props: null,
+    owned: true,
+    createdAt: '',
+    updatedAt: '',
+    ...fields,
+  },
 })
 
 const rows = [
@@ -34,7 +46,12 @@ describe('filterTricks', () => {
   })
   it('filters by props, all given tags, and difficulty', () => {
     expect(ids(filterTricks(rows, { ...emptyTrickFilter, props: [5] }, tags))).toEqual(['c'])
-    expect(ids(filterTricks(rows, { ...emptyTrickFilter, tagIds: ['warmup', 'technical'] }, tags))).toEqual(['b'])
-    expect(ids(filterTricks(rows, { ...emptyTrickFilter, difficulty: [4, 10] }, tags))).toEqual(['b', 'c'])
+    expect(
+      ids(filterTricks(rows, { ...emptyTrickFilter, tagIds: ['warmup', 'technical'] }, tags)),
+    ).toEqual(['b'])
+    expect(ids(filterTricks(rows, { ...emptyTrickFilter, difficulty: [4, 10] }, tags))).toEqual([
+      'b',
+      'c',
+    ])
   })
 })

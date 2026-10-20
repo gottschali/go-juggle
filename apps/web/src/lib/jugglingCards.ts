@@ -133,7 +133,9 @@ export function newArrivalCounts(card: JugglingCard): Map<number, number> {
   if (!card.isThrow) return counts
 
   const embeddedAt = new Map<number, number>()
-  card.continuations.forEach((departureIndex, i) => embeddedAt.set(departureIndex, card.arrival[i + 1]))
+  card.continuations.forEach((departureIndex, i) =>
+    embeddedAt.set(departureIndex, card.arrival[i + 1]),
+  )
 
   card.departure.forEach((size, index) => {
     const extra = size - (embeddedAt.get(index) ?? 0)

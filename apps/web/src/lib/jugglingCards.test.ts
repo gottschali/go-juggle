@@ -4,19 +4,23 @@ import { enumerateCards, groupByArrival, isClosedSequence, newArrivalCounts } fr
 describe('enumerateCards - smallest cases', () => {
   test('b=0 has exactly 1 card (the empty no-throw card)', () => {
     const cards = enumerateCards(0, 1)
-    expect(cards).toEqual([
-      { arrival: [], departure: [], continuations: [], isThrow: false },
-    ])
+    expect(cards).toEqual([{ arrival: [], departure: [], continuations: [], isThrow: false }])
   })
 
   test('b=1, multiplex=1 has exactly 2 cards (b+1)', () => {
     const cards = enumerateCards(1, 1)
     expect(cards).toHaveLength(2)
     expect(cards).toContainEqual({
-      arrival: [1], departure: [1], continuations: [], isThrow: false,
+      arrival: [1],
+      departure: [1],
+      continuations: [],
+      isThrow: false,
     })
     expect(cards).toContainEqual({
-      arrival: [1], departure: [1], continuations: [], isThrow: true,
+      arrival: [1],
+      departure: [1],
+      continuations: [],
+      isThrow: true,
     })
   })
 
@@ -24,13 +28,43 @@ describe('enumerateCards - smallest cases', () => {
     const cards = enumerateCards(2, 2)
     expect(cards).toHaveLength(7)
     // Hand-verified against the paper (Section 2, Figure 4/5 construction):
-    expect(cards).toContainEqual({ arrival: [2], departure: [2], continuations: [], isThrow: false })
+    expect(cards).toContainEqual({
+      arrival: [2],
+      departure: [2],
+      continuations: [],
+      isThrow: false,
+    })
     expect(cards).toContainEqual({ arrival: [2], departure: [2], continuations: [], isThrow: true })
-    expect(cards).toContainEqual({ arrival: [2], departure: [1, 1], continuations: [], isThrow: true })
-    expect(cards).toContainEqual({ arrival: [1, 1], departure: [1, 1], continuations: [1], isThrow: false })
-    expect(cards).toContainEqual({ arrival: [1, 1], departure: [2], continuations: [0], isThrow: true })
-    expect(cards).toContainEqual({ arrival: [1, 1], departure: [1, 1], continuations: [0], isThrow: true })
-    expect(cards).toContainEqual({ arrival: [1, 1], departure: [1, 1], continuations: [1], isThrow: true })
+    expect(cards).toContainEqual({
+      arrival: [2],
+      departure: [1, 1],
+      continuations: [],
+      isThrow: true,
+    })
+    expect(cards).toContainEqual({
+      arrival: [1, 1],
+      departure: [1, 1],
+      continuations: [1],
+      isThrow: false,
+    })
+    expect(cards).toContainEqual({
+      arrival: [1, 1],
+      departure: [2],
+      continuations: [0],
+      isThrow: true,
+    })
+    expect(cards).toContainEqual({
+      arrival: [1, 1],
+      departure: [1, 1],
+      continuations: [0],
+      isThrow: true,
+    })
+    expect(cards).toContainEqual({
+      arrival: [1, 1],
+      departure: [1, 1],
+      continuations: [1],
+      isThrow: true,
+    })
   })
 
   test('rejects invalid balls/multiplex', () => {
@@ -144,7 +178,9 @@ describe('isClosedSequence', () => {
 
   test('true when the last departure equals the first arrival', () => {
     const cards = enumerateCards(2, 2)
-    const twoTwo = cards.find((c) => c.arrival.join() === '2' && c.departure.join() === '2' && c.isThrow)!
+    const twoTwo = cards.find(
+      (c) => c.arrival.join() === '2' && c.departure.join() === '2' && c.isThrow,
+    )!
     expect(isClosedSequence([twoTwo])).toBe(true)
   })
 
@@ -160,7 +196,9 @@ describe('Theorem 9 - period-1 pattern count equals partitions of b', () => {
     const partitions = [1, 1, 2, 3, 5, 7, 11, 15, 22] // p(0..8), OEIS A000041
     const selfLoopCount = (b: number) =>
       enumerateCards(b, Infinity).filter(
-        (c) => c.arrival.length === c.departure.length && c.arrival.every((v, i) => v === c.departure[i]),
+        (c) =>
+          c.arrival.length === c.departure.length &&
+          c.arrival.every((v, i) => v === c.departure[i]),
       ).length // tr(A_b): every closed walk of length 1, throw or no-throw
 
     let sumOfSmaller = 0

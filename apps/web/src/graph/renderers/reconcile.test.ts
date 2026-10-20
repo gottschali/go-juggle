@@ -36,7 +36,15 @@ describe('reconcileNodes', () => {
     const X: SimNode = { id: 'X', x: 200, y: 200 }
     const g = {
       nodes: [{ id: 'X' }, { id: 'Y' }],
-      edges: [{ id: 'X:Y:1', source: 'X', target: 'Y', label: '1', meta: { height: 1, isSelfLoop: false } }],
+      edges: [
+        {
+          id: 'X:Y:1',
+          source: 'X',
+          target: 'Y',
+          label: '1',
+          meta: { height: 1, isSelfLoop: false },
+        },
+      ],
     } as unknown as StateGraphData
     const next = reconcileNodes([X], g)
     const Y = next.find((n) => n.id === 'Y') as SimNode

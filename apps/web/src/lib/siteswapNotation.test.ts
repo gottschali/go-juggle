@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatThrows, isSameSiteswap, matchesRotation, parseVanillaThrows, throwToChar } from './siteswapNotation'
+import {
+  formatThrows,
+  isSameSiteswap,
+  matchesRotation,
+  parseVanillaThrows,
+  throwToChar,
+} from './siteswapNotation'
 
 describe('throwToChar', () => {
   it('uses digits then letters for throws of 10 and above', () => {

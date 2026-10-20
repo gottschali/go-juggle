@@ -12,7 +12,8 @@ import type { Bar, Criterion, CriterionSuggestion } from './types'
  */
 
 /** Every bar the user has set, for the places that need them all at once. */
-export const fetchCriteria = async (): Promise<Criterion[]> => apiClient.get('practice-criteria').json<Criterion[]>()
+export const fetchCriteria = async (): Promise<Criterion[]> =>
+  apiClient.get('practice-criteria').json<Criterion[]>()
 
 /** A trick's bar, or null when it has none, which is the usual case. */
 export const fetchTrickCriterion = async (trickId: string): Promise<Criterion | null> => {
@@ -25,7 +26,11 @@ export const fetchTrickCriterion = async (trickId: string): Promise<Criterion | 
 }
 
 /** Sets or replaces a trick's bar. The id is used only when the bar is new. */
-export const setTrickCriterion = async (trickId: string, id: string, bar: Bar): Promise<Criterion> =>
+export const setTrickCriterion = async (
+  trickId: string,
+  id: string,
+  bar: Bar,
+): Promise<Criterion> =>
   apiClient.put(`tricks/${trickId}/criterion`, { json: { id, bar } }).json<Criterion>()
 
 export const deleteTrickCriterion = async (trickId: string): Promise<void> => {
@@ -37,7 +42,10 @@ export const deleteTrickCriterion = async (trickId: string): Promise<void> => {
  * logs and never stored until they do. `bar` is null when there is too
  * little logged to suggest anything.
  */
-export const fetchCriterionSuggestion = async (trickId: string, side?: HandSide): Promise<CriterionSuggestion> =>
+export const fetchCriterionSuggestion = async (
+  trickId: string,
+  side?: HandSide,
+): Promise<CriterionSuggestion> =>
   apiClient
     .get(`tricks/${trickId}/criterion/suggestion`, { searchParams: { side: side ?? '' } })
     .json<CriterionSuggestion>()

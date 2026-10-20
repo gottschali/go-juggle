@@ -1,7 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import {
-  ActionIcon, Badge, Box, Code, Group, Paper, Stack, Text, Tooltip,
-} from '@mantine/core'
+import { ActionIcon, Badge, Box, Code, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
 import { ClearIcon } from '../icons'
 import {
   buildPatternOverlay,
@@ -60,12 +58,15 @@ export interface SiteswapStateGraphHandle {
 }
 
 interface SelectionSegment {
-  keys: string[]       // ordered edge ids
+  keys: string[] // ordered edge ids
   startSource: string
   currentTarget: string
 }
 
-interface Stats { nodes: number; edges: number }
+interface Stats {
+  nodes: number
+  edges: number
+}
 
 /** A vanilla state without its trailing (empty) beats: "11100" and "111" are one state. */
 function trimState(state: string): string {
@@ -111,11 +112,18 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       let filterSet: Set<string> | null = null
       if (overlay?.highlightPath && condensed) filterSet = new Set(overlay.highlightPath.nodeIds)
       const nodes = filterSet ? data.nodes.filter((n) => filterSet!.has(n.id)) : data.nodes
-      const edges = (filterSet ? data.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target)) : data.edges)
-        .filter((e) => !excludeHeights?.includes(e.meta!.height))
+      const edges = (
+        filterSet
+          ? data.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target))
+          : data.edges
+      ).filter((e) => !excludeHeights?.includes(e.meta!.height))
       const renderGraph =
         hideDeadEnds && excludeHeights && excludeHeights.length > 0
-          ? onCycles({ nodes, edges }, (n) => n.id, (e) => [e.source, e.target])
+          ? onCycles(
+              { nodes, edges },
+              (n) => n.id,
+              (e) => [e.source, e.target],
+            )
           : { nodes, edges }
       return { renderGraph, highlightEdgeIds: highlight }
     }, [data, patternView, condensed, excludeHeights, hideDeadEnds])
@@ -175,13 +183,15 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
         const seg = segs[i]
         if (seg.keys[seg.keys.length - 1] === key) {
           const newKeys = seg.keys.slice(0, -1)
-          const prev = newKeys.length > 0
-            ? linksRef.current.find((l) => l.edge.id === newKeys[newKeys.length - 1])
-            : undefined
+          const prev =
+            newKeys.length > 0
+              ? linksRef.current.find((l) => l.edge.id === newKeys[newKeys.length - 1])
+              : undefined
           const newTgt = prev ? nodeId(prev.target) : segs[i].startSource
-          const updated = newKeys.length === 0
-            ? segs.filter((_, j) => j !== i)
-            : segs.map((s, j) => (j === i ? { ...s, keys: newKeys, currentTarget: newTgt } : s))
+          const updated =
+            newKeys.length === 0
+              ? segs.filter((_, j) => j !== i)
+              : segs.map((s, j) => (j === i ? { ...s, keys: newKeys, currentTarget: newTgt } : s))
           commitSegments(updated, Math.min(i, updated.length - 1))
           return
         }
@@ -190,7 +200,9 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       // Does this edge continue an existing segment?
       for (let i = segs.length - 1; i >= 0; i--) {
         if (segs[i].currentTarget === src) {
-          const next = segs.map((s, j) => (j === i ? { ...s, keys: [...s.keys, key], currentTarget: tgt } : s))
+          const next = segs.map((s, j) =>
+            j === i ? { ...s, keys: [...s.keys, key], currentTarget: tgt } : s,
+          )
           commitSegments(next, i)
           return
         }
@@ -210,13 +222,20 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       if (currentPos === clickedId && activeSeg) {
         if (activeSeg.keys.length > 0) {
           const newKeys = activeSeg.keys.slice(0, -1)
-          const updated = newKeys.length === 0
-            ? segs.filter((_, j) => j !== activeIdx)
-            : segs.map((s, j) => {
-                if (j !== activeIdx) return s
-                const prev = linksRef.current.find((l) => l.edge.id === newKeys[newKeys.length - 1])
-                return { ...s, keys: newKeys, currentTarget: prev ? nodeId(prev.target) : s.startSource }
-              })
+          const updated =
+            newKeys.length === 0
+              ? segs.filter((_, j) => j !== activeIdx)
+              : segs.map((s, j) => {
+                  if (j !== activeIdx) return s
+                  const prev = linksRef.current.find(
+                    (l) => l.edge.id === newKeys[newKeys.length - 1],
+                  )
+                  return {
+                    ...s,
+                    keys: newKeys,
+                    currentTarget: prev ? nodeId(prev.target) : s.startSource,
+                  }
+                })
           commitSegments(updated, Math.min(activeIdx, updated.length - 1))
         } else {
           // Pending start: remove it
@@ -234,7 +253,9 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
         if (candidates.length > 0) {
           const best = candidates.reduce((a, b) => (a.height <= b.height ? a : b))
           const next = segs.map((s, j) =>
-            j === activeIdx ? { ...s, keys: [...s.keys, best.edge.id], currentTarget: clickedId } : s,
+            j === activeIdx
+              ? { ...s, keys: [...s.keys, best.edge.id], currentTarget: clickedId }
+              : s,
           )
           commitSegments(next, activeIdx)
           return
@@ -249,7 +270,10 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
         )
         commitSegments(updated, emptyIdx)
       } else {
-        commitSegments([...segs, { keys: [], startSource: clickedId, currentTarget: clickedId }], segs.length)
+        commitSegments(
+          [...segs, { keys: [], startSource: clickedId, currentTarget: clickedId }],
+          segs.length,
+        )
       }
     }
 
@@ -261,14 +285,26 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       const result: SelectionSegment[] = []
       for (let i = 0; i < segIdx; i++) result.push(segs[i])
       if (beforeKeys.length > 0) {
-        const lastLink = linksRef.current.find((l) => l.edge.id === beforeKeys[beforeKeys.length - 1])
-        result.push({ keys: beforeKeys, startSource: seg.startSource, currentTarget: lastLink ? nodeId(lastLink.target) : seg.startSource })
+        const lastLink = linksRef.current.find(
+          (l) => l.edge.id === beforeKeys[beforeKeys.length - 1],
+        )
+        result.push({
+          keys: beforeKeys,
+          startSource: seg.startSource,
+          currentTarget: lastLink ? nodeId(lastLink.target) : seg.startSource,
+        })
       }
       if (afterKeys.length > 0) {
         const removedLink = linksRef.current.find((l) => l.edge.id === seg.keys[keyIdx])
         const afterStart = removedLink ? nodeId(removedLink.target) : seg.currentTarget
-        const lastAfterLink = linksRef.current.find((l) => l.edge.id === afterKeys[afterKeys.length - 1])
-        result.push({ keys: afterKeys, startSource: afterStart, currentTarget: lastAfterLink ? nodeId(lastAfterLink.target) : afterStart })
+        const lastAfterLink = linksRef.current.find(
+          (l) => l.edge.id === afterKeys[afterKeys.length - 1],
+        )
+        result.push({
+          keys: afterKeys,
+          startSource: afterStart,
+          currentTarget: lastAfterLink ? nodeId(lastAfterLink.target) : afterStart,
+        })
       }
       for (let i = segIdx + 1; i < segs.length; i++) result.push(segs[i])
       commitSegments(result, Math.min(segIdx, result.length - 1))
@@ -301,12 +337,21 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       r.onEdgeClick((id) => handleEdgeClickRef.current(id))
       r.onNodeClick((id) => handleNodeClickRef.current(id))
       rendererRef.current = r
-      return () => { r.destroy(); rendererRef.current = null }
+      return () => {
+        r.destroy()
+        rendererRef.current = null
+      }
     }, [])
 
-    useEffect(() => { rendererRef.current?.reconcile(renderGraph) }, [renderGraph])
-    useEffect(() => { rendererRef.current?.setLayout(layout) }, [layout])
-    useEffect(() => { rendererRef.current?.setForceConfig(forceConfig) }, [forceConfig])
+    useEffect(() => {
+      rendererRef.current?.reconcile(renderGraph)
+    }, [renderGraph])
+    useEffect(() => {
+      rendererRef.current?.setLayout(layout)
+    }, [layout])
+    useEffect(() => {
+      rendererRef.current?.setForceConfig(forceConfig)
+    }, [forceConfig])
 
     // Reset selection whenever the underlying graph/filter/layout changes (matches prior teardown).
     useEffect(() => {
@@ -322,33 +367,50 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       const r = rendererRef.current
       if (!r) return
       if (isPatternView) {
-        r.setView({ readOnly: true, highlightEdgeIds: highlightEdgeIds ?? new Set(), highlightNodeId })
+        r.setView({
+          readOnly: true,
+          highlightEdgeIds: highlightEdgeIds ?? new Set(),
+          highlightNodeId,
+        })
       } else {
         const selectedEdgeIds = new Set(segments.flatMap((s) => s.keys))
         const activeSeg = activeSegIdx >= 0 ? segments[activeSegIdx] : undefined
         const touchedNodeIds = new Set<string>()
-        for (const s of segments) { touchedNodeIds.add(s.startSource); touchedNodeIds.add(s.currentTarget) }
-        r.setView({ selectedEdgeIds, nextTargetId: activeSeg?.currentTarget ?? null, touchedNodeIds })
+        for (const s of segments) {
+          touchedNodeIds.add(s.startSource)
+          touchedNodeIds.add(s.currentTarget)
+        }
+        r.setView({
+          selectedEdgeIds,
+          nextTargetId: activeSeg?.currentTarget ?? null,
+          touchedNodeIds,
+        })
       }
     }, [segments, activeSegIdx, isPatternView, highlightEdgeIds, highlightNodeId])
 
-    useImperativeHandle(ref, () => ({
-      addNode: (node, anchorId) => rendererRef.current?.addNode(node, anchorId),
-      addEdge: (edge) => rendererRef.current?.addEdge(edge),
-      settle: (maxTicks) => rendererRef.current?.settle(maxTicks) ?? {},
-      positions: () => rendererRef.current?.positions() ?? {},
-    }), [])
+    useImperativeHandle(
+      ref,
+      () => ({
+        addNode: (node, anchorId) => rendererRef.current?.addNode(node, anchorId),
+        addEdge: (edge) => rendererRef.current?.addEdge(edge),
+        settle: (maxTicks) => rendererRef.current?.settle(maxTicks) ?? {},
+        positions: () => rendererRef.current?.positions() ?? {},
+      }),
+      [],
+    )
 
     // ── Render ────────────────────────────────────────────────────────────────
 
     return (
       <Stack gap="xs">
-        <Box style={{
-          border: '1px solid var(--mantine-color-default-border)',
-          borderRadius: 'var(--mantine-radius-md)',
-          overflow: 'hidden',
-          background: 'var(--mantine-color-body)',
-        }}>
+        <Box
+          style={{
+            border: '1px solid var(--mantine-color-default-border)',
+            borderRadius: 'var(--mantine-radius-md)',
+            overflow: 'hidden',
+            background: 'var(--mantine-color-body)',
+          }}
+        >
           <svg ref={svgRef} style={{ display: 'block', width: '100%', height: HEIGHT }} />
         </Box>
 
@@ -371,12 +433,19 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                     return (
                       <Paper key={segIdx} withBorder p="xs" radius="sm">
                         <Group gap={4} align="center">
-                          <Text size="xs" c="dimmed">starting at</Text>
+                          <Text size="xs" c="dimmed">
+                            starting at
+                          </Text>
                           <Badge variant="outline" color={accentColor} radius="sm" tt="none" px={6}>
                             <Code fz="xs">{seg.startSource}</Code>
                           </Badge>
                           <Tooltip label="Remove">
-                            <ActionIcon size="xs" variant="subtle" color={dangerColor} onClick={() => removeSegment(segIdx)}>
+                            <ActionIcon
+                              size="xs"
+                              variant="subtle"
+                              color={dangerColor}
+                              onClick={() => removeSegment(segIdx)}
+                            >
                               <ClearIcon size={11} weight="fill" />
                             </ActionIcon>
                           </Tooltip>
@@ -386,7 +455,10 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                   }
 
                   // Build breadcrumb items for this segment
-                  const items: Array<{ type: 'state'; value: string } | { type: 'throw'; value: string; keyIdx: number }> = []
+                  const items: Array<
+                    | { type: 'state'; value: string }
+                    | { type: 'throw'; value: string; keyIdx: number }
+                  > = []
                   for (let i = 0; i < seg.keys.length; i++) {
                     const link = linksRef.current.find((l) => l.edge.id === seg.keys[i])
                     if (!link) break
@@ -402,13 +474,22 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                       <Group gap={4} wrap="wrap" align="center">
                         {items.map((item, itemIdx) =>
                           item.type === 'state' ? (
-                            <Badge key={itemIdx} variant="outline" color={neutralColor} radius="sm" tt="none" px={6}>
+                            <Badge
+                              key={itemIdx}
+                              variant="outline"
+                              color={neutralColor}
+                              radius="sm"
+                              tt="none"
+                              px={6}
+                            >
                               <Code fz="xs">{item.value}</Code>
                             </Badge>
                           ) : (
                             <Group key={itemIdx} gap={2} align="center">
                               {/* eslint-disable-next-line gojuggle/no-em-dash -- arrow glyph, not a written dash */}
-                              <Text size="sm" c="dimmed">—{item.value}→</Text>
+                              <Text size="sm" c="dimmed">
+                                —{item.value}→
+                              </Text>
                               <Tooltip label="Erase this step">
                                 <ActionIcon
                                   size="xs"
@@ -423,7 +504,12 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                           ),
                         )}
                         <Tooltip label="Remove this path">
-                          <ActionIcon size="sm" variant="subtle" color={dangerColor} onClick={() => removeSegment(segIdx)}>
+                          <ActionIcon
+                            size="sm"
+                            variant="subtle"
+                            color={dangerColor}
+                            onClick={() => removeSegment(segIdx)}
+                          >
                             <ClearIcon size={14} weight="fill" />
                           </ActionIcon>
                         </Tooltip>
@@ -436,7 +522,9 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
 
             {derivedPattern ? (
               <Group gap="xs">
-                <Text size="sm" c="dimmed">Selected pattern:</Text>
+                <Text size="sm" c="dimmed">
+                  Selected pattern:
+                </Text>
                 <SiteswapLink pattern={derivedPattern} />
               </Group>
             ) : null}

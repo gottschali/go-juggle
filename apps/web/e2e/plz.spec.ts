@@ -48,13 +48,17 @@ test('the challenge needs an account, and completion is no longer clicked in', a
   // Without a session there is no challenge project to read completion
   // from: the page offers to log in, and has no completion checkboxes.
   await expect(page.getByRole('button', { name: 'Log in to take the challenge' })).toBeVisible()
-  await expect(page.getByRole('link', { name: '1124', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.getByRole('link', { name: '1124', exact: true })).toBeVisible({
+    timeout: 20000,
+  })
   await expect(page.getByRole('checkbox')).toHaveCount(0)
 })
 
 test('search filters the table and sorting flips the order', async ({ page }) => {
   // wait for the dataset to arrive before counting rows
-  await expect(page.getByRole('link', { name: '1115', exact: true })).toBeVisible({ timeout: 20000 })
+  await expect(page.getByRole('link', { name: '1115', exact: true })).toBeVisible({
+    timeout: 20000,
+  })
   const rows = page.locator('tbody tr')
   // the table is paginated, so only the first page of rows is rendered
   const initialCount = await rows.count()
@@ -74,9 +78,7 @@ test('search filters the table and sorting flips the order', async ({ page }) =>
   expect(Number(flippedPlz)).toBeGreaterThan(Number(firstPlz))
 })
 
-test('grouping by siteswap collects rotations and expands to the places', async ({
-  page,
-}) => {
+test('grouping by siteswap collects rotations and expands to the places', async ({ page }) => {
   await page.getByText('By siteswap', { exact: true }).click()
 
   // 4112 is shared by several places (Flüh, Gollion, Puplinge, ...);
@@ -91,4 +93,3 @@ test('grouping by siteswap collects rotations and expands to the places', async 
   await groupRow.click()
   await expect(page.getByRole('link', { name: '1124', exact: true })).toBeVisible()
 })
-

@@ -40,12 +40,15 @@ const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
 )
 
-const na_ize = (value?: string | number | boolean) => (value === undefined ? 'n/a' : value.toString())
+const na_ize = (value?: string | number | boolean) =>
+  value === undefined ? 'n/a' : value.toString()
 
 /** Links to the signed-in user's tricks of this pattern, in any rotation. */
 function OwnTricksForSiteswap({ notation }: { notation: string }) {
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
-  const tricks = (tricksQuery.data ?? []).filter((t) => t.siteswap && isSameSiteswap(t.siteswap, notation))
+  const tricks = (tricksQuery.data ?? []).filter(
+    (t) => t.siteswap && isSameSiteswap(t.siteswap, notation),
+  )
   if (tricks.length === 0) return null
   return (
     <Group gap={6} data-testid="own-tricks-for-siteswap">
@@ -116,7 +119,9 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
 
   const graphSize = canShowGraph ? stateGraphSize(info.props!, info.max_height!) : null
   const graphKey = `${info?.props}/${info?.max_height}`
-  const largeGraphPending = Boolean(graphSize && isLargeStateGraph(graphSize) && approvedLargeGraph !== graphKey)
+  const largeGraphPending = Boolean(
+    graphSize && isLargeStateGraph(graphSize) && approvedLargeGraph !== graphKey,
+  )
   const fullGraphQuery = useQuery({
     queryKey: ['graph-json', info?.props, info?.max_height, 1],
     queryFn: () => fetchGraphJSON(info!.props!, info!.max_height!, 1),
@@ -218,7 +223,9 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             </Text>
           ) : null}
 
-          {!compact && info.valid && meQuery.data ? <OwnTricksForSiteswap notation={info.notation} /> : null}
+          {!compact && info.valid && meQuery.data ? (
+            <OwnTricksForSiteswap notation={info.notation} />
+          ) : null}
 
           {!info.valid && info.error ? (
             <Alert color={invalidColor} title="Parsing error">
@@ -280,15 +287,24 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                 </Group>
 
                 {graphMode === 'full' && largeGraphPending && graphSize ? (
-                  <Alert color={warningColor} icon={<WarningIcon size={18} />} title="This graph is large">
+                  <Alert
+                    color={warningColor}
+                    icon={<WarningIcon size={18} />}
+                    title="This graph is large"
+                  >
                     <Stack gap="xs" align="flex-start">
                       <Text size="sm">
                         {info.props} props with throws up to {info.max_height} make{' '}
                         {graphSize.states.toLocaleString('en-US')} states and{' '}
-                        {graphSize.transitions.toLocaleString('en-US')} throws between them. Drawing them all can
-                        take a while and slow the page down.
+                        {graphSize.transitions.toLocaleString('en-US')} throws between them. Drawing
+                        them all can take a while and slow the page down.
                       </Text>
-                      <Button size="xs" variant="light" color={warningColor} onClick={() => setApprovedLargeGraph(graphKey)}>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color={warningColor}
+                        onClick={() => setApprovedLargeGraph(graphKey)}
+                      >
                         Show the full graph anyway
                       </Button>
                     </Stack>
@@ -308,7 +324,9 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                 ) : (
                   <Group gap="xs">
                     <Loader size="sm" />
-                    <Text size="sm" c="dimmed">Computing state graph...</Text>
+                    <Text size="sm" c="dimmed">
+                      Computing state graph...
+                    </Text>
                   </Group>
                 )}
               </Stack>

@@ -12,13 +12,28 @@ import { MergeTricksModal } from './MergeTricksModal'
  * The user's tricks that share a pattern (1663, 3166 and 6631 are one
  * pattern), a group per pattern, each with a way to merge it.
  */
-export function DuplicateTricksModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
-  const query = useQuery({ queryKey: ['tricks', 'duplicates'], queryFn: fetchDuplicateTricks, enabled: opened })
+export function DuplicateTricksModal({
+  opened,
+  onClose,
+}: {
+  opened: boolean
+  onClose: () => void
+}) {
+  const query = useQuery({
+    queryKey: ['tricks', 'duplicates'],
+    queryFn: fetchDuplicateTricks,
+    enabled: opened,
+  })
   const [merging, setMerging] = useState<TrickGroup | null>(null)
   const groups = query.data ?? []
   return (
     <>
-      <Modal opened={opened && !merging} onClose={onClose} title="Tricks of the same pattern" size="lg">
+      <Modal
+        opened={opened && !merging}
+        onClose={onClose}
+        title="Tricks of the same pattern"
+        size="lg"
+      >
         {query.isLoading ? (
           <Loader size="sm" />
         ) : groups.length === 0 ? (
@@ -28,11 +43,17 @@ export function DuplicateTricksModal({ opened, onClose }: { opened: boolean; onC
         ) : (
           <Stack gap="xs">
             <Text size="sm" c="dimmed">
-              Their siteswaps are rotations of each other, so they are one pattern. Merge them to keep one trick with
-              all their logs and goals.
+              Their siteswaps are rotations of each other, so they are one pattern. Merge them to
+              keep one trick with all their logs and goals.
             </Text>
             {groups.map((g) => (
-              <Paper key={g.pattern} withBorder p="xs" radius="sm" data-testid={`duplicates-${g.pattern}`}>
+              <Paper
+                key={g.pattern}
+                withBorder
+                p="xs"
+                radius="sm"
+                data-testid={`duplicates-${g.pattern}`}
+              >
                 <Group justify="space-between" wrap="nowrap">
                   <Stack gap={0} miw={0}>
                     <Text size="sm" fw={500}>
@@ -50,7 +71,12 @@ export function DuplicateTricksModal({ opened, onClose }: { opened: boolean; onC
                       ))}
                     </Text>
                   </Stack>
-                  <Button size="xs" variant="light" leftSection={<MergeIcon size={14} />} onClick={() => setMerging(g)}>
+                  <Button
+                    size="xs"
+                    variant="light"
+                    leftSection={<MergeIcon size={14} />}
+                    onClick={() => setMerging(g)}
+                  >
                     Merge
                   </Button>
                 </Group>

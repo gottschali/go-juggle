@@ -1,4 +1,15 @@
-import { ActionIcon, Badge, Button, Group, Loader, Popover, Progress, Stack, Text, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Group,
+  Loader,
+  Popover,
+  Progress,
+  Stack,
+  Text,
+  Tooltip,
+} from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { CatchesIcon, DoneIcon, ReviewSlotIcon, SkipIcon, SortIcon, UndoIcon } from '../icons'
@@ -17,7 +28,14 @@ import { fetchReadableTricks, trickLabel } from '../api/tricks'
 import type { PlanEntry } from '../api/types'
 import { entryProgress, entryShare, isLimit } from '../lib/bar'
 import { emptySlots, entryMet, planScore } from '../lib/plan'
-import { achievedColor, breachedColor, dangerColor, dueColor, limitColor, neutralColor } from '../colors'
+import {
+  achievedColor,
+  breachedColor,
+  dangerColor,
+  dueColor,
+  limitColor,
+  neutralColor,
+} from '../colors'
 import { GateAlarm } from './GateAlarm'
 import { LogPracticeForm } from './LogPracticeForm'
 import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
@@ -32,15 +50,27 @@ function EntryGate({ entry }: { entry: PlanEntry }) {
   const share = entryShare(entry) ?? 0
   const met = entryMet(entry)
   return (
-    <Tooltip label={limit ? `${entryProgress(entry)} of the budget used` : `${entryProgress(entry)} towards the bar`}>
+    <Tooltip
+      label={
+        limit
+          ? `${entryProgress(entry)} of the budget used`
+          : `${entryProgress(entry)} towards the bar`
+      }
+    >
       <Stack gap={2} w={96} aria-label="Progress against the bar">
-        <Text size="xs" c={entry.breached ? breachedColor : met ? achievedColor : 'dimmed'} ta="right">
+        <Text
+          size="xs"
+          c={entry.breached ? breachedColor : met ? achievedColor : 'dimmed'}
+          ta="right"
+        >
           {label}
         </Text>
         <Progress
           value={share * 100}
           size="xs"
-          color={entry.breached ? breachedColor : limit ? limitColor : met ? achievedColor : undefined}
+          color={
+            entry.breached ? breachedColor : limit ? limitColor : met ? achievedColor : undefined
+          }
         />
       </Stack>
     </Tooltip>
@@ -48,15 +78,35 @@ function EntryGate({ entry }: { entry: PlanEntry }) {
 }
 
 /** Logs an attempt against the entry's trick, without leaving the plan. */
-function EntryLogButton({ entry, sessionId, trickName }: { entry: PlanEntry; sessionId: string; trickName: string }) {
+function EntryLogButton({
+  entry,
+  sessionId,
+  trickName,
+}: {
+  entry: PlanEntry
+  sessionId: string
+  trickName: string
+}) {
   const [opened, setOpened] = useState(false)
   const tricksQuery = useQuery({ queryKey: ['tricks-readable'], queryFn: fetchReadableTricks })
   const trick = tricksQuery.data?.find((t) => t.id === entry.trickId)
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow shadow="md" trapFocus>
+    <Popover
+      opened={opened}
+      onChange={setOpened}
+      position="bottom-end"
+      withArrow
+      shadow="md"
+      trapFocus
+    >
       <Popover.Target>
         <Tooltip label={`Log ${trickName}`}>
-          <ActionIcon variant="subtle" size="sm" aria-label={`Log ${trickName}`} onClick={() => setOpened((o) => !o)}>
+          <ActionIcon
+            variant="subtle"
+            size="sm"
+            aria-label={`Log ${trickName}`}
+            onClick={() => setOpened((o) => !o)}
+          >
             <CatchesIcon size={14} />
           </ActionIcon>
         </Tooltip>
@@ -78,7 +128,8 @@ function EntryStateButtons({ entry, sessionId }: { entry: PlanEntry; sessionId: 
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const state = useMutation({
-    mutationFn: (next: { completedAt: string | null; skippedAt: string | null }) => setPlanEntryState(entry.id, next),
+    mutationFn: (next: { completedAt: string | null; skippedAt: string | null }) =>
+      setPlanEntryState(entry.id, next),
     onSuccess: () => {
       setError(null)
       queryClient.invalidateQueries({ queryKey: planEntriesKey(sessionId) })
@@ -155,7 +206,9 @@ function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots:
       </Tooltip>
       {filled !== null ? (
         <Text size="xs" c="dimmed">
-          {filled === 0 ? 'Nothing is due and nothing is queued: the slots are still open.' : `Filled ${filled}.`}
+          {filled === 0
+            ? 'Nothing is due and nothing is queued: the slots are still open.'
+            : `Filled ${filled}.`}
         </Text>
       ) : null}
     </Group>
@@ -170,7 +223,11 @@ function SortPlanButton({ sessionId }: { sessionId: string }) {
     onSuccess: (entries) => queryClient.setQueryData(planEntriesKey(sessionId), entries),
   })
   return (
-    <Tooltip label="Order the tricks for a warmup: a prerequisite before the trick that needs it, otherwise the fewest props first. Notes stay where they are." multiline w={280}>
+    <Tooltip
+      label="Order the tricks for a warmup: a prerequisite before the trick that needs it, otherwise the fewest props first. Notes stay where they are."
+      multiline
+      w={280}
+    >
       <Button
         size="xs"
         variant="subtle"
@@ -191,7 +248,13 @@ export function PlanScore({ entries }: { entries: PlanEntry[] }) {
   if (total === 0) return null
   return (
     <Group gap="xs" wrap="nowrap" maw={260} flex={1}>
-      <Progress value={share * 100} size="sm" color={achievedColor} flex={1} aria-label="Plan progress" />
+      <Progress
+        value={share * 100}
+        size="sm"
+        color={achievedColor}
+        flex={1}
+        aria-label="Plan progress"
+      />
       <Text size="xs" c="dimmed">
         {met} of {total}
       </Text>
@@ -242,7 +305,9 @@ export function PlanEntries({ sessionId, editable = true, live = false }: PlanEn
         {entry.alarm && entry.ringsAt !== null ? (
           <GateAlarm seconds={entry.remaining ?? entry.ringsAt} label={name} />
         ) : null}
-        {live && entry.trickId ? <EntryLogButton entry={entry} sessionId={sessionId} trickName={name} /> : null}
+        {live && entry.trickId ? (
+          <EntryLogButton entry={entry} sessionId={sessionId} trickName={name} />
+        ) : null}
         {live ? <EntryStateButtons entry={entry} sessionId={sessionId} /> : null}
       </Group>
     )
@@ -263,7 +328,9 @@ export function PlanEntries({ sessionId, editable = true, live = false }: PlanEn
       />
       <Group gap="xs">
         {slots > 0 ? <FillReviewSlotsButton sessionId={sessionId} slots={slots} /> : null}
-        {editable && entries.filter((e) => e.trickId).length > 1 ? <SortPlanButton sessionId={sessionId} /> : null}
+        {editable && entries.filter((e) => e.trickId).length > 1 ? (
+          <SortPlanButton sessionId={sessionId} />
+        ) : null}
       </Group>
     </Stack>
   )

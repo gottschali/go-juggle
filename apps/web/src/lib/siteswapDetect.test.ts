@@ -9,7 +9,16 @@ describe('looksLikeSiteswap', () => {
   })
 
   it('rejects names and words', () => {
-    for (const s of ['', '   ', 'cascade', 'abc', '5 ball cascade', 'Mills Mess', '4b shower', '531!?']) {
+    for (const s of [
+      '',
+      '   ',
+      'cascade',
+      'abc',
+      '5 ball cascade',
+      'Mills Mess',
+      '4b shower',
+      '531!?',
+    ]) {
       expect(looksLikeSiteswap(s)).toBe(false)
     }
   })

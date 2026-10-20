@@ -18,7 +18,10 @@ import { DEFAULT_THEME, type CSSVariablesResolver, type MantineColor } from '@ma
  * the color's filled variant (or the given one), which Mantine adapts to
  * dark mode: themeVar('teal') is var(--mantine-color-teal-filled).
  */
-export function themeVar(color: MantineColor, variant: 'filled' | 'light' | 'light-color' = 'filled'): string {
+export function themeVar(
+  color: MantineColor,
+  variant: 'filled' | 'light' | 'light-color' = 'filled',
+): string {
   const [name, shade] = color.split('.')
   return shade ? `var(--mantine-color-${name}-${shade})` : `var(--mantine-color-${name}-${variant})`
 }
@@ -76,9 +79,17 @@ export const compositeColor: MantineColor = 'grape'
 export const excludedHeightColor: MantineColor = 'red.7'
 export const requiredHeightColor: MantineColor = 'green.7'
 /** The props picker: chosen, previewed (hovered), and not chosen. */
-export const ballColors = { chosen: 'blue.6', preview: 'blue.4', off: 'gray.4' } as const satisfies Record<string, MantineColor>
+export const ballColors = {
+  chosen: 'blue.6',
+  preview: 'blue.4',
+  off: 'gray.4',
+} as const satisfies Record<string, MantineColor>
 /** The juggling cards: throws and their arcs, other props, the card being thrown from. */
-export const cardColors = { throw: 'red.6', prop: 'gray.6', active: 'blue.6' } as const satisfies Record<string, MantineColor>
+export const cardColors = {
+  throw: 'red.6',
+  prop: 'gray.6',
+  active: 'blue.6',
+} as const satisfies Record<string, MantineColor>
 
 /** A trick's published difficulty. */
 export const difficultyColor: MantineColor = 'orange'
@@ -138,7 +149,18 @@ export const loaderBallColors = ['blue', 'grape.5', 'cyan.5'] as const satisfies
  * Tags take one of these by their id, so a tag keeps its color when
  * renamed. Categorical: fixed order, never cycled into new hues.
  */
-export const tagPalette: MantineColor[] = ['blue', 'grape', 'green', 'orange', 'pink', 'teal', 'cyan', 'yellow', 'red', 'indigo']
+export const tagPalette: MantineColor[] = [
+  'blue',
+  'grape',
+  'green',
+  'orange',
+  'pink',
+  'teal',
+  'cyan',
+  'yellow',
+  'red',
+  'indigo',
+]
 
 /**
  * Ball orbits (and props), as theme CSS variables so they follow light
@@ -167,15 +189,29 @@ export const animatorPropColors = orbitShades.map(themeHex)
 export const orbitFallbackColor = '#868e96'
 
 /** Throw heights in the SVG state graph, by height modulo the length. */
-export const edgePalette = ['blue.5', 'yellow.5', 'cyan.5', 'green.5', 'orange.5', 'red.5', 'grape.5', 'pink.5'].map((c) =>
-  themeVar(c),
-)
+export const edgePalette = [
+  'blue.5',
+  'yellow.5',
+  'cyan.5',
+  'green.5',
+  'orange.5',
+  'red.5',
+  'grape.5',
+  'pink.5',
+].map((c) => themeVar(c))
 
 /** State graph nodes: at rest, the next target of a walk, and already touched. */
-export const graphNodeColors = { rest: 'gray.5', next: 'blue.5', touched: 'blue.3' } as const satisfies Record<string, MantineColor>
+export const graphNodeColors = {
+  rest: 'gray.5',
+  next: 'blue.5',
+  touched: 'blue.3',
+} as const satisfies Record<string, MantineColor>
 
 /** The ladder diagram's lines: normal, and dimmed when another orbit is picked. */
-export const ladderStrokeColors = { normal: 'gray.5', dimmed: 'gray.3' } as const satisfies Record<string, MantineColor>
+export const ladderStrokeColors = { normal: 'gray.5', dimmed: 'gray.3' } as const satisfies Record<
+  string,
+  MantineColor
+>
 
 /** The activity calendar, none to most practice; the first step is an empty day. */
 export const activityPalette = [
@@ -193,7 +229,16 @@ export const activityAchievementColor = themeVar('yellow.6')
  * Throw heights on a canvas, roughly the Mantine "-5" shades the SVG graph
  * uses, indexed the same way (by height, modulo the length).
  */
-export const canvasEdgePalette = ['#4dabf7', '#fcc419', '#3bc9db', '#51cf66', '#ff922b', '#fa5252', '#cc5de8', '#f783ac']
+export const canvasEdgePalette = [
+  '#4dabf7',
+  '#fcc419',
+  '#3bc9db',
+  '#51cf66',
+  '#ff922b',
+  '#fa5252',
+  '#cc5de8',
+  '#f783ac',
+]
 
 /** The state graph walk animation (canvas): Mantine shades as literals. */
 export const canvasAnimationColors = {

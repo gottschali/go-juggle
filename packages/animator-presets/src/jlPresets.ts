@@ -29,13 +29,33 @@ const JL_SELECTION: {
   { key: 'reversemills', title: 'Reverse Mills Mess', label: 'Reverse Mills mess' },
   { key: 'halfmess', title: 'Half Mess', label: 'Half mess' },
   { key: 'bostonmess', title: 'Boston Mess A', label: 'Boston mess' },
-  { key: 'machine', title: 'Robot (Machine,Factory)', label: 'The machine (robot)', autoPattern: true },
+  {
+    key: 'machine',
+    title: 'Robot (Machine,Factory)',
+    label: 'The machine (robot)',
+    autoPattern: true,
+  },
   { key: 'burkes', title: "Burke's Barrage", label: "Burke's barrage", autoPattern: true },
-  { key: 'rubensteins', title: "Rubenstein's Revenge", label: "Rubenstein's revenge", autoPattern: true },
-  { key: 'apple', title: 'Eating an Apple (for light eaters)', label: 'Eating an apple', autoPattern: true },
+  {
+    key: 'rubensteins',
+    title: "Rubenstein's Revenge",
+    label: "Rubenstein's revenge",
+    autoPattern: true,
+  },
+  {
+    key: 'apple',
+    title: 'Eating an Apple (for light eaters)',
+    label: 'Eating an apple',
+    autoPattern: true,
+  },
   { key: 'columns', title: '4-Columns (Pistons)', label: 'Columns (4 balls)', autoPattern: true },
   { key: 'box', title: '4-ball Box A', label: 'Box (4 balls, 633)', autoPattern: true },
-  { key: 'burkes4', title: "4-ball Burke's Barrage", label: "Burke's barrage (4 balls)", autoPattern: true },
+  {
+    key: 'burkes4',
+    title: "4-ball Burke's Barrage",
+    label: "Burke's barrage (4 balls)",
+    autoPattern: true,
+  },
 ]
 
 export const JL_PRESETS: Record<string, Preset> = Object.fromEntries(

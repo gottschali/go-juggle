@@ -25,8 +25,7 @@ export const register = async (input: {
   username: string
   password: string
   newsEmails?: boolean
-}): Promise<User> =>
-  apiClient.post('auth/register', { json: input }).json<User>()
+}): Promise<User> => apiClient.post('auth/register', { json: input }).json<User>()
 
 /** The format the server accepts for a username (users_username_format). */
 export const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{4,20}$/

@@ -4,14 +4,25 @@ import { sideLabel, type HandSide } from '../lib/handSide'
 
 /** A hand, mirrored for the left. */
 export function HandSideMark({ side, size = 12 }: { side: HandSide; size?: number }) {
-  return <HandSideIcon size={size} aria-hidden style={side === 'left' ? { transform: 'scaleX(-1)' } : undefined} />
+  return (
+    <HandSideIcon
+      size={size}
+      aria-hidden
+      style={side === 'left' ? { transform: 'scaleX(-1)' } : undefined}
+    />
+  )
 }
 
 /** A small "L"/"R" badge for a log's or goal's side. */
 export function HandSideBadge({ side }: { side: HandSide }) {
   return (
     <Tooltip label={`${sideLabel(side)} side`}>
-      <Badge size="xs" variant="light" leftSection={<HandSideMark side={side} size={10} />} aria-label={`${sideLabel(side)} side`}>
+      <Badge
+        size="xs"
+        variant="light"
+        leftSection={<HandSideMark side={side} size={10} />}
+        aria-label={`${sideLabel(side)} side`}
+      >
         {side === 'left' ? 'L' : 'R'}
       </Badge>
     </Tooltip>

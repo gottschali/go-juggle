@@ -4,41 +4,41 @@
 // Supports vanilla siteswap notation (digits 0-9, letters a-z for heights ≥ 10).
 // Passing-pattern and multiplex notation are not yet handled.
 
-import { parseVanillaThrows } from './siteswapNotation';
+import { parseVanillaThrows } from './siteswapNotation'
 
-export type DiagramMode = 'single' | 'ladder';
+export type DiagramMode = 'single' | 'ladder'
 
 export interface DiagramNode {
-  id: number;
-  juggler: number;
-  color: number;
+  id: number
+  juggler: number
+  color: number
 }
 
 export interface DiagramLink {
-  source: number;
-  target: number;
-  value: string;
-  color: number;
+  source: number
+  target: number
+  value: string
+  color: number
 }
 
 export interface DiagramDataset {
-  nodes: DiagramNode[];
-  links: DiagramLink[];
+  nodes: DiagramNode[]
+  links: DiagramLink[]
 }
 
 export interface JugglingGraphData {
-  dataset: DiagramDataset;
-  numJuggler: number;
-  beats: number;
+  dataset: DiagramDataset
+  numJuggler: number
+  beats: number
 }
 
 // How many virtual beats to render in the diagram.
-const NUM_NODES = 50;
+const NUM_NODES = 50
 
 /** Strips non-notation characters, then parses the remainder as vanilla throw heights. */
 export function parseSequenceThrows(sequence: string): number[] {
-  const chars = sequence.split('').filter((c) => /[0-9a-z]/i.test(c));
-  return parseVanillaThrows(chars.join('')) ?? [];
+  const chars = sequence.split('').filter((c) => /[0-9a-z]/i.test(c))
+  return parseVanillaThrows(chars.join('')) ?? []
 }
 
 /**
@@ -57,31 +57,31 @@ export function parseSequenceThrows(sequence: string): number[] {
  * no more synthetic ids are minted, so every real ball has a single stable id.
  */
 export function propColorsOf(heights: number[], numBeats: number): number[] {
-  const period = heights.length;
-  if (period === 0) return [];
-  const totalHeight = heights.reduce((s, h) => s + h, 0);
-  const numBalls = Math.max(1, Math.round(totalHeight / period));
-  const maxHeight = Math.max(0, ...heights);
-  const warmup = Math.ceil(maxHeight / period) * period;
-  const total = warmup + numBeats;
+  const period = heights.length
+  if (period === 0) return []
+  const totalHeight = heights.reduce((s, h) => s + h, 0)
+  const numBalls = Math.max(1, Math.round(totalHeight / period))
+  const maxHeight = Math.max(0, ...heights)
+  const warmup = Math.ceil(maxHeight / period) * period
+  const total = warmup + numBeats
 
-  const raw: number[] = [];
-  let nextSynthetic = 0;
+  const raw: number[] = []
+  let nextSynthetic = 0
   for (let beat = 0; beat < total; beat++) {
-    if (raw[beat] === undefined) raw[beat] = nextSynthetic++;
-    const h = heights[beat % period];
-    const target = beat + h;
-    if (h > 0 && target < total) raw[target] = raw[beat];
+    if (raw[beat] === undefined) raw[beat] = nextSynthetic++
+    const h = heights[beat % period]
+    const target = beat + h
+    if (h > 0 && target < total) raw[target] = raw[beat]
   }
 
-  const remap = new Map<number, number>();
-  const colors: number[] = [];
+  const remap = new Map<number, number>()
+  const colors: number[] = []
   for (let beat = warmup; beat < total; beat++) {
-    const id = raw[beat];
-    if (!remap.has(id)) remap.set(id, remap.size % numBalls);
-    colors.push(remap.get(id)!);
+    const id = raw[beat]
+    if (!remap.has(id)) remap.set(id, remap.size % numBalls)
+    colors.push(remap.get(id)!)
   }
-  return colors;
+  return colors
 }
 
 /**
@@ -99,25 +99,29 @@ export function buildJugglingGraph(
   sequence: string,
   mode: DiagramMode = 'ladder',
 ): JugglingGraphData {
-  const heights = parseSequenceThrows(sequence);
-  const period = heights.length;
+  const heights = parseSequenceThrows(sequence)
+  const period = heights.length
 
   if (period === 0) {
-    return { dataset: { nodes: [], links: [] }, numJuggler: mode === 'ladder' ? 2 : 1, beats: NUM_NODES };
+    return {
+      dataset: { nodes: [], links: [] },
+      numJuggler: mode === 'ladder' ? 2 : 1,
+      beats: NUM_NODES,
+    }
   }
 
-  const chars = sequence.split('').filter((c) => /[0-9a-z]/i.test(c));
-  const numJuggler = mode === 'ladder' ? 2 : 1;
+  const chars = sequence.split('').filter((c) => /[0-9a-z]/i.test(c))
+  const numJuggler = mode === 'ladder' ? 2 : 1
 
-  const dataset: DiagramDataset = { nodes: [], links: [] };
-  const color = propColorsOf(heights, NUM_NODES);
+  const dataset: DiagramDataset = { nodes: [], links: [] }
+  const color = propColorsOf(heights, NUM_NODES)
 
   for (let beat = 0; beat < NUM_NODES; beat++) {
-    const h = heights[beat % period];
-    const target = beat + h;
+    const h = heights[beat % period]
+    const target = beat + h
 
-    const sourceLine = mode === 'ladder' ? beat % 2 : 0;
-    const targetLine = mode === 'ladder' ? target % 2 : 0;
+    const sourceLine = mode === 'ladder' ? beat % 2 : 0
+    const targetLine = mode === 'ladder' ? target % 2 : 0
 
     if (h > 0 && target < NUM_NODES) {
       dataset.links.push({
@@ -125,18 +129,18 @@ export function buildJugglingGraph(
         target: target + NUM_NODES * targetLine,
         value: chars[beat % period],
         color: color[beat] ?? 0,
-      });
+      })
     }
 
     for (let line = 0; line < numJuggler; line++) {
-      if (mode === 'ladder' && line !== sourceLine) continue;
+      if (mode === 'ladder' && line !== sourceLine) continue
       dataset.nodes.push({
         id: NUM_NODES * line + beat,
         juggler: line,
         color: color[beat] ?? 0,
-      });
+      })
     }
   }
 
-  return { dataset, numJuggler, beats: NUM_NODES };
+  return { dataset, numJuggler, beats: NUM_NODES }
 }

@@ -37,7 +37,11 @@ export const conflictingFields = (tricks: Trick[]): MergeField[] =>
  * canonical rotation) when it is among the values, the rest to the kept
  * trick's.
  */
-export function defaultPicks(tricks: Trick[], keep: Trick, pattern?: string): Partial<Record<MergeField, Value>> {
+export function defaultPicks(
+  tricks: Trick[],
+  keep: Trick,
+  pattern?: string,
+): Partial<Record<MergeField, Value>> {
   const picks: Partial<Record<MergeField, Value>> = {}
   for (const { field } of mergeFields) {
     const values = fieldValues(tricks, field)

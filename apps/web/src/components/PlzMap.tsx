@@ -50,12 +50,7 @@ interface PlzMapProps {
   radiusKm: number
 }
 
-export default function PlzMap({
-  entries,
-  challenge,
-  filterCenter,
-  radiusKm,
-}: PlzMapProps) {
+export default function PlzMap({ entries, challenge, filterCenter, radiusKm }: PlzMapProps) {
   return (
     <div className="plz-map-wrapper">
       <MapContainer
@@ -104,7 +99,9 @@ export default function PlzMap({
                       ) : null}
                       , {entry.balls} balls
                     </Text>
-                    {challenge.list ? <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} /> : null}
+                    {challenge.list ? (
+                      <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} />
+                    ) : null}
                   </Stack>
                 </Popup>
               </Marker>

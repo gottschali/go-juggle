@@ -56,7 +56,13 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
   if (rang) {
     return (
       <Tooltip label={`${label}: the time is up`}>
-        <Badge size="sm" color={alarmColor} leftSection={<AlarmIcon size={11} />} style={{ cursor: 'pointer' }} onClick={stop}>
+        <Badge
+          size="sm"
+          color={alarmColor}
+          leftSection={<AlarmIcon size={11} />}
+          style={{ cursor: 'pointer' }}
+          onClick={stop}
+        >
           Time
         </Badge>
       </Tooltip>
@@ -70,7 +76,13 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
           {formatClock(Math.max(0, (endsAt - now) / 1000))}
         </Badge>
         <Tooltip label="Stop the alarm">
-          <ActionIcon variant="subtle" size="sm" color={neutralColor} aria-label={`Stop the alarm for ${label}`} onClick={stop}>
+          <ActionIcon
+            variant="subtle"
+            size="sm"
+            color={neutralColor}
+            aria-label={`Stop the alarm for ${label}`}
+            onClick={stop}
+          >
             <StopIcon size={12} />
           </ActionIcon>
         </Tooltip>

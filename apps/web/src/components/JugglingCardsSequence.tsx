@@ -12,7 +12,12 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
-import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { isClosedSequence, type JugglingCard } from '../lib/jugglingCards'
 import { countPatterns } from '../lib/jugglingCardsCounting'
@@ -96,17 +101,26 @@ export function JugglingCardsSequence({
     <Stack gap="md">
       <Group justify="space-between">
         <Text fw={600}>
-          Sequence <Text component="span" size="sm" c="dimmed">(drag to reorder)</Text>
+          Sequence{' '}
+          <Text component="span" size="sm" c="dimmed">
+            (drag to reorder)
+          </Text>
         </Text>
-        <Button size="compact-sm" variant="light" color={dangerColor} leftSection={<DeleteIcon size={14} />} onClick={onClear}>
+        <Button
+          size="compact-sm"
+          variant="light"
+          color={dangerColor}
+          leftSection={<DeleteIcon size={14} />}
+          onClick={onClear}
+        >
           Clear
         </Button>
       </Group>
 
       {patternCount !== null && (
         <Text size="sm" c="dimmed">
-          {patternCount.toString()} distinct juggling pattern{patternCount === 1n ? '' : 's'} of period{' '}
-          {selected.length} are possible with these cards.
+          {patternCount.toString()} distinct juggling pattern{patternCount === 1n ? '' : 's'} of
+          period {selected.length} are possible with these cards.
         </Text>
       )}
 
@@ -168,7 +182,8 @@ export function JugglingCardsSequence({
           <SiteswapLink pattern={notation} />
           {ballsMismatch && (
             <Text size="sm" c={invalidColor}>
-              The active throws only use {averageHeight} balls (some balls are parked aloft for the whole period).
+              The active throws only use {averageHeight} balls (some balls are parked aloft for the
+              whole period).
             </Text>
           )}
         </Stack>
@@ -203,7 +218,13 @@ function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowC
         </Text>
       </Group>
       {onRemove && (
-        <ActionIcon size="sm" color={dangerColor} variant="transparent" onClick={onRemove} aria-label={`Remove card ${index + 1}`}>
+        <ActionIcon
+          size="sm"
+          color={dangerColor}
+          variant="transparent"
+          onClick={onRemove}
+          aria-label={`Remove card ${index + 1}`}
+        >
           <RemoveIcon size={14} />
         </ActionIcon>
       )}
@@ -219,7 +240,9 @@ interface SequenceRowProps {
 }
 
 function SequenceRow({ id, index, card, onRemove }: SequenceRowProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+  })
 
   return (
     <Paper
@@ -229,7 +252,12 @@ function SequenceRow({ id, index, card, onRemove }: SequenceRowProps) {
       className={isDragging ? `${classes.row} ${classes.dragging}` : classes.row}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
-      <SequenceRowContent index={index} card={card} onRemove={onRemove} handleProps={{ ...attributes, ...listeners }} />
+      <SequenceRowContent
+        index={index}
+        card={card}
+        onRemove={onRemove}
+        handleProps={{ ...attributes, ...listeners }}
+      />
     </Paper>
   )
 }

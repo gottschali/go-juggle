@@ -24,14 +24,31 @@ export function useAudioPracticeLog(enabled: boolean) {
   const [trick, setTrick] = useState<{ id: string; label: string } | null>(null)
   const [minCatches, setMinCatches] = useState(DEFAULT_MIN_CATCHES)
   const [runs, setRuns] = useState<Map<Sequence, RunLog>>(new Map())
-  const sessionsQuery = useQuery({ queryKey: ['practice-sessions'], queryFn: fetchPracticeSessions, enabled })
+  const sessionsQuery = useQuery({
+    queryKey: ['practice-sessions'],
+    queryFn: fetchPracticeSessions,
+    enabled,
+  })
   const openSession = sessionsQuery.data?.find((s) => !s.endedAt)
 
-  const setRun = useCallback((seq: Sequence, log: RunLog) => setRuns((prev) => new Map(prev).set(seq, log)), [])
+  const setRun = useCallback(
+    (seq: Sequence, log: RunLog) => setRuns((prev) => new Map(prev).set(seq, log)),
+    [],
+  )
 
   const invalidate = useCallback(
     (trickId: string, sessionId?: string) => {
-      for (const key of [['trick-stats', trickId], ['trick-logs', trickId], ['goals'], ['projects'], ['project'], ['activity'], ['stats-summary'], ['least-recent'], ['tricks-least-recent']]) {
+      for (const key of [
+        ['trick-stats', trickId],
+        ['trick-logs', trickId],
+        ['goals'],
+        ['projects'],
+        ['project'],
+        ['activity'],
+        ['stats-summary'],
+        ['least-recent'],
+        ['tricks-least-recent'],
+      ]) {
         queryClient.invalidateQueries({ queryKey: key })
       }
       if (sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', sessionId] })
@@ -98,6 +115,16 @@ export function useAudioPracticeLog(enabled: boolean) {
     0,
   )
 
-  return { trick, setTrick, minCatches, setMinCatches, runs, log, unlog, onRun, openSession, loggedCatches }
+  return {
+    trick,
+    setTrick,
+    minCatches,
+    setMinCatches,
+    runs,
+    log,
+    unlog,
+    onRun,
+    openSession,
+    loggedCatches,
+  }
 }
-

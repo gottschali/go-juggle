@@ -1,4 +1,20 @@
-import { ActionIcon, Alert, Anchor, Button, Divider, Group, Modal, ScrollArea, Stack, Text, Textarea, TextInput, ThemeIcon, Title, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Alert,
+  Anchor,
+  Button,
+  Divider,
+  Group,
+  Modal,
+  ScrollArea,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  ThemeIcon,
+  Title,
+  Tooltip,
+} from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -55,7 +71,13 @@ function TriviaBullet({ trivia }: { trivia: Trivia }) {
   )
   if (!trivia.imageSource) return img
   return (
-    <a className="no-external-indicator" href={trivia.imageSource} target="_blank" rel="noopener noreferrer nofollow" title="The original picture">
+    <a
+      className="no-external-indicator"
+      href={trivia.imageSource}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      title="The original picture"
+    >
       {img}
     </a>
   )
@@ -82,7 +104,9 @@ interface TriviaFormProps {
 
 function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
   const queryClient = useQueryClient()
-  const [fields, setFields] = useState<TriviaFields>(() => (editing ? fieldsOf(editing) : emptyFields(notation)))
+  const [fields, setFields] = useState<TriviaFields>(() =>
+    editing ? fieldsOf(editing) : emptyFields(notation),
+  )
   const [error, setError] = useState<string | null>(null)
   const set = (key: keyof TriviaFields) => (event: { currentTarget: { value: string } }) => {
     const value = event.currentTarget.value
@@ -113,8 +137,22 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
           value={fields.notation}
           onChange={set('notation')}
         />
-        <TextInput label="Title" required maxLength={200} value={fields.title} onChange={set('title')} data-autofocus />
-        <Textarea label="Description" autosize minRows={2} maxLength={2000} value={fields.description ?? ''} onChange={set('description')} />
+        <TextInput
+          label="Title"
+          required
+          maxLength={200}
+          value={fields.title}
+          onChange={set('title')}
+          data-autofocus
+        />
+        <Textarea
+          label="Description"
+          autosize
+          minRows={2}
+          maxLength={2000}
+          value={fields.description ?? ''}
+          onChange={set('description')}
+        />
         <TextInput
           label="Link"
           description="An https:// address, or a page of the app like /apps/plz."
@@ -128,8 +166,19 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
           onChange={set('imagePath')}
         />
         <Group grow wrap="wrap">
-          <TextInput label="Picture credit" miw={180} value={fields.imageCredit ?? ''} onChange={set('imageCredit')} />
-          <TextInput label="Original picture" miw={180} placeholder="https://" value={fields.imageSource ?? ''} onChange={set('imageSource')} />
+          <TextInput
+            label="Picture credit"
+            miw={180}
+            value={fields.imageCredit ?? ''}
+            onChange={set('imageCredit')}
+          />
+          <TextInput
+            label="Original picture"
+            miw={180}
+            placeholder="https://"
+            value={fields.imageSource ?? ''}
+            onChange={set('imageSource')}
+          />
         </Group>
         {error ? <Alert color={dangerColor}>{error}</Alert> : null}
         <Group justify="flex-end">
@@ -160,7 +209,11 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
   const isAdmin = Boolean(useCurrentUser().data?.isAdmin)
   const queryClient = useQueryClient()
   // No retries: a server without a database has no trivia route at all.
-  const query = useQuery({ queryKey: ['trivia', notation], queryFn: () => fetchTrivia(notation), retry: false })
+  const query = useQuery({
+    queryKey: ['trivia', notation],
+    queryFn: () => fetchTrivia(notation),
+    retry: false,
+  })
   // undefined: no form; null: a new fact; a Trivia: editing it.
   const [form, setForm] = useState<Trivia | null | undefined>(undefined)
   const narrow = useMediaQuery('(max-width: 48em)') ?? false
@@ -171,87 +224,103 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
 
   return (
     <>
-    <Divider />
-    <Stack gap="xs">
-      <Group justify="space-between" align="center">
-        <Title order={5}>Trivia</Title>
-        {isAdmin ? (
-          <Button size="xs" variant="subtle" leftSection={<AddIcon size={14} />} onClick={() => setForm(null)}>
-            Add trivia
-          </Button>
+      <Divider />
+      <Stack gap="xs">
+        <Group justify="space-between" align="center">
+          <Title order={5}>Trivia</Title>
+          {isAdmin ? (
+            <Button
+              size="xs"
+              variant="subtle"
+              leftSection={<AddIcon size={14} />}
+              onClick={() => setForm(null)}
+            >
+              Add trivia
+            </Button>
+          ) : null}
+        </Group>
+        {trivia.length === 0 ? (
+          <Text size="sm" c="dimmed">
+            No trivia about this pattern yet.
+          </Text>
         ) : null}
-      </Group>
-      {trivia.length === 0 ? (
-        <Text size="sm" c="dimmed">
-          No trivia about this pattern yet.
-        </Text>
-      ) : null}
-      <Stack gap="sm" component="ul" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-        {trivia.map((t) => (
-          <Group key={t.id} component="li" gap="sm" wrap="nowrap" align="flex-start">
-            <TriviaBullet trivia={t} />
-            <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
-              <Text size="sm" fw={500}>
-                {t.title}
-              </Text>
-              {t.description ? (
-                <Text size="sm" c="dimmed" style={{ whiteSpace: 'pre-line' }}>
-                  {t.description}
+        <Stack gap="sm" component="ul" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+          {trivia.map((t) => (
+            <Group key={t.id} component="li" gap="sm" wrap="nowrap" align="flex-start">
+              <TriviaBullet trivia={t} />
+              <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
+                <Text size="sm" fw={500}>
+                  {t.title}
                 </Text>
-              ) : null}
-              {t.linkUrl || t.imageCredit ? (
-                <Group gap="xs">
-                  {t.linkUrl ? <TriviaLink url={t.linkUrl} /> : null}
-                  {t.imageCredit ? (
-                    <Text size="xs" c="dimmed">
-                      Picture: {t.imageCredit}
-                    </Text>
-                  ) : null}
+                {t.description ? (
+                  <Text size="sm" c="dimmed" style={{ whiteSpace: 'pre-line' }}>
+                    {t.description}
+                  </Text>
+                ) : null}
+                {t.linkUrl || t.imageCredit ? (
+                  <Group gap="xs">
+                    {t.linkUrl ? <TriviaLink url={t.linkUrl} /> : null}
+                    {t.imageCredit ? (
+                      <Text size="xs" c="dimmed">
+                        Picture: {t.imageCredit}
+                      </Text>
+                    ) : null}
+                  </Group>
+                ) : null}
+              </Stack>
+              {isAdmin && !t.builtin ? (
+                <Group gap={4} wrap="nowrap">
+                  <Tooltip label="Edit">
+                    <ActionIcon
+                      variant="subtle"
+                      aria-label="Edit trivia"
+                      onClick={() => setForm(t)}
+                    >
+                      <EditIcon size={16} />
+                    </ActionIcon>
+                  </Tooltip>
+                  <Tooltip label="Delete">
+                    <ActionIcon
+                      variant="subtle"
+                      color={dangerColor}
+                      aria-label="Delete trivia"
+                      onClick={() => setDeleting(t)}
+                    >
+                      <DeleteIcon size={16} />
+                    </ActionIcon>
+                  </Tooltip>
                 </Group>
               ) : null}
-            </Stack>
-            {isAdmin && !t.builtin ? (
-              <Group gap={4} wrap="nowrap">
-                <Tooltip label="Edit">
-                  <ActionIcon variant="subtle" aria-label="Edit trivia" onClick={() => setForm(t)}>
-                    <EditIcon size={16} />
-                  </ActionIcon>
-                </Tooltip>
-                <Tooltip label="Delete">
-                  <ActionIcon variant="subtle" color={dangerColor} aria-label="Delete trivia" onClick={() => setDeleting(t)}>
-                    <DeleteIcon size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
-            ) : null}
-          </Group>
-        ))}
-      </Stack>
+            </Group>
+          ))}
+        </Stack>
 
-      <Modal
-        opened={form !== undefined}
-        onClose={() => setForm(undefined)}
-        title={form ? 'Edit trivia' : 'Add trivia'}
-        // Seven fields do not fit a phone in a centered box: full screen
-        // there, and scrollable either way.
-        fullScreen={narrow}
-        scrollAreaComponent={ScrollArea.Autosize}
-      >
-        {form !== undefined ? <TriviaForm editing={form} notation={notation} onClose={() => setForm(undefined)} /> : null}
-      </Modal>
-      <DeleteConfirmModal
-        opened={deleting !== null}
-        onClose={() => setDeleting(null)}
-        what="this fact"
-        onConfirm={async () => {
-          if (!deleting) return
-          await deleteTrivia(deleting.id)
-          await queryClient.invalidateQueries({ queryKey: ['trivia'] })
-        }}
-      >
-        {deleting ? <Text size="sm">{deleting.title}</Text> : null}
-      </DeleteConfirmModal>
-    </Stack>
+        <Modal
+          opened={form !== undefined}
+          onClose={() => setForm(undefined)}
+          title={form ? 'Edit trivia' : 'Add trivia'}
+          // Seven fields do not fit a phone in a centered box: full screen
+          // there, and scrollable either way.
+          fullScreen={narrow}
+          scrollAreaComponent={ScrollArea.Autosize}
+        >
+          {form !== undefined ? (
+            <TriviaForm editing={form} notation={notation} onClose={() => setForm(undefined)} />
+          ) : null}
+        </Modal>
+        <DeleteConfirmModal
+          opened={deleting !== null}
+          onClose={() => setDeleting(null)}
+          what="this fact"
+          onConfirm={async () => {
+            if (!deleting) return
+            await deleteTrivia(deleting.id)
+            await queryClient.invalidateQueries({ queryKey: ['trivia'] })
+          }}
+        >
+          {deleting ? <Text size="sm">{deleting.title}</Text> : null}
+        </DeleteConfirmModal>
+      </Stack>
     </>
   )
 }

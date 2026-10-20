@@ -1,5 +1,9 @@
 /** Hours, minutes, and seconds of a duration given in seconds. */
-export function splitDuration(totalSeconds: number): { hours: number; minutes: number; seconds: number } {
+export function splitDuration(totalSeconds: number): {
+  hours: number
+  minutes: number
+  seconds: number
+} {
   const total = Math.max(0, Math.round(totalSeconds))
   return {
     hours: Math.floor(total / 3600),
@@ -16,7 +20,10 @@ export function splitDuration(totalSeconds: number): { hours: number; minutes: n
 export function formatDuration(totalSeconds: number): string {
   const { hours, minutes, seconds } = splitDuration(totalSeconds)
   const pad = (n: number) => String(n).padStart(2, '0')
-  if (hours > 0) return seconds > 0 ? `${hours}h ${pad(minutes)}m ${pad(seconds)}s` : `${hours}h ${pad(minutes)}m`
+  if (hours > 0)
+    return seconds > 0
+      ? `${hours}h ${pad(minutes)}m ${pad(seconds)}s`
+      : `${hours}h ${pad(minutes)}m`
   if (minutes > 0) return `${minutes}m ${pad(seconds)}s`
   return `${seconds}s`
 }

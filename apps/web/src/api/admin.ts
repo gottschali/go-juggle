@@ -4,7 +4,8 @@ import type { components } from './schema'
 export type AdminStats = components['schemas']['AdminStatsBody']
 export type AdminUser = components['schemas']['AdminUserBody']
 
-export const fetchAdminStats = async (): Promise<AdminStats> => apiClient.get('admin/stats').json<AdminStats>()
+export const fetchAdminStats = async (): Promise<AdminStats> =>
+  apiClient.get('admin/stats').json<AdminStats>()
 
 export const fetchAdminUsers = async (q: string): Promise<AdminUser[]> =>
   apiClient.get('admin/users', { searchParams: { q } }).json<AdminUser[]>()

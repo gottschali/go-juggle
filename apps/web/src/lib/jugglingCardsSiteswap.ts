@@ -88,7 +88,9 @@ export function siteswapFromCards(cards: JugglingCard[]): number[][] | null {
  * `isValid` is delegated to the Go siteswap library (via WASM), the single
  * source of truth for collision validity.
  */
-export async function formatThrows(throws: number[][]): Promise<{ notation: string; isValid: boolean }> {
+export async function formatThrows(
+  throws: number[][],
+): Promise<{ notation: string; isValid: boolean }> {
   const notation = throws
     .map((beat) => {
       if (beat.length === 0) return '0'
@@ -119,7 +121,8 @@ function cardsFromThrows(throws: number[][]): CardsResult {
     for (let distance = 1; distance <= maxHeight; distance++) {
       const source = mod(beat - distance)
       for (const height of throws[source]) {
-        if (height >= distance) counts.set(height - distance, (counts.get(height - distance) ?? 0) + 1)
+        if (height >= distance)
+          counts.set(height - distance, (counts.get(height - distance) ?? 0) + 1)
       }
     }
     return counts
@@ -134,7 +137,9 @@ function cardsFromThrows(throws: number[][]): CardsResult {
     const departureGroups = groupsAt(mod(beat + 1))
     const landingNow = arrivalGroups.find(([offset]) => offset === 0)?.[1] ?? 0
     if (landingNow !== throws[beat].length) {
-      return { error: `Beat ${beat + 1}: ${landingNow} ball(s) land but ${throws[beat].length} were thrown.` }
+      return {
+        error: `Beat ${beat + 1}: ${landingNow} ball(s) land but ${throws[beat].length} were thrown.`,
+      }
     }
 
     const continuations: number[] = []
@@ -160,7 +165,8 @@ function cardsFromThrows(throws: number[][]): CardsResult {
   return { cards, balls, multiplex }
 }
 
-const SOLO_ASYNC_ONLY_ERROR = 'Cards only model a single async juggler (no sync or passing patterns).'
+const SOLO_ASYNC_ONLY_ERROR =
+  'Cards only model a single async juggler (no sync or passing patterns).'
 
 /** Parses siteswap notation (via the Go siteswap library, over WASM - the same parser the Trainer panel uses) and reconstructs the unique card sequence producing it. */
 export async function cardsFromSiteswap(pattern: string): Promise<CardsResult> {

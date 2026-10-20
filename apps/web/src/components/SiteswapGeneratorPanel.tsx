@@ -14,7 +14,16 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
-import { CodeIcon, CopyIcon, DoneIcon, ListViewIcon, PrintIcon, SaveToListIcon, SearchIcon, TableViewIcon } from '../icons'
+import {
+  CodeIcon,
+  CopyIcon,
+  DoneIcon,
+  ListViewIcon,
+  PrintIcon,
+  SaveToListIcon,
+  SearchIcon,
+  TableViewIcon,
+} from '../icons'
 import type { FormEvent } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -121,7 +130,9 @@ export function SiteswapGeneratorPanel() {
     if (exclude === null && must === null) return { 0: HEIGHT_EXCLUDE, 2: HEIGHT_EXCLUDE }
     return paramsToHeightStates(exclude ?? '', must ?? '')
   })
-  const [multiplex, setMultiplex] = useState<number | string>(() => searchParams.get('multiplex') ?? 1)
+  const [multiplex, setMultiplex] = useState<number | string>(
+    () => searchParams.get('multiplex') ?? 1,
+  )
   const [limit, setLimit] = useState<string>(() => {
     const value = searchParams.get('limit')
     return value !== null && LIMIT_OPTIONS.includes(value) ? value : DEFAULT_LIMIT
@@ -292,9 +303,17 @@ export function SiteswapGeneratorPanel() {
 
     return (
       <Group key={siteswap.notation} gap="xs" align="baseline" wrap="nowrap">
-        {entry ? <Text size="sm" c="dimmed">{entry}</Text> : null}
+        {entry ? (
+          <Text size="sm" c="dimmed">
+            {entry}
+          </Text>
+        ) : null}
         <SiteswapLink pattern={siteswap.notation} />
-        {exit ? <Text size="sm" c="dimmed">{exit}</Text> : null}
+        {exit ? (
+          <Text size="sm" c="dimmed">
+            {exit}
+          </Text>
+        ) : null}
       </Group>
     )
   }
@@ -311,8 +330,15 @@ export function SiteswapGeneratorPanel() {
           <PropsBallPicker value={propsValue} onChange={setPropsValue} />
           <div>
             <Group justify="space-between" mb={4}>
-              <Text size="sm" fw={600} style={{ lineHeight: 1.3 }}>Height range</Text>
-              <Text size="sm" fw={600} c={accentColor} style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <Text size="sm" fw={600} style={{ lineHeight: 1.3 }}>
+                Height range
+              </Text>
+              <Text
+                size="sm"
+                fw={600}
+                c={accentColor}
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+              >
                 {throwToChar(heightLow)} – {throwToChar(heightHigh)}
               </Text>
             </Group>
@@ -328,8 +354,15 @@ export function SiteswapGeneratorPanel() {
 
           <div>
             <Group justify="space-between" mb={4}>
-              <Text size="sm" fw={600} style={{ lineHeight: 1.3 }}>Period</Text>
-              <Text size="sm" fw={600} c={accentColor} style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <Text size="sm" fw={600} style={{ lineHeight: 1.3 }}>
+                Period
+              </Text>
+              <Text
+                size="sm"
+                fw={600}
+                c={accentColor}
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+              >
                 {periodLow} – {periodHigh}
               </Text>
             </Group>
@@ -358,7 +391,11 @@ export function SiteswapGeneratorPanel() {
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           <FilterModeRadio label="Prime filter" value={primeFilter} onChange={setPrimeFilter} />
-          <FilterModeRadio label="Excited filter" value={excitedFilter} onChange={setExcitedFilter} />
+          <FilterModeRadio
+            label="Excited filter"
+            value={excitedFilter}
+            onChange={setExcitedFilter}
+          />
           <FilterModeRadio label="Single orbit" value={orbitFilter} onChange={setOrbitFilter} />
           <Select
             label="Result limit"
@@ -408,10 +445,16 @@ export function SiteswapGeneratorPanel() {
                       <ActionIcon
                         className={classes.printButton}
                         variant="subtle"
-                        aria-label={viewMode === 'list' ? 'Switch to table view' : 'Switch to list view'}
+                        aria-label={
+                          viewMode === 'list' ? 'Switch to table view' : 'Switch to list view'
+                        }
                         onClick={() => setViewMode(viewMode === 'list' ? 'table' : 'list')}
                       >
-                        {viewMode === 'list' ? <TableViewIcon size={32} /> : <ListViewIcon size={32} />}
+                        {viewMode === 'list' ? (
+                          <TableViewIcon size={32} />
+                        ) : (
+                          <ListViewIcon size={32} />
+                        )}
                       </ActionIcon>
                     </Tooltip>
                     <Tooltip label={copied ? 'Copied!' : 'Copy results'}>
@@ -490,13 +533,13 @@ export function SiteswapGeneratorPanel() {
 
               {siteswaps.length === 0 ? (
                 <Text size="sm">
-                  {running
-                    ? 'Searching…'
-                    : reason || 'No siteswaps found matching the criteria.'}
+                  {running ? 'Searching…' : reason || 'No siteswaps found matching the criteria.'}
                 </Text>
               ) : filteredSiteswaps.length === 0 ? (
                 <Text size="sm" c="dimmed">
-                  {regexError ? 'Fix the regular expression above to see matches.' : `No siteswaps match “${search}”.`}
+                  {regexError
+                    ? 'Fix the regular expression above to see matches.'
+                    : `No siteswaps match “${search}”.`}
                 </Text>
               ) : (
                 <>

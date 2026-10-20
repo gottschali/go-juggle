@@ -7,8 +7,10 @@ export const createTag = async (id: string, name: string, color?: string): Promi
   apiClient.post('tags', { json: { id, name, color } }).json<Tag>()
 
 /** Renames a tag, recolors it, or both; an empty color clears it back to the derived one. */
-export const updateTag = async (id: string, fields: { name?: string; color?: string }): Promise<Tag> =>
-  apiClient.patch(`tags/${id}`, { json: fields }).json<Tag>()
+export const updateTag = async (
+  id: string,
+  fields: { name?: string; color?: string },
+): Promise<Tag> => apiClient.patch(`tags/${id}`, { json: fields }).json<Tag>()
 
 export const deleteTag = async (id: string): Promise<void> => {
   await apiClient.delete(`tags/${id}`)

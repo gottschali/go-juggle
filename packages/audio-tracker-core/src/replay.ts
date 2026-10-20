@@ -8,25 +8,25 @@
 // Depends on the node-only `node-web-audio-api` backend, so it is imported
 // directly by the test rather than re-exported from the package barrel.
 
-import { OfflineAudioContext } from "node-web-audio-api";
-import { readFileSync } from "node:fs";
-import { byteFrequencyData } from "./analyser";
-import { batchEnergy } from "./AudioPreparer";
-import { SignalAdapter, type SignalAdapterConfig } from "./SignalAdapter";
-import { JugglingTracker } from "./tracker";
-import type { TrackerConfig } from "./types";
+import { OfflineAudioContext } from 'node-web-audio-api'
+import { readFileSync } from 'node:fs'
+import { byteFrequencyData } from './analyser'
+import { batchEnergy } from './AudioPreparer'
+import { SignalAdapter, type SignalAdapterConfig } from './SignalAdapter'
+import { JugglingTracker } from './tracker'
+import type { TrackerConfig } from './types'
 
 export interface ReplayResult {
   /** Counted catches for each completed run, in order. */
-  runs: number[];
+  runs: number[]
   /** Sum across all runs. */
-  total: number;
+  total: number
 }
 
 export interface ReplayOptions {
-  batchSize?: number;
-  signalConfig?: Partial<SignalAdapterConfig>;
-  trackerConfig?: Partial<TrackerConfig>;
+  batchSize?: number
+  signalConfig?: Partial<SignalAdapterConfig>
+  trackerConfig?: Partial<TrackerConfig>
 }
 
 /**
@@ -45,33 +45,33 @@ export async function energyValues(
   filePath: string,
   batchSize = 512,
 ): Promise<{ values: number[]; batchDuration: number }> {
-  const buf = readFileSync(filePath);
-  const arrayBuffer = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  const buf = readFileSync(filePath)
+  const arrayBuffer = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
   // Decode with an OfflineAudioContext (matches the live app's 48 kHz) so no
   // real audio output device is opened - headless/CI environments have none.
-  const sampleRate = 48000;
-  const decodeCtx = new OfflineAudioContext(1, 1, sampleRate);
-  const audioBuffer = await decodeCtx.decodeAudioData(arrayBuffer as ArrayBuffer);
-  const batchDuration = batchSize / audioBuffer.sampleRate;
+  const sampleRate = 48000
+  const decodeCtx = new OfflineAudioContext(1, 1, sampleRate)
+  const audioBuffer = await decodeCtx.decodeAudioData(arrayBuffer as ArrayBuffer)
+  const batchDuration = batchSize / audioBuffer.sampleRate
 
   // The analyser down-mixes its input to mono by averaging the channels.
-  const mono = new Float32Array(audioBuffer.length);
+  const mono = new Float32Array(audioBuffer.length)
   for (let c = 0; c < audioBuffer.numberOfChannels; c++) {
-    const channel = audioBuffer.getChannelData(c);
-    for (let i = 0; i < mono.length; i++) mono[i] += channel[i];
+    const channel = audioBuffer.getChannelData(c)
+    for (let i = 0; i < mono.length; i++) mono[i] += channel[i]
   }
-  for (let i = 0; i < mono.length; i++) mono[i] /= audioBuffer.numberOfChannels;
+  for (let i = 0; i < mono.length; i++) mono[i] /= audioBuffer.numberOfChannels
 
-  const totalBatches = Math.ceil(audioBuffer.length / batchSize);
-  const values: number[] = [];
+  const totalBatches = Math.ceil(audioBuffer.length / batchSize)
+  const values: number[] = []
   for (let i = 0; i < totalBatches; i++) {
-    const frame = new Float32Array(batchSize);
-    const end = i * batchSize;
-    const start = Math.max(0, end - batchSize);
-    frame.set(mono.subarray(start, end), batchSize - (end - start));
-    values.push(batchEnergy(byteFrequencyData(frame)));
+    const frame = new Float32Array(batchSize)
+    const end = i * batchSize
+    const start = Math.max(0, end - batchSize)
+    frame.set(mono.subarray(start, end), batchSize - (end - start))
+    values.push(batchEnergy(byteFrequencyData(frame)))
   }
-  return { values, batchDuration };
+  return { values, batchDuration }
 }
 
 /** Decode + run the rhythm tracker; return per-run catch counts. */
@@ -79,22 +79,22 @@ export async function replayFile(
   filePath: string,
   opts: ReplayOptions = {},
 ): Promise<ReplayResult> {
-  const batchSize = opts.batchSize ?? 512;
-  const { values, batchDuration } = await energyValues(filePath, batchSize);
+  const batchSize = opts.batchSize ?? 512
+  const { values, batchDuration } = await energyValues(filePath, batchSize)
 
-  const adapter = new SignalAdapter(opts.signalConfig ?? {});
-  const tracker = new JugglingTracker(opts.trackerConfig ?? {});
-  const runs: number[] = [];
-  let t = 0;
+  const adapter = new SignalAdapter(opts.signalConfig ?? {})
+  const tracker = new JugglingTracker(opts.trackerConfig ?? {})
+  const runs: number[] = []
+  let t = 0
   for (const v of values) {
-    const pCatch = adapter.update(v);
-    t += batchDuration;
+    const pCatch = adapter.update(v)
+    t += batchDuration
     for (const e of tracker.update({ t, pCatch })) {
-      if (e.type === "runEnded") runs.push(e.count);
+      if (e.type === 'runEnded') runs.push(e.count)
     }
   }
   for (const e of tracker.flush(t)) {
-    if (e.type === "runEnded") runs.push(e.count);
+    if (e.type === 'runEnded') runs.push(e.count)
   }
-  return { runs, total: runs.reduce((a, b) => a + b, 0) };
+  return { runs, total: runs.reduce((a, b) => a + b, 0) }
 }

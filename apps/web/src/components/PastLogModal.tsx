@@ -24,7 +24,9 @@ export function PastLogModal({ opened, onClose }: { opened: boolean; onClose: ()
         <Text size="xs" c="dimmed">
           Logged on its own, outside any session.
         </Text>
-        {at ? <LogPracticeForm sessionId={null} performedAt={fromLocalInput(at).toISOString()} /> : null}
+        {at ? (
+          <LogPracticeForm sessionId={null} performedAt={fromLocalInput(at).toISOString()} />
+        ) : null}
       </Stack>
     </Modal>
   )

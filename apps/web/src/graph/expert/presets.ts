@@ -11,8 +11,13 @@ export const FORCE_PRESETS: ForcePreset[] = [
     id: 'tight',
     label: 'Tight',
     config: {
-      linkDistance: 70, linkStrength: 1, chargeStrength: -250,
-      collisionRadius: 30, centerStrength: 0.08, alphaDecay: 0.03, velocityDecay: 0.45,
+      linkDistance: 70,
+      linkStrength: 1,
+      chargeStrength: -250,
+      collisionRadius: 30,
+      centerStrength: 0.08,
+      alphaDecay: 0.03,
+      velocityDecay: 0.45,
     },
   },
   {
@@ -24,8 +29,13 @@ export const FORCE_PRESETS: ForcePreset[] = [
     id: 'airy',
     label: 'Airy',
     config: {
-      linkDistance: 180, linkStrength: 0.6, chargeStrength: -800,
-      collisionRadius: 60, centerStrength: 0.02, alphaDecay: 0.02, velocityDecay: 0.35,
+      linkDistance: 180,
+      linkStrength: 0.6,
+      chargeStrength: -800,
+      collisionRadius: 60,
+      centerStrength: 0.02,
+      alphaDecay: 0.02,
+      velocityDecay: 0.35,
     },
   },
 ]

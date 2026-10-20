@@ -1,4 +1,15 @@
-import { Alert, Anchor, Button, Group, Loader, Stack, Text, TextInput, Title, Tooltip } from '@mantine/core'
+import {
+  Alert,
+  Anchor,
+  Button,
+  Group,
+  Loader,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+  Tooltip,
+} from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { MergeIcon, SettingsIcon, TrickGraphIcon, UploadIcon, WarningIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -25,7 +36,6 @@ import { TrickTable } from './TrickTable'
 import { TrickTags } from './TrickTags'
 import { dangerColor, neutralColor, warningColor } from '../colors'
 
-
 function TrickLibrary() {
   const queryClient = useQueryClient()
   const [newTrickName, setNewTrickName] = useState('')
@@ -46,21 +56,38 @@ function TrickLibrary() {
     queryFn: () => fetchSamePattern(typedSiteswap),
     enabled: typedSiteswap !== '',
   })
-  const samePattern = typedSiteswap !== '' && typedSiteswap === newSiteswap.trim() ? samePatternQuery.data : undefined
-  useTrickAutofill({ name: newTrickName, siteswap: newSiteswap, setName: setNewTrickName, setSiteswap: setNewSiteswap })
+  const samePattern =
+    typedSiteswap !== '' && typedSiteswap === newSiteswap.trim() ? samePatternQuery.data : undefined
+  useTrickAutofill({
+    name: newTrickName,
+    siteswap: newSiteswap,
+    setName: setNewTrickName,
+    setSiteswap: setNewSiteswap,
+  })
 
   const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
   // When each trick was last practiced; shares the trick picker's cache.
-  const recencyQuery = useQuery({ queryKey: ['tricks-least-recent', 500], queryFn: () => fetchLeastRecentlyPracticed(500) })
+  const recencyQuery = useQuery({
+    queryKey: ['tricks-least-recent', 500],
+    queryFn: () => fetchLeastRecentlyPracticed(500),
+  })
   const rows = useMemo(() => {
-    const lastPracticed = new Map((recencyQuery.data ?? []).map((s) => [s.trick.id, s.lastPracticedAt]))
-    return (tricksQuery.data ?? []).map((trick) => ({ trick, lastPracticedAt: lastPracticed.get(trick.id) ?? null }))
+    const lastPracticed = new Map(
+      (recencyQuery.data ?? []).map((s) => [s.trick.id, s.lastPracticedAt]),
+    )
+    return (tricksQuery.data ?? []).map((trick) => ({
+      trick,
+      lastPracticedAt: lastPracticed.get(trick.id) ?? null,
+    }))
   }, [tricksQuery.data, recencyQuery.data])
 
   const createMutation = useMutation({
     meta: { tourEvent: 'trick-created' },
     mutationFn: () =>
-      createTrick(uuidv7(), { name: newTrickName.trim() || undefined, siteswap: newSiteswap.trim() || undefined }),
+      createTrick(uuidv7(), {
+        name: newTrickName.trim() || undefined,
+        siteswap: newSiteswap.trim() || undefined,
+      }),
     onSuccess: (trick) => {
       setNewTrickName('')
       setNewSiteswap('')
@@ -77,25 +104,48 @@ function TrickLibrary() {
       <Group justify="space-between">
         <Group gap={4}>
           <Title order={4}>Your tricks</Title>
-          <HelpLink topic="tricks" label="What a trick carries: a pattern, links, related tricks, tags and your notes" />
+          <HelpLink
+            topic="tricks"
+            label="What a trick carries: a pattern, links, related tricks, tags and your notes"
+          />
         </Group>
         <Group gap="xs">
           <Tooltip label="How your tricks connect: prerequisites, variations, and related tricks">
-            <Button size="xs" variant="subtle" leftSection={<TrickGraphIcon size={14} />} onClick={() => setGraphOpened(true)}>
+            <Button
+              size="xs"
+              variant="subtle"
+              leftSection={<TrickGraphIcon size={14} />}
+              onClick={() => setGraphOpened(true)}
+            >
               Graph
             </Button>
           </Tooltip>
           <Tooltip label="Bring in your records from juggling-records.com or The Juggling Edge">
-            <Button size="xs" variant="subtle" leftSection={<UploadIcon size={14} />} onClick={() => setImporting(true)}>
+            <Button
+              size="xs"
+              variant="subtle"
+              leftSection={<UploadIcon size={14} />}
+              onClick={() => setImporting(true)}
+            >
               Import
             </Button>
           </Tooltip>
           <Tooltip label="Your tricks whose siteswaps are rotations of each other, to merge">
-            <Button size="xs" variant="subtle" leftSection={<MergeIcon size={14} />} onClick={() => setDuplicatesOpened(true)}>
+            <Button
+              size="xs"
+              variant="subtle"
+              leftSection={<MergeIcon size={14} />}
+              onClick={() => setDuplicatesOpened(true)}
+            >
               Duplicates
             </Button>
           </Tooltip>
-          <Button size="xs" variant="subtle" leftSection={<SettingsIcon size={14} />} onClick={() => setManageTagsOpened(true)}>
+          <Button
+            size="xs"
+            variant="subtle"
+            leftSection={<SettingsIcon size={14} />}
+            onClick={() => setManageTagsOpened(true)}
+          >
             Manage tags
           </Button>
         </Group>
@@ -135,7 +185,12 @@ function TrickLibrary() {
         </Button>
       </Group>
       {samePattern && samePattern.tricks.length > 0 ? (
-        <Alert color={warningColor} p="xs" icon={<WarningIcon size={16} />} data-testid="same-pattern">
+        <Alert
+          color={warningColor}
+          p="xs"
+          icon={<WarningIcon size={16} />}
+          data-testid="same-pattern"
+        >
           <Text size="sm">
             You already have this pattern:{' '}
             {samePattern.tricks.map((t, i) => (
@@ -147,7 +202,10 @@ function TrickLibrary() {
                 {t.name && t.siteswap ? ` (${t.siteswap})` : ''}
               </span>
             ))}
-            .{samePattern.pattern !== newSiteswap.trim() ? ` A new trick is saved as ${samePattern.pattern}, the same pattern rotated.` : ''}
+            .
+            {samePattern.pattern !== newSiteswap.trim()
+              ? ` A new trick is saved as ${samePattern.pattern}, the same pattern rotated.`
+              : ''}
           </Text>
         </Alert>
       ) : samePattern && samePattern.pattern !== newSiteswap.trim() ? (
@@ -182,11 +240,21 @@ function TrickLibrary() {
               </Text>
               <TrickBatchActions trickIds={selectedIds} />
               {selectedIds.length >= 2 ? (
-                <Button size="xs" variant="light" leftSection={<MergeIcon size={14} />} onClick={() => setMergingSelected(true)}>
+                <Button
+                  size="xs"
+                  variant="light"
+                  leftSection={<MergeIcon size={14} />}
+                  onClick={() => setMergingSelected(true)}
+                >
                   Merge
                 </Button>
               ) : null}
-              <Button size="xs" variant="subtle" color={neutralColor} onClick={() => setSelectedIds([])}>
+              <Button
+                size="xs"
+                variant="subtle"
+                color={neutralColor}
+                onClick={() => setSelectedIds([])}
+              >
                 Clear selection
               </Button>
             </Group>
@@ -204,7 +272,10 @@ function TrickLibrary() {
             renderTags={(trick, tags) => <TrickTags trick={trick} assigned={tags} />}
             selection={{ selectedIds, onChange: setSelectedIds }}
             onSearch={(search, matching) =>
-              emitTourEvent({ name: 'library-searched', data: { search, trickIds: matching.map((t) => t.id) } })
+              emitTourEvent({
+                name: 'library-searched',
+                data: { search, trickIds: matching.map((t) => t.id) },
+              })
             }
           />
         </>

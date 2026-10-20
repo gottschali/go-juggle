@@ -1,4 +1,15 @@
-import { Alert, Button, Group, Modal, SegmentedControl, Select, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import {
+  Alert,
+  Button,
+  Group,
+  Modal,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
@@ -46,17 +57,29 @@ export function ListForm({
   const initialIcon = initial?.icon ?? ''
   // One field or the other: an emoji is shown as it is, a name picks one
   // of the app's icons.
-  const initialEmoji = initialIcon && !listIcons[initialIcon] && isSingleGrapheme(initialIcon) ? initialIcon : ''
+  const initialEmoji =
+    initialIcon && !listIcons[initialIcon] && isSingleGrapheme(initialIcon) ? initialIcon : ''
   const [name, setName] = useState(initial?.name ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
-  const [icon, setIcon] = useState<string | null>(initialEmoji ? 'ListBullets' : initialIcon || 'ListBullets')
+  const [icon, setIcon] = useState<string | null>(
+    initialEmoji ? 'ListBullets' : initialIcon || 'ListBullets',
+  )
   const [emoji, setEmoji] = useState(initialEmoji)
-  const [visibility, setVisibility] = useState<ListFields['visibility']>(initial?.visibility ?? 'private')
-  const emojiProblem = emoji.trim() !== '' && !isSingleGrapheme(emoji.trim()) ? 'One emoji or character' : null
+  const [visibility, setVisibility] = useState<ListFields['visibility']>(
+    initial?.visibility ?? 'private',
+  )
+  const emojiProblem =
+    emoji.trim() !== '' && !isSingleGrapheme(emoji.trim()) ? 'One emoji or character' : null
 
   return (
     <Stack gap="xs">
-      <TextInput label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus required />
+      <TextInput
+        label="Name"
+        value={name}
+        onChange={(e) => setName(e.currentTarget.value)}
+        data-autofocus
+        required
+      />
       <Textarea
         label="Description"
         autosize
@@ -140,7 +163,6 @@ export function ListForm({
   )
 }
 
-
 interface NewListModalProps {
   opened: boolean
   onClose: () => void
@@ -155,7 +177,13 @@ interface NewListModalProps {
  * Creates a list with the full list form, from the Trick Lists page or
  * straight from a "Save to list" menu (which puts the item on it too).
  */
-export function NewListModal({ opened, onClose, onCreated, initial, submitLabel = 'Create list' }: NewListModalProps) {
+export function NewListModal({
+  opened,
+  onClose,
+  onCreated,
+  initial,
+  submitLabel = 'Create list',
+}: NewListModalProps) {
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const create = useMutation({
@@ -174,7 +202,13 @@ export function NewListModal({ opened, onClose, onCreated, initial, submitLabel 
 
   return (
     <Modal opened={opened} onClose={onClose} title="New list">
-      <ListForm initial={initial} submitLabel={submitLabel} pending={create.isPending} error={error} onSubmit={(f) => create.mutate(f)} />
+      <ListForm
+        initial={initial}
+        submitLabel={submitLabel}
+        pending={create.isPending}
+        error={error}
+        onSubmit={(f) => create.mutate(f)}
+      />
     </Modal>
   )
 }

@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { countedSeconds, crossedTick, defaultDurationTimerSettings, loggedSeconds } from './durationTimer'
+import {
+  countedSeconds,
+  crossedTick,
+  defaultDurationTimerSettings,
+  loggedSeconds,
+} from './durationTimer'
 
-const settings = { ...defaultDurationTimerSettings, subtractSeconds: 3, minimumSeconds: 10, ticks: true, tickEverySeconds: 60 }
+const settings = {
+  ...defaultDurationTimerSettings,
+  subtractSeconds: 3,
+  minimumSeconds: 10,
+  ticks: true,
+  tickEverySeconds: 60,
+}
 
 describe('countedSeconds', () => {
   it('subtracts the fixed start/stop time', () => {

@@ -23,7 +23,10 @@ export const gojuggle = {
       create(context) {
         function check(node, text) {
           if (typeof text === 'string' && text.includes(EM_DASH)) {
-            context.report({ node, message: 'Em dash (U+2014) is not allowed; use a hyphen or rephrase.' })
+            context.report({
+              node,
+              message: 'Em dash (U+2014) is not allowed; use a hyphen or rephrase.',
+            })
           }
         }
         return {

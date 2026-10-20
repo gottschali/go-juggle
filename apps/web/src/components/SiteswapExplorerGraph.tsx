@@ -1,47 +1,47 @@
-import { useMemo } from "react";
-import { curvePath } from "../graph/renderers/edgePath";
+import { useMemo } from 'react'
+import { curvePath } from '../graph/renderers/edgePath'
 import {
   ballCount,
   compareThrows,
   type PatternEdge,
   type PatternNode,
-} from "../lib/siteswapExplorer";
-import { formatThrows } from "../lib/siteswapNotation";
+} from '../lib/siteswapExplorer'
+import { formatThrows } from '../lib/siteswapNotation'
 
 interface SiteswapExplorerGraphProps {
-  nodes: Record<string, PatternNode>;
-  edges: PatternEdge[];
+  nodes: Record<string, PatternNode>
+  edges: PatternEdge[]
   /** Node shown as active (the workbench pattern). */
-  currentId: string;
-  onSelectNode: (id: string) => void;
+  currentId: string
+  onSelectNode: (id: string) => void
 }
 
-const NODE_W = 74;
-const NODE_H = 28;
-const SLOT_W = 92;
-const ROW_H = 58;
-const BAND_GAP = 40;
-const TOP = 46;
-const LEFT = 54;
+const NODE_W = 74
+const NODE_H = 28
+const SLOT_W = 92
+const ROW_H = 58
+const BAND_GAP = 40
+const TOP = 46
+const LEFT = 54
 
-const NODE_FILL = "var(--mantine-color-body)";
-const NODE_STROKE = "var(--mantine-color-default-border)";
-const NODE_TEXT = "var(--mantine-color-text)";
-const ACTIVE_FILL = "var(--mantine-primary-color-filled)";
-const ACTIVE_TEXT = "var(--mantine-primary-color-contrast, var(--mantine-color-white))";
-const EDGE = "var(--mantine-color-default-border)";
-const DIMMED = "var(--mantine-color-dimmed)";
-const GRID = "var(--mantine-color-default)";
-const MONO = "var(--mantine-font-family-monospace, ui-monospace, monospace)";
+const NODE_FILL = 'var(--mantine-color-body)'
+const NODE_STROKE = 'var(--mantine-color-default-border)'
+const NODE_TEXT = 'var(--mantine-color-text)'
+const ACTIVE_FILL = 'var(--mantine-primary-color-filled)'
+const ACTIVE_TEXT = 'var(--mantine-primary-color-contrast, var(--mantine-color-white))'
+const EDGE = 'var(--mantine-color-default-border)'
+const DIMMED = 'var(--mantine-color-dimmed)'
+const GRID = 'var(--mantine-color-default)'
+const MONO = 'var(--mantine-font-family-monospace, ui-monospace, monospace)'
 
 interface Layout {
-  positions: Record<string, { x: number; y: number }>;
-  width: number;
-  height: number;
-  periods: number[];
-  bandCenter: Record<number, number>;
-  balls: number;
-  levels: number[];
+  positions: Record<string, { x: number; y: number }>
+  width: number
+  height: number
+  periods: number[]
+  bandCenter: Record<number, number>
+  balls: number
+  levels: number[]
 }
 
 /**
@@ -51,47 +51,55 @@ interface Layout {
  */
 function computeLayout(list: PatternNode[]): Layout {
   if (list.length === 0) {
-    return { positions: {}, width: 320, height: 200, periods: [], bandCenter: {}, balls: 0, levels: [] };
-  }
-  const balls = Math.round(ballCount(list[0].throws));
-  const periods = [...new Set(list.map((n) => n.period))].sort((a, b) => a - b);
-  const levelOf = (n: PatternNode) => Math.max(...n.throws) - balls;
-
-  let maxLevel = 0;
-  const bands = new Map<number, { groups: Map<number, PatternNode[]>; width: number }>();
-  for (const period of periods) {
-    const groups = new Map<number, PatternNode[]>();
-    for (const node of list.filter((n) => n.period === period)) {
-      const level = levelOf(node);
-      maxLevel = Math.max(maxLevel, level);
-      const group = groups.get(level) ?? [];
-      group.push(node);
-      groups.set(level, group);
+    return {
+      positions: {},
+      width: 320,
+      height: 200,
+      periods: [],
+      bandCenter: {},
+      balls: 0,
+      levels: [],
     }
-    for (const group of groups.values()) group.sort((a, b) => compareThrows(b.throws, a.throws));
-    const maxCount = Math.max(1, ...[...groups.values()].map((g) => g.length));
-    bands.set(period, { groups, width: maxCount * SLOT_W });
+  }
+  const balls = Math.round(ballCount(list[0].throws))
+  const periods = [...new Set(list.map((n) => n.period))].sort((a, b) => a - b)
+  const levelOf = (n: PatternNode) => Math.max(...n.throws) - balls
+
+  let maxLevel = 0
+  const bands = new Map<number, { groups: Map<number, PatternNode[]>; width: number }>()
+  for (const period of periods) {
+    const groups = new Map<number, PatternNode[]>()
+    for (const node of list.filter((n) => n.period === period)) {
+      const level = levelOf(node)
+      maxLevel = Math.max(maxLevel, level)
+      const group = groups.get(level) ?? []
+      group.push(node)
+      groups.set(level, group)
+    }
+    for (const group of groups.values()) group.sort((a, b) => compareThrows(b.throws, a.throws))
+    const maxCount = Math.max(1, ...[...groups.values()].map((g) => g.length))
+    bands.set(period, { groups, width: maxCount * SLOT_W })
   }
 
-  let x = LEFT;
-  const bandX: Record<number, number> = {};
-  const bandCenter: Record<number, number> = {};
+  let x = LEFT
+  const bandX: Record<number, number> = {}
+  const bandCenter: Record<number, number> = {}
   for (const period of periods) {
-    bandX[period] = x;
-    bandCenter[period] = x + bands.get(period)!.width / 2;
-    x += bands.get(period)!.width + BAND_GAP;
+    bandX[period] = x
+    bandCenter[period] = x + bands.get(period)!.width / 2
+    x += bands.get(period)!.width + BAND_GAP
   }
 
-  const positions: Record<string, { x: number; y: number }> = {};
+  const positions: Record<string, { x: number; y: number }> = {}
   for (const period of periods) {
-    const { groups, width } = bands.get(period)!;
+    const { groups, width } = bands.get(period)!
     for (const [level, group] of groups) {
       group.forEach((node, k) => {
         positions[node.id] = {
           x: bandX[period] + width / 2 + (k - (group.length - 1) / 2) * SLOT_W,
           y: TOP + level * ROW_H,
-        };
-      });
+        }
+      })
     }
   }
 
@@ -103,7 +111,7 @@ function computeLayout(list: PatternNode[]): Layout {
     bandCenter,
     balls,
     levels: Array.from({ length: maxLevel + 1 }, (_, i) => i),
-  };
+  }
 }
 
 /**
@@ -117,15 +125,15 @@ export function SiteswapExplorerGraph({
   currentId,
   onSelectNode,
 }: SiteswapExplorerGraphProps) {
-  const list = useMemo(() => Object.values(nodes), [nodes]);
+  const list = useMemo(() => Object.values(nodes), [nodes])
   const { positions, width, height, periods, bandCenter, balls, levels } = useMemo(
     () => computeLayout(list),
     [list],
-  );
+  )
 
   return (
-    <div style={{ overflow: "auto", height: "100%" }}>
-      <svg width={Math.max(width, 320)} height={Math.max(height, 200)} style={{ display: "block" }}>
+    <div style={{ overflow: 'auto', height: '100%' }}>
+      <svg width={Math.max(width, 320)} height={Math.max(height, 200)} style={{ display: 'block' }}>
         {levels.map((level) => (
           <g key={`level-${level}`}>
             <line
@@ -136,14 +144,8 @@ export function SiteswapExplorerGraph({
               stroke={GRID}
               strokeWidth="1"
             />
-            <text
-              x={8}
-              y={TOP + level * ROW_H + 4}
-              fontSize="9"
-              fill={DIMMED}
-              fontFamily={MONO}
-            >
-              {level === 0 ? "grnd" : `max ${formatThrows([balls + level])}`}
+            <text x={8} y={TOP + level * ROW_H + 4} fontSize="9" fill={DIMMED} fontFamily={MONO}>
+              {level === 0 ? 'grnd' : `max ${formatThrows([balls + level])}`}
             </text>
           </g>
         ))}
@@ -162,12 +164,12 @@ export function SiteswapExplorerGraph({
           </text>
         ))}
         {edges.map((edge) => {
-          const a = positions[edge.a];
-          const b = positions[edge.b];
-          if (!a || !b) return null;
+          const a = positions[edge.a]
+          const b = positions[edge.b]
+          if (!a || !b) return null
           // Bow each edge slightly so parallel grid lines stay distinguishable.
           // Nodes are drawn on top and fully cover the line's ends, so no clearance is needed.
-          const { d } = curvePath(a.x, a.y, b.x, b.y, 12, 0);
+          const { d } = curvePath(a.x, a.y, b.x, b.y, 12, 0)
           return (
             <path
               key={edge.id}
@@ -175,21 +177,17 @@ export function SiteswapExplorerGraph({
               fill="none"
               stroke={EDGE}
               strokeWidth="1.4"
-              strokeDasharray={edge.kind === "repeat" ? "4 3" : undefined}
+              strokeDasharray={edge.kind === 'repeat' ? '4 3' : undefined}
               opacity="0.85"
             />
-          );
+          )
         })}
         {list.map((node) => {
-          const pos = positions[node.id];
-          if (!pos) return null;
-          const active = node.id === currentId;
+          const pos = positions[node.id]
+          if (!pos) return null
+          const active = node.id === currentId
           return (
-            <g
-              key={node.id}
-              style={{ cursor: "pointer" }}
-              onClick={() => onSelectNode(node.id)}
-            >
+            <g key={node.id} style={{ cursor: 'pointer' }} onClick={() => onSelectNode(node.id)}>
               <rect
                 x={pos.x - NODE_W / 2}
                 y={pos.y - NODE_H / 2}
@@ -212,9 +210,9 @@ export function SiteswapExplorerGraph({
                 {formatThrows(node.throws)}
               </text>
             </g>
-          );
+          )
         })}
       </svg>
     </div>
-  );
+  )
 }

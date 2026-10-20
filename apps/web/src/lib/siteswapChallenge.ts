@@ -43,8 +43,10 @@ export function challengeGoalKey(spec: ChallengeSpec, goal: Goal): string | unde
 }
 
 /** The user's list for spec, if they started one. */
-export const findChallenge = (spec: ChallengeSpec, lists: TrickList[] | undefined): TrickList | undefined =>
-  lists?.find((l) => l.owned && l.name === spec.name)
+export const findChallenge = (
+  spec: ChallengeSpec,
+  lists: TrickList[] | undefined,
+): TrickList | undefined => lists?.find((l) => l.owned && l.name === spec.name)
 
 /**
  * Stat goals left on the list from before challenges used custom goals:
@@ -72,7 +74,10 @@ export function goalsByKey(spec: ChallengeSpec, list: TrickList | undefined): Ma
 export type ChallengeStatus = 'done' | 'partial' | 'open'
 
 /** Every entry's status, from the keys whose goal is achieved. */
-export function challengeStatuses(entries: ChallengeEntry[], achieved: Set<string>): Map<string, ChallengeStatus> {
+export function challengeStatuses(
+  entries: ChallengeEntry[],
+  achieved: Set<string>,
+): Map<string, ChallengeStatus> {
   const done = new Set(entries.filter((e) => achieved.has(e.key)).map((e) => e.pattern))
   const statuses = new Map<string, ChallengeStatus>()
   for (const e of entries) {
@@ -91,7 +96,10 @@ export interface ChallengeStats {
   percentAny: number
 }
 
-export function challengeStats(entries: ChallengeEntry[], statuses: Map<string, ChallengeStatus>): ChallengeStats {
+export function challengeStats(
+  entries: ChallengeEntry[],
+  statuses: Map<string, ChallengeStatus>,
+): ChallengeStats {
   const total = entries.length
   let done = 0
   let partial = 0

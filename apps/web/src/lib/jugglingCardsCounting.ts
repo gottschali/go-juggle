@@ -51,7 +51,9 @@ function multiply(a: bigint[][], b: bigint[][]): bigint[][] {
 }
 
 function identity(size: number): bigint[][] {
-  return Array.from({ length: size }, (_, i) => Array.from({ length: size }, (_, j) => (i === j ? 1n : 0n)))
+  return Array.from({ length: size }, (_, i) =>
+    Array.from({ length: size }, (_, j) => (i === j ? 1n : 0n)),
+  )
 }
 
 function matrixPower(matrix: bigint[][], exponent: number): bigint[][] {

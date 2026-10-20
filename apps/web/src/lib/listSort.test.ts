@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { TrickList } from '../api/types'
 import { sortLists } from './listSort'
 
-const list = (name: string, total: number, relative: number, createdAt: string, itemCount = 0): TrickList =>
+const list = (
+  name: string,
+  total: number,
+  relative: number,
+  createdAt: string,
+  itemCount = 0,
+): TrickList =>
   ({
     id: name,
     name,
@@ -22,7 +28,11 @@ const names = (ls: TrickList[]) => ls.map((l) => l.name)
 
 describe('sortLists', () => {
   it('orders by completion, then by progress on open goals', () => {
-    expect(names(sortLists([a, b, c], 'completion'))).toEqual(['a-done', 'c-half-further', 'b-half'])
+    expect(names(sortLists([a, b, c], 'completion'))).toEqual([
+      'a-done',
+      'c-half-further',
+      'b-half',
+    ])
   })
 
   it('moves finished lists last, keeping the rest in order', () => {

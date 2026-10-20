@@ -1,4 +1,14 @@
-import { Anchor, Badge, Button, Group, MultiSelect, RangeSlider, Stack, Text, TextInput } from '@mantine/core'
+import {
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  MultiSelect,
+  RangeSlider,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -10,9 +20,14 @@ import { SearchIcon } from '../icons'
 import { timeAgo } from '../lib/relativeTime'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { tagColor } from '../lib/tagColor'
-import { emptyTrickFilter, filterTricks, isFiltering, type TrickFilter, type TrickRow } from '../lib/trickFilter'
+import {
+  emptyTrickFilter,
+  filterTricks,
+  isFiltering,
+  type TrickFilter,
+  type TrickRow,
+} from '../lib/trickFilter'
 import { trickHref } from '../lib/routes'
-
 
 type SortKey = 'name' | 'siteswap' | 'props' | 'difficulty' | 'lastPracticedAt'
 
@@ -149,22 +164,33 @@ export function TrickTable({
   const tagsQuery = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
   const assignmentsQuery = useQuery({ queryKey: ['tag-assignments'], queryFn: fetchTagAssignments })
 
-  const tagsById = useMemo(() => new Map((tagsQuery.data ?? []).map((t) => [t.id, t])), [tagsQuery.data])
+  const tagsById = useMemo(
+    () => new Map((tagsQuery.data ?? []).map((t) => [t.id, t])),
+    [tagsQuery.data],
+  )
   const tagsByTrick = useMemo(() => {
     const map = new Map<string, string[]>()
-    for (const a of assignmentsQuery.data ?? []) map.set(a.trickId, [...(map.get(a.trickId) ?? []), a.tagId])
+    for (const a of assignmentsQuery.data ?? [])
+      map.set(a.trickId, [...(map.get(a.trickId) ?? []), a.tagId])
     return map
   }, [assignmentsQuery.data])
   const tagsOf = (trick: Trick) =>
-    (tagsByTrick.get(trick.id) ?? []).map((id) => tagsById.get(id)).filter((t): t is Tag => t !== undefined)
+    (tagsByTrick.get(trick.id) ?? [])
+      .map((id) => tagsById.get(id))
+      .filter((t): t is Tag => t !== undefined)
 
   const propOptions = useMemo(
-    () => [...new Set(rows.map((r) => r.trick.props).filter((n): n is number => n != null))].sort((a, b) => a - b),
+    () =>
+      [...new Set(rows.map((r) => r.trick.props).filter((n): n is number => n != null))].sort(
+        (a, b) => a - b,
+      ),
     [rows],
   )
   const filtered = useMemo(() => {
     const key = sortKeys[sortStatus.columnAccessor as SortKey] ?? sortKeys.name
-    return filterTricks(rows, filter, tagsByTrick).sort((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
+    return filterTricks(rows, filter, tagsByTrick).sort((a, b) =>
+      applyDirection(compareBy(a, b, key), sortStatus.direction),
+    )
   }, [rows, filter, tagsByTrick, sortStatus])
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, lastPage)
@@ -181,7 +207,8 @@ export function TrickTable({
         },
       }
     : {}
-  const allMatchingSelected = filtered.length > 0 && filtered.every((r) => selectedIds.has(r.trick.id))
+  const allMatchingSelected =
+    filtered.length > 0 && filtered.every((r) => selectedIds.has(r.trick.id))
 
   return (
     <Stack gap="xs">
@@ -190,15 +217,28 @@ export function TrickTable({
         onChange={(next) => {
           setFilter(next)
           setPage(1)
-          if (onSearch && next.search !== filter.search) onSearch(next.search, filterTricks(rows, next, tagsByTrick).map((r) => r.trick))
+          if (onSearch && next.search !== filter.search)
+            onSearch(
+              next.search,
+              filterTricks(rows, next, tagsByTrick).map((r) => r.trick),
+            )
         }}
         propOptions={propOptions}
         tags={tagsQuery.data ?? []}
       />
-      {selection && selectedIds.size > 0 && !allMatchingSelected && filtered.length > shown.length ? (
+      {selection &&
+      selectedIds.size > 0 &&
+      !allMatchingSelected &&
+      filtered.length > shown.length ? (
         <Group gap="xs">
-          <Button size="compact-xs" variant="subtle" onClick={() => selection.onChange(filtered.map((r) => r.trick.id))}>
-            {isFiltering(filter) ? `Select all ${filtered.length} matching tricks` : `Select all ${filtered.length} tricks`}
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            onClick={() => selection.onChange(filtered.map((r) => r.trick.id))}
+          >
+            {isFiltering(filter)
+              ? `Select all ${filtered.length} matching tricks`
+              : `Select all ${filtered.length} tricks`}
           </Button>
         </Group>
       ) : null}
@@ -252,13 +292,26 @@ export function TrickTable({
                 </Badge>
               ) : null,
           },
-          { accessor: 'props', title: 'Props', sortable: true, textAlign: 'right', render: ({ trick }) => trick.props ?? '' },
-          { accessor: 'difficulty', title: 'Difficulty', sortable: true, textAlign: 'right', render: ({ trick }) => trick.difficulty ?? '' },
+          {
+            accessor: 'props',
+            title: 'Props',
+            sortable: true,
+            textAlign: 'right',
+            render: ({ trick }) => trick.props ?? '',
+          },
+          {
+            accessor: 'difficulty',
+            title: 'Difficulty',
+            sortable: true,
+            textAlign: 'right',
+            render: ({ trick }) => trick.difficulty ?? '',
+          },
           {
             accessor: 'tags',
             title: 'Tags',
             width: 170,
-            render: ({ trick }) => (renderTags ? renderTags(trick, tagsOf(trick)) : <TagBadges tags={tagsOf(trick)} />),
+            render: ({ trick }) =>
+              renderTags ? renderTags(trick, tagsOf(trick)) : <TagBadges tags={tagsOf(trick)} />,
           },
           {
             accessor: 'lastPracticedAt',

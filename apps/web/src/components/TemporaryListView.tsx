@@ -1,4 +1,15 @@
-import { ActionIcon, Anchor, Badge, Button, Group, Stack, Table, Text, Title, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Stack,
+  Table,
+  Text,
+  Title,
+  Tooltip,
+} from '@mantine/core'
 import { BackIcon, CopyIcon, DoneIcon, SaveToListIcon } from '../icons'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -38,7 +49,12 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
         <Group gap="xs" wrap="nowrap">
           {list.source ? (
             <Tooltip label={`Back to ${list.source.label}`}>
-              <ActionIcon component={Link} to={list.source.href} variant="subtle" aria-label={`Back to ${list.source.label}`}>
+              <ActionIcon
+                component={Link}
+                to={list.source.href}
+                variant="subtle"
+                aria-label={`Back to ${list.source.label}`}
+              >
                 <BackIcon size={16} />
               </ActionIcon>
             </Tooltip>
@@ -51,16 +67,32 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
           </Tooltip>
         </Group>
         <Group gap={4} wrap="nowrap">
-          <Button size="xs" variant="subtle" leftSection={copied ? <DoneIcon size={14} /> : <CopyIcon size={14} />} onClick={() => void copy()}>
+          <Button
+            size="xs"
+            variant="subtle"
+            leftSection={copied ? <DoneIcon size={14} /> : <CopyIcon size={14} />}
+            onClick={() => void copy()}
+          >
             {copied ? 'Copied' : 'Copy'}
           </Button>
           {loggedIn ? (
-            <Button size="xs" leftSection={<SaveToListIcon size={14} />} onClick={() => setSaving(true)} disabled={list.patterns.length === 0}>
+            <Button
+              size="xs"
+              leftSection={<SaveToListIcon size={14} />}
+              onClick={() => setSaving(true)}
+              disabled={list.patterns.length === 0}
+            >
               Save as list
             </Button>
           ) : (
             <Tooltip label="Log in to save it as a list">
-              <Button size="xs" component={Link} to="/apps/lists" variant="light" leftSection={<SaveToListIcon size={14} />}>
+              <Button
+                size="xs"
+                component={Link}
+                to="/apps/lists"
+                variant="light"
+                leftSection={<SaveToListIcon size={14} />}
+              >
                 Save as list
               </Button>
             </Tooltip>

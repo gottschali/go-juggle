@@ -53,12 +53,19 @@ export interface ChoreoEditState {
  * is. Non-spatial warnings (dwell-clamped) carry no position.
  */
 const warningMarkers = (warnings: Violation[]): WarningMarker[] =>
-  warnings.flatMap((w) => (w.pos && (w.kind === 'reach' || w.kind === 'collision') ? [{ pos: w.pos, kind: w.kind }] : []))
+  warnings.flatMap((w) =>
+    w.pos && (w.kind === 'reach' || w.kind === 'collision') ? [{ pos: w.pos, kind: w.kind }] : [],
+  )
 
 const pointId = (r: ChoreoPointRef) => `${r.hand}:${r.slot}:${r.kind}:${r.index}`
 const parsePointId = (id: string): ChoreoPointRef => {
   const [hand, slot, kind, index] = id.split(':')
-  return { hand: Number(hand), slot: Number(slot), kind: kind as EditorPointKind, index: Number(index) }
+  return {
+    hand: Number(hand),
+    slot: Number(slot),
+    kind: kind as EditorPointKind,
+    index: Number(index),
+  }
 }
 
 const editorPoints = (doc: EventChoreo): EditorPoint[] => {
@@ -118,7 +125,9 @@ export function removeChoreoVia(
       h !== ref.hand
         ? slots
         : slots.map((ev, s) =>
-            s !== ref.slot ? ev : { ...ev, [ref.kind]: ev[ref.kind].filter((_, i) => i !== ref.index) },
+            s !== ref.slot
+              ? ev
+              : { ...ev, [ref.kind]: ev[ref.kind].filter((_, i) => i !== ref.index) },
           ),
     ),
   }
@@ -258,7 +267,20 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     useEffect(() => {
       const el = mountRef.current
       if (!el) return
-      const handle = mount(el, { tempo, speed, walk: 0, playing, layers, prop, palette, follow, overlay, background, dark, debug })
+      const handle = mount(el, {
+        tempo,
+        speed,
+        walk: 0,
+        playing,
+        layers,
+        prop,
+        palette,
+        follow,
+        overlay,
+        background,
+        dark,
+        debug,
+      })
       handleRef.current = handle
       return () => {
         handle.dispose()
@@ -268,7 +290,20 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     }, [])
 
     useEffect(() => {
-      handleRef.current?.setOpts({ tempo, speed, walk: 0, playing, layers, prop, palette, follow, overlay, background, dark, debug })
+      handleRef.current?.setOpts({
+        tempo,
+        speed,
+        walk: 0,
+        playing,
+        layers,
+        prop,
+        palette,
+        follow,
+        overlay,
+        background,
+        dark,
+        debug,
+      })
     }, [tempo, speed, playing, layers, prop, palette, follow, overlay, background, dark, debug])
 
     useEffect(() => {
@@ -326,7 +361,17 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
       return () => {
         cancelled = true
       }
-    }, [pattern, preset, dwellPct, editDoc, editOnChange, editSelected, onError, onWarnings, onProps])
+    }, [
+      pattern,
+      preset,
+      dwellPct,
+      editDoc,
+      editOnChange,
+      editSelected,
+      onError,
+      onWarnings,
+      onProps,
+    ])
 
     useImperativeHandle(
       ref,

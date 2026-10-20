@@ -41,9 +41,5 @@ interface JugglingLoaderSuspenseProps {
 }
 
 export function JugglingLoaderSuspense({ message, children }: JugglingLoaderSuspenseProps) {
-  return (
-    <Suspense fallback={<JugglingLoader message={message} />}>
-      {children}
-    </Suspense>
-  )
+  return <Suspense fallback={<JugglingLoader message={message} />}>{children}</Suspense>
 }

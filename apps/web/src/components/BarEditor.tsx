@@ -1,4 +1,15 @@
-import { Alert, Badge, Button, Checkbox, Chip, Group, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Chip,
+  Group,
+  SegmentedControl,
+  Stack,
+  Text,
+  Tooltip,
+} from '@mantine/core'
 import { useState } from 'react'
 import { AlarmIcon, BarIcon } from '../icons'
 import type { Bar, CriterionStat, Comparator, Metric } from '../api/types'
@@ -26,7 +37,9 @@ export function BarBadge({
   const limit = isLimit(bar)
   const own = fromOverride ? ", this entry's own" : ''
   return (
-    <Tooltip label={withText ? `${barExact(bar)}${own}` : `${barSummary(bar)} (${barExact(bar)})${own}`}>
+    <Tooltip
+      label={withText ? `${barExact(bar)}${own}` : `${barSummary(bar)} (${barExact(bar)})${own}`}
+    >
       <Badge
         size="sm"
         variant={fromOverride ? 'filled' : 'light'}
@@ -124,7 +137,9 @@ export function BarEditor({
           siteswap={siteswap ?? null}
           asCount={stat === 'count'}
         />
-        {isOneSided(siteswap) ? <HandSidePicker value={side} onChange={setSide} anyLabel="Either" /> : null}
+        {isOneSided(siteswap) ? (
+          <HandSidePicker value={side} onChange={setSide} anyLabel="Either" />
+        ) : null}
       </Group>
 
       <Stack gap={2}>
@@ -161,7 +176,13 @@ export function BarEditor({
       </Stack>
 
       {withAlarm ? (
-        <Tooltip label={rings ? 'Ring when the time is up' : 'Only a total duration can ring: it is the one bar the clock can predict'}>
+        <Tooltip
+          label={
+            rings
+              ? 'Ring when the time is up'
+              : 'Only a total duration can ring: it is the one bar the clock can predict'
+          }
+        >
           <Checkbox
             size="xs"
             label={
@@ -191,7 +212,13 @@ export function BarEditor({
 
       <Group gap="xs" justify="flex-end">
         {onClear && value ? (
-          <Button size="xs" variant="subtle" color={neutralColor} onClick={onClear} disabled={pending}>
+          <Button
+            size="xs"
+            variant="subtle"
+            color={neutralColor}
+            onClick={onClear}
+            disabled={pending}
+          >
             {clearLabel}
           </Button>
         ) : null}

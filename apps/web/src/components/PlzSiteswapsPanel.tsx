@@ -103,11 +103,7 @@ export function PlzSiteswapsPanel() {
         />
       </Group>
 
-      <PlzTable
-        entries={visibleEntries}
-        viewMode={viewMode}
-        challenge={challenge}
-      />
+      <PlzTable entries={visibleEntries} viewMode={viewMode} challenge={challenge} />
     </Stack>
   )
 }

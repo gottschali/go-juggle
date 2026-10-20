@@ -32,7 +32,9 @@ export function ForceExpertPanel({ value, onChange }: ForceExpertPanelProps) {
 
   return (
     <Stack gap={6}>
-      <Text size="xs" fw={600}>Force physics</Text>
+      <Text size="xs" fw={600}>
+        Force physics
+      </Text>
       <SegmentedControl
         size="xs"
         value={activePreset?.id ?? ''}

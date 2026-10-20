@@ -122,11 +122,7 @@ describe('derivePattern - single self-loop', () => {
 
 describe('derivePattern - 333 pattern', () => {
   it('derives "333" from a 3-cycle of throw-3 edges', () => {
-    const edges = new Set([
-      edge('S1', 'S2', 3),
-      edge('S2', 'S3', 3),
-      edge('S3', 'S1', 3),
-    ])
+    const edges = new Set([edge('S1', 'S2', 3), edge('S2', 'S3', 3), edge('S3', 'S1', 3)])
     // All labels equal → picks any as maxEdge; cycle result is '333' regardless of start
     const result = derivePattern(edges)
     expect(result).toBe('333')
@@ -139,9 +135,7 @@ describe('derivePattern - from real graph', () => {
     //   "111" --5--> "11001" --3--> "1011" --1--> "111"
     const patternStates = new Set(['111', '11001', '1011'])
     const cycleEdges = new Set(
-      graph.edges.filter(
-        (e) => patternStates.has(e.source) && patternStates.has(e.target),
-      ),
+      graph.edges.filter((e) => patternStates.has(e.source) && patternStates.has(e.target)),
     )
 
     const pattern = derivePattern(cycleEdges)
@@ -171,7 +165,9 @@ describe('buildPatternOverlay', () => {
     expect(overlay).not.toBeNull()
     const walk = walkPattern('531', graph)
     expect(walk).not.toBeNull()
-    expect(overlay!.highlightPath!.edgeIds.slice().sort()).toEqual([...new Set(walk!.edgeIds)].sort())
+    expect(overlay!.highlightPath!.edgeIds.slice().sort()).toEqual(
+      [...new Set(walk!.edgeIds)].sort(),
+    )
     expect(overlay!.highlightPath!.nodeIds).toEqual(walk!.stateIds)
     const ids = new Set(graph.edges.map((e) => e.id))
     for (const id of overlay!.highlightPath!.edgeIds) expect(ids.has(id)).toBe(true)
@@ -237,10 +233,23 @@ describe('onCycles', () => {
 
   it('removes a chain that never closes', () => {
     const chain = onCycles(
-      { nodes: ['a', 'b', 'c'], edges: [['a', 'b'], ['b', 'a'], ['b', 'c']] as [string, string][] },
+      {
+        nodes: ['a', 'b', 'c'],
+        edges: [
+          ['a', 'b'],
+          ['b', 'a'],
+          ['b', 'c'],
+        ] as [string, string][],
+      },
       (n) => n,
       (e) => e,
     )
-    expect(chain).toEqual({ nodes: ['a', 'b'], edges: [['a', 'b'], ['b', 'a']] })
+    expect(chain).toEqual({
+      nodes: ['a', 'b'],
+      edges: [
+        ['a', 'b'],
+        ['b', 'a'],
+      ],
+    })
   })
 })

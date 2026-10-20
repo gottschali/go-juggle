@@ -33,7 +33,12 @@ export function GoalAchieveButton({ goal }: { goal: Goal }) {
     <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow trapFocus>
       <Popover.Target>
         <Tooltip label="Mark achieved" disabled={opened}>
-          <ActionIcon size="sm" variant="subtle" aria-label="Mark achieved" onClick={() => setOpened((o) => !o)}>
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            aria-label="Mark achieved"
+            onClick={() => setOpened((o) => !o)}
+          >
             <AchievedIcon size={14} />
           </ActionIcon>
         </Tooltip>
@@ -57,7 +62,13 @@ export function GoalAchieveButton({ goal }: { goal: Goal }) {
             <Button size="xs" variant="subtle" onClick={() => setOpened(false)}>
               Cancel
             </Button>
-            <Button size="xs" color={achievedColor} onClick={() => mutation.mutate()} loading={mutation.isPending} disabled={!date}>
+            <Button
+              size="xs"
+              color={achievedColor}
+              onClick={() => mutation.mutate()}
+              loading={mutation.isPending}
+              disabled={!date}
+            >
               Mark achieved
             </Button>
           </Group>

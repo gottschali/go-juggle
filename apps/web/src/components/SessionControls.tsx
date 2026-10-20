@@ -17,7 +17,8 @@ export function SessionControls({ session }: { session: PracticeSession }) {
   const onSuccess = () => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
 
   const pauseOrResume = useMutation({
-    mutationFn: () => (paused ? resumePracticeSession : pausePracticeSession)(session.id, new Date().toISOString()),
+    mutationFn: () =>
+      (paused ? resumePracticeSession : pausePracticeSession)(session.id, new Date().toISOString()),
     onSuccess,
   })
   const end = useMutation({
@@ -29,7 +30,8 @@ export function SessionControls({ session }: { session: PracticeSession }) {
   // A forgotten session isn't ended now (hours after the practice), but
   // when the user says it ended.
   const running = useActiveSession()
-  const forgotten = running.forgotten && running.session?.id === session.id ? running.suggestedEnd : null
+  const forgotten =
+    running.forgotten && running.session?.id === session.id ? running.suggestedEnd : null
   const [asking, setAsking] = useState(false)
 
   if (session.endedAt) return null
@@ -61,7 +63,12 @@ export function SessionControls({ session }: { session: PracticeSession }) {
         End session
       </Button>
       {forgotten ? (
-        <EndSessionDialog session={session} suggestedEnd={forgotten} opened={asking} onClose={() => setAsking(false)} />
+        <EndSessionDialog
+          session={session}
+          suggestedEnd={forgotten}
+          opened={asking}
+          onClose={() => setAsking(false)}
+        />
       ) : null}
     </Group>
   )

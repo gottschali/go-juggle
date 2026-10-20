@@ -1,4 +1,18 @@
-import { ActionIcon, Alert, Anchor, Badge, Button, Group, Loader, Stack, Text, Textarea, TextInput, Title, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Loader,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+  Tooltip,
+} from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -85,7 +99,8 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
   const [note, setNote] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({
-    mutationFn: (fields: { location?: string; note?: string }) => updatePracticeSession(plan.id, fields),
+    mutationFn: (fields: { location?: string; note?: string }) =>
+      updatePracticeSession(plan.id, fields),
     onSuccess: () => {
       setError(null)
       queryClient.invalidateQueries({ queryKey: ['practice-plans'] })
@@ -148,7 +163,9 @@ export function StartPlanButton({ plan }: { plan: Plan }) {
 
   return (
     <Stack gap={2} align="flex-end">
-      <Tooltip label={running ? 'End your running session first' : 'Start practising this plan now'}>
+      <Tooltip
+        label={running ? 'End your running session first' : 'Start practising this plan now'}
+      >
         <Button
           size="xs"
           leftSection={<PlayIcon size={14} />}
@@ -178,7 +195,15 @@ export function StartPlanButton({ plan }: { plan: Plan }) {
  * started, so starting it keeps its id and its entries: what was planned
  * is what gets logged against (docs/adr/0002).
  */
-export function PlanDetail({ planId, onBack, onDeleted }: { planId: string; onBack: () => void; onDeleted: () => void }) {
+export function PlanDetail({
+  planId,
+  onBack,
+  onDeleted,
+}: {
+  planId: string
+  onBack: () => void
+  onDeleted: () => void
+}) {
   const queryClient = useQueryClient()
   const plansQuery = useQuery({ queryKey: ['practice-plans'], queryFn: fetchPlans })
   const plan = plansQuery.data?.find((p) => p.id === planId)
@@ -214,12 +239,22 @@ export function PlanDetail({ planId, onBack, onDeleted }: { planId: string; onBa
         </Group>
         {plan ? (
           <Group gap="xs" wrap="nowrap">
-            <Button size="xs" variant="subtle" leftSection={<TemplateIcon size={14} />} onClick={() => setSaving(true)}>
+            <Button
+              size="xs"
+              variant="subtle"
+              leftSection={<TemplateIcon size={14} />}
+              onClick={() => setSaving(true)}
+            >
               Save as routine
             </Button>
             <StartPlanButton plan={plan} />
             <Tooltip label="Delete this plan">
-              <ActionIcon variant="subtle" color={dangerColor} aria-label="Delete plan" onClick={() => setConfirming(true)}>
+              <ActionIcon
+                variant="subtle"
+                color={dangerColor}
+                aria-label="Delete plan"
+                onClick={() => setConfirming(true)}
+              >
                 <DeleteIcon size={16} />
               </ActionIcon>
             </Tooltip>
@@ -236,7 +271,9 @@ export function PlanDetail({ planId, onBack, onDeleted }: { planId: string; onBa
       {!plan && !plansQuery.isLoading && !plansQuery.error ? (
         <Alert color={neutralColor} title="This plan is not waiting any more">
           <Stack gap="xs" align="flex-start">
-            <Text size="sm">It has either started or been deleted. A plan that started is a session.</Text>
+            <Text size="sm">
+              It has either started or been deleted. A plan that started is a session.
+            </Text>
             <Anchor component={Link} to={sessionHref(planId)} size="sm">
               Open it as a session
             </Anchor>
@@ -255,8 +292,15 @@ export function PlanDetail({ planId, onBack, onDeleted }: { planId: string; onBa
             fromSessionId={plan.id}
             title="Save this plan as a routine"
           />
-          <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this plan" onConfirm={remove}>
-            <Text size="sm">{planTitle(plan)}, with everything on it. Nothing has been logged against it.</Text>
+          <DeleteConfirmModal
+            opened={confirming}
+            onClose={() => setConfirming(false)}
+            what="this plan"
+            onConfirm={remove}
+          >
+            <Text size="sm">
+              {planTitle(plan)}, with everything on it. Nothing has been logged against it.
+            </Text>
           </DeleteConfirmModal>
         </>
       ) : null}

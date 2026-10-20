@@ -40,7 +40,14 @@ import {
   trickLabel,
   updateTrick,
 } from '../api/tricks'
-import type { LinkKind, ReferenceKind, Trick, TrickLink, TrickNote, TrickReference } from '../api/types'
+import type {
+  LinkKind,
+  ReferenceKind,
+  Trick,
+  TrickLink,
+  TrickNote,
+  TrickReference,
+} from '../api/types'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { DifficultyPicker } from './DifficultyPicker'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
@@ -74,7 +81,10 @@ const isOnWhite = (url: string) => /^https?:\/\/(www\.)?libraryofjuggling\.com\/
  * a backlink on the other (incoming), named from that side.
  */
 const referenceGroups: { label: string; matches: (r: TrickReference) => boolean }[] = [
-  { label: 'Prerequisites', matches: (r) => r.kind === 'prerequisite' && r.direction === 'outgoing' },
+  {
+    label: 'Prerequisites',
+    matches: (r) => r.kind === 'prerequisite' && r.direction === 'outgoing',
+  },
   { label: 'Leads to', matches: (r) => r.kind === 'prerequisite' && r.direction === 'incoming' },
   { label: 'Variations', matches: (r) => r.kind === 'variation' && r.direction === 'outgoing' },
   { label: 'Variation of', matches: (r) => r.kind === 'variation' && r.direction === 'incoming' },
@@ -154,7 +164,12 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
         </Alert>
       ) : null}
       <Group gap="xs">
-        <Button size="xs" onClick={() => mutation.mutate()} loading={mutation.isPending} disabled={!name.trim() && !siteswap.trim()}>
+        <Button
+          size="xs"
+          onClick={() => mutation.mutate()}
+          loading={mutation.isPending}
+          disabled={!name.trim() && !siteswap.trim()}
+        >
           Save
         </Button>
         <Button size="xs" variant="subtle" onClick={onDone}>
@@ -165,14 +180,29 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
   )
 }
 
-function LinkItem({ trickId, link, editable }: { trickId: string; link: TrickLink; editable: boolean }) {
+function LinkItem({
+  trickId,
+  link,
+  editable,
+}: {
+  trickId: string
+  link: TrickLink
+  editable: boolean
+}) {
   const queryClient = useQueryClient()
   const remove = useMutation({
     mutationFn: () => removeTrickLink(trickId, link.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['trick-links', trickId] }),
   })
   const removeButton = editable ? (
-    <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label="Remove link" onClick={() => remove.mutate()} loading={remove.isPending}>
+    <ActionIcon
+      size="sm"
+      color={dangerColor}
+      variant="subtle"
+      aria-label="Remove link"
+      onClick={() => remove.mutate()}
+      loading={remove.isPending}
+    >
       <DeleteIcon size={14} />
     </ActionIcon>
   ) : null
@@ -215,7 +245,13 @@ function AddLinkForm({ trickId }: { trickId: string }) {
   const [error, setError] = useState<string | null>(null)
 
   const add = useMutation({
-    mutationFn: () => addTrickLink(trickId, { id: uuidv7(), kind, url: url.trim(), label: label.trim() || undefined }),
+    mutationFn: () =>
+      addTrickLink(trickId, {
+        id: uuidv7(),
+        kind,
+        url: url.trim(),
+        label: label.trim() || undefined,
+      }),
     onSuccess: () => {
       setUrl('')
       setLabel('')
@@ -238,9 +274,27 @@ function AddLinkForm({ trickId }: { trickId: string }) {
             { value: 'media', label: 'Media' },
           ]}
         />
-        <TextInput size="xs" placeholder="https://..." value={url} onChange={(e) => setUrl(e.currentTarget.value)} flex={2} />
-        <TextInput size="xs" placeholder="Label (optional)" value={label} onChange={(e) => setLabel(e.currentTarget.value)} flex={1} />
-        <Button size="xs" variant="light" onClick={() => add.mutate()} loading={add.isPending} disabled={!/^https?:\/\//.test(url.trim())}>
+        <TextInput
+          size="xs"
+          placeholder="https://..."
+          value={url}
+          onChange={(e) => setUrl(e.currentTarget.value)}
+          flex={2}
+        />
+        <TextInput
+          size="xs"
+          placeholder="Label (optional)"
+          value={label}
+          onChange={(e) => setLabel(e.currentTarget.value)}
+          flex={1}
+        />
+        <Button
+          size="xs"
+          variant="light"
+          onClick={() => add.mutate()}
+          loading={add.isPending}
+          disabled={!/^https?:\/\//.test(url.trim())}
+        >
           Add link
         </Button>
       </Group>
@@ -255,7 +309,10 @@ function AddLinkForm({ trickId }: { trickId: string }) {
 
 /** Sources are listed as links; media (gif/image animations) render inline. */
 function TrickLinks({ trick }: { trick: Trick }) {
-  const linksQuery = useQuery({ queryKey: ['trick-links', trick.id], queryFn: () => fetchTrickLinks(trick.id) })
+  const linksQuery = useQuery({
+    queryKey: ['trick-links', trick.id],
+    queryFn: () => fetchTrickLinks(trick.id),
+  })
   const links = linksQuery.data ?? []
   const media = links.filter((l) => l.kind === 'media')
   const sources = links.filter((l) => l.kind === 'source')
@@ -333,7 +390,8 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
             const next = relationOptions.find((o) => o.value === v) ?? relationOptions[0]
             setRelation(next)
             // An inverse relation only offers owned tricks.
-            if (next.inverse && !tricksQuery.data?.find((t) => t.id === target)?.owned) setTarget(null)
+            if (next.inverse && !tricksQuery.data?.find((t) => t.id === target)?.owned)
+              setTarget(null)
           }}
           data={relationOptions.map(({ value, label }) => ({ value, label }))}
           allowDeselect={false}
@@ -344,13 +402,21 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
           searchable
           filter={looseOptionsFilter}
           limit={50}
-          nothingFoundMessage={relation.inverse ? 'No matching trick of yours' : 'No matching trick'}
+          nothingFoundMessage={
+            relation.inverse ? 'No matching trick of yours' : 'No matching trick'
+          }
           data={options}
           value={target}
           onChange={setTarget}
           flex={1}
         />
-        <Button size="xs" variant="light" onClick={() => target && add.mutate(target)} loading={add.isPending} disabled={!target}>
+        <Button
+          size="xs"
+          variant="light"
+          onClick={() => target && add.mutate(target)}
+          loading={add.isPending}
+          disabled={!target}
+        >
           Add
         </Button>
       </Group>
@@ -370,7 +436,10 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
  */
 function TrickReferences({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
-  const refsQuery = useQuery({ queryKey: ['trick-refs', trick.id], queryFn: () => fetchTrickReferences(trick.id) })
+  const refsQuery = useQuery({
+    queryKey: ['trick-refs', trick.id],
+    queryFn: () => fetchTrickReferences(trick.id),
+  })
   const remove = useMutation({
     mutationFn: (ref: TrickReference) =>
       removeTrickReference(ref.direction === 'outgoing' ? trick.id : ref.trick.id, ref.id),
@@ -379,14 +448,17 @@ function TrickReferences({ trick }: { trick: Trick }) {
   })
   const refs = refsQuery.data ?? []
   if (refs.length === 0 && !trick.owned) return null
-  const removable = (r: TrickReference) => (r.direction === 'outgoing' ? trick.owned : r.trick.owned)
+  const removable = (r: TrickReference) =>
+    r.direction === 'outgoing' ? trick.owned : r.trick.owned
 
   return (
     <Stack gap={4}>
       <SectionTitle>Related tricks</SectionTitle>
       {referenceGroups.map(({ label, matches }) => {
         // A related pair stored both ways shows once.
-        const inGroup = refs.filter(matches).filter((r, i, all) => all.findIndex((o) => o.trick.id === r.trick.id) === i)
+        const inGroup = refs
+          .filter(matches)
+          .filter((r, i, all) => all.findIndex((o) => o.trick.id === r.trick.id) === i)
         if (inGroup.length === 0) return null
         return (
           <Group key={label} gap={4} align="baseline">
@@ -400,7 +472,13 @@ function TrickReferences({ trick }: { trick: Trick }) {
                 style={{ textTransform: 'none' }}
                 rightSection={
                   removable(r) ? (
-                    <ActionIcon size="xs" variant="transparent" color={neutralColor} aria-label={`Remove ${trickLabel(r.trick)}`} onClick={() => remove.mutate(r)}>
+                    <ActionIcon
+                      size="xs"
+                      variant="transparent"
+                      color={neutralColor}
+                      aria-label={`Remove ${trickLabel(r.trick)}`}
+                      onClick={() => remove.mutate(r)}
+                    >
                       <DeleteIcon size={10} />
                     </ActionIcon>
                   ) : null
@@ -470,7 +548,10 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
 
   const save = useMutation({
     mutationFn: (next: { note: string; difficulty: number | '' }) =>
-      saveTrickNote(trickId, { note: next.note, difficulty: next.difficulty === '' ? undefined : next.difficulty }),
+      saveTrickNote(trickId, {
+        note: next.note,
+        difficulty: next.difficulty === '' ? undefined : next.difficulty,
+      }),
     onMutate: () => setStatus('saving'),
     onSuccess: (data) => {
       queryClient.setQueryData(['trick-note', trickId], data)
@@ -486,7 +567,13 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
   return (
     // Set apart from the trick's published details above: a tinted,
     // dashed box marked private, since only the user sees what's in it.
-    <Paper p="sm" radius="md" withBorder bg={themeVar(neutralColor, 'light')} style={{ borderStyle: 'dashed' }}>
+    <Paper
+      p="sm"
+      radius="md"
+      withBorder
+      bg={themeVar(neutralColor, 'light')}
+      style={{ borderStyle: 'dashed' }}
+    >
       <Stack gap={4}>
         <Group gap="xs" justify="space-between">
           <Group gap="xs">
@@ -494,7 +581,13 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
             <PrivateBadge tooltip="Your notes and difficulty rating are yours alone, even on a shared trick" />
           </Group>
           <Text size="xs" c={status === 'error' ? dangerColor : 'dimmed'}>
-            {status === 'saving' ? 'Saving...' : status === 'saved' ? 'Saved' : status === 'error' ? 'Could not save' : 'Only you can see these'}
+            {status === 'saving'
+              ? 'Saving...'
+              : status === 'saved'
+                ? 'Saved'
+                : status === 'error'
+                  ? 'Could not save'
+                  : 'Only you can see these'}
           </Text>
         </Group>
         <Group align="flex-start" wrap="nowrap">
@@ -526,7 +619,10 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
 }
 
 function TrickNoteSection({ trickId }: { trickId: string }) {
-  const noteQuery = useQuery({ queryKey: ['trick-note', trickId], queryFn: () => fetchTrickNote(trickId) })
+  const noteQuery = useQuery({
+    queryKey: ['trick-note', trickId],
+    queryFn: () => fetchTrickNote(trickId),
+  })
   if (!noteQuery.data) return null
   return <NoteEditor trickId={trickId} saved={noteQuery.data} />
 }
@@ -579,7 +675,11 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             </Badge>
           </Tooltip>
         ) : null}
-        {trick.difficulty != null ? <Badge variant="light" color={difficultyColor}>Difficulty {trick.difficulty}/10</Badge> : null}
+        {trick.difficulty != null ? (
+          <Badge variant="light" color={difficultyColor}>
+            Difficulty {trick.difficulty}/10
+          </Badge>
+        ) : null}
         {trick.owned ? null : (
           <Tooltip label="Shared through a public or built-in list; copy it to edit your own version">
             <Badge variant="light" color={neutralColor}>
@@ -674,12 +774,25 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
             It leaves your library and your lists.
           </Text>
         </Stack>
-        <Button size="xs" color={dangerColor} variant="light" leftSection={<DeleteIcon size={14} />} onClick={() => setConfirming(true)}>
+        <Button
+          size="xs"
+          color={dangerColor}
+          variant="light"
+          leftSection={<DeleteIcon size={14} />}
+          onClick={() => setConfirming(true)}
+        >
           Delete trick
         </Button>
       </Group>
-      <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what={`"${trickLabel(trick)}"`} onConfirm={remove}>
-        <Text size="sm">The trick leaves your library and every list it's on, with its links and related tricks.</Text>
+      <DeleteConfirmModal
+        opened={confirming}
+        onClose={() => setConfirming(false)}
+        what={`"${trickLabel(trick)}"`}
+        onConfirm={remove}
+      >
+        <Text size="sm">
+          The trick leaves your library and every list it's on, with its links and related tricks.
+        </Text>
       </DeleteConfirmModal>
     </Paper>
   )
@@ -687,7 +800,10 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
 
 /** The user's tags on the trick, editable like in the library. */
 function TrickTagsSection({ trick }: { trick: Trick }) {
-  const tagsQuery = useQuery({ queryKey: ['trick-tags', trick.id], queryFn: () => fetchTagsForTrick(trick.id) })
+  const tagsQuery = useQuery({
+    queryKey: ['trick-tags', trick.id],
+    queryFn: () => fetchTagsForTrick(trick.id),
+  })
   return (
     <Group gap="xs" align="center">
       <Text size="sm" fw={500}>
@@ -712,7 +828,13 @@ function CopyOwnTrickButton({ trick }: { trick: Trick }) {
   })
   return (
     <Tooltip label="Make a copy of this trick, with its links, to edit separately" openDelay={400}>
-      <Button size="xs" variant="subtle" leftSection={<CopyIcon size={14} />} onClick={() => copy.mutate()} loading={copy.isPending}>
+      <Button
+        size="xs"
+        variant="subtle"
+        leftSection={<CopyIcon size={14} />}
+        onClick={() => copy.mutate()}
+        loading={copy.isPending}
+      >
         Copy
       </Button>
     </Tooltip>
@@ -724,14 +846,24 @@ function CopyOwnTrickButton({ trick }: { trick: Trick }) {
  * related tricks), the user's private notes and lists, and their practice.
  * Shared tricks are read-only, with a copy action instead of edit.
  */
-export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; onBack: () => void; onDeleted: () => void }) {
+export function TrickDetail({
+  trickId,
+  onBack,
+  onDeleted,
+}: {
+  trickId: string
+  onBack: () => void
+  onDeleted: () => void
+}) {
   const trickQuery = useQuery({ queryKey: ['trick', trickId], queryFn: () => fetchTrick(trickId) })
   // A public trick can be read without an account; everything personal
   // (notes, practice, lists) needs one.
   const loggedIn = Boolean(useCurrentUser().data)
   // A fresh copy opens in edit mode: it was made to be changed.
   const location = useLocation()
-  const [editing, setEditing] = useState(() => Boolean((location.state as { editing?: boolean } | null)?.editing))
+  const [editing, setEditing] = useState(() =>
+    Boolean((location.state as { editing?: boolean } | null)?.editing),
+  )
   const trick = trickQuery.data
 
   return (
@@ -745,7 +877,13 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
             {trick.owned && !editing ? (
               <>
                 <CopyOwnTrickButton trick={trick} />
-                <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)} data-tour="edit-trick">
+                <Button
+                  size="xs"
+                  variant="subtle"
+                  leftSection={<EditIcon size={14} />}
+                  onClick={() => setEditing(true)}
+                  data-tour="edit-trick"
+                >
                   Edit
                 </Button>
               </>
@@ -779,7 +917,11 @@ export function TrickDetail({ trickId, onBack, onDeleted }: { trickId: string; o
 
       {trick ? (
         <>
-          {editing ? <TrickEditForm key={trick.updatedAt} trick={trick} onDone={() => setEditing(false)} /> : <TrickHeader trick={trick} loggedIn={loggedIn} />}
+          {editing ? (
+            <TrickEditForm key={trick.updatedAt} trick={trick} onDone={() => setEditing(false)} />
+          ) : (
+            <TrickHeader trick={trick} loggedIn={loggedIn} />
+          )}
           {loggedIn ? <TrickTagsSection trick={trick} /> : null}
           <TrickLinks trick={trick} />
           <TrickReferences trick={trick} />

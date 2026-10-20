@@ -28,13 +28,21 @@ export interface TemplateFields {
 export const createTemplate = async (
   id: string,
   fields: TemplateFields & { fromSessionId?: string; fromListId?: string },
-): Promise<PracticeTemplate> => apiClient.post('practice-templates', { json: { id, ...fields } }).json<PracticeTemplate>()
+): Promise<PracticeTemplate> =>
+  apiClient.post('practice-templates', { json: { id, ...fields } }).json<PracticeTemplate>()
 
 /** Renames a template and replaces its description and icon; an empty one clears the field. */
-export const updateTemplate = async (id: string, fields: TemplateFields): Promise<PracticeTemplate> =>
+export const updateTemplate = async (
+  id: string,
+  fields: TemplateFields,
+): Promise<PracticeTemplate> =>
   apiClient
     .patch(`practice-templates/${id}`, {
-      json: { name: fields.name, description: fields.description ?? null, icon: fields.icon ?? null },
+      json: {
+        name: fields.name,
+        description: fields.description ?? null,
+        icon: fields.icon ?? null,
+      },
     })
     .json<PracticeTemplate>()
 
@@ -57,20 +65,26 @@ export interface TemplateEntryInput {
   alarm?: boolean
 }
 
-export const addTemplateEntry = async (templateId: string, input: TemplateEntryInput): Promise<TemplateEntry> =>
+export const addTemplateEntry = async (
+  templateId: string,
+  input: TemplateEntryInput,
+): Promise<TemplateEntry> =>
   apiClient.post(`practice-templates/${templateId}/entries`, { json: input }).json<TemplateEntry>()
 
 /** Like a plan entry's: both fields replace what is stored, so the note has to be passed back to keep it. */
 export const updateTemplateEntry = async (
   id: string,
   fields: { note: string | null; bar: Bar | null; alarm?: boolean },
-): Promise<TemplateEntry> => apiClient.patch(`practice-template-entries/${id}`, { json: fields }).json<TemplateEntry>()
+): Promise<TemplateEntry> =>
+  apiClient.patch(`practice-template-entries/${id}`, { json: fields }).json<TemplateEntry>()
 
 export const moveTemplateEntry = async (
   id: string,
   neighbours: { afterId: string | null; beforeId: string | null },
 ): Promise<TemplateEntry> =>
-  apiClient.post(`practice-template-entries/${id}/move`, { json: neighbours, retry: 0 }).json<TemplateEntry>()
+  apiClient
+    .post(`practice-template-entries/${id}/move`, { json: neighbours, retry: 0 })
+    .json<TemplateEntry>()
 
 export const deleteTemplateEntry = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-template-entries/${id}`)
@@ -81,5 +95,11 @@ export const deleteTemplateEntry = async (id: string): Promise<void> => {
  * plan, editable before and during the session. Without a day it fills
  * the "Up next" queue, which has to be free.
  */
-export const stampTemplate = async (templateId: string, planId: string, scheduledFor?: string): Promise<Plan> =>
-  apiClient.post(`practice-templates/${templateId}/plan`, { json: { id: planId, scheduledFor } }).json<Plan>()
+export const stampTemplate = async (
+  templateId: string,
+  planId: string,
+  scheduledFor?: string,
+): Promise<Plan> =>
+  apiClient
+    .post(`practice-templates/${templateId}/plan`, { json: { id: planId, scheduledFor } })
+    .json<Plan>()

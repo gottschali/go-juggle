@@ -26,7 +26,10 @@ export function SiteswapDiagramPanel() {
   const propsNumber = Number(debouncedProps)
   const heightNumber = Number(debouncedHeight)
   const hasValidInputs =
-    Number.isFinite(propsNumber) && Number.isFinite(heightNumber) && propsNumber >= 1 && heightNumber >= 0
+    Number.isFinite(propsNumber) &&
+    Number.isFinite(heightNumber) &&
+    propsNumber >= 1 &&
+    heightNumber >= 0
 
   const gridQuery = useQuery({
     queryKey: ['siteswap-diagram-grid', propsNumber, heightNumber],
@@ -91,7 +94,10 @@ export function SiteswapDiagramPanel() {
       {showRaw ? (
         rawQuery.data ? (
           <Paper withBorder radius="md" p="sm">
-            <Text component="pre" style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
+            <Text
+              component="pre"
+              style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}
+            >
               {rawQuery.data.diagram}
             </Text>
           </Paper>

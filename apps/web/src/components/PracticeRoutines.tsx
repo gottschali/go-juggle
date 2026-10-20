@@ -30,21 +30,29 @@ export function PracticeRoutines() {
           <Text size="sm" fw={500}>
             Routines
           </Text>
-          <HelpLink topic="plans" label="Plans, routines, the bar and spaced repetition: how the app decides what to practise" />
+          <HelpLink
+            topic="plans"
+            label="Plans, routines, the bar and spaced repetition: how the app decides what to practise"
+          />
           {templates.length > 0 ? (
             <Badge size="xs" variant="light" color={plannedColor}>
               {templates.length}
             </Badge>
           ) : null}
         </Group>
-        <Button size="xs" variant="light" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
+        <Button
+          size="xs"
+          variant="light"
+          leftSection={<AddIcon size={14} />}
+          onClick={() => setCreating(true)}
+        >
           New routine
         </Button>
       </Group>
       {templates.length === 0 ? (
         <Text size="xs" c="dimmed">
-          No routines yet. A routine is a plan you keep: warmup, the tricks you are working on, a cooldown. Make one here, or save a
-          session you liked as one.
+          No routines yet. A routine is a plan you keep: warmup, the tricks you are working on, a
+          cooldown. Make one here, or save a session you liked as one.
         </Text>
       ) : (
         <Paper withBorder p="xs" radius="md">

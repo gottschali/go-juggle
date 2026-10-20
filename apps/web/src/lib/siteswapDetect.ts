@@ -14,5 +14,10 @@ const SITESWAP_CHARS = /^[0-9a-z()[\],*!]+$/i
  */
 export function looksLikeSiteswap(text: string): boolean {
   const trimmed = text.trim()
-  return trimmed.length > 0 && trimmed.length <= 64 && SITESWAP_CHARS.test(trimmed) && /[0-9]/.test(trimmed)
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= 64 &&
+    SITESWAP_CHARS.test(trimmed) &&
+    /[0-9]/.test(trimmed)
+  )
 }

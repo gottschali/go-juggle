@@ -72,9 +72,21 @@ export const streamGeneratedSiteswaps = (
 
 // ── Graph JSON ────────────────────────────────────────────────────────────────
 
-interface ApiGraphNode { id: string; label: string; props: number }
-interface ApiGraphEdge { from: string; to: string; throws: string[]; label: string }
-interface ApiGraphData { nodes: ApiGraphNode[]; edges: ApiGraphEdge[] }
+interface ApiGraphNode {
+  id: string
+  label: string
+  props: number
+}
+interface ApiGraphEdge {
+  from: string
+  to: string
+  throws: string[]
+  label: string
+}
+interface ApiGraphData {
+  nodes: ApiGraphNode[]
+  edges: ApiGraphEdge[]
+}
 
 function adaptApiGraph(data: ApiGraphData): StateGraphData {
   return {

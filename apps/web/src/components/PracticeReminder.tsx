@@ -12,7 +12,10 @@ const DISMISSED_KEY = 'practice-reminder-dismissed'
 
 // The app icon badge (Badging API): only installed PWAs show it, and not
 // every browser has it, so both calls are best effort.
-type BadgingNavigator = Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
+type BadgingNavigator = Navigator & {
+  setAppBadge?: (n?: number) => Promise<void>
+  clearAppBadge?: () => Promise<void>
+}
 const badge = navigator as BadgingNavigator
 const setBadge = (on: boolean) => {
   const call = on ? badge.setAppBadge?.(1) : badge.clearAppBadge?.()
@@ -35,7 +38,11 @@ const readDismissed = (): string | null => {
  */
 export function PracticeReminder() {
   const loggedIn = Boolean(useCurrentUser().data)
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: fetchSettings, enabled: loggedIn })
+  const settingsQuery = useQuery({
+    queryKey: ['settings'],
+    queryFn: fetchSettings,
+    enabled: loggedIn,
+  })
   const enabled = loggedIn && settingsQuery.data?.practiceReminders === true
   const today = isoDate(new Date())
   const todayQuery = useQuery({
@@ -60,7 +67,9 @@ export function PracticeReminder() {
       color={streakColor}
       variant="light"
       icon={<StreakIcon size={18} weight="fill" />}
-      title={streak.current > 0 ? `Keep your ${streak.current}-day streak going` : 'Time to practice?'}
+      title={
+        streak.current > 0 ? `Keep your ${streak.current}-day streak going` : 'Time to practice?'
+      }
       withCloseButton
       closeButtonLabel="Dismiss for today"
       onClose={() => {

@@ -1,4 +1,15 @@
-import { ActionIcon, Alert, Button, Group, Loader, Modal, Stack, Text, Title, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Alert,
+  Button,
+  Group,
+  Loader,
+  Modal,
+  Stack,
+  Text,
+  Title,
+  Tooltip,
+} from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { BackIcon, DeleteIcon, EditIcon } from '../icons'
@@ -37,9 +48,15 @@ export function TemplateDetail({
   onDeleted: () => void
 }) {
   const queryClient = useQueryClient()
-  const templateQuery = useQuery({ queryKey: ['practice-template', templateId], queryFn: () => fetchTemplate(templateId) })
+  const templateQuery = useQuery({
+    queryKey: ['practice-template', templateId],
+    queryFn: () => fetchTemplate(templateId),
+  })
   const entriesKey = ['template-entries', templateId] as const
-  const entriesQuery = useQuery({ queryKey: entriesKey, queryFn: () => fetchTemplateEntries(templateId) })
+  const entriesQuery = useQuery({
+    queryKey: entriesKey,
+    queryFn: () => fetchTemplateEntries(templateId),
+  })
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -83,12 +100,22 @@ export function TemplateDetail({
         </Group>
         {template ? (
           <Group gap="xs" wrap="nowrap">
-            <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
+            <Button
+              size="xs"
+              variant="subtle"
+              leftSection={<EditIcon size={14} />}
+              onClick={() => setEditing(true)}
+            >
               Edit
             </Button>
             <StampTemplateButton templateId={template.id} />
             <Tooltip label="Delete this routine">
-              <ActionIcon variant="subtle" color={dangerColor} aria-label="Delete routine" onClick={() => setConfirming(true)}>
+              <ActionIcon
+                variant="subtle"
+                color={dangerColor}
+                aria-label="Delete routine"
+                onClick={() => setConfirming(true)}
+              >
                 <DeleteIcon size={16} />
               </ActionIcon>
             </Tooltip>
@@ -130,9 +157,15 @@ export function TemplateDetail({
               onSubmit={(fields) => save.mutate(fields)}
             />
           </Modal>
-          <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this routine" onConfirm={remove}>
+          <DeleteConfirmModal
+            opened={confirming}
+            onClose={() => setConfirming(false)}
+            what="this routine"
+            onConfirm={remove}
+          >
             <Text size="sm">
-              {template.name}, with its entries. The sessions already stamped from it keep their plans.
+              {template.name}, with its entries. The sessions already stamped from it keep their
+              plans.
             </Text>
           </DeleteConfirmModal>
         </>

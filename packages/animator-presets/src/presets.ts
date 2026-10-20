@@ -35,8 +35,7 @@ const HAND_ROLLED: Record<string, Preset> = {
   statue: {
     label: 'Statue',
     period: 2,
-    note:
-      'hand 1 freezes overhead (thr == cat, held well above the head) like a raised static arm; hand 0 juggles the pattern normally underneath it',
+    note: 'hand 1 freezes overhead (thr == cat, held well above the head) like a raised static arm; hand 0 juggles the pattern normally underneath it',
     fn: (hand) => {
       if (hand === 1) {
         return {
@@ -58,8 +57,7 @@ const HAND_ROLLED: Record<string, Preset> = {
   factory: {
     label: 'Factory (42 carry variant)',
     period: 4,
-    note:
-      "left hand drags its '2' across the top and releases into a solved drop; right runs two columns. Auto-configures 42, slow tempo, long dwell.",
+    note: "left hand drags its '2' across the top and releases into a solved drop; right runs two columns. Auto-configures 42, slow tempo, long dwell.",
     auto: { pattern: '42', dwell: 1.6, tempo: 2.8 },
     fn: (hand, beat) => {
       if (hand === 0) {

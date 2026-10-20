@@ -20,6 +20,7 @@ export function parseJif(text: string): Jif {
     throw new JifError(`not JSON: ${(err as Error).message}`)
   }
   const result = jifSchema.safeParse(raw)
-  if (!result.success) throw new JifError(`not a JIF document:\n${z.prettifyError(result.error)}`, result.error.issues)
+  if (!result.success)
+    throw new JifError(`not a JIF document:\n${z.prettifyError(result.error)}`, result.error.issues)
   return result.data
 }

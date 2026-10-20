@@ -143,7 +143,8 @@ export function bodyFor(p: BodyProportions = HUMAN_PROPORTIONS): Body {
 export const IK_MARGIN_CM = 0.5
 
 /** The farthest a hand can be from its resting shoulder joint: the arm plus the shoulder's own reach. */
-export const reachOf = (body: Body) => body.upperArm + body.forearm + body.shoulderReach - IK_MARGIN_CM
+export const reachOf = (body: Body) =>
+  body.upperArm + body.forearm + body.shoulderReach - IK_MARGIN_CM
 
 /**
  * Where the shoulder joint is while its hand is at `target`: at rest

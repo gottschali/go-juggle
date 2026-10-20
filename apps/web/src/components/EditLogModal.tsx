@@ -14,7 +14,15 @@ import { DurationInput } from './DurationInput'
  * typo and for entering practice from a paper notebook, not a second way
  * to log: the trick, the metric and the session stay as they are.
  */
-export function EditLogModal({ log, opened, onClose }: { log: PracticeLog; opened: boolean; onClose: () => void }) {
+export function EditLogModal({
+  log,
+  opened,
+  onClose,
+}: {
+  log: PracticeLog
+  opened: boolean
+  onClose: () => void
+}) {
   const queryClient = useQueryClient()
   const [value, setValue] = useState<number | ''>(log.maxValue ?? '')
   const [at, setAt] = useState(toLocalInput(log.performedAt))
@@ -35,7 +43,8 @@ export function EditLogModal({ log, opened, onClose }: { log: PracticeLog; opene
       })
     },
     onSuccess: () => {
-      if (log.sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', log.sessionId] })
+      if (log.sessionId)
+        queryClient.invalidateQueries({ queryKey: ['session-logs', log.sessionId] })
       invalidatePracticeData(queryClient, log.trickId)
       setError(null)
       onClose()
@@ -49,7 +58,13 @@ export function EditLogModal({ log, opened, onClose }: { log: PracticeLog; opene
         {log.metric === 'duration' ? (
           <DurationInput value={value} onChange={setValue} label="Duration" size="xs" />
         ) : (
-          <NumberInput size="xs" label="Catches" min={0} value={value} onChange={(v) => setValue(v === '' ? '' : Number(v))} />
+          <NumberInput
+            size="xs"
+            label="Catches"
+            min={0}
+            value={value}
+            onChange={(v) => setValue(v === '' ? '' : Number(v))}
+          />
         )}
         <TextInput
           type="datetime-local"
@@ -72,7 +87,12 @@ export function EditLogModal({ log, opened, onClose }: { log: PracticeLog; opene
           <Button size="xs" variant="subtle" onClick={onClose}>
             Cancel
           </Button>
-          <Button size="xs" onClick={() => save.mutate()} loading={save.isPending} disabled={value === '' || at === ''}>
+          <Button
+            size="xs"
+            onClick={() => save.mutate()}
+            loading={save.isPending}
+            disabled={value === '' || at === ''}
+          >
             Save
           </Button>
         </Group>

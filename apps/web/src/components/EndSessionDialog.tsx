@@ -21,12 +21,22 @@ interface EndSessionDialogProps {
 }
 
 /** Asks when a forgotten session ended, starting from a guess, and ends it then. */
-export function EndSessionDialog({ session, suggestedEnd, opened, onClose, onEnded, confirmLabel = 'End session' }: EndSessionDialogProps) {
+export function EndSessionDialog({
+  session,
+  suggestedEnd,
+  opened,
+  onClose,
+  onEnded,
+  confirmLabel = 'End session',
+}: EndSessionDialogProps) {
   const queryClient = useQueryClient()
   const [end, setEnd] = useState(() => toLocalInput(suggestedEnd.toISOString()))
   const [error, setError] = useState<string | null>(null)
   const problem = sessionTimesProblem(new Date(session.startedAt), fromLocalInput(end))
-  const started = new Date(session.startedAt).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })
+  const started = new Date(session.startedAt).toLocaleString([], {
+    dateStyle: 'full',
+    timeStyle: 'short',
+  })
 
   const save = useMutation({
     mutationFn: () => endPracticeSession(session.id, fromLocalInput(end).toISOString()),
@@ -44,12 +54,17 @@ export function EndSessionDialog({ session, suggestedEnd, opened, onClose, onEnd
       <Stack gap="sm">
         <Text size="sm">
           Your session from {started}
-          {session.location ? ` at ${session.location}` : ''} was never ended. When did you stop practicing?
+          {session.location ? ` at ${session.location}` : ''} was never ended. When did you stop
+          practicing?
         </Text>
         <TextInput
           type="datetime-local"
           label="Ended"
-          description={session.pausedAt ? 'Suggested: when you paused it' : 'Suggested: half an hour after your last log, or the start'}
+          description={
+            session.pausedAt
+              ? 'Suggested: when you paused it'
+              : 'Suggested: half an hour after your last log, or the start'
+          }
           value={end}
           onChange={(e) => setEnd(e.currentTarget.value)}
           data-autofocus
@@ -68,7 +83,11 @@ export function EndSessionDialog({ session, suggestedEnd, opened, onClose, onEnd
           <Button variant="default" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={() => save.mutate()} loading={save.isPending} disabled={problem !== null}>
+          <Button
+            onClick={() => save.mutate()}
+            loading={save.isPending}
+            disabled={problem !== null}
+          >
             {confirmLabel}
           </Button>
         </Group>

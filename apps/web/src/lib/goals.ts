@@ -73,8 +73,20 @@ export function goalPresets(props: number | null | undefined): GoalPreset[] {
   const best = { stat: 'best', comparator: 'gte' } as const
   const presets: GoalPreset[] = []
   if (props && props > 0) {
-    presets.push({ id: 'flash', label: `Flash (${props} catches)`, metric: 'catches', target: props, ...best })
-    presets.push({ id: 'qualify', label: `Qualify (${2 * props} catches)`, metric: 'catches', target: 2 * props, ...best })
+    presets.push({
+      id: 'flash',
+      label: `Flash (${props} catches)`,
+      metric: 'catches',
+      target: props,
+      ...best,
+    })
+    presets.push({
+      id: 'qualify',
+      label: `Qualify (${2 * props} catches)`,
+      metric: 'catches',
+      target: 2 * props,
+      ...best,
+    })
   }
   presets.push({ id: 'catches100', label: '100 catches', metric: 'catches', target: 100, ...best })
   presets.push({ id: 'minute', label: '1 minute', metric: 'duration', target: 60, ...best })
@@ -88,7 +100,11 @@ export function hasPreset(
 ): boolean {
   return goals.some(
     (g) =>
-      !g.side && g.metric === preset.metric && g.stat === preset.stat && g.comparator === preset.comparator && g.target === preset.target,
+      !g.side &&
+      g.metric === preset.metric &&
+      g.stat === preset.stat &&
+      g.comparator === preset.comparator &&
+      g.target === preset.target,
   )
 }
 
@@ -134,7 +150,9 @@ export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'
   const sorted = [...goals]
   switch (order) {
     case 'progress':
-      return sorted.sort((a, b) => Number(a.achieved) - Number(b.achieved) || b.progress - a.progress)
+      return sorted.sort(
+        (a, b) => Number(a.achieved) - Number(b.achieved) || b.progress - a.progress,
+      )
     case 'completion':
       return sorted.sort((a, b) => b.progress - a.progress)
     case 'achieved':
@@ -148,7 +166,9 @@ export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'
         return right.localeCompare(left)
       })
     case 'name':
-      return sorted.sort((a, b) => trickName(a).localeCompare(trickName(b), undefined, { numeric: true }))
+      return sorted.sort((a, b) =>
+        trickName(a).localeCompare(trickName(b), undefined, { numeric: true }),
+      )
     case 'added':
       return sorted
   }
@@ -160,5 +180,6 @@ export function sortGoals<G extends Pick<Goal, 'achieved' | 'progress' | 'trick'
  * heatmap's achievements.
  */
 export function invalidateGoals(queryClient: QueryClient) {
-  for (const key of ['goals', 'lists', 'list', 'list-entries', 'activity']) queryClient.invalidateQueries({ queryKey: [key] })
+  for (const key of ['goals', 'lists', 'list', 'list-entries', 'activity'])
+    queryClient.invalidateQueries({ queryKey: [key] })
 }

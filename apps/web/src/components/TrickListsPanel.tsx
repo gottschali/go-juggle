@@ -29,7 +29,13 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import {
   AddIcon,
@@ -91,7 +97,14 @@ import { TrickBatchActions } from './TrickBatchActions'
 import { TemporaryListView } from './TemporaryListView'
 import { temporaryListFromState } from '../lib/temporaryList'
 import { legacyResourceHref, listHref, trickHref } from '../lib/routes'
-import { achievedColor, dangerColor, neutralColor, partialColor, sharedColor, warningColor } from '../colors'
+import {
+  achievedColor,
+  dangerColor,
+  neutralColor,
+  partialColor,
+  sharedColor,
+  warningColor,
+} from '../colors'
 
 function VisibilityBadge({ list }: { list: TrickList }) {
   if (list.builtIn) return <Badge variant="light">Built-in</Badge>
@@ -123,7 +136,8 @@ function listStats(list: TrickList): string {
   const parts = [`${list.itemCount} ${list.itemCount === 1 ? 'trick' : 'tricks'}`]
   const goals = goalStats(list)
   if (goals) parts.push(goals)
-  if (list.followerCount > 0) parts.push(`${list.followerCount} ${list.followerCount === 1 ? 'follower' : 'followers'}`)
+  if (list.followerCount > 0)
+    parts.push(`${list.followerCount} ${list.followerCount === 1 ? 'follower' : 'followers'}`)
   if (list.forkCount > 0) parts.push(`${list.forkCount} ${list.forkCount === 1 ? 'fork' : 'forks'}`)
   return parts.join(' · ')
 }
@@ -132,7 +146,8 @@ function listStats(list: TrickList): string {
 function FollowButton({ list, size = 'xs' }: { list: TrickList; size?: 'xs' | 'compact-xs' }) {
   const queryClient = useQueryClient()
   const toggle = useMutation({
-    mutationFn: () => (list.following ? unfollowList(list.id) : followList(list.id).then(() => undefined)),
+    mutationFn: () =>
+      list.following ? unfollowList(list.id) : followList(list.id).then(() => undefined),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lists'] })
       queryClient.invalidateQueries({ queryKey: ['lists-discover'] })
@@ -161,7 +176,13 @@ export function ListCard({ list }: { list: TrickList }) {
   const loggedIn = Boolean(useCurrentUser().data)
   const canFollow = loggedIn && !list.owned && !list.builtIn
   return (
-    <Card withBorder padding="sm" component={Link} to={listHref(list.id)} style={{ textDecoration: 'none' }}>
+    <Card
+      withBorder
+      padding="sm"
+      component={Link}
+      to={listHref(list.id)}
+      style={{ textDecoration: 'none' }}
+    >
       <Stack gap={4}>
         <Group gap="xs" wrap="nowrap" justify="space-between">
           <Group gap="xs" wrap="nowrap" miw={0}>
@@ -190,7 +211,12 @@ export function ListCard({ list }: { list: TrickList }) {
           {canFollow ? <FollowButton list={list} size="compact-xs" /> : null}
         </Group>
         {list.goals.length > 0 ? (
-          <CompletionProgress total={list.totalCompletion} relative={list.relativeCompletion} size="sm" withLabel={false} />
+          <CompletionProgress
+            total={list.totalCompletion}
+            relative={list.relativeCompletion}
+            size="sm"
+            withLabel={false}
+          />
         ) : null}
       </Stack>
     </Card>
@@ -263,7 +289,12 @@ function DiscoverLists() {
   const query = useQuery({
     queryKey: ['lists-discover', debouncedSearch, sort, page],
     queryFn: () =>
-      discoverLists({ q: debouncedSearch, sort, limit: DISCOVER_PAGE_SIZE, offset: (page - 1) * DISCOVER_PAGE_SIZE }),
+      discoverLists({
+        q: debouncedSearch,
+        sort,
+        limit: DISCOVER_PAGE_SIZE,
+        offset: (page - 1) * DISCOVER_PAGE_SIZE,
+      }),
     placeholderData: keepPreviousData,
   })
   const total = query.data?.total ?? 0
@@ -309,11 +340,17 @@ function DiscoverLists() {
       ) : null}
       {query.data && query.data.lists.length === 0 ? (
         <Text size="sm" c="dimmed">
-          {debouncedSearch ? `No public lists match "${debouncedSearch}".` : 'No one has shared a public list yet.'}
+          {debouncedSearch
+            ? `No public lists match "${debouncedSearch}".`
+            : 'No one has shared a public list yet.'}
         </Text>
       ) : null}
       {query.data && query.data.lists.length > 0 ? (
-        <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs" style={{ opacity: query.isPlaceholderData ? 0.6 : 1 }}>
+        <SimpleGrid
+          cols={{ base: 1, sm: 2, md: 3 }}
+          spacing="xs"
+          style={{ opacity: query.isPlaceholderData ? 0.6 : 1 }}
+        >
           {query.data.lists.map((l) => (
             <ListCard key={l.id} list={l} />
           ))}
@@ -341,7 +378,10 @@ function ListsOverview() {
       <Group justify="space-between">
         <Group gap={4}>
           <Title order={4}>Trick lists</Title>
-          <HelpLink topic="lists" label="What a list is for: an order you choose, goals on its items, private or shared" />
+          <HelpLink
+            topic="lists"
+            label="What a list is for: an order you choose, goals on its items, private or shared"
+          />
         </Group>
         {loggedIn ? (
           <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => setCreating(true)}>
@@ -422,7 +462,11 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
           ) : null}
         </Group>
       </Group>
-      <Progress value={goal.progress * 100} size="xs" color={goal.achieved ? achievedColor : partialColor} />
+      <Progress
+        value={goal.progress * 100}
+        size="xs"
+        color={goal.achieved ? achievedColor : partialColor}
+      />
     </Stack>
   )
 }
@@ -498,7 +542,12 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
               onValueChange={setTarget}
               siteswap={entry.trick.siteswap}
             />
-            <Button size="xs" onClick={() => add.mutate()} loading={add.isPending} disabled={target === ''}>
+            <Button
+              size="xs"
+              onClick={() => add.mutate()}
+              loading={add.isPending}
+              disabled={target === ''}
+            >
               Set goal
             </Button>
           </Group>
@@ -572,7 +621,13 @@ function EntryRow({
         {editable ? <AddEntryGoal list={list} entry={entry} /> : null}
         {editable ? (
           <Tooltip label="Remove from list">
-            <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label={`Remove ${trickLabel(entry.trick)}`} onClick={onRemove}>
+            <ActionIcon
+              size="sm"
+              color={dangerColor}
+              variant="subtle"
+              aria-label={`Remove ${trickLabel(entry.trick)}`}
+              onClick={onRemove}
+            >
               <DeleteIcon size={14} />
             </ActionIcon>
           </Tooltip>
@@ -602,7 +657,10 @@ function AddTrickPicker({ listId, entries }: { listId: string; entries: ListEntr
     queryClient.invalidateQueries({ queryKey: ['list-entries', listId] })
     queryClient.invalidateQueries({ queryKey: ['lists'] })
   }
-  const add = useMutation({ mutationFn: (trickId: string) => addToList(listId, trickId), onSuccess: invalidate })
+  const add = useMutation({
+    mutationFn: (trickId: string) => addToList(listId, trickId),
+    onSuccess: invalidate,
+  })
   const createAndAdd = useMutation({
     mutationFn: async (name: string) => {
       const trick = await createTrick(uuidv7(), await trickFieldsFromName(name))
@@ -704,7 +762,9 @@ function ListEntries({ list }: { list: TrickList }) {
       {entriesQuery.isLoading ? <Loader size="sm" /> : null}
       {entriesQuery.data && entries.length === 0 ? (
         <Text size="sm" c="dimmed">
-          {list.owned ? 'No tricks yet. Add one above, or use "Save to list" on a trick page.' : 'This list is empty.'}
+          {list.owned
+            ? 'No tricks yet. Add one above, or use "Save to list" on a trick page.'
+            : 'This list is empty.'}
         </Text>
       ) : null}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -741,14 +801,28 @@ function ForkButton({ list }: { list: TrickList }) {
   })
   return (
     <Tooltip label="Copy this list into your own lists, to change it as you like">
-      <Button size="xs" variant="light" leftSection={<ForkIcon size={14} />} onClick={() => fork.mutate()} loading={fork.isPending}>
+      <Button
+        size="xs"
+        variant="light"
+        leftSection={<ForkIcon size={14} />}
+        onClick={() => fork.mutate()}
+        loading={fork.isPending}
+      >
         Fork
       </Button>
     </Tooltip>
   )
 }
 
-function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () => void; onDeleted: () => void }) {
+function ListDetail({
+  listId,
+  onBack,
+  onDeleted,
+}: {
+  listId: string
+  onBack: () => void
+  onDeleted: () => void
+}) {
   const loggedIn = Boolean(useCurrentUser().data)
   const queryClient = useQueryClient()
   const listQuery = useQuery({ queryKey: ['list', listId], queryFn: () => fetchList(listId) })
@@ -796,7 +870,12 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
           ) : null}
         </Group>
         {list && !list.owned && list.owner ? (
-          <Badge variant="light" color={sharedColor} leftSection={<PublicIcon size={10} />} style={{ textTransform: 'none' }}>
+          <Badge
+            variant="light"
+            color={sharedColor}
+            leftSection={<PublicIcon size={10} />}
+            style={{ textTransform: 'none' }}
+          >
             {list.builtIn ? 'Built-in' : `Shared by ${list.owner}`}
           </Badge>
         ) : null}
@@ -820,12 +899,22 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
                 })}
               />
             )}
-            <Button size="xs" variant="subtle" leftSection={<EditIcon size={14} />} onClick={() => setEditing(true)}>
+            <Button
+              size="xs"
+              variant="subtle"
+              leftSection={<EditIcon size={14} />}
+              onClick={() => setEditing(true)}
+            >
               Edit
             </Button>
             {confirmingDelete ? (
               <>
-                <Button size="xs" color={dangerColor} onClick={() => remove.mutate()} loading={remove.isPending}>
+                <Button
+                  size="xs"
+                  color={dangerColor}
+                  onClick={() => remove.mutate()}
+                  loading={remove.isPending}
+                >
                   Delete list
                 </Button>
                 <Button size="xs" variant="subtle" onClick={() => setConfirmingDelete(false)}>
@@ -834,7 +923,12 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
               </>
             ) : (
               <Tooltip label="Delete list">
-                <ActionIcon color={dangerColor} variant="subtle" aria-label="Delete list" onClick={() => setConfirmingDelete(true)}>
+                <ActionIcon
+                  color={dangerColor}
+                  variant="subtle"
+                  aria-label="Delete list"
+                  onClick={() => setConfirmingDelete(true)}
+                >
                   <DeleteIcon size={16} />
                 </ActionIcon>
               </Tooltip>
@@ -863,7 +957,11 @@ function ListDetail({ listId, onBack, onDeleted }: { listId: string; onBack: () 
         </Text>
       ) : null}
       {list && list.goals.length > 0 ? (
-        <CompletionProgress total={list.totalCompletion} relative={list.relativeCompletion} size="lg" />
+        <CompletionProgress
+          total={list.totalCompletion}
+          relative={list.relativeCompletion}
+          size="lg"
+        />
       ) : null}
       {list ? (
         <Group gap="xs">

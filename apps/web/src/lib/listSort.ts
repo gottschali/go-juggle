@@ -23,7 +23,8 @@ export function sortLists(lists: TrickList[], order: ListOrder): TrickList[] {
       return sorted.sort((a, b) => Number(a.completed) - Number(b.completed))
     case 'completion':
       return sorted.sort(
-        (a, b) => b.totalCompletion - a.totalCompletion || b.relativeCompletion - a.relativeCompletion,
+        (a, b) =>
+          b.totalCompletion - a.totalCompletion || b.relativeCompletion - a.relativeCompletion,
       )
     case 'name':
       return sorted.sort((a, b) => a.name.localeCompare(b.name))

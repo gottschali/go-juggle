@@ -1,6 +1,11 @@
 import { Alert, Button, Group, Text } from '@mantine/core'
 import { useEffect, useState } from 'react'
-import { applyUpdate, checkForUpdate, UPDATE_CHECK_INTERVAL_MS, watchForUpdates } from '../lib/appUpdate'
+import {
+  applyUpdate,
+  checkForUpdate,
+  UPDATE_CHECK_INTERVAL_MS,
+  watchForUpdates,
+} from '../lib/appUpdate'
 import { ResetIcon } from '../icons'
 import { infoColor } from '../colors'
 
@@ -32,7 +37,13 @@ export function UpdateBanner() {
 
   if (!ready) return null
   return (
-    <Alert color={infoColor} mb="md" withCloseButton onClose={() => setReady(false)} data-testid="update-banner">
+    <Alert
+      color={infoColor}
+      mb="md"
+      withCloseButton
+      onClose={() => setReady(false)}
+      data-testid="update-banner"
+    >
       <Group justify="space-between" wrap="wrap" gap="xs">
         <Text size="sm">A new version of Go Juggle is ready.</Text>
         <Button size="xs" leftSection={<ResetIcon size={14} />} onClick={() => void applyUpdate()}>

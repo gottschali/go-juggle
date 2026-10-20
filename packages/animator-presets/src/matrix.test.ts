@@ -48,7 +48,12 @@ describe(`structural invariants (${combos.length} combos)`, () => {
     '$patternName x $presetName (dwell=$dwellBeats, tempo=$tempo)',
     ({ vals, preset, dwellBeats, tempo }) => {
       const beatDur = 1 / tempo
-      const { sim } = buildSim(vals, { dwellBeats, choreo: preset.fn, choreoPeriod: preset.period, tempo })
+      const { sim } = buildSim(vals, {
+        dwellBeats,
+        choreo: preset.fn,
+        choreoPeriod: preset.period,
+        tempo,
+      })
       const violations = [
         ...sim.ballSegs.flatMap((segs, i) => checkContinuity(segs, `ball${i}`)),
         ...checkContinuity(sim.handSegs[0], 'hand0'),
@@ -74,7 +79,15 @@ describe(`structural invariants (${combos.length} combos)`, () => {
 //   the swept patterns, dwells and tempos they exceed the reach or hand-speed
 //   budget.
 // Every other preset, including new ones, has to stay within budget.
-const UNBUDGETED_PRESETS = new Set(['factory', 'arches', 'bostonmess', 'burkes4', 'halfmess', 'machine', 'windmill'])
+const UNBUDGETED_PRESETS = new Set([
+  'factory',
+  'arches',
+  'bostonmess',
+  'burkes4',
+  'halfmess',
+  'machine',
+  'windmill',
+])
 const budgetCombos = combos.filter(({ presetName }) => !UNBUDGETED_PRESETS.has(presetName))
 
 describe(`reach + hand-speed budgets (${budgetCombos.length} combos)`, () => {
@@ -82,8 +95,16 @@ describe(`reach + hand-speed budgets (${budgetCombos.length} combos)`, () => {
     '$patternName x $presetName (dwell=$dwellBeats, tempo=$tempo)',
     ({ vals, preset, dwellBeats, tempo }) => {
       const beatDur = 1 / tempo
-      const { sim } = buildSim(vals, { dwellBeats, choreo: preset.fn, choreoPeriod: preset.period, tempo })
-      const violations = [...checkReachBudget(preset.fn, preset.period), ...checkHandSpeed(sim, beatDur)]
+      const { sim } = buildSim(vals, {
+        dwellBeats,
+        choreo: preset.fn,
+        choreoPeriod: preset.period,
+        tempo,
+      })
+      const violations = [
+        ...checkReachBudget(preset.fn, preset.period),
+        ...checkHandSpeed(sim, beatDur),
+      ]
       expect(violations).toEqual([])
     },
   )

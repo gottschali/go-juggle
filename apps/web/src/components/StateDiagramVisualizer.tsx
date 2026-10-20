@@ -268,8 +268,8 @@ function HowToUse({ showKeyHints }: { showKeyHints: boolean }) {
           up/down to pick a throw, then left/right to travel to the next state.
         </List.Item>
         <List.Item>
-          Reverse a move to undo it{showKeyHints ? ' (or press Backspace)' : ''}. Return to where you
-          started to complete a pattern - the first loop is a prime siteswap, longer loops are
+          Reverse a move to undo it{showKeyHints ? ' (or press Backspace)' : ''}. Return to where
+          you started to complete a pattern - the first loop is a prime siteswap, longer loops are
           composite.
         </List.Item>
       </List>
@@ -552,7 +552,8 @@ export function StateDiagramVisualizer({
         <>
           {propsMatch && heightFits && path && pattern.trim() ? (
             <Text size="sm">
-              Showing the path for <SiteswapLink pattern={path.notation} /> ({path.throws.join(' → ')}
+              Showing the path for <SiteswapLink pattern={path.notation} /> (
+              {path.throws.join(' → ')}
               ).
             </Text>
           ) : null}

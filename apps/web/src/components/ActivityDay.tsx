@@ -37,11 +37,19 @@ export function ActivityDay({
     queryFn: () => fetchLogs(next.toISOString(), DAY_LIMIT),
     enabled: Boolean(day && day.logs > 0),
   })
-  const tricksQuery = useQuery({ queryKey: ['tricks-least-recent', 500], queryFn: () => fetchLeastRecentlyPracticed(500) })
+  const tricksQuery = useQuery({
+    queryKey: ['tricks-least-recent', 500],
+    queryFn: () => fetchLeastRecentlyPracticed(500),
+  })
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
   const logs = (logsQuery.data ?? []).filter((l) => new Date(l.performedAt) >= start).reverse()
 
-  const title = date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  const title = date.toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  })
   return (
     <Paper withBorder p="sm" radius="md" data-testid="activity-day">
       <Stack gap="xs">
@@ -51,8 +59,12 @@ export function ActivityDay({
               {title}
             </Text>
             <Text size="xs" c="dimmed">
-              {day && day.seconds > 0 ? `Juggled ${formatDuration(day.seconds)}` : 'No time recorded'}
-              {day && day.sessions > 0 ? `, ${day.sessions} ${day.sessions === 1 ? 'session' : 'sessions'}` : ''}
+              {day && day.seconds > 0
+                ? `Juggled ${formatDuration(day.seconds)}`
+                : 'No time recorded'}
+              {day && day.sessions > 0
+                ? `, ${day.sessions} ${day.sessions === 1 ? 'session' : 'sessions'}`
+                : ''}
             </Text>
           </div>
           <ActionIcon variant="subtle" aria-label="Close the day" onClick={onClose}>
@@ -63,7 +75,11 @@ export function ActivityDay({
           <Stack gap={2} data-testid="activity-day-goals">
             {achievements.map(({ goal }) => (
               <Group key={goal.id} gap={6} wrap="nowrap">
-                <AchievedIcon size={14} color={activityAchievementColor} style={{ flexShrink: 0 }} />
+                <AchievedIcon
+                  size={14}
+                  color={activityAchievementColor}
+                  style={{ flexShrink: 0 }}
+                />
                 <Text size="sm">
                   <Anchor component={Link} to={trickHref(goal.trickId)}>
                     {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}

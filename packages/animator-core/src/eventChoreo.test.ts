@@ -20,13 +20,22 @@ const factoryLike: ChoreoFn = (hand, beat) => {
     const x = (((beat / 2) % 2) + 2) % 2 === 0 ? 12 : 26
     return { thr: [x, 0, 103], cat: [x, 0, 101], carryVia: [[x, 0, 94]], emptyVia: [] }
   }
-  return { thr: [-24, 0, 172], cat: [-26, 2, 114], carryVia: [[-4, 4, 96]], emptyVia: [[-30, 2, 140]] }
+  return {
+    thr: [-24, 0, 172],
+    cat: [-26, 2, 114],
+    carryVia: [[-4, 4, 96]],
+    emptyVia: [[-30, 2, 140]],
+  }
 }
 
 const throwBeats = (hand: number, upTo: number) =>
   Array.from({ length: upTo }, (_, i) => i).filter((b) => b % 2 === hand)
 
-const expectEquivalent = (fn: ChoreoFn, doc: ReturnType<typeof eventsFromChoreo>, beats: number) => {
+const expectEquivalent = (
+  fn: ChoreoFn,
+  doc: ReturnType<typeof eventsFromChoreo>,
+  beats: number,
+) => {
   const roundTripped = choreoFromEvents(doc)
   for (const hand of [0, 1]) {
     for (const b of throwBeats(hand, beats)) {
@@ -64,7 +73,12 @@ describe('eventsFromChoreo / choreoFromEvents', () => {
   })
 
   it('deep-copies events so edits cannot alias the source', () => {
-    const shared: ChoreoEvent = { thr: [1, 2, 3], cat: [4, 5, 6], carryVia: [[7, 8, 9]], emptyVia: [] }
+    const shared: ChoreoEvent = {
+      thr: [1, 2, 3],
+      cat: [4, 5, 6],
+      carryVia: [[7, 8, 9]],
+      emptyVia: [],
+    }
     const doc = eventsFromChoreo(() => shared, 2)
     doc.events[0][0].thr[0] = 99
     doc.events[0][0].carryVia[0][1] = 99

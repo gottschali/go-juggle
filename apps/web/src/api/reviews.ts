@@ -22,7 +22,11 @@ export const fetchTrickReview = async (trickId: string, history = 20): Promise<R
   apiClient.get(`tricks/${trickId}/review`, { searchParams: { history } }).json<Review>()
 
 /** Grading by hand: for a trick with no bar to read a grade from, and for a user who disagrees with the derived one. */
-export const gradeTrick = async (trickId: string, id: string, grade: ReviewGrade): Promise<Review> =>
+export const gradeTrick = async (
+  trickId: string,
+  id: string,
+  grade: ReviewGrade,
+): Promise<Review> =>
   apiClient.post(`tricks/${trickId}/review/grade`, { json: { id, grade } }).json<Review>()
 
 /** Takes a trick out of review, or puts it back. Per user, which is why it is not a tag. */

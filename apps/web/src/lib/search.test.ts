@@ -27,7 +27,13 @@ describe('looseOptionsFilter', () => {
   it('filters plain and grouped options', () => {
     const options = [
       { value: 'a', label: '5b cascade' },
-      { group: 'Built-in', items: [{ value: 'b', label: '3 cascade' }, { value: 'c', label: 'Mills Mess' }] },
+      {
+        group: 'Built-in',
+        items: [
+          { value: 'b', label: '3 cascade' },
+          { value: 'c', label: 'Mills Mess' },
+        ],
+      },
     ]
     expect(looseOptionsFilter({ options, search: 'cascade', limit: 10 })).toEqual([
       { value: 'a', label: '5b cascade' },

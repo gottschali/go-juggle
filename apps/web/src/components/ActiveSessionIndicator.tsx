@@ -1,4 +1,13 @@
-import { ActionIcon, Button, Group, Modal, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Modal,
+  Stack,
+  Text,
+  Tooltip,
+  UnstyledButton,
+} from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -23,16 +32,30 @@ function useNow(): number {
   return now
 }
 
-const clockTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const clockTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
 /** A session left running: no clock (it would only count idle hours), a call to set its end. */
-function ForgottenSession({ session, suggestedEnd }: { session: PracticeSession; suggestedEnd: Date | null }) {
+function ForgottenSession({
+  session,
+  suggestedEnd,
+}: {
+  session: PracticeSession
+  suggestedEnd: Date | null
+}) {
   const [asking, setAsking] = useState(false)
-  const started = new Date(session.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+  const started = new Date(session.startedAt).toLocaleString([], {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
   return (
     <Group gap={2} wrap="nowrap">
       <Tooltip label={`Your session from ${started} was never ended: set when it ended`}>
-        <UnstyledButton component={Link} to={sessionHref(session.id)} aria-label="Go to the session that was never ended">
+        <UnstyledButton
+          component={Link}
+          to={sessionHref(session.id)}
+          aria-label="Go to the session that was never ended"
+        >
           <Group gap={6} wrap="nowrap">
             <span className={classes.forgottenDot} />
             <Text size="sm" fw={500} c={warningTextColor}>
@@ -44,11 +67,22 @@ function ForgottenSession({ session, suggestedEnd }: { session: PracticeSession;
       {suggestedEnd ? (
         <>
           <Tooltip label="Say when it ended">
-            <ActionIcon size="xs" variant="subtle" color={dangerColor} aria-label="End the unended session" onClick={() => setAsking(true)}>
+            <ActionIcon
+              size="xs"
+              variant="subtle"
+              color={dangerColor}
+              aria-label="End the unended session"
+              onClick={() => setAsking(true)}
+            >
               <RemoveIcon size={12} />
             </ActionIcon>
           </Tooltip>
-          <EndSessionDialog session={session} suggestedEnd={suggestedEnd} opened={asking} onClose={() => setAsking(false)} />
+          <EndSessionDialog
+            session={session}
+            suggestedEnd={suggestedEnd}
+            opened={asking}
+            onClose={() => setAsking(false)}
+          />
         </>
       ) : null}
     </Group>
@@ -75,21 +109,32 @@ function DismissSession({ session }: { session: PracticeSession }) {
   return (
     <>
       <Tooltip label="End this session">
-        <ActionIcon size="xs" variant="subtle" color={dangerColor} aria-label="End this session" onClick={() => setAsking(true)}>
+        <ActionIcon
+          size="xs"
+          variant="subtle"
+          color={dangerColor}
+          aria-label="End this session"
+          onClick={() => setAsking(true)}
+        >
           <RemoveIcon size={12} />
         </ActionIcon>
       </Tooltip>
       <Modal opened={asking} onClose={() => setAsking(false)} title="End this session?" centered>
         <Stack gap="sm">
           <Text size="sm">
-            Your session has been running since {clockTime(session.startedAt)}. Ending it now closes it and grades the
-            tricks you practised; what you logged stays either way.
+            Your session has been running since {clockTime(session.startedAt)}. Ending it now closes
+            it and grades the tricks you practised; what you logged stays either way.
           </Text>
           <Group justify="flex-end" gap="xs">
             <Button variant="default" onClick={() => setAsking(false)}>
               Keep practising
             </Button>
-            <Button color={dangerColor} onClick={() => end.mutate()} loading={end.isPending} data-autofocus>
+            <Button
+              color={dangerColor}
+              onClick={() => end.mutate()}
+              loading={end.isPending}
+              data-autofocus
+            >
               End session
             </Button>
           </Group>
@@ -108,10 +153,19 @@ function RunningSession({ session }: { session: PracticeSession }) {
   return (
     <Group gap={2} wrap="nowrap">
       <Tooltip label={label}>
-        <UnstyledButton component={Link} to={sessionHref(session.id)} aria-label="Go to the running practice session">
+        <UnstyledButton
+          component={Link}
+          to={sessionHref(session.id)}
+          aria-label="Go to the running practice session"
+        >
           <Group gap={6} wrap="nowrap">
             <span className={paused ? classes.pausedDot : classes.dot} />
-            <Text size="sm" fw={500} c={paused ? 'dimmed' : undefined} style={{ fontVariantNumeric: 'tabular-nums' }}>
+            <Text
+              size="sm"
+              fw={500}
+              c={paused ? 'dimmed' : undefined}
+              style={{ fontVariantNumeric: 'tabular-nums' }}
+            >
               {formatClock(practicedSeconds(session, now))}
             </Text>
           </Group>

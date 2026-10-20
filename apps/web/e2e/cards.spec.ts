@@ -10,7 +10,9 @@ test('shows enough cards for the default parameters', async ({ page }) => {
   await expect(cells).toHaveCount(4)
 })
 
-test('clicking cards builds a sequence and reordering changes the resulting siteswap', async ({ page }) => {
+test('clicking cards builds a sequence and reordering changes the resulting siteswap', async ({
+  page,
+}) => {
   await page.goto('/apps/cards')
 
   // With 3 balls, multiplex 1, enumerateCards(3, 1) produces exactly 3 throw

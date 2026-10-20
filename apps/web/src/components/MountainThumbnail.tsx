@@ -11,12 +11,24 @@ export function MountainThumbnail({ entry, height }: { entry: MountainEntry; hei
       src={mountainAssetUrl(import.meta.env.BASE_URL, entry.image)}
       alt={entry.name}
       loading="lazy"
-      style={{ height, maxWidth: height * 1.8, objectFit: 'cover', borderRadius: 4, display: 'block' }}
+      style={{
+        height,
+        maxWidth: height * 1.8,
+        objectFit: 'cover',
+        borderRadius: 4,
+        display: 'block',
+      }}
     />
   )
   if (!entry.imagePage) return img
   return (
-    <a className="no-external-indicator" href={entry.imagePage} target="_blank" rel="noopener noreferrer" title={`${entry.name}: the full picture on Wikimedia Commons`}>
+    <a
+      className="no-external-indicator"
+      href={entry.imagePage}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`${entry.name}: the full picture on Wikimedia Commons`}
+    >
       {img}
     </a>
   )

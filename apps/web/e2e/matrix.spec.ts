@@ -1,13 +1,9 @@
 import { expect, test } from '@playwright/test'
 
-test('matrix picker builds a siteswap and links to the info page', async ({
-  page,
-}) => {
+test('matrix picker builds a siteswap and links to the info page', async ({ page }) => {
   await page.goto('/apps/matrix')
 
-  await expect(
-    page.getByRole('heading', { name: 'Siteswap Matrix' }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Siteswap Matrix' })).toBeVisible()
 
   // Use a 3×3 matrix for a deterministic pick.
   await page.getByLabel('Period').fill('3')
@@ -24,16 +20,12 @@ test('matrix picker builds a siteswap and links to the info page', async ({
 
   await link.click()
   await expect(page).toHaveURL(/\/apps\/info\?pattern=333/)
-  await expect(
-    page.getByRole('heading', { name: 'Siteswap Info' }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Siteswap Info' })).toBeVisible()
   // The info panel seeds its input from the ?pattern query parameter.
   await expect(page.getByLabel('Siteswap pattern')).toHaveValue('333')
 })
 
-test('permutation-test view restyles cells but keeps the siteswap', async ({
-  page,
-}) => {
+test('permutation-test view restyles cells but keeps the siteswap', async ({ page }) => {
   await page.goto('/apps/matrix')
   await page.getByLabel('Period').fill('3')
 
@@ -46,9 +38,7 @@ test('permutation-test view restyles cells but keeps the siteswap', async ({
   await page.getByText('Permutation test', { exact: true }).click()
 
   // The cell values now show the (balls + row - 1) mod period reduction...
-  await expect(
-    page.getByRole('button', { name: 'Row 1, column 1, value 2' }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Row 1, column 1, value 2' })).toBeVisible()
   // ...but the selected siteswap is unchanged.
   await expect(page.getByRole('link', { name: '333', exact: true })).toBeVisible()
 })

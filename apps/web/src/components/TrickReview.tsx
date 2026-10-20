@@ -1,11 +1,31 @@
-import { Alert, Anchor, Badge, Button, Collapse, Group, Loader, Paper, Stack, Switch, Table, Text, Tooltip, UnstyledButton } from '@mantine/core'
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Collapse,
+  Group,
+  Loader,
+  Paper,
+  Stack,
+  Switch,
+  Table,
+  Text,
+  Tooltip,
+  UnstyledButton,
+} from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarIcon, ExcludeIcon, MoveDownIcon, MoveUpIcon, ReviewIcon, SnoozeIcon } from '../icons'
 import { errorMessage } from '../api/auth'
-import { deleteTrickCriterion, fetchCriterionSuggestion, fetchTrickCriterion, setTrickCriterion } from '../api/criteria'
+import {
+  deleteTrickCriterion,
+  fetchCriterionSuggestion,
+  fetchTrickCriterion,
+  setTrickCriterion,
+} from '../api/criteria'
 import { snoozeTrick } from '../api/practice'
 import { fetchTrickReview, gradeTrick, setReviewOptedOut } from '../api/reviews'
 import type { Bar, Review, ReviewEvent, ReviewGrade, Trick } from '../api/types'
@@ -27,7 +47,8 @@ const gradeLabel: Record<ReviewGrade, string> = {
   easy: 'Easy',
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+const when = (iso: string) =>
+  new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
 /**
  * The trick's baseline bar: what counts as having practised it. It
@@ -92,13 +113,24 @@ function CriterionSection({ trick }: { trick: Trick }) {
         <Alert color={neutralColor} p="xs" variant="light">
           <Stack gap={4} align="flex-start">
             <Text size="xs">
-              Read from {suggestion.sessions} {suggestion.sessions === 1 ? 'session' : 'sessions'}: your best is{' '}
-              {suggestion.best !== null ? formatMetricValue(suggested.metric, suggestion.best) : 'unknown'}, typically{' '}
-              {suggestion.typical !== null ? formatMetricValue(suggested.metric, suggestion.typical) : 'unknown'}.
+              Read from {suggestion.sessions} {suggestion.sessions === 1 ? 'session' : 'sessions'}:
+              your best is{' '}
+              {suggestion.best !== null
+                ? formatMetricValue(suggested.metric, suggestion.best)
+                : 'unknown'}
+              , typically{' '}
+              {suggestion.typical !== null
+                ? formatMetricValue(suggested.metric, suggestion.typical)
+                : 'unknown'}
+              .
             </Text>
             <Group gap="xs">
               <BarBadge bar={suggested} />
-              <Button size="compact-xs" onClick={() => save.mutate(suggested)} loading={save.isPending}>
+              <Button
+                size="compact-xs"
+                onClick={() => save.mutate(suggested)}
+                loading={save.isPending}
+              >
                 Use this
               </Button>
             </Group>
@@ -127,7 +159,8 @@ function ScheduleSummary({ review }: { review: Review }) {
   if (!schedule) {
     return (
       <Text size="xs" c="dimmed">
-        No schedule yet. This trick comes back around on staleness, under "Haven't practiced in a while", until it is graded once.
+        No schedule yet. This trick comes back around on staleness, under "Haven't practiced in a
+        while", until it is graded once.
       </Text>
     )
   }
@@ -182,7 +215,13 @@ function HistoryRow({ event }: { event: ReviewEvent }) {
         </Badge>
       </Table.Td>
       <Table.Td>
-        <Tooltip label={event.source === 'derived' ? "Read from the session's logs against the bar" : 'Given by hand'}>
+        <Tooltip
+          label={
+            event.source === 'derived'
+              ? "Read from the session's logs against the bar"
+              : 'Given by hand'
+          }
+        >
           <Text size="xs" c="dimmed">
             {event.source}
           </Text>
@@ -190,7 +229,9 @@ function HistoryRow({ event }: { event: ReviewEvent }) {
       </Table.Td>
       <Table.Td>
         <Text size="xs">
-          {event.achieved !== null && event.target !== null ? `${Math.round(event.achieved)} / ${Math.round(event.target)}` : '-'}
+          {event.achieved !== null && event.target !== null
+            ? `${Math.round(event.achieved)} / ${Math.round(event.target)}`
+            : '-'}
         </Text>
       </Table.Td>
       <Table.Td>
@@ -312,8 +353,14 @@ export function TrickReview({ trick }: { trick: Trick }) {
   const [opened, { toggle }] = useDisclosure(false)
   // Loaded whether or not the section is open: the "due" badge above is
   // the reason to show the schedule at all without unfolding the rest.
-  const reviewQuery = useQuery({ queryKey: ['trick-review', trick.id], queryFn: () => fetchTrickReview(trick.id) })
-  const criterionQuery = useQuery({ queryKey: ['trick-criterion', trick.id], queryFn: () => fetchTrickCriterion(trick.id) })
+  const reviewQuery = useQuery({
+    queryKey: ['trick-review', trick.id],
+    queryFn: () => fetchTrickReview(trick.id),
+  })
+  const criterionQuery = useQuery({
+    queryKey: ['trick-criterion', trick.id],
+    queryFn: () => fetchTrickCriterion(trick.id),
+  })
   const review = reviewQuery.data
   const criterion = criterionQuery.data ?? null
 

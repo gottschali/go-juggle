@@ -47,7 +47,7 @@ export function choreoFromEvents(doc: EventChoreo): ChoreoFn {
   const P = doc.period
   return (hand, beat) => {
     const slots = doc.events[hand]
-    const slot = Math.floor((((beat - hand) % P) + P) % P / 2) % slots.length
+    const slot = Math.floor(((((beat - hand) % P) + P) % P) / 2) % slots.length
     return slots[slot]
   }
 }
