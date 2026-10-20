@@ -13,6 +13,7 @@ generate: pkg/siteswap/grammar.peg
 
 fmt:
 	golangci-lint fmt
+	pnpm run format
 
 lint: fmt
 	golangci-lint run ./... --fix
@@ -73,9 +74,12 @@ install:
 # Opt-in: git doesn't version hooks, so this has to be run once per
 # clone/worktree. Hooks live under the main repo's git dir, not a linked
 # worktree's, hence resolving the path via git rather than assuming .git/.
+# Same for the blame config: git won't read .git-blame-ignore-revs unless
+# the clone points at it (GitHub's blame picks it up on its own).
 hooks-install:
 	cp scripts/hooks/pre-push "$$(git rev-parse --git-path hooks)/pre-push"
 	chmod +x "$$(git rev-parse --git-path hooks)/pre-push"
+	git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 examples:
 	go run ./cmd/postleitzahlen
