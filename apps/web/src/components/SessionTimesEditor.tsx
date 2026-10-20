@@ -3,7 +3,8 @@ import { EditIcon } from '../icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
-import { updatePracticeSessionTimes } from '../api/practice'
+import { statsQueries } from '../api/stats'
+import { practiceQueries, updatePracticeSessionTimes } from '../api/practice'
 import type { PracticeSession } from '../api/types'
 import { formatDuration } from '../lib/duration'
 import {
@@ -32,8 +33,8 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
         endedAt: ended ? fromLocalInput(end).toISOString() : undefined,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
-      queryClient.invalidateQueries({ queryKey: ['activity'] })
+      queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
+      queryClient.invalidateQueries({ queryKey: statsQueries.allActivity() })
       onDone()
     },
     onError: async (err) => setError(await errorMessage(err)),

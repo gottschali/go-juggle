@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import type { HandSide } from '../lib/handSide'
 import { apiClient } from './client'
@@ -49,3 +50,20 @@ export const fetchCriterionSuggestion = async (
   apiClient
     .get(`tricks/${trickId}/criterion/suggestion`, { searchParams: { side: side ?? '' } })
     .json<CriterionSuggestion>()
+
+const key = ['practice-criteria'] as const
+
+export const criterionQueries = {
+  all: () => key,
+  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: fetchCriteria }),
+  forTrick: (trickId: string) =>
+    queryOptions({
+      queryKey: [...key, 'trick', trickId],
+      queryFn: () => fetchTrickCriterion(trickId),
+    }),
+  suggestion: (trickId: string, side?: HandSide) =>
+    queryOptions({
+      queryKey: [...key, 'suggestion', trickId, side ?? null],
+      queryFn: () => fetchCriterionSuggestion(trickId, side),
+    }),
+}

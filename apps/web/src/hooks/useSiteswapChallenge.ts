@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { fetchLists } from '../api/lists'
+import { listQueries } from '../api/lists'
 import type { Goal, TrickList } from '../api/types'
 import {
   challengeStats,
@@ -40,11 +40,7 @@ export function useSiteswapChallenge(
 ): SiteswapChallenge {
   const me = useCurrentUser()
   const loggedIn = Boolean(me.data)
-  const listsQuery = useQuery({
-    queryKey: ['lists', loggedIn],
-    queryFn: fetchLists,
-    enabled: loggedIn,
-  })
+  const listsQuery = useQuery({ ...listQueries.list(), enabled: loggedIn })
   const list = findChallenge(spec, listsQuery.data)
   const goals = useMemo(() => goalsByKey(spec, list), [spec, list])
   const statuses = useMemo(() => {

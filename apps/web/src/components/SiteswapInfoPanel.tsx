@@ -16,11 +16,11 @@ import { TrickLibraryIcon, WarningIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { fetchGraphJSON, fetchPatternGraphJSON, fetchSiteswapInfo } from '../api/siteswap'
-import { fetchTricks, trickLabel } from '../api/tricks'
+import { siteswapQueries } from '../api/siteswap'
+import { trickLabel, trickQueries } from '../api/tricks'
 import { isLargeStateGraph, stateGraphSize } from '../lib/stateGraphSize'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { cardsFromSiteswap } from '../lib/jugglingCardsSiteswap'
+import { cardQueries } from '../lib/jugglingCardsSiteswap'
 import { isSameSiteswap, parseVanillaThrows } from '../lib/siteswapNotation'
 import { trickHref } from '../lib/routes'
 import { AnimatorSlot } from './AnimatorSlot'
@@ -45,7 +45,7 @@ const na_ize = (value?: string | number | boolean) =>
 
 /** Links to the signed-in user's tricks of this pattern, in any rotation. */
 function OwnTricksForSiteswap({ notation }: { notation: string }) {
-  const tricksQuery = useQuery({ queryKey: ['tricks'], queryFn: fetchTricks })
+  const tricksQuery = useQuery(trickQueries.list())
   const tricks = (tricksQuery.data ?? []).filter(
     (t) => t.siteswap && isSameSiteswap(t.siteswap, notation),
   )
@@ -93,8 +93,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
   const graphSectionRef = useRef<HTMLDivElement>(null)
 
   const query = useQuery({
-    queryKey: ['siteswap-info', debouncedPattern],
-    queryFn: () => fetchSiteswapInfo(debouncedPattern.trim()),
+    ...siteswapQueries.info(debouncedPattern.trim()),
     enabled: debouncedPattern.trim().length > 0,
   })
 
@@ -123,14 +122,12 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
     graphSize && isLargeStateGraph(graphSize) && approvedLargeGraph !== graphKey,
   )
   const fullGraphQuery = useQuery({
-    queryKey: ['graph-json', info?.props, info?.max_height, 1],
-    queryFn: () => fetchGraphJSON(info!.props!, info!.max_height!, 1),
+    ...siteswapQueries.graph(info?.props ?? 0, info?.max_height ?? 0, 1),
     // Only once the full graph is shown, and for a large one only once asked for.
     enabled: Boolean(canShowGraph) && graphMode === 'full' && !largeGraphPending,
   })
   const patternGraphQuery = useQuery({
-    queryKey: ['pattern-graph-json', patternTrimmed],
-    queryFn: () => fetchPatternGraphJSON(patternTrimmed),
+    ...siteswapQueries.patternGraph(patternTrimmed),
     enabled: Boolean(canShowGraph) && graphMode === 'condensed',
   })
   const graphQuery = graphMode === 'full' ? fullGraphQuery : patternGraphQuery
@@ -176,8 +173,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
   // patterns, unlike the state graph above - it only fails for sync/passing
   // patterns, which cardsFromSiteswap reports as an error.
   const cardsQuery = useQuery({
-    queryKey: ['cards-from-siteswap', patternTrimmed],
-    queryFn: () => cardsFromSiteswap(patternTrimmed),
+    ...cardQueries.fromSiteswap(patternTrimmed),
     enabled: Boolean(info?.valid),
   })
   const cardsResult = cardsQuery.data ?? null

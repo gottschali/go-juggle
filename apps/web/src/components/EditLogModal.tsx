@@ -2,10 +2,10 @@ import { Alert, Button, Group, Modal, NumberInput, Stack, Text, TextInput } from
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
-import { updatePracticeLog } from '../api/practice'
+import { practiceQueries, updatePracticeLog } from '../api/practice'
 import type { PracticeLog } from '../api/types'
 import { dangerColor } from '../colors'
-import { invalidatePracticeData } from '../lib/practiceQueries'
+import { invalidatePracticeData } from '../lib/invalidate'
 import { fromLocalInput, toLocalInput } from '../lib/practiceSession'
 import { DurationInput } from './DurationInput'
 
@@ -44,7 +44,9 @@ export function EditLogModal({
     },
     onSuccess: () => {
       if (log.sessionId)
-        queryClient.invalidateQueries({ queryKey: ['session-logs', log.sessionId] })
+        queryClient.invalidateQueries({
+          queryKey: practiceQueries.sessionLogs(log.sessionId).queryKey,
+        })
       invalidatePracticeData(queryClient, log.trickId)
       setError(null)
       onClose()

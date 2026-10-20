@@ -13,7 +13,7 @@ import { useQuery } from '@tanstack/react-query'
 import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchTagAssignments, fetchTags } from '../api/tags'
+import { tagQueries } from '../api/tags'
 import { trickLabel } from '../api/tricks'
 import type { Tag, Trick } from '../api/types'
 import { SearchIcon } from '../icons'
@@ -161,8 +161,8 @@ export function TrickTable({
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<TrickRow>>(defaultSort)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
-  const tagsQuery = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
-  const assignmentsQuery = useQuery({ queryKey: ['tag-assignments'], queryFn: fetchTagAssignments })
+  const tagsQuery = useQuery(tagQueries.list())
+  const assignmentsQuery = useQuery(tagQueries.assignments())
 
   const tagsById = useMemo(
     () => new Map((tagsQuery.data ?? []).map((t) => [t.id, t])),

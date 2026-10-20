@@ -5,7 +5,8 @@ import { achieveGoal } from '../api/goals'
 import type { Goal } from '../api/types'
 import { achievedColor } from '../colors'
 import { AchievedIcon } from '../icons'
-import { invalidateGoals, isStatGoal } from '../lib/goals'
+import { isStatGoal } from '../lib/goals'
+import { invalidateGoals } from '../lib/invalidate'
 
 /** Today as a date input's value, in local time. */
 const today = () => new Date().toLocaleDateString('sv')

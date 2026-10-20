@@ -1,7 +1,7 @@
 import { useMantineColorScheme } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { fetchSettings } from '../api/settings'
+import { settingsQueries } from '../api/settings'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 
 /**
@@ -11,11 +11,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
  */
 export function ColorSchemeSync() {
   const meQuery = useCurrentUser()
-  const settingsQuery = useQuery({
-    queryKey: ['settings'],
-    queryFn: fetchSettings,
-    enabled: Boolean(meQuery.data),
-  })
+  const settingsQuery = useQuery({ ...settingsQueries.current(), enabled: Boolean(meQuery.data) })
   const wanted = settingsQuery.data?.colorScheme
   const { colorScheme, setColorScheme } = useMantineColorScheme()
   useEffect(() => {

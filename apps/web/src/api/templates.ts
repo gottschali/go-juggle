@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { Bar, Plan, PlanEntryKind, PracticeTemplate, TemplateEntry } from './types'
 
@@ -103,3 +104,16 @@ export const stampTemplate = async (
   apiClient
     .post(`practice-templates/${templateId}/plan`, { json: { id: planId, scheduledFor } })
     .json<Plan>()
+
+// A routine template, its entries, and the list of them: one subtree, so
+// `['practice-templates']` refreshes all three.
+const key = ['practice-templates'] as const
+
+export const templateQueries = {
+  all: () => key,
+  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: fetchTemplates }),
+  detail: (id: string) =>
+    queryOptions({ queryKey: [...key, id], queryFn: () => fetchTemplate(id) }),
+  entries: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'entries'], queryFn: () => fetchTemplateEntries(id) }),
+}

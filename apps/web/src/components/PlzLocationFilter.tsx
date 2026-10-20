@@ -3,18 +3,12 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { RemoveIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { geoAdminSearchUrl, parseGeoAdminResults, type GeoLocation } from '../lib/plzGeo'
+import { geoAdminQueries } from '../lib/plzGeo'
 import { neutralColor } from '../colors'
 
 export interface LocationFilterValue {
   label: string
   center: { lat: number; lon: number }
-}
-
-async function searchLocations(query: string): Promise<GeoLocation[]> {
-  const response = await fetch(geoAdminSearchUrl(query))
-  if (!response.ok) return []
-  return parseGeoAdminResults(await response.json())
 }
 
 interface PlzLocationFilterProps {
@@ -35,8 +29,7 @@ export function PlzLocationFilter({
   const [debounced] = useDebouncedValue(input, 300)
 
   const query = useQuery({
-    queryKey: ['geoadmin-locations', debounced],
-    queryFn: () => searchLocations(debounced),
+    ...geoAdminQueries.locations(debounced),
     enabled: debounced.trim().length >= 2,
   })
 

@@ -2,7 +2,7 @@ import { Button, CloseButton, Group, Paper, Progress, Stack, Text, Title } from 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { fetchSettings, updateSettings } from '../api/settings'
+import { settingsQueries, updateSettings } from '../api/settings'
 import type { Settings } from '../api/types'
 import { TourIcon } from '../icons'
 import {
@@ -49,7 +49,7 @@ export function GuidedTour({ userId }: { userId: string }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: fetchSettings })
+  const settingsQuery = useQuery(settingsQueries.current())
   const [progress, setProgressState] = useState<TourProgress>(() => loadTourProgress(userId))
   const setProgress = (next: TourProgress) => {
     setProgressState(next)
@@ -59,11 +59,15 @@ export function GuidedTour({ userId }: { userId: string }) {
   const complete = useMutation({
     mutationFn: () => updateSettings({ tourCompleted: true }),
     onMutate: () => {
-      const settings = queryClient.getQueryData<Settings>(['settings'])
-      if (settings) queryClient.setQueryData(['settings'], { ...settings, tourCompleted: true })
+      const settings = queryClient.getQueryData<Settings>(settingsQueries.current().queryKey)
+      if (settings)
+        queryClient.setQueryData(settingsQueries.current().queryKey, {
+          ...settings,
+          tourCompleted: true,
+        })
       resetTourProgress(userId)
     },
-    onSuccess: (settings) => queryClient.setQueryData(['settings'], settings),
+    onSuccess: (settings) => queryClient.setQueryData(settingsQueries.current().queryKey, settings),
   })
   const end = () => {
     setProgressState({ step: TOUR_WELCOME, ctx: {} })

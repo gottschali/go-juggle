@@ -1,8 +1,13 @@
 import { Chip, Group, Stack } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { fetchLeastRecentlyPracticed } from '../api/practice'
-import { createTrick, trickFieldsFromName, trickLabel } from '../api/tricks'
+import {
+  ALL_TRICKS_LIMIT,
+  createTrick,
+  trickFieldsFromName,
+  trickLabel,
+  trickQueries,
+} from '../api/tricks'
 import type { SuggestedTrick } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
@@ -51,10 +56,7 @@ export function TrickPicker({
 }: TrickPickerProps) {
   const queryClient = useQueryClient()
   // Shares its cache with the practice log's other trick lookups.
-  const tricksQuery = useQuery({
-    queryKey: ['tricks-least-recent', 500],
-    queryFn: () => fetchLeastRecentlyPracticed(500),
-  })
+  const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const tricks = byRecency(tricksQuery.data ?? []).filter((s) => !exclude?.has(s.trick.id))
   const chips = tricks.filter((t) => t.lastPracticedAt).slice(0, recent)
 
@@ -63,8 +65,7 @@ export function TrickPicker({
     mutationFn: async (name: string) => createTrick(uuidv7(), await trickFieldsFromName(name)),
     onSuccess: (trick) => {
       onChange(trick.id, trickLabel(trick))
-      queryClient.invalidateQueries({ queryKey: ['tricks-least-recent'] })
-      queryClient.invalidateQueries({ queryKey: ['tricks'] })
+      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
   })
 

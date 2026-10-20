@@ -41,7 +41,7 @@ import {
   ReviewSlotIcon,
 } from '../icons'
 import { errorMessage } from '../api/auth'
-import { fetchReadableTricks, trickLabel } from '../api/tricks'
+import { trickLabel, trickQueries } from '../api/tricks'
 import type { Bar, PlanEntryKind, Trick } from '../api/types'
 import { barPresets, volumePresets } from '../lib/bar'
 import { entryTrickIds } from '../lib/plan'
@@ -106,7 +106,7 @@ interface PlanEntryListProps<E extends PlanListEntry> {
 
 /** The trick an entry names, from the tricks the user can read. */
 function useTrickLookup(): Map<string, Trick> {
-  const query = useQuery({ queryKey: ['tricks-readable'], queryFn: fetchReadableTricks })
+  const query = useQuery(trickQueries.readable())
   return new Map((query.data ?? []).map((t) => [t.id, t]))
 }
 

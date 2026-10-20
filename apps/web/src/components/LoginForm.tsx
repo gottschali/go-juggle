@@ -16,6 +16,7 @@ import { Link } from 'react-router-dom'
 import { errorMessage, login, register, USERNAME_PATTERN } from '../api/auth'
 import { dangerColor } from '../colors'
 import { helpHref } from '../lib/routes'
+import { invalidateSession } from '../lib/invalidate'
 
 type Mode = 'login' | 'register'
 
@@ -39,7 +40,7 @@ export function LoginForm() {
         : register({ email, username, password, newsEmails }),
     onSuccess: () => {
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['me'] })
+      invalidateSession(queryClient)
     },
     onError: async (err) => setError(await errorMessage(err)),
   })

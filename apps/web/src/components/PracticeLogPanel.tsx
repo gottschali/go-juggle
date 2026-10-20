@@ -31,19 +31,17 @@ import {
   createPracticeSession,
   deletePracticeLog,
   deletePracticeSession,
-  fetchLeastRecentlyPracticed,
-  fetchPracticeSessions,
-  fetchSessionLogs,
+  practiceQueries,
   snoozeTrick,
   unsnoozeTrick,
   updatePracticeSession,
 } from '../api/practice'
-import { trickLabel } from '../api/tricks'
-import { fetchSettings } from '../api/settings'
+import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
+import { settingsQueries } from '../api/settings'
 import type { PracticeLog, PracticeSession, Trick } from '../api/types'
 import { formatDuration, formatLogValue } from '../lib/duration'
 import { truncate } from '../lib/text'
-import { invalidatePracticeData } from '../lib/practiceQueries'
+import { invalidatePracticeData } from '../lib/invalidate'
 import { isPaused, practicedSeconds, startedOverADayAgo } from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
 import { useActiveSession } from '../context/activeSession'
@@ -64,6 +62,7 @@ import { TemplateDetail } from './TemplateDetail'
 import { NewTemplateModal } from './TemplateForm'
 import { trickHref, sessionHref } from '../lib/routes'
 import { dangerColor, neutralColor, warningColor } from '../colors'
+import { statsQueries } from '../api/stats'
 
 /** Longer trick names are cut short so the quick-log forms line up. */
 const SUGGESTION_NAME_LENGTH = 25
@@ -75,6 +74,9 @@ function snoozeLength(days: number): string {
   return days === 1 ? 'a day' : `${days} days`
 }
 
+/** How many stale tricks the suggestions panel offers at a time. */
+const SUGGESTION_COUNT = 3
+
 /**
  * Tricks that haven't been logged in a while, each with an inline
  * quick-log form and a snooze button that hides it for a while (a month
@@ -82,13 +84,10 @@ function snoozeLength(days: number): string {
  */
 function Suggestions() {
   const queryClient = useQueryClient()
-  const query = useQuery({
-    queryKey: ['least-recent', 'suggestions'],
-    queryFn: () => fetchLeastRecentlyPracticed(3, true),
-  })
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: fetchSettings })
+  const query = useQuery(trickQueries.leastRecent(SUGGESTION_COUNT, true))
+  const settingsQuery = useQuery(settingsQueries.current())
   const [snoozed, setSnoozed] = useState<{ trick: Trick; until: string } | null>(null)
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['least-recent'] })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: trickQueries.allLeastRecent() })
   const snooze = useMutation({
     mutationFn: (trick: Trick) => snoozeTrick(trick.id),
     onSuccess: (until, trick) => {
@@ -175,10 +174,7 @@ function Suggestions() {
 }
 
 function SessionLogCount({ sessionId }: { sessionId: string }) {
-  const query = useQuery({
-    queryKey: ['session-logs', sessionId],
-    queryFn: () => fetchSessionLogs(sessionId),
-  })
+  const query = useQuery(practiceQueries.sessionLogs(sessionId))
   return (
     <Text size="xs" c="dimmed">
       {query.data?.length ?? 0} logs
@@ -216,10 +212,7 @@ function SessionList() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [location, setLocation] = useState('')
-  const sessionsQuery = useQuery({
-    queryKey: ['practice-sessions'],
-    queryFn: fetchPracticeSessions,
-  })
+  const sessionsQuery = useQuery(practiceQueries.sessions())
   const running = useActiveSession()
   // A forgotten session takes no new logs: it's asked about instead.
   const activeSession = running.forgotten ? null : running.session
@@ -230,7 +223,7 @@ function SessionList() {
       createPracticeSession(id, new Date().toISOString(), location || undefined),
     onSuccess: (_session, id) => {
       setLocation('')
-      queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
+      queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
       navigate(sessionHref(id))
     },
   })
@@ -360,7 +353,10 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
   const name = trickName ?? 'view trick'
   const remove = async () => {
     await deletePracticeLog(log.id)
-    if (log.sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', log.sessionId] })
+    if (log.sessionId)
+      queryClient.invalidateQueries({
+        queryKey: practiceQueries.sessionLogs(log.sessionId).queryKey,
+      })
     invalidatePracticeData(queryClient, log.trickId)
   }
 
@@ -423,8 +419,8 @@ function DeleteSessionButton({
   const empty = logCount === 0
   const remove = async () => {
     await deletePracticeSession(session.id)
-    queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
-    queryClient.invalidateQueries({ queryKey: ['activity'] })
+    queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
+    queryClient.invalidateQueries({ queryKey: statsQueries.allActivity() })
     onDeleted()
   }
 
@@ -473,21 +469,12 @@ function SessionDetail({
   onDeleted: () => void
 }) {
   const queryClient = useQueryClient()
-  const sessionsQuery = useQuery({
-    queryKey: ['practice-sessions'],
-    queryFn: fetchPracticeSessions,
-  })
+  const sessionsQuery = useQuery(practiceQueries.sessions())
   const session = sessionsQuery.data?.find((s) => s.id === sessionId)
-  const logsQuery = useQuery({
-    queryKey: ['session-logs', sessionId],
-    queryFn: () => fetchSessionLogs(sessionId),
-  })
+  const logsQuery = useQuery(practiceQueries.sessionLogs(sessionId))
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
-  const tricksQuery = useQuery({
-    queryKey: ['tricks-least-recent', 500],
-    queryFn: () => fetchLeastRecentlyPracticed(500),
-  })
+  const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
 
   const [noteDraft, setNoteDraft] = useState<string | null>(null)
@@ -496,7 +483,8 @@ function SessionDetail({
 
   const noteMutation = useMutation({
     mutationFn: (note: string) => updatePracticeSession(sessionId, { note }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['practice-sessions'] }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey }),
   })
 
   return (

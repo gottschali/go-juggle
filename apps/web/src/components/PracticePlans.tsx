@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AddIcon, PlanIcon, ScheduleIcon, UpNextIcon } from '../icons'
 import { errorMessage } from '../api/auth'
-import { createPlan, fetchPlanEntries, fetchPlans } from '../api/plans'
+import { createPlan, planQueries } from '../api/plans'
 import { isoDate } from '../api/stats'
 import type { Plan } from '../api/types'
 import { planIsOverdue, planScore, planTitle } from '../lib/plan'
@@ -26,10 +26,7 @@ import { StartPlanButton } from './PlanDetail'
 
 /** How a plan's entries stand, without opening it. */
 function PlanSummary({ plan }: { plan: Plan }) {
-  const query = useQuery({
-    queryKey: ['plan-entries', plan.id],
-    queryFn: () => fetchPlanEntries(plan.id),
-  })
+  const query = useQuery(planQueries.entries(plan.id))
   const entries = query.data
   if (!entries) return null
   if (entries.length === 0) {
@@ -86,7 +83,7 @@ function NewPlanButton() {
     onSuccess: () => {
       setError(null)
       setOpened(false)
-      queryClient.invalidateQueries({ queryKey: ['practice-plans'] })
+      queryClient.invalidateQueries({ queryKey: planQueries.all() })
     },
     onError: async (err) => setError(await errorMessage(err)),
   })
@@ -147,7 +144,7 @@ function NewPlanButton() {
  * you start logging" possible (docs/adr/0002).
  */
 export function PracticePlans() {
-  const plansQuery = useQuery({ queryKey: ['practice-plans'], queryFn: fetchPlans })
+  const plansQuery = useQuery(planQueries.list())
   const plans = plansQuery.data ?? []
 
   return (

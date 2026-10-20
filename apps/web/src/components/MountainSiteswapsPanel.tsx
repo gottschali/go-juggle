@@ -6,11 +6,11 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListIcon, SearchIcon } from '../icons'
 import { useSiteswapChallenge } from '../hooks/useSiteswapChallenge'
 import {
-  fetchMountainDataset,
+  MOUNTAIN_CHALLENGE,
   filterMountains,
   imageCredit,
-  MOUNTAIN_CHALLENGE,
   mountainChallengeEntry,
+  mountainQueries,
 } from '../lib/mountainData'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { MountainThumbnail } from './MountainThumbnail'
@@ -25,7 +25,7 @@ export function MountainSiteswapsPanel() {
   const [search, setSearch] = useState('')
   const [saving, setSaving] = useState(false)
   const loggedIn = Boolean(useCurrentUser().data)
-  const query = useQuery({ queryKey: ['mountain-dataset'], queryFn: fetchMountainDataset })
+  const query = useQuery(mountainQueries.dataset())
   const entries = useMemo(() => query.data?.entries ?? [], [query.data])
   const visible = useMemo(() => filterMountains(entries, search), [entries, search])
   const challengeEntries = useMemo(() => entries.map(mountainChallengeEntry), [entries])

@@ -2,9 +2,9 @@ import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/co
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
-import { endPracticeSession } from '../api/practice'
+import { endPracticeSession, practiceQueries } from '../api/practice'
 import type { PracticeSession } from '../api/types'
-import { invalidateSessionEnd } from '../lib/practiceQueries'
+import { invalidateSessionEnd } from '../lib/invalidate'
 import { fromLocalInput, sessionTimesProblem, toLocalInput } from '../lib/practiceSession'
 import { dangerColor, warningColor } from '../colors'
 
@@ -41,7 +41,7 @@ export function EndSessionDialog({
   const save = useMutation({
     mutationFn: () => endPracticeSession(session.id, fromLocalInput(end).toISOString()),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
+      await queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
       invalidateSessionEnd(queryClient)
       onClose()
       onEnded?.()

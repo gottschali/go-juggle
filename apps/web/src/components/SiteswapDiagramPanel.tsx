@@ -2,12 +2,7 @@ import { Alert, Group, Paper, Stack, Switch, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import {
-  fetchDiagram,
-  fetchDiagramGrid,
-  fetchDiagramPath,
-  fetchSiteswapInfo,
-} from '../api/siteswap'
+import { fetchSiteswapInfo, siteswapQueries } from '../api/siteswap'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { StateDiagramVisualizer } from './StateDiagramVisualizer'
@@ -32,21 +27,18 @@ export function SiteswapDiagramPanel() {
     heightNumber >= 0
 
   const gridQuery = useQuery({
-    queryKey: ['siteswap-diagram-grid', propsNumber, heightNumber],
-    queryFn: () => fetchDiagramGrid(propsNumber, heightNumber),
+    ...siteswapQueries.diagramGrid(propsNumber, heightNumber),
     enabled: hasValidInputs,
   })
 
   const rawQuery = useQuery({
-    queryKey: ['siteswap-diagram', propsNumber, heightNumber],
-    queryFn: () => fetchDiagram(propsNumber, heightNumber),
+    ...siteswapQueries.diagram(propsNumber, heightNumber),
     enabled: hasValidInputs && showRaw,
   })
 
   const trimmedPattern = debouncedPattern.trim()
   const infoQuery = useQuery({
-    queryKey: ['siteswap-info', trimmedPattern],
-    queryFn: () => fetchSiteswapInfo(trimmedPattern),
+    ...siteswapQueries.info(trimmedPattern),
     enabled: trimmedPattern.length > 0,
   })
 
@@ -61,8 +53,7 @@ export function SiteswapDiagramPanel() {
     trimmedPattern.length > 0
 
   const pathQuery = useQuery({
-    queryKey: ['siteswap-diagram-path', trimmedPattern, grid?.height],
-    queryFn: () => fetchDiagramPath(trimmedPattern, grid!.height),
+    ...siteswapQueries.diagramPath(trimmedPattern, grid?.height ?? 0),
     enabled: canHighlight,
   })
 

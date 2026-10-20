@@ -30,14 +30,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
-import { createGoal, deleteGoal, fetchGoalsForTrick, unachieveGoal } from '../api/goals'
-import { addGoalToList, fetchLists, removeGoalFromList } from '../api/lists'
-import {
-  deletePracticeLog,
-  fetchTrickLogs,
-  fetchTrickPattern,
-  fetchTrickStats,
-} from '../api/practice'
+import { trickQueries } from '../api/tricks'
+import { deletePracticeLog, practiceQueries } from '../api/practice'
+import { addGoalToList, listQueries, removeGoalFromList } from '../api/lists'
+import { createGoal, deleteGoal, goalQueries, unachieveGoal } from '../api/goals'
 import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
@@ -47,15 +43,14 @@ import {
   goalPresets,
   goalSummary,
   hasPreset,
-  invalidateGoals,
   isStatGoal,
   MAX_GOAL_DESCRIPTION,
   sortGoals,
   type GoalPreset,
 } from '../lib/goals'
 import { isOneSided, type HandSide } from '../lib/handSide'
+import { invalidateGoals, invalidatePracticeData } from '../lib/invalidate'
 import { HandSideBadge, HandSidePicker } from './HandSide'
-import { invalidatePracticeData } from '../lib/practiceQueries'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { HelpLink } from './HelpLink'
@@ -72,7 +67,7 @@ import { achievedColor, dangerColor, openGoalColor } from '../colors'
  */
 function GoalListMenu({ goal }: { goal: Goal }) {
   const queryClient = useQueryClient()
-  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
+  const listsQuery = useQuery(listQueries.list())
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const lists = (listsQuery.data ?? []).filter((l) => l.owned)
@@ -170,7 +165,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
  * list is usually read as part of that list, so make it one click away.
  */
 function GoalListLink({ goal }: { goal: Goal }) {
-  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
+  const listsQuery = useQuery(listQueries.list())
   const list = goal.listId ? listsQuery.data?.find((l) => l.id === goal.listId) : undefined
   if (!list) return null
   return (
@@ -304,7 +299,7 @@ function GoalPresets({
         comparator: preset.comparator,
         target: preset.target,
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['goals'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: goalQueries.all() }),
   })
   const presets = goalPresets(props).filter((p) => !hasPreset(goals, p))
   if (presets.length === 0) return null
@@ -354,7 +349,7 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
     onSuccess: () => {
       setTarget('')
       setDescription('')
-      queryClient.invalidateQueries({ queryKey: ['goals'] })
+      queryClient.invalidateQueries({ queryKey: goalQueries.all() })
     },
   })
   const ready = kind === 'custom' ? description.trim() !== '' : target !== ''
@@ -430,7 +425,10 @@ function LogRow({ log }: { log: PracticeLog }) {
   const value = log.maxValue != null ? formatMetricValue(log.metric, log.maxValue) : ''
   const remove = async () => {
     await deletePracticeLog(log.id)
-    if (log.sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', log.sessionId] })
+    if (log.sessionId)
+      queryClient.invalidateQueries({
+        queryKey: practiceQueries.sessionLogs(log.sessionId).queryKey,
+      })
     invalidatePracticeData(queryClient, log.trickId)
   }
   return (
@@ -536,26 +534,16 @@ export function TrickProgress({
   props?: number | null
   siteswap?: string | null
 }) {
-  const statsQuery = useQuery({
-    queryKey: ['trick-stats', trickId],
-    queryFn: () => fetchTrickStats(trickId),
-  })
+  const statsQuery = useQuery(trickQueries.stats(trickId))
   // The record over every trick of the user's that shares this pattern,
   // shown beside the per-trick one. Only there when they keep more than
   // one trick for the pattern.
   const patternQuery = useQuery({
-    queryKey: ['trick-pattern', trickId],
-    queryFn: () => fetchTrickPattern(trickId),
+    ...trickQueries.pattern(trickId),
     enabled: Boolean(siteswap),
   })
-  const goalsQuery = useQuery({
-    queryKey: ['goals', trickId],
-    queryFn: () => fetchGoalsForTrick(trickId),
-  })
-  const logsQuery = useQuery({
-    queryKey: ['trick-logs', trickId],
-    queryFn: () => fetchTrickLogs(trickId),
-  })
+  const goalsQuery = useQuery(goalQueries.forTrick(trickId))
+  const logsQuery = useQuery(trickQueries.logs(trickId))
 
   const stats = statsQuery.data ?? []
 

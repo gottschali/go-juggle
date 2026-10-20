@@ -1,8 +1,8 @@
 import { ActionIcon, Anchor, Group, Loader, Paper, Stack, Table, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { fetchLeastRecentlyPracticed, fetchLogs } from '../api/practice'
-import { trickLabel } from '../api/tricks'
+import { practiceQueries } from '../api/practice'
+import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
 import type { AchievedGoal, DayActivity } from '../api/types'
 import { AchievedIcon, RemoveIcon } from '../icons'
 import { goalSummary } from '../lib/goals'
@@ -33,14 +33,10 @@ export function ActivityDay({
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate())
   const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1)
   const logsQuery = useQuery({
-    queryKey: ['all-logs', 'day', start.toISOString()],
-    queryFn: () => fetchLogs(next.toISOString(), DAY_LIMIT),
+    ...practiceQueries.logsBefore(next.toISOString(), DAY_LIMIT),
     enabled: Boolean(day && day.logs > 0),
   })
-  const tricksQuery = useQuery({
-    queryKey: ['tricks-least-recent', 500],
-    queryFn: () => fetchLeastRecentlyPracticed(500),
-  })
+  const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
   const logs = (logsQuery.data ?? []).filter((l) => new Date(l.performedAt) >= start).reverse()
 

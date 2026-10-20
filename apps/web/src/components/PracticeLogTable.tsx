@@ -12,13 +12,13 @@ import {
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { deletePracticeLog, fetchLeastRecentlyPracticed, fetchLogs } from '../api/practice'
-import { trickLabel } from '../api/tricks'
+import { deletePracticeLog, practiceQueries } from '../api/practice'
+import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
 import type { PracticeLog } from '../api/types'
 import { dangerColor } from '../colors'
 import { AddIcon, DeleteIcon, EditIcon } from '../icons'
 import { formatLogValue } from '../lib/duration'
-import { invalidatePracticeData } from '../lib/practiceQueries'
+import { invalidatePracticeData } from '../lib/invalidate'
 import { sessionHref, trickHref } from '../lib/routes'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { EditLogModal } from './EditLogModal'
@@ -38,8 +38,11 @@ function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string 
   })
   const remove = async () => {
     await deletePracticeLog(log.id)
-    if (log.sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', log.sessionId] })
-    queryClient.invalidateQueries({ queryKey: ['all-logs'] })
+    if (log.sessionId)
+      queryClient.invalidateQueries({
+        queryKey: practiceQueries.sessionLogs(log.sessionId).queryKey,
+      })
+    queryClient.invalidateQueries({ queryKey: practiceQueries.allLogs() })
     invalidatePracticeData(queryClient, log.trickId)
   }
   return (
@@ -122,19 +125,10 @@ function AddPastLogButton() {
 
 /** Every one of the user's practice logs, newest first, a page at a time. */
 export function PracticeLogTable() {
-  const logsQuery = useInfiniteQuery({
-    queryKey: ['all-logs'],
-    queryFn: ({ pageParam }) => fetchLogs(pageParam, PAGE_SIZE),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) =>
-      last.length < PAGE_SIZE ? undefined : last[last.length - 1].performedAt,
-  })
+  const logsQuery = useInfiniteQuery(practiceQueries.logFeed(PAGE_SIZE))
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
-  const tricksQuery = useQuery({
-    queryKey: ['tricks-least-recent', 500],
-    queryFn: () => fetchLeastRecentlyPracticed(500),
-  })
+  const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
   const logs = logsQuery.data?.pages.flat() ?? []
 

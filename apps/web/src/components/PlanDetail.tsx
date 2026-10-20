@@ -18,13 +18,13 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BackIcon, DeleteIcon, PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
 import { errorMessage } from '../api/auth'
-import { deletePlan, fetchPlans, reschedulePlan, startPlan } from '../api/plans'
+import { deletePlan, planQueries, reschedulePlan, startPlan } from '../api/plans'
 import { updatePracticeSession } from '../api/practice'
 import type { Plan } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
 import { isPlausibleDay, planIsOverdue, planTitle } from '../lib/plan'
 import { sessionHref } from '../lib/routes'
-import { invalidateSessionEnd } from '../lib/practiceQueries'
+import { invalidateSessionEnd } from '../lib/invalidate'
 import { dangerColor, neutralColor, overdueColor, plannedColor } from '../colors'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { PlanEntries } from './PlanEntries'
@@ -38,7 +38,7 @@ function ScheduleEditor({ plan }: { plan: Plan }) {
     mutationFn: (day: string | null) => reschedulePlan(plan.id, day),
     onSuccess: () => {
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['practice-plans'] })
+      queryClient.invalidateQueries({ queryKey: planQueries.all() })
     },
     onError: async (err) => setError(await errorMessage(err)),
   })
@@ -103,7 +103,7 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
       updatePracticeSession(plan.id, fields),
     onSuccess: () => {
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['practice-plans'] })
+      queryClient.invalidateQueries({ queryKey: planQueries.all() })
     },
     // A save that goes nowhere has to say so: the inputs keep showing what
     // was typed, so silence would read as saved.
@@ -154,7 +154,7 @@ export function StartPlanButton({ plan }: { plan: Plan }) {
     mutationFn: () => startPlan(plan.id, new Date().toISOString()),
     onSuccess: (session) => {
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['practice-plans'] })
+      queryClient.invalidateQueries({ queryKey: planQueries.all() })
       invalidateSessionEnd(queryClient)
       navigate(sessionHref(session.id))
     },
@@ -205,14 +205,14 @@ export function PlanDetail({
   onDeleted: () => void
 }) {
   const queryClient = useQueryClient()
-  const plansQuery = useQuery({ queryKey: ['practice-plans'], queryFn: fetchPlans })
+  const plansQuery = useQuery(planQueries.list())
   const plan = plansQuery.data?.find((p) => p.id === planId)
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
 
   const remove = async () => {
     await deletePlan(planId)
-    queryClient.invalidateQueries({ queryKey: ['practice-plans'] })
+    queryClient.invalidateQueries({ queryKey: planQueries.all() })
     onDeleted()
   }
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Group, Progress, Slider, Stack, Text } from '@mantine/core'
 import { DownloadIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
-import { fetchGraphJSON } from '../api/siteswap'
+import { siteswapQueries } from '../api/siteswap'
 import { walkPattern, type PatternWalk, type StateGraphData } from '../lib/siteswapStateGraph'
 import { buildLinks, reconcileNodes } from '../graph/renderers/reconcile'
 import { forceLayout } from '../graph/layouts/force'
@@ -45,8 +45,7 @@ export function AnimatorPanel() {
   const heightNumber = Number(heightValue)
 
   const graphQuery = useQuery({
-    queryKey: ['graph-json', propsNumber, heightNumber, 1],
-    queryFn: () => fetchGraphJSON(propsNumber, heightNumber, 1),
+    ...siteswapQueries.graph(propsNumber, heightNumber, 1),
     enabled: Number.isInteger(propsNumber) && Number.isInteger(heightNumber),
   })
   const graphResult = graphQuery.data ?? null

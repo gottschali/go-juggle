@@ -15,7 +15,7 @@ import { AddIcon, ColorIcon, DeleteIcon, EditIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
-import { createTag, deleteTag, fetchTags, updateTag } from '../api/tags'
+import { createTag, deleteTag, tagQueries, updateTag } from '../api/tags'
 import type { Tag } from '../api/types'
 import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
@@ -77,11 +77,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
   const [name, setName] = useState(tag.name)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ['tags'] })
-    queryClient.invalidateQueries({ queryKey: ['trick-tags'] })
-    queryClient.invalidateQueries({ queryKey: ['tag-assignments'] })
-  }
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: tagQueries.all() })
 
   const renameMutation = useMutation({
     mutationFn: (newName: string) => updateTag(tag.id, { name: newName }),
@@ -183,7 +179,7 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
     onSuccess: () => {
       setName('')
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['tags'] })
+      queryClient.invalidateQueries({ queryKey: tagQueries.all() })
     },
     onError: async (err) => setError(await errorMessage(err)),
   })
@@ -220,7 +216,7 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
 }
 
 export function ManageTagsModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
-  const tagsQuery = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
+  const tagsQuery = useQuery(tagQueries.list())
   const tags = tagsQuery.data ?? []
 
   return (

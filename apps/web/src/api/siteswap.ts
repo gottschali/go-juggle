@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import type {
   DiagramGrid,
   DiagramPath,
@@ -124,4 +125,44 @@ export const fetchGraphJSON = async (
     api.graph(props.toString(), height.toString(), multiplex.toString()),
   )
   return adaptApiGraph(data)
+}
+
+// These run in the local WASM module rather than over the network, but they
+// are cached like any other read, so they get query options too.
+const key = ['siteswap'] as const
+
+export const siteswapQueries = {
+  all: () => key,
+  info: (pattern: string) =>
+    queryOptions({
+      queryKey: [...key, 'info', pattern],
+      queryFn: () => fetchSiteswapInfo(pattern),
+    }),
+  diagram: (props: number, height: number) =>
+    queryOptions({
+      queryKey: [...key, 'diagram', props, height],
+      queryFn: () => fetchDiagram(props, height),
+    }),
+  diagramGrid: (props: number, height: number) =>
+    queryOptions({
+      queryKey: [...key, 'diagram-grid', props, height],
+      queryFn: () => fetchDiagramGrid(props, height),
+    }),
+  diagramPath: (pattern: string, height: number) =>
+    queryOptions({
+      queryKey: [...key, 'diagram-path', pattern, height],
+      queryFn: () => fetchDiagramPath(pattern, height),
+    }),
+  /** The state graph of every pattern with these props and height. */
+  graph: (props: number, height: number, multiplex: number) =>
+    queryOptions({
+      queryKey: [...key, 'graph', props, height, multiplex],
+      queryFn: () => fetchGraphJSON(props, height, multiplex),
+    }),
+  /** Just the states one pattern walks through. */
+  patternGraph: (pattern: string) =>
+    queryOptions({
+      queryKey: [...key, 'pattern-graph', pattern],
+      queryFn: () => fetchPatternGraphJSON(pattern),
+    }),
 }

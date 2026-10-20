@@ -20,14 +20,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarIcon, ExcludeIcon, MoveDownIcon, MoveUpIcon, ReviewIcon, SnoozeIcon } from '../icons'
 import { errorMessage } from '../api/auth'
-import {
-  deleteTrickCriterion,
-  fetchCriterionSuggestion,
-  fetchTrickCriterion,
-  setTrickCriterion,
-} from '../api/criteria'
+import { criterionQueries, deleteTrickCriterion, setTrickCriterion } from '../api/criteria'
 import { snoozeTrick } from '../api/practice'
-import { fetchTrickReview, gradeTrick, setReviewOptedOut } from '../api/reviews'
+import { planQueries } from '../api/plans'
+import { trickQueries } from '../api/tricks'
+import { gradeTrick, reviewQueries, setReviewOptedOut } from '../api/reviews'
 import type { Bar, Review, ReviewEvent, ReviewGrade, Trick } from '../api/types'
 import { barPresets } from '../lib/bar'
 import { formatMetricValue } from '../lib/duration'
@@ -58,19 +55,16 @@ const when = (iso: string) =>
  */
 function CriterionSection({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
-  const key = ['trick-criterion', trick.id]
-  const criterionQuery = useQuery({ queryKey: key, queryFn: () => fetchTrickCriterion(trick.id) })
+  const criterionQuery = useQuery(criterionQueries.forTrick(trick.id))
   const criterion = criterionQuery.data ?? null
   const suggestionQuery = useQuery({
-    queryKey: ['criterion-suggestion', trick.id],
-    queryFn: () => fetchCriterionSuggestion(trick.id),
+    ...criterionQueries.suggestion(trick.id),
     enabled: criterionQuery.isSuccess && criterion === null,
   })
   const [error, setError] = useState<string | null>(null)
   const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: key })
-    queryClient.invalidateQueries({ queryKey: ['practice-criteria'] })
-    queryClient.invalidateQueries({ queryKey: ['plan-entries'] })
+    queryClient.invalidateQueries({ queryKey: criterionQueries.all() })
+    queryClient.invalidateQueries({ queryKey: planQueries.all() })
   }
   const save = useMutation({
     // The id is only used when the bar is new, and a client-minted id has
@@ -253,12 +247,12 @@ function HistoryRow({ event }: { event: ReviewEvent }) {
 /** Grading by hand, and the two ways to stop a trick coming back: a snooze, and opting it out for good. */
 function ReviewActions({ trickId, review }: { trickId: string; review: Review }) {
   const queryClient = useQueryClient()
-  const key = ['trick-review', trickId]
+  const key = reviewQueries.forTrick(trickId).queryKey
   const [error, setError] = useState<string | null>(null)
   const refresh = (updated?: Review) => {
     if (updated) queryClient.setQueryData(key, updated)
-    queryClient.invalidateQueries({ queryKey: ['reviews-due'] })
-    queryClient.invalidateQueries({ queryKey: ['least-recent'] })
+    queryClient.invalidateQueries({ queryKey: reviewQueries.all() })
+    queryClient.invalidateQueries({ queryKey: trickQueries.allLeastRecent() })
   }
   const grade = useMutation({
     mutationFn: (g: ReviewGrade) => gradeTrick(trickId, uuidv7(), g),
@@ -353,14 +347,8 @@ export function TrickReview({ trick }: { trick: Trick }) {
   const [opened, { toggle }] = useDisclosure(false)
   // Loaded whether or not the section is open: the "due" badge above is
   // the reason to show the schedule at all without unfolding the rest.
-  const reviewQuery = useQuery({
-    queryKey: ['trick-review', trick.id],
-    queryFn: () => fetchTrickReview(trick.id),
-  })
-  const criterionQuery = useQuery({
-    queryKey: ['trick-criterion', trick.id],
-    queryFn: () => fetchTrickCriterion(trick.id),
-  })
+  const reviewQuery = useQuery(reviewQueries.forTrick(trick.id))
+  const criterionQuery = useQuery(criterionQueries.forTrick(trick.id))
   const review = reviewQuery.data
   const criterion = criterionQuery.data ?? null
 

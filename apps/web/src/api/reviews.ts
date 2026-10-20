@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { DueTrick, PlanEntry, Review, ReviewGrade } from './types'
 
@@ -41,3 +42,17 @@ export const setReviewOptedOut = async (trickId: string, optedOut: boolean): Pro
  */
 export const fillReviewSlots = async (sessionId: string): Promise<PlanEntry[]> =>
   apiClient.post(`practice-sessions/${sessionId}/plan/fill-review-slots`).json<PlanEntry[]>()
+
+const key = ['reviews'] as const
+
+export const reviewQueries = {
+  /** Every review read: a grade changes both the queue and the trick's schedule. */
+  all: () => key,
+  due: (limit: number) =>
+    queryOptions({ queryKey: [...key, 'due', limit], queryFn: () => fetchDueReviews(limit) }),
+  forTrick: (trickId: string, history = 20) =>
+    queryOptions({
+      queryKey: [...key, 'trick', trickId, history],
+      queryFn: () => fetchTrickReview(trickId, history),
+    }),
+}

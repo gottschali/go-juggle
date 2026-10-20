@@ -13,7 +13,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
-import { addSiteswapsToList, createList, fetchLists, type ListFields } from '../api/lists'
+import { trickQueries } from '../api/tricks'
+import { addSiteswapsToList, createList, listQueries, type ListFields } from '../api/lists'
 import type { ReusedTrick } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { ListForm } from './ListForm'
@@ -47,7 +48,7 @@ export function SaveSiteswapsToListModal({
   defaultDescription,
 }: SaveSiteswapsToListModalProps) {
   const queryClient = useQueryClient()
-  const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists, enabled: opened })
+  const listsQuery = useQuery({ ...listQueries.list(), enabled: opened })
   const own = (listsQuery.data ?? []).filter((l) => l.owned)
   const [target, setTarget] = useState<'new' | 'existing'>('new')
   const [listId, setListId] = useState<string | null>(null)
@@ -76,10 +77,8 @@ export function SaveSiteswapsToListModal({
     onSuccess: (result) => {
       setError(null)
       setSaved(result)
-      queryClient.invalidateQueries({ queryKey: ['lists'] })
-      queryClient.invalidateQueries({ queryKey: ['list-entries', result.listId] })
-      queryClient.invalidateQueries({ queryKey: ['tricks'] })
-      queryClient.invalidateQueries({ queryKey: ['tricks-readable'] })
+      queryClient.invalidateQueries({ queryKey: listQueries.all() })
+      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
     onError: async (err) => setError(await errorMessage(err)),
   })

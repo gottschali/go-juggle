@@ -1,7 +1,7 @@
 import { Group, Loader, Paper, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { fetchActivity, isoDate } from '../api/stats'
+import { statsQueries } from '../api/stats'
 import { formatDuration } from '../lib/duration'
 import { ActivityHeatmap } from './ActivityHeatmap'
 import { PracticeStreak } from './PracticeStreak'
@@ -10,10 +10,7 @@ import { PracticeStreak } from './PracticeStreak'
 export function PracticeActivity() {
   const [end] = useState(() => new Date())
   const start = new Date(end.getFullYear() - 1, end.getMonth(), end.getDate() - 7)
-  const activityQuery = useQuery({
-    queryKey: ['activity', isoDate(end)],
-    queryFn: () => fetchActivity(start, end),
-  })
+  const activityQuery = useQuery(statsQueries.activity(start, end))
   const activity = activityQuery.data
   if (activityQuery.isLoading) return <Loader size="sm" />
   if (!activity) return null

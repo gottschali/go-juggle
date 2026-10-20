@@ -1,5 +1,12 @@
+import { queryOptions } from '@tanstack/react-query'
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
 import { apiClient } from './client'
+import {
+  fetchLeastRecentlyPracticed,
+  fetchTrickLogs,
+  fetchTrickPattern,
+  fetchTrickStats,
+} from './practice'
 import { fetchSiteswapInfo } from './siteswap'
 import type {
   LinkKind,
@@ -134,3 +141,74 @@ export async function trickFieldsFromName(name: string): Promise<TrickInput> {
 /** The relations between tricks: those touching the user's own ('owned'), or among every trick they can read. */
 export const fetchTrickGraph = async (scope: 'owned' | 'readable'): Promise<TrickGraph> =>
   apiClient.get('tricks/graph', { searchParams: { scope } }).json<TrickGraph>()
+
+/**
+ * Enough least-recently-practised tricks to stand in for the whole library.
+ * The pickers and the places that only need a trick's name read the recency
+ * list rather than a second trick query, so they share one cache entry.
+ */
+export const ALL_TRICKS_LIMIT = 500
+
+// The cache subtree every trick-shaped read lives under. Hierarchical by
+// construction, so `['tricks']` covers all of them and `['tricks', id]`
+// covers one trick's detail, logs, stats, tags on lists, and so on. The
+// practice-derived reads (logs, stats, pattern, least recently practised)
+// are about tricks, so they sit here rather than under `['practice']`,
+// even though their fetchers live in ./practice.
+const key = ['tricks'] as const
+
+export const trickQueries = {
+  /** Every trick read: what to invalidate when a trick is created, merged or deleted. */
+  all: () => key,
+  list: () => queryOptions({ queryKey: [...key, 'own'], queryFn: fetchTricks }),
+  readable: () => queryOptions({ queryKey: [...key, 'readable'], queryFn: fetchReadableTricks }),
+  /** One trick and everything hanging off it: its logs, stats, tags, note, links. */
+  allForTrick: (id: string) => [...key, id],
+  detail: (id: string) => queryOptions({ queryKey: [...key, id], queryFn: () => fetchTrick(id) }),
+  links: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'links'], queryFn: () => fetchTrickLinks(id) }),
+  references: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'references'], queryFn: () => fetchTrickReferences(id) }),
+  note: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'note'], queryFn: () => fetchTrickNote(id) }),
+  /** The ids of the current user's lists that hold this trick. */
+  lists: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'lists'], queryFn: () => fetchListsContaining(id) }),
+  logs: (id: string, limit = 20) =>
+    queryOptions({
+      queryKey: [...key, id, 'logs', limit],
+      queryFn: () => fetchTrickLogs(id, limit),
+    }),
+  stats: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'stats'], queryFn: () => fetchTrickStats(id) }),
+  pattern: (id: string) =>
+    queryOptions({ queryKey: [...key, id, 'pattern'], queryFn: () => fetchTrickPattern(id) }),
+  samePattern: (siteswap: string) =>
+    queryOptions({
+      queryKey: [...key, 'same-pattern', siteswap],
+      queryFn: () => fetchSamePattern(siteswap),
+    }),
+  duplicates: () =>
+    queryOptions({ queryKey: [...key, 'duplicates'], queryFn: fetchDuplicateTricks }),
+  forSiteswap: (siteswap: string) =>
+    queryOptions({
+      queryKey: [...key, 'for-siteswap', siteswap],
+      queryFn: () => fetchTrickForSiteswap(siteswap),
+    }),
+  graph: (scope: 'owned' | 'readable') =>
+    queryOptions({ queryKey: [...key, 'graph', scope], queryFn: () => fetchTrickGraph(scope) }),
+  /**
+   * Tricks by how long ago they were last practised. Used both for the
+   * handful of suggestions on the practice panel and for the full list the
+   * trick pickers read, which used to be two cache entries under two
+   * unrelated keys ('least-recent' and 'tricks-least-recent') that most
+   * call sites invalidated only one of.
+   */
+  leastRecent: (limit: number, excludeSnoozed = false) =>
+    queryOptions({
+      queryKey: [...key, 'least-recent', limit, excludeSnoozed],
+      queryFn: () => fetchLeastRecentlyPracticed(limit, excludeSnoozed),
+    }),
+  /** Every least-recently-practised read, whatever its limit. */
+  allLeastRecent: () => [...key, 'least-recent'],
+}

@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ReviewIcon, SnoozeIcon } from '../icons'
 import { snoozeTrick } from '../api/practice'
-import { fetchDueReviews } from '../api/reviews'
-import { trickLabel } from '../api/tricks'
+import { trickLabel, trickQueries } from '../api/tricks'
+import { reviewQueries } from '../api/reviews'
 import type { DueTrick } from '../api/types'
 import { relativeTime } from '../lib/relativeTime'
 import { trickHref } from '../lib/routes'
@@ -98,14 +98,11 @@ function DueRow({ due, onSnoozed }: { due: DueTrick; onSnoozed: () => void }) {
 export function ReviewQueue({ limit = 5 }: { limit?: number }) {
   const queryClient = useQueryClient()
   const [showAll, setShowAll] = useState(false)
-  const query = useQuery({
-    queryKey: ['reviews-due', FETCHED],
-    queryFn: () => fetchDueReviews(FETCHED),
-  })
+  const query = useQuery(reviewQueries.due(FETCHED))
   const due = query.data ?? []
   const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['reviews-due'] })
-    queryClient.invalidateQueries({ queryKey: ['least-recent'] })
+    queryClient.invalidateQueries({ queryKey: reviewQueries.all() })
+    queryClient.invalidateQueries({ queryKey: trickQueries.allLeastRecent() })
   }
   if (due.length === 0) return null
   const shown = showAll ? due : due.slice(0, limit)

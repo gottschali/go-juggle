@@ -17,9 +17,10 @@ import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { achieveGoal, setGoalBatch } from '../api/goals'
 import { createList } from '../api/lists'
+import { trickQueries } from '../api/tricks'
 import type { SiteswapChallenge } from '../hooks/useSiteswapChallenge'
 import { CompletedIcon, GoalIcon, TrickListsIcon } from '../icons'
-import { invalidateGoals } from '../lib/goals'
+import { invalidateGoals } from '../lib/invalidate'
 import { listHref, trickHref } from '../lib/routes'
 import { challengeGoalKey, challengeGoalText, type ChallengeStats } from '../lib/siteswapChallenge'
 import { uuidv7 } from '../lib/uuid'
@@ -68,7 +69,7 @@ function useStartChallenge(challenge: SiteswapChallenge) {
     },
     onSuccess: () => {
       invalidateGoals(queryClient)
-      queryClient.invalidateQueries({ queryKey: ['tricks'] })
+      queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
   })
 }

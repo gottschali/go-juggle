@@ -12,7 +12,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import * as d3 from 'd3'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { fetchTrickGraph } from '../api/tricks'
+import { trickQueries } from '../api/tricks'
 import type { ReferenceKind } from '../api/types'
 import { straightPath } from '../graph/renderers/edgePath'
 import { truncate } from '../lib/text'
@@ -217,11 +217,7 @@ export function TrickGraphModal({
 }) {
   const [scope, setScope] = useState<'owned' | 'readable'>('owned')
   const [kinds, setKinds] = useState<string[]>(allKinds)
-  const graphQuery = useQuery({
-    queryKey: ['trick-graph', scope],
-    queryFn: () => fetchTrickGraph(scope),
-    enabled: opened,
-  })
+  const graphQuery = useQuery({ ...trickQueries.graph(scope), enabled: opened })
   const drawn = useMemo(
     () =>
       graphQuery.data ? layoutTrickGraph(graphQuery.data, new Set(kinds as ReferenceKind[])) : null,

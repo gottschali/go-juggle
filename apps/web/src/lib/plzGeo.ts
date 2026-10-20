@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 // Geography helpers for the PLZ Siteswaps page: distance filtering and the
 // geo.admin.ch location search used by the "near a place" filter.
 
@@ -66,4 +67,19 @@ export function parseGeoAdminResults(json: unknown): GeoLocation[] {
     locations.push({ label: stripHtmlTags(label), lat, lon })
   }
   return locations
+}
+
+/** Geocodes a Swiss place name through geo.admin.ch; an error is no matches. */
+export async function searchLocations(query: string): Promise<GeoLocation[]> {
+  const response = await fetch(geoAdminSearchUrl(query))
+  if (!response.ok) return []
+  return parseGeoAdminResults(await response.json())
+}
+
+export const geoAdminQueries = {
+  locations: (query: string) =>
+    queryOptions({
+      queryKey: ['geoadmin-locations', query],
+      queryFn: () => searchLocations(query),
+    }),
 }

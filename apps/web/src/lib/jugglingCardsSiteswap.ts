@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 //
 // Converts between BCKS card sequences (./jugglingCards.ts) and siteswap
 // notation. The paper only defines cards and counts closed walks through
@@ -183,4 +184,21 @@ export async function cardsFromSiteswap(pattern: string): Promise<CardsResult> {
   if (parsed.jugglers.length !== 1) return { error: SOLO_ASYNC_ONLY_ERROR }
 
   return cardsFromThrows(parsed.jugglers[0].tokens.map((token) => token.heights))
+}
+
+// Both of these go through the siteswap WASM module, hence queries rather
+// than plain synchronous calls.
+const key = ['juggling-cards'] as const
+
+export const cardQueries = {
+  all: () => key,
+  /** The cards one pattern is built from, or an error for sync and passing patterns. */
+  fromSiteswap: (pattern: string) =>
+    queryOptions({
+      queryKey: [...key, 'from-siteswap', pattern],
+      queryFn: () => cardsFromSiteswap(pattern),
+    }),
+  /** The siteswap notation a card sequence spells, and whether it is valid. */
+  notation: (throws: number[][]) =>
+    queryOptions({ queryKey: [...key, 'notation', throws], queryFn: () => formatThrows(throws) }),
 }

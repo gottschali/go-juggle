@@ -1,6 +1,6 @@
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { fetchSiteswapInfo } from '../api/siteswap'
+import { siteswapQueries } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
 import { looksLikeSiteswap } from '../lib/siteswapDetect'
 
@@ -21,8 +21,7 @@ export function useDetectedSiteswap(text: string, delay = 250): DetectedSiteswap
   const [debounced] = useDebouncedValue(trimmed, delay)
   const candidate = looksLikeSiteswap(debounced) ? debounced : ''
   const query = useQuery({
-    queryKey: ['siteswap-info', candidate],
-    queryFn: () => fetchSiteswapInfo(candidate),
+    ...siteswapQueries.info(candidate),
     enabled: candidate !== '',
     staleTime: Infinity,
   })

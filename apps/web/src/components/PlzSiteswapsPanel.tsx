@@ -2,7 +2,7 @@ import { Alert, Group, SegmentedControl, Stack, Text, TextInput } from '@mantine
 import { SearchIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useMemo, useState } from 'react'
-import { fetchPlzDataset, filterEntries } from '../lib/plzData'
+import { filterEntries, plzQueries } from '../lib/plzData'
 import { withinRadius } from '../lib/plzGeo'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { PlzLocationFilter, type LocationFilterValue } from './PlzLocationFilter'
@@ -21,7 +21,7 @@ export function PlzSiteswapsPanel() {
   const [location, setLocation] = useState<LocationFilterValue | null>(null)
   const [radiusKm, setRadiusKm] = useState(25)
 
-  const query = useQuery({ queryKey: ['plz-dataset'], queryFn: fetchPlzDataset })
+  const query = useQuery(plzQueries.dataset())
   const entries = useMemo(() => query.data?.entries ?? [], [query.data])
 
   const visibleEntries = useMemo(() => {

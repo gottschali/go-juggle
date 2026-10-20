@@ -12,7 +12,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
-import { createTemplate, type TemplateFields } from '../api/templates'
+import { createTemplate, templateQueries, type TemplateFields } from '../api/templates'
 import type { PracticeTemplate } from '../api/types'
 import { listIcons } from '../icons'
 import { uuidv7 } from '../lib/uuid'
@@ -133,7 +133,7 @@ export function NewTemplateModal({
       createTemplate(uuidv7(), { ...fields, fromSessionId, fromListId }),
     onSuccess: (template) => {
       setError(null)
-      queryClient.invalidateQueries({ queryKey: ['practice-templates'] })
+      queryClient.invalidateQueries({ queryKey: templateQueries.all() })
       onClose()
       onCreated?.(template)
     },

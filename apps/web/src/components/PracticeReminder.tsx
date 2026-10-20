@@ -3,8 +3,8 @@ import { StreakIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchSettings } from '../api/settings'
-import { fetchActivity, isoDate } from '../api/stats'
+import { settingsQueries } from '../api/settings'
+import { isoDate, statsQueries } from '../api/stats'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { streakColor } from '../colors'
 
@@ -38,16 +38,11 @@ const readDismissed = (): string | null => {
  */
 export function PracticeReminder() {
   const loggedIn = Boolean(useCurrentUser().data)
-  const settingsQuery = useQuery({
-    queryKey: ['settings'],
-    queryFn: fetchSettings,
-    enabled: loggedIn,
-  })
+  const settingsQuery = useQuery({ ...settingsQueries.current(), enabled: loggedIn })
   const enabled = loggedIn && settingsQuery.data?.practiceReminders === true
   const today = isoDate(new Date())
   const todayQuery = useQuery({
-    queryKey: ['activity', 'today', today],
-    queryFn: () => fetchActivity(new Date(), new Date()),
+    ...statsQueries.activity(new Date(), new Date()),
     enabled,
     // Check again now and then, so a reminder appears on a new day
     // without a reload.

@@ -1,3 +1,4 @@
+import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
 import type { Bar, Plan, PlanEntry, PlanEntryKind, PracticeSession } from './types'
 
@@ -94,4 +95,21 @@ export const setPlanEntryState = async (
 
 export const deletePlanEntry = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-plan-entries/${id}`)
+}
+
+// A plan and the entries on it, under one subtree: `['practice-plans']`
+// covers both, which is what a new or reordered entry needs.
+const key = ['practice-plans'] as const
+
+export const planQueries = {
+  /** Every plan read, entries included. */
+  all: () => key,
+  list: () => queryOptions({ queryKey: [...key, 'all'], queryFn: fetchPlans }),
+  upNext: () => queryOptions({ queryKey: [...key, 'up-next'], queryFn: fetchUpNext }),
+  /** A session's plan entries. Plans are read through the session they run as. */
+  entries: (sessionId: string) =>
+    queryOptions({
+      queryKey: [...key, sessionId, 'entries'],
+      queryFn: () => fetchPlanEntries(sessionId),
+    }),
 }

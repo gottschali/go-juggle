@@ -2,7 +2,7 @@ import { Anchor, Button, Group, Loader, Modal, Paper, Stack, Text } from '@manti
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchDuplicateTricks, trickLabel } from '../api/tricks'
+import { trickLabel, trickQueries } from '../api/tricks'
 import type { TrickGroup } from '../api/types'
 import { MergeIcon } from '../icons'
 import { trickHref } from '../lib/routes'
@@ -19,11 +19,7 @@ export function DuplicateTricksModal({
   opened: boolean
   onClose: () => void
 }) {
-  const query = useQuery({
-    queryKey: ['tricks', 'duplicates'],
-    queryFn: fetchDuplicateTricks,
-    enabled: opened,
-  })
+  const query = useQuery({ ...trickQueries.duplicates(), enabled: opened })
   const [merging, setMerging] = useState<TrickGroup | null>(null)
   const groups = query.data ?? []
   return (
