@@ -1,19 +1,19 @@
-import { useCallback, useRef, useState } from 'react';
-import './JugglingErrorPage.css';
-import { errorPageColors, themeVar } from '../colors';
+import { useCallback, useRef, useState } from 'react'
+import './JugglingErrorPage.css'
+import { errorPageColors, themeVar } from '../colors'
 
-const errorPageColor = (key: keyof typeof errorPageColors) => themeVar(errorPageColors[key]);
+const errorPageColor = (key: keyof typeof errorPageColors) => themeVar(errorPageColors[key])
 
-const BALL_COUNT = 5;
-const THROW_SPEED = 1.2;
-const SIZE = 34;
-const START_TOP = 245;
-const FLOOR = 420;
-const DROP = FLOOR - START_TOP;
+const BALL_COUNT = 5
+const THROW_SPEED = 1.2
+const SIZE = 34
+const START_TOP = 245
+const FLOOR = 420
+const DROP = FLOOR - START_TOP
 
 function rng(s: number): number {
-  const x = Math.sin(s * 99.137) * 43758.5453;
-  return x - Math.floor(x);
+  const x = Math.sin(s * 99.137) * 43758.5453
+  return x - Math.floor(x)
 }
 
 const PALETTE = [
@@ -21,56 +21,56 @@ const PALETTE = [
   { background: errorPageColor('ballDark'), border: 'none' },
   { background: 'var(--mantine-color-white)', border: `3px solid ${errorPageColor('ballDark')}` },
   { background: errorPageColor('ballBlue'), border: 'none' },
-] as const;
+] as const
 
 const DEFAULT_ERROR_TEXT =
   'JugglingError: ball capacity exceeded -- too many in the air\n' +
   '    at Juggler.catch (juggler.js:42:17)\n' +
   '    at Stage.loop (stage.js:118:9)\n' +
   '    at requestAnimationFrame (<anonymous>)\n' +
-  'trace-id: 7f3a9c12-5e8d-4b1a-9c30-1f2e4d6a8b90';
+  'trace-id: 7f3a9c12-5e8d-4b1a-9c30-1f2e4d6a8b90'
 
 interface JugglingErrorPageProps {
-  error?: Error;
-  onRetry?: () => void;
+  error?: Error
+  onRetry?: () => void
 }
 
 export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
-  const [nonces, setNonces] = useState<Record<number, number>>({});
-  const [copied, setCopied] = useState(false);
-  const [copyHover, setCopyHover] = useState(false);
-  const [retryHover, setRetryHover] = useState(false);
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [nonces, setNonces] = useState<Record<number, number>>({})
+  const [copied, setCopied] = useState(false)
+  const [copyHover, setCopyHover] = useState(false)
+  const [retryHover, setRetryHover] = useState(false)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const displayText = error
     ? `${error.name}: ${error.message}\n${error.stack ?? ''}`
-    : DEFAULT_ERROR_TEXT;
+    : DEFAULT_ERROR_TEXT
 
   const handleCopy = useCallback(() => {
-    navigator.clipboard.writeText(displayText).catch(() => {});
-    setCopied(true);
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = setTimeout(() => setCopied(false), 1600);
-  }, [displayText]);
+    navigator.clipboard.writeText(displayText).catch(() => {})
+    setCopied(true)
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    copyTimerRef.current = setTimeout(() => setCopied(false), 1600)
+  }, [displayText])
 
   const handleRetry = useCallback(() => {
     if (onRetry) {
-      onRetry();
+      onRetry()
     } else {
-      window.location.reload();
+      window.location.reload()
     }
-  }, [onRetry]);
+  }, [onRetry])
 
   const rethrow = useCallback((i: number) => {
-    setNonces((prev) => ({ ...prev, [i]: (prev[i] ?? 0) + 1 }));
-  }, []);
+    setNonces((prev) => ({ ...prev, [i]: (prev[i] ?? 0) + 1 }))
+  }, [])
 
-  const gap = SIZE + 16;
-  const rowW = (BALL_COUNT - 1) * gap;
-  const base = 2.0 / THROW_SPEED;
+  const gap = SIZE + 16
+  const rowW = (BALL_COUNT - 1) * gap
+  const base = 2.0 / THROW_SPEED
 
   const formatCode = () => {
-    const colonIdx = displayText.indexOf(':');
+    const colonIdx = displayText.indexOf(':')
     if (colonIdx > 0) {
       return (
         <>
@@ -79,10 +79,10 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
           </span>
           {displayText.slice(colonIdx)}
         </>
-      );
+      )
     }
-    return displayText;
-  };
+    return displayText
+  }
 
   return (
     <div
@@ -130,13 +130,13 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
         }}
       >
         {Array.from({ length: BALL_COUNT }, (_, i) => {
-          const x = Math.round(-rowW / 2 + i * gap);
-          const peak = Math.round(120 + rng(i + 7) * 70);
-          const dur = base * (0.9 + rng(i + 5) * 0.25);
-          const nonce = nonces[i] ?? 0;
-          const delay = nonce > 0 ? 0 : i * (0.13 / THROW_SPEED);
-          const c = PALETTE[i % PALETTE.length];
-          const tail = `${dur.toFixed(2)}s linear ${delay.toFixed(2)}s forwards`;
+          const x = Math.round(-rowW / 2 + i * gap)
+          const peak = Math.round(120 + rng(i + 7) * 70)
+          const dur = base * (0.9 + rng(i + 5) * 0.25)
+          const nonce = nonces[i] ?? 0
+          const delay = nonce > 0 ? 0 : i * (0.13 / THROW_SPEED)
+          const c = PALETTE[i % PALETTE.length]
+          const tail = `${dur.toFixed(2)}s linear ${delay.toFixed(2)}s forwards`
 
           return (
             <div
@@ -182,7 +182,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
                 />
               </div>
             </div>
-          );
+          )
         })}
 
         {/* Juggler face -- Unicode exception: required by design */}
@@ -296,9 +296,7 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
           marginTop: '24px',
           border: 'none',
           cursor: 'pointer',
-          background: retryHover
-            ? errorPageColor('accentHover')
-            : errorPageColor('accent'),
+          background: retryHover ? errorPageColor('accentHover') : errorPageColor('accent'),
           color: 'var(--mantine-color-white)',
           fontSize: '15px',
           fontWeight: 600,
@@ -310,5 +308,5 @@ export function JugglingErrorPage({ error, onRetry }: JugglingErrorPageProps) {
         Try juggling again
       </button>
     </div>
-  );
+  )
 }

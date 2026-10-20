@@ -23,7 +23,10 @@ export interface TrickGraphLink {
  * prerequisite to the trick it leads to, from a trick to its variations.
  * A related pair stored both ways is drawn once.
  */
-export function layoutTrickGraph(graph: TrickGraph, kinds: ReadonlySet<ReferenceKind>): { nodes: TrickGraphNode[]; links: TrickGraphLink[] } {
+export function layoutTrickGraph(
+  graph: TrickGraph,
+  kinds: ReadonlySet<ReferenceKind>,
+): { nodes: TrickGraphNode[]; links: TrickGraphLink[] } {
   const links: TrickGraphLink[] = []
   const relatedPairs = new Set<string>()
   for (const e of graph.edges) {

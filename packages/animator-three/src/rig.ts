@@ -99,7 +99,12 @@ export interface Rig {
 // span is `length + 2 * radius`. Solved backwards from each part's original
 // cylinder height/radius so overall proportions match the rig this replaces.
 const capsule = (span: number, radius: number, capSubdivisions: number, radialSegments: number) =>
-  new THREE.CapsuleGeometry(radius, Math.max(0.1, span - 2 * radius), capSubdivisions, radialSegments)
+  new THREE.CapsuleGeometry(
+    radius,
+    Math.max(0.1, span - 2 * radius),
+    capSubdivisions,
+    radialSegments,
+  )
 
 export function buildJuggler(scene: THREE.Scene, palette: ScenePalette): Rig {
   const skin = new THREE.MeshStandardMaterial({ color: palette.skin, roughness: 0.85 })
@@ -131,7 +136,12 @@ export function buildJuggler(scene: THREE.Scene, palette: ScenePalette): Rig {
   const hips = new THREE.Mesh(new THREE.SphereGeometry(BODY.hipWidth / 2, 14, 10), cloth)
   hips.position.set(0, planeY, hipZ)
   hips.scale.set(1, 0.65, 0.6)
-  const neck = vertical(new THREE.Mesh(capsule(chinZ - shoulderZ + 0.02 * H, ARM.r, 4, 8), skin), 0, shoulderZ, chinZ + 0.02 * H)
+  const neck = vertical(
+    new THREE.Mesh(capsule(chinZ - shoulderZ + 0.02 * H, ARM.r, 4, 8), skin),
+    0,
+    shoulderZ,
+    chinZ + 0.02 * H,
+  )
   // Head: chin to crown, narrower than it is deep.
   const headR = (topZ - chinZ) / 2
   const head = new THREE.Mesh(new THREE.SphereGeometry(headR, 18, 14), skin)
@@ -139,7 +149,12 @@ export function buildJuggler(scene: THREE.Scene, palette: ScenePalette): Rig {
   head.scale.set(0.75, 0.9, 1)
   body.add(torso, yoke, hips, neck, head)
   for (const [hipX] of BODY.hips) {
-    const leg = vertical(new THREE.Mesh(capsule(hipZ - ankleZ / 2, 0.025 * H, 4, 10), cloth), hipX, ankleZ / 2, hipZ)
+    const leg = vertical(
+      new THREE.Mesh(capsule(hipZ - ankleZ / 2, 0.025 * H, 4, 10), cloth),
+      hipX,
+      ankleZ / 2,
+      hipZ,
+    )
     // The ankle sits over the back third of the foot.
     const foot = new THREE.Mesh(new THREE.BoxGeometry(0.055 * H, BODY.footLength, ankleZ), skin)
     foot.position.set(hipX, planeY + BODY.footLength / 6, ankleZ / 2)

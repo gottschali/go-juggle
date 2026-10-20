@@ -17,12 +17,18 @@ export const defaultDurationTimerSettings: DurationTimerSettings = {
 }
 
 /** The counted time of a run that has lasted elapsedMs, in (fractional) seconds, never below zero. */
-export function countedSeconds(elapsedMs: number, settings: Pick<DurationTimerSettings, 'subtractSeconds'>): number {
+export function countedSeconds(
+  elapsedMs: number,
+  settings: Pick<DurationTimerSettings, 'subtractSeconds'>,
+): number {
   return Math.max(0, elapsedMs / 1000 - settings.subtractSeconds)
 }
 
 /** Whether a run's counted time is long enough to log. */
-export function meetsMinimum(counted: number, settings: Pick<DurationTimerSettings, 'minimumSeconds'>): boolean {
+export function meetsMinimum(
+  counted: number,
+  settings: Pick<DurationTimerSettings, 'minimumSeconds'>,
+): boolean {
   return counted >= settings.minimumSeconds && counted >= 1
 }
 
@@ -34,7 +40,14 @@ export function loggedSeconds(elapsedMs: number, settings: DurationTimerSettings
 }
 
 /** Whether the counted time crossed a tick boundary between two readings. */
-export function crossedTick(previous: number, current: number, settings: DurationTimerSettings): boolean {
+export function crossedTick(
+  previous: number,
+  current: number,
+  settings: DurationTimerSettings,
+): boolean {
   if (!settings.ticks || settings.tickEverySeconds <= 0) return false
-  return Math.floor(current / settings.tickEverySeconds) > Math.floor(previous / settings.tickEverySeconds)
+  return (
+    Math.floor(current / settings.tickEverySeconds) >
+    Math.floor(previous / settings.tickEverySeconds)
+  )
 }

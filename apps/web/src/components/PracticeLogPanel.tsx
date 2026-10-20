@@ -1,5 +1,27 @@
-import { ActionIcon, Alert, Anchor, Badge, Button, Group, Stack, Table, Text, Textarea, TextInput, Title, Tooltip } from '@mantine/core'
-import { BackIcon, DeleteIcon, PlanIcon, PlayIcon, SnoozeIcon, StaleIcon, TemplateIcon } from '../icons'
+import {
+  ActionIcon,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Stack,
+  Table,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+  Tooltip,
+} from '@mantine/core'
+import {
+  BackIcon,
+  DeleteIcon,
+  PlanIcon,
+  PlayIcon,
+  SnoozeIcon,
+  StaleIcon,
+  TemplateIcon,
+} from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -60,7 +82,10 @@ function snoozeLength(days: number): string {
  */
 function Suggestions() {
   const queryClient = useQueryClient()
-  const query = useQuery({ queryKey: ['least-recent', 'suggestions'], queryFn: () => fetchLeastRecentlyPracticed(3, true) })
+  const query = useQuery({
+    queryKey: ['least-recent', 'suggestions'],
+    queryFn: () => fetchLeastRecentlyPracticed(3, true),
+  })
   const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: fetchSettings })
   const [snoozed, setSnoozed] = useState<{ trick: Trick; until: string } | null>(null)
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['least-recent'] })
@@ -100,7 +125,14 @@ function Suggestions() {
             <Group key={s.trick.id} gap="xs" wrap="nowrap" align="flex-start">
               <Group gap={4} wrap="wrap" flex={1} miw={0}>
                 <Tooltip label={name} disabled={short === name}>
-                  <Anchor component={Link} to={trickHref(s.trick.id)} size="sm" w={200} pt={4} style={{ whiteSpace: 'nowrap' }}>
+                  <Anchor
+                    component={Link}
+                    to={trickHref(s.trick.id)}
+                    size="sm"
+                    w={200}
+                    pt={4}
+                    style={{ whiteSpace: 'nowrap' }}
+                  >
                     {short}
                   </Anchor>
                 </Tooltip>
@@ -125,9 +157,15 @@ function Suggestions() {
       {snoozed ? (
         <Group gap={6}>
           <Text size="xs" c="dimmed">
-            Snoozed {trickLabel(snoozed.trick)} until {new Date(snoozed.until).toLocaleDateString([], { dateStyle: 'medium' })}.
+            Snoozed {trickLabel(snoozed.trick)} until{' '}
+            {new Date(snoozed.until).toLocaleDateString([], { dateStyle: 'medium' })}.
           </Text>
-          <Button size="compact-xs" variant="subtle" onClick={() => undo.mutate(snoozed.trick)} loading={undo.isPending}>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            onClick={() => undo.mutate(snoozed.trick)}
+            loading={undo.isPending}
+          >
             Undo
           </Button>
         </Group>
@@ -137,8 +175,15 @@ function Suggestions() {
 }
 
 function SessionLogCount({ sessionId }: { sessionId: string }) {
-  const query = useQuery({ queryKey: ['session-logs', sessionId], queryFn: () => fetchSessionLogs(sessionId) })
-  return <Text size="xs" c="dimmed">{query.data?.length ?? 0} logs</Text>
+  const query = useQuery({
+    queryKey: ['session-logs', sessionId],
+    queryFn: () => fetchSessionLogs(sessionId),
+  })
+  return (
+    <Text size="xs" c="dimmed">
+      {query.data?.length ?? 0} logs
+    </Text>
+  )
 }
 
 function SessionRow({ session }: { session: PracticeSession }) {
@@ -171,14 +216,18 @@ function SessionList() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [location, setLocation] = useState('')
-  const sessionsQuery = useQuery({ queryKey: ['practice-sessions'], queryFn: fetchPracticeSessions })
+  const sessionsQuery = useQuery({
+    queryKey: ['practice-sessions'],
+    queryFn: fetchPracticeSessions,
+  })
   const running = useActiveSession()
   // A forgotten session takes no new logs: it's asked about instead.
   const activeSession = running.forgotten ? null : running.session
   const [endingForgotten, setEndingForgotten] = useState<'end' | 'start' | null>(null)
 
   const startMutation = useMutation({
-    mutationFn: (id: string) => createPracticeSession(id, new Date().toISOString(), location || undefined),
+    mutationFn: (id: string) =>
+      createPracticeSession(id, new Date().toISOString(), location || undefined),
     onSuccess: (_session, id) => {
       setLocation('')
       queryClient.invalidateQueries({ queryKey: ['practice-sessions'] })
@@ -198,10 +247,19 @@ function SessionList() {
           <Alert color={warningColor} variant="light" title="A session was never ended">
             <Group justify="space-between" gap="xs">
               <Text size="sm">
-                Your session from {new Date(running.session.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} is
-                still running. Starting a new one asks when it ended.
+                Your session from{' '}
+                {new Date(running.session.startedAt).toLocaleString([], {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}{' '}
+                is still running. Starting a new one asks when it ended.
               </Text>
-              <Button size="xs" variant="light" color={warningColor} onClick={() => setEndingForgotten('end')}>
+              <Button
+                size="xs"
+                variant="light"
+                color={warningColor}
+                onClick={() => setEndingForgotten('end')}
+              >
                 Set when it ended
               </Button>
             </Group>
@@ -212,7 +270,9 @@ function SessionList() {
             suggestedEnd={running.suggestedEnd}
             opened={endingForgotten !== null}
             onClose={() => setEndingForgotten(null)}
-            confirmLabel={endingForgotten === 'start' ? 'End it and start a new one' : 'End session'}
+            confirmLabel={
+              endingForgotten === 'start' ? 'End it and start a new one' : 'End session'
+            }
             onEnded={() => {
               if (endingForgotten === 'start') startMutation.mutate(uuidv7())
             }}
@@ -324,11 +384,21 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
       </Table.Td>
       <Table.Td w={40}>
         <Tooltip label="Delete log">
-          <ActionIcon variant="subtle" color={dangerColor} aria-label={`Delete the ${name} log`} onClick={() => setConfirming(true)}>
+          <ActionIcon
+            variant="subtle"
+            color={dangerColor}
+            aria-label={`Delete the ${name} log`}
+            onClick={() => setConfirming(true)}
+          >
             <DeleteIcon size={16} />
           </ActionIcon>
         </Tooltip>
-        <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this log" onConfirm={remove}>
+        <DeleteConfirmModal
+          opened={confirming}
+          onClose={() => setConfirming(false)}
+          what="this log"
+          onConfirm={remove}
+        >
           <Text size="sm">
             {name}: {logValue(log)}, logged at {new Date(log.performedAt).toLocaleTimeString()}.
           </Text>
@@ -339,7 +409,15 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
 }
 
 /** Deletes a session once it's empty; one with logs has to be emptied first, so no practice goes with it. */
-function DeleteSessionButton({ session, logCount, onDeleted }: { session: PracticeSession; logCount?: number; onDeleted: () => void }) {
+function DeleteSessionButton({
+  session,
+  logCount,
+  onDeleted,
+}: {
+  session: PracticeSession
+  logCount?: number
+  onDeleted: () => void
+}) {
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
   const empty = logCount === 0
@@ -352,7 +430,11 @@ function DeleteSessionButton({ session, logCount, onDeleted }: { session: Practi
 
   return (
     <>
-      <Tooltip label={empty ? 'Delete session' : 'Only an empty session can be deleted: delete its logs first'}>
+      <Tooltip
+        label={
+          empty ? 'Delete session' : 'Only an empty session can be deleted: delete its logs first'
+        }
+      >
         <ActionIcon
           variant="subtle"
           color={dangerColor}
@@ -365,7 +447,12 @@ function DeleteSessionButton({ session, logCount, onDeleted }: { session: Practi
           <DeleteIcon size={16} />
         </ActionIcon>
       </Tooltip>
-      <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this session" onConfirm={remove}>
+      <DeleteConfirmModal
+        opened={confirming}
+        onClose={() => setConfirming(false)}
+        what="this session"
+        onConfirm={remove}
+      >
         <Text size="sm">
           The session started {new Date(session.startedAt).toLocaleString()}
           {session.location ? ` at ${session.location}` : ''}. It has no logs.
@@ -376,14 +463,31 @@ function DeleteSessionButton({ session, logCount, onDeleted }: { session: Practi
 }
 
 /** Session detail: its logs (linking back to each trick), at /apps/practice-log/sessions/<id>. */
-function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; onBack: () => void; onDeleted: () => void }) {
+function SessionDetail({
+  sessionId,
+  onBack,
+  onDeleted,
+}: {
+  sessionId: string
+  onBack: () => void
+  onDeleted: () => void
+}) {
   const queryClient = useQueryClient()
-  const sessionsQuery = useQuery({ queryKey: ['practice-sessions'], queryFn: fetchPracticeSessions })
+  const sessionsQuery = useQuery({
+    queryKey: ['practice-sessions'],
+    queryFn: fetchPracticeSessions,
+  })
   const session = sessionsQuery.data?.find((s) => s.id === sessionId)
-  const logsQuery = useQuery({ queryKey: ['session-logs', sessionId], queryFn: () => fetchSessionLogs(sessionId) })
+  const logsQuery = useQuery({
+    queryKey: ['session-logs', sessionId],
+    queryFn: () => fetchSessionLogs(sessionId),
+  })
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
-  const tricksQuery = useQuery({ queryKey: ['tricks-least-recent', 500], queryFn: () => fetchLeastRecentlyPracticed(500) })
+  const tricksQuery = useQuery({
+    queryKey: ['tricks-least-recent', 500],
+    queryFn: () => fetchLeastRecentlyPracticed(500),
+  })
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
 
   const [noteDraft, setNoteDraft] = useState<string | null>(null)
@@ -402,17 +506,28 @@ function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; on
           <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
             <BackIcon size={16} />
           </ActionIcon>
-          <Title order={4}>{session ? new Date(session.startedAt).toLocaleString() : 'Session'}</Title>
+          <Title order={4}>
+            {session ? new Date(session.startedAt).toLocaleString() : 'Session'}
+          </Title>
         </Group>
         {session ? (
           <Group gap="xs" wrap="nowrap">
             <Tooltip label="Keep this session's plan as a routine to run again">
-              <Button size="xs" variant="subtle" leftSection={<TemplateIcon size={14} />} onClick={() => setSavingTemplate(true)}>
+              <Button
+                size="xs"
+                variant="subtle"
+                leftSection={<TemplateIcon size={14} />}
+                onClick={() => setSavingTemplate(true)}
+              >
                 Save as routine
               </Button>
             </Tooltip>
             <SessionControls session={session} />
-            <DeleteSessionButton session={session} logCount={logsQuery.data?.length} onDeleted={onDeleted} />
+            <DeleteSessionButton
+              session={session}
+              logCount={logsQuery.data?.length}
+              onDeleted={onDeleted}
+            />
           </Group>
         ) : null}
       </Group>
@@ -428,7 +543,10 @@ function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; on
             Plan
           </Text>
         </Group>
-        <PlanEntries sessionId={sessionId} live={session !== undefined && session.endedAt === null} />
+        <PlanEntries
+          sessionId={sessionId}
+          live={session !== undefined && session.endedAt === null}
+        />
       </Stack>
 
       <NewTemplateModal
@@ -445,8 +563,13 @@ function SessionDetail({ sessionId, onBack, onDeleted }: { sessionId: string; on
         {session && startedOverADayAgo(session) ? (
           <Alert color={warningColor} variant="light" p="xs">
             <Text size="xs">
-              This session started {new Date(session.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}, over a
-              day ago. Logs added here go into it{session.endedAt ? ', dated to when it ended' : ''}.
+              This session started{' '}
+              {new Date(session.startedAt).toLocaleString([], {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}
+              , over a day ago. Logs added here go into it
+              {session.endedAt ? ', dated to when it ended' : ''}.
             </Text>
           </Alert>
         ) : null}
@@ -502,7 +625,9 @@ function PracticeLogOrSessionDetail() {
     return <PlanDetail key={planId} planId={planId} onBack={back} onDeleted={leave} />
   }
   if (templateId) {
-    return <TemplateDetail key={templateId} templateId={templateId} onBack={back} onDeleted={leave} />
+    return (
+      <TemplateDetail key={templateId} templateId={templateId} onBack={back} onDeleted={leave} />
+    )
   }
   return <SessionList />
 }

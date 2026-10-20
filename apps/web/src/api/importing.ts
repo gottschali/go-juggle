@@ -6,5 +6,10 @@ export const previewPracticeImport = async (csv: string, tz: string): Promise<Im
   apiClient.post('import/practice-csv/preview', { json: { csv, tz } }).json<ImportPlan>()
 
 /** Imports a reviewed plan, all or nothing; new tricks get tag (none if empty). */
-export const commitPracticeImport = async (tricks: ImportTrick[], tag: string): Promise<ImportResult> =>
-  apiClient.post('import/practice-csv', { json: { tricks, tag: tag || undefined } }).json<ImportResult>()
+export const commitPracticeImport = async (
+  tricks: ImportTrick[],
+  tag: string,
+): Promise<ImportResult> =>
+  apiClient
+    .post('import/practice-csv', { json: { tricks, tag: tag || undefined } })
+    .json<ImportResult>()

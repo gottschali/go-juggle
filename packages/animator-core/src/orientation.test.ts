@@ -26,7 +26,12 @@ describe('spinTurnsForHeight', () => {
 })
 
 describe('sampleOrientation', () => {
-  const { sim } = buildSim([5, 3, 1], { dwellBeats: 1.3, choreo: cascadeChoreo, choreoPeriod: 2, tempo: 4 })
+  const { sim } = buildSim([5, 3, 1], {
+    dwellBeats: 1.3,
+    choreo: cascadeChoreo,
+    choreoPeriod: 2,
+    tempo: 4,
+  })
 
   it('buildSim attaches spin from the throw height', () => {
     const flights = sim.ballSegs.flat().filter((s) => s.kind === 'flight')
@@ -49,7 +54,9 @@ describe('sampleOrientation', () => {
   })
 
   it('reaches half of its rotations mid-flight', () => {
-    const segs = sim.ballSegs.find((s) => s.some((x) => x.kind === 'flight' && x.spin?.turns === 1))!
+    const segs = sim.ballSegs.find((s) =>
+      s.some((x) => x.kind === 'flight' && x.spin?.turns === 1),
+    )!
     const flight = segs.find((s) => s.kind === 'flight' && s.spin?.turns === 1)!
     const q = sampleOrientation(segs, (flight.t0 + flight.t1) / 2)
     expect(norm(q)).toBeCloseTo(1, 9)
@@ -68,7 +75,12 @@ describe('sampleOrientation', () => {
 })
 
 describe('multiplex typing: props[] on hand carries', () => {
-  const { sim } = buildSim([5, 3, 1], { dwellBeats: 1.3, choreo: cascadeChoreo, choreoPeriod: 2, tempo: 4 })
+  const { sim } = buildSim([5, 3, 1], {
+    dwellBeats: 1.3,
+    choreo: cascadeChoreo,
+    choreoPeriod: 2,
+    tempo: 4,
+  })
 
   it('dwell carries hold exactly the thrown ball; empty segments hold nothing', () => {
     for (const hand of [0, 1] as const) {

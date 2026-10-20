@@ -13,83 +13,83 @@
 /** One frame of detector output. Frames must arrive in increasing t. */
 export interface Frame {
   /** Timestamp in seconds (monotonic, e.g. AudioContext time). */
-  t: number;
+  t: number
   /** Probability that a catch onset occurs at this frame, in [0, 1]. */
-  pCatch: number;
+  pCatch: number
   /** Probability that a drop (floor impact) occurs at this frame, in [0, 1]. */
-  pDrop?: number;
+  pDrop?: number
 }
 
-export type FirstThrowPolicy = "count" | "ignoreFirst";
+export type FirstThrowPolicy = 'count' | 'ignoreFirst'
 
 export interface TrackerConfig {
   // -- Detection thresholds -------------------------------------------------
   /** Acceptance threshold outside predicted windows (and before a run is confirmed). */
-  pHigh: number;
+  pHigh: number
   /** Acceptance threshold inside a predicted catch window of an active run. */
-  pLow: number;
+  pLow: number
   /** Absolute minimum gap between two accepted catches, seconds (physical limit). */
-  refractorySec: number;
+  refractorySec: number
 
   // -- Run lifecycle ---------------------------------------------------------
   /** Number of consistent inter-catch intervals required to confirm a run. */
-  kConfirmIntervals: number;
+  kConfirmIntervals: number
   /** Intervals needed when a valid warm prior (previous run's period) matches. */
-  kConfirmIntervalsWarm: number;
+  kConfirmIntervalsWarm: number
   /** Relative tolerance for interval consistency during confirmation (e.g. 0.3 = ±30%). */
-  confirmTolerance: number;
+  confirmTolerance: number
   /** Run ends after this many periods without an accepted catch. */
-  stopAfterPeriods: number;
+  stopAfterPeriods: number
   /** Absolute ceiling on the stop timeout, seconds (guards very large T). */
-  stopAfterMaxSec: number;
+  stopAfterMaxSec: number
   /** Provisional events are discarded if no confirmation within this many seconds. */
-  provisionalTimeoutSec: number;
+  provisionalTimeoutSec: number
   /** Runs with fewer counted catches than this are discarded, not logged. */
-  minRunCatches: number;
+  minRunCatches: number
   /** Whether the first detected event (the launch throw) is counted. */
-  firstThrowPolicy: FirstThrowPolicy;
+  firstThrowPolicy: FirstThrowPolicy
 
   // -- Period model ----------------------------------------------------------
   /** Plausible period bounds, seconds. Confirmation is rejected outside these. */
-  TMin: number;
-  TMax: number;
+  TMin: number
+  TMax: number
   /** EMA rate for the period estimate. */
-  alphaT: number;
+  alphaT: number
   /** EMA rate for the jitter (sigma) estimate. */
-  alphaSigma: number;
+  alphaSigma: number
   /** Initial sigma as a fraction of T at confirmation. */
-  sigmaInitFrac: number;
+  sigmaInitFrac: number
   /** Sigma clamp, as fractions of T (window never collapses / explodes). */
-  sigmaMinFrac: number;
-  sigmaMaxFrac: number;
+  sigmaMinFrac: number
+  sigmaMaxFrac: number
   /** Predicted window half-width = clamp(windowSigmas * sigma, min/max fractions of T). */
-  windowSigmas: number;
-  windowMinFrac: number;
-  windowMaxFrac: number;
+  windowSigmas: number
+  windowMinFrac: number
+  windowMaxFrac: number
   /** How long a previous run's period remains a valid warm prior, seconds. */
-  warmPriorValiditySec: number;
+  warmPriorValiditySec: number
 
   // -- Backfill ----------------------------------------------------------------
-  backfillEnabled: boolean;
+  backfillEnabled: boolean
   /** Maximum number of consecutive missed catches that may be filled. */
-  backfillMaxGap: number;
+  backfillMaxGap: number
   /** Require a sub-threshold probability bump in the gap as evidence. */
-  backfillRequiresEvidence: boolean;
+  backfillRequiresEvidence: boolean
   /** Minimum bump height that counts as evidence. */
-  backfillEvidenceMinP: number;
+  backfillEvidenceMinP: number
   /** Ignore frames this close after a counted catch when collecting evidence
    *  (excludes the decaying tail of the previous catch's own bump). */
-  backfillEvidenceGuardSec: number;
+  backfillEvidenceGuardSec: number
   /** Backfill commits only after this many further real catches. */
-  backfillConfirmAfter: number;
+  backfillConfirmAfter: number
 
   // -- Drops ---------------------------------------------------------------
   /** Threshold on pDrop for a drop event. */
-  pDropThreshold: number;
+  pDropThreshold: number
   /** Minimum gap between drop events, seconds. */
-  dropRefractorySec: number;
+  dropRefractorySec: number
   /** If true, a drop ends the active run. */
-  stopOnDrop: boolean;
+  stopOnDrop: boolean
 }
 
 export const DEFAULT_CONFIG: TrackerConfig = {
@@ -104,7 +104,7 @@ export const DEFAULT_CONFIG: TrackerConfig = {
   stopAfterMaxSec: 8.0,
   provisionalTimeoutSec: 4.0,
   minRunCatches: 4,
-  firstThrowPolicy: "count",
+  firstThrowPolicy: 'count',
 
   TMin: 0.12,
   TMax: 2.0,
@@ -128,42 +128,42 @@ export const DEFAULT_CONFIG: TrackerConfig = {
   pDropThreshold: 0.5,
   dropRefractorySec: 0.25,
   stopOnDrop: false,
-};
+}
 
 // -- Events emitted by the tracker ---------------------------------------------
 
-export type RunEndReason = "timeout" | "drop" | "flush";
+export type RunEndReason = 'timeout' | 'drop' | 'flush'
 
 export type TrackerEvent =
   /** First raw catch accepted after idle; periodicity hasn't confirmed a run
    *  yet, but something is being listened to. Lets the UI distinguish "not
    *  hearing anything" from "hearing something, not locked on yet". */
-  | { type: "listening"; t: number }
-  | { type: "runStarted"; t: number; count: number }
-  | { type: "catch"; t: number; count: number }
+  | { type: 'listening'; t: number }
+  | { type: 'runStarted'; t: number; count: number }
+  | { type: 'catch'; t: number; count: number }
   /** Backfilled catches are committed late (after confirmation) and flagged,
    *  so the UI can signal them distinctly. `t` is the interpolated catch time. */
-  | { type: "catchBackfilled"; t: number; count: number }
-  | { type: "drop"; t: number }
+  | { type: 'catchBackfilled'; t: number; count: number }
+  | { type: 'drop'; t: number }
   | {
-      type: "runEnded";
-      t: number;
-      count: number;
-      durationSec: number;
-      meanPeriodSec: number;
-      reason: RunEndReason;
+      type: 'runEnded'
+      t: number
+      count: number
+      durationSec: number
+      meanPeriodSec: number
+      reason: RunEndReason
     }
   /** Aborted starts / too-short runs. Hidden from normal view; debug only. */
-  | { type: "runDiscarded"; t: number; count: number; reason: string };
+  | { type: 'runDiscarded'; t: number; count: number; reason: string }
 
 /** Frame-level debug info, streamed (not stored) when a listener is attached. */
 export interface DebugInfo {
-  t: number;
-  pCatch: number;
-  mode: "idle" | "provisional" | "active";
-  effectiveThreshold: number;
-  inWindow: boolean;
-  T: number | null;
-  sigma: number | null;
-  count: number;
+  t: number
+  pCatch: number
+  mode: 'idle' | 'provisional' | 'active'
+  effectiveThreshold: number
+  inWindow: boolean
+  T: number | null
+  sigma: number | null
+  count: number
 }

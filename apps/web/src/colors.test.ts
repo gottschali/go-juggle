@@ -13,7 +13,9 @@ const { readFile } = (await import(/* @vite-ignore */ fsSpecifier)) as {
   readFile: (path: URL, encoding: 'utf8') => Promise<string>
 }
 const stylesheets: Record<string, string> = Object.fromEntries(
-  await Promise.all(paths.map(async (p) => [p, await readFile(new URL(p, import.meta.url), 'utf8')] as const)),
+  await Promise.all(
+    paths.map(async (p) => [p, await readFile(new URL(p, import.meta.url), 'utf8')] as const),
+  ),
 )
 
 const COLOR_LITERAL =

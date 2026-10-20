@@ -17,10 +17,16 @@ describe('stateGraphSize', () => {
     [3, 7],
     [4, 6],
     [5, 9],
-  ])('matches the graph the WASM module builds for %i props up to height %i', async (props, height) => {
-    const graph = await fetchGraphJSON(props, height, 1)
-    expect(stateGraphSize(props, height)).toEqual({ states: graph.nodes.length, transitions: graph.edges.length })
-  })
+  ])(
+    'matches the graph the WASM module builds for %i props up to height %i',
+    async (props, height) => {
+      const graph = await fetchGraphJSON(props, height, 1)
+      expect(stateGraphSize(props, height)).toEqual({
+        states: graph.nodes.length,
+        transitions: graph.edges.length,
+      })
+    },
+  )
 
   it('calls the graph of a common 7 ball pattern large', () => {
     expect(isLargeStateGraph(stateGraphSize(7, 13))).toBe(true)

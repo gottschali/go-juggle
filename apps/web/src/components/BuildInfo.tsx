@@ -11,11 +11,20 @@ export function BuildInfo() {
     </Text>
   )
   return (
-    <Tooltip label={`Built ${builtAt}${__APP_COMMIT__ ? ` from ${__APP_COMMIT__.slice(0, 12)}` : ''}`} position="top-start">
+    <Tooltip
+      label={`Built ${builtAt}${__APP_COMMIT__ ? ` from ${__APP_COMMIT__.slice(0, 12)}` : ''}`}
+      position="top-start"
+    >
       <Text size="xs" c="dimmed" px="xs">
         Version{' '}
         {__APP_COMMIT__ ? (
-          <Anchor href={`${repoUrl}/commit/${__APP_COMMIT__}`} target="_blank" rel="noreferrer" c="dimmed" underline="hover">
+          <Anchor
+            href={`${repoUrl}/commit/${__APP_COMMIT__}`}
+            target="_blank"
+            rel="noreferrer"
+            c="dimmed"
+            underline="hover"
+          >
             {label}
           </Anchor>
         ) : (

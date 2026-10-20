@@ -66,12 +66,15 @@ export interface TourStep {
 const tour = (name: string, extra = '') => `[data-tour="${name}"]${extra}`
 
 const idOf = (value: unknown): string | undefined => {
-  if (value && typeof value === 'object' && 'id' in value && typeof value.id === 'string') return value.id
+  if (value && typeof value === 'object' && 'id' in value && typeof value.id === 'string')
+    return value.id
   return undefined
 }
 
 const field = (value: unknown, key: string): unknown =>
-  value && typeof value === 'object' && key in value ? (value as Record<string, unknown>)[key] : undefined
+  value && typeof value === 'object' && key in value
+    ? (value as Record<string, unknown>)[key]
+    : undefined
 
 const trickRoute = (ctx: TourContext) => (ctx.trickId ? trickHref(ctx.trickId) : '/apps/tricks')
 
@@ -82,15 +85,17 @@ export const tourSteps: TourStep[] = [
     body: 'Your library holds the tricks you practice. Type a name (or a siteswap, like 531) and add it.',
     route: () => '/apps/tricks',
     targets: () => [tour('new-trick')],
-    complete: (event, ctx) => (event.name === 'trick-created' ? { ...ctx, trickId: idOf(event.data) } : null),
+    complete: (event, ctx) =>
+      event.name === 'trick-created' ? { ...ctx, trickId: idOf(event.data) } : null,
   },
   {
     id: 'copy-trick',
     title: 'Copy a built-in trick',
-    body: 'You don\'t have to start from scratch. Open a built-in list, pick a trick, and copy it to your library.',
+    body: "You don't have to start from scratch. Open a built-in list, pick a trick, and copy it to your library.",
     route: () => '/apps/lists',
     targets: () => [tour('copy-trick'), tour('builtin-lists')],
-    complete: (event, ctx) => (event.name === 'trick-copied' ? { ...ctx, trickId: idOf(event.data) } : null),
+    complete: (event, ctx) =>
+      event.name === 'trick-copied' ? { ...ctx, trickId: idOf(event.data) } : null,
   },
   {
     id: 'edit-trick',
@@ -98,7 +103,8 @@ export const tourSteps: TourStep[] = [
     body: 'Your copy is yours to change. Rename it, or add a description or difficulty, and save.',
     route: trickRoute,
     targets: () => [tour('trick-edit-form'), tour('edit-trick')],
-    complete: (event, ctx) => (event.name === 'trick-updated' ? { ...ctx, trickId: idOf(event.data) ?? ctx.trickId } : null),
+    complete: (event, ctx) =>
+      event.name === 'trick-updated' ? { ...ctx, trickId: idOf(event.data) ?? ctx.trickId } : null,
   },
   {
     id: 'search',
@@ -125,7 +131,10 @@ export const tourSteps: TourStep[] = [
     complete: (event, ctx) => {
       if (event.name !== 'goal-created') return null
       const trickId = field(event.data, 'trickId')
-      return { trickId: typeof trickId === 'string' ? trickId : ctx.trickId, goalId: idOf(event.data) }
+      return {
+        trickId: typeof trickId === 'string' ? trickId : ctx.trickId,
+        goalId: idOf(event.data),
+      }
     },
   },
   {
@@ -164,7 +173,9 @@ const progressKey = (userId: string) => `guided-tour:${userId}`
 /** The user's progress through the tour on this device. */
 export function loadTourProgress(userId: string): TourProgress {
   try {
-    const stored = JSON.parse(localStorage.getItem(progressKey(userId)) ?? 'null') as TourProgress | null
+    const stored = JSON.parse(
+      localStorage.getItem(progressKey(userId)) ?? 'null',
+    ) as TourProgress | null
     if (stored && typeof stored.step === 'number') return stored
   } catch {
     // Unreadable progress starts the tour over.

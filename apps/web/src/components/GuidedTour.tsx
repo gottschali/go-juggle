@@ -5,7 +5,15 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { fetchSettings, updateSettings } from '../api/settings'
 import type { Settings } from '../api/types'
 import { TourIcon } from '../icons'
-import { loadTourProgress, onTourEvent, resetTourProgress, saveTourProgress, tourSteps, TOUR_WELCOME, type TourProgress } from '../lib/tour'
+import {
+  loadTourProgress,
+  onTourEvent,
+  resetTourProgress,
+  saveTourProgress,
+  tourSteps,
+  TOUR_WELCOME,
+  type TourProgress,
+} from '../lib/tour'
 import classes from './GuidedTour.module.css'
 
 const PAD = 6
@@ -22,7 +30,13 @@ function findTarget(selectors: string[]): { el: Element; rect: DOMRect } | null 
 }
 
 const sameRect = (a: DOMRect | null, b: DOMRect | null) =>
-  a === b || (a !== null && b !== null && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height)
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.top === b.top &&
+    a.left === b.left &&
+    a.width === b.width &&
+    a.height === b.height)
 
 /**
  * The guided tour of the app's core flow (#151) for a new account: each
@@ -57,7 +71,8 @@ export function GuidedTour({ userId }: { userId: string }) {
   }
 
   const active = settingsQuery.data?.tourCompleted === false
-  const step = progress.step >= 0 && progress.step < tourSteps.length ? tourSteps[progress.step] : null
+  const step =
+    progress.step >= 0 && progress.step < tourSteps.length ? tourSteps[progress.step] : null
 
   // A rerun (the setting cleared again) starts over at the welcome.
   const [wasActive, setWasActive] = useState(active)
@@ -99,7 +114,8 @@ export function GuidedTour({ userId }: { userId: string }) {
         // Bring a newly found element into view once, then leave scrolling to the user.
         scrolledFor.current = found.el
         const { top, bottom } = found.rect
-        if (top < 64 || bottom > window.innerHeight) found.el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        if (top < 64 || bottom > window.innerHeight)
+          found.el.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }
       const rect = found?.rect ?? null
       setTarget((prev) => (sameRect(prev, rect) ? prev : rect))
@@ -115,7 +131,8 @@ export function GuidedTour({ userId }: { userId: string }) {
 
   if (!active) return null
 
-  const cardPlacement = target && target.top + target.height / 2 > window.innerHeight / 2 ? classes.top : classes.bottom
+  const cardPlacement =
+    target && target.top + target.height / 2 > window.innerHeight / 2 ? classes.top : classes.bottom
 
   const header = (label: string) => (
     <Group justify="space-between" wrap="nowrap" gap="xs">
@@ -142,14 +159,23 @@ export function GuidedTour({ userId }: { userId: string }) {
           }}
         />
       ) : null}
-      <Paper className={`${classes.card} ${cardPlacement}`} shadow="lg" withBorder p="md" radius="md" role="dialog" aria-label="Guided tour">
+      <Paper
+        className={`${classes.card} ${cardPlacement}`}
+        shadow="lg"
+        withBorder
+        p="md"
+        radius="md"
+        role="dialog"
+        aria-label="Guided tour"
+      >
         {progress.step === TOUR_WELCOME ? (
           <Stack gap="xs">
             {header('Guided tour')}
             <Title order={4}>Welcome to Go Juggle</Title>
             <Text size="sm">
-              A short tour of the practice side: add a trick, copy one, find it, set a goal, put it on a list, and log
-              your practice. You do each step; the tour moves on once you have. End it any time.
+              A short tour of the practice side: add a trick, copy one, find it, set a goal, put it
+              on a list, and log your practice. You do each step; the tour moves on once you have.
+              End it any time.
             </Text>
             <Group gap="xs" justify="flex-end">
               <Button size="xs" variant="subtle" onClick={end}>
@@ -167,11 +193,19 @@ export function GuidedTour({ userId }: { userId: string }) {
             <Title order={5}>{step.title}</Title>
             <Text size="sm">{step.body}</Text>
             <Group gap="xs" justify="flex-end">
-              <Button size="xs" variant="subtle" onClick={() => setProgress({ ...progress, step: progress.step + 1 })}>
+              <Button
+                size="xs"
+                variant="subtle"
+                onClick={() => setProgress({ ...progress, step: progress.step + 1 })}
+              >
                 Skip step
               </Button>
               {!target && pathname !== step.route(progress.ctx) ? (
-                <Button size="xs" variant="light" onClick={() => navigate(step.route(progress.ctx))}>
+                <Button
+                  size="xs"
+                  variant="light"
+                  onClick={() => navigate(step.route(progress.ctx))}
+                >
                   Take me there
                 </Button>
               ) : null}
@@ -183,8 +217,8 @@ export function GuidedTour({ userId }: { userId: string }) {
             <Progress value={100} size="xs" />
             <Title order={5}>That's the core of it</Title>
             <Text size="sm">
-              Keep logging and your records and goals fill in as you go. The tour can be taken again from the settings
-              on your profile.
+              Keep logging and your records and goals fill in as you go. The tour can be taken again
+              from the settings on your profile.
             </Text>
             <Group justify="flex-end">
               <Button size="xs" onClick={end}>

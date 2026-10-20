@@ -41,11 +41,20 @@ interface LogPracticeFormProps {
  * flow here. Each metric asks for one numeric value, stored as
  * sum=max=min since n=1 means they're all the same reading.
  */
-export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap, sessionId: givenSessionId, onLogged, performedAt }: LogPracticeFormProps) {
+export function LogPracticeForm({
+  trickId: fixedTrickId,
+  siteswap: fixedSiteswap,
+  sessionId: givenSessionId,
+  onLogged,
+  performedAt,
+}: LogPracticeFormProps) {
   const queryClient = useQueryClient()
   const running = useActiveSession()
   // A forgotten session takes no new logs: it's asked about instead.
-  const sessionId = givenSessionId === null ? undefined : (givenSessionId ?? (running.forgotten ? undefined : running.session?.id))
+  const sessionId =
+    givenSessionId === null
+      ? undefined
+      : (givenSessionId ?? (running.forgotten ? undefined : running.session?.id))
   const [trickId, setTrickId] = useState(fixedTrickId ?? '')
   // The metric the user picked by hand, if they did. Until then the
   // trick's own bar chooses it: a log in the metric the bar reads is what
@@ -62,7 +71,9 @@ export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap
     enabled: fixedSiteswap === undefined,
   })
   const siteswap =
-    fixedSiteswap !== undefined ? fixedSiteswap : tricksQuery.data?.find((s) => s.trick.id === trickId)?.trick.siteswap
+    fixedSiteswap !== undefined
+      ? fixedSiteswap
+      : tricksQuery.data?.find((s) => s.trick.id === trickId)?.trick.siteswap
   const oneSided = isOneSided(siteswap)
   // Every bar the user has set, in one cached query shared by all the
   // forms on a page, rather than a request per trick shown.
@@ -111,7 +122,13 @@ export function LogPracticeForm({ trickId: fixedTrickId, siteswap: fixedSiteswap
         />
       )}
       <Group gap="xs" wrap="wrap">
-        <MetricValueInput metric={metric} onMetricChange={setChosenMetric} value={value} onValueChange={setValue} siteswap={siteswap ?? null} />
+        <MetricValueInput
+          metric={metric}
+          onMetricChange={setChosenMetric}
+          value={value}
+          onValueChange={setValue}
+          siteswap={siteswap ?? null}
+        />
         {oneSided ? <HandSidePicker value={side} onChange={setSide} /> : null}
         <Button
           size="xs"

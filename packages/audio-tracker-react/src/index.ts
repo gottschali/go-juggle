@@ -5,7 +5,7 @@ export {
   useAudioCounter,
   type UseAudioCounterOptions,
   type AudioCounterState,
-} from "./useAudioCounter";
-export { analyzeAudioFile, type AnalyzeFileOptions } from "./analyzeFile";
+} from './useAudioCounter'
+export { analyzeAudioFile, type AnalyzeFileOptions } from './analyzeFile'
 // The completed-run type that AudioCounterState.sequences and onSequence carry.
-export type { Sequence } from "@gojuggle/audio-tracker-core";
+export type { Sequence } from '@gojuggle/audio-tracker-core'

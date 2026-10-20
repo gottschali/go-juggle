@@ -10,31 +10,31 @@ import {
   Text,
   Title,
   VisuallyHidden,
-} from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { fetchGoals } from "../api/goals";
-import { MiniAppCard } from "../components/MiniAppCard";
-import { PlaceholderPanel } from "../components/PlaceholderPanel";
-import { PracticeActivity } from "../components/PracticeActivity";
-import { useCurrentUser } from "../hooks/useCurrentUser";
-import { CardDownIcon, CardUpIcon, GoalIcon, PracticeLogIcon, TrickListsIcon } from "../icons";
-import { apps } from "../appRegistry";
-import { openGoalColor } from "../colors";
-import { goalSummary, sortGoals } from "../lib/goals";
-import { trickHref } from "../lib/routes";
+} from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { fetchGoals } from '../api/goals'
+import { MiniAppCard } from '../components/MiniAppCard'
+import { PlaceholderPanel } from '../components/PlaceholderPanel'
+import { PracticeActivity } from '../components/PracticeActivity'
+import { useCurrentUser } from '../hooks/useCurrentUser'
+import { CardDownIcon, CardUpIcon, GoalIcon, PracticeLogIcon, TrickListsIcon } from '../icons'
+import { apps } from '../appRegistry'
+import { openGoalColor } from '../colors'
+import { goalSummary, sortGoals } from '../lib/goals'
+import { trickHref } from '../lib/routes'
 
 /** How many open goals the dashboard shows, closest to done first. */
-const CLOSEST_GOALS = 3;
+const CLOSEST_GOALS = 3
 
 /** The open goals nearest to done, to pick what to practice next. */
 function ClosestGoals() {
-  const goalsQuery = useQuery({ queryKey: ["goals"], queryFn: fetchGoals });
-  const open = sortGoals(goalsQuery.data ?? [], "progress")
+  const goalsQuery = useQuery({ queryKey: ['goals'], queryFn: fetchGoals })
+  const open = sortGoals(goalsQuery.data ?? [], 'progress')
     .filter((g) => !g.achieved)
-    .slice(0, CLOSEST_GOALS);
-  if (open.length === 0) return null;
+    .slice(0, CLOSEST_GOALS)
+  if (open.length === 0) return null
   return (
     <Paper withBorder p="md" radius="md">
       <Stack gap="xs">
@@ -52,8 +52,8 @@ function ClosestGoals() {
             <Group justify="space-between" wrap="nowrap">
               <Text size="sm" truncate>
                 <Anchor component={Link} to={trickHref(g.trickId)} inherit>
-                  {g.trick.name ?? g.trick.siteswap ?? "Trick"}
-                </Anchor>{" "}
+                  {g.trick.name ?? g.trick.siteswap ?? 'Trick'}
+                </Anchor>{' '}
                 <Text span c="dimmed" inherit>
                   {goalSummary(g)}
                 </Text>
@@ -67,7 +67,7 @@ function ClosestGoals() {
         ))}
       </Stack>
     </Paper>
-  );
+  )
 }
 
 /**
@@ -80,10 +80,21 @@ function YourPractice() {
       <Group justify="space-between">
         <Title order={3}>Your practice</Title>
         <Group gap="xs">
-          <Button component={Link} to="/apps/practice-log" size="xs" leftSection={<PracticeLogIcon size={14} />}>
+          <Button
+            component={Link}
+            to="/apps/practice-log"
+            size="xs"
+            leftSection={<PracticeLogIcon size={14} />}
+          >
             Log practice
           </Button>
-          <Button component={Link} to="/apps/lists" size="xs" variant="light" leftSection={<TrickListsIcon size={14} />}>
+          <Button
+            component={Link}
+            to="/apps/lists"
+            size="xs"
+            variant="light"
+            leftSection={<TrickListsIcon size={14} />}
+          >
             Trick lists
           </Button>
         </Group>
@@ -91,17 +102,17 @@ function YourPractice() {
       <PracticeActivity />
       <ClosestGoals />
     </Stack>
-  );
+  )
 }
 
 interface DashboardCard {
-  id: string;
-  title: string;
-  description: string;
-  status?: string;
+  id: string
+  title: string
+  description: string
+  status?: string
   // Route to the standalone mini app, if any (the "more" placeholder has none).
-  to?: string;
-  panel: React.ReactNode;
+  to?: string
+  panel: React.ReactNode
 }
 
 // Cards are driven by the shared app registry, plus a dashboard-only placeholder.
@@ -115,72 +126,64 @@ const dashboardCards: DashboardCard[] = [
     panel: app.panel ?? app.page,
   })),
   {
-    id: "more",
-    title: "More coming",
-    description: "More mini apps are in the works...",
+    id: 'more',
+    title: 'More coming',
+    description: 'More mini apps are in the works...',
     panel: <PlaceholderPanel status="Stay tuned." />,
   },
-];
+]
 
-const dashboardOrderStorageKey = "go-juggle-dashboard-order";
-const defaultDashboardOrder = dashboardCards.map((card) => card.id);
+const dashboardOrderStorageKey = 'go-juggle-dashboard-order'
+const defaultDashboardOrder = dashboardCards.map((card) => card.id)
 
 const loadDashboardOrder = () => {
-  if (typeof window === "undefined") {
-    return defaultDashboardOrder;
+  if (typeof window === 'undefined') {
+    return defaultDashboardOrder
   }
 
-  const stored = window.localStorage.getItem(dashboardOrderStorageKey);
+  const stored = window.localStorage.getItem(dashboardOrderStorageKey)
   if (!stored) {
-    return defaultDashboardOrder;
+    return defaultDashboardOrder
   }
 
   try {
-    const parsed = JSON.parse(stored);
+    const parsed = JSON.parse(stored)
     if (!Array.isArray(parsed)) {
-      return defaultDashboardOrder;
+      return defaultDashboardOrder
     }
-    const filtered = parsed.filter((id) => defaultDashboardOrder.includes(id));
-    const missing = defaultDashboardOrder.filter(
-      (id) => !filtered.includes(id),
-    );
-    return [...filtered, ...missing];
+    const filtered = parsed.filter((id) => defaultDashboardOrder.includes(id))
+    const missing = defaultDashboardOrder.filter((id) => !filtered.includes(id))
+    return [...filtered, ...missing]
   } catch {
-    return defaultDashboardOrder;
+    return defaultDashboardOrder
   }
-};
+}
 
 export function Dashboard() {
-  const signedIn = Boolean(useCurrentUser().data);
-  const [cardOrder, setCardOrder] = useState(loadDashboardOrder);
-  const cardsById = useMemo(
-    () => new Map(dashboardCards.map((card) => [card.id, card])),
-    [],
-  );
+  const signedIn = Boolean(useCurrentUser().data)
+  const [cardOrder, setCardOrder] = useState(loadDashboardOrder)
+  const cardsById = useMemo(() => new Map(dashboardCards.map((card) => [card.id, card])), [])
 
   useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
+    if (typeof window === 'undefined') {
+      return
     }
-    window.localStorage.setItem(
-      dashboardOrderStorageKey,
-      JSON.stringify(cardOrder),
-    );
-  }, [cardOrder]);
+    window.localStorage.setItem(dashboardOrderStorageKey, JSON.stringify(cardOrder))
+  }, [cardOrder])
 
   const moveCard = (index: number, direction: -1 | 1) => {
-    const nextIndex = index + direction;
+    const nextIndex = index + direction
     if (nextIndex < 0 || nextIndex >= cardOrder.length) {
-      return;
+      return
     }
 
     setCardOrder((current) => {
-      const next = [...current];
-      const [moved] = next.splice(index, 1);
-      next.splice(nextIndex, 0, moved);
-      return next;
-    });
-  };
+      const next = [...current]
+      const [moved] = next.splice(index, 1)
+      next.splice(nextIndex, 0, moved)
+      return next
+    })
+  }
 
   return (
     <Container size="lg">
@@ -188,21 +191,21 @@ export function Dashboard() {
         {signedIn ? <YourPractice /> : null}
 
         <div>
-          <Title order={signedIn ? 3 : 2}>{signedIn ? "Mini apps" : "Go Juggle Playground"}</Title>
+          <Title order={signedIn ? 3 : 2}>{signedIn ? 'Mini apps' : 'Go Juggle Playground'}</Title>
           <Text c="dimmed" size="sm">
-            A collection of mini apps for exploring{" "}
-            <a href="https://en.wikipedia.org/wiki/Siteswap">Siteswaps</a> and
-            the mathematics of juggling. Work In Progress.
+            A collection of mini apps for exploring{' '}
+            <a href="https://en.wikipedia.org/wiki/Siteswap">Siteswaps</a> and the mathematics of
+            juggling. Work In Progress.
           </Text>
         </div>
 
         {cardOrder.map((cardId, index) => {
-          const card = cardsById.get(cardId);
+          const card = cardsById.get(cardId)
           if (!card) {
-            return null;
+            return null
           }
 
-          const title = card.title;
+          const title = card.title
 
           return (
             <MiniAppCard
@@ -240,9 +243,9 @@ export function Dashboard() {
             >
               {card.panel}
             </MiniAppCard>
-          );
+          )
         })}
       </Stack>
     </Container>
-  );
+  )
 }

@@ -1,6 +1,14 @@
 import type { HandSide } from '../lib/handSide'
 import { apiClient } from './client'
-import type { Comparator, Metric, MetricStats, PatternStats, PracticeLog, PracticeSession, SuggestedTrick } from './types'
+import type {
+  Comparator,
+  Metric,
+  MetricStats,
+  PatternStats,
+  PracticeLog,
+  PracticeSession,
+  SuggestedTrick,
+} from './types'
 
 export const fetchPracticeSessions = async (): Promise<PracticeSession[]> =>
   apiClient.get('practice-sessions').json<PracticeSession[]>()
@@ -11,7 +19,9 @@ export const createPracticeSession = async (
   location?: string,
   note?: string,
 ): Promise<PracticeSession> =>
-  apiClient.post('practice-sessions', { json: { id, startedAt, location, note } }).json<PracticeSession>()
+  apiClient
+    .post('practice-sessions', { json: { id, startedAt, location, note } })
+    .json<PracticeSession>()
 
 export const endPracticeSession = async (id: string, endedAt: string): Promise<PracticeSession> =>
   apiClient.patch(`practice-sessions/${id}/end`, { json: { endedAt } }).json<PracticeSession>()
@@ -44,7 +54,9 @@ export const fetchSessionLogs = async (sessionId: string): Promise<PracticeLog[]
 
 /** A page of every one of the user's logs, newest first, performed before before (an ISO time) if given. */
 export const fetchLogs = async (before?: string, limit = 100): Promise<PracticeLog[]> =>
-  apiClient.get('practice-logs', { searchParams: before ? { before, limit } : { limit } }).json<PracticeLog[]>()
+  apiClient
+    .get('practice-logs', { searchParams: before ? { before, limit } : { limit } })
+    .json<PracticeLog[]>()
 
 export const fetchTrickLogs = async (trickId: string, limit = 20): Promise<PracticeLog[]> =>
   apiClient.get('practice-logs', { searchParams: { trickId, limit } }).json<PracticeLog[]>()
@@ -98,8 +110,13 @@ export const fetchTrickPattern = async (trickId: string): Promise<PatternStats> 
   apiClient.get(`tricks/${trickId}/pattern`).json<PatternStats>()
 
 /** The user's tricks, least recently practiced first; excludeSnoozed leaves out those they snoozed in their suggestions. */
-export const fetchLeastRecentlyPracticed = async (limit = 5, excludeSnoozed = false): Promise<SuggestedTrick[]> =>
-  apiClient.get('tricks/least-recent', { searchParams: { limit, excludeSnoozed } }).json<SuggestedTrick[]>()
+export const fetchLeastRecentlyPracticed = async (
+  limit = 5,
+  excludeSnoozed = false,
+): Promise<SuggestedTrick[]> =>
+  apiClient
+    .get('tricks/least-recent', { searchParams: { limit, excludeSnoozed } })
+    .json<SuggestedTrick[]>()
 
 /** Hides a trick from the practice suggestions for the user's snooze length; resolves to when it comes back. */
 export const snoozeTrick = async (trickId: string): Promise<string> =>

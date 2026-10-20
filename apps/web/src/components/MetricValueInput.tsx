@@ -32,7 +32,11 @@ interface MetricValueInputProps {
  * for 12 rounds of 531 is 36 catches. The r button adds or drops the "r",
  * for a phone's number pad, which has no letters.
  */
-function CatchesInput({ value, onValueChange, siteswap }: Pick<MetricValueInputProps, 'value' | 'onValueChange' | 'siteswap'>) {
+function CatchesInput({
+  value,
+  onValueChange,
+  siteswap,
+}: Pick<MetricValueInputProps, 'value' | 'onValueChange' | 'siteswap'>) {
   const infoQuery = useQuery({
     queryKey: ['siteswap-info', siteswap],
     queryFn: () => fetchSiteswapInfo(siteswap!),
@@ -84,7 +88,9 @@ function CatchesInput({ value, onValueChange, siteswap }: Pick<MetricValueInputP
         }
       />
       {perRound ? (
-        <Tooltip label={`Count in rounds: one round of ${siteswap} is ${perRound} ${perRound === 1 ? 'catch' : 'catches'}`}>
+        <Tooltip
+          label={`Count in rounds: one round of ${siteswap} is ${perRound} ${perRound === 1 ? 'catch' : 'catches'}`}
+        >
           <UnstyledButton
             aria-label="Count in rounds"
             aria-pressed={inRounds}
@@ -107,7 +113,14 @@ function CatchesInput({ value, onValueChange, siteswap }: Pick<MetricValueInputP
  * toggle and the field for it drawn as one input, so it's clear the
  * toggle says what the number means.
  */
-export function MetricValueInput({ metric, onMetricChange, value, onValueChange, siteswap, asCount = false }: MetricValueInputProps) {
+export function MetricValueInput({
+  metric,
+  onMetricChange,
+  value,
+  onValueChange,
+  siteswap,
+  asCount = false,
+}: MetricValueInputProps) {
   return (
     <div className={classes.box}>
       <MetricToggle
@@ -131,7 +144,13 @@ export function MetricValueInput({ metric, onMetricChange, value, onValueChange,
         />
       ) : metric === 'duration' ? (
         <>
-          <DurationInput size="xs" variant="unstyled" value={value} onChange={onValueChange} aria-label="Duration" />
+          <DurationInput
+            size="xs"
+            variant="unstyled"
+            value={value}
+            onChange={onValueChange}
+            aria-label="Duration"
+          />
           <DurationTimer onUse={onValueChange} />
         </>
       ) : siteswap !== undefined ? (

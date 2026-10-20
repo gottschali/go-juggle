@@ -8,21 +8,21 @@ import {
   Text,
   Title,
   VisuallyHidden,
-} from "@mantine/core";
-import { CollapseIcon } from "../icons";
-import { useId, useState } from "react";
-import { Link } from "react-router-dom";
+} from '@mantine/core'
+import { CollapseIcon } from '../icons'
+import { useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 interface MiniAppCardProps {
-  title: string;
-  description: string;
-  icon?: React.ReactNode;
-  children?: React.ReactNode;
-  actionLabel?: string;
-  actionTo?: string;
-  status?: string;
-  defaultCollapsed?: boolean;
-  headerActions?: React.ReactNode;
+  title: string
+  description: string
+  icon?: React.ReactNode
+  children?: React.ReactNode
+  actionLabel?: string
+  actionTo?: string
+  status?: string
+  defaultCollapsed?: boolean
+  headerActions?: React.ReactNode
 }
 
 export function MiniAppCard({
@@ -36,8 +36,8 @@ export function MiniAppCard({
   defaultCollapsed = false,
   headerActions,
 }: MiniAppCardProps) {
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
-  const contentId = useId();
+  const [collapsed, setCollapsed] = useState(defaultCollapsed)
+  const contentId = useId()
 
   return (
     <Card withBorder radius="md" padding="lg">
@@ -55,13 +55,8 @@ export function MiniAppCard({
           <Group gap="xs">
             {status ? <Badge variant="light">{status}</Badge> : null}
             {headerActions}
-            <ActionIcon
-              variant="subtle"
-              onClick={() => setCollapsed((value) => !value)}
-            >
-              <VisuallyHidden>
-                {collapsed ? "Expand" : "Collapse"}
-              </VisuallyHidden>
+            <ActionIcon variant="subtle" onClick={() => setCollapsed((value) => !value)}>
+              <VisuallyHidden>{collapsed ? 'Expand' : 'Collapse'}</VisuallyHidden>
               <CollapseIcon size={8} />
             </ActionIcon>
           </Group>
@@ -71,13 +66,8 @@ export function MiniAppCard({
             {children}
             {actionTo ? (
               <Group justify="flex-end">
-                <Button
-                  component={Link}
-                  to={actionTo}
-                  variant="light"
-                  size="sm"
-                >
-                  {actionLabel ?? "Open"}
+                <Button component={Link} to={actionTo} variant="light" size="sm">
+                  {actionLabel ?? 'Open'}
                 </Button>
               </Group>
             ) : null}
@@ -85,5 +75,5 @@ export function MiniAppCard({
         ) : null}
       </Stack>
     </Card>
-  );
+  )
 }

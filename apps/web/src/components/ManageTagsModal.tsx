@@ -1,4 +1,16 @@
-import { ActionIcon, Badge, Button, ColorSwatch, Group, Modal, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  ColorSwatch,
+  Group,
+  Modal,
+  Popover,
+  Stack,
+  Text,
+  TextInput,
+  Tooltip,
+} from '@mantine/core'
 import { AddIcon, ColorIcon, DeleteIcon, EditIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -16,7 +28,15 @@ import { dangerColor, tagPalette, themeVar } from '../colors'
  * derived from its id. The palette is categorical: ten colors a tag can
  * be told apart by, not a scale.
  */
-function TagColorPicker({ tag, onPick, saving }: { tag: Tag; onPick: (color: string) => void; saving: boolean }) {
+function TagColorPicker({
+  tag,
+  onPick,
+  saving,
+}: {
+  tag: Tag
+  onPick: (color: string) => void
+  saving: boolean
+}) {
   return (
     <Popover position="bottom-end" withArrow>
       <Popover.Target>
@@ -80,8 +100,19 @@ function TagManageRow({ tag }: { tag: Tag }) {
     <Group gap="xs" wrap="nowrap" justify="space-between">
       {editing ? (
         <Group gap={4} wrap="nowrap" flex={1}>
-          <TextInput size="xs" value={name} onChange={(e) => setName(e.currentTarget.value)} autoFocus flex={1} />
-          <Button size="xs" onClick={() => renameMutation.mutate(name)} loading={renameMutation.isPending} disabled={!name.trim()}>
+          <TextInput
+            size="xs"
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+            autoFocus
+            flex={1}
+          />
+          <Button
+            size="xs"
+            onClick={() => renameMutation.mutate(name)}
+            loading={renameMutation.isPending}
+            disabled={!name.trim()}
+          >
             Save
           </Button>
           <Button size="xs" variant="subtle" onClick={() => setEditing(false)}>
@@ -95,8 +126,17 @@ function TagManageRow({ tag }: { tag: Tag }) {
       )}
       {editing || tag.isFixed ? null : (
         <Group gap={4} wrap="nowrap">
-          <TagColorPicker tag={tag} onPick={(color) => recolorMutation.mutate(color)} saving={recolorMutation.isPending} />
-          <ActionIcon size="sm" variant="subtle" aria-label={`Rename ${tag.name}`} onClick={() => setEditing(true)}>
+          <TagColorPicker
+            tag={tag}
+            onPick={(color) => recolorMutation.mutate(color)}
+            saving={recolorMutation.isPending}
+          />
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            aria-label={`Rename ${tag.name}`}
+            onClick={() => setEditing(true)}
+          >
             <EditIcon size={14} />
           </ActionIcon>
           <ActionIcon
@@ -165,7 +205,13 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
           error={taken ? 'There is already a tag with this name' : error}
           flex={1}
         />
-        <Button size="xs" type="submit" leftSection={<AddIcon size={14} />} loading={create.isPending} disabled={!trimmed || taken}>
+        <Button
+          size="xs"
+          type="submit"
+          leftSection={<AddIcon size={14} />}
+          loading={create.isPending}
+          disabled={!trimmed || taken}
+        >
           Add tag
         </Button>
       </Group>
@@ -184,7 +230,11 @@ export function ManageTagsModal({ opened, onClose }: { opened: boolean; onClose:
           <Text size="xs" c="dimmed">
             Labels you put on tricks, to filter your library by.
           </Text>
-          <HelpLink topic="tags" label="What tags are for, and how they differ from lists" size={12} />
+          <HelpLink
+            topic="tags"
+            label="What tags are for, and how they differ from lists"
+            size={12}
+          />
         </Group>
         <AddTagForm existing={tags} />
         {tags.length === 0 ? (

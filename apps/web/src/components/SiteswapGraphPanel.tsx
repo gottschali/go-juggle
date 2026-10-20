@@ -1,13 +1,4 @@
-import {
-  Alert,
-  Code,
-  Image,
-  Paper,
-  SegmentedControl,
-  Stack,
-  Switch,
-  Text,
-} from '@mantine/core'
+import { Alert, Code, Image, Paper, SegmentedControl, Stack, Switch, Text } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useEffect, useMemo, useState } from 'react'
@@ -16,7 +7,11 @@ import { apiUrl } from '../api/client'
 import { fetchGraphJSON } from '../api/siteswap'
 import { CornerSettingsPopover } from './CornerSettingsPopover'
 import { ForceExpertPanel } from '../graph/expert/ForceExpertPanel'
-import { DEFAULT_FORCE_CONFIG, isValidForceConfig, type ForceConfig } from '../graph/expert/ForceConfig'
+import {
+  DEFAULT_FORCE_CONFIG,
+  isValidForceConfig,
+  type ForceConfig,
+} from '../graph/expert/ForceConfig'
 import { LAYOUT_OPTIONS } from '../graph/layouts/registry'
 import type { LayoutId } from '../graph/layouts/types'
 import { HEIGHT_EXCLUDE, HeightFilter } from './HeightFilter'
@@ -80,16 +75,26 @@ export function SiteswapGraphPanel() {
   function handleModeChange(v: string) {
     const m = v as Mode
     setMode(m)
-    setSearchParams((prev) => { prev.set('mode', m); return prev }, { replace: true })
+    setSearchParams(
+      (prev) => {
+        prev.set('mode', m)
+        return prev
+      },
+      { replace: true },
+    )
   }
 
   function handleLayoutChange(v: string) {
     const l = v as LayoutId
     setLayout(l)
-    setSearchParams((prev) => {
-      if (l === 'force') prev.delete('layout'); else prev.set('layout', l)
-      return prev
-    }, { replace: true })
+    setSearchParams(
+      (prev) => {
+        if (l === 'force') prev.delete('layout')
+        else prev.set('layout', l)
+        return prev
+      },
+      { replace: true },
+    )
   }
 
   useEffect(() => {
@@ -99,10 +104,14 @@ export function SiteswapGraphPanel() {
 
   function handlePatternChange(v: string) {
     setPatternValue(v)
-    setSearchParams((prev) => {
-      if (v) prev.set('pattern', v); else prev.delete('pattern')
-      return prev
-    }, { replace: true })
+    setSearchParams(
+      (prev) => {
+        if (v) prev.set('pattern', v)
+        else prev.delete('pattern')
+        return prev
+      },
+      { replace: true },
+    )
   }
 
   const propsNumber = Number(propsValue)
@@ -110,8 +119,8 @@ export function SiteswapGraphPanel() {
   const multiplexNumber = Number(debouncedMultiplex)
 
   // The interactive graph is computed by the Go WASM module.
-  const wantsGraph = mode === 'interactive'
-    && Number.isInteger(propsNumber) && Number.isInteger(heightNumber)
+  const wantsGraph =
+    mode === 'interactive' && Number.isInteger(propsNumber) && Number.isInteger(heightNumber)
 
   const graphQuery = useQuery({
     queryKey: ['graph-json', Number(debouncedProps), Number(debouncedHeight), multiplexNumber],
@@ -124,9 +133,14 @@ export function SiteswapGraphPanel() {
     const heightNum = Number(debouncedHeight)
     const multiplexNum = Number(debouncedMultiplex)
     if (
-      !Number.isFinite(propsNum) || !Number.isFinite(heightNum) || !Number.isFinite(multiplexNum)
-      || propsNum < 1 || heightNum < 0 || multiplexNum < 1
-    ) return ''
+      !Number.isFinite(propsNum) ||
+      !Number.isFinite(heightNum) ||
+      !Number.isFinite(multiplexNum) ||
+      propsNum < 1 ||
+      heightNum < 0 ||
+      multiplexNum < 1
+    )
+      return ''
     const params = new URLSearchParams({
       props: propsNum.toString(),
       height: heightNum.toString(),
@@ -146,9 +160,10 @@ export function SiteswapGraphPanel() {
   )
 
   // patternView: only for non-multiplex interactive graphs
-  const patternView = mode === 'interactive' && multiplexNumber <= 1 && debouncedPattern.trim()
-    ? debouncedPattern.trim()
-    : undefined
+  const patternView =
+    mode === 'interactive' && multiplexNumber <= 1 && debouncedPattern.trim()
+      ? debouncedPattern.trim()
+      : undefined
 
   return (
     <Stack gap="sm">
@@ -218,12 +233,16 @@ export function SiteswapGraphPanel() {
                   forceConfig={forceConfig}
                 />
               ) : graphQuery.isError ? (
-                <Text size="sm" c={dangerColor}>Could not compute the state graph: {(graphQuery.error as Error).message}</Text>
+                <Text size="sm" c={dangerColor}>
+                  Could not compute the state graph: {(graphQuery.error as Error).message}
+                </Text>
               ) : (
                 <JugglingLoader message="Computing state graph..." />
               )
             ) : (
-              <Text size="sm" c="dimmed">Provide props and height to render the graph.</Text>
+              <Text size="sm" c="dimmed">
+                Provide props and height to render the graph.
+              </Text>
             )}
           </JugglingLoaderSuspense>
         ) : (
@@ -232,8 +251,7 @@ export function SiteswapGraphPanel() {
 
             {loadState === 'error' ? (
               <Alert color={dangerColor} title="Could not load graph from server">
-                Make sure the backend is running. Attempted URL:{' '}
-                <Code>{graphUrl}</Code>
+                Make sure the backend is running. Attempted URL: <Code>{graphUrl}</Code>
               </Alert>
             ) : null}
 
@@ -249,7 +267,9 @@ export function SiteswapGraphPanel() {
                 />
               </Paper>
             ) : (
-              <Text size="sm" c="dimmed">Provide props and height to render the graph.</Text>
+              <Text size="sm" c="dimmed">
+                Provide props and height to render the graph.
+              </Text>
             )}
           </>
         )}

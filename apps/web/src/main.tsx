@@ -37,7 +37,8 @@ const queryClient = new QueryClient({
       networkMode: 'always',
       // A 4xx (not found, not allowed, ...) won't go away by asking again;
       // only server and network errors are worth retrying.
-      retry: (failureCount, error) => !(error instanceof HTTPError && error.response.status < 500) && failureCount < 3,
+      retry: (failureCount, error) =>
+        !(error instanceof HTTPError && error.response.status < 500) && failureCount < 3,
     },
   },
 })
@@ -57,7 +58,10 @@ const appRoutes = [...apps, ...devApps].flatMap((app) => {
       {app.page}
     </MiniAppPage>
   )
-  return [path, ...(app.subRoutes ?? []).map((sub) => `${path}/${sub}`)].map((p) => ({ path: p, element }))
+  return [path, ...(app.subRoutes ?? []).map((sub) => `${path}/${sub}`)].map((p) => ({
+    path: p,
+    element,
+  }))
 })
 
 const router = createBrowserRouter(
@@ -66,7 +70,20 @@ const router = createBrowserRouter(
       path: '/',
       element: <App />,
       errorElement: <RouterErrorPage />,
-      children: [{ index: true, element: <Dashboard /> }, { path: 'profile', element: <ProfilePage /> }, { path: 'admin', element: <AdminPage /> }, { path: 'about', element: <StaticPage name="about" /> }, { path: 'privacy', element: <StaticPage name="privacy" /> }, { path: 'changelog', element: <StaticPage name="changelog" /> }, { path: 'jif', element: <StaticPage name="jif" /> }, { path: 'help', element: <HelpPage /> }, { path: 'help/:topic', element: <HelpPage /> }, ...appRoutes, { path: 'apps/projects', element: <LegacyProjectRedirect /> }, { path: 'apps/projects/:projectId', element: <LegacyProjectRedirect /> }],
+      children: [
+        { index: true, element: <Dashboard /> },
+        { path: 'profile', element: <ProfilePage /> },
+        { path: 'admin', element: <AdminPage /> },
+        { path: 'about', element: <StaticPage name="about" /> },
+        { path: 'privacy', element: <StaticPage name="privacy" /> },
+        { path: 'changelog', element: <StaticPage name="changelog" /> },
+        { path: 'jif', element: <StaticPage name="jif" /> },
+        { path: 'help', element: <HelpPage /> },
+        { path: 'help/:topic', element: <HelpPage /> },
+        ...appRoutes,
+        { path: 'apps/projects', element: <LegacyProjectRedirect /> },
+        { path: 'apps/projects/:projectId', element: <LegacyProjectRedirect /> },
+      ],
     },
   ],
   { basename: routerBasename },

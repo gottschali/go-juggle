@@ -5,7 +5,13 @@ import { dangerColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListIcon, SearchIcon } from '../icons'
 import { useSiteswapChallenge } from '../hooks/useSiteswapChallenge'
-import { fetchMountainDataset, filterMountains, imageCredit, MOUNTAIN_CHALLENGE, mountainChallengeEntry } from '../lib/mountainData'
+import {
+  fetchMountainDataset,
+  filterMountains,
+  imageCredit,
+  MOUNTAIN_CHALLENGE,
+  mountainChallengeEntry,
+} from '../lib/mountainData'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { MountainThumbnail } from './MountainThumbnail'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
@@ -97,7 +103,12 @@ export function MountainSiteswapsPanel() {
                 </Table.Td>
                 <Table.Td>
                   {entry.article ? (
-                    <Anchor href={entry.article} target="_blank" rel="noopener noreferrer" size="sm">
+                    <Anchor
+                      href={entry.article}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      size="sm"
+                    >
                       {entry.name}
                     </Anchor>
                   ) : (

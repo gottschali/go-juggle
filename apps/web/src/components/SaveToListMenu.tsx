@@ -48,7 +48,9 @@ function RoutineMenuItems({ onAdd }: { onAdd: (templateId: string) => Promise<un
         <Menu.Item
           key={template.id}
           leftSection={<ListIcon name={template.icon} size={14} />}
-          rightSection={added.includes(template.id) ? <DoneIcon size={14} /> : <PracticeIcon size={14} />}
+          rightSection={
+            added.includes(template.id) ? <DoneIcon size={14} /> : <PracticeIcon size={14} />
+          }
           disabled={added.includes(template.id) || add.isPending}
           onClick={() => add.mutate(template.id)}
         >
@@ -60,7 +62,12 @@ function RoutineMenuItems({ onAdd }: { onAdd: (templateId: string) => Promise<un
 }
 
 /** A menu of the user's own lists, each a checkbox toggling membership, plus "New list". */
-function ListMembershipMenu({ containing, onToggle, onCreate, onAddToRoutine }: ListMembershipMenuProps) {
+function ListMembershipMenu({
+  containing,
+  onToggle,
+  onCreate,
+  onAddToRoutine,
+}: ListMembershipMenuProps) {
   const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists })
   const own = (listsQuery.data ?? []).filter((l) => l.owned)
   const [creating, setCreating] = useState(false)
@@ -68,7 +75,13 @@ function ListMembershipMenu({ containing, onToggle, onCreate, onAddToRoutine }: 
 
   return (
     <>
-      <Menu shadow="md" position="bottom-end" closeOnItemClick={false} opened={menuOpened} onChange={setMenuOpened}>
+      <Menu
+        shadow="md"
+        position="bottom-end"
+        closeOnItemClick={false}
+        opened={menuOpened}
+        onChange={setMenuOpened}
+      >
         <Tooltip
           label="Collect it in your lists, to keep a set of tricks to learn, a routine, or one to share. Tick a list to add it, untick to take it off."
           multiline
@@ -88,20 +101,31 @@ function ListMembershipMenu({ containing, onToggle, onCreate, onAddToRoutine }: 
             <Menu.Item
               key={list.id}
               leftSection={<ListIcon name={list.icon} size={14} />}
-              rightSection={<Checkbox size="xs" checked={containing.has(list.id)} readOnly tabIndex={-1} />}
+              rightSection={
+                <Checkbox size="xs" checked={containing.has(list.id)} readOnly tabIndex={-1} />
+              }
               onClick={() => onToggle(list.id, !containing.has(list.id))}
             >
               {list.name}
             </Menu.Item>
           ))}
           {own.length > 0 ? <Menu.Divider /> : null}
-          <Menu.Item leftSection={<AddIcon size={14} />} closeMenuOnClick onClick={() => setCreating(true)}>
+          <Menu.Item
+            leftSection={<AddIcon size={14} />}
+            closeMenuOnClick
+            onClick={() => setCreating(true)}
+          >
             New list...
           </Menu.Item>
           {onAddToRoutine ? <RoutineMenuItems onAdd={onAddToRoutine} /> : null}
         </Menu.Dropdown>
       </Menu>
-      <NewListModal opened={creating} onClose={() => setCreating(false)} onCreated={onCreate} submitLabel="Create and save" />
+      <NewListModal
+        opened={creating}
+        onClose={() => setCreating(false)}
+        onCreated={onCreate}
+        submitLabel="Create and save"
+      />
     </>
   )
 }
@@ -109,7 +133,10 @@ function ListMembershipMenu({ containing, onToggle, onCreate, onAddToRoutine }: 
 /** Toggles a trick's membership in the user's lists. */
 export function SaveToListMenu({ trickId }: { trickId: string }) {
   const queryClient = useQueryClient()
-  const containingQuery = useQuery({ queryKey: ['trick-lists', trickId], queryFn: () => fetchListsContaining(trickId) })
+  const containingQuery = useQuery({
+    queryKey: ['trick-lists', trickId],
+    queryFn: () => fetchListsContaining(trickId),
+  })
   const invalidate = (listId: string) => {
     queryClient.invalidateQueries({ queryKey: ['trick-lists', trickId] })
     queryClient.invalidateQueries({ queryKey: ['lists'] })

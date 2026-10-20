@@ -1,4 +1,16 @@
-import { Alert, Anchor, Button, Group, Modal, Popover, SegmentedControl, Select, Stack, Text, TextInput } from '@mantine/core'
+import {
+  Alert,
+  Anchor,
+  Button,
+  Group,
+  Modal,
+  Popover,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -34,13 +46,20 @@ function BatchTagButton({ trickIds }: { trickIds: string[] }) {
     },
     onSuccess: () => {
       setOpened(false)
-      for (const key of ['tag-assignments', 'tags', 'trick-tags']) queryClient.invalidateQueries({ queryKey: [key] })
+      for (const key of ['tag-assignments', 'tags', 'trick-tags'])
+        queryClient.invalidateQueries({ queryKey: [key] })
     },
   })
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-start" shadow="md" trapFocus>
       <Popover.Target>
-        <Button size="xs" variant="light" leftSection={<TagIcon size={14} />} onClick={() => setOpened((o) => !o)} loading={tag.isPending}>
+        <Button
+          size="xs"
+          variant="light"
+          leftSection={<TagIcon size={14} />}
+          onClick={() => setOpened((o) => !o)}
+          loading={tag.isPending}
+        >
           Tag
         </Button>
       </Popover.Target>
@@ -93,7 +112,9 @@ function BatchGoalModal({
   const [pickedList, setPickedList] = useState<string | null>(listId ?? null)
   const [listName, setListName] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<{ goals: number; listId?: string; listName?: string } | null>(null)
+  const [done, setDone] = useState<{ goals: number; listId?: string; listName?: string } | null>(
+    null,
+  )
 
   const save = useMutation({
     mutationFn: async () => {
@@ -125,14 +146,20 @@ function BatchGoalModal({
     setError(null)
     onClose()
   }
-  const listMissing = (listChoice === 'new' && !listName.trim()) || (listChoice === 'existing' && !pickedList)
+  const listMissing =
+    (listChoice === 'new' && !listName.trim()) || (listChoice === 'existing' && !pickedList)
 
   return (
-    <Modal opened={opened} onClose={close} title={`Set a goal for ${trickIds.length} ${trickIds.length === 1 ? 'trick' : 'tricks'}`}>
+    <Modal
+      opened={opened}
+      onClose={close}
+      title={`Set a goal for ${trickIds.length} ${trickIds.length === 1 ? 'trick' : 'tricks'}`}
+    >
       {done ? (
         <Stack gap="sm">
           <Text size="sm">
-            Every trick now has the goal {goalSummary({ metric, stat, comparator: 'gte', target: Number(target) })}
+            Every trick now has the goal{' '}
+            {goalSummary({ metric, stat, comparator: 'gte', target: Number(target) })}
             {done.listId ? (
               <>
                 , gathered on{' '}
@@ -193,7 +220,12 @@ function BatchGoalModal({
               ]}
             />
             {listChoice === 'new' ? (
-              <TextInput size="xs" placeholder="List name" value={listName} onChange={(e) => setListName(e.currentTarget.value)} />
+              <TextInput
+                size="xs"
+                placeholder="List name"
+                value={listName}
+                onChange={(e) => setListName(e.currentTarget.value)}
+              />
             ) : null}
             {listChoice === 'existing' ? (
               <Select
@@ -218,7 +250,11 @@ function BatchGoalModal({
             <Button variant="default" onClick={close}>
               Cancel
             </Button>
-            <Button onClick={() => save.mutate()} loading={save.isPending} disabled={target === '' || listMissing}>
+            <Button
+              onClick={() => save.mutate()}
+              loading={save.isPending}
+              disabled={target === '' || listMissing}
+            >
               Set {trickIds.length} {trickIds.length === 1 ? 'goal' : 'goals'}
             </Button>
           </Group>
@@ -237,10 +273,20 @@ export function TrickBatchActions({ trickIds, listId }: { trickIds: string[]; li
   return (
     <Group gap="xs">
       <BatchTagButton trickIds={trickIds} />
-      <Button size="xs" variant="light" leftSection={<GoalIcon size={14} />} onClick={() => setSettingGoal(true)}>
+      <Button
+        size="xs"
+        variant="light"
+        leftSection={<GoalIcon size={14} />}
+        onClick={() => setSettingGoal(true)}
+      >
         Set goal
       </Button>
-      <BatchGoalModal trickIds={trickIds} listId={listId} opened={settingGoal} onClose={() => setSettingGoal(false)} />
+      <BatchGoalModal
+        trickIds={trickIds}
+        listId={listId}
+        opened={settingGoal}
+        onClose={() => setSettingGoal(false)}
+      />
     </Group>
   )
 }

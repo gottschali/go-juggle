@@ -1,4 +1,15 @@
-import { Anchor, Badge, Button, Group, Paper, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import {
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Paper,
+  Popover,
+  Stack,
+  Text,
+  TextInput,
+  Tooltip,
+} from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -15,7 +26,10 @@ import { StartPlanButton } from './PlanDetail'
 
 /** How a plan's entries stand, without opening it. */
 function PlanSummary({ plan }: { plan: Plan }) {
-  const query = useQuery({ queryKey: ['plan-entries', plan.id], queryFn: () => fetchPlanEntries(plan.id) })
+  const query = useQuery({
+    queryKey: ['plan-entries', plan.id],
+    queryFn: () => fetchPlanEntries(plan.id),
+  })
   const entries = query.data
   if (!entries) return null
   if (entries.length === 0) {
@@ -78,9 +92,21 @@ function NewPlanButton() {
   })
 
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow shadow="md" trapFocus>
+    <Popover
+      opened={opened}
+      onChange={setOpened}
+      position="bottom-end"
+      withArrow
+      shadow="md"
+      trapFocus
+    >
       <Popover.Target>
-        <Button size="xs" variant="light" leftSection={<ScheduleIcon size={14} />} onClick={() => setOpened((o) => !o)}>
+        <Button
+          size="xs"
+          variant="light"
+          leftSection={<ScheduleIcon size={14} />}
+          onClick={() => setOpened((o) => !o)}
+        >
           Plan a day
         </Button>
       </Popover.Target>
@@ -99,7 +125,13 @@ function NewPlanButton() {
               {error}
             </Text>
           ) : null}
-          <Button size="xs" leftSection={<AddIcon size={14} />} onClick={() => create.mutate()} loading={create.isPending} disabled={day === ''}>
+          <Button
+            size="xs"
+            leftSection={<AddIcon size={14} />}
+            onClick={() => create.mutate()}
+            loading={create.isPending}
+            disabled={day === ''}
+          >
             Create plan
           </Button>
         </Stack>
@@ -136,7 +168,8 @@ export function PracticePlans() {
       </Group>
       {plans.length === 0 ? (
         <Text size="xs" c="dimmed">
-          No plans yet. Plan a day to lay out what you mean to practise, or put a trick on the Up next queue from its page.
+          No plans yet. Plan a day to lay out what you mean to practise, or put a trick on the Up
+          next queue from its page.
         </Text>
       ) : (
         <Paper withBorder p="xs" radius="md">

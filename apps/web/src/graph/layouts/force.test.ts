@@ -6,18 +6,35 @@ import type { SimLink, SimNode } from './types'
 
 const mkNodes = (ids: string[]): SimNode[] => ids.map((id) => ({ id }))
 const mkLink = (s: string, t: string): SimLink => ({
-  source: s, target: t, height: 1, displayLabel: '1', isSelfLoop: false, perpOffset: 0,
-  edge: { id: `${s}:${t}:1`, source: s, target: t, label: '1', meta: { height: 1, isSelfLoop: false } },
+  source: s,
+  target: t,
+  height: 1,
+  displayLabel: '1',
+  isSelfLoop: false,
+  perpOffset: 0,
+  edge: {
+    id: `${s}:${t}:1`,
+    source: s,
+    target: t,
+    label: '1',
+    meta: { height: 1, isSelfLoop: false },
+  },
 })
 
 describe('forceLayout handle', () => {
   it('settle returns a position for every node and converges', () => {
-    const h = forceLayout.create(mkNodes(['a', 'b', 'c']), [mkLink('a', 'b'), mkLink('b', 'c'), mkLink('c', 'a')], { width: 640, height: 480 })
+    const h = forceLayout.create(
+      mkNodes(['a', 'b', 'c']),
+      [mkLink('a', 'b'), mkLink('b', 'c'), mkLink('c', 'a')],
+      { width: 640, height: 480 },
+    )
     const p1 = h.settle(300)
     expect(Object.keys(p1).sort()).toEqual(['a', 'b', 'c'])
-    for (const id of ['a', 'b', 'c']) expect(Number.isFinite(p1[id].x) && Number.isFinite(p1[id].y)).toBe(true)
+    for (const id of ['a', 'b', 'c'])
+      expect(Number.isFinite(p1[id].x) && Number.isFinite(p1[id].y)).toBe(true)
     const p2 = h.settle(50)
-    for (const id of ['a', 'b', 'c']) expect(Math.hypot(p2[id].x - p1[id].x, p2[id].y - p1[id].y)).toBeLessThan(5)
+    for (const id of ['a', 'b', 'c'])
+      expect(Math.hypot(p2[id].x - p1[id].x, p2[id].y - p1[id].y)).toBeLessThan(5)
     h.stop()
   })
 
@@ -28,14 +45,27 @@ describe('forceLayout handle', () => {
     const a = ns[0]
     h.reconcile([a, { id: 'c' }], [mkLink('a', 'c')])
     expect(h.simulation.nodes()).toContain(a)
-    expect(h.simulation.nodes().map((n) => n.id).sort()).toEqual(['a', 'c'])
+    expect(
+      h.simulation
+        .nodes()
+        .map((n) => n.id)
+        .sort(),
+    ).toEqual(['a', 'c'])
     h.stop()
   })
 
   it('addNode/addEdge grow the sim', () => {
-    const h = forceLayout.create(mkNodes(['a', 'b']), [mkLink('a', 'b')], { width: 640, height: 480 })
+    const h = forceLayout.create(mkNodes(['a', 'b']), [mkLink('a', 'b')], {
+      width: 640,
+      height: 480,
+    })
     h.addNode({ id: 'c' })
-    expect(h.simulation.nodes().map((n) => n.id).sort()).toEqual(['a', 'b', 'c'])
+    expect(
+      h.simulation
+        .nodes()
+        .map((n) => n.id)
+        .sort(),
+    ).toEqual(['a', 'b', 'c'])
     h.addEdge(mkLink('b', 'c'))
     const lf = h.simulation.force('link') as d3.ForceLink<SimNode, SimLink>
     expect(lf.links().length).toBe(2)
@@ -43,11 +73,22 @@ describe('forceLayout handle', () => {
   })
 
   it('setConfig updates distance/charge/collision/center/decay parameters', () => {
-    const h = forceLayout.create(mkNodes(['a', 'b']), [mkLink('a', 'b')], { width: 640, height: 480 })
-    h.setConfig({
-      linkDistance: 200, linkStrength: 1, chargeStrength: -900,
-      collisionRadius: 80, centerStrength: 0.15, alphaDecay: 0.05, velocityDecay: 0.6,
-    }, 0)
+    const h = forceLayout.create(mkNodes(['a', 'b']), [mkLink('a', 'b')], {
+      width: 640,
+      height: 480,
+    })
+    h.setConfig(
+      {
+        linkDistance: 200,
+        linkStrength: 1,
+        chargeStrength: -900,
+        collisionRadius: 80,
+        centerStrength: 0.15,
+        alphaDecay: 0.05,
+        velocityDecay: 0.6,
+      },
+      0,
+    )
     const lf = h.simulation.force('link') as d3.ForceLink<SimNode, SimLink>
     expect(lf.distance()(lf.links()[0], 0, lf.links())).toBe(200)
     const chargeF = h.simulation.force('charge') as d3.ForceManyBody<SimNode>

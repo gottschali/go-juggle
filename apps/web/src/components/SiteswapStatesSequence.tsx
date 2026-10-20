@@ -13,7 +13,11 @@ function formatState(state: string): string {
   return state.split('').join(' ')
 }
 
-export function SiteswapStatesSequence({ states, onStateClick, activeState }: SiteswapStatesSequenceProps) {
+export function SiteswapStatesSequence({
+  states,
+  onStateClick,
+  activeState,
+}: SiteswapStatesSequenceProps) {
   if (states.length === 0) return null
   return (
     <Group gap="xs" wrap="wrap" align="center">
@@ -43,7 +47,9 @@ export function SiteswapStatesSequence({ states, onStateClick, activeState }: Si
               code
             )}
             {i < states.length - 1 ? (
-              <Text size="xs" c="dimmed">-&gt;</Text>
+              <Text size="xs" c="dimmed">
+                -&gt;
+              </Text>
             ) : null}
           </Group>
         )

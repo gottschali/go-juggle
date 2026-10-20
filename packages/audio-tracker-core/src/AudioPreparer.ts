@@ -4,21 +4,21 @@
 // node-only audio backend.
 
 export class AudioPreparer {
-    private analyser: AnalyserNode;
+  private analyser: AnalyserNode
 
-    constructor(source: AudioNode) {
-        this.analyser = source.context.createAnalyser()
-        this.analyser.smoothingTimeConstant = 0.0;
-        source.connect(this.analyser)
-    }
+  constructor(source: AudioNode) {
+    this.analyser = source.context.createAnalyser()
+    this.analyser.smoothingTimeConstant = 0.0
+    source.connect(this.analyser)
+  }
 
-    process(batchSize: number): number {
-        this.analyser.fftSize = batchSize;
-        const bufferLength = this.analyser.frequencyBinCount;
-        const data = new Uint8Array(bufferLength);
-        this.analyser.getByteFrequencyData(data);
-        return batchEnergy(data);
-    }
+  process(batchSize: number): number {
+    this.analyser.fftSize = batchSize
+    const bufferLength = this.analyser.frequencyBinCount
+    const data = new Uint8Array(bufferLength)
+    this.analyser.getByteFrequencyData(data)
+    return batchEnergy(data)
+  }
 }
 
 /**
@@ -26,6 +26,6 @@ export class AudioPreparer {
  * data, leaving out the lowest 10 bins.
  */
 export function batchEnergy(byteFrequencyData: Uint8Array): number {
-    const slice = byteFrequencyData.slice(10)
-    return slice.reduce((sum, value) => sum + value, 0) / slice.length;
+  const slice = byteFrequencyData.slice(10)
+  return slice.reduce((sum, value) => sum + value, 0) / slice.length
 }

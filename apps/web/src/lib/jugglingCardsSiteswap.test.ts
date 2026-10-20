@@ -65,20 +65,23 @@ describe('cardsFromSiteswap', () => {
     expect('error' in (await cardsFromSiteswap('54'))).toBe(true) // average height 4.5, not an integer ball count
   })
 
-  test.each(['3', '441', '522', '[43]23', '40', '50505'])('round-trips %s through cards and back', async (pattern) => {
-    const parsed = await cardsFromSiteswap(pattern)
-    if ('error' in parsed) throw new Error(`expected ${pattern} to parse, got: ${parsed.error}`)
+  test.each(['3', '441', '522', '[43]23', '40', '50505'])(
+    'round-trips %s through cards and back',
+    async (pattern) => {
+      const parsed = await cardsFromSiteswap(pattern)
+      if ('error' in parsed) throw new Error(`expected ${pattern} to parse, got: ${parsed.error}`)
 
-    const throws = siteswapFromCards(parsed.cards)
-    expect(throws).not.toBeNull()
+      const throws = siteswapFromCards(parsed.cards)
+      expect(throws).not.toBeNull()
 
-    const { notation, isValid } = await formatThrows(throws!)
-    expect(isValid).toBe(true)
-    expect(notation).toBe(pattern)
+      const { notation, isValid } = await formatThrows(throws!)
+      expect(isValid).toBe(true)
+      expect(notation).toBe(pattern)
 
-    const averageHeight = throws!.flat().reduce((a, b) => a + b, 0) / throws!.length
-    expect(averageHeight).toBe(parsed.balls)
-  })
+      const averageHeight = throws!.flat().reduce((a, b) => a + b, 0) / throws!.length
+      expect(averageHeight).toBe(parsed.balls)
+    },
+  )
 
   test('rejects sync patterns (cards only model a single async juggler)', async () => {
     const result = await cardsFromSiteswap('(4,4)')

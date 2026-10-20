@@ -11,7 +11,11 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
  */
 export function ColorSchemeSync() {
   const meQuery = useCurrentUser()
-  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: fetchSettings, enabled: Boolean(meQuery.data) })
+  const settingsQuery = useQuery({
+    queryKey: ['settings'],
+    queryFn: fetchSettings,
+    enabled: Boolean(meQuery.data),
+  })
   const wanted = settingsQuery.data?.colorScheme
   const { colorScheme, setColorScheme } = useMantineColorScheme()
   useEffect(() => {

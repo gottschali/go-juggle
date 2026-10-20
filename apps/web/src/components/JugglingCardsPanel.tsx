@@ -79,8 +79,8 @@ export function JugglingCardsPanel() {
     <Stack gap="xl">
       <Text size="sm" c="dimmed">
         Juggling cards build patterns with <i>n</i> balls, where the hand catches and throws at most{' '}
-        <i>m</i> balls per beat. Each card shows an arrival grouping on the left and a departure grouping
-        on the right; the bottom group (if any) drops to the hand and is re-thrown.
+        <i>m</i> balls per beat. Each card shows an arrival grouping on the left and a departure
+        grouping on the right; the bottom group (if any) drops to the hand and is re-thrown.
       </Text>
 
       <Group align="flex-end">

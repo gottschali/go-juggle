@@ -16,14 +16,28 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core'
-import { AchievedIcon, AddIcon, CustomGoalIcon, DeleteIcon, DurationIcon, GoalIcon, TrickListsIcon, UndoIcon } from '../icons'
+import {
+  AchievedIcon,
+  AddIcon,
+  CustomGoalIcon,
+  DeleteIcon,
+  DurationIcon,
+  GoalIcon,
+  TrickListsIcon,
+  UndoIcon,
+} from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { createGoal, deleteGoal, fetchGoalsForTrick, unachieveGoal } from '../api/goals'
 import { addGoalToList, fetchLists, removeGoalFromList } from '../api/lists'
-import { deletePracticeLog, fetchTrickLogs, fetchTrickPattern, fetchTrickStats } from '../api/practice'
+import {
+  deletePracticeLog,
+  fetchTrickLogs,
+  fetchTrickPattern,
+  fetchTrickStats,
+} from '../api/practice'
 import type { Goal, GoalStat, Metric, MetricStats, PracticeLog } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
@@ -76,7 +90,12 @@ function GoalListMenu({ goal }: { goal: Goal }) {
 
   return (
     <>
-      <Menu shadow="md" position="bottom-end" closeOnItemClick={false} onClose={() => setError(null)}>
+      <Menu
+        shadow="md"
+        position="bottom-end"
+        closeOnItemClick={false}
+        onClose={() => setError(null)}
+      >
         <Menu.Target>
           <Tooltip label={on ? `On ${on.name}` : 'Put this goal on a list'}>
             <ActionIcon
@@ -98,7 +117,9 @@ function GoalListMenu({ goal }: { goal: Goal }) {
               <Menu.Item
                 key={l.id}
                 leftSection={<ListIcon name={l.icon} size={14} />}
-                rightSection={<Checkbox size="xs" radius="xl" checked={member} readOnly tabIndex={-1} />}
+                rightSection={
+                  <Checkbox size="xs" radius="xl" checked={member} readOnly tabIndex={-1} />
+                }
                 onClick={() => move.mutate({ listId: l.id, add: !member })}
               >
                 {l.name}
@@ -113,13 +134,21 @@ function GoalListMenu({ goal }: { goal: Goal }) {
           {on ? (
             <>
               <Menu.Divider />
-              <Menu.Item component={Link} to={listHref(on.id)} leftSection={<ListIcon name={on.icon} size={14} />}>
+              <Menu.Item
+                component={Link}
+                to={listHref(on.id)}
+                leftSection={<ListIcon name={on.icon} size={14} />}
+              >
                 Open {on.name}
               </Menu.Item>
             </>
           ) : null}
           {lists.length > 0 ? <Menu.Divider /> : null}
-          <Menu.Item leftSection={<AddIcon size={14} />} closeMenuOnClick onClick={() => setCreating(true)}>
+          <Menu.Item
+            leftSection={<AddIcon size={14} />}
+            closeMenuOnClick
+            onClick={() => setCreating(true)}
+          >
             New list...
           </Menu.Item>
         </Menu.Dropdown>
@@ -128,7 +157,9 @@ function GoalListMenu({ goal }: { goal: Goal }) {
         opened={creating}
         onClose={() => setCreating(false)}
         submitLabel="Create list"
-        onCreated={(list) => addGoalToList(list.id, goal.id).then(() => invalidateGoals(queryClient))}
+        onCreated={(list) =>
+          addGoalToList(list.id, goal.id).then(() => invalidateGoals(queryClient))
+        }
       />
     </>
   )
@@ -144,7 +175,13 @@ function GoalListLink({ goal }: { goal: Goal }) {
   if (!list) return null
   return (
     <Tooltip label={`Open ${list.name}`} openDelay={300}>
-      <Anchor component={Link} to={listHref(list.id)} size="xs" c="dimmed" style={{ flexShrink: 0 }}>
+      <Anchor
+        component={Link}
+        to={listHref(list.id)}
+        size="xs"
+        c="dimmed"
+        style={{ flexShrink: 0 }}
+      >
         <Group gap={2} wrap="nowrap">
           <ListIcon name={list.icon} size={12} />
           {list.name}
@@ -158,8 +195,14 @@ function GoalRow({ goal }: { goal: Goal }) {
   const queryClient = useQueryClient()
   const invalidate = () => invalidateGoals(queryClient)
 
-  const undoMutation = useMutation({ mutationFn: () => unachieveGoal(goal.id), onSuccess: invalidate })
-  const deleteMutation = useMutation({ mutationFn: () => deleteGoal(goal.id), onSuccess: invalidate })
+  const undoMutation = useMutation({
+    mutationFn: () => unachieveGoal(goal.id),
+    onSuccess: invalidate,
+  })
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteGoal(goal.id),
+    onSuccess: invalidate,
+  })
 
   const { achieved } = goal
   const stat = isStatGoal(goal)
@@ -182,7 +225,13 @@ function GoalRow({ goal }: { goal: Goal }) {
         </Group>
         <Group gap={4} wrap="nowrap">
           {achieved ? (
-            <Tooltip label={goal.achievedAt ? `Marked achieved on ${new Date(goal.achievedAt).toLocaleDateString()}` : 'Met by your logs'}>
+            <Tooltip
+              label={
+                goal.achievedAt
+                  ? `Marked achieved on ${new Date(goal.achievedAt).toLocaleDateString()}`
+                  : 'Met by your logs'
+              }
+            >
               <Badge color={achievedColor} leftSection={<AchievedIcon size={10} />}>
                 Achieved
               </Badge>
@@ -191,7 +240,11 @@ function GoalRow({ goal }: { goal: Goal }) {
             <GoalAchieveButton goal={goal} />
           )}
           {goal.achievedAt ? (
-            <Tooltip label={stat ? 'Take back the mark (your logs may still meet it)' : 'Take back the mark'}>
+            <Tooltip
+              label={
+                stat ? 'Take back the mark (your logs may still meet it)' : 'Take back the mark'
+              }
+            >
               <ActionIcon
                 size="sm"
                 variant="subtle"
@@ -218,13 +271,27 @@ function GoalRow({ goal }: { goal: Goal }) {
           </Tooltip>
         </Group>
       </Group>
-      {stat ? <Progress value={goal.progress * 100} size="sm" color={achieved ? achievedColor : openGoalColor} /> : null}
+      {stat ? (
+        <Progress
+          value={goal.progress * 100}
+          size="sm"
+          color={achieved ? achievedColor : openGoalColor}
+        />
+      ) : null}
     </Stack>
   )
 }
 
 /** One-click buttons for the common goals the trick doesn't have yet. */
-function GoalPresets({ trickId, props, goals }: { trickId: string; props: number | null | undefined; goals: Goal[] }) {
+function GoalPresets({
+  trickId,
+  props,
+  goals,
+}: {
+  trickId: string
+  props: number | null | undefined
+  goals: Goal[]
+}) {
   const queryClient = useQueryClient()
   const mutation = useMutation({
     meta: { tourEvent: 'goal-created' },
@@ -251,7 +318,9 @@ function GoalPresets({ trickId, props, goals }: { trickId: string; props: number
           key={p.id}
           size="compact-xs"
           variant="light"
-          leftSection={p.metric === 'duration' ? <DurationIcon size={12} /> : <GoalIcon size={12} />}
+          leftSection={
+            p.metric === 'duration' ? <DurationIcon size={12} /> : <GoalIcon size={12} />
+          }
           onClick={() => mutation.mutate(p)}
           loading={mutation.isPending && mutation.variables?.id === p.id}
         >
@@ -342,7 +411,13 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
         </>
       )}
       {oneSided ? <HandSidePicker value={side} onChange={setSide} anyLabel="Either" /> : null}
-      <Button size="xs" variant="light" onClick={() => mutation.mutate()} loading={mutation.isPending} disabled={!ready}>
+      <Button
+        size="xs"
+        variant="light"
+        onClick={() => mutation.mutate()}
+        loading={mutation.isPending}
+        disabled={!ready}
+      >
         Add goal
       </Button>
     </Group>
@@ -379,12 +454,24 @@ function LogRow({ log }: { log: PracticeLog }) {
         </Group>
       </Table.Td>
       <Table.Td>
-        <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label="Delete log" onClick={() => setConfirming(true)}>
+        <ActionIcon
+          size="sm"
+          color={dangerColor}
+          variant="subtle"
+          aria-label="Delete log"
+          onClick={() => setConfirming(true)}
+        >
           <DeleteIcon size={14} />
         </ActionIcon>
-        <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this log" onConfirm={remove}>
+        <DeleteConfirmModal
+          opened={confirming}
+          onClose={() => setConfirming(false)}
+          what="this log"
+          onConfirm={remove}
+        >
           <Text size="sm">
-            {log.metric === 'catches' ? `${value} catches` : value}, logged {new Date(log.performedAt).toLocaleString()}.
+            {log.metric === 'catches' ? `${value} catches` : value}, logged{' '}
+            {new Date(log.performedAt).toLocaleString()}.
           </Text>
         </DeleteConfirmModal>
       </Table.Td>
@@ -392,34 +479,67 @@ function LogRow({ log }: { log: PracticeLog }) {
   )
 }
 
-function TrickStatCard({ stats, pattern, patternTrickCount }: { stats: MetricStats; pattern?: MetricStats; patternTrickCount?: number }) {
+function TrickStatCard({
+  stats,
+  pattern,
+  patternTrickCount,
+}: {
+  stats: MetricStats
+  pattern?: MetricStats
+  patternTrickCount?: number
+}) {
   const fmt = (v: number, decimals = 0) => formatMetricValue(stats.metric, v, decimals)
   return (
-    <Stack gap={2} p="xs" style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 4 }}>
+    <Stack
+      gap={2}
+      p="xs"
+      style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 4 }}
+    >
       <Text size="xs" fw={600} tt="capitalize">
         {stats.metric}
       </Text>
       <Text size="xs">Best: {stats.best != null ? fmt(stats.best) : 'n/a'}</Text>
-      <Text size="xs">Mean: {stats.mean != null ? fmt(stats.mean, stats.metric === 'duration' ? 0 : 1) : 'n/a'}</Text>
-      <Text size="xs">Total: {stats.totalValue != null ? fmt(stats.totalValue) : stats.totalAttempts}</Text>
-      {stats.longestRun != null ? <Text size="xs">Longest run: {stats.longestRun.toFixed(0)}</Text> : null}
+      <Text size="xs">
+        Mean: {stats.mean != null ? fmt(stats.mean, stats.metric === 'duration' ? 0 : 1) : 'n/a'}
+      </Text>
+      <Text size="xs">
+        Total: {stats.totalValue != null ? fmt(stats.totalValue) : stats.totalAttempts}
+      </Text>
+      {stats.longestRun != null ? (
+        <Text size="xs">Longest run: {stats.longestRun.toFixed(0)}</Text>
+      ) : null}
       {pattern?.best != null && patternTrickCount ? (
-        <Tooltip label={`Best over all ${patternTrickCount} of your tricks for this pattern`} openDelay={300}>
+        <Tooltip
+          label={`Best over all ${patternTrickCount} of your tricks for this pattern`}
+          openDelay={300}
+        >
           <Text size="xs" c="dimmed">
             Pattern best: {fmt(pattern.best)}
           </Text>
         </Tooltip>
       ) : null}
       <Text size="xs" c="dimmed">
-        Last practiced: {stats.lastPracticedAt ? new Date(stats.lastPracticedAt).toLocaleDateString() : 'never'}
+        Last practiced:{' '}
+        {stats.lastPracticedAt ? new Date(stats.lastPracticedAt).toLocaleDateString() : 'never'}
       </Text>
     </Stack>
   )
 }
 
 /** The current user's practice on one trick: quick log, records, goals, and recent logs. */
-export function TrickProgress({ trickId, props, siteswap }: { trickId: string; props?: number | null; siteswap?: string | null }) {
-  const statsQuery = useQuery({ queryKey: ['trick-stats', trickId], queryFn: () => fetchTrickStats(trickId) })
+export function TrickProgress({
+  trickId,
+  props,
+  siteswap,
+}: {
+  trickId: string
+  props?: number | null
+  siteswap?: string | null
+}) {
+  const statsQuery = useQuery({
+    queryKey: ['trick-stats', trickId],
+    queryFn: () => fetchTrickStats(trickId),
+  })
   // The record over every trick of the user's that shares this pattern,
   // shown beside the per-trick one. Only there when they keep more than
   // one trick for the pattern.
@@ -428,8 +548,14 @@ export function TrickProgress({ trickId, props, siteswap }: { trickId: string; p
     queryFn: () => fetchTrickPattern(trickId),
     enabled: Boolean(siteswap),
   })
-  const goalsQuery = useQuery({ queryKey: ['goals', trickId], queryFn: () => fetchGoalsForTrick(trickId) })
-  const logsQuery = useQuery({ queryKey: ['trick-logs', trickId], queryFn: () => fetchTrickLogs(trickId) })
+  const goalsQuery = useQuery({
+    queryKey: ['goals', trickId],
+    queryFn: () => fetchGoalsForTrick(trickId),
+  })
+  const logsQuery = useQuery({
+    queryKey: ['trick-logs', trickId],
+    queryFn: () => fetchTrickLogs(trickId),
+  })
 
   const stats = statsQuery.data ?? []
 
@@ -440,7 +566,10 @@ export function TrickProgress({ trickId, props, siteswap }: { trickId: string; p
           <Text size="sm" fw={500}>
             Log practice
           </Text>
-          <HelpLink topic="practice" label="What a log is, how sessions group them, and the records they add up to" />
+          <HelpLink
+            topic="practice"
+            label="What a log is, how sessions group them, and the records they add up to"
+          />
         </Group>
         <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
       </Stack>
@@ -472,7 +601,10 @@ export function TrickProgress({ trickId, props, siteswap }: { trickId: string; p
           <Text size="sm" fw={500}>
             Goals
           </Text>
-          <HelpLink topic="goals" label="Goals read from your logs, and goals you tick off yourself" />
+          <HelpLink
+            topic="goals"
+            label="Goals read from your logs, and goals you tick off yourself"
+          />
         </Group>
         {sortGoals(goalsQuery.data ?? [], 'completion').map((g) => (
           <GoalRow key={g.id} goal={g} />

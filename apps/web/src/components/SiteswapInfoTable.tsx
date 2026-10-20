@@ -5,7 +5,8 @@ import { SiteswapStatesSequence } from './SiteswapStatesSequence'
 
 const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
 
-const na_ize = (value?: string | number | boolean) => (value === undefined ? 'n/a' : value.toString())
+const na_ize = (value?: string | number | boolean) =>
+  value === undefined ? 'n/a' : value.toString()
 
 const getInfoItems = (info: SiteswapInfo) => [
   { label: 'Valid', value: formatBoolean(info.valid) },
@@ -77,7 +78,11 @@ export function SiteswapInfoTable({
           ) : null}
           {info.states && info.states.length > 0 ? (
             <Row label="States">
-              <SiteswapStatesSequence states={info.states} onStateClick={onStateClick} activeState={activeState} />
+              <SiteswapStatesSequence
+                states={info.states}
+                onStateClick={onStateClick}
+                activeState={activeState}
+              />
             </Row>
           ) : null}
           {info.composition && info.composition.length > 0 ? (

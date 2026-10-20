@@ -1,58 +1,60 @@
-import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { loadEnv, type Plugin } from "vite";
-import { defineConfig } from "vitest/config";
-import react from "@vitejs/plugin-react";
-import { VitePWA } from "vite-plugin-pwa";
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { loadEnv, type Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 const normalizeBase = (value?: string) => {
   if (!value) {
-    return "/";
+    return '/'
   }
-  const withLeadingSlash = value.startsWith("/") ? value : `/${value}`;
-  return withLeadingSlash.endsWith("/")
-    ? withLeadingSlash
-    : `${withLeadingSlash}/`;
-};
+  const withLeadingSlash = value.startsWith('/') ? value : `/${value}`
+  return withLeadingSlash.endsWith('/') ? withLeadingSlash : `${withLeadingSlash}/`
+}
 
 // The build's identity, shown in the app's sidebar. Builds without git
 // (the Docker image: .git isn't in its context) pass APP_VERSION and
 // GIT_SHA in; everything else asks git, falling back to "dev".
 const git = (args: string) => {
   try {
-    return execSync(`git ${args}`, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    return execSync(`git ${args}`, { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
   } catch {
-    return "";
+    return ''
   }
-};
+}
 
 // The JIF JSON Schema (@gojuggle/jif-io's jif.schema.json) at
 // /jif/schema.json, next to the format's page at /jif: served by the dev
 // server, and emitted into the build for the Go server to serve.
-const JIF_SCHEMA_PATH = "jif/schema.json";
+const JIF_SCHEMA_PATH = 'jif/schema.json'
 const jifSchema = (): Plugin => {
-  const source = () => readFileSync(createRequire(import.meta.url).resolve("@gojuggle/jif-io/jif.schema.json"), "utf8");
+  const source = () =>
+    readFileSync(createRequire(import.meta.url).resolve('@gojuggle/jif-io/jif.schema.json'), 'utf8')
   return {
-    name: "jif-schema",
+    name: 'jif-schema',
     configureServer(server) {
       server.middlewares.use(`/${JIF_SCHEMA_PATH}`, (_req, res) => {
-        res.setHeader("Content-Type", "application/json");
-        res.end(source());
-      });
+        res.setHeader('Content-Type', 'application/json')
+        res.end(source())
+      })
     },
     generateBundle() {
-      this.emitFile({ type: "asset", fileName: JIF_SCHEMA_PATH, source: source() });
+      this.emitFile({ type: 'asset', fileName: JIF_SCHEMA_PATH, source: source() })
     },
-  };
-};
+  }
+}
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "");
-  const base = normalizeBase(env.VITE_BASE_PATH);
-  const commit = env.GIT_SHA || git("rev-parse HEAD");
-  const version = env.APP_VERSION || git("describe --tags --always --dirty") || commit.slice(0, 7) || "dev";
+  const env = loadEnv(mode, process.cwd(), '')
+  const base = normalizeBase(env.VITE_BASE_PATH)
+  const commit = env.GIT_SHA || git('rev-parse HEAD')
+  const version =
+    env.APP_VERSION || git('describe --tags --always --dirty') || commit.slice(0, 7) || 'dev'
 
   return {
     base,
@@ -65,49 +67,49 @@ export default defineConfig(({ mode }) => {
       react(),
       jifSchema(),
       VitePWA({
-        registerType: "autoUpdate",
+        registerType: 'autoUpdate',
         // Inline the service worker registration into index.html: no
         // workbox-window dependency and no extra registerSW.js file that the
         // Go server would need to serve from the app root.
-        injectRegister: "inline",
+        injectRegister: 'inline',
         manifest: {
-          name: "Go Juggle",
-          short_name: "Go Juggle",
+          name: 'Go Juggle',
+          short_name: 'Go Juggle',
           description:
-            "Siteswap toolbox for jugglers: analyze, generate and visualize juggling patterns.",
-          theme_color: "#228be6",
-          background_color: "#ffffff",
-          display: "standalone",
+            'Siteswap toolbox for jugglers: analyze, generate and visualize juggling patterns.',
+          theme_color: '#228be6',
+          background_color: '#ffffff',
+          display: 'standalone',
           icons: [
             {
-              src: "pwa-192x192.png",
-              sizes: "192x192",
-              type: "image/png",
+              src: 'pwa-192x192.png',
+              sizes: '192x192',
+              type: 'image/png',
             },
             {
-              src: "pwa-512x512.png",
-              sizes: "512x512",
-              type: "image/png",
+              src: 'pwa-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
             },
             {
-              src: "maskable-icon-512x512.png",
-              sizes: "512x512",
-              type: "image/png",
-              purpose: "maskable",
+              src: 'maskable-icon-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
             },
           ],
           shortcuts: [
             {
-              name: "Siteswap Info",
-              url: "apps/info",
-              description: "Analyze a siteswap pattern",
-              icons: [{ src: "pwa-192x192.png", sizes: "192x192" }],
+              name: 'Siteswap Info',
+              url: 'apps/info',
+              description: 'Analyze a siteswap pattern',
+              icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }],
             },
             {
-              name: "Siteswap Generator",
-              url: "apps/generator",
-              description: "Generate siteswap patterns",
-              icons: [{ src: "pwa-192x192.png", sizes: "192x192" }],
+              name: 'Siteswap Generator',
+              url: 'apps/generator',
+              description: 'Generate siteswap patterns',
+              icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }],
             },
           ],
         },
@@ -121,8 +123,8 @@ export default defineConfig(({ mode }) => {
           // above workbox's 2 MB default limit. Some headroom above the
           // current size: it's grown before as siteswap features were added
           // and will again.
-          globPatterns: ["**/*.{js,css,html,svg,png,wasm,json}"],
-          globIgnores: ["flags/**"],
+          globPatterns: ['**/*.{js,css,html,svg,png,wasm,json}'],
+          globIgnores: ['flags/**'],
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//, /^\/static\//],
@@ -131,9 +133,9 @@ export default defineConfig(({ mode }) => {
               // Country flags (~300 small SVGs) are too many to precache;
               // cache them as they are requested.
               urlPattern: /\/flags\/.*\.svg$/,
-              handler: "CacheFirst",
+              handler: 'CacheFirst',
               options: {
-                cacheName: "flags",
+                cacheName: 'flags',
                 expiration: { maxEntries: 400 },
               },
             },
@@ -144,20 +146,20 @@ export default defineConfig(({ mode }) => {
     server: {
       port: Number(env.VITE_PORT) || 5173,
       proxy: {
-        "/api": {
+        '/api': {
           target: `http://127.0.0.1:${env.VITE_BACKEND_PORT || 8080}`,
           changeOrigin: true,
         },
       },
     },
     build: {
-      outDir: "../../static/app",
+      outDir: '../../static/app',
       emptyOutDir: true,
     },
     test: {
-      environment: "node",
+      environment: 'node',
       globals: false,
-      include: ["src/**/*.test.ts"],
+      include: ['src/**/*.test.ts'],
     },
-  };
-});
+  }
+})

@@ -1,4 +1,14 @@
-import { Alert, Anchor, Button, Group, Modal, SegmentedControl, Select, Stack, Text } from '@mantine/core'
+import {
+  Alert,
+  Anchor,
+  Button,
+  Group,
+  Modal,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+} from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -29,16 +39,25 @@ interface SaveSiteswapsToListModalProps {
  * user's trick for it, so the saved list is an ordinary list they can
  * reorder and edit afterwards.
  */
-export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultName, defaultDescription }: SaveSiteswapsToListModalProps) {
+export function SaveSiteswapsToListModal({
+  opened,
+  onClose,
+  notations,
+  defaultName,
+  defaultDescription,
+}: SaveSiteswapsToListModalProps) {
   const queryClient = useQueryClient()
   const listsQuery = useQuery({ queryKey: ['lists'], queryFn: fetchLists, enabled: opened })
   const own = (listsQuery.data ?? []).filter((l) => l.owned)
   const [target, setTarget] = useState<'new' | 'existing'>('new')
   const [listId, setListId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [saved, setSaved] = useState<{ listId: string; listName: string; added: number; reused: ReusedTrick[] } | null>(
-    null,
-  )
+  const [saved, setSaved] = useState<{
+    listId: string
+    listName: string
+    added: number
+    reused: ReusedTrick[]
+  } | null>(null)
 
   const batch = notations.slice(0, MAX_SAVED_SITESWAPS)
   const save = useMutation({
@@ -81,14 +100,17 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
             <Anchor component={Link} to={listHref(saved.listId)}>
               {saved.listName}
             </Anchor>
-            {saved.added < batch.length ? ` (${batch.length - saved.added} were already on it)` : ''}.
+            {saved.added < batch.length
+              ? ` (${batch.length - saved.added} were already on it)`
+              : ''}
+            .
           </Text>
           {saved.reused.length > 0 ? (
             <Alert color={infoColor} title="Saved as tricks you already had">
               <Stack gap={4}>
                 <Text size="sm">
-                  These patterns went in as your existing trick for that siteswap, under its name. If one isn't the
-                  same trick, open it and change its siteswap, or copy it.
+                  These patterns went in as your existing trick for that siteswap, under its name.
+                  If one isn't the same trick, open it and change its siteswap, or copy it.
                 </Text>
                 {saved.reused.map((r) => (
                   <Text size="sm" key={r.trickId}>
@@ -114,8 +136,10 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
         <Stack gap="sm">
           <Text size="sm">
             {batch.length} {batch.length === 1 ? 'pattern' : 'patterns'}
-            {notations.length > batch.length ? ` (the first ${MAX_SAVED_SITESWAPS} of ${notations.length})` : ''} will be
-            saved as tricks you can reorder and edit in the list afterwards.
+            {notations.length > batch.length
+              ? ` (the first ${MAX_SAVED_SITESWAPS} of ${notations.length})`
+              : ''}{' '}
+            will be saved as tricks you can reorder and edit in the list afterwards.
           </Text>
           <SegmentedControl
             value={target}
@@ -156,7 +180,11 @@ export function SaveSiteswapsToListModal({ opened, onClose, notations, defaultNa
                 </Alert>
               ) : null}
               <Group justify="flex-end">
-                <Button onClick={() => save.mutate(undefined)} loading={save.isPending} disabled={batch.length === 0 || listId === null}>
+                <Button
+                  onClick={() => save.mutate(undefined)}
+                  loading={save.isPending}
+                  disabled={batch.length === 0 || listId === null}
+                >
                   {saveLabel}
                 </Button>
               </Group>

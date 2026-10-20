@@ -10,10 +10,25 @@ import type { HelpTopic } from '../pages/HelpPage'
  * what lists are for, what a bar reads, ... The label says what the
  * article covers, so hovering is often enough.
  */
-export function HelpLink({ topic, label, size = 14 }: { topic: HelpTopic; label: string; size?: number }) {
+export function HelpLink({
+  topic,
+  label,
+  size = 14,
+}: {
+  topic: HelpTopic
+  label: string
+  size?: number
+}) {
   return (
     <Tooltip label={label} multiline w={260} openDelay={300}>
-      <ActionIcon component={Link} to={helpHref(topic)} size="sm" variant="subtle" color={neutralColor} aria-label={`Help: ${label}`}>
+      <ActionIcon
+        component={Link}
+        to={helpHref(topic)}
+        size="sm"
+        variant="subtle"
+        color={neutralColor}
+        aria-label={`Help: ${label}`}
+      >
         <HelpIcon size={size} />
       </ActionIcon>
     </Tooltip>

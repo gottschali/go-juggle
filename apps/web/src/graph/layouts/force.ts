@@ -5,7 +5,10 @@ import type { ForceHandle, Positions, SimLink, SimNode, SimulationLayout, SizeOp
 function createForce(nodes: SimNode[], links: SimLink[], opts: SizeOpts): ForceHandle {
   const { width, height } = opts
 
-  const linkForce = d3.forceLink<SimNode, SimLink>(links).id((d) => d.id).distance(DEFAULT_FORCE_CONFIG.linkDistance)
+  const linkForce = d3
+    .forceLink<SimNode, SimLink>(links)
+    .id((d) => d.id)
+    .distance(DEFAULT_FORCE_CONFIG.linkDistance)
   // Capture d3's adaptive per-node-degree default BEFORE any override, so setConfig can later
   // apply linkStrength as a multiplier on top of it (a flat override would break the "no
   // behavior change" guarantee for any node whose degree != 1).
@@ -31,14 +34,18 @@ function createForce(nodes: SimNode[], links: SimLink[], opts: SizeOpts): ForceH
   return {
     simulation,
     nodes,
-    onTick: (cb) => { simulation.on('tick', cb) },
+    onTick: (cb) => {
+      simulation.on('tick', cb)
+    },
     reconcile: (nextNodes, nextLinks, reheat = 0.3) => {
       simulation.nodes(nextNodes)
       const lf = simulation.force('link') as d3.ForceLink<SimNode, SimLink> | undefined
       lf?.links(nextLinks)
       simulation.alpha(reheat).restart()
     },
-    addNode: (node) => { simulation.nodes([...simulation.nodes(), node]) },
+    addNode: (node) => {
+      simulation.nodes([...simulation.nodes(), node])
+    },
     addEdge: (link) => {
       const lf = simulation.force('link') as d3.ForceLink<SimNode, SimLink> | undefined
       if (lf) lf.links([...lf.links(), link])
@@ -52,7 +59,9 @@ function createForce(nodes: SimNode[], links: SimLink[], opts: SizeOpts): ForceH
     positions: snapshot,
     setConfig: (cfg: ForceConfig, reheat = 0.3) => {
       const lf = simulation.force('link') as d3.ForceLink<SimNode, SimLink> | undefined
-      lf?.distance(cfg.linkDistance).strength((l, i, ls) => defaultLinkStrength(l, i, ls) * cfg.linkStrength)
+      lf?.distance(cfg.linkDistance).strength(
+        (l, i, ls) => defaultLinkStrength(l, i, ls) * cfg.linkStrength,
+      )
       const chargeF = simulation.force('charge') as d3.ForceManyBody<SimNode> | undefined
       chargeF?.strength(cfg.chargeStrength)
       const collideF = simulation.force('collision') as d3.ForceCollide<SimNode> | undefined
@@ -64,7 +73,9 @@ function createForce(nodes: SimNode[], links: SimLink[], opts: SizeOpts): ForceH
       simulation.alphaDecay(cfg.alphaDecay).velocityDecay(cfg.velocityDecay)
       if (reheat > 0) simulation.alpha(reheat).restart()
     },
-    stop: () => { simulation.stop() },
+    stop: () => {
+      simulation.stop()
+    },
   }
 }
 

@@ -2,9 +2,11 @@ import { apiClient } from './client'
 import type { ListEntry, ListVisibility, ReusedTrick, TrickList } from './types'
 
 /** The current user's lists plus every public and built-in one. */
-export const fetchLists = async (): Promise<TrickList[]> => apiClient.get('lists').json<TrickList[]>()
+export const fetchLists = async (): Promise<TrickList[]> =>
+  apiClient.get('lists').json<TrickList[]>()
 
-export const fetchList = async (id: string): Promise<TrickList> => apiClient.get(`lists/${id}`).json<TrickList>()
+export const fetchList = async (id: string): Promise<TrickList> =>
+  apiClient.get(`lists/${id}`).json<TrickList>()
 
 export interface ListFields {
   name: string
@@ -65,7 +67,9 @@ export const addSiteswapsToList = async (
   listId: string,
   notations: string[],
 ): Promise<{ added: number; reused: ReusedTrick[] }> =>
-  apiClient.post(`lists/${listId}/siteswaps`, { json: { notations } }).json<{ added: number; reused: ReusedTrick[] }>()
+  apiClient
+    .post(`lists/${listId}/siteswaps`, { json: { notations } })
+    .json<{ added: number; reused: ReusedTrick[] }>()
 
 export type DiscoverSort = 'popular' | 'recent'
 
@@ -81,7 +85,8 @@ export const discoverLists = async (params: {
     .json<{ lists: TrickList[]; total: number }>()
 
 /** Adds someone else's public list to the current user's library. */
-export const followList = async (id: string): Promise<TrickList> => apiClient.put(`lists/${id}/follow`).json<TrickList>()
+export const followList = async (id: string): Promise<TrickList> =>
+  apiClient.put(`lists/${id}/follow`).json<TrickList>()
 
 export const unfollowList = async (id: string): Promise<void> => {
   await apiClient.delete(`lists/${id}/follow`)

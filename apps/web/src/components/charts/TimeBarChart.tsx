@@ -57,7 +57,12 @@ export function TimeBarChart({ data, valueLabel, formatTime, height = 220 }: Tim
         scales: { x: { time: true }, y: { range: (_u, _min, max) => [0, Math.max(1, max)] } },
         axes: [
           { ...axis, grid: { show: false } },
-          { ...axis, size: 36, values: (_u, ticks) => ticks.map((v) => (Number.isInteger(v) ? v.toLocaleString() : '')) },
+          {
+            ...axis,
+            size: 36,
+            values: (_u, ticks) =>
+              ticks.map((v) => (Number.isInteger(v) ? v.toLocaleString() : '')),
+          },
         ],
         series: [
           {},
@@ -79,7 +84,11 @@ export function TimeBarChart({ data, valueLabel, formatTime, height = 220 }: Tim
                 return
               }
               const value = u.data[1][index] ?? 0
-              setHover({ index, left: u.valToPos(u.data[0][index], 'x'), top: u.valToPos(value, 'y') })
+              setHover({
+                index,
+                left: u.valToPos(u.data[0][index], 'x'),
+                top: u.valToPos(value, 'y'),
+              })
             },
           ],
         },

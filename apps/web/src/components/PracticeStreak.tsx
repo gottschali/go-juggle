@@ -9,7 +9,11 @@ export function PracticeStreak({ streak }: { streak: Activity['streak'] }) {
   return (
     <Paper withBorder p="md" radius="md">
       <Group gap="md" wrap="nowrap">
-        <StreakIcon size={56} weight={alive ? 'fill' : 'regular'} color={themeVar(alive ? streakColor : streakOffColor)} />
+        <StreakIcon
+          size={56}
+          weight={alive ? 'fill' : 'regular'}
+          color={themeVar(alive ? streakColor : streakOffColor)}
+        />
         <Stack gap={0}>
           <Group gap={8} align="baseline">
             <Text fz={48} fw={800} lh={1} style={{ fontVariantNumeric: 'tabular-nums' }}>

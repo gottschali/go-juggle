@@ -25,8 +25,8 @@ export type LayoutId = 'force' | 'circle' | 'concentric'
 
 export interface LayoutCapabilities {
   interactive: boolean
-  incremental: boolean   // can accept node/edge additions live (P2)
-  settleable: boolean    // can produce frozen positions for the animator (P5)
+  incremental: boolean // can accept node/edge additions live (P2)
+  settleable: boolean // can produce frozen positions for the animator (P5)
 }
 
 export interface SizeOpts {

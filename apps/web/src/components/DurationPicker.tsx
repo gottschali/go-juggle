@@ -13,7 +13,17 @@ const QUICK_PICKS = [10, 30, 60, 120, 300, 600]
  * band, which is the value. Follows value when it changes from outside
  * (a quick pick, +5s).
  */
-function Reel({ count, value, onChange, unit }: { count: number; value: number; onChange: (n: number) => void; unit: string }) {
+function Reel({
+  count,
+  value,
+  onChange,
+  unit,
+}: {
+  count: number
+  value: number
+  onChange: (n: number) => void
+  unit: string
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null)
   const placed = useRef(false)
@@ -25,9 +35,12 @@ function Reel({ count, value, onChange, unit }: { count: number; value: number; 
     el.scrollTo({ top: value * ITEM_HEIGHT, behavior: placed.current ? 'smooth' : 'auto' })
     placed.current = true
   }, [value])
-  useEffect(() => () => {
-    if (settle.current) clearTimeout(settle.current)
-  }, [])
+  useEffect(
+    () => () => {
+      if (settle.current) clearTimeout(settle.current)
+    },
+    [],
+  )
 
   return (
     <Stack gap={2} align="center">
@@ -88,7 +101,14 @@ interface DurationPickerProps {
  * durations to pick with one tap, and five seconds more or less, instead
  * of small fields to type digits into.
  */
-export function DurationPicker({ value, onChange, withHours, size, disabled, 'aria-label': ariaLabel }: DurationPickerProps) {
+export function DurationPicker({
+  value,
+  onChange,
+  withHours,
+  size,
+  disabled,
+  'aria-label': ariaLabel,
+}: DurationPickerProps) {
   const [opened, setOpened] = useState(false)
   const [draft, setDraft] = useState(0)
   const { hours, minutes, seconds } = splitDuration(draft)
@@ -115,17 +135,32 @@ export function DurationPicker({ value, onChange, withHours, size, disabled, 'ar
           <Text ta="center" size="xl" fw={600} style={{ fontVariantNumeric: 'tabular-nums' }}>
             {formatDuration(draft)}
           </Text>
-          <div className={classes.reels} style={{ '--reel-item': `${ITEM_HEIGHT}px` } as CSSProperties}>
+          <div
+            className={classes.reels}
+            style={{ '--reel-item': `${ITEM_HEIGHT}px` } as CSSProperties}
+          >
             <div className={classes.band} />
             <Group justify="center" gap="md" wrap="nowrap">
-              {withHours ? <Reel count={24} value={hours} unit="hours" onChange={(h) => set(h, minutes, seconds)} /> : null}
+              {withHours ? (
+                <Reel
+                  count={24}
+                  value={hours}
+                  unit="hours"
+                  onChange={(h) => set(h, minutes, seconds)}
+                />
+              ) : null}
               <Reel
                 count={withHours ? 60 : 600}
                 value={withHours ? minutes : hours * 60 + minutes}
                 unit="minutes"
                 onChange={(m) => set(withHours ? hours : 0, m, seconds)}
               />
-              <Reel count={60} value={seconds} unit="seconds" onChange={(s) => set(hours, minutes, s)} />
+              <Reel
+                count={60}
+                value={seconds}
+                unit="seconds"
+                onChange={(s) => set(hours, minutes, s)}
+              />
             </Group>
           </div>
           <Group justify="center" gap="xs">

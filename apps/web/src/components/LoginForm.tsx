@@ -1,4 +1,15 @@
-import { Alert, Anchor, Button, Checkbox, Group, PasswordInput, SegmentedControl, Stack, Text, TextInput } from '@mantine/core'
+import {
+  Alert,
+  Anchor,
+  Button,
+  Checkbox,
+  Group,
+  PasswordInput,
+  SegmentedControl,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -22,7 +33,10 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null)
 
   const mutation = useMutation({
-    mutationFn: () => (mode === 'login' ? login(email, password) : register({ email, username, password, newsEmails })),
+    mutationFn: () =>
+      mode === 'login'
+        ? login(email, password)
+        : register({ email, username, password, newsEmails }),
     onSuccess: () => {
       setError(null)
       queryClient.invalidateQueries({ queryKey: ['me'] })
@@ -71,7 +85,9 @@ export function LoginForm() {
             autoComplete="username"
             value={username}
             onChange={(e) => setUsername(e.currentTarget.value)}
-            error={username && !USERNAME_PATTERN.test(username) ? 'Not a valid username' : undefined}
+            error={
+              username && !USERNAME_PATTERN.test(username) ? 'Not a valid username' : undefined
+            }
             required
           />
         ) : null}
@@ -92,12 +108,23 @@ export function LoginForm() {
           />
         ) : null}
         <Group>
-          <Button type="submit" loading={mutation.isPending} disabled={!email.trim() || !password || (mode === 'register' && !USERNAME_PATTERN.test(username))}>
+          <Button
+            type="submit"
+            loading={mutation.isPending}
+            disabled={
+              !email.trim() ||
+              !password ||
+              (mode === 'register' && !USERNAME_PATTERN.test(username))
+            }
+          >
             {mode === 'login' ? 'Log in' : 'Create account'}
           </Button>
         </Group>
         {error ? (
-          <Alert color={dangerColor} title={mode === 'login' ? 'Login failed' : 'Could not create account'}>
+          <Alert
+            color={dangerColor}
+            title={mode === 'login' ? 'Login failed' : 'Could not create account'}
+          >
             {error}
           </Alert>
         ) : null}

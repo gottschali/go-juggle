@@ -59,7 +59,9 @@ export function AddToUpNextButton({
   }
 
   return (
-    <Tooltip label={error ?? 'The plan of your next session, which you can reorder and give targets'}>
+    <Tooltip
+      label={error ?? 'The plan of your next session, which you can reorder and give targets'}
+    >
       <Button
         size="xs"
         variant="light"

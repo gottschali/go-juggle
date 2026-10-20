@@ -1,4 +1,14 @@
-export type { Vec3, ChoreoEvent, ChoreoFn, FlightSeg, CarrySeg, Segment, Ball, Sim, Preset } from './types'
+export type {
+  Vec3,
+  ChoreoEvent,
+  ChoreoFn,
+  FlightSeg,
+  CarrySeg,
+  Segment,
+  Ball,
+  Sim,
+  Preset,
+} from './types'
 export { orbitDecomposition, gcd, lcm } from './orbit'
 export { buildSim, DWELL_BEATS, type BuildSimResult } from './sim'
 export {

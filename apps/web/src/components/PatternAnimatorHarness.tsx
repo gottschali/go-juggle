@@ -30,7 +30,39 @@ import {
   Tooltip,
   useComputedColorScheme,
 } from '@mantine/core'
-import { AddIcon, BeatBackIcon, BeatForwardIcon, BirdViewIcon, ColdPotatoIcon, DeleteIcon, DwellIcon, EditIcon, ExitFullscreenIcon, ExportIcon, FrameBackIcon, FrameForwardIcon, FrogViewIcon, FrontViewIcon, FullscreenIcon, HotPotatoIcon, JugglersViewIcon, LayersIcon, MetronomeIcon, PauseIcon, PlayIcon, PropColorsIcon, RecordIcon, ResetCameraIcon, SaveIcon, SlowMotionIcon, SnapshotIcon, SpeedIcon, StopIcon, TrailsIcon, VeryFastIcon } from '../icons'
+import {
+  AddIcon,
+  BeatBackIcon,
+  BeatForwardIcon,
+  BirdViewIcon,
+  ColdPotatoIcon,
+  DeleteIcon,
+  DwellIcon,
+  EditIcon,
+  ExitFullscreenIcon,
+  ExportIcon,
+  FrameBackIcon,
+  FrameForwardIcon,
+  FrogViewIcon,
+  FrontViewIcon,
+  FullscreenIcon,
+  HotPotatoIcon,
+  JugglersViewIcon,
+  LayersIcon,
+  MetronomeIcon,
+  PauseIcon,
+  PlayIcon,
+  PropColorsIcon,
+  RecordIcon,
+  ResetCameraIcon,
+  SaveIcon,
+  SlowMotionIcon,
+  SnapshotIcon,
+  SpeedIcon,
+  StopIcon,
+  TrailsIcon,
+  VeryFastIcon,
+} from '../icons'
 import {
   PatternAnimator,
   dwellBeatsToPct,
@@ -44,7 +76,12 @@ import {
   type ViaPath,
 } from '@gojuggle/animator-react'
 import { PRESETS } from '@gojuggle/animator-presets'
-import { eventsFromChoreo, type EventChoreo, type Vec3, type Violation } from '@gojuggle/animator-core'
+import {
+  eventsFromChoreo,
+  type EventChoreo,
+  type Vec3,
+  type Violation,
+} from '@gojuggle/animator-core'
 import { choreoToJlHands, serializeJlHands } from '@gojuggle/jif-io'
 import {
   PROP_TYPES,
@@ -63,9 +100,19 @@ import { animatorPalette, animatorPropColors } from '../colors'
 const QUICK_PATTERNS = ['3', '42', '441', '531', '51', '97531']
 
 // Prop-type menu labels (plural, reading as "the props are ___").
-const PROP_LABELS: Record<PropType, string> = { ball: 'Balls', ring: 'Rings', club: 'Clubs', teapot: 'Teapots' }
+const PROP_LABELS: Record<PropType, string> = {
+  ball: 'Balls',
+  ring: 'Rings',
+  club: 'Clubs',
+  teapot: 'Teapots',
+}
 // Per-prop type labels (singular, for the per-prop override dropdown).
-const PROP_LABELS_ONE: Record<PropType, string> = { ball: 'Ball', ring: 'Ring', club: 'Club', teapot: 'Teapot' }
+const PROP_LABELS_ONE: Record<PropType, string> = {
+  ball: 'Ball',
+  ring: 'Ring',
+  club: 'Club',
+  teapot: 'Teapot',
+}
 // Generic rotation-axis menu (for props with no throw-specific naming, e.g. teapots).
 const AXIS_OPTS: { value: SpinAxis; label: string }[] = [
   { value: 'x', label: 'Left-right' },
@@ -145,7 +192,11 @@ const loadSavedPresets = (): Record<string, EventChoreo> => {
   }
 }
 
-const midpoint = (a: Vec3, b: Vec3): Vec3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]
+const midpoint = (a: Vec3, b: Vec3): Vec3 => [
+  (a[0] + b[0]) / 2,
+  (a[1] + b[1]) / 2,
+  (a[2] + b[2]) / 2,
+]
 const KIND_LABELS: Record<ChoreoPointRef['kind'], string> = {
   thr: 'throw',
   cat: 'catch',
@@ -162,9 +213,17 @@ const deriveEditDoc = (presetKey: string): EventChoreo =>
   eventsFromChoreo(PRESETS[presetKey].fn, PRESETS[presetKey].period)
 
 // URL param defaults; params at these values are dropped from the URL
-const DEFAULTS = { ss: '531', preset: 'cascade', dwellPct: 60, tempo: 4.0, speed: 0.75, prop: 'ball' as PropType }
+const DEFAULTS = {
+  ss: '531',
+  preset: 'cascade',
+  dwellPct: 60,
+  tempo: 4.0,
+  speed: 0.75,
+  prop: 'ball' as PropType,
+}
 
-const isPropType = (v: string | null): v is PropType => v !== null && (PROP_TYPES as string[]).includes(v)
+const isPropType = (v: string | null): v is PropType =>
+  v !== null && (PROP_TYPES as string[]).includes(v)
 
 const paramNumber = (raw: string | null, min: number, max: number, fallback: number) => {
   const v = raw === null ? NaN : Number(raw)
@@ -179,7 +238,8 @@ export function PatternAnimatorHarness() {
   const [isFullscreen, setIsFullscreen] = useState(false)
 
   useEffect(() => {
-    const onFullscreenChange = () => setIsFullscreen(document.fullscreenElement === stageRef.current)
+    const onFullscreenChange = () =>
+      setIsFullscreen(document.fullscreenElement === stageRef.current)
     document.addEventListener('fullscreenchange', onFullscreenChange)
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange)
   }, [])
@@ -199,9 +259,15 @@ export function PatternAnimatorHarness() {
     const p = searchParams.get('preset')
     return p !== null && p in PRESETS ? p : DEFAULTS.preset
   })
-  const [dwellPct, setDwellPct] = useState(() => paramNumber(searchParams.get('dwell'), 0, 100, DEFAULTS.dwellPct))
-  const [tempo, setTempo] = useState(() => paramNumber(searchParams.get('tempo'), 2, 6, DEFAULTS.tempo))
-  const [speed, setSpeed] = useState(() => paramNumber(searchParams.get('speed'), 0.1, 2, DEFAULTS.speed))
+  const [dwellPct, setDwellPct] = useState(() =>
+    paramNumber(searchParams.get('dwell'), 0, 100, DEFAULTS.dwellPct),
+  )
+  const [tempo, setTempo] = useState(() =>
+    paramNumber(searchParams.get('tempo'), 2, 6, DEFAULTS.tempo),
+  )
+  const [speed, setSpeed] = useState(() =>
+    paramNumber(searchParams.get('speed'), 0.1, 2, DEFAULTS.speed),
+  )
   const [playing, setPlaying] = useState(true)
   const [layers, setLayers] = useState<Layers>({
     props: true,
@@ -253,13 +319,20 @@ export function PatternAnimatorHarness() {
   const [propOverrides, setPropOverrides] = useState<Record<number, PropOverride>>({})
   const [propInfos, setPropInfos] = useState<PropInfo[]>([])
   const prop = useMemo<PropStyle>(
-    () => ({ type: propType, ringSpin, clubSpin, colors: animatorPropColors, overrides: propOverrides }),
+    () => ({
+      type: propType,
+      ringSpin,
+      clubSpin,
+      colors: animatorPropColors,
+      overrides: propOverrides,
+    }),
     [propType, ringSpin, clubSpin, propOverrides],
   )
   const handleProps = useCallback((infos: PropInfo[]) => setPropInfos(infos), [])
   // Effective (possibly overridden) type/color for one prop, for the UI.
   const propTypeOf = (info: PropInfo): PropType => propOverrides[info.id]?.type ?? propType
-  const propColorOf = (info: PropInfo): string => propOverrides[info.id]?.color ?? defaultPropColor(info.orbit)
+  const propColorOf = (info: PropInfo): string =>
+    propOverrides[info.id]?.color ?? defaultPropColor(info.orbit)
   const setOverride = (id: number, patch: PropOverride) =>
     setPropOverrides((cur) => ({ ...cur, [id]: { ...cur[id], ...patch } }))
   // Which spin-style pickers to show: only for prop types actually on screen.
@@ -272,7 +345,8 @@ export function PatternAnimatorHarness() {
     return t === 'ring' ? ringSpin : t === 'club' ? clubSpin : { axis: 'x', reverse: false }
   }
   // Axis menu appropriate to a prop's type (rings/clubs get throw names).
-  const axisOptsFor = (t: PropType) => (t === 'ring' ? RING_AXIS_OPTS : t === 'club' ? CLUB_AXIS_OPTS : AXIS_OPTS)
+  const axisOptsFor = (t: PropType) =>
+    t === 'ring' ? RING_AXIS_OPTS : t === 'club' ? CLUB_AXIS_OPTS : AXIS_OPTS
   const [error, setError] = useState<string | null>(null)
   const [warnings, setWarnings] = useState<Violation[]>([])
   // Dismissible warnings (#2): the close button records the current warning
@@ -342,14 +416,24 @@ export function PatternAnimatorHarness() {
       path = sel.kind
       index = sel.index + 1
       a = ev[path][sel.index]
-      b = path === 'carryVia' ? (ev.carryVia[sel.index + 1] ?? ev.thr) : (ev.emptyVia[sel.index + 1] ?? nextCat)
+      b =
+        path === 'carryVia'
+          ? (ev.carryVia[sel.index + 1] ?? ev.thr)
+          : (ev.emptyVia[sel.index + 1] ?? nextCat)
     }
     setEditDoc(insertChoreoVia(editDoc, sel, path, index, midpoint(a, b)))
     setEditSel({ hand: sel.hand, slot: sel.slot, kind: path, index })
   }
   const removeVia = (sel: ChoreoPointRef) => {
     if (!editDoc || (sel.kind !== 'carryVia' && sel.kind !== 'emptyVia')) return
-    setEditDoc(removeChoreoVia(editDoc, { hand: sel.hand, slot: sel.slot, kind: sel.kind, index: sel.index }))
+    setEditDoc(
+      removeChoreoVia(editDoc, {
+        hand: sel.hand,
+        slot: sel.slot,
+        kind: sel.kind,
+        index: sel.index,
+      }),
+    )
     setEditSel(null)
   }
 
@@ -401,7 +485,8 @@ export function PatternAnimatorHarness() {
     return ev[editSel.kind][editSel.index]
   }, [editDoc, editSel])
   const setSelAxis = (axis: 0 | 1 | 2, value: number | string) => {
-    if (!editDoc || !editSel || !selPos || typeof value !== 'number' || !Number.isFinite(value)) return
+    if (!editDoc || !editSel || !selPos || typeof value !== 'number' || !Number.isFinite(value))
+      return
     const pos: Vec3 = [selPos[0], selPos[1], selPos[2]]
     pos[axis] = value
     setEditDoc(withChoreoPoint(editDoc, editSel, pos))
@@ -521,711 +606,794 @@ export function PatternAnimatorHarness() {
           remaining flex space and resizes live via mount.ts's
           ResizeObserver. */}
       <Stack gap="xs" p="xs">
-      <Paper withBorder shadow="md" radius="md" p="xs">
-        <Group gap="md" wrap="wrap" align="flex-end">
-          <Stack gap={4}>
-            <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-              Siteswap pattern
-            </Text>
-            <Group gap="xs" wrap="nowrap">
-              <TextInput
-                size="xs"
-                w={90}
-                value={ssText}
-                onChange={(e) => setSsText(e.currentTarget.value)}
-                onKeyDown={(e) => e.key === 'Enter' && applyPattern(ssText)}
-              />
-              <Button size="xs" onClick={() => applyPattern(ssText)}>
-                Apply
-              </Button>
-            </Group>
-          </Stack>
-
-          <Chip.Group
-            value={applied}
-            onChange={(v) => {
-              if (typeof v !== 'string') return
-              applyPattern(v)
-            }}
-          >
-            <Group gap={6}>
-              {QUICK_PATTERNS.map((p) => (
-                <Chip key={p} value={p} size="xs">
-                  {p}
-                </Chip>
-              ))}
-            </Group>
-          </Chip.Group>
-
-          <Divider orientation="vertical" />
-
-          <Stack gap={4}>
-            <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-              Choreography
-            </Text>
-            <Group gap="xs" wrap="nowrap">
-              <Select
-                size="xs"
-                w={170}
-                value={savedSel ? `${SAVED_PREFIX}${savedSel}` : preset}
-                onChange={(v) => {
-                  if (!v) return
-                  if (v.startsWith(SAVED_PREFIX)) loadSavedPreset(v.slice(SAVED_PREFIX.length))
-                  else choosePreset(v)
-                }}
-                allowDeselect={false}
-                data={[
-                  { group: 'Presets', items: Object.entries(PRESETS).map(([k, v]) => ({ value: k, label: v.label })) },
-                  ...(Object.keys(savedPresets).length > 0
-                    ? [
-                        {
-                          group: 'Saved',
-                          items: Object.keys(savedPresets).map((n) => ({ value: `${SAVED_PREFIX}${n}`, label: n })),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-              <Tooltip label={editDoc ? 'Close choreography editor' : 'Edit choreography'}>
-                <ActionIcon
-                  size="lg"
-                  variant={editDoc ? 'filled' : 'light'}
-                  aria-label="Edit choreography"
-                  aria-pressed={editDoc !== null}
-                  onClick={toggleEditor}
-                >
-                  <EditIcon size={16} />
-                </ActionIcon>
-              </Tooltip>
-            </Group>
-          </Stack>
-
-          <Divider orientation="vertical" />
-
-          <Stack gap={2} style={{ minWidth: 110 }}>
-            <Group gap={4} wrap="nowrap">
-              <MetronomeIcon size={13} />
-              <Text size="xs" c="dimmed">
-                Tempo: {tempo.toFixed(1)} beats/s
+        <Paper withBorder shadow="md" radius="md" p="xs">
+          <Group gap="md" wrap="wrap" align="flex-end">
+            <Stack gap={4}>
+              <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                Siteswap pattern
               </Text>
-            </Group>
-            <Slider size="xs" min={2} max={6} step={0.1} value={tempo} onChange={setTempo} label={null} />
-          </Stack>
-
-          <Stack gap={2} style={{ minWidth: 110 }}>
-            <Group gap={4} wrap="nowrap">
-              <SpeedIcon size={13} />
-              <Text size="xs" c="dimmed">
-                Speed: {speed.toFixed(2)}x
-              </Text>
-            </Group>
-            <Slider size="xs" min={0.1} max={2} step={0.05} value={speed} onChange={setSpeed} label={null} />
-          </Stack>
-          <Tooltip label="Slow motion">
-            <ActionIcon
-              size="lg"
-              variant={speed <= 0.25 ? 'filled' : 'light'}
-              aria-label="Slow motion"
-              aria-pressed={speed <= 0.25}
-              onClick={() => setSpeed(0.25)}
-            >
-              <SlowMotionIcon size={16} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Very fast">
-            <ActionIcon
-              size="lg"
-              variant={speed >= 2 ? 'filled' : 'light'}
-              aria-label="Very fast"
-              aria-pressed={speed >= 2}
-              onClick={() => setSpeed(2)}
-            >
-              <VeryFastIcon size={16} />
-            </ActionIcon>
-          </Tooltip>
-
-          <Stack gap={2} style={{ minWidth: 90 }}>
-            <Group gap={4} wrap="nowrap">
-              <DwellIcon size={13} />
-              <Text size="xs" c="dimmed">
-                Dwell: {dwellPct.toFixed(0)}%
-              </Text>
-            </Group>
-            <Slider size="xs" min={0} max={100} step={1} value={dwellPct} onChange={changeDwell} label={null} />
-          </Stack>
-          <Tooltip label="Hot potato (short dwell)">
-            <ActionIcon
-              size="lg"
-              variant={dwellPct <= 15 ? 'filled' : 'light'}
-              aria-label="Hot potato dwell"
-              aria-pressed={dwellPct <= 15}
-              onClick={() => changeDwell(15)}
-            >
-              <HotPotatoIcon size={16} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Cold potato (long dwell)">
-            <ActionIcon
-              size="lg"
-              variant={dwellPct >= 90 ? 'filled' : 'light'}
-              aria-label="Cold potato dwell"
-              aria-pressed={dwellPct >= 90}
-              onClick={() => changeDwell(90)}
-            >
-              <ColdPotatoIcon size={16} />
-            </ActionIcon>
-          </Tooltip>
-
-          <Popover width={280} position="bottom-end" withArrow shadow="md">
-            <Popover.Target>
-              <Tooltip label="Layers & view">
-                <ActionIcon size="lg" variant="default" aria-label="Layers & view settings">
-                  <LayersIcon size={18} />
-                </ActionIcon>
-              </Tooltip>
-            </Popover.Target>
-            <Popover.Dropdown style={{ maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
-              <Stack gap="sm">
-                <Title order={5}>Layers &amp; view</Title>
-
-                {activePreset.note ? (
-                  <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
-                    {activePreset.note}
-                  </Text>
-                ) : null}
-
-                <Stack gap={6}>
-                  <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                    Layers
-                  </Text>
-                  <Chip.Group multiple value={activeLayerKeys} onChange={handleLayersChange}>
-                    <Group gap={6}>
-                      <Chip value="props" size="xs">Props</Chip>
-                      <Chip value="hands" size="xs">Hands</Chip>
-                      <Chip value="traces" size="xs">Traces</Chip>
-                      <Chip value="body" size="xs">Body</Chip>
-                      <Chip value="floor" size="xs">Floor</Chip>
-                    </Group>
-                  </Chip.Group>
-                  <Group gap="md">
-                    <Switch
-                      size="xs"
-                      label="Follow cam"
-                      checked={follow}
-                      onChange={(e) => setFollow(e.currentTarget.checked)}
-                    />
-                    <Switch
-                      size="xs"
-                      label="Debug overlay"
-                      checked={debug}
-                      onChange={(e) => setDebug(e.currentTarget.checked)}
-                    />
-                  </Group>
-                  <Button
-                    size="xs"
-                    variant="subtle"
-                    onClick={() => animatorRef.current?.clearTraces()}
-                    style={{ alignSelf: 'flex-start' }}
-                  >
-                    Clear traces
-                  </Button>
-                </Stack>
-
-                <Divider />
-                <Text size="xs" c="dimmed" style={{ lineHeight: 1.5 }}>
-                  Drag orbit · shift/right-drag pan · wheel/pinch zoom · double-click reset.
-                </Text>
-              </Stack>
-            </Popover.Dropdown>
-          </Popover>
-
-          <Popover width={280} position="bottom-end" withArrow shadow="md">
-            <Popover.Target>
-              <Tooltip label="Props: shapes, colors & spin">
-                <ActionIcon size="lg" variant="default" aria-label="Prop settings">
-                  <PropColorsIcon size={18} />
-                </ActionIcon>
-              </Tooltip>
-            </Popover.Target>
-            <Popover.Dropdown style={{ maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
-              <Stack gap={8}>
-                <Group justify="space-between" align="center">
-                  <Title order={5}>Props</Title>
-                  {Object.keys(propOverrides).length > 0 ? (
-                    <Button size="compact-xs" variant="subtle" color={neutralColor} onClick={() => setPropOverrides({})}>
-                      Reset props
-                    </Button>
-                  ) : null}
-                </Group>
-                <SegmentedControl
+              <Group gap="xs" wrap="nowrap">
+                <TextInput
                   size="xs"
-                  fullWidth
-                  value={propType}
-                  onChange={(v) => setPropType(v as PropType)}
-                  data={PROP_TYPES.map((t) => ({ value: t, label: PROP_LABELS[t] }))}
+                  w={90}
+                  value={ssText}
+                  onChange={(e) => setSsText(e.currentTarget.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && applyPattern(ssText)}
                 />
+                <Button size="xs" onClick={() => applyPattern(ssText)}>
+                  Apply
+                </Button>
+              </Group>
+            </Stack>
 
-                {anyType('ring') ? (
-                  <Group gap={6} align="flex-end" wrap="nowrap">
-                    <Select
-                      size="xs"
-                      label="Ring spin"
-                      style={{ flex: 1 }}
-                      value={ringSpin.axis}
-                      onChange={(v) => v && setRingSpin((s) => ({ ...s, axis: v as SpinAxis }))}
-                      allowDeselect={false}
-                      data={RING_AXIS_OPTS}
-                    />
-                    <Switch
-                      size="xs"
-                      label="Reverse"
-                      pt={4}
-                      checked={ringSpin.reverse}
-                      disabled={ringSpin.axis === 'none'}
-                      onChange={(e) => setRingSpin((s) => ({ ...s, reverse: e.currentTarget.checked }))}
-                    />
-                  </Group>
-                ) : null}
-                {anyType('club') ? (
-                  <Group gap={6} align="flex-end" wrap="nowrap">
-                    <Select
-                      size="xs"
-                      label="Club spin"
-                      style={{ flex: 1 }}
-                      value={clubSpin.axis}
-                      onChange={(v) => v && setClubSpin((s) => ({ ...s, axis: v as SpinAxis }))}
-                      allowDeselect={false}
-                      data={CLUB_AXIS_OPTS}
-                    />
-                    <Switch
-                      size="xs"
-                      label="Reverse"
-                      pt={4}
-                      checked={clubSpin.reverse}
-                      disabled={clubSpin.axis === 'none'}
-                      onChange={(e) => setClubSpin((s) => ({ ...s, reverse: e.currentTarget.checked }))}
-                    />
-                  </Group>
-                ) : null}
+            <Chip.Group
+              value={applied}
+              onChange={(v) => {
+                if (typeof v !== 'string') return
+                applyPattern(v)
+              }}
+            >
+              <Group gap={6}>
+                {QUICK_PATTERNS.map((p) => (
+                  <Chip key={p} value={p} size="xs">
+                    {p}
+                  </Chip>
+                ))}
+              </Group>
+            </Chip.Group>
 
-                <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
-                  Spin follows the throw height -- a 3 is a single, a 5 a double. Each prop below can be its own
-                  shape and color.
+            <Divider orientation="vertical" />
+
+            <Stack gap={4}>
+              <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                Choreography
+              </Text>
+              <Group gap="xs" wrap="nowrap">
+                <Select
+                  size="xs"
+                  w={170}
+                  value={savedSel ? `${SAVED_PREFIX}${savedSel}` : preset}
+                  onChange={(v) => {
+                    if (!v) return
+                    if (v.startsWith(SAVED_PREFIX)) loadSavedPreset(v.slice(SAVED_PREFIX.length))
+                    else choosePreset(v)
+                  }}
+                  allowDeselect={false}
+                  data={[
+                    {
+                      group: 'Presets',
+                      items: Object.entries(PRESETS).map(([k, v]) => ({
+                        value: k,
+                        label: v.label,
+                      })),
+                    },
+                    ...(Object.keys(savedPresets).length > 0
+                      ? [
+                          {
+                            group: 'Saved',
+                            items: Object.keys(savedPresets).map((n) => ({
+                              value: `${SAVED_PREFIX}${n}`,
+                              label: n,
+                            })),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+                <Tooltip label={editDoc ? 'Close choreography editor' : 'Edit choreography'}>
+                  <ActionIcon
+                    size="lg"
+                    variant={editDoc ? 'filled' : 'light'}
+                    aria-label="Edit choreography"
+                    aria-pressed={editDoc !== null}
+                    onClick={toggleEditor}
+                  >
+                    <EditIcon size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              </Group>
+            </Stack>
+
+            <Divider orientation="vertical" />
+
+            <Stack gap={2} style={{ minWidth: 110 }}>
+              <Group gap={4} wrap="nowrap">
+                <MetronomeIcon size={13} />
+                <Text size="xs" c="dimmed">
+                  Tempo: {tempo.toFixed(1)} beats/s
                 </Text>
-                <Stack gap={8}>
-                  {propInfos.map((info, i) => {
-                    const t = propTypeOf(info)
-                    const spin = propSpinOf(info)
-                    return (
-                      <Stack key={info.id} gap={4}>
-                        <Group gap={6} wrap="nowrap">
-                          <Text size="xs" c="dimmed" w={48} style={{ flexShrink: 0 }}>
-                            Prop {i + 1}
-                          </Text>
-                          <Select
-                            size="xs"
-                            w={80}
-                            value={t}
-                            onChange={(v) => v && setOverride(info.id, { type: v as PropType })}
-                            allowDeselect={false}
-                            data={PROP_TYPES.map((pt) => ({ value: pt, label: PROP_LABELS_ONE[pt] }))}
-                          />
-                          <ColorInput
-                            size="xs"
-                            style={{ flex: 1 }}
-                            format="hex"
-                            value={propColorOf(info)}
-                            onChange={(v) => setOverride(info.id, { color: v })}
-                            swatches={animatorPropColors}
-                            aria-label={`Prop ${i + 1} color`}
-                          />
-                        </Group>
-                        {t !== 'ball' ? (
-                          <Group gap={6} wrap="nowrap" pl={54}>
-                            <Select
-                              size="xs"
-                              style={{ flex: 1 }}
-                              value={spin.axis}
-                              onChange={(v) => v && setOverride(info.id, { spin: { ...spin, axis: v as SpinAxis } })}
-                              allowDeselect={false}
-                              data={axisOptsFor(t)}
-                              aria-label={`Prop ${i + 1} spin axis`}
-                            />
-                            <Switch
-                              size="xs"
-                              label="Rev"
-                              pt={4}
-                              checked={spin.reverse}
-                              disabled={spin.axis === 'none'}
-                              onChange={(e) =>
-                                setOverride(info.id, { spin: { ...spin, reverse: e.currentTarget.checked } })
-                              }
-                              aria-label={`Prop ${i + 1} reverse spin`}
-                            />
-                          </Group>
-                        ) : null}
-                      </Stack>
-                    )
-                  })}
-                </Stack>
-              </Stack>
-            </Popover.Dropdown>
-          </Popover>
-        </Group>
-      </Paper>
+              </Group>
+              <Slider
+                size="xs"
+                min={2}
+                max={6}
+                step={0.1}
+                value={tempo}
+                onChange={setTempo}
+                label={null}
+              />
+            </Stack>
 
-      {error ? (
-        <Alert color={dangerColor} title="Invalid pattern" style={{ maxWidth: 320, alignSelf: 'flex-start' }}>
-          {error}
-        </Alert>
-      ) : null}
+            <Stack gap={2} style={{ minWidth: 110 }}>
+              <Group gap={4} wrap="nowrap">
+                <SpeedIcon size={13} />
+                <Text size="xs" c="dimmed">
+                  Speed: {speed.toFixed(2)}x
+                </Text>
+              </Group>
+              <Slider
+                size="xs"
+                min={0.1}
+                max={2}
+                step={0.05}
+                value={speed}
+                onChange={setSpeed}
+                label={null}
+              />
+            </Stack>
+            <Tooltip label="Slow motion">
+              <ActionIcon
+                size="lg"
+                variant={speed <= 0.25 ? 'filled' : 'light'}
+                aria-label="Slow motion"
+                aria-pressed={speed <= 0.25}
+                onClick={() => setSpeed(0.25)}
+              >
+                <SlowMotionIcon size={16} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Very fast">
+              <ActionIcon
+                size="lg"
+                variant={speed >= 2 ? 'filled' : 'light'}
+                aria-label="Very fast"
+                aria-pressed={speed >= 2}
+                onClick={() => setSpeed(2)}
+              >
+                <VeryFastIcon size={16} />
+              </ActionIcon>
+            </Tooltip>
 
-      {!error && warnings.length > 0 && !warningsDismissed ? (
-        <Alert
-          color={warningColor}
-          title={`Choreography warnings (${warningSummary})`}
-          withCloseButton
-          closeButtonLabel="Dismiss warnings"
-          onClose={() => setDismissedSig(warningSig)}
-          style={{ maxWidth: 360, alignSelf: 'flex-start' }}
-        >
-          <Stack gap={8}>
-            {[...new Set(warnings.map((w) => w.kind))].map((kind) => {
-              const info = WARNING_INFO[kind]
-              const details = warnings.filter((w) => w.kind === kind)
-              return (
-                <Stack key={kind} gap={2}>
-                  <Text size="xs" fw={600}>
-                    {info?.label ?? kind} · {details.length}
-                  </Text>
-                  {info ? (
+            <Stack gap={2} style={{ minWidth: 90 }}>
+              <Group gap={4} wrap="nowrap">
+                <DwellIcon size={13} />
+                <Text size="xs" c="dimmed">
+                  Dwell: {dwellPct.toFixed(0)}%
+                </Text>
+              </Group>
+              <Slider
+                size="xs"
+                min={0}
+                max={100}
+                step={1}
+                value={dwellPct}
+                onChange={changeDwell}
+                label={null}
+              />
+            </Stack>
+            <Tooltip label="Hot potato (short dwell)">
+              <ActionIcon
+                size="lg"
+                variant={dwellPct <= 15 ? 'filled' : 'light'}
+                aria-label="Hot potato dwell"
+                aria-pressed={dwellPct <= 15}
+                onClick={() => changeDwell(15)}
+              >
+                <HotPotatoIcon size={16} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Cold potato (long dwell)">
+              <ActionIcon
+                size="lg"
+                variant={dwellPct >= 90 ? 'filled' : 'light'}
+                aria-label="Cold potato dwell"
+                aria-pressed={dwellPct >= 90}
+                onClick={() => changeDwell(90)}
+              >
+                <ColdPotatoIcon size={16} />
+              </ActionIcon>
+            </Tooltip>
+
+            <Popover width={280} position="bottom-end" withArrow shadow="md">
+              <Popover.Target>
+                <Tooltip label="Layers & view">
+                  <ActionIcon size="lg" variant="default" aria-label="Layers & view settings">
+                    <LayersIcon size={18} />
+                  </ActionIcon>
+                </Tooltip>
+              </Popover.Target>
+              <Popover.Dropdown style={{ maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
+                <Stack gap="sm">
+                  <Title order={5}>Layers &amp; view</Title>
+
+                  {activePreset.note ? (
                     <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
-                      {info.explain}
+                      {activePreset.note}
                     </Text>
                   ) : null}
-                </Stack>
-              )
-            })}
-            <Text size="xs" c="dimmed" fs="italic">
-              A ⚠ marker in the scene points to each reach/collision spot.
-            </Text>
-          </Stack>
-        </Alert>
-      ) : null}
-      </Stack>
 
-      <div ref={stageRef} style={{ position: 'relative', flex: 1, minHeight: 0, background: bodyColor }}>
-      <PatternAnimator
-        ref={animatorRef}
-        pattern={applied}
-        preset={preset}
-        dwellPct={dwellPct}
-        tempo={tempo}
-        speed={speed}
-        playing={playing}
-        layers={layers}
-        prop={prop}
-        palette={animatorPalette}
-        follow={follow}
-        overlay={false}
-        background={bodyColor}
-        dark={colorScheme === 'dark'}
-        debug={debug}
-        onError={setError}
-        onWarnings={setWarnings}
-        onProps={handleProps}
-        choreoEdit={choreoEdit}
-      />
-
-      {editDoc ? (
-        <Paper
-          withBorder
-          shadow="md"
-          radius="md"
-          p="xs"
-          style={{ position: 'absolute', top: 12, left: 12, zIndex: 10, width: 250 }}
-        >
-          <Stack gap={8}>
-            <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-              Choreography editor
-            </Text>
-            <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
-              Drag a control point to move it in the camera-parallel plane; orbit the camera to reach
-              the other axes. Control points are translucent with a bright rim so they read apart from
-              the balls; the selected one is enlarged. Faint path = empty hand.
-            </Text>
-            <Group gap={6}>
-              {EDITOR_LEGEND.map(({ label, color }) => (
-                <Group key={label} gap={4} wrap="nowrap">
-                  <span
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: '50%',
-                      background: color,
-                      display: 'inline-block',
-                    }}
-                  />
-                  <Text size="xs" c="dimmed">
-                    {label}
-                  </Text>
-                </Group>
-              ))}
-            </Group>
-            {editSel && selPos ? (
-              <Stack gap={4}>
-                <Text size="xs" fw={600}>
-                  {pointLabel(editSel)}
-                </Text>
-                <Group gap={4} wrap="nowrap">
-                  {(['x', 'y', 'z'] as const).map((axisLabel, axis) => (
-                    <NumberInput
-                      key={axisLabel}
-                      size="xs"
-                      w={78}
-                      leftSection={
-                        <Text size="xs" c="dimmed">
-                          {axisLabel}
-                        </Text>
-                      }
-                      value={Math.round(selPos[axis] * 10) / 10}
-                      step={1}
-                      onChange={(v) => setSelAxis(axis as 0 | 1 | 2, v)}
-                      hideControls
-                      aria-label={`Selected point ${axisLabel} (cm)`}
-                    />
-                  ))}
-                </Group>
-                <Group gap={6}>
-                  <Button
-                    size="xs"
-                    variant="light"
-                    leftSection={<AddIcon size={12} />}
-                    onClick={() => addViaAfter(editSel)}
-                  >
-                    {editSel.kind === 'cat' ? 'Add carry via' : editSel.kind === 'thr' ? 'Add empty via' : 'Add point'}
-                  </Button>
-                  {editSel.kind === 'carryVia' || editSel.kind === 'emptyVia' ? (
+                  <Stack gap={6}>
+                    <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                      Layers
+                    </Text>
+                    <Chip.Group multiple value={activeLayerKeys} onChange={handleLayersChange}>
+                      <Group gap={6}>
+                        <Chip value="props" size="xs">
+                          Props
+                        </Chip>
+                        <Chip value="hands" size="xs">
+                          Hands
+                        </Chip>
+                        <Chip value="traces" size="xs">
+                          Traces
+                        </Chip>
+                        <Chip value="body" size="xs">
+                          Body
+                        </Chip>
+                        <Chip value="floor" size="xs">
+                          Floor
+                        </Chip>
+                      </Group>
+                    </Chip.Group>
+                    <Group gap="md">
+                      <Switch
+                        size="xs"
+                        label="Follow cam"
+                        checked={follow}
+                        onChange={(e) => setFollow(e.currentTarget.checked)}
+                      />
+                      <Switch
+                        size="xs"
+                        label="Debug overlay"
+                        checked={debug}
+                        onChange={(e) => setDebug(e.currentTarget.checked)}
+                      />
+                    </Group>
                     <Button
                       size="xs"
                       variant="subtle"
-                      color={dangerColor}
-                      leftSection={<DeleteIcon size={12} />}
-                      onClick={() => removeVia(editSel)}
+                      onClick={() => animatorRef.current?.clearTraces()}
+                      style={{ alignSelf: 'flex-start' }}
                     >
-                      Remove
+                      Clear traces
                     </Button>
-                  ) : null}
-                </Group>
-              </Stack>
-            ) : (
-              <Text size="xs" c="dimmed">
-                Click or drag a point to select it, then add or remove via points to shape the path.
-              </Text>
-            )}
-            <Divider />
-            <Group gap="xs" wrap="nowrap">
-              <TextInput
-                size="xs"
-                placeholder="Preset name"
-                value={presetName}
-                onChange={(e) => setPresetName(e.currentTarget.value)}
-                onKeyDown={(e) => e.key === 'Enter' && saveCurrentPreset()}
-                style={{ flex: 1 }}
-                aria-label="Preset name"
-              />
-              <Tooltip label="Save choreography to this browser">
-                <ActionIcon
-                  size="lg"
-                  variant="light"
-                  aria-label="Save preset"
-                  disabled={!presetName.trim()}
-                  onClick={saveCurrentPreset}
-                >
-                  <SaveIcon size={16} />
-                </ActionIcon>
-              </Tooltip>
-              {savedSel ? (
-                <Tooltip label={`Delete saved "${savedSel}"`}>
-                  <ActionIcon
-                    size="lg"
-                    variant="subtle"
-                    color={dangerColor}
-                    aria-label="Delete saved preset"
-                    onClick={() => deleteSavedPreset(savedSel)}
-                  >
-                    <DeleteIcon size={16} />
+                  </Stack>
+
+                  <Divider />
+                  <Text size="xs" c="dimmed" style={{ lineHeight: 1.5 }}>
+                    Drag orbit · shift/right-drag pan · wheel/pinch zoom · double-click reset.
+                  </Text>
+                </Stack>
+              </Popover.Dropdown>
+            </Popover>
+
+            <Popover width={280} position="bottom-end" withArrow shadow="md">
+              <Popover.Target>
+                <Tooltip label="Props: shapes, colors & spin">
+                  <ActionIcon size="lg" variant="default" aria-label="Prop settings">
+                    <PropColorsIcon size={18} />
                   </ActionIcon>
                 </Tooltip>
-              ) : null}
-            </Group>
-            <Group gap="xs">
-              <CopyButton value={JSON.stringify(editDoc, null, 2)}>
-                {({ copied, copy }) => (
-                  <Button size="xs" variant="light" onClick={copy}>
-                    {copied ? 'Copied' : 'Copy JSON'}
-                  </Button>
-                )}
-              </CopyButton>
-              <CopyButton value={jlHandsExport}>
-                {({ copied, copy }) => (
-                  <Tooltip label="Juggling Lab hands= string, e.g. paste into jugglinglab.org's hands= field">
-                    <Button size="xs" variant="light" leftSection={<ExportIcon size={12} />} onClick={copy}>
-                      {copied ? 'Copied' : 'JL hands'}
-                    </Button>
-                  </Tooltip>
-                )}
-              </CopyButton>
-              <Button
-                size="xs"
-                variant="subtle"
-                onClick={() => {
-                  setEditSel(null)
-                  setEditDoc(baseEditDoc())
-                }}
-              >
-                Reset
-              </Button>
-            </Group>
-          </Stack>
-        </Paper>
-      ) : null}
+              </Popover.Target>
+              <Popover.Dropdown style={{ maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
+                <Stack gap={8}>
+                  <Group justify="space-between" align="center">
+                    <Title order={5}>Props</Title>
+                    {Object.keys(propOverrides).length > 0 ? (
+                      <Button
+                        size="compact-xs"
+                        variant="subtle"
+                        color={neutralColor}
+                        onClick={() => setPropOverrides({})}
+                      >
+                        Reset props
+                      </Button>
+                    ) : null}
+                  </Group>
+                  <SegmentedControl
+                    size="xs"
+                    fullWidth
+                    value={propType}
+                    onChange={(v) => setPropType(v as PropType)}
+                    data={PROP_TYPES.map((t) => ({ value: t, label: PROP_LABELS[t] }))}
+                  />
 
-      <Paper
-        withBorder
-        shadow="md"
-        radius="xl"
-        p={4}
-        style={{ position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 10 }}
+                  {anyType('ring') ? (
+                    <Group gap={6} align="flex-end" wrap="nowrap">
+                      <Select
+                        size="xs"
+                        label="Ring spin"
+                        style={{ flex: 1 }}
+                        value={ringSpin.axis}
+                        onChange={(v) => v && setRingSpin((s) => ({ ...s, axis: v as SpinAxis }))}
+                        allowDeselect={false}
+                        data={RING_AXIS_OPTS}
+                      />
+                      <Switch
+                        size="xs"
+                        label="Reverse"
+                        pt={4}
+                        checked={ringSpin.reverse}
+                        disabled={ringSpin.axis === 'none'}
+                        onChange={(e) =>
+                          setRingSpin((s) => ({ ...s, reverse: e.currentTarget.checked }))
+                        }
+                      />
+                    </Group>
+                  ) : null}
+                  {anyType('club') ? (
+                    <Group gap={6} align="flex-end" wrap="nowrap">
+                      <Select
+                        size="xs"
+                        label="Club spin"
+                        style={{ flex: 1 }}
+                        value={clubSpin.axis}
+                        onChange={(v) => v && setClubSpin((s) => ({ ...s, axis: v as SpinAxis }))}
+                        allowDeselect={false}
+                        data={CLUB_AXIS_OPTS}
+                      />
+                      <Switch
+                        size="xs"
+                        label="Reverse"
+                        pt={4}
+                        checked={clubSpin.reverse}
+                        disabled={clubSpin.axis === 'none'}
+                        onChange={(e) =>
+                          setClubSpin((s) => ({ ...s, reverse: e.currentTarget.checked }))
+                        }
+                      />
+                    </Group>
+                  ) : null}
+
+                  <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
+                    Spin follows the throw height -- a 3 is a single, a 5 a double. Each prop below
+                    can be its own shape and color.
+                  </Text>
+                  <Stack gap={8}>
+                    {propInfos.map((info, i) => {
+                      const t = propTypeOf(info)
+                      const spin = propSpinOf(info)
+                      return (
+                        <Stack key={info.id} gap={4}>
+                          <Group gap={6} wrap="nowrap">
+                            <Text size="xs" c="dimmed" w={48} style={{ flexShrink: 0 }}>
+                              Prop {i + 1}
+                            </Text>
+                            <Select
+                              size="xs"
+                              w={80}
+                              value={t}
+                              onChange={(v) => v && setOverride(info.id, { type: v as PropType })}
+                              allowDeselect={false}
+                              data={PROP_TYPES.map((pt) => ({
+                                value: pt,
+                                label: PROP_LABELS_ONE[pt],
+                              }))}
+                            />
+                            <ColorInput
+                              size="xs"
+                              style={{ flex: 1 }}
+                              format="hex"
+                              value={propColorOf(info)}
+                              onChange={(v) => setOverride(info.id, { color: v })}
+                              swatches={animatorPropColors}
+                              aria-label={`Prop ${i + 1} color`}
+                            />
+                          </Group>
+                          {t !== 'ball' ? (
+                            <Group gap={6} wrap="nowrap" pl={54}>
+                              <Select
+                                size="xs"
+                                style={{ flex: 1 }}
+                                value={spin.axis}
+                                onChange={(v) =>
+                                  v &&
+                                  setOverride(info.id, { spin: { ...spin, axis: v as SpinAxis } })
+                                }
+                                allowDeselect={false}
+                                data={axisOptsFor(t)}
+                                aria-label={`Prop ${i + 1} spin axis`}
+                              />
+                              <Switch
+                                size="xs"
+                                label="Rev"
+                                pt={4}
+                                checked={spin.reverse}
+                                disabled={spin.axis === 'none'}
+                                onChange={(e) =>
+                                  setOverride(info.id, {
+                                    spin: { ...spin, reverse: e.currentTarget.checked },
+                                  })
+                                }
+                                aria-label={`Prop ${i + 1} reverse spin`}
+                              />
+                            </Group>
+                          ) : null}
+                        </Stack>
+                      )
+                    })}
+                  </Stack>
+                </Stack>
+              </Popover.Dropdown>
+            </Popover>
+          </Group>
+        </Paper>
+
+        {error ? (
+          <Alert
+            color={dangerColor}
+            title="Invalid pattern"
+            style={{ maxWidth: 320, alignSelf: 'flex-start' }}
+          >
+            {error}
+          </Alert>
+        ) : null}
+
+        {!error && warnings.length > 0 && !warningsDismissed ? (
+          <Alert
+            color={warningColor}
+            title={`Choreography warnings (${warningSummary})`}
+            withCloseButton
+            closeButtonLabel="Dismiss warnings"
+            onClose={() => setDismissedSig(warningSig)}
+            style={{ maxWidth: 360, alignSelf: 'flex-start' }}
+          >
+            <Stack gap={8}>
+              {[...new Set(warnings.map((w) => w.kind))].map((kind) => {
+                const info = WARNING_INFO[kind]
+                const details = warnings.filter((w) => w.kind === kind)
+                return (
+                  <Stack key={kind} gap={2}>
+                    <Text size="xs" fw={600}>
+                      {info?.label ?? kind} · {details.length}
+                    </Text>
+                    {info ? (
+                      <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
+                        {info.explain}
+                      </Text>
+                    ) : null}
+                  </Stack>
+                )
+              })}
+              <Text size="xs" c="dimmed" fs="italic">
+                A ⚠ marker in the scene points to each reach/collision spot.
+              </Text>
+            </Stack>
+          </Alert>
+        ) : null}
+      </Stack>
+
+      <div
+        ref={stageRef}
+        style={{ position: 'relative', flex: 1, minHeight: 0, background: bodyColor }}
       >
-        <Group gap={4}>
-          <Tooltip label="Step back one frame">
-            <ActionIcon
-              size="sm"
-              variant="subtle"
-              disabled={playing}
-              aria-label="Step back one frame"
-              onClick={() => animatorRef.current?.stepFrame(-1)}
-            >
-              <FrameBackIcon size={14} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Step back one beat">
-            <ActionIcon
-              size="lg"
-              variant="subtle"
-              disabled={playing}
-              aria-label="Step back one beat"
-              onClick={() => animatorRef.current?.stepBeats(-1)}
-            >
-              <BeatBackIcon size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label={playing ? 'Pause' : 'Play'}>
-            <ActionIcon
-              size="lg"
-              variant="filled"
-              aria-label={playing ? 'Pause' : 'Play'}
-              onClick={() => setPlaying((p) => !p)}
-            >
-              {playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Step forward one beat">
-            <ActionIcon
-              size="lg"
-              variant="subtle"
-              disabled={playing}
-              aria-label="Step forward one beat"
-              onClick={() => animatorRef.current?.stepBeats(1)}
-            >
-              <BeatForwardIcon size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Step forward one frame">
-            <ActionIcon
-              size="sm"
-              variant="subtle"
-              disabled={playing}
-              aria-label="Step forward one frame"
-              onClick={() => animatorRef.current?.stepFrame(1)}
-            >
-              <FrameForwardIcon size={14} />
-            </ActionIcon>
-          </Tooltip>
-          <Divider orientation="vertical" />
-          <Tooltip label={layers.traces ? 'Hide orbits' : 'Show orbits'}>
-            <ActionIcon
-              size="lg"
-              variant={layers.traces ? 'filled' : 'subtle'}
-              aria-label={layers.traces ? 'Hide orbits' : 'Show orbits'}
-              aria-pressed={layers.traces}
-              onClick={() => setLayers((prev) => ({ ...prev, traces: !prev.traces }))}
-            >
-              <TrailsIcon size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Reset camera">
-            <ActionIcon
-              size="lg"
-              variant="subtle"
-              aria-label="Reset camera"
-              onClick={() => animatorRef.current?.resetCamera()}
-            >
-              <ResetCameraIcon size={18} />
-            </ActionIcon>
-          </Tooltip>
-          {(() => {
-            const cur = CAM_VIEWS.find((v) => v.value === camView) ?? CAM_VIEWS[0]
-            const CamIcon = cur.Icon
-            return (
-              <Tooltip label={`${cur.label} · click to cycle`}>
-                <ActionIcon
-                  size="lg"
-                  variant={camView === 'front' ? 'subtle' : 'filled'}
-                  aria-label={`Camera: ${cur.label}. Click to cycle views.`}
-                  onClick={cycleCamView}
+        <PatternAnimator
+          ref={animatorRef}
+          pattern={applied}
+          preset={preset}
+          dwellPct={dwellPct}
+          tempo={tempo}
+          speed={speed}
+          playing={playing}
+          layers={layers}
+          prop={prop}
+          palette={animatorPalette}
+          follow={follow}
+          overlay={false}
+          background={bodyColor}
+          dark={colorScheme === 'dark'}
+          debug={debug}
+          onError={setError}
+          onWarnings={setWarnings}
+          onProps={handleProps}
+          choreoEdit={choreoEdit}
+        />
+
+        {editDoc ? (
+          <Paper
+            withBorder
+            shadow="md"
+            radius="md"
+            p="xs"
+            style={{ position: 'absolute', top: 12, left: 12, zIndex: 10, width: 250 }}
+          >
+            <Stack gap={8}>
+              <Text size="xs" fw={600} tt="uppercase" c="dimmed">
+                Choreography editor
+              </Text>
+              <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
+                Drag a control point to move it in the camera-parallel plane; orbit the camera to
+                reach the other axes. Control points are translucent with a bright rim so they read
+                apart from the balls; the selected one is enlarged. Faint path = empty hand.
+              </Text>
+              <Group gap={6}>
+                {EDITOR_LEGEND.map(({ label, color }) => (
+                  <Group key={label} gap={4} wrap="nowrap">
+                    <span
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        background: color,
+                        display: 'inline-block',
+                      }}
+                    />
+                    <Text size="xs" c="dimmed">
+                      {label}
+                    </Text>
+                  </Group>
+                ))}
+              </Group>
+              {editSel && selPos ? (
+                <Stack gap={4}>
+                  <Text size="xs" fw={600}>
+                    {pointLabel(editSel)}
+                  </Text>
+                  <Group gap={4} wrap="nowrap">
+                    {(['x', 'y', 'z'] as const).map((axisLabel, axis) => (
+                      <NumberInput
+                        key={axisLabel}
+                        size="xs"
+                        w={78}
+                        leftSection={
+                          <Text size="xs" c="dimmed">
+                            {axisLabel}
+                          </Text>
+                        }
+                        value={Math.round(selPos[axis] * 10) / 10}
+                        step={1}
+                        onChange={(v) => setSelAxis(axis as 0 | 1 | 2, v)}
+                        hideControls
+                        aria-label={`Selected point ${axisLabel} (cm)`}
+                      />
+                    ))}
+                  </Group>
+                  <Group gap={6}>
+                    <Button
+                      size="xs"
+                      variant="light"
+                      leftSection={<AddIcon size={12} />}
+                      onClick={() => addViaAfter(editSel)}
+                    >
+                      {editSel.kind === 'cat'
+                        ? 'Add carry via'
+                        : editSel.kind === 'thr'
+                          ? 'Add empty via'
+                          : 'Add point'}
+                    </Button>
+                    {editSel.kind === 'carryVia' || editSel.kind === 'emptyVia' ? (
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color={dangerColor}
+                        leftSection={<DeleteIcon size={12} />}
+                        onClick={() => removeVia(editSel)}
+                      >
+                        Remove
+                      </Button>
+                    ) : null}
+                  </Group>
+                </Stack>
+              ) : (
+                <Text size="xs" c="dimmed">
+                  Click or drag a point to select it, then add or remove via points to shape the
+                  path.
+                </Text>
+              )}
+              <Divider />
+              <Group gap="xs" wrap="nowrap">
+                <TextInput
+                  size="xs"
+                  placeholder="Preset name"
+                  value={presetName}
+                  onChange={(e) => setPresetName(e.currentTarget.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && saveCurrentPreset()}
+                  style={{ flex: 1 }}
+                  aria-label="Preset name"
+                />
+                <Tooltip label="Save choreography to this browser">
+                  <ActionIcon
+                    size="lg"
+                    variant="light"
+                    aria-label="Save preset"
+                    disabled={!presetName.trim()}
+                    onClick={saveCurrentPreset}
+                  >
+                    <SaveIcon size={16} />
+                  </ActionIcon>
+                </Tooltip>
+                {savedSel ? (
+                  <Tooltip label={`Delete saved "${savedSel}"`}>
+                    <ActionIcon
+                      size="lg"
+                      variant="subtle"
+                      color={dangerColor}
+                      aria-label="Delete saved preset"
+                      onClick={() => deleteSavedPreset(savedSel)}
+                    >
+                      <DeleteIcon size={16} />
+                    </ActionIcon>
+                  </Tooltip>
+                ) : null}
+              </Group>
+              <Group gap="xs">
+                <CopyButton value={JSON.stringify(editDoc, null, 2)}>
+                  {({ copied, copy }) => (
+                    <Button size="xs" variant="light" onClick={copy}>
+                      {copied ? 'Copied' : 'Copy JSON'}
+                    </Button>
+                  )}
+                </CopyButton>
+                <CopyButton value={jlHandsExport}>
+                  {({ copied, copy }) => (
+                    <Tooltip label="Juggling Lab hands= string, e.g. paste into jugglinglab.org's hands= field">
+                      <Button
+                        size="xs"
+                        variant="light"
+                        leftSection={<ExportIcon size={12} />}
+                        onClick={copy}
+                      >
+                        {copied ? 'Copied' : 'JL hands'}
+                      </Button>
+                    </Tooltip>
+                  )}
+                </CopyButton>
+                <Button
+                  size="xs"
+                  variant="subtle"
+                  onClick={() => {
+                    setEditSel(null)
+                    setEditDoc(baseEditDoc())
+                  }}
                 >
-                  <CamIcon size={18} />
-                </ActionIcon>
-              </Tooltip>
-            )
-          })()}
-          <Divider orientation="vertical" />
-          <Tooltip label="Snapshot (download PNG)">
-            <ActionIcon
-              size="lg"
-              variant="subtle"
-              aria-label="Snapshot canvas as PNG"
-              onClick={takeSnapshot}
-            >
-              <SnapshotIcon size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label={recording ? 'Stop recording (download video)' : 'Record video'}>
-            <ActionIcon
-              size="lg"
-              variant={recording ? 'filled' : 'subtle'}
-              color={recording ? recordingColor : undefined}
-              aria-label={recording ? 'Stop recording' : 'Record video'}
-              aria-pressed={recording}
-              onClick={toggleRecording}
-            >
-              {recording ? <StopIcon size={18} /> : <RecordIcon size={18} />}
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label={isFullscreen ? 'Exit full screen' : 'Full screen'}>
-            <ActionIcon
-              size="lg"
-              variant="subtle"
-              aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
-              onClick={toggleFullscreen}
-            >
-              {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
-            </ActionIcon>
-          </Tooltip>
-        </Group>
-      </Paper>
+                  Reset
+                </Button>
+              </Group>
+            </Stack>
+          </Paper>
+        ) : null}
+
+        <Paper
+          withBorder
+          shadow="md"
+          radius="xl"
+          p={4}
+          style={{
+            position: 'absolute',
+            bottom: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 10,
+          }}
+        >
+          <Group gap={4}>
+            <Tooltip label="Step back one frame">
+              <ActionIcon
+                size="sm"
+                variant="subtle"
+                disabled={playing}
+                aria-label="Step back one frame"
+                onClick={() => animatorRef.current?.stepFrame(-1)}
+              >
+                <FrameBackIcon size={14} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Step back one beat">
+              <ActionIcon
+                size="lg"
+                variant="subtle"
+                disabled={playing}
+                aria-label="Step back one beat"
+                onClick={() => animatorRef.current?.stepBeats(-1)}
+              >
+                <BeatBackIcon size={18} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label={playing ? 'Pause' : 'Play'}>
+              <ActionIcon
+                size="lg"
+                variant="filled"
+                aria-label={playing ? 'Pause' : 'Play'}
+                onClick={() => setPlaying((p) => !p)}
+              >
+                {playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Step forward one beat">
+              <ActionIcon
+                size="lg"
+                variant="subtle"
+                disabled={playing}
+                aria-label="Step forward one beat"
+                onClick={() => animatorRef.current?.stepBeats(1)}
+              >
+                <BeatForwardIcon size={18} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Step forward one frame">
+              <ActionIcon
+                size="sm"
+                variant="subtle"
+                disabled={playing}
+                aria-label="Step forward one frame"
+                onClick={() => animatorRef.current?.stepFrame(1)}
+              >
+                <FrameForwardIcon size={14} />
+              </ActionIcon>
+            </Tooltip>
+            <Divider orientation="vertical" />
+            <Tooltip label={layers.traces ? 'Hide orbits' : 'Show orbits'}>
+              <ActionIcon
+                size="lg"
+                variant={layers.traces ? 'filled' : 'subtle'}
+                aria-label={layers.traces ? 'Hide orbits' : 'Show orbits'}
+                aria-pressed={layers.traces}
+                onClick={() => setLayers((prev) => ({ ...prev, traces: !prev.traces }))}
+              >
+                <TrailsIcon size={18} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Reset camera">
+              <ActionIcon
+                size="lg"
+                variant="subtle"
+                aria-label="Reset camera"
+                onClick={() => animatorRef.current?.resetCamera()}
+              >
+                <ResetCameraIcon size={18} />
+              </ActionIcon>
+            </Tooltip>
+            {(() => {
+              const cur = CAM_VIEWS.find((v) => v.value === camView) ?? CAM_VIEWS[0]
+              const CamIcon = cur.Icon
+              return (
+                <Tooltip label={`${cur.label} · click to cycle`}>
+                  <ActionIcon
+                    size="lg"
+                    variant={camView === 'front' ? 'subtle' : 'filled'}
+                    aria-label={`Camera: ${cur.label}. Click to cycle views.`}
+                    onClick={cycleCamView}
+                  >
+                    <CamIcon size={18} />
+                  </ActionIcon>
+                </Tooltip>
+              )
+            })()}
+            <Divider orientation="vertical" />
+            <Tooltip label="Snapshot (download PNG)">
+              <ActionIcon
+                size="lg"
+                variant="subtle"
+                aria-label="Snapshot canvas as PNG"
+                onClick={takeSnapshot}
+              >
+                <SnapshotIcon size={18} />
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label={recording ? 'Stop recording (download video)' : 'Record video'}>
+              <ActionIcon
+                size="lg"
+                variant={recording ? 'filled' : 'subtle'}
+                color={recording ? recordingColor : undefined}
+                aria-label={recording ? 'Stop recording' : 'Record video'}
+                aria-pressed={recording}
+                onClick={toggleRecording}
+              >
+                {recording ? <StopIcon size={18} /> : <RecordIcon size={18} />}
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label={isFullscreen ? 'Exit full screen' : 'Full screen'}>
+              <ActionIcon
+                size="lg"
+                variant="subtle"
+                aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
+                onClick={toggleFullscreen}
+              >
+                {isFullscreen ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
+              </ActionIcon>
+            </Tooltip>
+          </Group>
+        </Paper>
       </div>
     </div>
   )

@@ -71,7 +71,13 @@ export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }
       <Popover opened={adding} onChange={setAdding} position="bottom-start" shadow="md" trapFocus>
         <Popover.Target>
           <Tooltip label="Add a tag" disabled={adding}>
-            <ActionIcon size="sm" variant="subtle" color={neutralColor} aria-label={`Tag ${trickLabel(trick)}`} onClick={() => setAdding((o) => !o)}>
+            <ActionIcon
+              size="sm"
+              variant="subtle"
+              color={neutralColor}
+              aria-label={`Tag ${trickLabel(trick)}`}
+              onClick={() => setAdding((o) => !o)}
+            >
               <AddIcon size={12} />
             </ActionIcon>
           </Tooltip>

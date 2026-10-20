@@ -45,7 +45,13 @@ import { fetchStatsSummary } from '../api/stats'
 import { fetchSettings, updateSettings } from '../api/settings'
 import type { Settings } from '../api/types'
 import { fetchTricks, trickLabel } from '../api/tricks'
-import { goalAchievedOn, goalOrderOptions, goalSummary, sortGoals, type GoalOrder } from '../lib/goals'
+import {
+  goalAchievedOn,
+  goalOrderOptions,
+  goalSummary,
+  sortGoals,
+  type GoalOrder,
+} from '../lib/goals'
 import { PracticeLogTable } from '../components/PracticeLogTable'
 import { PracticeActivity } from '../components/PracticeActivity'
 import { PracticePlans } from '../components/PracticePlans'
@@ -60,7 +66,6 @@ import classes from './ProfilePage.module.css'
 import { AppVersionSettings } from '../components/AppVersionSettings'
 import { resetTourProgress } from '../lib/tour'
 import { accentColor, achievedColor, dangerColor } from '../colors'
-
 
 /** A number with its label; with to, the whole tile links to where the number comes from. */
 function StatTile({ label, value, to }: { label: string; value: ReactNode; to?: string }) {
@@ -104,15 +109,27 @@ function Overview() {
       <PracticeActivity />
       <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
         <StatTile label="Tricks" value={count(tricksQuery.data?.length)} to="/apps/tricks" />
-        <StatTile label="Lists" value={count(listsQuery.data?.filter((l) => l.owned).length)} to="/apps/lists" />
+        <StatTile
+          label="Lists"
+          value={count(listsQuery.data?.filter((l) => l.owned).length)}
+          to="/apps/lists"
+        />
         <StatTile
           label="Goals achieved"
           value={goalsQuery.data ? `${achieved} / ${goals.length}` : <Loader size="xs" />}
           to="/profile?tab=goals"
         />
         <StatTile label="Practice logs" value={count(summary?.totalLogs)} to="/profile?tab=logs" />
-        <StatTile label="Tricks practiced" value={count(summary?.tricksPracticed)} to="/profile?tab=logs" />
-        <StatTile label="Sessions" value={count(summary?.sessionsWithLogs)} to="/apps/practice-log" />
+        <StatTile
+          label="Tricks practiced"
+          value={count(summary?.tricksPracticed)}
+          to="/profile?tab=logs"
+        />
+        <StatTile
+          label="Sessions"
+          value={count(summary?.sessionsWithLogs)}
+          to="/apps/practice-log"
+        />
       </SimpleGrid>
     </Stack>
   )
@@ -125,7 +142,11 @@ function TricksTab() {
   if (tricks.length === 0) {
     return (
       <Text size="sm" c="dimmed">
-        No tricks yet. Add some in the <Anchor component={Link} to="/apps/tricks">Trick Library</Anchor>.
+        No tricks yet. Add some in the{' '}
+        <Anchor component={Link} to="/apps/tricks">
+          Trick Library
+        </Anchor>
+        .
       </Text>
     )
   }
@@ -221,7 +242,9 @@ function GoalsTab() {
                 </Table.Td>
                 <Table.Td>
                   {(() => {
-                    const list = g.listId ? listsQuery.data?.find((l) => l.id === g.listId) : undefined
+                    const list = g.listId
+                      ? listsQuery.data?.find((l) => l.id === g.listId)
+                      : undefined
                     if (!list) return null
                     return (
                       <Anchor component={Link} to={listHref(list.id)} size="xs" c="dimmed">
@@ -234,15 +257,27 @@ function GoalsTab() {
                   })()}
                 </Table.Td>
                 <Table.Td w={160}>
-                  <Progress value={g.progress * 100} size="sm" color={g.achieved ? achievedColor : accentColor} />
+                  <Progress
+                    value={g.progress * 100}
+                    size="sm"
+                    color={g.achieved ? achievedColor : accentColor}
+                  />
                 </Table.Td>
                 <Table.Td ta="right" w={150}>
                   {g.achieved ? (
                     <Tooltip
-                      label={achievedOn ? `Achieved on ${new Date(achievedOn).toLocaleString()}` : 'Achieved'}
+                      label={
+                        achievedOn
+                          ? `Achieved on ${new Date(achievedOn).toLocaleString()}`
+                          : 'Achieved'
+                      }
                       disabled={!achievedOn}
                     >
-                      <Badge color={achievedColor} variant="light" style={{ textTransform: 'none' }}>
+                      <Badge
+                        color={achievedColor}
+                        variant="light"
+                        style={{ textTransform: 'none' }}
+                      >
                         {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
                       </Badge>
                     </Tooltip>
@@ -343,8 +378,14 @@ function SettingsTab() {
           />
           <NumberInput
             label="Snooze suggestions for"
-            description={'Snoozing a trick in "Haven\'t practiced in a while" hides it this many days.'}
-            rightSection={<Text size="xs" c="dimmed" pr="xs">days</Text>}
+            description={
+              'Snoozing a trick in "Haven\'t practiced in a while" hides it this many days.'
+            }
+            rightSection={
+              <Text size="xs" c="dimmed" pr="xs">
+                days
+              </Text>
+            }
             rightSectionWidth={44}
             min={1}
             max={365}
@@ -352,7 +393,13 @@ function SettingsTab() {
             defaultValue={settings.snoozeDays}
             onBlur={(e) => {
               const days = Number(e.currentTarget.value)
-              if (Number.isInteger(days) && days >= 1 && days <= 365 && days !== settings.snoozeDays) update.mutate({ snoozeDays: days })
+              if (
+                Number.isInteger(days) &&
+                days >= 1 &&
+                days <= 365 &&
+                days !== settings.snoozeDays
+              )
+                update.mutate({ snoozeDays: days })
             }}
             w={240}
           />
@@ -379,8 +426,8 @@ function SettingsTab() {
         <Stack gap="sm" align="flex-start">
           <Title order={5}>Guided tour</Title>
           <Text size="sm" c="dimmed">
-            A walk through the practice side, step by step: add and copy tricks, find them, set a goal, put it on a
-            list, and log your practice.
+            A walk through the practice side, step by step: add and copy tricks, find them, set a
+            goal, put it on a list, and log your practice.
           </Text>
           <Button
             size="xs"
@@ -455,7 +502,10 @@ function Profile() {
             {me ? (
               <Text size="sm" c="dimmed">
                 {me.email} · member since{' '}
-                {new Date(me.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long' })}
+                {new Date(me.createdAt).toLocaleDateString(undefined, {
+                  year: 'numeric',
+                  month: 'long',
+                })}
               </Text>
             ) : null}
           </div>
@@ -473,7 +523,11 @@ function Profile() {
           </Button>
         </Tooltip>
       </Group>
-      <Tabs value={tab} onChange={(v) => setSearchParams(v && v !== 'overview' ? { tab: v } : {})} keepMounted={false}>
+      <Tabs
+        value={tab}
+        onChange={(v) => setSearchParams(v && v !== 'overview' ? { tab: v } : {})}
+        keepMounted={false}
+      >
         <Tabs.List>
           <Tabs.Tab value="overview" leftSection={<DashboardIcon size={14} />}>
             Overview

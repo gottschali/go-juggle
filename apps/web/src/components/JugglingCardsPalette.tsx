@@ -17,7 +17,12 @@ const compositionLabel = (composition: number[]) =>
   composition.length === 0 ? '∅' : `(${composition.join(', ')})`
 
 /** The grid of selectable cards, grouped by arrival state. */
-export function JugglingCardsPalette({ cards, currentState, startState, onSelect }: JugglingCardsPaletteProps) {
+export function JugglingCardsPalette({
+  cards,
+  currentState,
+  startState,
+  onSelect,
+}: JugglingCardsPaletteProps) {
   const [showOtherStates, setShowOtherStates] = useState(false)
   const groups = groupByArrival(cards)
   const inProgress = currentState !== null
@@ -90,12 +95,21 @@ function CardGroup({
     <div>
       {showLabel && (
         <Text size="xs" c="dimmed" mb={4}>
-          from state <Text component="span" fw={600}>{compositionLabel(arrival)}</Text>
+          from state{' '}
+          <Text component="span" fw={600}>
+            {compositionLabel(arrival)}
+          </Text>
         </Text>
       )}
       <SimpleGrid cols={{ base: 3, sm: 5, md: 7, lg: 9 }} spacing="xs">
         {cards.map((card, i) => (
-          <CardCell key={i} card={card} startState={startState} onSelect={onSelect} disabled={disabled} />
+          <CardCell
+            key={i}
+            card={card}
+            startState={startState}
+            onSelect={onSelect}
+            disabled={disabled}
+          />
         ))}
       </SimpleGrid>
     </div>
@@ -113,7 +127,8 @@ function CardCell({
   onSelect: (card: JugglingCard) => void
   disabled?: boolean
 }) {
-  const closesLoop = startState !== null && compositionKey(card.departure) === compositionKey(startState)
+  const closesLoop =
+    startState !== null && compositionKey(card.departure) === compositionKey(startState)
   return (
     <UnstyledButton
       component="button"
@@ -122,8 +137,15 @@ function CardCell({
       disabled={disabled}
     >
       <JugglingCardDiagram card={card} />
-      <Text ta="center" size="xs" c={closesLoop ? validTextColor : 'dimmed'} fw={closesLoop ? 600 : 400}>
-        {closesLoop ? `✓ ${compositionLabel(card.departure)}` : `→ ${compositionLabel(card.departure)}`}
+      <Text
+        ta="center"
+        size="xs"
+        c={closesLoop ? validTextColor : 'dimmed'}
+        fw={closesLoop ? 600 : 400}
+      >
+        {closesLoop
+          ? `✓ ${compositionLabel(card.departure)}`
+          : `→ ${compositionLabel(card.departure)}`}
       </Text>
     </UnstyledButton>
   )

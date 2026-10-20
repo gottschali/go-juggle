@@ -4,7 +4,16 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 // Color props (Mantine's color/c/bg, style keys) and the values they may
 // still take as literals: Mantine's text tokens, not colors of their own.
-const COLOR_PROPS = new Set(['color', 'c', 'bg', 'fill', 'stroke', 'backgroundColor', 'borderColor', 'iconColor'])
+const COLOR_PROPS = new Set([
+  'color',
+  'c',
+  'bg',
+  'fill',
+  'stroke',
+  'backgroundColor',
+  'borderColor',
+  'iconColor',
+])
 const ALLOWED_COLOR_VALUES = new Set(['dimmed', 'inherit', 'transparent', 'currentColor', 'none'])
 // Mantine's semantic color variables (text, page background, borders,
 // the primary color, ...) are fine as they are: they're named by meaning.
@@ -25,7 +34,8 @@ const local = {
         schema: [],
       },
       create(context) {
-        const message = 'Use a semantic color from src/colors.ts (add one there) instead of a color literal.'
+        const message =
+          'Use a semantic color from src/colors.ts (add one there) instead of a color literal.'
         // The string literals an expression can evaluate to, through
         // conditionals and fallbacks but not into calls or variables.
         function literals(node, out = []) {
@@ -50,7 +60,9 @@ const local = {
         return {
           JSXAttribute(node) {
             if (!COLOR_PROPS.has(node.name.name) || !node.value) return
-            checkColorValue(node.value.type === 'JSXExpressionContainer' ? node.value.expression : node.value)
+            checkColorValue(
+              node.value.type === 'JSXExpressionContainer' ? node.value.expression : node.value,
+            )
           },
           Property(node) {
             const key = node.key.type === 'Identifier' ? node.key.name : node.key.value
@@ -59,7 +71,8 @@ const local = {
           Literal(node) {
             // A color prop's literal is reported once, by checkColorValue.
             const prop = node.parent.type === 'JSXAttribute' || node.parent.type === 'Property'
-            if (!prop && typeof node.value === 'string' && COLOR_LITERAL.test(node.value)) context.report({ node, message })
+            if (!prop && typeof node.value === 'string' && COLOR_LITERAL.test(node.value))
+              context.report({ node, message })
           },
           TemplateElement(node) {
             if (COLOR_LITERAL.test(node.value.raw)) context.report({ node, message })

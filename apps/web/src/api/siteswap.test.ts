@@ -43,9 +43,7 @@ describe('siteswap API (WASM-backed)', () => {
     const streamedNotations = batches.flat().map((s) => s.notation)
     expect(summary.count).toBe(collected.count)
     expect(streamedNotations.length).toBe(collected.count)
-    expect([...streamedNotations].sort()).toEqual(
-      collected.siteswaps.map((s) => s.notation).sort(),
-    )
+    expect([...streamedNotations].sort()).toEqual(collected.siteswaps.map((s) => s.notation).sort())
     // The patterns go out unsorted; `order` is what puts them back in the
     // order the collecting call would have returned them in.
     expect(summary.order).toEqual(collected.siteswaps.map((s) => s.notation))

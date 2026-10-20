@@ -1,4 +1,16 @@
-import { Alert, Anchor, Badge, Button, Group, Modal, Paper, Progress, Stack, Text, Tooltip } from '@mantine/core'
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Modal,
+  Paper,
+  Progress,
+  Stack,
+  Text,
+  Tooltip,
+} from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -38,7 +50,11 @@ function useStartChallenge(challenge: SiteswapChallenge) {
       const goals = await setGoalBatch({
         listId: target.id,
         replaceListGoals: legacyGoals.length > 0,
-        items: entries.map((e) => ({ id: uuidv7(), siteswap: e.key, description: challengeGoalText(spec, e) })),
+        items: entries.map((e) => ({
+          id: uuidv7(),
+          siteswap: e.key,
+          description: challengeGoalText(spec, e),
+        })),
       })
       const ticked = new Map<string, string>()
       for (const g of legacyGoals) {
@@ -140,9 +156,10 @@ export function ChallengeBar({
             <Alert color={partialColor} p="xs">
               <Group gap="xs" justify="space-between" wrap="wrap">
                 <Text size="xs">
-                  {legacy} of your challenge's goals are catch goals, which practice anywhere completes. Switch to goals
-                  you tick off by hand once you have juggled the pattern {where}. The catch goals stay on their tricks;
-                  the ones you marked achieved by hand stay ticked.
+                  {legacy} of your challenge's goals are catch goals, which practice anywhere
+                  completes. Switch to goals you tick off by hand once you have juggled the pattern{' '}
+                  {where}. The catch goals stay on their tricks; the ones you marked achieved by
+                  hand stay ticked.
                 </Text>
                 <Button size="compact-xs" onClick={run} loading={start.isPending}>
                   Switch
@@ -152,7 +169,8 @@ export function ChallengeBar({
           ) : missing > 0 ? (
             <Group gap="xs">
               <Text size="xs" c="dimmed">
-                {missing} of the {noun} {missing === 1 ? 'has' : 'have'} no goal in your challenge yet.
+                {missing} of the {noun} {missing === 1 ? 'has' : 'have'} no goal in your challenge
+                yet.
               </Text>
               <Button size="compact-xs" variant="light" onClick={run} loading={start.isPending}>
                 Add {missing === 1 ? 'it' : 'them'}
@@ -166,7 +184,11 @@ export function ChallengeBar({
             {pitch}
           </Text>
           {loggedIn ? (
-            <Button size="xs" leftSection={<GoalIcon size={14} />} onClick={() => setConfirming(true)}>
+            <Button
+              size="xs"
+              leftSection={<GoalIcon size={14} />}
+              onClick={() => setConfirming(true)}
+            >
               Start the {spec.name}
             </Button>
           ) : (
@@ -180,16 +202,20 @@ export function ChallengeBar({
         </Alert>
       ) : null}
 
-      <Modal opened={confirming} onClose={() => setConfirming(false)} title={`Start the ${spec.name}`}>
+      <Modal
+        opened={confirming}
+        onClose={() => setConfirming(false)}
+        title={`Start the ${spec.name}`}
+      >
         <Stack gap="sm">
           <Text size="sm">
-            This adds a trick list called "{spec.name}" with a goal for each of the {entries.length} {noun}: juggle
-            its pattern {where}.
+            This adds a trick list called "{spec.name}" with a goal for each of the {entries.length}{' '}
+            {noun}: juggle its pattern {where}.
           </Text>
           <Text size="sm">
-            Each goal goes on your trick for that siteswap; the ones you don't have yet are added to your trick
-            library and to the list. Practice doesn't complete these goals: tick each one off by hand once you have done it, here or on
-            the trick's page.
+            Each goal goes on your trick for that siteswap; the ones you don't have yet are added to
+            your trick library and to the list. Practice doesn't complete these goals: tick each one
+            off by hand once you have done it, here or on the trick's page.
           </Text>
           {error ? (
             <Alert color={dangerColor} title="Could not start the challenge">
@@ -215,13 +241,24 @@ export function ChallengeBar({
  * while it isn't done, a button to tick its goal off and a link to its
  * trick.
  */
-export function ChallengeStatusCell({ entryKey, challenge }: { entryKey: string; challenge: SiteswapChallenge }) {
+export function ChallengeStatusCell({
+  entryKey,
+  challenge,
+}: {
+  entryKey: string
+  challenge: SiteswapChallenge
+}) {
   const status = challenge.status(entryKey)
   const goal = challenge.goal(entryKey)
   return (
     <Group gap={6} wrap="nowrap" data-testid={`challenge-status-${entryKey}`}>
       {status === 'done' ? (
-        <Badge color={achievedColor} variant="filled" size="sm" leftSection={<CompletedIcon size={11} />}>
+        <Badge
+          color={achievedColor}
+          variant="filled"
+          size="sm"
+          leftSection={<CompletedIcon size={11} />}
+        >
           Done
         </Badge>
       ) : status === 'partial' ? (

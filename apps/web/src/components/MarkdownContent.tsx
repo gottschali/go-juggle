@@ -12,13 +12,23 @@ import { useNavigate } from 'react-router-dom'
 export function MarkdownContent({ markdown }: { markdown: string }) {
   const navigate = useNavigate()
   const html = useMemo(
-    () => marked.parse(markdown, { async: false }).replaceAll('<a href="http', '<a target="_blank" rel="noreferrer" href="http'),
+    () =>
+      marked
+        .parse(markdown, { async: false })
+        .replaceAll('<a href="http', '<a target="_blank" rel="noreferrer" href="http'),
     [markdown],
   )
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
     const link = (event.target as HTMLElement).closest('a')
     const href = link?.getAttribute('href')
-    if (!href?.startsWith('/') || /\.\w+$/.test(href) || event.metaKey || event.ctrlKey || event.shiftKey) return
+    if (
+      !href?.startsWith('/') ||
+      /\.\w+$/.test(href) ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey
+    )
+      return
     event.preventDefault()
     navigate(href)
   }

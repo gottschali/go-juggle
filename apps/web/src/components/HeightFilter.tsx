@@ -1,48 +1,43 @@
-import type { CSSProperties } from "react";
-import { Anchor, Group, Text, UnstyledButton } from "@mantine/core";
-import { DoneIcon, ResetIcon } from "../icons";
-import { throwToChar } from "../lib/siteswapNotation";
-import {
-  HEIGHT_EXCLUDE,
-  HEIGHT_INCLUDE,
-  HEIGHT_MUST,
-  type HeightState,
-} from "../lib/heightStates";
-import { excludedHeightColor, requiredHeightColor, themeVar } from '../colors';
+import type { CSSProperties } from 'react'
+import { Anchor, Group, Text, UnstyledButton } from '@mantine/core'
+import { DoneIcon, ResetIcon } from '../icons'
+import { throwToChar } from '../lib/siteswapNotation'
+import { HEIGHT_EXCLUDE, HEIGHT_INCLUDE, HEIGHT_MUST, type HeightState } from '../lib/heightStates'
+import { excludedHeightColor, requiredHeightColor, themeVar } from '../colors'
 
-export { HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST };
-export type { HeightState };
+export { HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST }
+export type { HeightState }
 
-const FULL_CYCLE: HeightState[] = [HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST];
-const BINARY_CYCLE: HeightState[] = [HEIGHT_INCLUDE, HEIGHT_EXCLUDE];
+const FULL_CYCLE: HeightState[] = [HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST]
+const BINARY_CYCLE: HeightState[] = [HEIGHT_INCLUDE, HEIGHT_EXCLUDE]
 
 const CHIP_STYLES: Record<HeightState, CSSProperties> = {
   [HEIGHT_INCLUDE]: {
-    background: "var(--mantine-color-default)",
-    border: "1px solid var(--mantine-color-default-border)",
-    color: "var(--mantine-color-text)",
+    background: 'var(--mantine-color-default)',
+    border: '1px solid var(--mantine-color-default-border)',
+    color: 'var(--mantine-color-text)',
   },
   [HEIGHT_EXCLUDE]: {
-    background: "var(--mantine-color-red-0)",
-    border: "1px solid var(--mantine-color-red-3)",
+    background: 'var(--mantine-color-red-0)',
+    border: '1px solid var(--mantine-color-red-3)',
     color: themeVar(excludedHeightColor),
   },
   [HEIGHT_MUST]: {
-    background: "var(--mantine-color-green-0)",
-    border: "1px solid var(--mantine-color-green-3)",
+    background: 'var(--mantine-color-green-0)',
+    border: '1px solid var(--mantine-color-green-3)',
     color: themeVar(requiredHeightColor),
   },
-};
+}
 
 interface HeightFilterProps {
-  min: number;
-  max: number;
-  states: Record<number, HeightState>;
-  onSetState: (height: number, state: HeightState) => void;
+  min: number
+  max: number
+  states: Record<number, HeightState>
+  onSetState: (height: number, state: HeightState) => void
   /** When false, chips only cycle include↔exclude (no "must" state). Default true. */
-  withMust?: boolean;
+  withMust?: boolean
   /** When provided, shows a reset button that returns every height to "include". */
-  onReset?: () => void;
+  onReset?: () => void
 }
 
 export function HeightFilter({
@@ -53,22 +48,22 @@ export function HeightFilter({
   withMust = true,
   onReset,
 }: HeightFilterProps) {
-  const cycle = withMust ? FULL_CYCLE : BINARY_CYCLE;
-  const canReset = Object.values(states).some((s) => s !== HEIGHT_INCLUDE);
+  const cycle = withMust ? FULL_CYCLE : BINARY_CYCLE
+  const canReset = Object.values(states).some((s) => s !== HEIGHT_INCLUDE)
 
-  const heights: number[] = [];
-  for (let h = min; h <= max; h++) heights.push(h);
+  const heights: number[] = []
+  for (let h = min; h <= max; h++) heights.push(h)
 
   return (
     <div>
       <Text size="sm" fw={600} mb={4} style={{ lineHeight: 1.3 }}>
         Height filter
       </Text>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, minHeight: 36 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minHeight: 36 }}>
         {heights.map((h) => {
-          const state = states[h] ?? HEIGHT_INCLUDE;
-          const chipStyle = CHIP_STYLES[state];
-          const next = cycle[(cycle.indexOf(state) + 1) % cycle.length];
+          const state = states[h] ?? HEIGHT_INCLUDE
+          const chipStyle = CHIP_STYLES[state]
+          const next = cycle[(cycle.indexOf(state) + 1) % cycle.length]
           return (
             <UnstyledButton
               key={h}
@@ -78,28 +73,27 @@ export function HeightFilter({
                 ...chipStyle,
                 minWidth: 34,
                 height: 34,
-                padding: "0 6px",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
+                padding: '0 6px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 gap: 3,
                 borderRadius: 6,
                 fontSize: 14,
                 fontWeight: 600,
-                fontVariantNumeric: "tabular-nums",
-                cursor: "pointer",
-                userSelect: "none",
-                transition: "border-color 120ms, background 120ms, color 120ms",
-                textDecoration:
-                  state === HEIGHT_EXCLUDE ? "line-through" : "none",
+                fontVariantNumeric: 'tabular-nums',
+                cursor: 'pointer',
+                userSelect: 'none',
+                transition: 'border-color 120ms, background 120ms, color 120ms',
+                textDecoration: state === HEIGHT_EXCLUDE ? 'line-through' : 'none',
               }}
             >
               {throwToChar(h)}
               {state === HEIGHT_MUST ? (
-                <DoneIcon size={13} style={{ verticalAlign: "middle" }} />
+                <DoneIcon size={13} style={{ verticalAlign: 'middle' }} />
               ) : null}
             </UnstyledButton>
-          );
+          )
         })}
       </div>
       <Group gap={18} mt={12} wrap="nowrap">
@@ -119,11 +113,11 @@ export function HeightFilter({
             disabled={!canReset}
             ml="auto"
             style={{
-              display: "inline-flex",
-              alignItems: "center",
+              display: 'inline-flex',
+              alignItems: 'center',
               gap: 4,
               flexShrink: 0,
-              cursor: canReset ? "pointer" : "default",
+              cursor: canReset ? 'pointer' : 'default',
               opacity: canReset ? 1 : 0.5,
             }}
           >
@@ -133,17 +127,11 @@ export function HeightFilter({
         )}
       </Group>
     </div>
-  );
+  )
 }
 
-function LegendItem({
-  styleKey,
-  label,
-}: {
-  styleKey: HeightState;
-  label: string;
-}) {
-  const { background, border } = CHIP_STYLES[styleKey];
+function LegendItem({ styleKey, label }: { styleKey: HeightState; label: string }) {
+  const { background, border } = CHIP_STYLES[styleKey]
   return (
     <Group gap={6} align="center">
       <div
@@ -160,5 +148,5 @@ function LegendItem({
         {label}
       </Text>
     </Group>
-  );
+  )
 }

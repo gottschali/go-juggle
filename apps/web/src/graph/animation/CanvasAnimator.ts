@@ -21,7 +21,11 @@ export interface FrameState {
 }
 
 /** Given elapsed seconds into the walk, which step is active and how far through it. */
-export function computeFrameState(t: number, secondsPerThrow: number, totalSteps: number): FrameState {
+export function computeFrameState(
+  t: number,
+  secondsPerThrow: number,
+  totalSteps: number,
+): FrameState {
   if (totalSteps <= 0) return { currentStep: 0, progress: 0 }
   const raw = t / secondsPerThrow
   const currentStep = Math.min(Math.floor(raw), totalSteps - 1)
@@ -51,7 +55,10 @@ export function computeFitTransform(
   const pts = nodeIds.map((id) => positions[id]).filter((p): p is { x: number; y: number } => !!p)
   if (pts.length === 0) return { scale: 1, offsetX: 0, offsetY: 0 }
 
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity
   for (const p of pts) {
     minX = Math.min(minX, p.x)
     maxX = Math.max(maxX, p.x)
@@ -69,10 +76,19 @@ export function computeFitTransform(
   return { scale, offsetX: width / 2 - cx * scale, offsetY: height / 2 - cy * scale }
 }
 
-function arrowhead(ctx: CanvasRenderingContext2D, sx: number, sy: number, tx: number, ty: number, color: string) {
-  const dx = tx - sx, dy = ty - sy
+function arrowhead(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  tx: number,
+  ty: number,
+  color: string,
+) {
+  const dx = tx - sx,
+    dy = ty - sy
   const len = Math.sqrt(dx * dx + dy * dy) || 1
-  const ux = dx / len, uy = dy / len
+  const ux = dx / len,
+    uy = dy / len
   const x = tx - ux * (NODE_RADIUS + 3)
   const y = ty - uy * (NODE_RADIUS + 3)
   const angle = Math.atan2(uy, ux)
@@ -107,9 +123,13 @@ function pointAlongEdge(edge: EdgeGeometry, progress: number): { x: number; y: n
     return { x: edge.sx + r * Math.cos(angle), y: edge.sy - NODE_RADIUS - 10 + r * Math.sin(angle) }
   }
   if (edge.perpOffset === 0) {
-    return { x: edge.sx + (edge.tx - edge.sx) * progress, y: edge.sy + (edge.ty - edge.sy) * progress }
+    return {
+      x: edge.sx + (edge.tx - edge.sx) * progress,
+      y: edge.sy + (edge.ty - edge.sy) * progress,
+    }
   }
-  const dx = edge.tx - edge.sx, dy = edge.ty - edge.sy
+  const dx = edge.tx - edge.sx,
+    dy = edge.ty - edge.sy
   const len = Math.sqrt(dx * dx + dy * dy) || 1
   const cpx = (edge.sx + edge.tx) / 2 + (-dy / len) * edge.perpOffset
   const cpy = (edge.sy + edge.ty) / 2 + (dx / len) * edge.perpOffset
@@ -144,7 +164,10 @@ export function drawFrame(opts: DrawFrameOpts): void {
   ctx.lineJoin = 'round'
 
   const { scale, offsetX, offsetY } = computeFitTransform(
-    positions, graph.nodes.map((n) => n.id), width, height,
+    positions,
+    graph.nodes.map((n) => n.id),
+    width,
+    height,
   )
 
   ctx.save()
@@ -167,7 +190,14 @@ export function drawFrame(opts: DrawFrameOpts): void {
     const s = positions[link.edge.source]
     const targetPos = positions[link.edge.target]
     if (!s || !targetPos) continue
-    const { d, labelX, labelY } = edgePath(s.x, s.y, targetPos.x, targetPos.y, link.perpOffset, link.isSelfLoop)
+    const { d, labelX, labelY } = edgePath(
+      s.x,
+      s.y,
+      targetPos.x,
+      targetPos.y,
+      link.perpOffset,
+      link.isSelfLoop,
+    )
     const path = new Path2D(d)
     const isTraversed = traversedIds.has(link.edge.id)
     const isCurrent = link.edge.id === currentEdgeId
@@ -188,8 +218,12 @@ export function drawFrame(opts: DrawFrameOpts): void {
 
     if (isCurrent) {
       currentGeometry = {
-        sx: s.x, sy: s.y, tx: targetPos.x, ty: targetPos.y,
-        perpOffset: link.perpOffset, isSelfLoop: link.isSelfLoop,
+        sx: s.x,
+        sy: s.y,
+        tx: targetPos.x,
+        ty: targetPos.y,
+        perpOffset: link.perpOffset,
+        isSelfLoop: link.isSelfLoop,
       }
     }
   }
@@ -210,9 +244,17 @@ export function drawFrame(opts: DrawFrameOpts): void {
     const isVisited = !isActive && visitedNodeIds.has(node.id)
     ctx.beginPath()
     ctx.arc(p.x, p.y, NODE_RADIUS, 0, Math.PI * 2)
-    ctx.fillStyle = isActive ? COLOR_NODE_ACTIVE_FILL : isVisited ? COLOR_NODE_VISITED_FILL : COLOR_NODE_FILL
+    ctx.fillStyle = isActive
+      ? COLOR_NODE_ACTIVE_FILL
+      : isVisited
+        ? COLOR_NODE_VISITED_FILL
+        : COLOR_NODE_FILL
     ctx.fill()
-    ctx.strokeStyle = isActive ? COLOR_NODE_ACTIVE_STROKE : isVisited ? COLOR_NODE_VISITED_STROKE : COLOR_NODE_STROKE
+    ctx.strokeStyle = isActive
+      ? COLOR_NODE_ACTIVE_STROKE
+      : isVisited
+        ? COLOR_NODE_VISITED_STROKE
+        : COLOR_NODE_STROKE
     ctx.lineWidth = isActive ? 2.5 : isVisited ? 2 : 1.5
     ctx.stroke()
     ctx.fillStyle = isActive ? canvasAnimationColors.activeLabel : COLOR_LABEL

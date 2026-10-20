@@ -4,9 +4,7 @@ test('dashboard renders the app shell and mini app cards', async ({ page }) => {
   await page.goto('/')
 
   await expect(page).toHaveTitle('Go Juggle')
-  await expect(
-    page.getByRole('heading', { name: 'Go Juggle', exact: true }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Go Juggle', exact: true })).toBeVisible()
   const nav = page.getByRole('navigation')
   await expect(nav.getByRole('link', { name: 'Info', exact: true })).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Graph', exact: true })).toBeVisible()
@@ -20,14 +18,10 @@ test('navigation reaches the info page', async ({ page }) => {
   await page.getByRole('navigation').getByRole('link', { name: 'Info', exact: true }).click()
 
   await expect(page).toHaveURL(/\/apps\/info$/)
-  await expect(
-    page.getByRole('heading', { name: 'Siteswap Info' }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Siteswap Info' })).toBeVisible()
 })
 
-test('info panel shows data for the default pattern', async ({
-  page,
-}) => {
+test('info panel shows data for the default pattern', async ({ page }) => {
   await page.goto('/apps/info')
 
   // The panel auto-computes info for the default pattern "531" via the

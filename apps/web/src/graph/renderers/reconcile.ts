@@ -11,8 +11,20 @@ export function buildLinks(graph: StateGraphData): SimLink[] {
     const height = e.meta!.height
     const isSelfLoop = e.meta!.isSelfLoop
     const displayLabel = e.label ?? throwToChar(height)
-    const perpOffset = isSelfLoop ? 0 : pairSet.has(`${e.target}>${e.source}`) ? BIDIRECTIONAL_CURVE : 0
-    return { source: e.source, target: e.target, height, displayLabel, isSelfLoop, perpOffset, edge: e }
+    const perpOffset = isSelfLoop
+      ? 0
+      : pairSet.has(`${e.target}>${e.source}`)
+        ? BIDIRECTIONAL_CURVE
+        : 0
+    return {
+      source: e.source,
+      target: e.target,
+      height,
+      displayLabel,
+      isSelfLoop,
+      perpOffset,
+      edge: e,
+    }
   })
 }
 
@@ -34,8 +46,12 @@ export function reconcileNodes(
 ): SimNode[] {
   const prevById = new Map(prev.map((n) => [n.id, n]))
   const positioned = prev.filter((n) => n.x != null && n.y != null)
-  const cx = positioned.length ? positioned.reduce((s, n) => s + (n.x ?? 0), 0) / positioned.length : null
-  const cy = positioned.length ? positioned.reduce((s, n) => s + (n.y ?? 0), 0) / positioned.length : null
+  const cx = positioned.length
+    ? positioned.reduce((s, n) => s + (n.x ?? 0), 0) / positioned.length
+    : null
+  const cy = positioned.length
+    ? positioned.reduce((s, n) => s + (n.y ?? 0), 0) / positioned.length
+    : null
 
   const incomingSource = (id: string): string | undefined =>
     graph.edges.find((e) => e.target === id && e.source !== id)?.source

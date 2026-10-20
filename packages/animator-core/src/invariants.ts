@@ -26,7 +26,10 @@ export function checkContinuity(segs: Segment[], label: string, eps = 1e-6): Vio
     const pb = b.kind === 'carry' ? b.pts[0] : b.p0
     const d = dist(pa, pb)
     if (d > eps) {
-      violations.push({ kind: 'continuity', detail: `${label}[${i}->${i + 1}] gap ${d.toFixed(4)}cm` })
+      violations.push({
+        kind: 'continuity',
+        detail: `${label}[${i}->${i + 1}] gap ${d.toFixed(4)}cm`,
+      })
     }
   }
   return violations
@@ -104,7 +107,10 @@ export function checkSeamlessLoop(sim: Sim, beatDur: number, eps = 1e-3): Violat
       const t = start + (i / 8) * span
       const d = dist(sampleTrack(track, t, beatDur), sampleTrack(track, t + len, beatDur))
       if (d > eps) {
-        violations.push({ kind: 'loop', detail: `${label} @ ${t.toFixed(2)} vs +${len} gap ${d.toFixed(4)}cm` })
+        violations.push({
+          kind: 'loop',
+          detail: `${label} @ ${t.toFixed(2)} vs +${len} gap ${d.toFixed(4)}cm`,
+        })
       }
     }
   }
@@ -121,7 +127,10 @@ export function checkSeamlessLoop(sim: Sim, beatDur: number, eps = 1e-3): Violat
     a.forEach((p, k) => {
       const d = dist(p, b[k])
       if (d > eps) {
-        violations.push({ kind: 'loop', detail: `ball-multiset[${k}] @ ${t.toFixed(2)} vs +${len} gap ${d.toFixed(4)}cm` })
+        violations.push({
+          kind: 'loop',
+          detail: `ball-multiset[${k}] @ ${t.toFixed(2)} vs +${len} gap ${d.toFixed(4)}cm`,
+        })
       }
     })
   }
@@ -226,7 +235,11 @@ export const COLLISION_DIST_CM = PROP_RADIUS_CM * 2
  * reports the closest approach per pair (not one violation per sample) so a
  * sustained overlap doesn't drown out genuinely distinct collisions.
  */
-export function checkPropCollision(sim: Sim, beatDur: number, minDist = COLLISION_DIST_CM): Violation[] {
+export function checkPropCollision(
+  sim: Sim,
+  beatDur: number,
+  minDist = COLLISION_DIST_CM,
+): Violation[] {
   const { start, len } = sim.loop
   const n = sim.ballSegs.length
   const samples = 300
@@ -242,7 +255,13 @@ export function checkPropCollision(sim: Sim, beatDur: number, minDist = COLLISIO
           const cur = worst.get(key)
           if (!cur || d < cur.d) {
             const [pa, pb] = [positions[a], positions[b]]
-            worst.set(key, { a, b, d, t, pos: [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2] })
+            worst.set(key, {
+              a,
+              b,
+              d,
+              t,
+              pos: [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2],
+            })
           }
         }
       }
@@ -258,7 +277,11 @@ export function checkPropCollision(sim: Sim, beatDur: number, minDist = COLLISIO
 export const MAX_HAND_SPEED_CM_S = 2000 // generous "hand didn't teleport" bound, not a tight physical one
 
 /** Max hand speed bound: catches teleporting-hand choreography typos. */
-export function checkHandSpeed(sim: Sim, beatDur: number, maxSpeed = MAX_HAND_SPEED_CM_S): Violation[] {
+export function checkHandSpeed(
+  sim: Sim,
+  beatDur: number,
+  maxSpeed = MAX_HAND_SPEED_CM_S,
+): Violation[] {
   const violations: Violation[] = []
   const { start, len } = sim.loop
   const dtBeat = 0.02
@@ -269,7 +292,10 @@ export function checkHandSpeed(sim: Sim, beatDur: number, maxSpeed = MAX_HAND_SP
       const p = sampleTrack(track, t, beatDur)
       const v = dist(prev, p) / (dtBeat * beatDur)
       if (v > maxSpeed) {
-        violations.push({ kind: 'hand-speed', detail: `hand${hand} @ ${t.toFixed(2)} speed ${v.toFixed(0)}cm/s` })
+        violations.push({
+          kind: 'hand-speed',
+          detail: `hand${hand} @ ${t.toFixed(2)} speed ${v.toFixed(0)}cm/s`,
+        })
       }
       prev = p
     }

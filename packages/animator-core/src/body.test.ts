@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { BODY, HAND_HOME_Z, HUMAN_PROPORTIONS, bodyFor, reachingShoulder, IK_MARGIN_CM } from './body'
+import {
+  BODY,
+  HAND_HOME_Z,
+  HUMAN_PROPORTIONS,
+  bodyFor,
+  reachingShoulder,
+  IK_MARGIN_CM,
+} from './body'
 import type { Vec3 } from './types'
 
 const dist = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])

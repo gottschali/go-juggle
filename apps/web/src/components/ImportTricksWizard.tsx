@@ -40,7 +40,9 @@ const newLogs = (trick: ImportTrick) => trick.logs.filter((l) => !l.duplicate)
 function bestResults(trick: ImportTrick): string {
   const best = (metric: 'catches' | 'duration') => {
     const values = trick.logs.filter((l) => l.metric === metric).map((l) => l.value)
-    return values.length ? formatMetricValue(metric, Math.max(...values)) + (metric === 'catches' ? ' catches' : '') : null
+    return values.length
+      ? formatMetricValue(metric, Math.max(...values)) + (metric === 'catches' ? ' catches' : '')
+      : null
   }
   return [best('catches'), best('duration')].filter(Boolean).join(', ')
 }
@@ -54,11 +56,20 @@ const toRows = (plan: ImportPlan): ReviewRow[] =>
     siteswap: trick.siteswap,
   }))
 
-function UploadStep({ tag, onTagChange, onPlanned }: { tag: string; onTagChange: (tag: string) => void; onPlanned: (plan: ImportPlan) => void }) {
+function UploadStep({
+  tag,
+  onTagChange,
+  onPlanned,
+}: {
+  tag: string
+  onTagChange: (tag: string) => void
+  onPlanned: (plan: ImportPlan) => void
+}) {
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const preview = useMutation({
-    mutationFn: async (f: File) => previewPracticeImport(await f.text(), Intl.DateTimeFormat().resolvedOptions().timeZone),
+    mutationFn: async (f: File) =>
+      previewPracticeImport(await f.text(), Intl.DateTimeFormat().resolvedOptions().timeZone),
     onSuccess: (plan) => {
       setError(null)
       onPlanned(plan)
@@ -73,8 +84,9 @@ function UploadStep({ tag, onTagChange, onPlanned }: { tag: string; onTagChange:
         <Anchor href="https://juggling-records.com" target="_blank" rel="noreferrer">
           juggling-records.com
         </Anchor>{' '}
-        or The Juggling Edge: export them there as a CSV file and pick it here. Each record becomes a practice log, and
-        tricks you don't have yet are added to your library, their siteswap guessed from the name where it says.
+        or The Juggling Edge: export them there as a CSV file and pick it here. Each record becomes
+        a practice log, and tricks you don't have yet are added to your library, their siteswap
+        guessed from the name where it says.
       </Text>
       <Text size="sm" c="dimmed">
         You'll see everything before anything is added.
@@ -100,7 +112,11 @@ function UploadStep({ tag, onTagChange, onPlanned }: { tag: string; onTagChange:
         </Alert>
       ) : null}
       <Group justify="flex-end">
-        <Button onClick={() => file && preview.mutate(file)} disabled={!file} loading={preview.isPending}>
+        <Button
+          onClick={() => file && preview.mutate(file)}
+          disabled={!file}
+          loading={preview.isPending}
+        >
           Review
         </Button>
       </Group>
@@ -124,7 +140,8 @@ function ReviewStep({
   onImported: (result: ImportResult) => void
 }) {
   const [error, setError] = useState<string | null>(null)
-  const update = (i: number, patch: Partial<ReviewRow>) => onRowsChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+  const update = (i: number, patch: Partial<ReviewRow>) =>
+    onRowsChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   const chosen = rows.filter((r) => r.include)
   const created = chosen.filter((r) => !r.trick.existingTrickId).length
   const logs = chosen.reduce((n, r) => n + newLogs(r.trick).length, 0)
@@ -133,7 +150,12 @@ function ReviewStep({
   const commit = useMutation({
     mutationFn: () =>
       commitPracticeImport(
-        chosen.map((r) => ({ ...r.trick, name: r.name.trim(), siteswap: r.siteswap.trim(), logs: newLogs(r.trick) })),
+        chosen.map((r) => ({
+          ...r.trick,
+          name: r.name.trim(),
+          siteswap: r.siteswap.trim(),
+          logs: newLogs(r.trick),
+        })),
         tag.trim(),
       ),
     onSuccess: onImported,
@@ -144,19 +166,27 @@ function ReviewStep({
     <Stack gap="sm">
       <Text size="sm">
         {created} new {created === 1 ? 'trick' : 'tricks'}
-        {tag.trim() ? ` (tagged "${tag.trim()}")` : ''}, {chosen.length - created} already in your library, {logs} results to
-        log.
-        {duplicates > 0 ? ` ${duplicates} ${duplicates === 1 ? 'result is' : 'results are'} logged already and left out.` : ''}
+        {tag.trim() ? ` (tagged "${tag.trim()}")` : ''}, {chosen.length - created} already in your
+        library, {logs} results to log.
+        {duplicates > 0
+          ? ` ${duplicates} ${duplicates === 1 ? 'result is' : 'results are'} logged already and left out.`
+          : ''}
       </Text>
       {plan.skipped.length > 0 ? (
-        <Alert color={warningColor} variant="light" title={`${plan.skipped.length} ${plan.skipped.length === 1 ? 'row' : 'rows'} can't be imported`}>
+        <Alert
+          color={warningColor}
+          variant="light"
+          title={`${plan.skipped.length} ${plan.skipped.length === 1 ? 'row' : 'rows'} can't be imported`}
+        >
           <List size="xs">
             {plan.skipped.slice(0, 5).map((s) => (
               <List.Item key={s.line}>
                 Line {s.line}: {s.reason}
               </List.Item>
             ))}
-            {plan.skipped.length > 5 ? <List.Item>and {plan.skipped.length - 5} more</List.Item> : null}
+            {plan.skipped.length > 5 ? (
+              <List.Item>and {plan.skipped.length - 5} more</List.Item>
+            ) : null}
           </List>
         </Alert>
       ) : null}
@@ -222,8 +252,12 @@ function ReviewStep({
                   <Table.Td>
                     <Text size="xs">
                       {pending} {pending === 1 ? 'log' : 'logs'}
-                      {pending < row.trick.logs.length ? ` (${row.trick.logs.length - pending} already logged)` : ''}
-                      {row.trick.videos.length > 0 ? `, ${row.trick.videos.length} ${row.trick.videos.length === 1 ? 'video' : 'videos'}` : ''}
+                      {pending < row.trick.logs.length
+                        ? ` (${row.trick.logs.length - pending} already logged)`
+                        : ''}
+                      {row.trick.videos.length > 0
+                        ? `, ${row.trick.videos.length} ${row.trick.videos.length === 1 ? 'video' : 'videos'}`
+                        : ''}
                     </Text>
                     <Text size="xs" c="dimmed">
                       best {bestResults(row.trick)}
@@ -244,7 +278,11 @@ function ReviewStep({
         <Button variant="default" onClick={onBack}>
           Back
         </Button>
-        <Button onClick={() => commit.mutate()} loading={commit.isPending} disabled={chosen.length === 0}>
+        <Button
+          onClick={() => commit.mutate()}
+          loading={commit.isPending}
+          disabled={chosen.length === 0}
+        >
           Import {chosen.length} {chosen.length === 1 ? 'trick' : 'tricks'}
         </Button>
       </Group>
@@ -297,7 +335,17 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
               onImported={(r) => {
                 setResult(r)
                 setStep(2)
-                for (const key of ['tricks', 'tricks-readable', 'tricks-least-recent', 'least-recent', 'tags', 'tag-assignments', 'activity', 'stats-summary', 'goals']) {
+                for (const key of [
+                  'tricks',
+                  'tricks-readable',
+                  'tricks-least-recent',
+                  'least-recent',
+                  'tags',
+                  'tag-assignments',
+                  'activity',
+                  'stats-summary',
+                  'goals',
+                ]) {
                   queryClient.invalidateQueries({ queryKey: [key] })
                 }
               }}
@@ -308,10 +356,15 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
           {result ? (
             <Stack gap="sm">
               <Text size="sm">
-                Added {result.tricksCreated} new {result.tricksCreated === 1 ? 'trick' : 'tricks'} and {result.logsAdded}{' '}
-                {result.logsAdded === 1 ? 'log' : 'logs'}
-                {result.tricksUpdated > 0 ? `, ${result.tricksUpdated} of them to tricks you had` : ''}
-                {result.linksAdded > 0 ? `, with ${result.linksAdded} ${result.linksAdded === 1 ? 'video' : 'videos'}` : ''}.
+                Added {result.tricksCreated} new {result.tricksCreated === 1 ? 'trick' : 'tricks'}{' '}
+                and {result.logsAdded} {result.logsAdded === 1 ? 'log' : 'logs'}
+                {result.tricksUpdated > 0
+                  ? `, ${result.tricksUpdated} of them to tricks you had`
+                  : ''}
+                {result.linksAdded > 0
+                  ? `, with ${result.linksAdded} ${result.linksAdded === 1 ? 'video' : 'videos'}`
+                  : ''}
+                .
               </Text>
               <Group justify="flex-end">
                 <Button component={Link} to="/apps/practice-log" variant="default" onClick={close}>

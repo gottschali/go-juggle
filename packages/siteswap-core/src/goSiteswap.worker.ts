@@ -158,7 +158,8 @@ self.onmessage = async (event: MessageEvent<CallMessage>) => {
       goExited
         ? {
             id,
-            error: 'The siteswap engine ran out of memory and was restarted. Try a lower result limit or narrower ranges.',
+            error:
+              'The siteswap engine ran out of memory and was restarted. Try a lower result limit or narrower ranges.',
             exited: true,
           }
         : { id, error: err instanceof Error ? err.message : String(err) },

@@ -29,7 +29,8 @@ export function StampTemplateButton({
   const [day, setDay] = useState(() => isoDate(new Date()))
   const [error, setError] = useState<string | null>(null)
   const stamp = useMutation({
-    mutationFn: (scheduledFor: string | undefined) => stampTemplate(templateId, uuidv7(), scheduledFor),
+    mutationFn: (scheduledFor: string | undefined) =>
+      stampTemplate(templateId, uuidv7(), scheduledFor),
     onSuccess: (plan) => {
       setError(null)
       setOpened(false)
@@ -40,9 +41,21 @@ export function StampTemplateButton({
   })
 
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow shadow="md" trapFocus>
+    <Popover
+      opened={opened}
+      onChange={setOpened}
+      position="bottom-end"
+      withArrow
+      shadow="md"
+      trapFocus
+    >
       <Popover.Target>
-        <Button size="xs" variant={variant} leftSection={<StampTemplateIcon size={14} />} onClick={() => setOpened((o) => !o)}>
+        <Button
+          size="xs"
+          variant={variant}
+          leftSection={<StampTemplateIcon size={14} />}
+          onClick={() => setOpened((o) => !o)}
+        >
           Plan it
         </Button>
       </Popover.Target>
@@ -61,7 +74,12 @@ export function StampTemplateButton({
               {error}
             </Text>
           ) : null}
-          <Button size="xs" onClick={() => stamp.mutate(day)} loading={stamp.isPending} disabled={day === ''}>
+          <Button
+            size="xs"
+            onClick={() => stamp.mutate(day)}
+            loading={stamp.isPending}
+            disabled={day === ''}
+          >
             Make the plan
           </Button>
           <Tooltip label="Fills the undated Up next queue, which has to be empty of a plan already">

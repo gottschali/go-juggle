@@ -34,10 +34,6 @@ export function CantonFlag({ canton, size = 16 }: { canton: string; size?: numbe
 /** The coat of arms of the municipality a postal code belongs to, if known. */
 export function TownCoat({ plz, size = 18 }: { plz: string; size?: number }) {
   return (
-    <OptionalImage
-      src={`${import.meta.env.BASE_URL}flags/towns/${plz}.png`}
-      alt=""
-      size={size}
-    />
+    <OptionalImage src={`${import.meta.env.BASE_URL}flags/towns/${plz}.png`} alt="" size={size} />
   )
 }

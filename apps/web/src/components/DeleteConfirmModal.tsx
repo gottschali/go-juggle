@@ -19,7 +19,13 @@ interface DeleteConfirmModalProps {
  * going away, says it can't be undone, and waits for the deletion before
  * closing so a failure is shown rather than lost.
  */
-export function DeleteConfirmModal({ opened, onClose, what, onConfirm, children }: DeleteConfirmModalProps) {
+export function DeleteConfirmModal({
+  opened,
+  onClose,
+  what,
+  onConfirm,
+  children,
+}: DeleteConfirmModalProps) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 

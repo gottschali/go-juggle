@@ -19,7 +19,12 @@ const cascadeChoreo: ChoreoFn = (hand): ChoreoEvent => {
 
 describe('buildSim + sampleTrack (531, cascade-shaped choreo)', () => {
   const vals = [5, 3, 1]
-  const { sim } = buildSim(vals, { dwellBeats: 1.3, choreo: cascadeChoreo, choreoPeriod: 2, tempo: 4 })
+  const { sim } = buildSim(vals, {
+    dwellBeats: 1.3,
+    choreo: cascadeChoreo,
+    choreoPeriod: 2,
+    tempo: 4,
+  })
 
   it('decomposes into the expected orbit cycles', () => {
     expect(sim.cycles).toMatchSnapshot()
@@ -46,14 +51,24 @@ describe('buildSim warnings', () => {
       const s = hand === 0 ? 1 : -1
       return { thr: [s * 100, 0, 100], cat: [s * 100, 0, 100], carryVia: [], emptyVia: [] }
     }
-    const { warnings } = buildSim([3], { dwellBeats: 1.3, choreo: farChoreo, choreoPeriod: 2, tempo: 4 })
+    const { warnings } = buildSim([3], {
+      dwellBeats: 1.3,
+      choreo: farChoreo,
+      choreoPeriod: 2,
+      tempo: 4,
+    })
     expect(warnings.some((w) => w.kind === 'reach')).toBe(true)
   })
 
   it('flags a clamped dwell when the incoming throw forces an earlier catch', () => {
     // height 1: the incoming throw's own flight duration (1 beat) is shorter
     // than the requested 1.3-beat dwell, so dwellAt clamps to inc - 0.25.
-    const { warnings } = buildSim([1], { dwellBeats: 1.3, choreo: cascadeChoreo, choreoPeriod: 2, tempo: 4 })
+    const { warnings } = buildSim([1], {
+      dwellBeats: 1.3,
+      choreo: cascadeChoreo,
+      choreoPeriod: 2,
+      tempo: 4,
+    })
     expect(warnings.some((w) => w.kind === 'dwell-clamped')).toBe(true)
   })
 
@@ -64,7 +79,12 @@ describe('buildSim warnings', () => {
       carryVia: [[0, 0, 100]],
       emptyVia: [[0, 0, 100]],
     })
-    const { warnings } = buildSim([3], { dwellBeats: 1.3, choreo: collideChoreo, choreoPeriod: 2, tempo: 4 })
+    const { warnings } = buildSim([3], {
+      dwellBeats: 1.3,
+      choreo: collideChoreo,
+      choreoPeriod: 2,
+      tempo: 4,
+    })
     expect(warnings.some((w) => w.kind === 'collision')).toBe(true)
   })
 })

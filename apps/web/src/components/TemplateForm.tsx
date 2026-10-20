@@ -1,4 +1,14 @@
-import { Alert, Button, Group, Modal, Select, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import {
+  Alert,
+  Button,
+  Group,
+  Modal,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
@@ -79,7 +89,9 @@ export function TemplateForm({
       ) : null}
       <Group justify="flex-end">
         <Button
-          onClick={() => onSubmit({ name: name.trim(), description: description.trim(), icon: icon ?? '' })}
+          onClick={() =>
+            onSubmit({ name: name.trim(), description: description.trim(), icon: icon ?? '' })
+          }
           loading={pending}
           disabled={name.trim() === ''}
         >
@@ -117,7 +129,8 @@ export function NewTemplateModal({
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const create = useMutation({
-    mutationFn: (fields: TemplateFields) => createTemplate(uuidv7(), { ...fields, fromSessionId, fromListId }),
+    mutationFn: (fields: TemplateFields) =>
+      createTemplate(uuidv7(), { ...fields, fromSessionId, fromListId }),
     onSuccess: (template) => {
       setError(null)
       queryClient.invalidateQueries({ queryKey: ['practice-templates'] })
@@ -132,10 +145,16 @@ export function NewTemplateModal({
       <Stack gap="xs">
         {fromSessionId ? (
           <Text size="sm" c="dimmed">
-            The entries of this plan are copied into the routine, bars included. Changing one afterwards leaves the other alone.
+            The entries of this plan are copied into the routine, bars included. Changing one
+            afterwards leaves the other alone.
           </Text>
         ) : null}
-        <TemplateForm submitLabel="Create routine" pending={create.isPending} error={error} onSubmit={(f) => create.mutate(f)} />
+        <TemplateForm
+          submitLabel="Create routine"
+          pending={create.isPending}
+          error={error}
+          onSubmit={(f) => create.mutate(f)}
+        />
       </Stack>
     </Modal>
   )

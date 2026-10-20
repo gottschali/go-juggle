@@ -21,7 +21,13 @@ export const DEFAULT_FORCE_CONFIG: ForceConfig = {
 }
 
 const FORCE_CONFIG_KEYS: (keyof ForceConfig)[] = [
-  'linkDistance', 'linkStrength', 'chargeStrength', 'collisionRadius', 'centerStrength', 'alphaDecay', 'velocityDecay',
+  'linkDistance',
+  'linkStrength',
+  'chargeStrength',
+  'collisionRadius',
+  'centerStrength',
+  'alphaDecay',
+  'velocityDecay',
 ]
 
 /** Structural validity check - used when parsing persisted/untrusted config data. */

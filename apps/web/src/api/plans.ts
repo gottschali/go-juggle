@@ -9,10 +9,12 @@ import type { Bar, Plan, PlanEntry, PlanEntryKind, PracticeSession } from './typ
  */
 
 /** The user's plans: overdue and today first, then the rest of the diary, then the undated "Up next". */
-export const fetchPlans = async (): Promise<Plan[]> => apiClient.get('practice-plans').json<Plan[]>()
+export const fetchPlans = async (): Promise<Plan[]> =>
+  apiClient.get('practice-plans').json<Plan[]>()
 
 /** The "Up next" queue, made on first use, so its id comes from the server. */
-export const fetchUpNext = async (): Promise<Plan> => apiClient.get('practice-plans/up-next').json<Plan>()
+export const fetchUpNext = async (): Promise<Plan> =>
+  apiClient.get('practice-plans/up-next').json<Plan>()
 
 export interface PlanFields {
   /** A local day, YYYY-MM-DD; omit for the "Up next" queue. */
@@ -62,7 +64,8 @@ export const addPlanEntry = async (sessionId: string, input: PlanEntryInput): Pr
 export const updatePlanEntry = async (
   id: string,
   fields: { note: string | null; bar: Bar | null; alarm?: boolean },
-): Promise<PlanEntry> => apiClient.patch(`practice-plan-entries/${id}`, { json: fields }).json<PlanEntry>()
+): Promise<PlanEntry> =>
+  apiClient.patch(`practice-plan-entries/${id}`, { json: fields }).json<PlanEntry>()
 
 /** Moves an entry between two neighbours, named by their ids; null means the top or the bottom of the plan. */
 export const movePlanEntry = async (
@@ -71,7 +74,9 @@ export const movePlanEntry = async (
 ): Promise<PlanEntry> =>
   // retry: 0 because moving is not idempotent: a repeat would key the
   // entry against neighbours that have meanwhile moved.
-  apiClient.post(`practice-plan-entries/${id}/move`, { json: neighbours, retry: 0 }).json<PlanEntry>()
+  apiClient
+    .post(`practice-plan-entries/${id}/move`, { json: neighbours, retry: 0 })
+    .json<PlanEntry>()
 
 /**
  * Lays the plan out as a warmup: a prerequisite before the trick that
@@ -84,7 +89,8 @@ export const sortPlanEntries = async (sessionId: string): Promise<PlanEntry[]> =
 export const setPlanEntryState = async (
   id: string,
   state: { completedAt: string | null; skippedAt: string | null },
-): Promise<PlanEntry> => apiClient.post(`practice-plan-entries/${id}/state`, { json: state }).json<PlanEntry>()
+): Promise<PlanEntry> =>
+  apiClient.post(`practice-plan-entries/${id}/state`, { json: state }).json<PlanEntry>()
 
 export const deletePlanEntry = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-plan-entries/${id}`)

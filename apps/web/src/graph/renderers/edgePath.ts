@@ -24,9 +24,14 @@ export function selfLoopPath(x: number, y: number): PathResult {
 const DEFAULT_CLEARANCE = NODE_RADIUS + 3
 
 export function straightPath(
-  sx: number, sy: number, tx: number, ty: number, clearance = DEFAULT_CLEARANCE,
+  sx: number,
+  sy: number,
+  tx: number,
+  ty: number,
+  clearance = DEFAULT_CLEARANCE,
 ): PathResult {
-  const dx = tx - sx, dy = ty - sy
+  const dx = tx - sx,
+    dy = ty - sy
   const len = Math.sqrt(dx * dx + dy * dy) || 1
   const ex = tx - (dx / len) * clearance
   const ey = ty - (dy / len) * clearance
@@ -34,13 +39,20 @@ export function straightPath(
 }
 
 export function curvePath(
-  sx: number, sy: number, tx: number, ty: number, perpOffset: number, clearance = DEFAULT_CLEARANCE,
+  sx: number,
+  sy: number,
+  tx: number,
+  ty: number,
+  perpOffset: number,
+  clearance = DEFAULT_CLEARANCE,
 ): PathResult {
-  const dx = tx - sx, dy = ty - sy
+  const dx = tx - sx,
+    dy = ty - sy
   const len = Math.sqrt(dx * dx + dy * dy) || 1
   const cpx = (sx + tx) / 2 + (-dy / len) * perpOffset
   const cpy = (sy + ty) / 2 + (dx / len) * perpOffset
-  const tdx = tx - cpx, tdy = ty - cpy
+  const tdx = tx - cpx,
+    tdy = ty - cpy
   const tlen = Math.sqrt(tdx * tdx + tdy * tdy) || 1
   const ex = tx - (tdx / tlen) * clearance
   const ey = ty - (tdy / tlen) * clearance
@@ -52,7 +64,13 @@ export function curvePath(
 }
 
 export function edgePath(
-  sx: number, sy: number, tx: number, ty: number, perpOffset: number, isSelfLoop: boolean, clearance = DEFAULT_CLEARANCE,
+  sx: number,
+  sy: number,
+  tx: number,
+  ty: number,
+  perpOffset: number,
+  isSelfLoop: boolean,
+  clearance = DEFAULT_CLEARANCE,
 ): PathResult {
   if (isSelfLoop) return selfLoopPath(sx, sy)
   if (perpOffset === 0) return straightPath(sx, sy, tx, ty, clearance)

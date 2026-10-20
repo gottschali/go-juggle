@@ -14,7 +14,11 @@ export interface ActiveSession {
   suggestedEnd: Date | null
 }
 
-export const ActiveSessionContext = createContext<ActiveSession>({ session: null, forgotten: false, suggestedEnd: null })
+export const ActiveSessionContext = createContext<ActiveSession>({
+  session: null,
+  forgotten: false,
+  suggestedEnd: null,
+})
 
 /** The running practice session, shared app-wide by ActiveSessionProvider. */
 export function useActiveSession(): ActiveSession {

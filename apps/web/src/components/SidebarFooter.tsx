@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { LoveIcon } from '../icons'
 import { staticPages } from '../lib/routes'
 
-
 /** The static pages, and who made this, at the bottom of the navigation. */
 export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
   return (
@@ -16,8 +15,17 @@ export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </Group>
       <Text size="xs" c="dimmed">
-        Made with <LoveIcon size={11} weight="fill" aria-label="love" style={{ verticalAlign: 'middle' }} /> by{' '}
-        <Anchor href="https://www.instagram.com/ali.g.juggles/" target="_blank" rel="noreferrer" size="xs" c="dimmed" underline="hover">
+        Made with{' '}
+        <LoveIcon size={11} weight="fill" aria-label="love" style={{ verticalAlign: 'middle' }} />{' '}
+        by{' '}
+        <Anchor
+          href="https://www.instagram.com/ali.g.juggles/"
+          target="_blank"
+          rel="noreferrer"
+          size="xs"
+          c="dimmed"
+          underline="hover"
+        >
           @ali.g.juggles
         </Anchor>
       </Text>

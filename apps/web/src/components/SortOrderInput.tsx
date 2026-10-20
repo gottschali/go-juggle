@@ -1,5 +1,12 @@
 import { ActionIcon, Button, Group, Select, Stack, Text, Tooltip } from '@mantine/core'
-import { AddIcon, DeleteIcon, MoveDownIcon, MoveUpIcon, SortAscendingIcon, SortDescendingIcon } from '../icons'
+import {
+  AddIcon,
+  DeleteIcon,
+  MoveDownIcon,
+  MoveUpIcon,
+  SortAscendingIcon,
+  SortDescendingIcon,
+} from '../icons'
 import { SORT_KEYS, SORT_KEY_LABELS } from '../lib/sortOrder'
 import type { SortCriterion, SortKey } from '../lib/sortOrder'
 import { ExperimentalRibbon } from './ExperimentalRibbon'
@@ -46,9 +53,9 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
       <Stack gap="xs">
         {value.map((criterion, index) => {
           // Offer keys not used by other rows, plus this row's own key.
-          const options = SORT_KEYS.filter(
-            (k) => k === criterion.key || !usedKeys.has(k),
-          ).map((k) => ({ value: k, label: SORT_KEY_LABELS[k] }))
+          const options = SORT_KEYS.filter((k) => k === criterion.key || !usedKeys.has(k)).map(
+            (k) => ({ value: k, label: SORT_KEY_LABELS[k] }),
+          )
           const isAsc = criterion.direction === 'asc'
 
           const selectField = (

@@ -29,7 +29,16 @@ describe('orbit decomposition -- known patterns', () => {
     { name: '51', vals: [5, 1], cycles: [[0, 1]], balls: 3 },
     { name: '504', vals: [5, 0, 4], cycles: [[0, 2]], balls: 3 },
     { name: '97531', vals: [9, 7, 5, 3, 1], cycles: [[0, 4], [1, 3], [2]], balls: 5 },
-    { name: 'b97531', vals: [11, 9, 7, 5, 3, 1], cycles: [[0, 5], [1, 4], [2, 3]], balls: 6 },
+    {
+      name: 'b97531',
+      vals: [11, 9, 7, 5, 3, 1],
+      cycles: [
+        [0, 5],
+        [1, 4],
+        [2, 3],
+      ],
+      balls: 6,
+    },
   ]
 
   it.each(cases)('$name decomposes into the expected orbits', ({ vals, cycles }) => {
@@ -53,7 +62,12 @@ const cascadeChoreo: ChoreoFn = (hand): ChoreoEvent => {
 
 describe('buildSim construction invariants (cascade choreo, 531)', () => {
   const beatDur = 1 / 4 // tempo 4 beats/sec
-  const { sim } = buildSim([5, 3, 1], { dwellBeats: 1.3, choreo: cascadeChoreo, choreoPeriod: 2, tempo: 4 })
+  const { sim } = buildSim([5, 3, 1], {
+    dwellBeats: 1.3,
+    choreo: cascadeChoreo,
+    choreoPeriod: 2,
+    tempo: 4,
+  })
 
   it('has C0 continuity on every ball and hand track', () => {
     const violations = [
@@ -64,8 +78,10 @@ describe('buildSim construction invariants (cascade choreo, 531)', () => {
     expect(violations).toEqual([])
   })
 
-  it('satisfies the ballistic residual z\'\'=-g on every flight', () => {
-    const violations = sim.ballSegs.flatMap((segs, i) => checkBallisticResidual(segs, beatDur).map((v) => ({ ...v, detail: `ball${i}: ${v.detail}` })))
+  it("satisfies the ballistic residual z''=-g on every flight", () => {
+    const violations = sim.ballSegs.flatMap((segs, i) =>
+      checkBallisticResidual(segs, beatDur).map((v) => ({ ...v, detail: `ball${i}: ${v.detail}` })),
+    )
     expect(violations).toEqual([])
   })
 
@@ -115,7 +131,12 @@ describe('spatial violations say where the problem is', () => {
 
   it('collision: between the two props', () => {
     // Both hands throw and catch at the same point, so the props meet there.
-    const onePoint: ChoreoFn = () => ({ thr: [0, 0, 100], cat: [0, 0, 100], carryVia: [], emptyVia: [] })
+    const onePoint: ChoreoFn = () => ({
+      thr: [0, 0, 100],
+      cat: [0, 0, 100],
+      carryVia: [],
+      emptyVia: [],
+    })
     const { sim } = buildSim([3], { dwellBeats: 1.3, choreo: onePoint, choreoPeriod: 2, tempo: 4 })
     const violations = checkPropCollision(sim, 1 / 4)
     expect(violations.length).toBeGreaterThan(0)

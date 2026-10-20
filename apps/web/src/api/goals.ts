@@ -40,7 +40,8 @@ export const achieveGoal = async (id: string, achievedAt?: string): Promise<Goal
   apiClient.post(`goals/${id}/achieve`, achievedAt ? { json: { achievedAt } } : {}).json<Goal>()
 
 /** Takes back a goal's tick. A stat goal its logs meet stays achieved. */
-export const unachieveGoal = async (id: string): Promise<Goal> => apiClient.delete(`goals/${id}/achieve`).json<Goal>()
+export const unachieveGoal = async (id: string): Promise<Goal> =>
+  apiClient.delete(`goals/${id}/achieve`).json<Goal>()
 
 export const deleteGoal = async (id: string): Promise<void> => {
   await apiClient.delete(`goals/${id}`)
@@ -58,7 +59,12 @@ type BatchItem = { id: string; trickId?: string; siteswap?: string }
 
 export type GoalBatchInput = GoalBatchCommon &
   (
-    | { metric: Metric; stat: GoalStat; comparator: Comparator; items: (BatchItem & { target: number })[] }
+    | {
+        metric: Metric
+        stat: GoalStat
+        comparator: Comparator
+        items: (BatchItem & { target: number })[]
+      }
     | { items: (BatchItem & { description: string })[] }
   )
 

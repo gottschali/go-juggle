@@ -134,10 +134,7 @@ export function walkPattern(notation: string, data: StateGraphData): PatternWalk
  * Build a GraphOverlay that highlights the cycle a siteswap notation traces
  * through the graph. Returns null if the pattern cannot be traced.
  */
-export function buildPatternOverlay(
-  notation: string,
-  data: StateGraphData,
-): GraphOverlay | null {
+export function buildPatternOverlay(notation: string, data: StateGraphData): GraphOverlay | null {
   const walk = walkPattern(notation, data)
   if (!walk) return null
   return { highlightPath: { nodeIds: walk.stateIds, edgeIds: [...new Set(walk.edgeIds)] } }
@@ -155,7 +152,11 @@ export function buildPatternOverlay(
  * dead ends. A throw is on a cycle exactly when both its states are in
  * one strongly connected component, so the rest is dropped.
  */
-export function onCycles<N, E>(graph: { nodes: N[]; edges: E[] }, id: (n: N) => string, ends: (e: E) => [string, string]) {
+export function onCycles<N, E>(
+  graph: { nodes: N[]; edges: E[] },
+  id: (n: N) => string,
+  ends: (e: E) => [string, string],
+) {
   // Kosaraju, iteratively: finish order on the graph, then components on its reverse.
   const out = new Map<string, string[]>()
   const into = new Map<string, string[]>()

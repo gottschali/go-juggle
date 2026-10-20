@@ -1,4 +1,14 @@
-import { ActionIcon, Button, Collapse, Group, Popover, Stack, Switch, Text, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Button,
+  Collapse,
+  Group,
+  Popover,
+  Stack,
+  Switch,
+  Text,
+  Tooltip,
+} from '@mantine/core'
 import { useLocalStorage } from '@mantine/hooks'
 import { useEffect, useRef, useState } from 'react'
 import { accentColor, dangerColor, neutralColor, recordingColor } from '../colors'
@@ -36,8 +46,10 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
   })
   // Fill in settings added after the stored ones were saved.
   const settings: DurationTimerSettings = { ...defaultDurationTimerSettings, ...storedSettings }
-  const setSetting = <K extends keyof DurationTimerSettings>(key: K, value: DurationTimerSettings[K]) =>
-    setSettings((current) => ({ ...defaultDurationTimerSettings, ...current, [key]: value }))
+  const setSetting = <K extends keyof DurationTimerSettings>(
+    key: K,
+    value: DurationTimerSettings[K],
+  ) => setSettings((current) => ({ ...defaultDurationTimerSettings, ...current, [key]: value }))
 
   // performance.now() when the run started; the run's length once stopped.
   const [startedAt, setStartedAt] = useState<number | null>(null)
@@ -55,7 +67,8 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
     const id = window.setInterval(() => {
       const t = performance.now()
       const counted = countedSeconds(t - startedAt, settingsRef.current)
-      if (crossedTick(lastCounted.current, counted, settingsRef.current)) playTone(1320, { durationMs: 90 })
+      if (crossedTick(lastCounted.current, counted, settingsRef.current))
+        playTone(1320, { durationMs: 90 })
       lastCounted.current = counted
       setNow(t)
     }, 100)
@@ -93,7 +106,11 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
     setOpened(false)
   }
 
-  const durationSetting = (key: 'subtractSeconds' | 'minimumSeconds' | 'tickEverySeconds', label: string, description: string) => (
+  const durationSetting = (
+    key: 'subtractSeconds' | 'minimumSeconds' | 'tickEverySeconds',
+    label: string,
+    description: string,
+  ) => (
     <DurationInput
       size="xs"
       withHours={false}
@@ -105,7 +122,14 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
   )
 
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow shadow="md" trapFocus>
+    <Popover
+      opened={opened}
+      onChange={setOpened}
+      position="bottom-end"
+      withArrow
+      shadow="md"
+      trapFocus
+    >
       <Popover.Target>
         <Tooltip label={running ? 'Timer running' : 'Time it'} disabled={opened}>
           <ActionIcon
@@ -142,7 +166,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
             <Text size="xs" c={dangerColor} ta="center">
               {settings.minimumSeconds > 1
                 ? `Shorter than the minimum of ${formatDuration(settings.minimumSeconds)}, so it doesn't count.`
-                : "Too short to count."}
+                : 'Too short to count.'}
             </Text>
           ) : null}
 
@@ -151,7 +175,12 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
               <Button size="sm" onClick={use} disabled={result === null}>
                 {result === null ? 'Use' : `Use ${formatDuration(result)}`}
               </Button>
-              <Button size="sm" variant="default" leftSection={<RemoveIcon size={14} />} onClick={reset}>
+              <Button
+                size="sm"
+                variant="default"
+                leftSection={<RemoveIcon size={14} />}
+                onClick={reset}
+              >
                 Discard
               </Button>
             </Group>
@@ -160,7 +189,13 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
               size="lg"
               fullWidth
               color={running ? recordingColor : undefined}
-              leftSection={running ? <StopIcon size={18} weight="fill" /> : <PlayIcon size={18} weight="fill" />}
+              leftSection={
+                running ? (
+                  <StopIcon size={18} weight="fill" />
+                ) : (
+                  <PlayIcon size={18} weight="fill" />
+                )
+              }
               onClick={running ? stop : start}
             >
               {running ? 'Stop' : 'Start'}
@@ -179,7 +214,11 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
           </Button>
           <Collapse expanded={showSettings}>
             <Stack gap="xs">
-              {durationSetting('subtractSeconds', 'Subtract', 'Taken off every run, for starting and stopping the timer')}
+              {durationSetting(
+                'subtractSeconds',
+                'Subtract',
+                'Taken off every run, for starting and stopping the timer',
+              )}
               {durationSetting('minimumSeconds', 'Minimum', 'Shorter runs do not count')}
               <Switch
                 size="xs"

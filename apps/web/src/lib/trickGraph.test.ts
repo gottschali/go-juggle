@@ -3,11 +3,25 @@ import type { Trick, TrickGraph } from '../api/types'
 import { layoutTrickGraph } from './trickGraph'
 
 const trick = (id: string, name: string): Trick => ({
-  id, name, siteswap: null, description: null, difficulty: null, numProps: null, props: null, owned: true, createdAt: '', updatedAt: '',
+  id,
+  name,
+  siteswap: null,
+  description: null,
+  difficulty: null,
+  numProps: null,
+  props: null,
+  owned: true,
+  createdAt: '',
+  updatedAt: '',
 })
 
 const graph: TrickGraph = {
-  tricks: [trick('mills', 'Mills Mess'), trick('reverse', 'Reverse Cascade'), trick('cascade', 'Cascade'), trick('alone', 'Alone')],
+  tricks: [
+    trick('mills', 'Mills Mess'),
+    trick('reverse', 'Reverse Cascade'),
+    trick('cascade', 'Cascade'),
+    trick('alone', 'Alone'),
+  ],
   edges: [
     { id: 'e1', from: 'mills', to: 'reverse', kind: 'prerequisite' },
     { id: 'e2', from: 'cascade', to: 'reverse', kind: 'variation' },
@@ -29,6 +43,9 @@ describe('layoutTrickGraph', () => {
     expect(links.map((l) => [l.id, l.directed])).toEqual([['e3', false]])
   })
   it('keeps only tricks with a drawn relation', () => {
-    expect(layoutTrickGraph(graph, new Set(['prerequisite'])).nodes.map((n) => n.id)).toEqual(['mills', 'reverse'])
+    expect(layoutTrickGraph(graph, new Set(['prerequisite'])).nodes.map((n) => n.id)).toEqual([
+      'mills',
+      'reverse',
+    ])
   })
 })

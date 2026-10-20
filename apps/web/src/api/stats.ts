@@ -2,7 +2,8 @@ import { apiClient } from './client'
 import type { Activity, StatsSummary } from './types'
 
 /** Totals across all of the current user's practice. */
-export const fetchStatsSummary = async (): Promise<StatsSummary> => apiClient.get('stats/summary').json<StatsSummary>()
+export const fetchStatsSummary = async (): Promise<StatsSummary> =>
+  apiClient.get('stats/summary').json<StatsSummary>()
 
 /** The browser's IANA time zone, which practice days are counted in. */
 export const localTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -14,5 +15,7 @@ export const isoDate = (d: Date): string =>
 /** Practice per local day from `from` through `to`, plus the current streak. */
 export const fetchActivity = async (from: Date, to: Date): Promise<Activity> =>
   apiClient
-    .get('stats/activity', { searchParams: { from: isoDate(from), to: isoDate(to), tz: localTimeZone() } })
+    .get('stats/activity', {
+      searchParams: { from: isoDate(from), to: isoDate(to), tz: localTimeZone() },
+    })
     .json<Activity>()

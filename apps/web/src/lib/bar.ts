@@ -23,7 +23,8 @@ export const isLimit = (bar: Pick<Bar, 'comparator'>) => bar.comparator === 'lte
  * crossing can be predicted from the clock rather than from the next log.
  * The server rejects the alarm flag on any other.
  */
-export const canRing = (bar: Pick<Bar, 'metric' | 'stat'>) => bar.metric === 'duration' && bar.stat === 'total'
+export const canRing = (bar: Pick<Bar, 'metric' | 'stat'>) =>
+  bar.metric === 'duration' && bar.stat === 'total'
 
 /** What each statistic reads over a session, for a picker's labels. */
 export const statOptions: { value: CriterionStat; label: string; description: string }[] = [
@@ -71,7 +72,8 @@ export function barSummary(bar: Bar, { compact = false }: { compact?: boolean } 
  */
 export function barExact(bar: Bar): string {
   const op = isLimit(bar) ? '≤' : '≥'
-  const value = bar.metric === 'duration' ? formatDuration(bar.target) : `${bar.target} ${bar.metric}`
+  const value =
+    bar.metric === 'duration' ? formatDuration(bar.target) : `${bar.target} ${bar.metric}`
   const side = bar.side ? `, ${sideLabel(bar.side).toLowerCase()}` : ''
   return `${bar.stat} ${op} ${value}${side}`
 }
@@ -118,17 +120,45 @@ export function barPresets(props: number | null | undefined): BarPreset[] {
   const base = { stat: 'best', comparator: 'gte' } as const
   const presets: BarPreset[] = []
   if (props && props > 0) {
-    presets.push({ id: 'flash', label: `Flash (${props})`, bar: { metric: 'catches', target: props, ...base } })
-    presets.push({ id: 'qualify', label: `Qualify (${2 * props})`, bar: { metric: 'catches', target: 2 * props, ...base } })
+    presets.push({
+      id: 'flash',
+      label: `Flash (${props})`,
+      bar: { metric: 'catches', target: props, ...base },
+    })
+    presets.push({
+      id: 'qualify',
+      label: `Qualify (${2 * props})`,
+      bar: { metric: 'catches', target: 2 * props, ...base },
+    })
   }
-  presets.push({ id: 'catches100', label: '100 catches', bar: { metric: 'catches', target: 100, ...base } })
-  presets.push({ id: 'minute', label: '1 minute', bar: { metric: 'duration', target: 60, ...base } })
+  presets.push({
+    id: 'catches100',
+    label: '100 catches',
+    bar: { metric: 'catches', target: 100, ...base },
+  })
+  presets.push({
+    id: 'minute',
+    label: '1 minute',
+    bar: { metric: 'duration', target: 60, ...base },
+  })
   return presets
 }
 
 /** The two building blocks a plan entry's override adds to a trick: so many attempts, or so long. */
 export const volumePresets: BarPreset[] = [
-  { id: 'reps10', label: '10 attempts', bar: { metric: 'catches', stat: 'count', comparator: 'gte', target: 10 } },
-  { id: 'minutes10', label: '10 minutes', bar: { metric: 'duration', stat: 'total', comparator: 'gte', target: 600 } },
-  { id: 'cap15', label: 'At most 15 minutes', bar: { metric: 'duration', stat: 'total', comparator: 'lte', target: 900 } },
+  {
+    id: 'reps10',
+    label: '10 attempts',
+    bar: { metric: 'catches', stat: 'count', comparator: 'gte', target: 10 },
+  },
+  {
+    id: 'minutes10',
+    label: '10 minutes',
+    bar: { metric: 'duration', stat: 'total', comparator: 'gte', target: 600 },
+  },
+  {
+    id: 'cap15',
+    label: 'At most 15 minutes',
+    bar: { metric: 'duration', stat: 'total', comparator: 'lte', target: 900 },
+  },
 ]

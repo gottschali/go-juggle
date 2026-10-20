@@ -16,11 +16,24 @@ const doc: EventChoreo = {
   events: [
     [
       { thr: [7, 0, 100], cat: [33, 1, 101], carryVia: [[22, 0, 90]], emptyVia: [[22, 0, 108]] },
-      { thr: [12, 0, 103], cat: [26, 0, 99], carryVia: [[19, 0, 94], [20, 0, 96]], emptyVia: [] },
+      {
+        thr: [12, 0, 103],
+        cat: [26, 0, 99],
+        carryVia: [
+          [19, 0, 94],
+          [20, 0, 96],
+        ],
+        emptyVia: [],
+      },
     ],
     [
       { thr: [-9, 0, 105], cat: [-31, 2, 100], carryVia: [], emptyVia: [[-20, 0, 110]] },
-      { thr: [-15, 0, 175], cat: [-15, 0, 175], carryVia: [[-15, 0, 170]], emptyVia: [[-15, 0, 160]] },
+      {
+        thr: [-15, 0, 175],
+        cat: [-15, 0, 175],
+        carryVia: [[-15, 0, 170]],
+        emptyVia: [[-15, 0, 160]],
+      },
     ],
   ],
 }
@@ -68,6 +81,8 @@ describe('choreoToJlHands', () => {
     }
     // thr sits at the base height and depth: (x); cat is off-plane only in
     // height: (x,z); the carry via has depth too: (x,z,y).
-    expect(serializeJlHands(choreoToJlHands(flat))).toBe('(10)C(30,10)(20,-10,5).(10)C(30,10)(20,-10,5).')
+    expect(serializeJlHands(choreoToJlHands(flat))).toBe(
+      '(10)C(30,10)(20,-10,5).(10)C(30,10)(20,-10,5).',
+    )
   })
 })

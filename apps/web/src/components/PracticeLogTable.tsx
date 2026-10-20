@@ -1,4 +1,14 @@
-import { ActionIcon, Anchor, Button, Group, Loader, Stack, Table, Text, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Anchor,
+  Button,
+  Group,
+  Loader,
+  Stack,
+  Table,
+  Text,
+  Tooltip,
+} from '@mantine/core'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -22,7 +32,10 @@ function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string 
   const [confirming, setConfirming] = useState(false)
   const [editing, setEditing] = useState(false)
   const name = trickName ?? 'Trick'
-  const when = new Date(log.performedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+  const when = new Date(log.performedAt).toLocaleString([], {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
   const remove = async () => {
     await deletePracticeLog(log.id)
     if (log.sessionId) queryClient.invalidateQueries({ queryKey: ['session-logs', log.sessionId] })
@@ -55,15 +68,31 @@ function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string 
       </Table.Td>
       <Table.Td w={76}>
         <Tooltip label="Correct this log" openDelay={400}>
-          <ActionIcon size="sm" variant="subtle" aria-label={`Edit the ${name} log`} onClick={() => setEditing(true)}>
+          <ActionIcon
+            size="sm"
+            variant="subtle"
+            aria-label={`Edit the ${name} log`}
+            onClick={() => setEditing(true)}
+          >
             <EditIcon size={14} />
           </ActionIcon>
         </Tooltip>
         {editing ? <EditLogModal log={log} opened onClose={() => setEditing(false)} /> : null}
-        <ActionIcon size="sm" color={dangerColor} variant="subtle" aria-label={`Delete the ${name} log`} onClick={() => setConfirming(true)}>
+        <ActionIcon
+          size="sm"
+          color={dangerColor}
+          variant="subtle"
+          aria-label={`Delete the ${name} log`}
+          onClick={() => setConfirming(true)}
+        >
           <DeleteIcon size={14} />
         </ActionIcon>
-        <DeleteConfirmModal opened={confirming} onClose={() => setConfirming(false)} what="this log" onConfirm={remove}>
+        <DeleteConfirmModal
+          opened={confirming}
+          onClose={() => setConfirming(false)}
+          what="this log"
+          onConfirm={remove}
+        >
           <Text size="sm">
             {name}: {formatLogValue(log)}, logged {when}.
           </Text>
@@ -78,7 +107,12 @@ function AddPastLogButton() {
   const [adding, setAdding] = useState(false)
   return (
     <>
-      <Button size="xs" variant="light" leftSection={<AddIcon size={14} />} onClick={() => setAdding(true)}>
+      <Button
+        size="xs"
+        variant="light"
+        leftSection={<AddIcon size={14} />}
+        onClick={() => setAdding(true)}
+      >
         Add a past log
       </Button>
       <PastLogModal opened={adding} onClose={() => setAdding(false)} />
@@ -92,11 +126,15 @@ export function PracticeLogTable() {
     queryKey: ['all-logs'],
     queryFn: ({ pageParam }) => fetchLogs(pageParam, PAGE_SIZE),
     initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => (last.length < PAGE_SIZE ? undefined : last[last.length - 1].performedAt),
+    getNextPageParam: (last) =>
+      last.length < PAGE_SIZE ? undefined : last[last.length - 1].performedAt,
   })
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
-  const tricksQuery = useQuery({ queryKey: ['tricks-least-recent', 500], queryFn: () => fetchLeastRecentlyPracticed(500) })
+  const tricksQuery = useQuery({
+    queryKey: ['tricks-least-recent', 500],
+    queryFn: () => fetchLeastRecentlyPracticed(500),
+  })
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
   const logs = logsQuery.data?.pages.flat() ?? []
 
@@ -139,7 +177,12 @@ export function PracticeLogTable() {
       </Table.ScrollContainer>
       {logsQuery.hasNextPage ? (
         <Group justify="center" mt="sm">
-          <Button size="xs" variant="light" onClick={() => logsQuery.fetchNextPage()} loading={logsQuery.isFetchingNextPage}>
+          <Button
+            size="xs"
+            variant="light"
+            onClick={() => logsQuery.fetchNextPage()}
+            loading={logsQuery.isFetchingNextPage}
+          >
             Show older logs
           </Button>
         </Group>

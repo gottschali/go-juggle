@@ -1,193 +1,175 @@
+import { ActionIcon, Group, Slider, Stack, Text, TextInput, Tooltip } from '@mantine/core'
 import {
-  ActionIcon,
-  Group,
-  Slider,
-  Stack,
-  Text,
-  TextInput,
-  Tooltip,
-} from "@mantine/core";
-import { ExitFullscreenIcon, FullscreenIcon, MetronomeIcon, PauseIcon, PlayIcon, ResetIcon } from "../icons";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { playChord, resumeAudio } from "../lib/beatAudio";
-import {
-  heightToFrequency,
-  parsePattern,
-  type ParsedPattern,
-} from "../lib/siteswapBeats";
-import { PatternValidityIcon } from "./PatternValidityIcon";
-import { SiteswapReel } from "./SiteswapReel";
-import classes from "./SiteswapTrainer.module.css";
+  ExitFullscreenIcon,
+  FullscreenIcon,
+  MetronomeIcon,
+  PauseIcon,
+  PlayIcon,
+  ResetIcon,
+} from '../icons'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { playChord, resumeAudio } from '../lib/beatAudio'
+import { heightToFrequency, parsePattern, type ParsedPattern } from '../lib/siteswapBeats'
+import { PatternValidityIcon } from './PatternValidityIcon'
+import { SiteswapReel } from './SiteswapReel'
+import classes from './SiteswapTrainer.module.css'
 
 interface SiteswapTrainerProps {
-  pattern: string;
-  onPatternChange: (pattern: string) => void;
+  pattern: string
+  onPatternChange: (pattern: string) => void
 }
 
-const MIN_BEAT_S = 0.1;
-const MAX_BEAT_S = 1.0;
-const DEFAULT_BEAT_S = 0.25;
-const CONTROLS_HIDE_MS = 2500;
+const MIN_BEAT_S = 0.1
+const MAX_BEAT_S = 1.0
+const DEFAULT_BEAT_S = 0.25
+const CONTROLS_HIDE_MS = 2500
 
 /** Fire `onBeat` every `intervalMs` while `running`, with no stale closures. */
-function useBeatClock(
-  running: boolean,
-  intervalMs: number,
-  onBeat: () => void,
-) {
-  const saved = useRef(onBeat);
+function useBeatClock(running: boolean, intervalMs: number, onBeat: () => void) {
+  const saved = useRef(onBeat)
   useEffect(() => {
-    saved.current = onBeat;
-  }, [onBeat]);
+    saved.current = onBeat
+  }, [onBeat])
   useEffect(() => {
     if (!running) {
-      return;
+      return
     }
-    const id = window.setInterval(() => saved.current(), intervalMs);
-    return () => window.clearInterval(id);
-  }, [running, intervalMs]);
+    const id = window.setInterval(() => saved.current(), intervalMs)
+    return () => window.clearInterval(id)
+  }, [running, intervalMs])
 }
 
 const jugglerLabel = (index: number, total: number): string | undefined =>
-  total > 1 ? `Juggler ${String.fromCharCode(65 + index)}` : undefined;
+  total > 1 ? `Juggler ${String.fromCharCode(65 + index)}` : undefined
 
 /** Shown until the WASM module has parsed the first pattern. */
-const PARSING: ParsedPattern = { valid: false, period: 0, jugglers: [] };
+const PARSING: ParsedPattern = { valid: false, period: 0, jugglers: [] }
 
-export function SiteswapTrainer({
-  pattern,
-  onPatternChange,
-}: SiteswapTrainerProps) {
+export function SiteswapTrainer({ pattern, onPatternChange }: SiteswapTrainerProps) {
   // Parsing runs in the siteswap WASM module, hence async; keepPreviousData
   // avoids reel flicker while typing.
   const { data: parsed = PARSING } = useQuery({
-    queryKey: ["parsed-pattern", pattern],
+    queryKey: ['parsed-pattern', pattern],
     queryFn: () => parsePattern(pattern),
     placeholderData: keepPreviousData,
-  });
-  const period = parsed.period;
-  const running = parsed.valid && period > 0;
+  })
+  const period = parsed.period
+  const running = parsed.valid && period > 0
   // Always render at least one reel - empty when the pattern is invalid.
-  const jugglers = parsed.jugglers.length > 0 ? parsed.jugglers : [{ tokens: [] }];
+  const jugglers = parsed.jugglers.length > 0 ? parsed.jugglers : [{ tokens: [] }]
 
-  const [beatIndex, setBeatIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [beatDuration, setBeatDuration] = useState(DEFAULT_BEAT_S);
-  const [metronome, setMetronome] = useState(false);
-  const [maximized, setMaximized] = useState(false);
-  const [controlsVisible, setControlsVisible] = useState(true);
+  const [beatIndex, setBeatIndex] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [beatDuration, setBeatDuration] = useState(DEFAULT_BEAT_S)
+  const [metronome, setMetronome] = useState(false)
+  const [maximized, setMaximized] = useState(false)
+  const [controlsVisible, setControlsVisible] = useState(true)
   const [viewportH, setViewportH] = useState(() =>
-    typeof window === "undefined" ? 800 : window.innerHeight,
-  );
+    typeof window === 'undefined' ? 800 : window.innerHeight,
+  )
 
-  const beatIndexRef = useRef(0);
+  const beatIndexRef = useRef(0)
   const seek = useCallback((index: number) => {
-    beatIndexRef.current = index;
-    setBeatIndex(index);
-  }, []);
+    beatIndexRef.current = index
+    setBeatIndex(index)
+  }, [])
 
   // Derive an always-in-range index instead of storing (and re-syncing) one, so
   // a shortened pattern can't leave the position out of bounds.
-  const safeIndex = period > 0 ? ((beatIndex % period) + period) % period : 0;
+  const safeIndex = period > 0 ? ((beatIndex % period) + period) % period : 0
 
   const handleBeat = useCallback(() => {
     if (period <= 0) {
-      return;
+      return
     }
-    const next = ((beatIndexRef.current % period) + 1) % period;
-    seek(next);
+    const next = ((beatIndexRef.current % period) + 1) % period
+    seek(next)
     if (metronome) {
       const freqs = parsed.jugglers
         .flatMap((juggler) => juggler.tokens[next]?.heights ?? [])
-        .map(heightToFrequency);
-      playChord(freqs);
+        .map(heightToFrequency)
+      playChord(freqs)
     }
-  }, [period, metronome, parsed, seek]);
+  }, [period, metronome, parsed, seek])
 
   // The clock is gated on `running`, so an invalid pattern simply pauses ticking
   // without needing to flip `playing` back.
-  useBeatClock(playing && running, beatDuration * 1000, handleBeat);
+  useBeatClock(playing && running, beatDuration * 1000, handleBeat)
 
   const togglePlay = useCallback(() => {
     if (!running) {
-      return;
+      return
     }
-    resumeAudio(); // unlock audio within this user gesture
-    setPlaying((p) => !p);
-  }, [running]);
+    resumeAudio() // unlock audio within this user gesture
+    setPlaying((p) => !p)
+  }, [running])
 
   const toggleMetronome = () => {
-    resumeAudio();
-    setMetronome((m) => !m);
-  };
+    resumeAudio()
+    setMetronome((m) => !m)
+  }
 
-  const reset = () => seek(0);
-  const bpm = Math.round(60 / beatDuration);
+  const reset = () => seek(0)
+  const bpm = Math.round(60 / beatDuration)
 
   // Track viewport height so a maximized reel fills the page without scrolling.
   useEffect(() => {
-    const onResize = () => setViewportH(window.innerHeight);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
+    const onResize = () => setViewportH(window.innerHeight)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   // Keyboard shortcuts while in the fullscreen "zen" view.
   useEffect(() => {
     if (!maximized) {
-      return;
+      return
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMaximized(false);
-      } else if (event.key === " " || event.code === "Space") {
-        event.preventDefault();
-        togglePlay();
+      if (event.key === 'Escape') {
+        setMaximized(false)
+      } else if (event.key === ' ' || event.code === 'Space') {
+        event.preventDefault()
+        togglePlay()
       }
-    };
+    }
     // Capture phase: a focused Mantine Tooltip swallows Escape on bubble.
-    window.addEventListener("keydown", onKey, { capture: true });
-    return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [maximized, togglePlay]);
+    window.addEventListener('keydown', onKey, { capture: true })
+    return () => window.removeEventListener('keydown', onKey, { capture: true })
+  }, [maximized, togglePlay])
 
   // Auto-hide the control bar while playing in fullscreen; mouse movement
   // re-reveals it (setState lives in the timeout callback, not the effect body).
   useEffect(() => {
     if (!(maximized && playing && controlsVisible)) {
-      return;
+      return
     }
-    const id = window.setTimeout(
-      () => setControlsVisible(false),
-      CONTROLS_HIDE_MS,
-    );
-    return () => window.clearTimeout(id);
-  }, [maximized, playing, controlsVisible]);
+    const id = window.setTimeout(() => setControlsVisible(false), CONTROLS_HIDE_MS)
+    return () => window.clearTimeout(id)
+  }, [maximized, playing, controlsVisible])
 
   // Slide quickly, then hold steady for the rest of the beat so the motion reads
   // as discrete steps rather than a constant scroll.
-  const slideMs = Math.round(Math.min(beatDuration * 1000 * 0.4, 220));
+  const slideMs = Math.round(Math.min(beatDuration * 1000 * 0.4, 220))
 
   const reel = maximized
     ? (() => {
-        const rowsAbove = 4;
-        const rowsBelow = 1;
-        const visible = rowsAbove + rowsBelow + 1;
+        const rowsAbove = 4
+        const rowsBelow = 1
+        const visible = rowsAbove + rowsBelow + 1
         // Controls auto-hide and the input/strip are gone, so use nearly the
         // whole viewport for big, read-from-across-the-room throws.
-        const rowHeight = Math.min(
-          260,
-          Math.max(96, Math.floor((viewportH - 120) / visible)),
-        );
-        return { rowsAbove, rowsBelow, rowHeight, maxWidth: 720 };
+        const rowHeight = Math.min(260, Math.max(96, Math.floor((viewportH - 120) / visible)))
+        return { rowsAbove, rowsBelow, rowHeight, maxWidth: 720 }
       })()
-    : { rowsAbove: 4, rowsBelow: 1, rowHeight: 88, maxWidth: 300 };
+    : { rowsAbove: 4, rowsBelow: 1, rowHeight: 88, maxWidth: 300 }
 
-  const showControls = !maximized || !playing || controlsVisible;
+  const showControls = !maximized || !playing || controlsVisible
 
   const inputRight =
     pattern.trim().length > 0 ? (
       <PatternValidityIcon valid={parsed.valid} error={parsed.error} />
-    ) : null;
+    ) : null
 
   return (
     <div
@@ -205,18 +187,14 @@ export function SiteswapTrainer({
             rightSection={inputRight}
             rightSectionWidth={32}
             styles={{
-              input: { fontFamily: "var(--mantine-font-family-monospace)" },
+              input: { fontFamily: 'var(--mantine-font-family-monospace)' },
             }}
           />
         )}
 
         <Group justify="center" gap="lg" align="stretch">
           {jugglers.map((juggler, index) => (
-            <div
-              key={index}
-              className={classes.reelWrap}
-              style={{ maxWidth: reel.maxWidth }}
-            >
+            <div key={index} className={classes.reelWrap} style={{ maxWidth: reel.maxWidth }}>
               <SiteswapReel
                 tokens={juggler.tokens}
                 currentIndex={safeIndex}
@@ -236,17 +214,17 @@ export function SiteswapTrainer({
           wrap="wrap"
           gap="md"
           className={`${classes.controls} ${
-            maximized && !showControls ? classes.controlsHidden : ""
+            maximized && !showControls ? classes.controlsHidden : ''
           }`}
         >
           <Group gap="xs">
-            <Tooltip label={playing ? "Pause" : "Play"}>
+            <Tooltip label={playing ? 'Pause' : 'Play'}>
               <ActionIcon
                 size="lg"
                 variant="filled"
                 onClick={togglePlay}
                 disabled={!running}
-                aria-label={playing ? "Pause" : "Play"}
+                aria-label={playing ? 'Pause' : 'Play'}
               >
                 {playing ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
               </ActionIcon>
@@ -262,10 +240,10 @@ export function SiteswapTrainer({
                 <ResetIcon size={18} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={metronome ? "Mute metronome" : "Metronome"}>
+            <Tooltip label={metronome ? 'Mute metronome' : 'Metronome'}>
               <ActionIcon
                 size="lg"
-                variant={metronome ? "filled" : "default"}
+                variant={metronome ? 'filled' : 'default'}
                 onClick={toggleMetronome}
                 aria-label="Metronome"
                 aria-pressed={metronome}
@@ -273,18 +251,14 @@ export function SiteswapTrainer({
                 <MetronomeIcon size={18} />
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={maximized ? "Exit fullscreen" : "Maximize"}>
+            <Tooltip label={maximized ? 'Exit fullscreen' : 'Maximize'}>
               <ActionIcon
                 size="lg"
                 variant="default"
                 onClick={() => setMaximized((m) => !m)}
-                aria-label={maximized ? "Exit fullscreen" : "Maximize"}
+                aria-label={maximized ? 'Exit fullscreen' : 'Maximize'}
               >
-                {maximized ? (
-                  <ExitFullscreenIcon size={18} />
-                ) : (
-                  <FullscreenIcon size={18} />
-                )}
+                {maximized ? <ExitFullscreenIcon size={18} /> : <FullscreenIcon size={18} />}
               </ActionIcon>
             </Tooltip>
           </Group>
@@ -315,21 +289,21 @@ export function SiteswapTrainer({
                   </Text>
                 ) : null}
                 {juggler.tokens.map((token, i) => {
-                  const isCurrent = i === safeIndex;
+                  const isCurrent = i === safeIndex
                   return (
                     <button
                       key={i}
                       type="button"
                       className={`${classes.chip} ${
-                        isCurrent ? classes.chipCurrent : ""
-                      } ${token.isRest ? classes.chipRest : ""}`}
+                        isCurrent ? classes.chipCurrent : ''
+                      } ${token.isRest ? classes.chipRest : ''}`}
                       onClick={() => seek(i)}
                       aria-label={`Jump to beat ${i + 1}`}
-                      aria-current={isCurrent ? "true" : undefined}
+                      aria-current={isCurrent ? 'true' : undefined}
                     >
-                      {token.isRest ? "·" : token.text}
+                      {token.isRest ? '·' : token.text}
                     </button>
-                  );
+                  )
                 })}
               </div>
             ))}
@@ -337,5 +311,5 @@ export function SiteswapTrainer({
         )}
       </Stack>
     </div>
-  );
+  )
 }

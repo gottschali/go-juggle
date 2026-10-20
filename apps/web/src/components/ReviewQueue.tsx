@@ -25,7 +25,9 @@ function ScheduleBadges({ due }: { due: DueTrick }) {
   return (
     <Group gap={4} wrap="nowrap">
       {due.intervalDays !== null ? (
-        <Tooltip label={`The interval the last grade produced${due.ease !== null ? `, ease ${due.ease.toFixed(2)}` : ''}`}>
+        <Tooltip
+          label={`The interval the last grade produced${due.ease !== null ? `, ease ${due.ease.toFixed(2)}` : ''}`}
+        >
           <Badge size="xs" variant="light" color={dueColor}>
             {due.intervalDays}d
           </Badge>
@@ -57,7 +59,14 @@ function DueRow({ due, onSnoozed }: { due: DueTrick; onSnoozed: () => void }) {
     <Group gap="xs" wrap="nowrap" align="flex-start">
       <Group gap={4} wrap="wrap" flex={1} miw={0}>
         <Tooltip label={`${name}: due ${relativeTime(due.dueAt)}`}>
-          <Anchor component={Link} to={trickHref(due.trick.id)} size="sm" w={200} pt={4} style={{ whiteSpace: 'nowrap' }}>
+          <Anchor
+            component={Link}
+            to={trickHref(due.trick.id)}
+            size="sm"
+            w={200}
+            pt={4}
+            style={{ whiteSpace: 'nowrap' }}
+          >
             {short}
           </Anchor>
         </Tooltip>
@@ -89,7 +98,10 @@ function DueRow({ due, onSnoozed }: { due: DueTrick; onSnoozed: () => void }) {
 export function ReviewQueue({ limit = 5 }: { limit?: number }) {
   const queryClient = useQueryClient()
   const [showAll, setShowAll] = useState(false)
-  const query = useQuery({ queryKey: ['reviews-due', FETCHED], queryFn: () => fetchDueReviews(FETCHED) })
+  const query = useQuery({
+    queryKey: ['reviews-due', FETCHED],
+    queryFn: () => fetchDueReviews(FETCHED),
+  })
   const due = query.data ?? []
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['reviews-due'] })
@@ -115,7 +127,12 @@ export function ReviewQueue({ limit = 5 }: { limit?: number }) {
         ))}
       </Stack>
       {due.length > limit ? (
-        <Button size="compact-xs" variant="subtle" onClick={() => setShowAll((s) => !s)} w="fit-content">
+        <Button
+          size="compact-xs"
+          variant="subtle"
+          onClick={() => setShowAll((s) => !s)}
+          w="fit-content"
+        >
           {showAll ? 'Show fewer' : `Show all ${due.length}`}
         </Button>
       ) : null}

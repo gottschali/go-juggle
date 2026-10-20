@@ -23,7 +23,9 @@ const plz = (code: string, siteswap: string, town = 'Town'): PlzEntry => ({
 })
 
 // 4112 and 1124 are rotations of each other; 5300 stands alone.
-const entries = [plz('4112', '4112'), plz('1124', '4112'), plz('5300', '5300')].map(plzChallengeEntry)
+const entries = [plz('4112', '4112'), plz('1124', '4112'), plz('5300', '5300')].map(
+  plzChallengeEntry,
+)
 
 const customGoal = (description: string, achieved: boolean): Goal =>
   ({
@@ -54,7 +56,11 @@ const catchGoal = (siteswap: string, achieved: boolean, achievedAt: string | nul
 describe('challengeStatuses', () => {
   it('marks the rotations of an achieved entry as partly done', () => {
     const statuses = challengeStatuses(entries, new Set(['4112']))
-    expect(Object.fromEntries(statuses)).toEqual({ '4112': 'done', '1124': 'partial', '5300': 'open' })
+    expect(Object.fromEntries(statuses)).toEqual({
+      '4112': 'done',
+      '1124': 'partial',
+      '5300': 'open',
+    })
   })
 
   it('leaves everything open with nothing achieved', () => {
@@ -69,20 +75,33 @@ describe('challengeStats', () => {
   })
 
   it('handles an empty dataset without dividing by zero', () => {
-    expect(challengeStats([], new Map())).toEqual({ total: 0, done: 0, partial: 0, percentDone: 0, percentAny: 0 })
+    expect(challengeStats([], new Map())).toEqual({
+      total: 0,
+      done: 0,
+      partial: 0,
+      percentDone: 0,
+      percentAny: 0,
+    })
   })
 })
 
 describe('goal texts', () => {
   it('name the key and the place, and give the key back', () => {
-    const text = challengeGoalText(PLZ_CHALLENGE, plzChallengeEntry(plz('1663', '6631', 'Gruyères')))
+    const text = challengeGoalText(
+      PLZ_CHALLENGE,
+      plzChallengeEntry(plz('1663', '6631', 'Gruyères')),
+    )
     expect(text).toBe('PLZ Challenge 1663: Gruyères')
     expect(challengeGoalKey(PLZ_CHALLENGE, customGoal(text, false))).toBe('1663')
   })
 
   it("ignore another challenge's goals and the user's own", () => {
-    expect(challengeGoalKey(PLZ_CHALLENGE, customGoal('Mountain Challenge 1115: Bachtel', false))).toBeUndefined()
-    expect(challengeGoalKey(PLZ_CHALLENGE, customGoal('Juggle it blindfolded', false))).toBeUndefined()
+    expect(
+      challengeGoalKey(PLZ_CHALLENGE, customGoal('Mountain Challenge 1115: Bachtel', false)),
+    ).toBeUndefined()
+    expect(
+      challengeGoalKey(PLZ_CHALLENGE, customGoal('Juggle it blindfolded', false)),
+    ).toBeUndefined()
   })
 
   it('key a catch goal from before by its trick', () => {
@@ -103,10 +122,14 @@ describe('the challenge list', () => {
   } as unknown as TrickList
 
   it('is found by name among the lists the user owns', () => {
-    expect(findChallenge(PLZ_CHALLENGE, [{ name: 'Other', owned: true } as TrickList, list])).toBe(list)
+    expect(findChallenge(PLZ_CHALLENGE, [{ name: 'Other', owned: true } as TrickList, list])).toBe(
+      list,
+    )
     expect(findChallenge(PLZ_CHALLENGE, [])).toBeUndefined()
     // Someone else's list of the same name is not the user's challenge.
-    expect(findChallenge(PLZ_CHALLENGE, [{ name: 'PLZ Challenge', owned: false } as TrickList])).toBeUndefined()
+    expect(
+      findChallenge(PLZ_CHALLENGE, [{ name: 'PLZ Challenge', owned: false } as TrickList]),
+    ).toBeUndefined()
   })
 
   it('maps goals by key, preferring an achieved one', () => {

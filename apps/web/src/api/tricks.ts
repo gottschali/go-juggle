@@ -21,7 +21,8 @@ export const fetchReadableTricks = async (): Promise<Trick[]> =>
   apiClient.get('tricks', { searchParams: { scope: 'readable' } }).json<Trick[]>()
 
 /** Any trick the current user can read: their own, or one on a public or own list. */
-export const fetchTrick = async (id: string): Promise<Trick> => apiClient.get(`tricks/${id}`).json<Trick>()
+export const fetchTrick = async (id: string): Promise<Trick> =>
+  apiClient.get(`tricks/${id}`).json<Trick>()
 
 export const createTrick = async (id: string, fields: TrickInput): Promise<Trick> =>
   apiClient.post('tricks', { json: { id, ...fields } }).json<Trick>()
@@ -43,8 +44,14 @@ export const fetchDuplicateTricks = async (): Promise<TrickGroup[]> =>
  * list places, and notes move to it, and they are deleted. fields become
  * the target's own.
  */
-export const mergeTricks = async (target: string, sources: string[], fields: TrickInput): Promise<Trick> =>
-  apiClient.post(`tricks/${target}/merge`, { json: { sources, ...fields }, timeout: 60_000 }).json<Trick>()
+export const mergeTricks = async (
+  target: string,
+  sources: string[],
+  fields: TrickInput,
+): Promise<Trick> =>
+  apiClient
+    .post(`tricks/${target}/merge`, { json: { sources, ...fields }, timeout: 60_000 })
+    .json<Trick>()
 
 export const renameTrick = async (id: string, name: string): Promise<Trick> =>
   apiClient.patch(`tricks/${id}`, { json: { name } }).json<Trick>()
@@ -104,7 +111,9 @@ export const fetchListsContaining = async (trickId: string): Promise<string[]> =
 
 /** The current user's own trick for a pattern, or null if they have none. */
 export const fetchTrickForSiteswap = async (siteswap: string): Promise<Trick | null> => {
-  const body = await apiClient.get('tricks/for-siteswap', { searchParams: { siteswap } }).json<{ trick?: Trick }>()
+  const body = await apiClient
+    .get('tricks/for-siteswap', { searchParams: { siteswap } })
+    .json<{ trick?: Trick }>()
   return body.trick ?? null
 }
 

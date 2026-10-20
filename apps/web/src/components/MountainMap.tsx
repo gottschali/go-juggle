@@ -24,7 +24,11 @@ const summitIcon = L.divIcon({
 export default function MountainMap({ entries }: { entries: MountainEntry[] }) {
   return (
     <div className="plz-map-wrapper">
-      <MapContainer center={SWITZERLAND_CENTER} zoom={SWITZERLAND_ZOOM} style={{ height: 'min(60vh, 480px)', width: '100%' }}>
+      <MapContainer
+        center={SWITZERLAND_CENTER}
+        zoom={SWITZERLAND_ZOOM}
+        style={{ height: 'min(60vh, 480px)', width: '100%' }}
+      >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -53,7 +57,8 @@ export default function MountainMap({ entries }: { entries: MountainEntry[] }) {
                     {entry.siteswap !== entry.height ? (
                       <>
                         {' '}
-                        (normalized <SiteswapLink pattern={entry.siteswap}>{entry.siteswap}</SiteswapLink>)
+                        (normalized{' '}
+                        <SiteswapLink pattern={entry.siteswap}>{entry.siteswap}</SiteswapLink>)
                       </>
                     ) : null}
                     , {entry.balls} balls

@@ -134,7 +134,9 @@ function makeAxisLabel(text: string, color: string): THREE.Sprite {
   ctx.fillText(text, S / 2, S * 0.56)
   const tex = new THREE.CanvasTexture(canvas)
   tex.colorSpace = THREE.SRGBColorSpace
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }))
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }),
+  )
   sprite.scale.set(18, 18, 1)
   return sprite
 }
@@ -176,7 +178,11 @@ function makePropGeometry(type: PropType): THREE.BufferGeometry {
     const hole = new THREE.Path()
     hole.absarc(0, 0, 7.9, 0, Math.PI * 2, true)
     shape.holes.push(hole)
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.7, bevelEnabled: false, curveSegments: 48 })
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.7,
+      bevelEnabled: false,
+      curveSegments: 48,
+    })
     geo.translate(0, 0, -0.35) // center the thin extrusion on its mid-plane
     geo.rotateX(Math.PI / 2)
     return geo
@@ -327,7 +333,12 @@ const dipHump = (u: number): number => Math.sin(Math.PI * Math.min(1, u * 1.5))
  * style's axis/turns and folds in the club catch-dip, so the same track can be
  * drawn as balls, rings or clubs without rebuilding the sim.
  */
-function styledSpin(segs: Segment[], tB: number, rp: ResolvedProp, out: THREE.Quaternion): THREE.Quaternion {
+function styledSpin(
+  segs: Segment[],
+  tB: number,
+  rp: ResolvedProp,
+  out: THREE.Quaternion,
+): THREE.Quaternion {
   let lo = 0
   let hi = segs.length - 1
   while (lo < hi) {
@@ -357,7 +368,11 @@ function styledSpin(segs: Segment[], tB: number, rp: ResolvedProp, out: THREE.Qu
  * closured local state owned by this instance, so no React refs are needed.
  */
 export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHandle {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    preserveDrawingBuffer: true,
+  })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   el.appendChild(renderer.domElement)
   renderer.domElement.style.touchAction = 'none'
@@ -419,7 +434,10 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
 
   const rig = buildJuggler(scene, initialOpts.palette)
 
-  const handMat = new THREE.MeshStandardMaterial({ color: initialOpts.palette.hands, roughness: 0.55 })
+  const handMat = new THREE.MeshStandardMaterial({
+    color: initialOpts.palette.hands,
+    roughness: 0.55,
+  })
   const hands = [0, 1].map(() => {
     // Hand and held ball share the exact same tracked center during carry
     // (hand===prop invariant), so the hand mesh must stay fully inside the
@@ -494,7 +512,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   })
   const pathMats = initialOpts.palette.handPaths.map((color) =>
     [0.95, 0.35].map(
-      (opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false }),
+      (opacity) =>
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false }),
     ),
   )
   const handleMeshes = new Map<string, THREE.Mesh>()
@@ -506,7 +525,11 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
   const warnGroup = new THREE.Group()
   scene.add(warnGroup)
   const warnTexture = makeWarningTexture()
-  const warnMat = new THREE.SpriteMaterial({ map: warnTexture, depthTest: false, transparent: true })
+  const warnMat = new THREE.SpriteMaterial({
+    map: warnTexture,
+    depthTest: false,
+    transparent: true,
+  })
   let warnSprites: THREE.Sprite[] = []
   const clearWarnMarkers = () => {
     for (const s of warnSprites) warnGroup.remove(s)
@@ -965,7 +988,9 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         // A target beyond the arm pulls the shoulder toward it (animator-core's
         // body model; the reach check allows for the same).
         const rest = shoulderW(hand, offY)
-        const S = new THREE.Vector3(...reachingShoulder([rest.x, rest.y, rest.z], [target.x, target.y, target.z]))
+        const S = new THREE.Vector3(
+          ...reachingShoulder([rest.x, rest.y, rest.z], [target.x, target.y, target.z]),
+        )
         const [E, Tt] = solveElbow(S, target, ARM.upper, ARM.fore, elbowHint(hand, rest, target))
         arm.shoulder.position.copy(S)
         setLimb(arm.upper, S, E)
@@ -1103,7 +1128,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
       const sameSet =
         handleMeshes.size === next.points.length && next.points.every((p) => handleMeshes.has(p.id))
       if (sameSet) {
-        for (const p of next.points) handleMeshes.get(p.id)!.position.set(p.pos[0], p.pos[1], p.pos[2])
+        for (const p of next.points)
+          handleMeshes.get(p.id)!.position.set(p.pos[0], p.pos[1], p.pos[2])
       } else {
         drag = null
         clearHandles()
@@ -1142,7 +1168,8 @@ export function mount(el: HTMLElement, initialOpts: MountOpts): AnimatorThreeHan
         rig.materials.clothes.color.set(p.clothes)
         rig.materials.skin.color.set(p.skin)
         handMat.color.set(p.hands)
-        for (const k of Object.keys(handleMats) as EditorPointKind[]) handleMats[k].color.set(p.editor[k])
+        for (const k of Object.keys(handleMats) as EditorPointKind[])
+          handleMats[k].color.set(p.editor[k])
         pathMats.forEach((mats, hand) => mats.forEach((m) => m.color.set(p.handPaths[hand])))
       }
       const prev = opts

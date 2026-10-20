@@ -10,7 +10,8 @@ import { dangerColor } from '../colors'
 const messages: Record<UpdateCheck, string> = {
   available: 'A newer version is ready. Reloading into it...',
   current: "You're on the newest version.",
-  'no-service-worker': 'This page is not cached for offline use, so it always loads the newest version.',
+  'no-service-worker':
+    'This page is not cached for offline use, so it always loads the newest version.',
 }
 
 /**
@@ -33,7 +34,13 @@ export function AppVersionSettings() {
         <Title order={5}>App</Title>
         <Group gap="sm" justify="space-between" wrap="wrap">
           <BuildInfo />
-          <Button size="xs" variant="light" leftSection={<ResetIcon size={14} />} onClick={() => check.mutate()} loading={check.isPending}>
+          <Button
+            size="xs"
+            variant="light"
+            leftSection={<ResetIcon size={14} />}
+            onClick={() => check.mutate()}
+            loading={check.isPending}
+          >
             Check for updates
           </Button>
         </Group>

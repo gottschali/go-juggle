@@ -32,8 +32,12 @@ describe('tourSteps', () => {
   })
 
   it('ignores events of other steps', () => {
-    expect(step('create-trick').complete({ name: 'trick-copied', data: { id: 't' } }, {})).toBeNull()
-    expect(step('log-practice').complete({ name: 'goal-created', data: { id: 'g' } }, {})).toBeNull()
+    expect(
+      step('create-trick').complete({ name: 'trick-copied', data: { id: 't' } }, {}),
+    ).toBeNull()
+    expect(
+      step('log-practice').complete({ name: 'goal-created', data: { id: 'g' } }, {}),
+    ).toBeNull()
   })
 
   it('follows the copied trick through the later steps', () => {
@@ -46,10 +50,13 @@ describe('tourSteps', () => {
     expect(ctx.trickId).toBe('copy')
   })
 
-  it('finishes the search once it turns up the tour\'s trick', () => {
+  it("finishes the search once it turns up the tour's trick", () => {
     const search = step('search')
     const ctx = { trickId: 'copy' }
-    const searched = (term: string, trickIds: string[]): TourEvent => ({ name: 'library-searched', data: { search: term, trickIds } })
+    const searched = (term: string, trickIds: string[]): TourEvent => ({
+      name: 'library-searched',
+      data: { search: term, trickIds },
+    })
     expect(search.complete(searched('', ['copy']), ctx)).toBeNull()
     expect(search.complete(searched('casc', ['other']), ctx)).toBeNull()
     expect(search.complete(searched('casc', ['other', 'copy']), ctx)).toEqual(ctx)
@@ -58,16 +65,25 @@ describe('tourSteps', () => {
   })
 
   it('remembers the goal and spotlights its own lists menu', () => {
-    const ctx = step('create-goal').complete({ name: 'goal-created', data: { id: 'g1', trickId: 'copy' } }, { trickId: 'copy' })!
+    const ctx = step('create-goal').complete(
+      { name: 'goal-created', data: { id: 'g1', trickId: 'copy' } },
+      { trickId: 'copy' },
+    )!
     expect(ctx).toEqual({ trickId: 'copy', goalId: 'g1' })
-    expect(step('add-to-list').targets(ctx)[0]).toBe('[data-tour="goal-lists"][data-tour-goal="g1"]')
+    expect(step('add-to-list').targets(ctx)[0]).toBe(
+      '[data-tour="goal-lists"][data-tour-goal="g1"]',
+    )
   })
 
   it('counts the goal going onto a list, not coming off one', () => {
     const addToList = step('add-to-list')
     const ctx = { trickId: 'copy', goalId: 'g1' }
-    expect(addToList.complete({ name: 'goal-listed', variables: { listId: 'l', add: true } }, ctx)).toEqual(ctx)
-    expect(addToList.complete({ name: 'goal-listed', variables: { listId: 'l', add: false } }, ctx)).toBeNull()
+    expect(
+      addToList.complete({ name: 'goal-listed', variables: { listId: 'l', add: true } }, ctx),
+    ).toEqual(ctx)
+    expect(
+      addToList.complete({ name: 'goal-listed', variables: { listId: 'l', add: false } }, ctx),
+    ).toBeNull()
     expect(addToList.complete({ name: 'goal-created', data: { id: 'g1' } }, ctx)).toBeNull()
   })
 })

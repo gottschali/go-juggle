@@ -1,4 +1,16 @@
-import { ActionIcon, Alert, Anchor, Badge, Button, Group, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Popover,
+  Stack,
+  Text,
+  TextInput,
+  Tooltip,
+} from '@mantine/core'
 import {
   DndContext,
   KeyboardSensor,
@@ -8,12 +20,26 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { AddIcon, AlarmIcon, BarIcon, DeleteIcon, DragHandleIcon, PlanNoteIcon, ReviewSlotIcon } from '../icons'
+import {
+  AddIcon,
+  AlarmIcon,
+  BarIcon,
+  DeleteIcon,
+  DragHandleIcon,
+  PlanNoteIcon,
+  ReviewSlotIcon,
+} from '../icons'
 import { errorMessage } from '../api/auth'
 import { fetchReadableTricks, trickLabel } from '../api/tricks'
 import type { Bar, PlanEntryKind, Trick } from '../api/types'
@@ -59,7 +85,10 @@ export interface NewEntry {
 /** The four calls that change an ordered entry list, for a plan or a template. */
 export interface PlanEntryApi<E extends PlanListEntry> {
   add: (input: NewEntry) => Promise<E>
-  update: (id: string, fields: { note: string | null; bar: Bar | null; alarm?: boolean }) => Promise<E>
+  update: (
+    id: string,
+    fields: { note: string | null; bar: Bar | null; alarm?: boolean },
+  ) => Promise<E>
   move: (id: string, neighbours: { afterId: string | null; beforeId: string | null }) => Promise<E>
   remove: (id: string) => Promise<void>
 }
@@ -140,10 +169,22 @@ function EntryBarButton<E extends PlanListEntry>({
   })
 
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow shadow="md" width={320} trapFocus>
+    <Popover
+      opened={opened}
+      onChange={setOpened}
+      position="bottom-end"
+      withArrow
+      shadow="md"
+      width={320}
+      trapFocus
+    >
       <Popover.Target>
         <Tooltip
-          label={entry.bar ? 'Change the bar' : 'Set a bar: what counts as having practised it in this session'}
+          label={
+            entry.bar
+              ? 'Change the bar'
+              : 'Set a bar: what counts as having practised it in this session'
+          }
           disabled={opened}
         >
           <ActionIcon
@@ -175,7 +216,9 @@ function EntryBarButton<E extends PlanListEntry>({
             pending={save.isPending}
             error={error}
             onSave={(bar, alarm) => save.mutate({ bar, alarm })}
-            onClear={entry.fromOverride ? () => save.mutate({ bar: null, alarm: false }) : undefined}
+            onClear={
+              entry.fromOverride ? () => save.mutate({ bar: null, alarm: false }) : undefined
+            }
             clearLabel="Use the trick's bar"
           />
         </Stack>
@@ -241,17 +284,29 @@ function EntryRow<E extends PlanListEntry>({
         // The progress beside a running plan's entry already reads "63 of
         // 50 c.", so the badge drops to its icon rather than saying the
         // bar twice over on a narrow screen.
-        <BarBadge bar={entry.bar} fromOverride={entry.fromOverride} withText={entry.achieved == null} />
+        <BarBadge
+          bar={entry.bar}
+          fromOverride={entry.fromOverride}
+          withText={entry.achieved == null}
+        />
       ) : null}
       {entry.alarm ? (
         <Tooltip label="Rings when the time is up">
-          <Badge size="sm" variant="light" color={alarmColor} leftSection={<AlarmIcon size={11} />} aria-label="Has an alarm">
+          <Badge
+            size="sm"
+            variant="light"
+            color={alarmColor}
+            leftSection={<AlarmIcon size={11} />}
+            aria-label="Has an alarm"
+          >
             Alarm
           </Badge>
         </Tooltip>
       ) : null}
       {trailing?.(entry)}
-      {editable && entry.kind !== 'note' ? <EntryBarButton entry={entry} trick={trick} api={api} onChanged={onChanged} /> : null}
+      {editable && entry.kind !== 'note' ? (
+        <EntryBarButton entry={entry} trick={trick} api={api} onChanged={onChanged} />
+      ) : null}
       {editable ? (
         <Tooltip label="Remove from the plan">
           <ActionIcon
@@ -408,7 +463,11 @@ export function PlanEntryList<E extends PlanListEntry>({
     // Optimistic: show the new order now, then name the neighbours it
     // landed between so the server can key it in one write.
     queryClient.setQueryData<E[]>(queryKey, reordered)
-    move.mutate({ id: String(active.id), afterId: reordered[to - 1]?.id ?? null, beforeId: reordered[to + 1]?.id ?? null })
+    move.mutate({
+      id: String(active.id),
+      afterId: reordered[to - 1]?.id ?? null,
+      beforeId: reordered[to + 1]?.id ?? null,
+    })
   }
 
   return (

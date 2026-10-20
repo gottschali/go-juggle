@@ -24,7 +24,8 @@ type Parts = { hours: string; minutes: string; seconds: string }
 const toParts = (value: number | '', withHours: boolean): Parts => {
   if (value === '') return { hours: '', minutes: '', seconds: '' }
   const { hours, minutes, seconds } = splitDuration(value)
-  if (!withHours) return { hours: '', minutes: String(hours * 60 + minutes), seconds: String(seconds) }
+  if (!withHours)
+    return { hours: '', minutes: String(hours * 60 + minutes), seconds: String(seconds) }
   return { hours: hours ? String(hours) : '', minutes: String(minutes), seconds: String(seconds) }
 }
 
@@ -115,7 +116,8 @@ export function DurationInput({
         wrap="nowrap"
         onBlur={(e) => {
           // Tidy up (e.g. 90s into 1m 30s) once focus leaves all three fields.
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setParts(toParts(toSeconds(parts, withHours), withHours))
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+            setParts(toParts(toSeconds(parts, withHours), withHours))
         }}
       >
         {withHours ? field('hours', 'h', 'hours') : null}

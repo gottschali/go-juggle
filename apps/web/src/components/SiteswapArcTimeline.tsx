@@ -1,23 +1,23 @@
-import { edgeColor } from "../graph/renderers/edgePath";
-import { propColorsOf } from "../lib/jugglingGraph";
-import { orbitColor, propColor } from "../lib/orbitColors";
-import { orbitsOf } from "../lib/siteswapExplorer";
-import type { SwapAnimation } from "./PermutationCircle";
+import { edgeColor } from '../graph/renderers/edgePath'
+import { propColorsOf } from '../lib/jugglingGraph'
+import { orbitColor, propColor } from '../lib/orbitColors'
+import { orbitsOf } from '../lib/siteswapExplorer'
+import type { SwapAnimation } from './PermutationCircle'
 
-export type ArcColorMode = "orbit" | "prop" | "height";
+export type ArcColorMode = 'orbit' | 'prop' | 'height'
 
 interface SiteswapArcTimelineProps {
   /** Throw heights for one period. */
-  throws: number[];
+  throws: number[]
   /** Ordered picked sites (at most two), highlighted with their pick order. */
-  selection?: number[];
+  selection?: number[]
   /** When set, sites are clickable; omit for a read-only view. */
-  onPickSite?: (site: number) => void;
-  anim?: SwapAnimation | null;
+  onPickSite?: (site: number) => void
+  anim?: SwapAnimation | null
   /** Animation progress in [0, 1]. */
-  animT?: number;
+  animT?: number
   /** How many repetitions of the period to draw. Default 1. */
-  periods?: number;
+  periods?: number
   /**
    * How to color each arc/beat:
    * - "orbit": the landing permutation's cycle (site orbit) - the default.
@@ -26,23 +26,23 @@ interface SiteswapArcTimelineProps {
    *   an orbit when `periods` is high enough to show more than one of them.
    * - "height": throw height, using the same palette as the state graph.
    */
-  colorBy?: ArcColorMode;
+  colorBy?: ArcColorMode
 }
 
-const UNIT = 38;
-const MARGIN = 26;
-const BASE = 210;
-const HEIGHT_UNIT = 17;
-const MAX_ARC = 188;
-const SVG_HEIGHT = 250;
+const UNIT = 38
+const MARGIN = 26
+const BASE = 210
+const HEIGHT_UNIT = 17
+const MAX_ARC = 188
+const SVG_HEIGHT = 250
 
-const NODE_FILL = "var(--mantine-color-body)";
-const GHOST_FILL = "var(--mantine-color-default)";
-const DIMMED = "var(--mantine-color-dimmed)";
-const AXIS = "var(--mantine-color-default-border)";
-const MONO = "var(--mantine-font-family-monospace, ui-monospace, monospace)";
+const NODE_FILL = 'var(--mantine-color-body)'
+const GHOST_FILL = 'var(--mantine-color-default)'
+const DIMMED = 'var(--mantine-color-dimmed)'
+const AXIS = 'var(--mantine-color-default-border)'
+const MONO = 'var(--mantine-font-family-monospace, ui-monospace, monospace)'
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 /**
  * A vanilla siteswap on a time axis, each throw drawn as an arc from its beat
@@ -56,39 +56,39 @@ export function SiteswapArcTimeline({
   anim = null,
   animT = 0,
   periods = 1,
-  colorBy = "orbit",
+  colorBy = 'orbit',
 }: SiteswapArcTimelineProps) {
-  const period = throws.length;
-  const totalBeats = period * Math.max(1, periods);
-  const { beatOrbit } = orbitsOf(throws);
-  const interactive = onPickSite !== undefined;
+  const period = throws.length
+  const totalBeats = period * Math.max(1, periods)
+  const { beatOrbit } = orbitsOf(throws)
+  const interactive = onPickSite !== undefined
 
   // During a swap animation the two arcs morph between old and new height.
   const displayHeight = (beat: number) => {
-    const site = beat % period;
-    return anim ? lerp(anim.fromThrows[site], throws[site], animT) : throws[site];
-  };
+    const site = beat % period
+    return anim ? lerp(anim.fromThrows[site], throws[site], animT) : throws[site]
+  }
 
-  const beats = Array.from({ length: totalBeats }, (_, i) => i);
-  const landings = beats.map((beat) => beat + displayHeight(beat));
-  const span = Math.max(totalBeats, ...landings) + 1;
-  const width = MARGIN * 2 + (span - 1) * UNIT;
-  const xOf = (beat: number) => MARGIN + beat * UNIT;
+  const beats = Array.from({ length: totalBeats }, (_, i) => i)
+  const landings = beats.map((beat) => beat + displayHeight(beat))
+  const span = Math.max(totalBeats, ...landings) + 1
+  const width = MARGIN * 2 + (span - 1) * UNIT
+  const xOf = (beat: number) => MARGIN + beat * UNIT
 
-  const propColors = colorBy === "prop" ? propColorsOf(throws, totalBeats) : null;
+  const propColors = colorBy === 'prop' ? propColorsOf(throws, totalBeats) : null
   const colorOf = (beat: number): string => {
-    const site = beat % period;
-    if (colorBy === "prop") return propColor(propColors![beat]);
-    if (colorBy === "height") return edgeColor(throws[site]);
-    return orbitColor(beatOrbit[site]);
-  };
+    const site = beat % period
+    if (colorBy === 'prop') return propColor(propColors![beat])
+    if (colorBy === 'height') return edgeColor(throws[site])
+    return orbitColor(beatOrbit[site])
+  }
 
   return (
-    <div style={{ overflowX: "auto" }}>
+    <div style={{ overflowX: 'auto' }}>
       <svg
         width={Math.max(width, 300)}
         height={SVG_HEIGHT}
-        style={{ display: "block", margin: "0 auto", userSelect: "none" }}
+        style={{ display: 'block', margin: '0 auto', userSelect: 'none' }}
       >
         <line
           x1={MARGIN - 6}
@@ -99,14 +99,14 @@ export function SiteswapArcTimeline({
           strokeWidth="1.5"
         />
         {beats.map((beat) => {
-          const value = displayHeight(beat);
-          if (value <= 0) return null;
-          const x1 = xOf(beat);
-          const x2 = xOf(beat + value);
-          const arcHeight = Math.min(MAX_ARC, value * HEIGHT_UNIT + 6);
-          const mid = (x1 + x2) / 2;
-          const color = colorOf(beat);
-          const path = `M ${x1} ${BASE} Q ${mid} ${BASE - 2 * arcHeight} ${x2} ${BASE}`;
+          const value = displayHeight(beat)
+          if (value <= 0) return null
+          const x1 = xOf(beat)
+          const x2 = xOf(beat + value)
+          const arcHeight = Math.min(MAX_ARC, value * HEIGHT_UNIT + 6)
+          const mid = (x1 + x2) / 2
+          const color = colorOf(beat)
+          const path = `M ${x1} ${BASE} Q ${mid} ${BASE - 2 * arcHeight} ${x2} ${BASE}`
           return (
             <g key={`arc-${beat}`}>
               <path d={path} fill="none" stroke={color} strokeWidth="2.2" opacity="0.9" />
@@ -122,19 +122,19 @@ export function SiteswapArcTimeline({
                 {Math.round(value)}
               </text>
             </g>
-          );
+          )
         })}
         {Array.from({ length: span }).map((_, beat) => {
-          const real = beat < totalBeats;
-          const site = beat % period;
-          const color = real ? colorOf(beat) : AXIS;
-          const order = selection.indexOf(site);
-          const selected = real && order !== -1;
+          const real = beat < totalBeats
+          const site = beat % period
+          const color = real ? colorOf(beat) : AXIS
+          const order = selection.indexOf(site)
+          const selected = real && order !== -1
           return (
             <g
               key={`beat-${beat}`}
               onClick={interactive && real ? () => onPickSite(site) : undefined}
-              style={interactive && real ? { cursor: "pointer" } : undefined}
+              style={interactive && real ? { cursor: 'pointer' } : undefined}
             >
               <circle
                 cx={xOf(beat)}
@@ -168,9 +168,9 @@ export function SiteswapArcTimeline({
                 </text>
               ) : null}
             </g>
-          );
+          )
         })}
       </svg>
     </div>
-  );
+  )
 }

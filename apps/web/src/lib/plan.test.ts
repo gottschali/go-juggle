@@ -1,11 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import type { PlanEntry } from '../api/types'
-import { emptySlots, entryMet, entryTrickIds, isPlausibleDay, planDay, planIsOverdue, planScore, planTitle } from './plan'
+import {
+  emptySlots,
+  entryMet,
+  entryTrickIds,
+  isPlausibleDay,
+  planDay,
+  planIsOverdue,
+  planScore,
+  planTitle,
+} from './plan'
 
 const today = new Date(2026, 9, 14)
 
 type Gate = Pick<PlanEntry, 'done' | 'isLimit' | 'breached'>
-const gate = (fields: Partial<Gate>): Gate => ({ done: false, isLimit: null, breached: null, ...fields })
+const gate = (fields: Partial<Gate>): Gate => ({
+  done: false,
+  isLimit: null,
+  breached: null,
+  ...fields,
+})
 
 describe('planTitle', () => {
   it('names the undated queue rather than a day', () => {
@@ -77,7 +91,14 @@ describe('entryMet', () => {
 
 describe('planScore', () => {
   it('is the share of entries whose bar was met', () => {
-    expect(planScore([gate({ done: true }), gate({}), gate({ isLimit: true, breached: false }), gate({})])).toEqual({
+    expect(
+      planScore([
+        gate({ done: true }),
+        gate({}),
+        gate({ isLimit: true, breached: false }),
+        gate({}),
+      ]),
+    ).toEqual({
       met: 2,
       total: 4,
       share: 0.5,

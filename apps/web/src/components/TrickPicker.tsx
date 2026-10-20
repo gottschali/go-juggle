@@ -11,7 +11,8 @@ import { TrickSearchModal } from './TrickSearchModal'
 /** The user's tricks, most recently practiced first, then the never practiced by name. */
 function byRecency(tricks: SuggestedTrick[]): SuggestedTrick[] {
   return [...tricks].sort((a, b) => {
-    if (a.lastPracticedAt && b.lastPracticedAt) return b.lastPracticedAt.localeCompare(a.lastPracticedAt)
+    if (a.lastPracticedAt && b.lastPracticedAt)
+      return b.lastPracticedAt.localeCompare(a.lastPracticedAt)
     if (a.lastPracticedAt) return -1
     if (b.lastPracticedAt) return 1
     return trickLabel(a.trick).localeCompare(trickLabel(b.trick))
@@ -40,10 +41,20 @@ const RECENT_IN_SEARCH = 32
  * is typed, an advanced search to filter and sort them all, and a new
  * trick created by typing its name.
  */
-export function TrickPicker({ value, onChange, recent = 6, size = 'xs', placeholder = 'Which trick?', exclude }: TrickPickerProps) {
+export function TrickPicker({
+  value,
+  onChange,
+  recent = 6,
+  size = 'xs',
+  placeholder = 'Which trick?',
+  exclude,
+}: TrickPickerProps) {
   const queryClient = useQueryClient()
   // Shares its cache with the practice log's other trick lookups.
-  const tricksQuery = useQuery({ queryKey: ['tricks-least-recent', 500], queryFn: () => fetchLeastRecentlyPracticed(500) })
+  const tricksQuery = useQuery({
+    queryKey: ['tricks-least-recent', 500],
+    queryFn: () => fetchLeastRecentlyPracticed(500),
+  })
   const tricks = byRecency(tricksQuery.data ?? []).filter((s) => !exclude?.has(s.trick.id))
   const chips = tricks.filter((t) => t.lastPracticedAt).slice(0, recent)
 

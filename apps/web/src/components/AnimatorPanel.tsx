@@ -3,11 +3,7 @@ import { Alert, Button, Group, Progress, Slider, Stack, Text } from '@mantine/co
 import { DownloadIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { fetchGraphJSON } from '../api/siteswap'
-import {
-  walkPattern,
-  type PatternWalk,
-  type StateGraphData,
-} from '../lib/siteswapStateGraph'
+import { walkPattern, type PatternWalk, type StateGraphData } from '../lib/siteswapStateGraph'
 import { buildLinks, reconcileNodes } from '../graph/renderers/reconcile'
 import { forceLayout } from '../graph/layouts/force'
 import { drawFrame } from '../graph/animation/CanvasAnimator'
@@ -126,8 +122,17 @@ export function AnimatorPanel() {
       <SiteswapPatternInput label="Pattern to animate" value={pattern} onChange={setPattern} />
 
       <Stack gap={2}>
-        <Text size="xs" c="dimmed">Speed: {secondsPerThrow.toFixed(2)}s / throw</Text>
-        <Slider min={0.15} max={0.5} step={0.01} value={secondsPerThrow} onChange={setSecondsPerThrow} label={null} />
+        <Text size="xs" c="dimmed">
+          Speed: {secondsPerThrow.toFixed(2)}s / throw
+        </Text>
+        <Slider
+          min={0.15}
+          max={0.5}
+          step={0.01}
+          value={secondsPerThrow}
+          onChange={setSecondsPerThrow}
+          label={null}
+        />
       </Stack>
 
       {graphResult && !walk ? (

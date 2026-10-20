@@ -64,9 +64,7 @@ describe('parseGeoAdminResults', () => {
     expect(parseGeoAdminResults(null)).toEqual([])
     expect(parseGeoAdminResults('nope')).toEqual([])
     expect(parseGeoAdminResults({ results: 'nope' })).toEqual([])
-    expect(
-      parseGeoAdminResults({ results: [{ attrs: { label: 'x' } }, {}, null] }),
-    ).toEqual([])
+    expect(parseGeoAdminResults({ results: [{ attrs: { label: 'x' } }, {}, null] })).toEqual([])
   })
 })
 

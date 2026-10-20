@@ -1,23 +1,23 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { JugglingErrorPage } from './JugglingErrorPage';
+import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { JugglingErrorPage } from './JugglingErrorPage'
 
 interface Props {
-  children: ReactNode;
+  children: ReactNode
 }
 
 interface State {
-  error: Error | null;
+  error: Error | null
 }
 
 export class ErrorBoundary extends Component<Props, State> {
-  state: State = { error: null };
+  state: State = { error: null }
 
   static getDerivedStateFromError(error: Error): State {
-    return { error };
+    return { error }
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('Unhandled error caught by ErrorBoundary:', error, info.componentStack);
+    console.error('Unhandled error caught by ErrorBoundary:', error, info.componentStack)
   }
 
   render() {
@@ -27,8 +27,8 @@ export class ErrorBoundary extends Component<Props, State> {
           error={this.state.error}
           onRetry={() => this.setState({ error: null })}
         />
-      );
+      )
     }
-    return this.props.children;
+    return this.props.children
   }
 }

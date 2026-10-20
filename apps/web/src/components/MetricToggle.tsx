@@ -1,4 +1,10 @@
-import { Center, SegmentedControl, Tooltip, VisuallyHidden, type SegmentedControlProps } from '@mantine/core'
+import {
+  Center,
+  SegmentedControl,
+  Tooltip,
+  VisuallyHidden,
+  type SegmentedControlProps,
+} from '@mantine/core'
 import { CatchesIcon, DurationIcon } from '../icons'
 import type { Metric } from '../api/types'
 

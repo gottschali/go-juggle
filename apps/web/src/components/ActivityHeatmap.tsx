@@ -32,7 +32,12 @@ function startOfWeek(d: Date): Date {
 }
 
 function describe(date: Date, day: DayActivity | undefined, achieved: number): string {
-  const when = date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+  const when = date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
   const goals = achieved > 0 ? `, ${achieved} ${achieved === 1 ? 'goal' : 'goals'} achieved` : ''
   if (!day) return `${when}: no practice${goals}`
   const parts = []
@@ -89,7 +94,10 @@ export function ActivityHeatmap({
       if (dow === 0 && date.getMonth() !== lastMonth) {
         // Skip a label squeezed into the first column by a partial month.
         if (w > 0 || date.getDate() <= 7) {
-          months.push({ x: LEFT + w * STEP, label: date.toLocaleDateString(undefined, { month: 'short' }) })
+          months.push({
+            x: LEFT + w * STEP,
+            label: date.toLocaleDateString(undefined, { month: 'short' }),
+          })
         }
         lastMonth = date.getMonth()
       }
@@ -136,7 +144,13 @@ export function ActivityHeatmap({
   return (
     <Stack gap={4}>
       <ScrollArea type="auto" offsetScrollbars viewportRef={viewport}>
-        <svg width={width} height={height} role="img" aria-label="Practice activity calendar" style={{ display: 'block' }}>
+        <svg
+          width={width}
+          height={height}
+          role="img"
+          aria-label="Practice activity calendar"
+          style={{ display: 'block' }}
+        >
           {months.map((m) => (
             <text key={m.x} x={m.x} y={10} fontSize={10} fill="var(--mantine-color-dimmed)">
               {m.label}
@@ -147,7 +161,13 @@ export function ActivityHeatmap({
             ['Wed', 2],
             ['Fri', 4],
           ].map(([label, row]) => (
-            <text key={label} x={0} y={TOP + Number(row) * STEP + CELL - 2} fontSize={10} fill="var(--mantine-color-dimmed)">
+            <text
+              key={label}
+              x={0}
+              y={TOP + Number(row) * STEP + CELL - 2}
+              fontSize={10}
+              fill="var(--mantine-color-dimmed)"
+            >
               {label}
             </text>
           ))}

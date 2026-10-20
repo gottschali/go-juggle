@@ -57,9 +57,7 @@ function PlzEntriesTable({
       status: (e) => statusRank[challenge.status(e.plz)],
     }
     const key = keys[sortStatus.columnAccessor] ?? keys.plz
-    return [...entries].sort((a, b) =>
-      applyDirection(compareBy(a, b, key), sortStatus.direction),
-    )
+    return [...entries].sort((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
   }, [entries, sortStatus, challenge])
   const records = compact ? sorted : sorted.slice((page - 1) * pageSize, page * pageSize)
   const paginationProps = compact
@@ -126,7 +124,9 @@ function PlzEntriesTable({
                 accessor: 'status',
                 title: 'Challenge',
                 sortable: true,
-                render: (entry: PlzEntry) => <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} />,
+                render: (entry: PlzEntry) => (
+                  <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} />
+                ),
               },
             ]
           : []),
@@ -143,7 +143,13 @@ interface SiteswapGroupRow {
   entries: PlzEntry[]
 }
 
-function SiteswapGroupsTable({ entries, challenge }: { entries: PlzEntry[]; challenge: SiteswapChallenge }) {
+function SiteswapGroupsTable({
+  entries,
+  challenge,
+}: {
+  entries: PlzEntry[]
+  challenge: SiteswapChallenge
+}) {
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<SiteswapGroupRow>>({
     columnAccessor: 'siteswap',
     direction: 'asc',
@@ -164,9 +170,7 @@ function SiteswapGroupsTable({ entries, challenge }: { entries: PlzEntry[]; chal
       done: (r) => r.done,
     }
     const key = keys[sortStatus.columnAccessor] ?? keys.siteswap
-    return rows.sort((a, b) =>
-      applyDirection(compareBy(a, b, key), sortStatus.direction),
-    )
+    return rows.sort((a, b) => applyDirection(compareBy(a, b, key), sortStatus.direction))
   }, [entries, sortStatus, challenge])
   const { page, setPage, pageSize, setPageSize } = usePagination(sorted.length)
   const records = sorted.slice((page - 1) * pageSize, page * pageSize)
