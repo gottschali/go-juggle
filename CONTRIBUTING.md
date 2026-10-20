@@ -22,4 +22,7 @@ silently: `internal/db/gen` (`make sqlc-check`, run after editing a
 migration or query) and `apps/web/src/api/schema.ts` (`make ts-types-check`,
 run after changing a huma route's request/response shape). Both are also
 checked in CI, so this just catches it sooner. Since it's a git hook, it
-has to be installed once per clone — git doesn't version `.git/hooks`.
+has to be installed once per clone — git doesn't version `.git/hooks`. The
+same target points `blame.ignoreRevsFile` at `.git-blame-ignore-revs`, so
+`git blame` skips the commits that only reformatted code (GitHub's blame
+reads that file by itself).

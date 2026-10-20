@@ -1,0 +1,17 @@
+# Prettier formats the TypeScript and JavaScript sources under apps/* and
+# packages/*, and nothing else: CSS and Markdown are hand-aligned in places
+# it would blow up (the keyframe table in JugglingErrorPage.css, the tables
+# in packages/README.md), and no diff has ever argued about them.
+*.css
+*.html
+*.json
+*.md
+
+# Build output and test artifacts.
+apps/web/dist/
+apps/web/public/wasm/
+apps/web/test-results/
+apps/web/playwright-report/
+
+# Generated, never edited by hand: the API types (`make ts-types`).
+apps/web/src/api/schema.ts
