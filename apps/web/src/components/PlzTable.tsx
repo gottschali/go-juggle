@@ -8,6 +8,7 @@ import type { SiteswapChallenge } from '../hooks/useSiteswapChallenge'
 import { ChallengeStatusCell } from './SiteswapChallenge'
 import { CantonFlag, TownCoat } from './PlzFlags'
 import { SiteswapLink } from './SiteswapLink'
+import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 
 export type PlzViewMode = 'plz' | 'siteswap'
@@ -119,6 +120,7 @@ function PlzEntriesTable({
   return (
     <ResponsiveDataTable<PlzEntry>
       renderCard={(entry) => <PlzCard entry={entry} challenge={challenge} />}
+      renderCardAside={(entry) => <PatternPreview pattern={entry.siteswap} />}
       idAccessor="plz"
       records={records}
       sortStatus={sortStatus}
@@ -224,6 +226,7 @@ function SiteswapGroupsTable({
   return (
     <ResponsiveDataTable<SiteswapGroupRow>
       renderCard={(row) => <SiteswapGroupCard row={row} withChallenge={Boolean(challenge.list)} />}
+      renderCardAside={(row) => <PatternPreview pattern={row.siteswap} />}
       idAccessor="siteswap"
       records={records}
       sortStatus={sortStatus}
