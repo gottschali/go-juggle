@@ -12,6 +12,7 @@ import {
   TextInput,
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
@@ -38,7 +39,7 @@ async function inChunks<T>(items: T[], fn: (item: T) => Promise<unknown>, size =
 /** Puts one tag (picked, or created on the spot) on every trick. */
 function BatchTagButton({ trickIds }: { trickIds: string[] }) {
   const queryClient = useQueryClient()
-  const [opened, setOpened] = useState(false)
+  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const tagsQuery = useQuery({ ...tagQueries.list(), enabled: opened })
   const tag = useMutation({
     mutationFn: async (pick: { tagId: string } | { name: string }) => {
@@ -46,7 +47,7 @@ function BatchTagButton({ trickIds }: { trickIds: string[] }) {
       await inChunks(trickIds, (trickId) => assignTag(trickId, tagId))
     },
     onSuccess: () => {
-      setOpened(false)
+      close()
       queryClient.invalidateQueries({ queryKey: tagQueries.all() })
     },
   })
@@ -57,7 +58,7 @@ function BatchTagButton({ trickIds }: { trickIds: string[] }) {
           size="xs"
           variant="light"
           leftSection={<TagIcon size={14} />}
-          onClick={() => setOpened((o) => !o)}
+          onClick={toggle}
           loading={tag.isPending}
         >
           Tag

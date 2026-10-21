@@ -7,6 +7,7 @@ import {
   PlayIcon,
   ResetIcon,
 } from '../icons'
+import { useViewportSize } from '@mantine/hooks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { playChord, resumeAudio } from '../lib/beatAudio'
@@ -64,9 +65,8 @@ export function SiteswapTrainer({ pattern, onPatternChange }: SiteswapTrainerPro
   const [metronome, setMetronome] = useState(false)
   const [maximized, setMaximized] = useState(false)
   const [controlsVisible, setControlsVisible] = useState(true)
-  const [viewportH, setViewportH] = useState(() =>
-    typeof window === 'undefined' ? 800 : window.innerHeight,
-  )
+  // Tracked so a maximized reel fills the page without scrolling.
+  const { height: viewportH } = useViewportSize()
 
   const beatIndexRef = useRef(0)
   const seek = useCallback((index: number) => {
@@ -111,13 +111,6 @@ export function SiteswapTrainer({ pattern, onPatternChange }: SiteswapTrainerPro
 
   const reset = () => seek(0)
   const bpm = Math.round(60 / beatDuration)
-
-  // Track viewport height so a maximized reel fills the page without scrolling.
-  useEffect(() => {
-    const onResize = () => setViewportH(window.innerHeight)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
 
   // Keyboard shortcuts while in the fullscreen "zen" view.
   useEffect(() => {

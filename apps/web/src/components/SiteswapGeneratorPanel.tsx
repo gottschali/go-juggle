@@ -330,7 +330,7 @@ export function SiteswapGeneratorPanel() {
           <PropsBallPicker value={propsValue} onChange={setPropsValue} />
           <div>
             <Group justify="space-between" mb={4}>
-              <Text size="sm" fw={600} style={{ lineHeight: 1.3 }}>
+              <Text size="sm" fw={600} lh={1.3}>
                 Height range
               </Text>
               <Text
@@ -354,7 +354,7 @@ export function SiteswapGeneratorPanel() {
 
           <div>
             <Group justify="space-between" mb={4}>
-              <Text size="sm" fw={600} style={{ lineHeight: 1.3 }}>
+              <Text size="sm" fw={600} lh={1.3}>
                 Period
               </Text>
               <Text

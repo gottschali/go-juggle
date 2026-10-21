@@ -392,23 +392,25 @@ export function TrickReview({ trick }: { trick: Trick }) {
                   <Text size="sm" fw={500}>
                     Gradings
                   </Text>
-                  <Table verticalSpacing={4} horizontalSpacing="xs">
-                    <Table.Thead>
-                      <Table.Tr>
-                        <Table.Th>When</Table.Th>
-                        <Table.Th>Grade</Table.Th>
-                        <Table.Th>From</Table.Th>
-                        <Table.Th>Achieved</Table.Th>
-                        <Table.Th>Became</Table.Th>
-                        <Table.Th />
-                      </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                      {review.history.map((event) => (
-                        <HistoryRow key={event.id} event={event} />
-                      ))}
-                    </Table.Tbody>
-                  </Table>
+                  <Table.ScrollContainer minWidth={480}>
+                    <Table verticalSpacing={4} horizontalSpacing="xs">
+                      <Table.Thead>
+                        <Table.Tr>
+                          <Table.Th>When</Table.Th>
+                          <Table.Th>Grade</Table.Th>
+                          <Table.Th>From</Table.Th>
+                          <Table.Th>Achieved</Table.Th>
+                          <Table.Th>Became</Table.Th>
+                          <Table.Th />
+                        </Table.Tr>
+                      </Table.Thead>
+                      <Table.Tbody>
+                        {review.history.map((event) => (
+                          <HistoryRow key={event.id} event={event} />
+                        ))}
+                      </Table.Tbody>
+                    </Table>
+                  </Table.ScrollContainer>
                   {review.totalGradings > review.history.length ? (
                     <Text size="xs" c="dimmed">
                       The latest {review.history.length} of {review.totalGradings} gradings.

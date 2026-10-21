@@ -1,6 +1,7 @@
 import { ActionIcon, Box, Popover, Tooltip } from '@mantine/core'
 import { SettingsIcon } from '../icons'
-import { useState, type ReactNode } from 'react'
+import { useDisclosure } from '@mantine/hooks'
+import type { ReactNode } from 'react'
 import type { ActionIconProps } from '@mantine/core'
 import classes from './CornerSettingsPopover.module.css'
 import { neutralColor } from '../colors'
@@ -25,7 +26,7 @@ export function CornerSettingsPopover({
   buttonSize = 'sm',
   children,
 }: CornerSettingsPopoverProps) {
-  const [opened, setOpened] = useState(false)
+  const [opened, { set: setOpened, toggle }] = useDisclosure(false)
 
   return (
     <Box className={classes.wrapper}>
@@ -41,7 +42,7 @@ export function CornerSettingsPopover({
               variant="subtle"
               color={neutralColor}
               aria-label={label}
-              onClick={() => setOpened((o) => !o)}
+              onClick={toggle}
             >
               <SettingsIcon size={15} />
             </ActionIcon>

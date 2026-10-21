@@ -1,5 +1,5 @@
 import { Button, Modal, type ButtonProps } from '@mantine/core'
-import { useState } from 'react'
+import { useDisclosure } from '@mantine/hooks'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { LoginForm } from './LoginForm'
 
@@ -10,13 +10,13 @@ import { LoginForm } from './LoginForm'
  */
 export function LoginButton({ label = 'Log in', ...props }: { label?: string } & ButtonProps) {
   const me = useCurrentUser()
-  const [opened, setOpened] = useState(false)
+  const [opened, { open, close }] = useDisclosure(false)
   return (
     <>
-      <Button size="xs" variant="light" {...props} onClick={() => setOpened(true)}>
+      <Button size="xs" variant="light" {...props} onClick={open}>
         {label}
       </Button>
-      <Modal opened={opened && !me.data} onClose={() => setOpened(false)} title="Log in">
+      <Modal opened={opened && !me.data} onClose={close} title="Log in">
         <LoginForm />
       </Modal>
     </>

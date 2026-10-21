@@ -1,5 +1,6 @@
 import { ActionIcon, Button, Group, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { achieveGoal } from '../api/goals'
 import type { Goal } from '../api/types'
@@ -17,7 +18,7 @@ const today = () => new Date().toLocaleDateString('sv')
  */
 export function GoalAchieveButton({ goal }: { goal: Goal }) {
   const queryClient = useQueryClient()
-  const [opened, setOpened] = useState(false)
+  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [date, setDate] = useState(today)
   const mutation = useMutation({
     mutationFn: () => {
@@ -26,7 +27,7 @@ export function GoalAchieveButton({ goal }: { goal: Goal }) {
       return achieveGoal(goal.id, at)
     },
     onSuccess: () => {
-      setOpened(false)
+      close()
       invalidateGoals(queryClient)
     },
   })
@@ -34,12 +35,7 @@ export function GoalAchieveButton({ goal }: { goal: Goal }) {
     <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow trapFocus>
       <Popover.Target>
         <Tooltip label="Mark achieved" disabled={opened}>
-          <ActionIcon
-            size="sm"
-            variant="subtle"
-            aria-label="Mark achieved"
-            onClick={() => setOpened((o) => !o)}
-          >
+          <ActionIcon size="sm" variant="subtle" aria-label="Mark achieved" onClick={toggle}>
             <AchievedIcon size={14} />
           </ActionIcon>
         </Tooltip>
@@ -60,7 +56,7 @@ export function GoalAchieveButton({ goal }: { goal: Goal }) {
             onChange={(e) => setDate(e.currentTarget.value)}
           />
           <Group justify="flex-end" gap={4}>
-            <Button size="xs" variant="subtle" onClick={() => setOpened(false)}>
+            <Button size="xs" variant="subtle" onClick={close}>
               Cancel
             </Button>
             <Button

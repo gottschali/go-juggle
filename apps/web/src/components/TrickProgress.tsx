@@ -606,13 +606,15 @@ export function TrickProgress({
           Recent logs
         </Text>
         {logsQuery.data && logsQuery.data.length > 0 ? (
-          <Table verticalSpacing={4}>
-            <Table.Tbody>
-              {logsQuery.data.map((l) => (
-                <LogRow key={l.id} log={l} />
-              ))}
-            </Table.Tbody>
-          </Table>
+          <Table.ScrollContainer minWidth={400}>
+            <Table verticalSpacing={4}>
+              <Table.Tbody>
+                {logsQuery.data.map((l) => (
+                  <LogRow key={l.id} log={l} />
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
         ) : (
           <Text size="xs" c="dimmed">
             No logs yet.

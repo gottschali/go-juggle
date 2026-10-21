@@ -29,6 +29,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDisclosure } from '@mantine/hooks'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -155,14 +156,14 @@ function EntryBarButton<E extends PlanListEntry>({
   api: PlanEntryApi<E>
   onChanged: () => void
 }) {
-  const [opened, setOpened] = useState(false)
+  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: (fields: { bar: Bar | null; alarm: boolean }) =>
       api.update(entry.id, { note: entry.note, bar: fields.bar, alarm: fields.alarm }),
     onSuccess: () => {
       setError(null)
-      setOpened(false)
+      close()
       onChanged()
     },
     onError: async (err) => setError(await errorMessage(err)),
@@ -192,7 +193,7 @@ function EntryBarButton<E extends PlanListEntry>({
             color={neutralColor}
             size="sm"
             aria-label={`${entry.bar ? 'Change' : 'Set'} the bar on ${trick ? trickLabel(trick) : 'this entry'}`}
-            onClick={() => setOpened((o) => !o)}
+            onClick={toggle}
           >
             <BarIcon size={14} />
           </ActionIcon>

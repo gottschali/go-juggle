@@ -152,30 +152,32 @@ function TricksTab() {
     )
   }
   return (
-    <Table verticalSpacing={4} highlightOnHover>
-      <Table.Thead>
-        <Table.Tr>
-          <Table.Th>Trick</Table.Th>
-          <Table.Th>Siteswap</Table.Th>
-          <Table.Th ta="right">Props</Table.Th>
-          <Table.Th ta="right">Difficulty</Table.Th>
-        </Table.Tr>
-      </Table.Thead>
-      <Table.Tbody>
-        {tricks.map((t) => (
-          <Table.Tr key={t.id}>
-            <Table.Td>
-              <Anchor component={Link} to={trickHref(t.id)} size="sm">
-                {trickLabel(t)}
-              </Anchor>
-            </Table.Td>
-            <Table.Td>{t.siteswap ?? ''}</Table.Td>
-            <Table.Td ta="right">{t.props ?? ''}</Table.Td>
-            <Table.Td ta="right">{t.difficulty ?? ''}</Table.Td>
+    <Table.ScrollContainer minWidth={420}>
+      <Table verticalSpacing={4} highlightOnHover>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Trick</Table.Th>
+            <Table.Th>Siteswap</Table.Th>
+            <Table.Th ta="right">Props</Table.Th>
+            <Table.Th ta="right">Difficulty</Table.Th>
           </Table.Tr>
-        ))}
-      </Table.Tbody>
-    </Table>
+        </Table.Thead>
+        <Table.Tbody>
+          {tricks.map((t) => (
+            <Table.Tr key={t.id}>
+              <Table.Td>
+                <Anchor component={Link} to={trickHref(t.id)} size="sm">
+                  {trickLabel(t)}
+                </Anchor>
+              </Table.Td>
+              <Table.Td>{t.siteswap ?? ''}</Table.Td>
+              <Table.Td ta="right">{t.props ?? ''}</Table.Td>
+              <Table.Td ta="right">{t.difficulty ?? ''}</Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    </Table.ScrollContainer>
   )
 }
 
@@ -227,72 +229,70 @@ function GoalsTab() {
           w={180}
         />
       </Group>
-      <Table verticalSpacing={4}>
-        <Table.Tbody>
-          {sortGoals(goals, order).map((g) => {
-            const achievedOn = goalAchievedOn(g)
-            return (
-              <Table.Tr key={g.id}>
-                <Table.Td>
-                  <Anchor component={Link} to={trickHref(g.trickId)} size="sm">
-                    {g.trick.name ?? g.trick.siteswap ?? 'Trick'}
-                  </Anchor>
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm">{goalSummary(g)}</Text>
-                </Table.Td>
-                <Table.Td>
-                  {(() => {
-                    const list = g.listId
-                      ? listsQuery.data?.find((l) => l.id === g.listId)
-                      : undefined
-                    if (!list) return null
-                    return (
-                      <Anchor component={Link} to={listHref(list.id)} size="xs" c="dimmed">
-                        <Group gap={2} wrap="nowrap">
-                          <ListIcon name={list.icon} size={12} />
-                          {list.name}
-                        </Group>
-                      </Anchor>
-                    )
-                  })()}
-                </Table.Td>
-                <Table.Td w={160}>
-                  <Progress
-                    value={g.progress * 100}
-                    size="sm"
-                    color={g.achieved ? achievedColor : accentColor}
-                  />
-                </Table.Td>
-                <Table.Td ta="right" w={150}>
-                  {g.achieved ? (
-                    <Tooltip
-                      label={
-                        achievedOn
-                          ? `Achieved on ${new Date(achievedOn).toLocaleString()}`
-                          : 'Achieved'
-                      }
-                      disabled={!achievedOn}
-                    >
-                      <Badge
-                        color={achievedColor}
-                        variant="light"
-                        style={{ textTransform: 'none' }}
+      <Table.ScrollContainer minWidth={600}>
+        <Table verticalSpacing={4}>
+          <Table.Tbody>
+            {sortGoals(goals, order).map((g) => {
+              const achievedOn = goalAchievedOn(g)
+              return (
+                <Table.Tr key={g.id}>
+                  <Table.Td>
+                    <Anchor component={Link} to={trickHref(g.trickId)} size="sm">
+                      {g.trick.name ?? g.trick.siteswap ?? 'Trick'}
+                    </Anchor>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm">{goalSummary(g)}</Text>
+                  </Table.Td>
+                  <Table.Td>
+                    {(() => {
+                      const list = g.listId
+                        ? listsQuery.data?.find((l) => l.id === g.listId)
+                        : undefined
+                      if (!list) return null
+                      return (
+                        <Anchor component={Link} to={listHref(list.id)} size="xs" c="dimmed">
+                          <Group gap={2} wrap="nowrap">
+                            <ListIcon name={list.icon} size={12} />
+                            {list.name}
+                          </Group>
+                        </Anchor>
+                      )
+                    })()}
+                  </Table.Td>
+                  <Table.Td w={160}>
+                    <Progress
+                      value={g.progress * 100}
+                      size="sm"
+                      color={g.achieved ? achievedColor : accentColor}
+                    />
+                  </Table.Td>
+                  <Table.Td ta="right" w={150}>
+                    {g.achieved ? (
+                      <Tooltip
+                        label={
+                          achievedOn
+                            ? `Achieved on ${new Date(achievedOn).toLocaleString()}`
+                            : 'Achieved'
+                        }
+                        disabled={!achievedOn}
                       >
-                        {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
-                      </Badge>
-                    </Tooltip>
-                  ) : (
-                    <Text size="xs" c="dimmed">
-                      {Math.round(g.progress * 100)}%
-                    </Text>
-                  )}
-                </Table.Td>
-              </Table.Tr>
-            )
-          })}
-        </Table.Tbody>
-      </Table>
+                        <Badge color={achievedColor} variant="light" tt="none">
+                          {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
+                        </Badge>
+                      </Tooltip>
+                    ) : (
+                      <Text size="xs" c="dimmed">
+                        {Math.round(g.progress * 100)}%
+                      </Text>
+                    )}
+                  </Table.Td>
+                </Table.Tr>
+              )
+            })}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
     </Stack>
   )
 }

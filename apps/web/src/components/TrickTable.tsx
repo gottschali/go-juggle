@@ -287,7 +287,7 @@ export function TrickTable({
             sortable: true,
             render: ({ trick }) =>
               trick.siteswap ? (
-                <Badge variant="outline" size="sm" style={{ textTransform: 'none' }}>
+                <Badge variant="outline" size="sm" tt="none">
                   {trick.siteswap}
                 </Badge>
               ) : null,

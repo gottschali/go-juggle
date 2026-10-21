@@ -15,6 +15,7 @@ import {
   ColorInput,
   CopyButton,
   Divider,
+  Flex,
   Group,
   NumberInput,
   Paper,
@@ -596,7 +597,9 @@ export function PatternAnimatorHarness() {
   const toggleRecording = () => (recording ? stopRecording() : startRecording())
 
   return (
-    <div style={{ height: 'calc(100vh - 96px)', display: 'flex', flexDirection: 'column' }}>
+    // dvh, not vh: on a phone 100vh counts the space behind the browser's
+    // address bar, so the canvas would run past the bottom of the screen.
+    <Flex direction="column" h="calc(100dvh - 96px)">
       {/* Normal document flow, not floated over the canvas: the toolbar can
           wrap to 2+ lines and grow when a warning/error alert appears, so it
           must claim real layout height -- overlaying it on the canvas (as
@@ -696,7 +699,7 @@ export function PatternAnimatorHarness() {
 
             <Divider orientation="vertical" />
 
-            <Stack gap={2} style={{ minWidth: 110 }}>
+            <Stack gap={2} miw={110}>
               <Group gap={4} wrap="nowrap">
                 <MetronomeIcon size={13} />
                 <Text size="xs" c="dimmed">
@@ -714,7 +717,7 @@ export function PatternAnimatorHarness() {
               />
             </Stack>
 
-            <Stack gap={2} style={{ minWidth: 110 }}>
+            <Stack gap={2} miw={110}>
               <Group gap={4} wrap="nowrap">
                 <SpeedIcon size={13} />
                 <Text size="xs" c="dimmed">
@@ -754,7 +757,7 @@ export function PatternAnimatorHarness() {
               </ActionIcon>
             </Tooltip>
 
-            <Stack gap={2} style={{ minWidth: 90 }}>
+            <Stack gap={2} miw={90}>
               <Group gap={4} wrap="nowrap">
                 <DwellIcon size={13} />
                 <Text size="xs" c="dimmed">
@@ -802,12 +805,12 @@ export function PatternAnimatorHarness() {
                   </ActionIcon>
                 </Tooltip>
               </Popover.Target>
-              <Popover.Dropdown style={{ maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
+              <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
                 <Stack gap="sm">
                   <Title order={5}>Layers &amp; view</Title>
 
                   {activePreset.note ? (
-                    <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
+                    <Text size="xs" c="dimmed" lh={1.4}>
                       {activePreset.note}
                     </Text>
                   ) : null}
@@ -860,7 +863,7 @@ export function PatternAnimatorHarness() {
                   </Stack>
 
                   <Divider />
-                  <Text size="xs" c="dimmed" style={{ lineHeight: 1.5 }}>
+                  <Text size="xs" c="dimmed" lh={1.5}>
                     Drag orbit · shift/right-drag pan · wheel/pinch zoom · double-click reset.
                   </Text>
                 </Stack>
@@ -875,7 +878,7 @@ export function PatternAnimatorHarness() {
                   </ActionIcon>
                 </Tooltip>
               </Popover.Target>
-              <Popover.Dropdown style={{ maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}>
+              <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
                 <Stack gap={8}>
                   <Group justify="space-between" align="center">
                     <Title order={5}>Props</Title>
@@ -903,7 +906,7 @@ export function PatternAnimatorHarness() {
                       <Select
                         size="xs"
                         label="Ring spin"
-                        style={{ flex: 1 }}
+                        flex={1}
                         value={ringSpin.axis}
                         onChange={(v) => v && setRingSpin((s) => ({ ...s, axis: v as SpinAxis }))}
                         allowDeselect={false}
@@ -926,7 +929,7 @@ export function PatternAnimatorHarness() {
                       <Select
                         size="xs"
                         label="Club spin"
-                        style={{ flex: 1 }}
+                        flex={1}
                         value={clubSpin.axis}
                         onChange={(v) => v && setClubSpin((s) => ({ ...s, axis: v as SpinAxis }))}
                         allowDeselect={false}
@@ -945,7 +948,7 @@ export function PatternAnimatorHarness() {
                     </Group>
                   ) : null}
 
-                  <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
+                  <Text size="xs" c="dimmed" lh={1.4}>
                     Spin follows the throw height -- a 3 is a single, a 5 a double. Each prop below
                     can be its own shape and color.
                   </Text>
@@ -972,7 +975,7 @@ export function PatternAnimatorHarness() {
                             />
                             <ColorInput
                               size="xs"
-                              style={{ flex: 1 }}
+                              flex={1}
                               format="hex"
                               value={propColorOf(info)}
                               onChange={(v) => setOverride(info.id, { color: v })}
@@ -984,7 +987,7 @@ export function PatternAnimatorHarness() {
                             <Group gap={6} wrap="nowrap" pl={54}>
                               <Select
                                 size="xs"
-                                style={{ flex: 1 }}
+                                flex={1}
                                 value={spin.axis}
                                 onChange={(v) =>
                                   v &&
@@ -1048,7 +1051,7 @@ export function PatternAnimatorHarness() {
                       {info?.label ?? kind} · {details.length}
                     </Text>
                     {info ? (
-                      <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
+                      <Text size="xs" c="dimmed" lh={1.4}>
                         {info.explain}
                       </Text>
                     ) : null}
@@ -1101,7 +1104,7 @@ export function PatternAnimatorHarness() {
               <Text size="xs" fw={600} tt="uppercase" c="dimmed">
                 Choreography editor
               </Text>
-              <Text size="xs" c="dimmed" style={{ lineHeight: 1.4 }}>
+              <Text size="xs" c="dimmed" lh={1.4}>
                 Drag a control point to move it in the camera-parallel plane; orbit the camera to
                 reach the other axes. Control points are translucent with a bright rim so they read
                 apart from the balls; the selected one is enlarged. Faint path = empty hand.
@@ -1188,7 +1191,7 @@ export function PatternAnimatorHarness() {
                   value={presetName}
                   onChange={(e) => setPresetName(e.currentTarget.value)}
                   onKeyDown={(e) => e.key === 'Enter' && saveCurrentPreset()}
-                  style={{ flex: 1 }}
+                  flex={1}
                   aria-label="Preset name"
                 />
                 <Tooltip label="Save choreography to this browser">
@@ -1395,6 +1398,6 @@ export function PatternAnimatorHarness() {
           </Group>
         </Paper>
       </div>
-    </div>
+    </Flex>
   )
 }

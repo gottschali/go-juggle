@@ -7,6 +7,7 @@ import type { TrickGroup } from '../api/types'
 import { MergeIcon } from '../icons'
 import { trickHref } from '../lib/routes'
 import { MergeTricksModal } from './MergeTricksModal'
+import { useIsMobile } from '../hooks/useIsMobile'
 
 /**
  * The user's tricks that share a pattern (1663, 3166 and 6631 are one
@@ -19,6 +20,8 @@ export function DuplicateTricksModal({
   opened: boolean
   onClose: () => void
 }) {
+  // Too much to fit a centered box on a phone: full screen there.
+  const fullScreen = useIsMobile()
   const query = useQuery({ ...trickQueries.duplicates(), enabled: opened })
   const [merging, setMerging] = useState<TrickGroup | null>(null)
   const groups = query.data ?? []
@@ -29,6 +32,7 @@ export function DuplicateTricksModal({
         onClose={onClose}
         title="Tricks of the same pattern"
         size="lg"
+        fullScreen={fullScreen}
       >
         {query.isLoading ? (
           <Loader size="sm" />

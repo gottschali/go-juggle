@@ -18,6 +18,7 @@ import { straightPath } from '../graph/renderers/edgePath'
 import { truncate } from '../lib/text'
 import { layoutTrickGraph, type TrickGraphLink, type TrickGraphNode } from '../lib/trickGraph'
 import { dangerColor, referenceColors, sharedTrickColor, themeVar } from '../colors'
+import { useIsMobile } from '../hooks/useIsMobile'
 
 const WIDTH = 960
 const HEIGHT = 620
@@ -215,6 +216,8 @@ export function TrickGraphModal({
   onClose: () => void
   onPick: (trickId: string) => void
 }) {
+  // Too much to fit a centered box on a phone: full screen there.
+  const fullScreen = useIsMobile()
   const [scope, setScope] = useState<'owned' | 'readable'>('owned')
   const [kinds, setKinds] = useState<string[]>(allKinds)
   const graphQuery = useQuery({ ...trickQueries.graph(scope), enabled: opened })
@@ -225,7 +228,13 @@ export function TrickGraphModal({
   )
 
   return (
-    <Modal opened={opened} onClose={onClose} title="How your tricks connect" size={1000}>
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title="How your tricks connect"
+      size={1000}
+      fullScreen={fullScreen}
+    >
       <Stack gap="sm">
         <Group justify="space-between" gap="sm">
           <SegmentedControl

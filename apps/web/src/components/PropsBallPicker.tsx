@@ -71,7 +71,7 @@ function PickerBody({
 
   return (
     <div>
-      <Text size="sm" fw={600} mb={7} style={{ lineHeight: 1.3 }}>
+      <Text size="sm" fw={600} mb={7} lh={1.3}>
         Props
       </Text>
       <Group gap={12} align="center" wrap="nowrap">

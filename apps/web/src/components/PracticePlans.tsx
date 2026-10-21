@@ -11,6 +11,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AddIcon, PlanIcon, ScheduleIcon, UpNextIcon } from '../icons'
@@ -75,14 +76,14 @@ function PlanRow({ plan }: { plan: Plan }) {
 /** Plans a day: a session scheduled for then, which can be filled in now and started on the day. */
 function NewPlanButton() {
   const queryClient = useQueryClient()
-  const [opened, setOpened] = useState(false)
+  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [day, setDay] = useState(() => isoDate(new Date()))
   const [error, setError] = useState<string | null>(null)
   const create = useMutation({
     mutationFn: () => createPlan(uuidv7(), { scheduledFor: day }),
     onSuccess: () => {
       setError(null)
-      setOpened(false)
+      close()
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
     },
     onError: async (err) => setError(await errorMessage(err)),
@@ -98,12 +99,7 @@ function NewPlanButton() {
       trapFocus
     >
       <Popover.Target>
-        <Button
-          size="xs"
-          variant="light"
-          leftSection={<ScheduleIcon size={14} />}
-          onClick={() => setOpened((o) => !o)}
-        >
+        <Button size="xs" variant="light" leftSection={<ScheduleIcon size={14} />} onClick={toggle}>
           Plan a day
         </Button>
       </Popover.Target>

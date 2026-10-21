@@ -1,4 +1,5 @@
 import { Button, Chip, Group, Modal, Stack, Text, UnstyledButton } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { formatDuration, splitDuration } from '../lib/duration'
 import classes from './DurationPicker.module.css'
@@ -109,7 +110,7 @@ export function DurationPicker({
   disabled,
   'aria-label': ariaLabel,
 }: DurationPickerProps) {
-  const [opened, setOpened] = useState(false)
+  const [opened, { open, close }] = useDisclosure(false)
   const [draft, setDraft] = useState(0)
   const { hours, minutes, seconds } = splitDuration(draft)
   const set = (h: number, m: number, s: number) => setDraft(Math.max(0, h * 3600 + m * 60 + s))
@@ -119,7 +120,7 @@ export function DurationPicker({
       <UnstyledButton
         onClick={() => {
           setDraft(value === '' ? 0 : value)
-          setOpened(true)
+          open()
         }}
         disabled={disabled}
         aria-label={ariaLabel ?? 'Duration'}
@@ -130,7 +131,7 @@ export function DurationPicker({
       >
         {value === '' ? 'Duration' : formatDuration(value)}
       </UnstyledButton>
-      <Modal opened={opened} onClose={() => setOpened(false)} title="Duration" centered size="sm">
+      <Modal opened={opened} onClose={close} title="Duration" centered size="sm">
         <Stack gap="md">
           <Text ta="center" size="xl" fw={600} style={{ fontVariantNumeric: 'tabular-nums' }}>
             {formatDuration(draft)}
@@ -183,7 +184,7 @@ export function DurationPicker({
               variant="subtle"
               onClick={() => {
                 onChange('')
-                setOpened(false)
+                close()
               }}
             >
               Clear
@@ -191,7 +192,7 @@ export function DurationPicker({
             <Button
               onClick={() => {
                 onChange(draft === 0 ? '' : draft)
-                setOpened(false)
+                close()
               }}
             >
               Done

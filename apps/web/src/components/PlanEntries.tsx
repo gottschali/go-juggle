@@ -11,6 +11,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { CatchesIcon, DoneIcon, ReviewSlotIcon, SkipIcon, SortIcon, UndoIcon } from '../icons'
 import { errorMessage } from '../api/auth'
@@ -87,7 +88,7 @@ function EntryLogButton({
   sessionId: string
   trickName: string
 }) {
-  const [opened, setOpened] = useState(false)
+  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const tricksQuery = useQuery(trickQueries.readable())
   const trick = tricksQuery.data?.find((t) => t.id === entry.trickId)
   return (
@@ -101,12 +102,7 @@ function EntryLogButton({
     >
       <Popover.Target>
         <Tooltip label={`Log ${trickName}`}>
-          <ActionIcon
-            variant="subtle"
-            size="sm"
-            aria-label={`Log ${trickName}`}
-            onClick={() => setOpened((o) => !o)}
-          >
+          <ActionIcon variant="subtle" size="sm" aria-label={`Log ${trickName}`} onClick={toggle}>
             <CatchesIcon size={14} />
           </ActionIcon>
         </Tooltip>
@@ -116,7 +112,7 @@ function EntryLogButton({
           trickId={entry.trickId!}
           siteswap={trick?.siteswap ?? null}
           sessionId={sessionId}
-          onLogged={() => setOpened(false)}
+          onLogged={close}
         />
       </Popover.Dropdown>
     </Popover>

@@ -52,7 +52,7 @@ import {
   SearchIcon,
   SortDescendingIcon,
 } from '../icons'
-import { useDebouncedValue } from '@mantine/hooks'
+import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { useState, type MouseEvent } from 'react'
@@ -343,7 +343,7 @@ function DiscoverLists() {
         <SimpleGrid
           cols={{ base: 1, sm: 2, md: 3 }}
           spacing="xs"
-          style={{ opacity: query.isPlaceholderData ? 0.6 : 1 }}
+          opacity={query.isPlaceholderData ? 0.6 : 1}
         >
           {query.data.lists.map((l) => (
             <ListCard key={l.id} list={l} />
@@ -468,7 +468,7 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
 /** Sets a goal on one item of the list: what to reach on that trick. */
 function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
   const queryClient = useQueryClient()
-  const [opened, setOpened] = useState(false)
+  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [metric, setMetric] = useState<Metric>('catches')
   const [stat, setStat] = useState<GoalStat>('best')
   const [target, setTarget] = useState<number | ''>('')
@@ -487,7 +487,7 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
     onSuccess: () => {
       setTarget('')
       setError(null)
-      setOpened(false)
+      close()
       invalidateGoals(queryClient)
     },
     onError: async (err) => setError(await errorMessage(err)),
@@ -501,7 +501,7 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
             variant="subtle"
             color={neutralColor}
             aria-label={`Set a goal on ${trickLabel(entry.trick)}`}
-            onClick={() => setOpened((o) => !o)}
+            onClick={toggle}
           >
             <GoalIcon size={14} />
           </ActionIcon>
@@ -608,7 +608,7 @@ function EntryRow({
           {trickLabel(entry.trick)}
         </Anchor>
         {entry.trick.siteswap ? (
-          <Badge variant="outline" style={{ textTransform: 'none' }}>
+          <Badge variant="outline" tt="none">
             {entry.trick.siteswap}
           </Badge>
         ) : null}
