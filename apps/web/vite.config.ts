@@ -5,6 +5,9 @@ import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import postcssPresetMantine from 'postcss-preset-mantine'
+import postcssSimpleVars from 'postcss-simple-vars'
+import { breakpointCssVariables } from './src/breakpoints'
 
 // https://vite.dev/config/
 const normalizeBase = (value?: string) => {
@@ -62,6 +65,14 @@ export default defineConfig(({ mode }) => {
       __APP_VERSION__: JSON.stringify(version),
       __APP_COMMIT__: JSON.stringify(commit),
       __APP_BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    },
+    // Mantine's PostCSS setup (mantine.dev/guides/vite): rem()/em(), the
+    // light-dark and smaller-than/larger-than mixins, and the theme's
+    // breakpoints as $mantine-breakpoint-* in CSS modules.
+    css: {
+      postcss: {
+        plugins: [postcssPresetMantine(), postcssSimpleVars({ variables: breakpointCssVariables })],
+      },
     },
     plugins: [
       react(),

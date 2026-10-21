@@ -1,0 +1,29 @@
+/* Component styles the theme (src/theme.ts) attaches app-wide. Mantine's
+   own styles sit in a cascade layer (styles.layer.css), so these win
+   without !important or matching its selectors. */
+
+.modalInner {
+  @mixin smaller-than $mantine-breakpoint-sm {
+    align-items: flex-end;
+    padding: 0;
+  }
+}
+
+.modalContent {
+  @mixin smaller-than $mantine-breakpoint-sm {
+    flex: 0 0 100%;
+    /* A strip of the page stays visible above the sheet, so it reads as
+       a sheet over the page and the overlay can still be tapped. */
+    max-height: calc(100dvh - var(--mantine-spacing-xl));
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    /* Clear the home indicator on notched phones. */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.modalContent[data-full-screen] {
+  @mixin smaller-than $mantine-breakpoint-sm {
+    max-height: none;
+  }
+}

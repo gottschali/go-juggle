@@ -23,7 +23,6 @@ import { createTrivia, deleteTrivia, triviaQueries, updateTrivia } from '../api/
 import type { Trivia, TriviaFields } from '../api/types'
 import { dangerColor, triviaColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { useIsMobile } from '../hooks/useIsMobile'
 import { AddIcon, DeleteIcon, EditIcon, TriviaIcon } from '../icons'
 import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
@@ -211,7 +210,6 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
   const query = useQuery(triviaQueries.forPattern(notation))
   // undefined: no form; null: a new fact; a Trivia: editing it.
   const [form, setForm] = useState<Trivia | null | undefined>(undefined)
-  const narrow = useIsMobile()
   const [deleting, setDeleting] = useState<Trivia | null>(null)
 
   const trivia = query.data ?? []
@@ -294,9 +292,7 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
           opened={form !== undefined}
           onClose={() => setForm(undefined)}
           title={form ? 'Edit trivia' : 'Add trivia'}
-          // Seven fields do not fit a phone in a centered box: full screen
-          // there, and scrollable either way.
-          fullScreen={narrow}
+          // Seven fields: scrollable, and a full-height sheet on a phone.
           scrollAreaComponent={ScrollArea.Autosize}
         >
           {form !== undefined ? (

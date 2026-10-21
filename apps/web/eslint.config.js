@@ -24,6 +24,11 @@ const MANTINE_SEMANTIC_VAR =
 const COLOR_LITERAL =
   /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(|--mantine-color-(?:dark|gray|red|pink|grape|violet|indigo|blue|cyan|teal|green|lime|yellow|orange)-/
 
+// A media query feature written out: a width or height bound, the pointer
+// or hover kind, the orientation.
+const MEDIA_QUERY_LITERAL =
+  /\(\s*(?:(?:max|min)-(?:width|height)|pointer|any-pointer|hover|any-hover|orientation)\s*:/
+
 // The query-client methods that take a cache key as their first argument,
 // rather than inside an options object with a queryKey property.
 const POSITIONAL_KEY_METHODS = new Set([
@@ -62,6 +67,26 @@ const local = {
             if (!POSITIONAL_KEY_METHODS.has(name)) return
             const first = node.arguments[0]
             if (first && first.type === 'ArrayExpression') context.report({ node: first, message })
+          },
+        }
+      },
+    },
+    'no-media-query-literals': {
+      meta: {
+        type: 'problem',
+        docs: { description: 'take media queries from src/breakpoints.ts' },
+        schema: [],
+      },
+      create(context) {
+        const message =
+          'Take the media query from src/breakpoints.ts (media.below/from, or add one there) so it agrees with the theme breakpoints. For layout, prefer responsive style props or hiddenFrom/visibleFrom.'
+        return {
+          Literal(node) {
+            if (typeof node.value === 'string' && MEDIA_QUERY_LITERAL.test(node.value))
+              context.report({ node, message })
+          },
+          TemplateElement(node) {
+            if (MEDIA_QUERY_LITERAL.test(node.value.raw)) context.report({ node, message })
           },
         }
       },
@@ -140,6 +165,10 @@ export default defineConfig([
       // a cache entry is written and invalidated under one key by
       // construction. A mistyped literal invalidation fails silently.
       'local/no-query-key-literals': 'error',
+      // Media queries come from src/breakpoints.ts, which the theme and the
+      // CSS modules ($mantine-breakpoint-*) share, so a JS breakpoint cannot
+      // drift from a CSS one (the old 47.99em vs 48em split).
+      'local/no-media-query-literals': 'error',
       // Icons come from src/icons.ts, under semantic names, so one meaning
       // always gets one picture. Add a new icon there.
       'no-restricted-imports': [
@@ -158,6 +187,10 @@ export default defineConfig([
   {
     files: ['src/icons.ts'],
     rules: { 'no-restricted-imports': 'off' },
+  },
+  {
+    files: ['src/breakpoints.ts'],
+    rules: { 'local/no-media-query-literals': 'off' },
   },
   {
     files: ['src/colors.ts', '**/*.test.{ts,tsx}', 'e2e/**'],

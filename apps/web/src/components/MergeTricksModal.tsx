@@ -14,7 +14,6 @@ import {
   mergeFields,
   type MergeField,
 } from '../lib/trickMerge'
-import { useIsMobile } from '../hooks/useIsMobile'
 
 /** The trick to keep by default: the first one with a name, else the first. */
 const defaultKeep = (tricks: Trick[]) => tricks.find((t) => t.name) ?? tricks[0]
@@ -39,8 +38,6 @@ export function MergeTricksModal({
   onClose: () => void
   onMerged?: (trick: Trick) => void
 }) {
-  // Too much to fit a centered box on a phone: full screen there.
-  const fullScreen = useIsMobile()
   const queryClient = useQueryClient()
   const [keepId, setKeepId] = useState(() => defaultKeep(tricks).id)
   const keep = tricks.find((t) => t.id === keepId) ?? tricks[0]
@@ -76,13 +73,7 @@ export function MergeTricksModal({
   }
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={`Merge ${tricks.length} tricks`}
-      size="lg"
-      fullScreen={fullScreen}
-    >
+    <Modal opened={opened} onClose={onClose} title={`Merge ${tricks.length} tricks`} size="lg">
       <Stack gap="md">
         <Radio.Group
           label="Keep"

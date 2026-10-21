@@ -1,5 +1,6 @@
 import { Group, Input, NumberInput, Text, type MantineSize } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
+import { media } from '../breakpoints'
 import { useState } from 'react'
 import { splitDuration } from '../lib/duration'
 import { DurationPicker } from './DurationPicker'
@@ -56,7 +57,7 @@ export function DurationInput({
 }: DurationInputProps) {
   const [parts, setParts] = useState<Parts>(() => toParts(value, withHours))
   const [seen, setSeen] = useState(value)
-  const touch = useMediaQuery('(pointer: coarse)')
+  const touch = useMediaQuery(media.coarsePointer)
 
   // Follow outside changes (a form reset, a loaded value), but not the
   // echo of our own edits, which would reformat a field mid-typing.
