@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "gen:api-types": "cd ../.. && make ts-types",
     "preview": "vite preview",
+    "size": "node scripts/check-bundle-size.mjs",
     "test": "vitest run --project unit",
     "test:watch": "vitest --project unit",
     "test-storybook": "vitest run --project storybook",

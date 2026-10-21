@@ -196,6 +196,12 @@ jobs:
         working-directory: apps/web
         run: pnpm run build
 
+      # Keeps a heavy dependency from quietly landing in the first load
+      # again; the budget lives in apps/web/scripts/check-bundle-size.mjs.
+      - name: Check the first-load JavaScript budget
+        working-directory: apps/web
+        run: pnpm run size
+
   e2e:
     runs-on: ubuntu-latest
 
