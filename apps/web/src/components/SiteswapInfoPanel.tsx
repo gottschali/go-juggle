@@ -71,7 +71,7 @@ interface SiteswapInfoPanelProps {
   compact?: boolean
 }
 
-export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
+export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
   const [searchParams] = useSearchParams()
   const urlPattern = searchParams.get('pattern')
   const [pattern, setPattern] = useState(() => urlPattern ?? '531')
@@ -398,4 +398,9 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
       ) : null}
     </Stack>
   )
+}
+
+/** The dashboard card's view: the pattern input and the info grid, nothing else. */
+export function SiteswapInfoCard() {
+  return <SiteswapInfoPanel compact />
 }

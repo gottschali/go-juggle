@@ -43,7 +43,7 @@ function loadForceConfig(): ForceConfig {
   }
 }
 
-export function SiteswapGraphPanel() {
+export default function SiteswapGraphPanel() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [mode, setMode] = useState<Mode>(() => {
     const m = searchParams.get('mode')

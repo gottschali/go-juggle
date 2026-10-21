@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
-import { StaticPage } from './StaticPage'
+import StaticPage from './StaticPage'
 
 const meta = {
   component: StaticPage,

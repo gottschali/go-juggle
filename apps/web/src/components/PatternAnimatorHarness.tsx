@@ -231,7 +231,7 @@ const paramNumber = (raw: string | null, min: number, max: number, fallback: num
   return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
 }
 
-export function PatternAnimatorHarness() {
+export default function PatternAnimatorHarness() {
   const animatorRef = useRef<PatternAnimatorRef>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const colorScheme = useComputedColorScheme('dark')

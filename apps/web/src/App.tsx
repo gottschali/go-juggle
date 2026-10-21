@@ -31,6 +31,7 @@ import { ColorSchemeSync } from './components/ColorSchemeSync'
 import { ActiveSessionProvider } from './context/ActiveSessionProvider'
 import { PracticeReminder } from './components/PracticeReminder'
 import { GuidedTour } from './components/GuidedTour'
+import { JugglingLoaderSuspense } from './components/JugglingLoader'
 import { UpdateBanner } from './components/UpdateBanner'
 import { useCurrentUser } from './hooks/useCurrentUser'
 import { LoginButton } from './components/LoginButton'
@@ -274,7 +275,11 @@ function App() {
         <AppShell.Main>
           <UpdateBanner />
           <PracticeReminder />
-          <Outlet />
+          {/* Pages are imported on demand (see main.tsx), so the shell is up
+              while the one being opened arrives. */}
+          <JugglingLoaderSuspense message="Loading...">
+            <Outlet />
+          </JugglingLoaderSuspense>
           {meQuery.data ? <GuidedTour key={meQuery.data.id} userId={meQuery.data.id} /> : null}
         </AppShell.Main>
       </AppShell>

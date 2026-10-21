@@ -20,7 +20,7 @@ const articles = { index, account, goals, lists, plans, practice, tags, tricks }
 export type HelpTopic = Exclude<keyof typeof articles, 'index'>
 
 /** One help article, or the index for no topic and for a topic that doesn't exist. */
-export function HelpPage() {
+export default function HelpPage() {
   const { topic } = useParams<{ topic?: string }>()
   const known = topic && topic in articles && topic !== 'index' ? (topic as HelpTopic) : null
 

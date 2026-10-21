@@ -15,7 +15,7 @@ import { dangerColor } from '../colors'
 // leaflet is only needed here, keep it out of the main bundle
 const PlzMap = lazy(() => import('./PlzMap'))
 
-export function PlzSiteswapsPanel() {
+export default function PlzSiteswapsPanel() {
   const [search, setSearch] = useState('')
   const [viewMode, setViewMode] = useState<PlzViewMode>('plz')
   const [location, setLocation] = useState<LocationFilterValue | null>(null)

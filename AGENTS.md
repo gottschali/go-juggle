@@ -59,7 +59,7 @@ The session cookie is `Secure` by default. Browsers treat `http://localhost` as 
 - `internal/devseed/`: dev-only seed data (test users, example tricks/tags/lists), on top of `internal/builtin`.
 - `internal/fracindex/`: fractional-index keys for list ordering.
 - `cmd/server`, `cmd/siteswap-cli` (Cobra), `cmd/devdb` (local Postgres), `cmd/openapi` (dumps the spec without a database, for `make ts-types`).
-- `apps/web/`: React 19 + Vite + Mantine + TanStack Query SPA. Builds into `static/app`. Mini apps are registered in `src/appRegistry.tsx`. E2E tests in `apps/web/e2e/` (Playwright).
+- `apps/web/`: React 19 + Vite + Mantine + TanStack Query SPA. Builds into `static/app`. Mini apps are registered in `src/appRegistry.ts`, which holds a loader per app so each page is its own chunk; `apps/web/scripts/check-bundle-size.mjs` keeps the first load within budget. E2E tests in `apps/web/e2e/` (Playwright).
 - `packages/`: TypeScript libraries the web app builds on (the animator, JIF I/O, the audio tracker, the siteswap WASM loader); `packages/README.md` says what each one is for. Every package extends the root `tsconfig.base.json` and lints with `@gojuggle/eslint-config` (`packages/eslint-config`), adding only its own overrides.
 - `docs/adr/`: architecture decision records. Read `0001-database-foundation.md` before changing the schema or access rules.
 

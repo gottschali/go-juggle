@@ -14,6 +14,13 @@ test('info and generator keep working offline', async ({ page, context }) => {
   // module while the network is still up.
   await page.goto('/apps/info')
   await expect(page.getByText('531', { exact: true }).first()).toBeVisible()
+  // Pages are code-split, so the generator this test navigates to below has
+  // to be fetched too: visit it now, while there is still a network. (In a
+  // real install the service worker has precached every chunk; the dev
+  // server this runs against has no service worker.)
+  await (await navLink(page, 'Generator')).click()
+  await expect(page.getByRole('button', { name: /generate/i })).toBeVisible()
+  await (await navLink(page, 'Info')).click()
   // The state graph is lazily imported; wait until it has actually rendered
   // (stats line visible) so no module fetch is in flight when the network cuts out.
   await expect(page.getByRole('heading', { name: 'State graph' })).toBeVisible()

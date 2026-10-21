@@ -14,7 +14,7 @@ const staticPages = { about, changelog, jif, privacy } as const
 type StaticPageName = keyof typeof staticPages
 
 /** One static page, rendered from its Markdown. */
-export function StaticPage({ name }: { name: StaticPageName }) {
+export default function StaticPage({ name }: { name: StaticPageName }) {
   return (
     <Container size="sm" py="md">
       <MarkdownContent markdown={staticPages[name]} />

@@ -83,7 +83,7 @@ function parsePattern(input: string): { throws?: number[]; error?: string } {
   return { throws: expanded }
 }
 
-export function SiteswapExplorerPanel() {
+export default function SiteswapExplorerPanel() {
   const initial = expandBareThrow([3])
   const [working, setWorking] = useState<number[]>(initial)
   const [rootThrows, setRootThrows] = useState<number[]>(initial)

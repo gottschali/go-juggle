@@ -641,7 +641,7 @@ function PracticeLogOrSessionDetail() {
  * suggestions widget for tricks that haven't been logged in a while.
  * Gated on a session: shows the dev login form until one exists.
  */
-export function PracticeLogPanel() {
+export default function PracticeLogPanel() {
   return (
     <RequireSession>
       <PracticeLogOrSessionDetail />

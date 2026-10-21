@@ -305,6 +305,6 @@ function TrickLibraryOrDetail() {
  * practice) at /apps/tricks/<id>. The library needs a session (it shows
  * the login form until one exists); a public trick's page does not.
  */
-export function TrickLibraryPanel() {
+export default function TrickLibraryPanel() {
   return <TrickLibraryOrDetail />
 }

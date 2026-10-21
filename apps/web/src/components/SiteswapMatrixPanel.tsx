@@ -37,7 +37,7 @@ const modeHelp: Record<MatrixMode, string> = {
   permutation: "Cells show the values reduced modulo the period (Probert's validity check).",
 }
 
-export function SiteswapMatrixPanel() {
+export default function SiteswapMatrixPanel() {
   const [balls, setBalls] = useState<number | string>(3)
   const [period, setPeriod] = useState<number | string>(5)
   const [mode, setMode] = useState<MatrixMode>('pattern')
