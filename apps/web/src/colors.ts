@@ -78,6 +78,11 @@ export const compositeColor: MantineColor = 'grape'
 /** Heights a generated pattern must not use, and must use. */
 export const excludedHeightColor: MantineColor = 'red.7'
 export const requiredHeightColor: MantineColor = 'green.7'
+/** The height filter's chips for those two: a pale fill and a soft border around the text color. */
+export const heightChipColors = {
+  excluded: { background: 'red.0', border: 'red.3' },
+  required: { background: 'green.0', border: 'green.3' },
+} as const satisfies Record<string, Record<string, MantineColor>>
 /** The props picker: chosen, previewed (hovered), and not chosen. */
 export const ballColors = {
   chosen: 'blue.6',
