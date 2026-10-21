@@ -4,3 +4,15 @@
   flex: 1;
   min-width: 0;
 }
+
+/* A card that can be long-pressed: no text selection or link preview
+   menu competing with the gesture. */
+.selectable {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.selectable[data-selected] {
+  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+}

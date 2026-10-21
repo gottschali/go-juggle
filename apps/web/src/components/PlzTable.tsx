@@ -1,5 +1,5 @@
-import { Group, Text } from '@mantine/core'
-import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
+import { Group, Stack, Text } from '@mantine/core'
+import type { DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
 import { groupBySiteswap, type PlzEntry } from '../lib/plzData'
 import { applyDirection, compareBy } from '../lib/tableSort'
@@ -8,6 +8,7 @@ import type { SiteswapChallenge } from '../hooks/useSiteswapChallenge'
 import { ChallengeStatusCell } from './SiteswapChallenge'
 import { CantonFlag, TownCoat } from './PlzFlags'
 import { SiteswapLink } from './SiteswapLink'
+import { ResponsiveDataTable } from './ResponsiveDataTable'
 
 export type PlzViewMode = 'plz' | 'siteswap'
 
@@ -30,6 +31,50 @@ function usePagination(totalRecords: number) {
   // filters can shrink the list below the current page, clamp instead of resetting
   const lastPage = Math.max(1, Math.ceil(totalRecords / pageSize))
   return { page: Math.min(page, lastPage), setPage, pageSize, setPageSize }
+}
+
+/** One postal code as a card, for the phone layout of the table. */
+function PlzCard({ entry, challenge }: { entry: PlzEntry; challenge: SiteswapChallenge }) {
+  return (
+    <Stack gap={4}>
+      <Group gap="xs" justify="space-between" wrap="nowrap">
+        <Group gap="xs" wrap="nowrap" miw={0}>
+          <SiteswapLink pattern={entry.plz} />
+          <TownCoat plz={entry.plz} size={18} />
+          <Text size="sm" truncate>
+            {entry.town}
+          </Text>
+        </Group>
+        {challenge.list ? <ChallengeStatusCell entryKey={entry.plz} challenge={challenge} /> : null}
+      </Group>
+      <Group gap={6} wrap="nowrap">
+        <CantonFlag canton={entry.canton} size={12} />
+        <Text size="xs" c="dimmed">
+          {entry.canton} · {entry.balls} balls · normalized
+        </Text>
+        <SiteswapLink pattern={entry.siteswap} />
+      </Group>
+    </Stack>
+  )
+}
+
+/** One siteswap and the places that share it, as a card. */
+function SiteswapGroupCard({
+  row,
+  withChallenge,
+}: {
+  row: SiteswapGroupRow
+  withChallenge: boolean
+}) {
+  return (
+    <Stack gap={4}>
+      <SiteswapLink pattern={row.siteswap} />
+      <Text size="xs" c="dimmed">
+        {row.balls} balls · {row.places} {row.places === 1 ? 'place' : 'places'}
+        {withChallenge ? ` · ${row.done} / ${row.places} done` : ''}
+      </Text>
+    </Stack>
+  )
 }
 
 function PlzEntriesTable({
@@ -72,7 +117,8 @@ function PlzEntriesTable({
       }
 
   return (
-    <DataTable
+    <ResponsiveDataTable<PlzEntry>
+      renderCard={(entry) => <PlzCard entry={entry} challenge={challenge} />}
       idAccessor="plz"
       records={records}
       sortStatus={sortStatus}
@@ -176,7 +222,8 @@ function SiteswapGroupsTable({
   const records = sorted.slice((page - 1) * pageSize, page * pageSize)
 
   return (
-    <DataTable
+    <ResponsiveDataTable<SiteswapGroupRow>
+      renderCard={(row) => <SiteswapGroupCard row={row} withChallenge={Boolean(challenge.list)} />}
       idAccessor="siteswap"
       records={records}
       sortStatus={sortStatus}
