@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { NumberInput, SegmentedControl, Stack, Text } from '@mantine/core'
+import { NumberInput, ScrollArea, SegmentedControl, Stack, Text } from '@mantine/core'
 import { CornerSettingsPopover } from './CornerSettingsPopover'
 import * as d3 from 'd3'
 import type { DiagramDataset, DiagramNode, DiagramLink, DiagramMode } from '../lib/jugglingGraph'
@@ -217,12 +217,16 @@ function D3Graph({
   }, [dataset, height, width, numJuggler, beats, mode])
 
   return (
-    <svg
-      width={width + MARGIN.left + MARGIN.right}
-      height={height + MARGIN.top + MARGIN.bottom}
-      viewBox={`0 0 ${width + MARGIN.left + MARGIN.right} ${height + MARGIN.top + MARGIN.bottom}`}
-      ref={ref}
-    />
+    // Wider than a phone: scrolls inside its box at a readable size, rather
+    // than widening the page (which zooms the whole page out on a phone).
+    <ScrollArea type="auto" offsetScrollbars>
+      <svg
+        width={width + MARGIN.left + MARGIN.right}
+        height={height + MARGIN.top + MARGIN.bottom}
+        viewBox={`0 0 ${width + MARGIN.left + MARGIN.right} ${height + MARGIN.top + MARGIN.bottom}`}
+        ref={ref}
+      />
+    </ScrollArea>
   )
 }
 

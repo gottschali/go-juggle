@@ -3,15 +3,32 @@ import { expect, test, type Page } from '@playwright/test'
 // Phone layout checks; the mobile project runs them, the desktop one skips.
 test.skip(({ isMobile }) => !isMobile, 'phone layout only')
 
-/** True when the page is wider than the screen, so it scrolls sideways. */
-const overflowsSideways = async (page: Page) =>
-  (await page.locator('html').evaluate((html) => html.scrollWidth)) > page.viewportSize()!.width
+/**
+ * True when the page is wider than the screen. A phone then either scrolls
+ * it sideways or widens the layout viewport and zooms the page out, so
+ * both widths are checked.
+ */
+const overflowsSideways = async (page: Page) => {
+  const { scrollWidth, innerWidth } = await page.locator('html').evaluate((html) => ({
+    scrollWidth: html.scrollWidth,
+    innerWidth: html.ownerDocument.defaultView?.innerWidth ?? 0,
+  }))
+  const screen = page.viewportSize()!.width
+  return scrollWidth > screen || innerWidth > screen
+}
 
 for (const path of ['/', '/apps/info', '/apps/generator', '/apps/diagram', '/apps/trainer']) {
   test(`${path} fits the screen without sideways scrolling`, async ({ page }) => {
     await page.goto(path)
     await expect(page.getByRole('main')).toBeVisible()
-    expect(await overflowsSideways(page)).toBe(false)
+    // Diagrams and charts render after the page shell, some from the
+    // local WASM module with no network request to wait on: sample the
+    // width for a while rather than once.
+    await page.waitForLoadState('networkidle')
+    for (let i = 0; i < 6; i++) {
+      expect(await overflowsSideways(page)).toBe(false)
+      await page.waitForTimeout(250)
+    }
   })
 }
 
