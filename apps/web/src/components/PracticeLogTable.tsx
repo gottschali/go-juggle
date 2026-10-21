@@ -1,14 +1,4 @@
-import {
-  ActionIcon,
-  Anchor,
-  Button,
-  Group,
-  Loader,
-  Stack,
-  Table,
-  Text,
-  Tooltip,
-} from '@mantine/core'
+import { ActionIcon, Anchor, Button, Group, Loader, Stack, Text, Tooltip } from '@mantine/core'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -24,18 +14,42 @@ import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { EditLogModal } from './EditLogModal'
 import { HandSideBadge } from './HandSide'
 import { PastLogModal } from './PastLogModal'
+import { ResponsiveDataTable } from './ResponsiveDataTable'
 
 const PAGE_SIZE = 100
 
-function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string }) {
+const logWhen = (log: PracticeLog) =>
+  new Date(log.performedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+
+/** When the log was made: a link to its session, if it has one. */
+function LogWhen({ log, size = 'sm' }: { log: PracticeLog; size?: 'xs' | 'sm' }) {
+  return log.sessionId ? (
+    <Tooltip label="Open the practice session">
+      <Anchor component={Link} to={sessionHref(log.sessionId)} size={size}>
+        {logWhen(log)}
+      </Anchor>
+    </Tooltip>
+  ) : (
+    <Text size={size} c={size === 'xs' ? 'dimmed' : undefined}>
+      {logWhen(log)}
+    </Text>
+  )
+}
+
+function LogValue({ log }: { log: PracticeLog }) {
+  return (
+    <Group gap={6} wrap="nowrap">
+      <Text size="sm">{formatLogValue(log)}</Text>
+      {log.side ? <HandSideBadge side={log.side} /> : null}
+    </Group>
+  )
+}
+
+/** Correct or delete one log. */
+function LogActions({ log, name }: { log: PracticeLog; name: string }) {
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
   const [editing, setEditing] = useState(false)
-  const name = trickName ?? 'Trick'
-  const when = new Date(log.performedAt).toLocaleString([], {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
   const remove = async () => {
     await deletePracticeLog(log.id)
     if (log.sessionId)
@@ -46,60 +60,32 @@ function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string 
     invalidatePracticeData(queryClient, log.trickId)
   }
   return (
-    <Table.Tr>
-      <Table.Td style={{ whiteSpace: 'nowrap' }}>
-        {log.sessionId ? (
-          <Tooltip label="Open the practice session">
-            <Anchor component={Link} to={sessionHref(log.sessionId)} size="sm">
-              {when}
-            </Anchor>
-          </Tooltip>
-        ) : (
-          <Text size="sm">{when}</Text>
-        )}
-      </Table.Td>
-      <Table.Td>
-        <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
-          {name}
-        </Anchor>
-      </Table.Td>
-      <Table.Td>
-        <Group gap={6} wrap="nowrap">
-          <Text size="sm">{formatLogValue(log)}</Text>
-          {log.side ? <HandSideBadge side={log.side} /> : null}
-        </Group>
-      </Table.Td>
-      <Table.Td w={76}>
-        <Tooltip label="Correct this log">
-          <ActionIcon
-            size="sm"
-            aria-label={`Edit the ${name} log`}
-            onClick={() => setEditing(true)}
-          >
-            <EditIcon size={14} />
-          </ActionIcon>
-        </Tooltip>
-        {editing ? <EditLogModal log={log} opened onClose={() => setEditing(false)} /> : null}
-        <ActionIcon
-          size="sm"
-          color={dangerColor}
-          aria-label={`Delete the ${name} log`}
-          onClick={() => setConfirming(true)}
-        >
-          <DeleteIcon size={14} />
+    <Group gap={0} wrap="nowrap">
+      <Tooltip label="Correct this log">
+        <ActionIcon size="sm" aria-label={`Edit the ${name} log`} onClick={() => setEditing(true)}>
+          <EditIcon size={14} />
         </ActionIcon>
-        <DeleteConfirmModal
-          opened={confirming}
-          onClose={() => setConfirming(false)}
-          what="this log"
-          onConfirm={remove}
-        >
-          <Text size="sm">
-            {name}: {formatLogValue(log)}, logged {when}.
-          </Text>
-        </DeleteConfirmModal>
-      </Table.Td>
-    </Table.Tr>
+      </Tooltip>
+      {editing ? <EditLogModal log={log} opened onClose={() => setEditing(false)} /> : null}
+      <ActionIcon
+        size="sm"
+        color={dangerColor}
+        aria-label={`Delete the ${name} log`}
+        onClick={() => setConfirming(true)}
+      >
+        <DeleteIcon size={14} />
+      </ActionIcon>
+      <DeleteConfirmModal
+        opened={confirming}
+        onClose={() => setConfirming(false)}
+        what="this log"
+        onConfirm={remove}
+      >
+        <Text size="sm">
+          {name}: {formatLogValue(log)}, logged {logWhen(log)}.
+        </Text>
+      </DeleteConfirmModal>
+    </Group>
   )
 }
 
@@ -129,6 +115,7 @@ export function PracticeLogTable() {
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
   const logs = logsQuery.data?.pages.flat() ?? []
+  const nameOf = (l: PracticeLog) => trickNames.get(l.trickId) ?? 'Trick'
 
   if (logsQuery.isLoading) return <Loader />
   if (logs.length === 0) {
@@ -150,23 +137,49 @@ export function PracticeLogTable() {
       <Group justify="flex-end" mb="xs">
         <AddPastLogButton />
       </Group>
-      <Table.ScrollContainer minWidth={420}>
-        <Table verticalSpacing={4} highlightOnHover>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>When</Table.Th>
-              <Table.Th>Trick</Table.Th>
-              <Table.Th>Logged</Table.Th>
-              <Table.Th />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {logs.map((l) => (
-              <LogTableRow key={l.id} log={l} trickName={trickNames.get(l.trickId)} />
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+      <ResponsiveDataTable<PracticeLog>
+        records={logs}
+        highlightOnHover
+        verticalSpacing={4}
+        renderCard={(log) => (
+          <Stack gap={2}>
+            <Group gap="xs" justify="space-between" wrap="nowrap">
+              <Anchor component={Link} to={trickHref(log.trickId)} size="sm" fw={500} truncate>
+                {nameOf(log)}
+              </Anchor>
+              <LogActions log={log} name={nameOf(log)} />
+            </Group>
+            <Group gap="xs" justify="space-between" wrap="nowrap">
+              <LogWhen log={log} size="xs" />
+              <LogValue log={log} />
+            </Group>
+          </Stack>
+        )}
+        columns={[
+          {
+            accessor: 'performedAt',
+            title: 'When',
+            noWrap: true,
+            render: (log) => <LogWhen log={log} />,
+          },
+          {
+            accessor: 'trickId',
+            title: 'Trick',
+            render: (log) => (
+              <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
+                {nameOf(log)}
+              </Anchor>
+            ),
+          },
+          { accessor: 'value', title: 'Logged', render: (log) => <LogValue log={log} /> },
+          {
+            accessor: 'actions',
+            title: '',
+            width: 76,
+            render: (log) => <LogActions log={log} name={nameOf(log)} />,
+          },
+        ]}
+      />
       {logsQuery.hasNextPage ? (
         <Group justify="center" mt="sm">
           <Button

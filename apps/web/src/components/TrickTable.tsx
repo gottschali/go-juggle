@@ -53,8 +53,8 @@ function TagBadges({ tags }: { tags: Tag[] }) {
   )
 }
 
-/** One trick as a card, for the phone layout of the table. */
-function TrickCard({
+/** One trick as a card, for the phone layout of a table of tricks. */
+export function TrickCard({
   row: { trick, lastPracticedAt },
   linked,
   tags,
@@ -62,7 +62,7 @@ function TrickCard({
 }: {
   row: TrickRow
   linked: boolean
-  tags: ReactNode
+  tags?: ReactNode
   withoutLastPracticed?: boolean
 }) {
   const facts = [

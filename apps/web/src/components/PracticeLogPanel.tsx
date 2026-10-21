@@ -55,6 +55,7 @@ import { PlanEntries } from './PlanEntries'
 import { PracticePlans } from './PracticePlans'
 import { PracticeRoutines } from './PracticeRoutines'
 import { RequireSession } from './RequireSession'
+import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { ReviewQueue } from './ReviewQueue'
 import { SessionControls } from './SessionControls'
 import { SessionTimesEditor } from './SessionTimesEditor'
@@ -181,31 +182,24 @@ function SessionLogCount({ sessionId }: { sessionId: string }) {
   )
 }
 
-function SessionRow({ session }: { session: PracticeSession }) {
-  return (
-    <Table.Tr>
-      <Table.Td>
-        <Link to={sessionHref(session.id)}>{new Date(session.startedAt).toLocaleString()}</Link>
-      </Table.Td>
-      <Table.Td>
-        {session.endedAt ? (
-          'ended'
-        ) : isPaused(session) ? (
-          <Badge size="xs" color={neutralColor}>
-            paused
-          </Badge>
-        ) : (
-          <Badge size="xs">ongoing</Badge>
-        )}
-      </Table.Td>
-      <Table.Td>{session.location ?? '–'}</Table.Td>
-      <Table.Td>{session.endedAt ? formatDuration(practicedSeconds(session)) : '–'}</Table.Td>
-      <Table.Td>
-        <SessionLogCount sessionId={session.id} />
-      </Table.Td>
-    </Table.Tr>
+function SessionStatus({ session }: { session: PracticeSession }) {
+  if (session.endedAt) return <Text size="sm">ended</Text>
+  return isPaused(session) ? (
+    <Badge size="xs" color={neutralColor}>
+      paused
+    </Badge>
+  ) : (
+    <Badge size="xs">ongoing</Badge>
   )
 }
+
+const sessionStarted = (session: PracticeSession) => (
+  <Anchor component={Link} to={sessionHref(session.id)} size="sm">
+    {new Date(session.startedAt).toLocaleString()}
+  </Anchor>
+)
+const sessionDuration = (session: PracticeSession) =>
+  session.endedAt ? formatDuration(practicedSeconds(session)) : '–'
 
 function SessionList() {
   const queryClient = useQueryClient()
@@ -318,24 +312,39 @@ function SessionList() {
       </Group>
 
       {sessionsQuery.data && sessionsQuery.data.length > 0 ? (
-        <Table.ScrollContainer minWidth={520}>
-          <Table verticalSpacing="xs">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Started</Table.Th>
-                <Table.Th>Status</Table.Th>
-                <Table.Th>Location</Table.Th>
-                <Table.Th>Duration</Table.Th>
-                <Table.Th>Logs</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {sessionsQuery.data.map((s) => (
-                <SessionRow key={s.id} session={s} />
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+        <ResponsiveDataTable<PracticeSession>
+          records={sessionsQuery.data}
+          verticalSpacing="xs"
+          renderCard={(session) => (
+            <Stack gap={2}>
+              <Group gap="xs" justify="space-between" wrap="nowrap">
+                {sessionStarted(session)}
+                <SessionStatus session={session} />
+              </Group>
+              <Group gap={6} wrap="nowrap">
+                <Text size="xs" c="dimmed">
+                  {[session.location, sessionDuration(session)].filter(Boolean).join(' · ')} ·
+                </Text>
+                <SessionLogCount sessionId={session.id} />
+              </Group>
+            </Stack>
+          )}
+          columns={[
+            { accessor: 'startedAt', title: 'Started', render: sessionStarted },
+            {
+              accessor: 'status',
+              title: 'Status',
+              render: (session) => <SessionStatus session={session} />,
+            },
+            { accessor: 'location', title: 'Location', render: (s) => s.location ?? '–' },
+            { accessor: 'duration', title: 'Duration', render: sessionDuration },
+            {
+              accessor: 'logs',
+              title: 'Logs',
+              render: (session) => <SessionLogCount sessionId={session.id} />,
+            },
+          ]}
+        />
       ) : (
         <Text size="sm" c="dimmed">
           No sessions yet.
