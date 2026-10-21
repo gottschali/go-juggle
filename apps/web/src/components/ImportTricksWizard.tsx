@@ -28,7 +28,6 @@ import type { ImportPlan, ImportResult, ImportTrick } from '../api/types'
 import { UploadIcon } from '../icons'
 import { formatMetricValue } from '../lib/duration'
 import { achievedColor, dangerColor, neutralColor, warningColor } from '../colors'
-import { useIsMobile } from '../hooks/useIsMobile'
 
 /** One trick of the plan as the user reviews it: whether to import it, and its name and siteswap as edited. */
 interface ReviewRow {
@@ -301,8 +300,6 @@ function ReviewStep({
  * siteswaps, and results to log), then import it all at once.
  */
 export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClose: () => void }) {
-  // Too much to fit a centered box on a phone: full screen there.
-  const fullScreen = useIsMobile()
   const queryClient = useQueryClient()
   const [step, setStep] = useState(0)
   const [tag, setTag] = useState('Imported')
@@ -318,13 +315,7 @@ export function ImportTricksWizard({ opened, onClose }: { opened: boolean; onClo
   }
 
   return (
-    <Modal
-      opened={opened}
-      onClose={close}
-      title="Import tricks and records"
-      size="xl"
-      fullScreen={fullScreen}
-    >
+    <Modal opened={opened} onClose={close} title="Import tricks and records" size="xl">
       <Stepper active={step} size="sm" allowNextStepsSelect={false}>
         <Stepper.Step label="Upload" description="A CSV export">
           <UploadStep

@@ -55,6 +55,7 @@ tmp/
 
 # Local literature/reference material (papers, notes) - not source controlled
 references/
+!/.claude/skills/*/references/
 
 # Design sync (converter scripts, build output, machine state)
 .ds-sync/

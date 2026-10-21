@@ -1,7 +1,11 @@
-import '@mantine/core/styles.css'
+// The layered builds: Mantine's styles sit in a cascade layer, so the app's
+// own CSS (index.css, CSS modules, the theme's classNames) overrides them
+// without !important or out-specifying Mantine's selectors.
+import '@mantine/core/styles.layer.css'
 import 'mantine-datatable/styles.layer.css'
 import { MantineProvider } from '@mantine/core'
 import { cssVariablesResolver } from './colors'
+import { theme } from './theme'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
 import { StrictMode } from 'react'
@@ -92,7 +96,11 @@ const router = createBrowserRouter(
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <MantineProvider defaultColorScheme="auto" cssVariablesResolver={cssVariablesResolver}>
+      <MantineProvider
+        theme={theme}
+        defaultColorScheme="auto"
+        cssVariablesResolver={cssVariablesResolver}
+      >
         <ErrorBoundary>
           <RouterProvider router={router} />
         </ErrorBoundary>
