@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { navLink } from './nav'
 
 test('dashboard renders the app shell and mini app cards', async ({ page }) => {
   await page.goto('/')
@@ -15,7 +16,7 @@ test('dashboard renders the app shell and mini app cards', async ({ page }) => {
 test('navigation reaches the info page', async ({ page }) => {
   await page.goto('/')
 
-  await page.getByRole('navigation').getByRole('link', { name: 'Info', exact: true }).click()
+  await (await navLink(page, 'Info')).click()
 
   await expect(page).toHaveURL(/\/apps\/info$/)
   await expect(page.getByRole('heading', { name: 'Siteswap Info' })).toBeVisible()

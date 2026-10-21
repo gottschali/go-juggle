@@ -25,6 +25,13 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    {
+      // A phone: below the sm breakpoint, so the navbar is a drawer and
+      // modals are bottom sheets. Pixel 7 runs on Chromium, so CI needs no
+      // second browser.
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+    },
   ],
   webServer: [
     {
