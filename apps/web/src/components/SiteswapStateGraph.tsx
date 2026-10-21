@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { ActionIcon, Badge, Box, Code, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
+import { useElementSize } from '@mantine/hooks'
 import { ClearIcon } from '../icons'
 import {
   buildPatternOverlay,
@@ -16,8 +17,14 @@ import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../graph/expert/ForceCon
 import { SiteswapLink } from './SiteswapLink'
 import { accentColor, dangerColor, neutralColor } from '../colors'
 
-const WIDTH = 640
-const HEIGHT = 480
+/**
+ * The drawing's height for its width: landscape on a wide screen, square
+ * on a phone (a force layout comes out about as wide as tall). The layout runs at this real size and the view zooms to fit
+ * it, so a phone gets a graph drawn for it rather than a desktop one scaled
+ * down to half.
+ */
+const graphHeight = (width: number) =>
+  Math.round(width < 600 ? Math.min(width, 480) : Math.min(width * 0.75, 480))
 
 export interface SiteswapStateGraphProps {
   /**
@@ -321,6 +328,11 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
     renderGraphRef.current = renderGraph
     const layoutRef = useRef(layout)
     layoutRef.current = layout
+    // The box's measured width; until it is known, a desktop-sized default.
+    const box = useElementSize()
+    const drawHeight = box.width > 0 ? graphHeight(box.width) : 480
+    const sizeRef = useRef({ width: box.width || 640, height: drawHeight })
+    sizeRef.current = { width: box.width || 640, height: drawHeight }
     const handleEdgeClickRef = useRef(handleEdgeClick)
     handleEdgeClickRef.current = handleEdgeClick
     const handleNodeClickRef = useRef(handleNodeClick)
@@ -331,8 +343,8 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       const r = mountSvgInteractive(svgRef.current, {
         graph: renderGraphRef.current,
         initialLayout: layoutRef.current,
-        width: WIDTH,
-        height: HEIGHT,
+        width: sizeRef.current.width,
+        height: sizeRef.current.height,
       })
       r.onEdgeClick((id) => handleEdgeClickRef.current(id))
       r.onNodeClick((id) => handleNodeClickRef.current(id))
@@ -346,6 +358,9 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
     useEffect(() => {
       rendererRef.current?.reconcile(renderGraph)
     }, [renderGraph])
+    useEffect(() => {
+      if (box.width > 0) rendererRef.current?.setSize(box.width, drawHeight)
+    }, [box.width, drawHeight])
     useEffect(() => {
       rendererRef.current?.setLayout(layout)
     }, [layout])
@@ -404,6 +419,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
     return (
       <Stack gap="xs">
         <Box
+          ref={box.ref}
           style={{
             border: '1px solid var(--mantine-color-default-border)',
             borderRadius: 'var(--mantine-radius-md)',
@@ -411,7 +427,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
             background: 'var(--mantine-color-body)',
           }}
         >
-          <svg ref={svgRef} style={{ display: 'block', width: '100%', height: HEIGHT }} />
+          <svg ref={svgRef} style={{ display: 'block', width: '100%', height: drawHeight }} />
         </Box>
 
         <Text size="xs" c="dimmed">
