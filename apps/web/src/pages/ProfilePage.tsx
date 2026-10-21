@@ -13,7 +13,6 @@ import {
   SimpleGrid,
   Stack,
   Switch,
-  Table,
   Tabs,
   Text,
   Title,
@@ -44,7 +43,7 @@ import { settingsQueries, updateSettings } from '../api/settings'
 import { statsQueries } from '../api/stats'
 import { listQueries } from '../api/lists'
 import { goalQueries } from '../api/goals'
-import type { Settings } from '../api/types'
+import type { Goal, Settings, TrickList } from '../api/types'
 import {
   goalAchievedOn,
   goalOrderOptions,
@@ -53,6 +52,11 @@ import {
   type GoalOrder,
 } from '../lib/goals'
 import { PracticeLogTable } from '../components/PracticeLogTable'
+import { ResponsiveDataTable } from '../components/ResponsiveDataTable'
+import { TrickCard } from '../components/TrickTable'
+import { applyDirection, compareBy } from '../lib/tableSort'
+import type { TrickRow } from '../lib/trickFilter'
+import type { DataTableSortStatus } from 'mantine-datatable'
 import { PracticeActivity } from '../components/PracticeActivity'
 import { PracticePlans } from '../components/PracticePlans'
 import { PracticeRoutines } from '../components/PracticeRoutines'
@@ -136,8 +140,19 @@ function Overview() {
   )
 }
 
+const trickSortKeys: Record<string, (r: TrickRow) => string | number> = {
+  name: (r) => trickLabel(r.trick).toLowerCase(),
+  siteswap: (r) => r.trick.siteswap ?? '',
+  props: (r) => r.trick.props ?? 0,
+  difficulty: (r) => r.trick.difficulty ?? 0,
+}
+
 function TricksTab() {
   const tricksQuery = useQuery(trickQueries.list())
+  const [sortStatus, setSortStatus] = useState<DataTableSortStatus<TrickRow>>({
+    columnAccessor: 'name',
+    direction: 'asc',
+  })
   if (tricksQuery.isLoading) return <Loader />
   const tricks = tricksQuery.data ?? []
   if (tricks.length === 0) {
@@ -151,33 +166,52 @@ function TricksTab() {
       </Text>
     )
   }
+  const rows = tricks.map((trick) => ({ trick }))
+  const sorted = [...rows].sort((a, b) =>
+    applyDirection(compareBy(a, b, trickSortKeys[sortStatus.columnAccessor]), sortStatus.direction),
+  )
   return (
-    <Table.ScrollContainer minWidth={420}>
-      <Table verticalSpacing={4} highlightOnHover>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Trick</Table.Th>
-            <Table.Th>Siteswap</Table.Th>
-            <Table.Th ta="right">Props</Table.Th>
-            <Table.Th ta="right">Difficulty</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {tricks.map((t) => (
-            <Table.Tr key={t.id}>
-              <Table.Td>
-                <Anchor component={Link} to={trickHref(t.id)} size="sm">
-                  {trickLabel(t)}
-                </Anchor>
-              </Table.Td>
-              <Table.Td>{t.siteswap ?? ''}</Table.Td>
-              <Table.Td ta="right">{t.props ?? ''}</Table.Td>
-              <Table.Td ta="right">{t.difficulty ?? ''}</Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Table.ScrollContainer>
+    <ResponsiveDataTable<TrickRow>
+      records={sorted}
+      idAccessor={(r) => r.trick.id}
+      sortStatus={sortStatus}
+      onSortStatusChange={setSortStatus}
+      highlightOnHover
+      verticalSpacing={4}
+      renderCard={(row) => <TrickCard row={row} linked withoutLastPracticed />}
+      columns={[
+        {
+          accessor: 'name',
+          title: 'Trick',
+          sortable: true,
+          render: ({ trick }) => (
+            <Anchor component={Link} to={trickHref(trick.id)} size="sm">
+              {trickLabel(trick)}
+            </Anchor>
+          ),
+        },
+        {
+          accessor: 'siteswap',
+          title: 'Siteswap',
+          sortable: true,
+          render: ({ trick }) => trick.siteswap ?? '',
+        },
+        {
+          accessor: 'props',
+          title: 'Props',
+          sortable: true,
+          textAlign: 'right',
+          render: ({ trick }) => trick.props ?? '',
+        },
+        {
+          accessor: 'difficulty',
+          title: 'Difficulty',
+          sortable: true,
+          textAlign: 'right',
+          render: ({ trick }) => trick.difficulty ?? '',
+        },
+      ]}
+    />
   )
 }
 
@@ -197,6 +231,60 @@ function ListsTab() {
       />
       <ListGroup title="Following" lists={lists.filter((l) => l.following)} />
     </Stack>
+  )
+}
+
+function GoalTrick({ goal }: { goal: Goal }) {
+  return (
+    <Anchor component={Link} to={trickHref(goal.trickId)} size="sm" truncate>
+      {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
+    </Anchor>
+  )
+}
+
+/** The list a goal sits on, if any, linked. */
+function GoalList({ goal, lists }: { goal: Goal; lists?: TrickList[] }) {
+  const list = goal.listId ? lists?.find((l) => l.id === goal.listId) : undefined
+  if (!list) return null
+  return (
+    <Anchor component={Link} to={listHref(list.id)} size="xs" c="dimmed">
+      <Group gap={2} wrap="nowrap">
+        <ListIcon name={list.icon} size={12} />
+        {list.name}
+      </Group>
+    </Anchor>
+  )
+}
+
+function GoalProgress({ goal }: { goal: Goal }) {
+  return (
+    <Progress
+      value={goal.progress * 100}
+      size="sm"
+      color={goal.achieved ? achievedColor : accentColor}
+    />
+  )
+}
+
+/** When it was achieved, or how far along it is. */
+function GoalStatus({ goal }: { goal: Goal }) {
+  if (!goal.achieved) {
+    return (
+      <Text size="xs" c="dimmed">
+        {Math.round(goal.progress * 100)}%
+      </Text>
+    )
+  }
+  const achievedOn = goalAchievedOn(goal)
+  return (
+    <Tooltip
+      label={achievedOn ? `Achieved on ${new Date(achievedOn).toLocaleString()}` : 'Achieved'}
+      disabled={!achievedOn}
+    >
+      <Badge color={achievedColor} tt="none">
+        {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
+      </Badge>
+    </Tooltip>
   )
 }
 
@@ -229,70 +317,39 @@ function GoalsTab() {
           w={180}
         />
       </Group>
-      <Table.ScrollContainer minWidth={600}>
-        <Table verticalSpacing={4}>
-          <Table.Tbody>
-            {sortGoals(goals, order).map((g) => {
-              const achievedOn = goalAchievedOn(g)
-              return (
-                <Table.Tr key={g.id}>
-                  <Table.Td>
-                    <Anchor component={Link} to={trickHref(g.trickId)} size="sm">
-                      {g.trick.name ?? g.trick.siteswap ?? 'Trick'}
-                    </Anchor>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{goalSummary(g)}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    {(() => {
-                      const list = g.listId
-                        ? listsQuery.data?.find((l) => l.id === g.listId)
-                        : undefined
-                      if (!list) return null
-                      return (
-                        <Anchor component={Link} to={listHref(list.id)} size="xs" c="dimmed">
-                          <Group gap={2} wrap="nowrap">
-                            <ListIcon name={list.icon} size={12} />
-                            {list.name}
-                          </Group>
-                        </Anchor>
-                      )
-                    })()}
-                  </Table.Td>
-                  <Table.Td w={160}>
-                    <Progress
-                      value={g.progress * 100}
-                      size="sm"
-                      color={g.achieved ? achievedColor : accentColor}
-                    />
-                  </Table.Td>
-                  <Table.Td ta="right" w={150}>
-                    {g.achieved ? (
-                      <Tooltip
-                        label={
-                          achievedOn
-                            ? `Achieved on ${new Date(achievedOn).toLocaleString()}`
-                            : 'Achieved'
-                        }
-                        disabled={!achievedOn}
-                      >
-                        <Badge color={achievedColor} tt="none">
-                          {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
-                        </Badge>
-                      </Tooltip>
-                    ) : (
-                      <Text size="xs" c="dimmed">
-                        {Math.round(g.progress * 100)}%
-                      </Text>
-                    )}
-                  </Table.Td>
-                </Table.Tr>
-              )
-            })}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+      <ResponsiveDataTable<Goal>
+        records={sortGoals(goals, order)}
+        verticalSpacing={4}
+        noHeader
+        renderCard={(g) => (
+          <Stack gap={4}>
+            <Group gap="xs" justify="space-between" wrap="nowrap">
+              <GoalTrick goal={g} />
+              <GoalStatus goal={g} />
+            </Group>
+            <Text size="xs" c="dimmed">
+              {goalSummary(g)}
+            </Text>
+            <GoalProgress goal={g} />
+            <GoalList goal={g} lists={listsQuery.data} />
+          </Stack>
+        )}
+        columns={[
+          { accessor: 'trick', render: (g) => <GoalTrick goal={g} /> },
+          {
+            accessor: 'summary',
+            render: (g) => <Text size="sm">{goalSummary(g)}</Text>,
+          },
+          { accessor: 'list', render: (g) => <GoalList goal={g} lists={listsQuery.data} /> },
+          { accessor: 'progress', width: 160, render: (g) => <GoalProgress goal={g} /> },
+          {
+            accessor: 'status',
+            width: 150,
+            textAlign: 'right',
+            render: (g) => <GoalStatus goal={g} />,
+          },
+        ]}
+      />
     </Stack>
   )
 }

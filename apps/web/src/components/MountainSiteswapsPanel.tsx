@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Group, Stack, Table, Text, TextInput } from '@mantine/core'
+import { Alert, Anchor, Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useMemo, useState } from 'react'
 import { dangerColor } from '../colors'
@@ -11,15 +11,37 @@ import {
   imageCredit,
   mountainChallengeEntry,
   mountainQueries,
+  type MountainEntry,
 } from '../lib/mountainData'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { MountainThumbnail } from './MountainThumbnail'
 import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { ChallengeBar, ChallengeStatusCell } from './SiteswapChallenge'
 import { SiteswapLink } from './SiteswapLink'
+import { ResponsiveDataTable } from './ResponsiveDataTable'
 
 // leaflet is only needed here (and on the PLZ page), keep it out of the main bundle
 const MountainMap = lazy(() => import('./MountainMap'))
+
+/** The mountain's name, linked to its article, and who took its picture. */
+function MountainName({ entry }: { entry: MountainEntry }) {
+  return (
+    <div>
+      {entry.article ? (
+        <Anchor href={entry.article} target="_blank" rel="noopener noreferrer" size="sm">
+          {entry.name}
+        </Anchor>
+      ) : (
+        <Text size="sm">{entry.name}</Text>
+      )}
+      {imageCredit(entry) ? (
+        <Text size="xs" c="dimmed">
+          Picture: {imageCredit(entry)}
+        </Text>
+      ) : null}
+    </div>
+  )
+}
 
 export function MountainSiteswapsPanel() {
   const [search, setSearch] = useState('')
@@ -82,64 +104,75 @@ export function MountainSiteswapsPanel() {
         <MountainMap entries={visible} />
       </JugglingLoaderSuspense>
 
-      <Table.ScrollContainer minWidth={560}>
-        <Table verticalSpacing={6} highlightOnHover>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th />
-              <Table.Th>Mountain</Table.Th>
-              <Table.Th>Height (m)</Table.Th>
-              <Table.Th>Normalized</Table.Th>
-              <Table.Th>Balls</Table.Th>
-              <Table.Th>Region</Table.Th>
-              {challenge.list ? <Table.Th>Challenge</Table.Th> : null}
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {visible.map((entry) => (
-              <Table.Tr key={entry.name}>
-                <Table.Td w={80}>
-                  <MountainThumbnail entry={entry} height={40} />
-                </Table.Td>
-                <Table.Td>
-                  {entry.article ? (
-                    <Anchor
-                      href={entry.article}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      size="sm"
-                    >
-                      {entry.name}
-                    </Anchor>
-                  ) : (
-                    <Text size="sm">{entry.name}</Text>
-                  )}
-                  {imageCredit(entry) ? (
-                    <Text size="xs" c="dimmed">
-                      Picture: {imageCredit(entry)}
-                    </Text>
-                  ) : null}
-                </Table.Td>
-                <Table.Td>
-                  <SiteswapLink pattern={entry.height} />
-                </Table.Td>
-                <Table.Td>
-                  <SiteswapLink pattern={entry.siteswap} />
-                </Table.Td>
-                <Table.Td>{entry.balls}</Table.Td>
-                <Table.Td>
-                  <Text size="sm">{[entry.region, entry.massif].filter(Boolean).join(', ')}</Text>
-                </Table.Td>
+      <ResponsiveDataTable<MountainEntry>
+        records={visible}
+        idAccessor="name"
+        verticalSpacing={6}
+        highlightOnHover
+        renderCard={(entry) => (
+          <Group gap="sm" wrap="nowrap" align="flex-start">
+            <MountainThumbnail entry={entry} height={48} />
+            <Stack gap={2} miw={0} flex={1}>
+              <Group gap="xs" justify="space-between" wrap="nowrap">
+                <MountainName entry={entry} />
                 {challenge.list ? (
-                  <Table.Td>
-                    <ChallengeStatusCell entryKey={entry.height} challenge={challenge} />
-                  </Table.Td>
+                  <ChallengeStatusCell entryKey={entry.height} challenge={challenge} />
                 ) : null}
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+              </Group>
+              <Group gap={6}>
+                <SiteswapLink pattern={entry.height} />
+                <Text size="xs" c="dimmed">
+                  m · {entry.balls} balls · normalized
+                </Text>
+                <SiteswapLink pattern={entry.siteswap} />
+              </Group>
+              <Text size="xs" c="dimmed">
+                {[entry.region, entry.massif].filter(Boolean).join(', ')}
+              </Text>
+            </Stack>
+          </Group>
+        )}
+        columns={[
+          {
+            accessor: 'thumbnail',
+            title: '',
+            width: 80,
+            render: (entry) => <MountainThumbnail entry={entry} height={40} />,
+          },
+          {
+            accessor: 'name',
+            title: 'Mountain',
+            render: (entry) => <MountainName entry={entry} />,
+          },
+          {
+            accessor: 'height',
+            title: 'Height (m)',
+            render: (entry) => <SiteswapLink pattern={entry.height} />,
+          },
+          {
+            accessor: 'siteswap',
+            title: 'Normalized',
+            render: (entry) => <SiteswapLink pattern={entry.siteswap} />,
+          },
+          { accessor: 'balls', title: 'Balls' },
+          {
+            accessor: 'region',
+            title: 'Region',
+            render: (entry) => [entry.region, entry.massif].filter(Boolean).join(', '),
+          },
+          ...(challenge.list
+            ? [
+                {
+                  accessor: 'challenge',
+                  title: 'Challenge',
+                  render: (entry: MountainEntry) => (
+                    <ChallengeStatusCell entryKey={entry.height} challenge={challenge} />
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
 
       {saving ? (
         <SaveSiteswapsToListModal
