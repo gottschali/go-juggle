@@ -1,0 +1,25 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect } from 'storybook/test'
+import { SiteswapLink } from './SiteswapLink'
+
+const meta = {
+  component: SiteswapLink,
+  tags: ['ai-generated'],
+} satisfies Meta<typeof SiteswapLink>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {
+  args: { pattern: '531' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: '531' })).toHaveAttribute(
+      'href',
+      '/apps/info?pattern=531',
+    )
+  },
+}
+
+export const Multiplex: Story = { args: { pattern: '[43]14' } }
+
+export const WithLabel: Story = { args: { pattern: '441', children: 'the 441' } }

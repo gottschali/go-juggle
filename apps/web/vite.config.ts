@@ -1,6 +1,10 @@
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { storybookTest } from '@storybook/addon-vitest/vitest-plugin'
+import { playwright } from '@vitest/browser-playwright'
 import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
@@ -135,7 +139,8 @@ export default defineConfig(({ mode }) => {
           // current size: it's grown before as siteswap features were added
           // and will again.
           globPatterns: ['**/*.{js,css,html,svg,png,wasm,json}'],
-          globIgnores: ['flags/**'],
+          // mockServiceWorker.js is Storybook's mocked API, not the app's.
+          globIgnores: ['flags/**', 'mockServiceWorker.js'],
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//, /^\/static\//],
@@ -168,9 +173,37 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
     },
     test: {
-      environment: 'node',
-      globals: false,
-      include: ['src/**/*.test.ts'],
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'unit',
+            environment: 'node',
+            globals: false,
+            include: ['src/**/*.test.ts'],
+          },
+        },
+        // Every story as a test, rendered in headless Chromium
+        // (`pnpm run test-storybook`).
+        {
+          extends: true,
+          plugins: [
+            storybookTest({
+              configDir: path.join(path.dirname(fileURLToPath(import.meta.url)), '.storybook'),
+              storybookScript: 'pnpm run storybook --no-open',
+            }),
+          ],
+          test: {
+            name: 'storybook',
+            browser: {
+              enabled: true,
+              provider: playwright({}),
+              headless: true,
+              instances: [{ browser: 'chromium' }],
+            },
+          },
+        },
+      ],
     },
   }
 })
