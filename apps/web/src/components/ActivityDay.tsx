@@ -47,7 +47,7 @@ export function ActivityDay({
     year: 'numeric',
   })
   return (
-    <Paper withBorder p="sm" radius="md" data-testid="activity-day">
+    <Paper p="sm" radius="md" data-testid="activity-day">
       <Stack gap="xs">
         <Group justify="space-between" wrap="nowrap">
           <div>
@@ -63,7 +63,7 @@ export function ActivityDay({
                 : ''}
             </Text>
           </div>
-          <ActionIcon variant="subtle" aria-label="Close the day" onClick={onClose}>
+          <ActionIcon aria-label="Close the day" onClick={onClose}>
             <RemoveIcon size={14} />
           </ActionIcon>
         </Group>

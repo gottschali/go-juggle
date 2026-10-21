@@ -7,7 +7,7 @@ import { streakColor, streakOffColor, themeVar } from '../colors'
 export function PracticeStreak({ streak }: { streak: Activity['streak'] }) {
   const alive = streak.current > 0
   return (
-    <Paper withBorder p="md" radius="md">
+    <Paper p="md" radius="md">
       <Group gap="md" wrap="nowrap">
         <StreakIcon
           size={56}

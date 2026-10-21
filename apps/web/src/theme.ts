@@ -1,6 +1,23 @@
-import { AppShell, createTheme, Drawer, Modal } from '@mantine/core'
+import {
+  ActionIcon,
+  Alert,
+  AppShell,
+  Badge,
+  Card,
+  ColorInput,
+  Combobox,
+  createTheme,
+  Drawer,
+  Loader,
+  Menu,
+  Modal,
+  Paper,
+  Popover,
+  Tooltip,
+} from '@mantine/core'
 import { breakpoints } from './breakpoints'
 import classes from './theme.module.css'
+import defaults from './themeDefaults.json'
 
 /**
  * The Mantine theme. Colors stay in src/colors.ts (registered through
@@ -20,6 +37,34 @@ export const theme = createTheme({
       },
     }),
     Drawer: Drawer.extend({ classNames: { content: classes.drawerContent } }),
+    // Component defaults, from src/themeDefaults.json: ESLint reads the same
+    // file (local/no-redundant-default-props) and rejects a call site that
+    // repeats one. Alert's is Mantine's own, listed so the rule knows it.
+    ActionIcon: ActionIcon.extend({ defaultProps: defaults.ActionIcon }),
+    Alert: Alert.extend({ defaultProps: defaults.Alert }),
+    Badge: Badge.extend({ defaultProps: defaults.Badge }),
+    Card: Card.extend({ defaultProps: defaults.Card }),
+    Loader: Loader.extend({ defaultProps: defaults.Loader }),
+    Paper: Paper.extend({ defaultProps: defaults.Paper }),
+    // Popovers point at what opened them and float above the page; tooltips
+    // wait long enough not to flash as the pointer crosses a toolbar.
+    Popover: Popover.extend({ defaultProps: defaults.Popover }),
+    Tooltip: Tooltip.extend({ defaultProps: defaults.Tooltip }),
+    // Menus, the Select family (through Combobox) and ColorInput open a
+    // Popover too and would inherit its arrow: they keep their own look. An
+    // empty shadow leaves Mantine's own "none" in place.
+    Menu: Menu.extend({ defaultProps: defaults.Menu }),
+    Combobox: Combobox.extend({ defaultProps: { withArrow: false, shadow: '' } }),
+    ColorInput: ColorInput.extend({
+      defaultProps: {
+        popoverProps: {
+          withArrow: false,
+          shadow: '',
+          // Mantine's own default for this prop, which setting it replaces.
+          transitionProps: { transition: 'fade', duration: 0 },
+        },
+      },
+    }),
     // Below sm every modal is a bottom sheet: full width, anchored to the
     // bottom edge where a thumb reaches, as tall as its content. A long one
     // fills the screen and scrolls. CSS only, so no call site opts in and

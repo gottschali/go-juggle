@@ -52,7 +52,7 @@ function BatchTagButton({ trickIds }: { trickIds: string[] }) {
     },
   })
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-start" shadow="md" trapFocus>
+    <Popover opened={opened} onChange={setOpened} position="bottom-start" trapFocus>
       <Popover.Target>
         <Button
           size="xs"

@@ -35,7 +35,7 @@ export function PracticeRoutines() {
             label="Plans, routines, the bar and spaced repetition: how the app decides what to practise"
           />
           {templates.length > 0 ? (
-            <Badge size="xs" variant="light" color={plannedColor}>
+            <Badge size="xs" color={plannedColor}>
               {templates.length}
             </Badge>
           ) : null}
@@ -55,7 +55,7 @@ export function PracticeRoutines() {
           cooldown. Make one here, or save a session you liked as one.
         </Text>
       ) : (
-        <Paper withBorder p="xs" radius="md">
+        <Paper p="xs" radius="md">
           <Stack gap={6}>
             {templates.map((template) => (
               <Group key={template.id} gap="xs" wrap="nowrap" justify="space-between">

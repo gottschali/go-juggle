@@ -45,7 +45,7 @@ function TagBadges({ tags }: { tags: Tag[] }) {
   return (
     <Group gap={4} wrap="wrap">
       {tags.map((tag) => (
-        <Badge key={tag.id} size="sm" variant="light" color={tagColor(tag)}>
+        <Badge key={tag.id} size="sm" color={tagColor(tag)}>
           {tag.name}
         </Badge>
       ))}

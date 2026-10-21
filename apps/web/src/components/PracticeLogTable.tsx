@@ -49,7 +49,7 @@ function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string 
     <Table.Tr>
       <Table.Td style={{ whiteSpace: 'nowrap' }}>
         {log.sessionId ? (
-          <Tooltip label="Open the practice session" openDelay={400}>
+          <Tooltip label="Open the practice session">
             <Anchor component={Link} to={sessionHref(log.sessionId)} size="sm">
               {when}
             </Anchor>
@@ -70,10 +70,9 @@ function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string 
         </Group>
       </Table.Td>
       <Table.Td w={76}>
-        <Tooltip label="Correct this log" openDelay={400}>
+        <Tooltip label="Correct this log">
           <ActionIcon
             size="sm"
-            variant="subtle"
             aria-label={`Edit the ${name} log`}
             onClick={() => setEditing(true)}
           >
@@ -84,7 +83,6 @@ function LogTableRow({ log, trickName }: { log: PracticeLog; trickName?: string 
         <ActionIcon
           size="sm"
           color={dangerColor}
-          variant="subtle"
           aria-label={`Delete the ${name} log`}
           onClick={() => setConfirming(true)}
         >
@@ -132,7 +130,7 @@ export function PracticeLogTable() {
   const trickNames = new Map((tricksQuery.data ?? []).map((s) => [s.trick.id, trickLabel(s.trick)]))
   const logs = logsQuery.data?.pages.flat() ?? []
 
-  if (logsQuery.isLoading) return <Loader size="sm" />
+  if (logsQuery.isLoading) return <Loader />
   if (logs.length === 0) {
     return (
       <Stack gap="xs" align="flex-start">

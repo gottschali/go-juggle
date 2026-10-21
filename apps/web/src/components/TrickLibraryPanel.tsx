@@ -216,7 +216,7 @@ function TrickLibrary() {
 
       {tricksQuery.isLoading ? (
         <Group gap="xs">
-          <Loader size="sm" />
+          <Loader />
           <Text size="sm">Loading tricks...</Text>
         </Group>
       ) : null}

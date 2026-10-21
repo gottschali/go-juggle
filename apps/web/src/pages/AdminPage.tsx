@@ -38,7 +38,7 @@ import { dangerColor, neutralColor } from '../colors'
 /** A headline number with its label. */
 function StatTile({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
-    <Paper withBorder p="sm" radius="md">
+    <Paper p="sm" radius="md">
       <Text size="xs" c="dimmed">
         {label}
       </Text>
@@ -91,7 +91,7 @@ function Stats() {
         <StatTile label="Banned" value={stats.banned} />
         <StatTile label="Want news emails" value={stats.newsEmails} />
       </SimpleGrid>
-      <Paper withBorder p="md" radius="md">
+      <Paper p="md" radius="md">
         <Stack gap="xs">
           <Text fw={500}>Sign-ups per week</Text>
           <Text size="xs" c="dimmed">
@@ -130,7 +130,7 @@ function NewPasswordModal({
             <Code fz="md">{password}</Code>
             <CopyButton value={password}>
               {({ copied, copy }) => (
-                <ActionIcon variant="subtle" onClick={copy} aria-label="Copy password">
+                <ActionIcon onClick={copy} aria-label="Copy password">
                   {copied ? <DoneIcon size={16} /> : <CopyIcon size={16} />}
                 </ActionIcon>
               )}
@@ -189,12 +189,12 @@ function Users({ selfId }: { selfId: string }) {
         {u.username}
       </Text>
       {u.isAdmin ? (
-        <Badge size="xs" variant="light" leftSection={<AdminIcon size={10} />}>
+        <Badge size="xs" leftSection={<AdminIcon size={10} />}>
           Admin
         </Badge>
       ) : null}
       {u.bannedAt ? (
-        <Badge size="xs" color={dangerColor} variant="light">
+        <Badge size="xs" color={dangerColor}>
           Banned
         </Badge>
       ) : null}
@@ -202,13 +202,9 @@ function Users({ selfId }: { selfId: string }) {
   )
   const actionsCell = (u: AdminUser) =>
     u.id === selfId ? null : (
-      <Menu position="bottom-end" shadow="md">
+      <Menu position="bottom-end">
         <Menu.Target>
-          <ActionIcon
-            variant="subtle"
-            color={neutralColor}
-            aria-label={`Actions for ${u.username}`}
-          >
+          <ActionIcon color={neutralColor} aria-label={`Actions for ${u.username}`}>
             <MoreIcon size={16} />
           </ActionIcon>
         </Menu.Target>

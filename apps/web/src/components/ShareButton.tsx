@@ -39,7 +39,7 @@ export function ShareButton({ content, size = 32, className }: ShareButtonProps)
 
   return (
     <Tooltip label={copied ? 'Copied!' : 'Share'}>
-      <ActionIcon variant="subtle" aria-label="Share" onClick={handleShare} className={className}>
+      <ActionIcon aria-label="Share" onClick={handleShare} className={className}>
         {copied ? <DoneIcon size={size} /> : <ShareIcon size={size} />}
       </ActionIcon>
     </Tooltip>

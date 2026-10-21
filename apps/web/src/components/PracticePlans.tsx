@@ -90,14 +90,7 @@ function NewPlanButton() {
   })
 
   return (
-    <Popover
-      opened={opened}
-      onChange={setOpened}
-      position="bottom-end"
-      withArrow
-      shadow="md"
-      trapFocus
-    >
+    <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
       <Popover.Target>
         <Button size="xs" variant="light" leftSection={<ScheduleIcon size={14} />} onClick={toggle}>
           Plan a day
@@ -152,7 +145,7 @@ export function PracticePlans() {
             Plans
           </Text>
           {plans.length > 0 ? (
-            <Badge size="xs" variant="light" color={plannedColor}>
+            <Badge size="xs" color={plannedColor}>
               {plans.length}
             </Badge>
           ) : null}
@@ -165,7 +158,7 @@ export function PracticePlans() {
           next queue from its page.
         </Text>
       ) : (
-        <Paper withBorder p="xs" radius="md">
+        <Paper p="xs" radius="md">
           <Stack gap={6}>
             {plans.map((plan) => (
               <PlanRow key={plan.id} plan={plan} />

@@ -609,7 +609,7 @@ export function PatternAnimatorHarness() {
           remaining flex space and resizes live via mount.ts's
           ResizeObserver. */}
       <Stack gap="xs" p="xs">
-        <Paper withBorder shadow="md" radius="md" p="xs">
+        <Paper shadow="md" radius="md" p="xs">
           <Group gap="md" wrap="wrap" align="flex-end">
             <Stack gap={4}>
               <Text size="xs" fw={600} tt="uppercase" c="dimmed">
@@ -797,7 +797,7 @@ export function PatternAnimatorHarness() {
               </ActionIcon>
             </Tooltip>
 
-            <Popover width={280} position="bottom-end" withArrow shadow="md">
+            <Popover width={280} position="bottom-end">
               <Popover.Target>
                 <Tooltip label="Layers & view">
                   <ActionIcon size="lg" variant="default" aria-label="Layers & view settings">
@@ -870,7 +870,7 @@ export function PatternAnimatorHarness() {
               </Popover.Dropdown>
             </Popover>
 
-            <Popover width={280} position="bottom-end" withArrow shadow="md">
+            <Popover width={280} position="bottom-end">
               <Popover.Target>
                 <Tooltip label="Props: shapes, colors & spin">
                   <ActionIcon size="lg" variant="default" aria-label="Prop settings">
@@ -1094,7 +1094,6 @@ export function PatternAnimatorHarness() {
 
         {editDoc ? (
           <Paper
-            withBorder
             shadow="md"
             radius="md"
             p="xs"
@@ -1209,7 +1208,6 @@ export function PatternAnimatorHarness() {
                   <Tooltip label={`Delete saved "${savedSel}"`}>
                     <ActionIcon
                       size="lg"
-                      variant="subtle"
                       color={dangerColor}
                       aria-label="Delete saved preset"
                       onClick={() => deleteSavedPreset(savedSel)}
@@ -1257,7 +1255,6 @@ export function PatternAnimatorHarness() {
         ) : null}
 
         <Paper
-          withBorder
           shadow="md"
           radius="xl"
           p={4}
@@ -1273,7 +1270,6 @@ export function PatternAnimatorHarness() {
             <Tooltip label="Step back one frame">
               <ActionIcon
                 size="sm"
-                variant="subtle"
                 disabled={playing}
                 aria-label="Step back one frame"
                 onClick={() => animatorRef.current?.stepFrame(-1)}
@@ -1284,7 +1280,6 @@ export function PatternAnimatorHarness() {
             <Tooltip label="Step back one beat">
               <ActionIcon
                 size="lg"
-                variant="subtle"
                 disabled={playing}
                 aria-label="Step back one beat"
                 onClick={() => animatorRef.current?.stepBeats(-1)}
@@ -1305,7 +1300,6 @@ export function PatternAnimatorHarness() {
             <Tooltip label="Step forward one beat">
               <ActionIcon
                 size="lg"
-                variant="subtle"
                 disabled={playing}
                 aria-label="Step forward one beat"
                 onClick={() => animatorRef.current?.stepBeats(1)}
@@ -1316,7 +1310,6 @@ export function PatternAnimatorHarness() {
             <Tooltip label="Step forward one frame">
               <ActionIcon
                 size="sm"
-                variant="subtle"
                 disabled={playing}
                 aria-label="Step forward one frame"
                 onClick={() => animatorRef.current?.stepFrame(1)}
@@ -1339,7 +1332,6 @@ export function PatternAnimatorHarness() {
             <Tooltip label="Reset camera">
               <ActionIcon
                 size="lg"
-                variant="subtle"
                 aria-label="Reset camera"
                 onClick={() => animatorRef.current?.resetCamera()}
               >
@@ -1364,12 +1356,7 @@ export function PatternAnimatorHarness() {
             })()}
             <Divider orientation="vertical" />
             <Tooltip label="Snapshot (download PNG)">
-              <ActionIcon
-                size="lg"
-                variant="subtle"
-                aria-label="Snapshot canvas as PNG"
-                onClick={takeSnapshot}
-              >
+              <ActionIcon size="lg" aria-label="Snapshot canvas as PNG" onClick={takeSnapshot}>
                 <SnapshotIcon size={18} />
               </ActionIcon>
             </Tooltip>
@@ -1388,7 +1375,6 @@ export function PatternAnimatorHarness() {
             <Tooltip label={isFullscreen ? 'Exit full screen' : 'Full screen'}>
               <ActionIcon
                 size="lg"
-                variant="subtle"
                 aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
                 onClick={toggleFullscreen}
               >

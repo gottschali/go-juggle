@@ -12,13 +12,13 @@ export function PracticeActivity() {
   const start = new Date(end.getFullYear() - 1, end.getMonth(), end.getDate() - 7)
   const activityQuery = useQuery(statsQueries.activity(start, end))
   const activity = activityQuery.data
-  if (activityQuery.isLoading) return <Loader size="sm" />
+  if (activityQuery.isLoading) return <Loader />
   if (!activity) return null
   const practiced = activity.days.reduce((sum, d) => sum + d.seconds, 0)
   return (
     <Stack gap="sm">
       <PracticeStreak streak={activity.streak} />
-      <Paper withBorder p="md" radius="md">
+      <Paper p="md" radius="md">
         <Stack gap="xs">
           <Group justify="space-between">
             <Text fw={500}>Activity</Text>

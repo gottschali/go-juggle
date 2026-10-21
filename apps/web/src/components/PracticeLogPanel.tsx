@@ -140,7 +140,6 @@ function Suggestions() {
               <AddToUpNextButton trickId={s.trick.id} trickName={name} compact />
               <Tooltip label={`Snooze: hide it here for ${length}`}>
                 <ActionIcon
-                  variant="subtle"
                   color={neutralColor}
                   aria-label={`Snooze ${name}`}
                   onClick={() => snooze.mutate(s.trick)}
@@ -237,7 +236,7 @@ function SessionList() {
     <Stack gap="sm">
       {running.forgotten && running.session && running.suggestedEnd ? (
         <>
-          <Alert color={warningColor} variant="light" title="A session was never ended">
+          <Alert color={warningColor} title="A session was never ended">
             <Group justify="space-between" gap="xs">
               <Text size="sm">
                 Your session from{' '}
@@ -383,7 +382,6 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
       <Table.Td w={40}>
         <Tooltip label="Delete log">
           <ActionIcon
-            variant="subtle"
             color={dangerColor}
             aria-label={`Delete the ${name} log`}
             onClick={() => setConfirming(true)}
@@ -434,7 +432,6 @@ function DeleteSessionButton({
         }
       >
         <ActionIcon
-          variant="subtle"
           color={dangerColor}
           aria-label="Delete session"
           // data-disabled rather than disabled: a disabled button gets no
@@ -493,7 +490,7 @@ function SessionDetail({
     <Stack gap="sm">
       <Group gap="xs" justify="space-between">
         <Group gap="xs">
-          <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
+          <ActionIcon aria-label="Back" onClick={onBack}>
             <BackIcon size={16} />
           </ActionIcon>
           <Title order={4}>
@@ -551,7 +548,7 @@ function SessionDetail({
           Log practice
         </Text>
         {session && startedOverADayAgo(session) ? (
-          <Alert color={warningColor} variant="light" p="xs">
+          <Alert color={warningColor} p="xs">
             <Text size="xs">
               This session started{' '}
               {new Date(session.startedAt).toLocaleString([], {

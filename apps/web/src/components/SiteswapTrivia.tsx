@@ -264,17 +264,12 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
               {isAdmin && !t.builtin ? (
                 <Group gap={4} wrap="nowrap">
                   <Tooltip label="Edit">
-                    <ActionIcon
-                      variant="subtle"
-                      aria-label="Edit trivia"
-                      onClick={() => setForm(t)}
-                    >
+                    <ActionIcon aria-label="Edit trivia" onClick={() => setForm(t)}>
                       <EditIcon size={16} />
                     </ActionIcon>
                   </Tooltip>
                   <Tooltip label="Delete">
                     <ActionIcon
-                      variant="subtle"
                       color={dangerColor}
                       aria-label="Delete trivia"
                       onClick={() => setDeleting(t)}

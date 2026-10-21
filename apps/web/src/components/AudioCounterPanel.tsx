@@ -108,18 +108,13 @@ export function AudioCounterPanel() {
       ) : null}
 
       {error ? (
-        <Alert
-          color={dangerColor}
-          variant="light"
-          icon={<WarningIcon size={18} />}
-          title="Microphone unavailable"
-        >
+        <Alert color={dangerColor} icon={<WarningIcon size={18} />} title="Microphone unavailable">
           {error}. Check that a microphone is connected and that this site is allowed to use it,
           then try again.
         </Alert>
       ) : null}
 
-      <Alert color={neutralColor} variant="light" icon={<PrivacyIcon size={18} />}>
+      <Alert color={neutralColor} icon={<PrivacyIcon size={18} />}>
         <Text size="sm">
           This is an early experiment with a very naive tracker: counts can be inaccurate. We're
           working on making it more robust.
@@ -167,7 +162,6 @@ export function AudioCounterPanel() {
                     ) : null}
                     <Table.Td>
                       <ActionIcon
-                        variant="subtle"
                         color={dangerColor}
                         aria-label="Remove run"
                         onClick={() => {

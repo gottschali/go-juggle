@@ -81,7 +81,6 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
             <Group key={criterion.key} gap="xs" wrap="nowrap">
               <Group gap={2} wrap="nowrap">
                 <ActionIcon
-                  variant="subtle"
                   color={neutralColor}
                   aria-label="Move up"
                   disabled={index === 0}
@@ -90,7 +89,6 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
                   <MoveUpIcon size={16} />
                 </ActionIcon>
                 <ActionIcon
-                  variant="subtle"
                   color={neutralColor}
                   aria-label="Move down"
                   disabled={index === value.length - 1}
@@ -132,7 +130,6 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
 
               <Tooltip label="Remove">
                 <ActionIcon
-                  variant="subtle"
                   color={dangerColor}
                   aria-label="Remove criterion"
                   onClick={() => removeAt(index)}

@@ -44,7 +44,6 @@ export function AddToUpNextButton({
     return (
       <Tooltip label={error ?? label}>
         <ActionIcon
-          variant="subtle"
           color={added ? achievedColor : error ? dangerColor : undefined}
           aria-label={label}
           onClick={() => add.mutate()}

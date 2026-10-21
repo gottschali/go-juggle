@@ -104,7 +104,7 @@ function CriterionSection({ trick }: { trick: Trick }) {
           cached, so the card would otherwise sit there suggesting a bar
           that has already been set. */}
       {!criterion && suggestion && suggested ? (
-        <Alert color={neutralColor} p="xs" variant="light">
+        <Alert color={neutralColor} p="xs">
           <Stack gap={4} align="flex-start">
             <Text size="xs">
               Read from {suggestion.sessions} {suggestion.sessions === 1 ? 'session' : 'sessions'}:
@@ -162,26 +162,26 @@ function ScheduleSummary({ review }: { review: Review }) {
   return (
     <Group gap="xs" wrap="wrap">
       <Tooltip label={when(schedule.dueAt)}>
-        <Badge size="sm" variant="light" color={overdue ? overdueColor : dueColor}>
+        <Badge size="sm" color={overdue ? overdueColor : dueColor}>
           Due {relativeTime(schedule.dueAt)}
         </Badge>
       </Tooltip>
       {schedule.intervalDays !== null ? (
         <Tooltip label="How long the last grade pushed it out">
-          <Badge size="sm" variant="light" color={neutralColor}>
+          <Badge size="sm" color={neutralColor}>
             {schedule.intervalDays} day interval
           </Badge>
         </Tooltip>
       ) : null}
       {schedule.ease !== null ? (
         <Tooltip label="How easy the algorithm thinks it is; a higher ease stretches the interval faster">
-          <Badge size="sm" variant="light" color={neutralColor}>
+          <Badge size="sm" color={neutralColor}>
             ease {schedule.ease.toFixed(2)}
           </Badge>
         </Tooltip>
       ) : null}
       {schedule.lapses > 0 ? (
-        <Badge size="sm" variant="light" color={overdueColor}>
+        <Badge size="sm" color={overdueColor}>
           {schedule.lapses} {schedule.lapses === 1 ? 'lapse' : 'lapses'}
         </Badge>
       ) : null}
@@ -362,7 +362,7 @@ export function TrickReview({ trick }: { trick: Trick }) {
           </Text>
           {criterion ? <BarBadge bar={criterion.bar} /> : null}
           {review?.schedule ? (
-            <Badge size="sm" variant="light" color={dueColor}>
+            <Badge size="sm" color={dueColor}>
               due {relativeTime(review.schedule.dueAt)}
             </Badge>
           ) : null}
@@ -370,9 +370,9 @@ export function TrickReview({ trick }: { trick: Trick }) {
         </Group>
       </UnstyledButton>
       <Collapse expanded={opened}>
-        <Paper withBorder p="sm" radius="md">
+        <Paper p="sm" radius="md">
           {reviewQuery.isLoading ? (
-            <Loader size="sm" />
+            <Loader />
           ) : reviewQuery.error ? (
             <Alert color={dangerColor} title="Unable to load the review">
               {(reviewQuery.error as Error).message}

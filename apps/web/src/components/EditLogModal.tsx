@@ -81,7 +81,7 @@ export function EditLogModal({
           </Text>
         ) : null}
         {error ? (
-          <Alert color={dangerColor} variant="light" p="xs" title="Could not save">
+          <Alert color={dangerColor} p="xs" title="Could not save">
             <Text size="xs">{error}</Text>
           </Alert>
         ) : null}

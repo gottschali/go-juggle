@@ -179,7 +179,6 @@ function ReviewStep({
       {plan.skipped.length > 0 ? (
         <Alert
           color={warningColor}
-          variant="light"
           title={`${plan.skipped.length} ${plan.skipped.length === 1 ? 'row' : 'rows'} can't be imported`}
         >
           <List size="xs">
@@ -221,7 +220,7 @@ function ReviewStep({
                     {existing ? (
                       <Group gap={6} wrap="nowrap">
                         <Text size="sm">{row.trick.existingName || row.name}</Text>
-                        <Badge size="xs" variant="light" color={neutralColor}>
+                        <Badge size="xs" color={neutralColor}>
                           In library
                         </Badge>
                       </Group>
@@ -234,7 +233,7 @@ function ReviewStep({
                           onChange={(e) => update(i, { name: e.currentTarget.value })}
                           flex={1}
                         />
-                        <Badge size="xs" variant="light" color={achievedColor}>
+                        <Badge size="xs" color={achievedColor}>
                           New
                         </Badge>
                       </Group>

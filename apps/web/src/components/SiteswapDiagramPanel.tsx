@@ -84,7 +84,7 @@ export function SiteswapDiagramPanel() {
 
       {showRaw ? (
         rawQuery.data ? (
-          <Paper withBorder radius="md" p="sm">
+          <Paper radius="md" p="sm">
             <Text
               component="pre"
               style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}

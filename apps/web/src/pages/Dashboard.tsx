@@ -36,7 +36,7 @@ function ClosestGoals() {
     .slice(0, CLOSEST_GOALS)
   if (open.length === 0) return null
   return (
-    <Paper withBorder p="md" radius="md">
+    <Paper p="md" radius="md">
       <Stack gap="xs">
         <Group justify="space-between">
           <Group gap={6}>
@@ -219,7 +219,6 @@ export function Dashboard() {
                   {index > 0 && (
                     <ActionIcon
                       size="sm"
-                      variant="subtle"
                       aria-label={`Move ${title} up`}
                       onClick={() => moveCard(index, -1)}
                     >
@@ -230,7 +229,6 @@ export function Dashboard() {
                   {index < cardOrder.length - 1 && (
                     <ActionIcon
                       size="sm"
-                      variant="subtle"
                       aria-label={`Move ${title} down`}
                       onClick={() => moveCard(index, 1)}
                     >

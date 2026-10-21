@@ -184,7 +184,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
 
       {query.isLoading ? (
         <Group gap="xs">
-          <Loader size="sm" />
+          <Loader />
           <Text size="sm">Loading siteswap info...</Text>
         </Group>
       ) : null}
@@ -200,7 +200,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
           <Group gap="xs" justify="space-between" wrap="nowrap">
             <Group gap="xs">
               <Text fw={600}>{info.notation}</Text>
-              <Badge color={info.valid ? validColor : invalidColor} variant="light">
+              <Badge color={info.valid ? validColor : invalidColor}>
                 {info.valid ? 'Valid' : 'Invalid'}
               </Badge>
               {info.normalized ? <Badge variant="outline">Normalized</Badge> : null}
@@ -319,7 +319,7 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
                   </Text>
                 ) : (
                   <Group gap="xs">
-                    <Loader size="sm" />
+                    <Loader />
                     <Text size="sm" c="dimmed">
                       Computing state graph...
                     </Text>

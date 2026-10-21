@@ -122,14 +122,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
   )
 
   return (
-    <Popover
-      opened={opened}
-      onChange={setOpened}
-      position="bottom-end"
-      withArrow
-      shadow="md"
-      trapFocus
-    >
+    <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
       <Popover.Target>
         <Tooltip label={running ? 'Timer running' : 'Time it'} disabled={opened}>
           <ActionIcon

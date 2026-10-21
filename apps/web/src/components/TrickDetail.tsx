@@ -202,7 +202,6 @@ function LinkItem({
     <ActionIcon
       size="sm"
       color={dangerColor}
-      variant="subtle"
       aria-label="Remove link"
       onClick={() => remove.mutate()}
       loading={remove.isPending}
@@ -474,7 +473,6 @@ function TrickReferences({ trick }: { trick: Trick }) {
             {inGroup.map((r) => (
               <Badge
                 key={r.id}
-                variant="light"
                 tt="none"
                 rightSection={
                   removable(r) ? (
@@ -529,7 +527,7 @@ function SamePatternTricks({ trick }: { trick: Trick }) {
           {patternQuery.data?.pattern}
         </Text>
         {others.map((t) => (
-          <Badge key={t.id} variant="light" tt="none">
+          <Badge key={t.id} tt="none">
             <Anchor component={Link} to={trickHref(t.id)} size="xs" inherit>
               {trickLabel(t)}
             </Anchor>
@@ -575,7 +573,6 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
     <Paper
       p="sm"
       radius="md"
-      withBorder
       bg={themeVar(neutralColor, 'light')}
       style={{ borderStyle: 'dashed' }}
     >
@@ -679,15 +676,11 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
           </Tooltip>
         ) : null}
         {trick.difficulty != null ? (
-          <Badge variant="light" color={difficultyColor}>
-            Difficulty {trick.difficulty}/10
-          </Badge>
+          <Badge color={difficultyColor}>Difficulty {trick.difficulty}/10</Badge>
         ) : null}
         {trick.owned ? null : (
           <Tooltip label="Shared through a public or built-in list; copy it to edit your own version">
-            <Badge variant="light" color={neutralColor}>
-              Shared
-            </Badge>
+            <Badge color={neutralColor}>Shared</Badge>
           </Tooltip>
         )}
       </Group>
@@ -702,7 +695,6 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             label="Makes your own copy of this shared trick, with its links, that you can edit: rename it, change its description, link related tricks. Your notes and practice on it are yours either way."
             multiline
             w={300}
-            openDelay={400}
             position="bottom-start"
           >
             <Button
@@ -764,7 +756,7 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
   }
 
   return (
-    <Paper withBorder p="sm" radius="md" style={{ borderColor: themeVar(dangerColor) }}>
+    <Paper p="sm" radius="md" style={{ borderColor: themeVar(dangerColor) }}>
       <Group justify="space-between" gap="sm">
         <Stack gap={0}>
           <Text size="sm" fw={500}>
@@ -824,7 +816,7 @@ function CopyOwnTrickButton({ trick }: { trick: Trick }) {
     },
   })
   return (
-    <Tooltip label="Make a copy of this trick, with its links, to edit separately" openDelay={400}>
+    <Tooltip label="Make a copy of this trick, with its links, to edit separately">
       <Button
         size="xs"
         variant="subtle"
@@ -866,7 +858,7 @@ export function TrickDetail({
   return (
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
-        <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
+        <ActionIcon aria-label="Back" onClick={onBack}>
           <BackIcon size={16} />
         </ActionIcon>
         {trick ? (

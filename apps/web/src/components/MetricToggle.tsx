@@ -31,7 +31,7 @@ export function MetricToggle({ value, onChange, size = 'xs', classNames }: Metri
       data={metrics.map(({ value, label, Icon }) => ({
         value,
         label: (
-          <Tooltip label={label} openDelay={300}>
+          <Tooltip label={label}>
             <Center>
               <Icon size={size === 'xs' ? 14 : 16} />
               <VisuallyHidden>{label}</VisuallyHidden>

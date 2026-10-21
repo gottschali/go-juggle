@@ -44,18 +44,12 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
     case 'logged':
       return (
         <Group gap={4} wrap="nowrap">
-          <Badge
-            size="sm"
-            color={achievedColor}
-            variant="light"
-            leftSection={<DoneIcon size={10} />}
-          >
+          <Badge size="sm" color={achievedColor} leftSection={<DoneIcon size={10} />}>
             {entry.trickLabel}
           </Badge>
           <Tooltip label="Undo: delete this log">
             <ActionIcon
               size="sm"
-              variant="subtle"
               color={neutralColor}
               aria-label="Undo log"
               onClick={() => void practice.unlog(seq)}
@@ -80,7 +74,7 @@ export function RunLogCell({ seq, practice }: { seq: Sequence; practice: Practic
       return (
         <Group gap={4} wrap="nowrap">
           <Tooltip label={entry.error}>
-            <Badge size="sm" color={dangerColor} variant="light">
+            <Badge size="sm" color={dangerColor}>
               Not recorded
             </Badge>
           </Tooltip>
@@ -114,7 +108,7 @@ export function AudioPracticeMode({
   const session = practice.openSession
 
   return (
-    <Paper withBorder p="sm" radius="md">
+    <Paper p="sm" radius="md">
       <Stack gap="xs">
         <Group gap="xs">
           <GoalIcon size={18} />

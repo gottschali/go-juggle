@@ -157,7 +157,7 @@ export function JugglingCardsSequence({
         </SortableContext>
         <DragOverlay>
           {activeIndex !== null ? (
-            <Paper withBorder p="xs" className={classes.overlayRow}>
+            <Paper p="xs" className={classes.overlayRow}>
               <SequenceRowContent index={activeIndex} card={selected[activeIndex]} />
             </Paper>
           ) : null}
@@ -170,7 +170,7 @@ export function JugglingCardsSequence({
         </Text>
       ) : throws !== null && notationQuery.isPending ? (
         <Group justify="center" gap="xs">
-          <Loader size="sm" />
+          <Loader />
         </Group>
       ) : !isValid || throws === null ? (
         <Text c={invalidColor} ta="center">
@@ -203,7 +203,6 @@ function SequenceRowContent({ index, card, onRemove, handleProps }: SequenceRowC
     <Group justify="space-between" wrap="nowrap">
       <Group gap="xs" wrap="nowrap">
         <ActionIcon
-          variant="subtle"
           color={neutralColor}
           className={classes.handle}
           aria-label={`Reorder card ${index + 1}`}
@@ -246,7 +245,6 @@ function SequenceRow({ id, index, card, onRemove }: SequenceRowProps) {
   return (
     <Paper
       ref={setNodeRef}
-      withBorder
       p="xs"
       className={isDragging ? `${classes.row} ${classes.dragging}` : classes.row}
       style={{ transform: CSS.Transform.toString(transform), transition }}
