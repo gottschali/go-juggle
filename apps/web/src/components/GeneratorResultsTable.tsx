@@ -5,6 +5,7 @@ import type { GeneratedSiteswap } from '../api/types'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { pageSliceOf } from '../lib/paging'
 import { SiteswapLink } from './SiteswapLink'
+import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { neutralColor, yesColor } from '../colors'
 
@@ -108,6 +109,7 @@ export function GeneratorResultsTable({
   return (
     <ResponsiveDataTable<GeneratedSiteswap>
       renderCard={(s) => <SiteswapCard s={s} />}
+      renderCardAside={(s) => <PatternPreview pattern={s.notation} />}
       idAccessor="notation"
       records={records}
       sortStatus={sortStatus}

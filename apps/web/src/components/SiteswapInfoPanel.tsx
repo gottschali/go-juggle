@@ -24,6 +24,7 @@ import { cardQueries } from '../lib/jugglingCardsSiteswap'
 import { isSameSiteswap, parseVanillaThrows } from '../lib/siteswapNotation'
 import { trickHref } from '../lib/routes'
 import { AnimatorSlot } from './AnimatorSlot'
+import { WithPatternPreview } from './PatternPreview'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import classes from './JugglingCardsSequence.module.css'
 import { JugglingLoaderSuspense } from './JugglingLoader'
@@ -229,12 +230,14 @@ export function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
             </Alert>
           ) : null}
 
-          <SiteswapInfoTable
-            info={info}
-            details={!compact && info.valid}
-            onStateClick={canShowGraph ? showStateInGraph : undefined}
-            activeState={highlightState}
-          />
+          <WithPatternPreview pattern={!compact && info.valid ? patternTrimmed : null}>
+            <SiteswapInfoTable
+              info={info}
+              details={!compact && info.valid}
+              onStateClick={canShowGraph ? showStateInGraph : undefined}
+              activeState={highlightState}
+            />
+          </WithPatternPreview>
 
           {/* Full-page extras: ladder diagram (vanilla-only, like the
               permutation circle: it cannot draw multiplex or sync throws) */}

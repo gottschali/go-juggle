@@ -204,6 +204,7 @@ export default defineConfig([
       'src/api/*.ts',
       'src/lib/jugglingCardsSiteswap.ts',
       'src/lib/mountainData.ts',
+      'src/lib/patternPreview.ts',
       'src/lib/plzData.ts',
       'src/lib/plzGeo.ts',
       'src/lib/siteswapBeats.ts',

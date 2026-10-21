@@ -58,6 +58,11 @@ export type ResponsiveDataTableProps<T> = DataTableProps<T> & {
    * card: lead with what identifies the record, then a line of the rest.
    */
   renderCard: (record: T) => ReactNode
+  /**
+   * What a card shows on its right, beside the content: a small picture
+   * of the record, such as a pattern's animation.
+   */
+  renderCardAside?: (record: T) => ReactNode
 }
 
 /**
@@ -67,10 +72,20 @@ export type ResponsiveDataTableProps<T> = DataTableProps<T> & {
  * long press and a checkbox per card, an expandable row a "Show more"
  * toggle. Everything else is the DataTable's, unchanged, on a wider screen.
  */
-export function ResponsiveDataTable<T>({ renderCard, ...props }: ResponsiveDataTableProps<T>) {
+export function ResponsiveDataTable<T>({
+  renderCard,
+  renderCardAside,
+  ...props
+}: ResponsiveDataTableProps<T>) {
   const isMobile = useIsMobile()
   if (!isMobile) return <DataTable<T> {...(props as DataTableProps<T>)} />
-  return <DataCards<T> {...(props as CardModeProps<T>)} renderCard={renderCard} />
+  return (
+    <DataCards<T>
+      {...(props as CardModeProps<T>)}
+      renderCard={renderCard}
+      renderCardAside={renderCardAside}
+    />
+  )
 }
 
 function DataCards<T>({
@@ -90,7 +105,8 @@ function DataCards<T>({
   onRowClick,
   rowExpansion,
   renderCard,
-}: CardModeProps<T> & { renderCard: (record: T) => ReactNode }) {
+  renderCardAside,
+}: CardModeProps<T> & Pick<ResponsiveDataTableProps<T>, 'renderCard' | 'renderCardAside'>) {
   const idOf = (record: T) => String(getRecordId(record, idAccessor))
   const sortable = columns.filter((c) => c.sortable)
   const selectedIds = new Set((selectedRecords ?? []).map(idOf))
@@ -178,6 +194,7 @@ function DataCards<T>({
                   ? (collapse: () => void) => rowExpansion.content({ record, index, collapse })
                   : undefined
               }
+              aside={renderCardAside?.(record)}
             >
               {renderCard(record)}
             </DataCard>
@@ -206,6 +223,7 @@ function DataCard({
   onToggle,
   onClick,
   expansion,
+  aside,
   children,
 }: {
   selectable: boolean
@@ -215,6 +233,7 @@ function DataCard({
   onClick?: (event: MouseEvent) => void
   /** What the table shows when the row is expanded, given a way to collapse it. */
   expansion?: (collapse: () => void) => ReactNode
+  aside?: ReactNode
   children: ReactNode
 }) {
   const [expanded, { toggle: toggleExpanded, close: collapse }] = useDisclosure(false)
@@ -262,6 +281,7 @@ function DataCard({
           <Checkbox aria-label="Select" checked={selected} onChange={onToggle} mt={2} />
         ) : null}
         {content}
+        {aside}
       </Group>
       {expansion ? (
         <>

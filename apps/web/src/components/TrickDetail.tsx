@@ -56,6 +56,7 @@ import { LoginButton } from './LoginButton'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
 import { TrickTags } from './TrickTags'
+import { WithPatternPreview } from './PatternPreview'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { looseOptionsFilter } from '../lib/search'
 import { uuidv7 } from '../lib/uuid'
@@ -741,7 +742,9 @@ function TrickSiteswap({ trick }: { trick: Trick }) {
         </Anchor>
       </Group>
       {info.valid ? (
-        <SiteswapInfoTable info={info} />
+        <WithPatternPreview pattern={trick.siteswap}>
+          <SiteswapInfoTable info={info} />
+        </WithPatternPreview>
       ) : (
         <Text size="xs" c="dimmed">
           {info.error ?? 'Not a valid siteswap.'}
