@@ -27,3 +27,37 @@
     max-height: none;
   }
 }
+
+/* Safe areas. index.html sets viewport-fit=cover, so the installed app
+   (display: standalone) draws under a phone's notch, rounded corners and
+   home indicator; env(safe-area-inset-*) is how far to stay clear of them.
+   It is 0 everywhere else, so these cost nothing on a desktop. */
+
+.appShellHeader {
+  /* The header's height grows by the top inset (App.tsx), so the bar's
+     content keeps its 64px below the notch. */
+  padding-top: env(safe-area-inset-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+.appShellNavbar {
+  padding: var(--mantine-spacing-md);
+  padding-inline-start: calc(var(--mantine-spacing-md) + env(safe-area-inset-left));
+  padding-bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
+}
+
+.appShellMain {
+  padding-inline-start: calc(
+    var(--app-shell-navbar-offset, 0rem) + var(--app-shell-padding) + env(safe-area-inset-left)
+  );
+  padding-inline-end: calc(
+    var(--app-shell-aside-offset, 0rem) + var(--app-shell-padding) + env(safe-area-inset-right)
+  );
+  padding-bottom: calc(
+    var(--app-shell-footer-offset, 0rem) + var(--app-shell-padding) + env(safe-area-inset-bottom)
+  );
+}
+
+.drawerContent {
+  padding-bottom: env(safe-area-inset-bottom);
+}

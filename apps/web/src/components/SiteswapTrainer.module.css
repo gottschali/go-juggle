@@ -8,6 +8,9 @@
   z-index: 300;
   overflow: auto;
   padding: var(--mantine-spacing-md);
+  /* Fullscreen covers the notch and home indicator too: stay clear. */
+  padding-top: max(var(--mantine-spacing-md), env(safe-area-inset-top));
+  padding-bottom: max(var(--mantine-spacing-md), env(safe-area-inset-bottom));
   background: var(--mantine-color-body);
 }
 

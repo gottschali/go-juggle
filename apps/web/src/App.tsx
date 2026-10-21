@@ -157,7 +157,8 @@ function App() {
     <ActiveSessionProvider>
       <ColorSchemeSync />
       <AppShell
-        header={{ height: 64 }}
+        // 64px of bar below whatever the notch takes (theme.module.css).
+        header={{ height: 'calc(4rem + env(safe-area-inset-top))' }}
         navbar={{ width: 260, breakpoint: 'sm', collapsed: { mobile: !opened } }}
         padding="md"
       >
@@ -200,7 +201,7 @@ function App() {
           </Group>
         </AppShell.Header>
 
-        <AppShell.Navbar p="md">
+        <AppShell.Navbar>
           <AppShell.Section mb="sm">
             <TextInput
               size="sm"
