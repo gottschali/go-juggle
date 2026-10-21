@@ -17,6 +17,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
+import { matches, useForm, type TransformedValues } from '@mantine/form'
 import { useDebouncedCallback } from '@mantine/hooks'
 import { BackIcon, CopyIcon, DeleteIcon, EditIcon, PropsIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -100,24 +101,41 @@ function SectionTitle({ children }: { children: string }) {
 /** Edits every field of an owned trick at once (the API replaces them all). */
 function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) {
   const queryClient = useQueryClient()
-  const [name, setName] = useState(trick.name ?? '')
-  const [siteswap, setSiteswap] = useState(trick.siteswap ?? '')
-  const [description, setDescription] = useState(trick.description ?? '')
-  const [difficulty, setDifficulty] = useState<number | ''>(trick.difficulty ?? '')
-  const [numProps, setNumProps] = useState<number | ''>(trick.numProps ?? '')
   const [error, setError] = useState<string | null>(null)
-  useTrickAutofill({ name, siteswap, setName, setSiteswap })
+  // Controlled, unlike the app's other forms: the name and the siteswap
+  // fill each other in as the user types (useTrickAutofill), and an
+  // uncontrolled input would remount, losing focus, on every fill.
+  const form = useForm({
+    mode: 'controlled',
+    initialValues: {
+      name: trick.name ?? '',
+      siteswap: trick.siteswap ?? '',
+      description: trick.description ?? '',
+      difficulty: (trick.difficulty ?? '') as number | '',
+      numProps: (trick.numProps ?? '') as number | '',
+    },
+    validate: {
+      name: (value, values) =>
+        !value.trim() && !values.siteswap.trim() ? 'Give it a name or a siteswap' : null,
+    },
+    transformValues: (values) => ({
+      name: values.name.trim() || undefined,
+      siteswap: values.siteswap.trim() || undefined,
+      description: values.description.trim() || undefined,
+      difficulty: values.difficulty === '' ? undefined : values.difficulty,
+      numProps: values.numProps === '' ? undefined : values.numProps,
+    }),
+  })
+  useTrickAutofill({
+    name: form.values.name,
+    siteswap: form.values.siteswap,
+    setName: (name) => form.setFieldValue('name', name),
+    setSiteswap: (siteswap) => form.setFieldValue('siteswap', siteswap),
+  })
 
   const mutation = useMutation({
     meta: { tourEvent: 'trick-updated' },
-    mutationFn: () =>
-      updateTrick(trick.id, {
-        name: name.trim() || undefined,
-        siteswap: siteswap.trim() || undefined,
-        description: description.trim() || undefined,
-        difficulty: difficulty === '' ? undefined : difficulty,
-        numProps: numProps === '' ? undefined : numProps,
-      }),
+    mutationFn: (fields: TransformedValues<typeof form>) => updateTrick(trick.id, fields),
     onSuccess: (updated) => {
       queryClient.setQueryData(trickQueries.detail(trick.id).queryKey, updated)
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
@@ -127,52 +145,41 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
   })
 
   return (
-    <Stack gap="xs" maw={520} data-tour="trick-edit-form">
-      <Group grow align="flex-start">
-        <TextInput label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} />
-        <TextInput
-          label="Siteswap"
-          placeholder="e.g. 531"
-          value={siteswap}
-          onChange={(e) => setSiteswap(e.currentTarget.value)}
-        />
-      </Group>
-      <Textarea
-        label="Description"
-        autosize
-        minRows={2}
-        value={description}
-        onChange={(e) => setDescription(e.currentTarget.value)}
-      />
-      <Group align="flex-end">
-        <DifficultyPicker value={difficulty} onChange={setDifficulty} />
-        <NumberInput
-          label="Props"
-          min={1}
-          w={100}
-          value={numProps}
-          onChange={(v) => setNumProps(typeof v === 'number' ? v : '')}
-        />
-      </Group>
-      {error ? (
-        <Alert color={dangerColor} title="Could not save trick">
-          {error}
-        </Alert>
-      ) : null}
-      <Group gap="xs">
-        <Button
-          size="xs"
-          onClick={() => mutation.mutate()}
-          loading={mutation.isPending}
-          disabled={!name.trim() && !siteswap.trim()}
-        >
-          Save
-        </Button>
-        <Button size="xs" variant="subtle" onClick={onDone}>
-          Cancel
-        </Button>
-      </Group>
-    </Stack>
+    <form onSubmit={form.onSubmit((fields) => mutation.mutate(fields))}>
+      <Stack gap="xs" maw={520} data-tour="trick-edit-form">
+        <Group grow align="flex-start">
+          <TextInput label="Name" {...form.getInputProps('name')} />
+          <TextInput label="Siteswap" placeholder="e.g. 531" {...form.getInputProps('siteswap')} />
+        </Group>
+        <Textarea label="Description" autosize minRows={2} {...form.getInputProps('description')} />
+        <Group align="flex-end">
+          <DifficultyPicker
+            value={form.values.difficulty}
+            onChange={(v) => form.setFieldValue('difficulty', v)}
+          />
+          <NumberInput
+            label="Props"
+            min={1}
+            w={100}
+            {...form.getInputProps('numProps')}
+            onChange={(v) => form.setFieldValue('numProps', typeof v === 'number' ? v : '')}
+          />
+        </Group>
+        {error ? (
+          <Alert color={dangerColor} title="Could not save trick">
+            {error}
+          </Alert>
+        ) : null}
+        <Group gap="xs">
+          <Button size="xs" type="submit" loading={mutation.isPending}>
+            Save
+          </Button>
+          <Button size="xs" variant="subtle" onClick={onDone}>
+            Cancel
+          </Button>
+        </Group>
+      </Stack>
+    </form>
   )
 }
 
@@ -236,13 +243,17 @@ function LinkItem({
 
 function AddLinkForm({ trickId }: { trickId: string }) {
   const queryClient = useQueryClient()
-  const [kind, setKind] = useState<LinkKind>('source')
-  const [url, setUrl] = useState('')
-  const [label, setLabel] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const form = useForm({
+    mode: 'uncontrolled',
+    initialValues: { kind: 'source' as LinkKind, url: '', label: '' },
+    validate: {
+      url: matches(/^\s*https?:\/\//, 'A link starts with http:// or https://'),
+    },
+  })
 
   const add = useMutation({
-    mutationFn: () =>
+    mutationFn: ({ kind, url, label }: typeof form.values) =>
       addTrickLink(trickId, {
         id: uuidv7(),
         kind,
@@ -250,8 +261,8 @@ function AddLinkForm({ trickId }: { trickId: string }) {
         label: label.trim() || undefined,
       }),
     onSuccess: () => {
-      setUrl('')
-      setLabel('')
+      // The kind stays: links often come in a run of one kind.
+      form.setValues({ url: '', label: '' })
       setError(null)
       queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey })
     },
@@ -259,48 +270,51 @@ function AddLinkForm({ trickId }: { trickId: string }) {
   })
 
   return (
-    <Stack gap={4}>
-      <Group gap={4} wrap="nowrap">
-        <Select
-          size="xs"
-          w={110}
-          value={kind}
-          onChange={(v) => setKind((v ?? 'source') as LinkKind)}
-          data={[
-            { value: 'source', label: 'Source' },
-            { value: 'media', label: 'Media' },
-          ]}
-        />
-        <TextInput
-          size="xs"
-          placeholder="https://..."
-          value={url}
-          onChange={(e) => setUrl(e.currentTarget.value)}
-          flex={2}
-        />
-        <TextInput
-          size="xs"
-          placeholder="Label (optional)"
-          value={label}
-          onChange={(e) => setLabel(e.currentTarget.value)}
-          flex={1}
-        />
-        <Button
-          size="xs"
-          variant="light"
-          onClick={() => add.mutate()}
-          loading={add.isPending}
-          disabled={!/^https?:\/\//.test(url.trim())}
-        >
-          Add link
-        </Button>
-      </Group>
-      {error ? (
-        <Text size="xs" c={dangerColor}>
-          {error}
-        </Text>
-      ) : null}
-    </Stack>
+    <form onSubmit={form.onSubmit((values) => add.mutate(values))}>
+      <Stack gap={4}>
+        {/* Wraps on a phone: four controls do not fit one row there. */}
+        <Group gap={4} align="flex-start">
+          <Select
+            size="xs"
+            w={110}
+            aria-label="Link kind"
+            key={form.key('kind')}
+            {...form.getInputProps('kind')}
+            allowDeselect={false}
+            data={[
+              { value: 'source', label: 'Source' },
+              { value: 'media', label: 'Media' },
+            ]}
+          />
+          <TextInput
+            size="xs"
+            placeholder="https://..."
+            aria-label="Link URL"
+            key={form.key('url')}
+            {...form.getInputProps('url')}
+            flex={2}
+            miw={180}
+          />
+          <TextInput
+            size="xs"
+            placeholder="Label (optional)"
+            aria-label="Link label"
+            key={form.key('label')}
+            {...form.getInputProps('label')}
+            flex={1}
+            miw={120}
+          />
+          <Button size="xs" variant="light" type="submit" loading={add.isPending}>
+            Add link
+          </Button>
+        </Group>
+        {error ? (
+          <Text size="xs" c={dangerColor}>
+            {error}
+          </Text>
+        ) : null}
+      </Stack>
+    </form>
   )
 }
 
@@ -374,7 +388,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
 
   return (
     <Stack gap={4}>
-      <Group gap={4} wrap="nowrap">
+      <Group gap={4}>
         <Select
           size="xs"
           w={130}
@@ -403,6 +417,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
           value={target}
           onChange={setTarget}
           flex={1}
+          miw={160}
         />
         <Button
           size="xs"
@@ -580,7 +595,8 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
                   : 'Only you can see these'}
           </Text>
         </Group>
-        <Group align="flex-start" wrap="nowrap">
+        {/* The rating drops below the note on a phone, rather than squeezing it. */}
+        <Group align="flex-start">
           <Textarea
             placeholder="Cues, what to work on, how it felt..."
             autosize
@@ -592,6 +608,7 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
               debouncedSave({ note: value, difficulty })
             }}
             flex={1}
+            miw={220}
           />
           <DifficultyPicker
             label="My difficulty"
