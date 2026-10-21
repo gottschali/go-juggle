@@ -48,6 +48,8 @@ export interface SvgInteractive {
   setLayout(id: LayoutId): void
   setView(view: RenderView): void
   setForceConfig(cfg: ForceConfig): void
+  /** Lays the graph out again for a new drawing size, e.g. the container was resized. */
+  setSize(width: number, height: number): void
   onEdgeClick(cb: (edgeId: string) => void): void
   onNodeClick(cb: (nodeId: string) => void): void
   addNode(node: StateNode, anchorId?: string): void
@@ -61,8 +63,8 @@ export function mountSvgInteractive(
   container: SVGSVGElement,
   opts: SvgInteractiveOpts,
 ): SvgInteractive {
-  const width = opts.width ?? DEFAULT_WIDTH
-  const height = opts.height ?? DEFAULT_HEIGHT
+  let width = opts.width ?? DEFAULT_WIDTH
+  let height = opts.height ?? DEFAULT_HEIGHT
 
   let graph: StateGraphData = opts.graph
   let layoutId: LayoutId = opts.initialLayout
@@ -93,12 +95,35 @@ export function mountSvgInteractive(
   const g = svg.append('g')
   const edgesGroup = g.append('g').attr('class', 'edges')
   const nodesGroup = g.append('g').attr('class', 'nodes')
-  svg.call(
-    d3
-      .zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.3, 4])
-      .on('zoom', (ev) => g.attr('transform', ev.transform)),
-  )
+  // Until the user zooms or pans, the view fits the graph as a new layout
+  // settles; after that it is theirs.
+  let userZoomed = false
+  let fitting = true
+  const zoom = d3
+    .zoom<SVGSVGElement, unknown>()
+    .scaleExtent([0.3, 4])
+    .on('zoom', (ev) => {
+      if (ev.sourceEvent) userZoomed = true
+      g.attr('transform', ev.transform)
+    })
+  svg.call(zoom)
+
+  /** Zooms so every node shows, at most a little larger than life. */
+  function fitToView() {
+    if (userZoomed || nodes.length === 0) return
+    const pad = NODE_RADIUS + 8
+    const xs = nodes.map((n) => n.x ?? 0)
+    const ys = nodes.map((n) => n.y ?? 0)
+    const [minX, maxX] = [Math.min(...xs) - pad, Math.max(...xs) + pad]
+    const [minY, maxY] = [Math.min(...ys) - pad, Math.max(...ys) + pad]
+    const scale = Math.min(1.4, width / (maxX - minX), height / (maxY - minY))
+    svg.call(
+      zoom.transform,
+      d3.zoomIdentity
+        .translate((width - scale * (minX + maxX)) / 2, (height - scale * (minY + maxY)) / 2)
+        .scale(scale),
+    )
+  }
 
   let edgeEls: d3.Selection<SVGGElement, SimLink, SVGGElement, unknown>
   let nodeEls: d3.Selection<SVGGElement, SimNode, SVGGElement, unknown>
@@ -261,10 +286,18 @@ export function mountSvgInteractive(
       handle = null
     }
     const layout = getLayout(layoutId)
+    fitting = true
     if (layout.kind === 'simulation') {
       handle = (layout as SimulationLayout).create(nodes, links, { width, height })
       handle.setConfig(currentForceConfig, 0)
-      handle.onTick(renderFrame)
+      handle.onTick(() => {
+        renderFrame()
+        if (fitting) fitToView()
+      })
+      // Settled: stop following it, so dragging a node later does not move the view.
+      handle.simulation.on('end.fit', () => {
+        fitting = false
+      })
     } else {
       const positions = layout.compute(graph, { width, height })
       for (const n of nodes) {
@@ -275,6 +308,7 @@ export function mountSvgInteractive(
         }
       }
       renderFrame()
+      fitToView()
     }
     attachDrag()
   }
@@ -314,6 +348,15 @@ export function mountSvgInteractive(
   function setView(next: RenderView) {
     view = next
     nodeEls?.style('cursor', () => (view.readOnly ? null : 'pointer'))
+    applyView()
+  }
+
+  function setSize(nextWidth: number, nextHeight: number) {
+    if (nextWidth === width && nextHeight === height) return
+    width = nextWidth
+    height = nextHeight
+    svg.attr('viewBox', `0 0 ${width} ${height}`)
+    place()
     applyView()
   }
 
@@ -387,6 +430,7 @@ export function mountSvgInteractive(
     setLayout,
     setView,
     setForceConfig,
+    setSize,
     onEdgeClick: (cb) => {
       edgeClickCb = cb
     },

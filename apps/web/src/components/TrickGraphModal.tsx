@@ -9,6 +9,7 @@ import {
   Stack,
   Text,
 } from '@mantine/core'
+import { useElementSize } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import * as d3 from 'd3'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -19,8 +20,14 @@ import { truncate } from '../lib/text'
 import { layoutTrickGraph, type TrickGraphLink, type TrickGraphNode } from '../lib/trickGraph'
 import { dangerColor, referenceColors, sharedTrickColor, themeVar } from '../colors'
 
-const WIDTH = 960
-const HEIGHT = 620
+/**
+ * The drawing's height for a given width: landscape on a wide screen, and
+ * portrait on a phone, where the screen is tall and narrow. Laid out at its
+ * real size, the graph keeps its labels readable instead of being drawn for
+ * a desktop and scaled down to a third.
+ */
+const graphHeight = (width: number) =>
+  Math.round(width < 600 ? Math.min(width * 1.4, 560) : Math.min(width * 0.65, 620))
 const NODE_RADIUS = 7
 
 const kindStyles: Record<ReferenceKind, { label: string; color: string; dash?: string }> = {
@@ -44,6 +51,8 @@ function TrickGraphView({
   onPick: (id: string) => void
 }) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const { ref: boxRef, width } = useElementSize()
+  const height = graphHeight(width)
   // Clicks read the latest onPick without redrawing the graph for a new one.
   const pickRef = useRef(onPick)
   useEffect(() => {
@@ -51,6 +60,8 @@ function TrickGraphView({
   })
 
   useEffect(() => {
+    // Not measured yet: lay out once the box has a width.
+    if (width === 0) return
     const svg = d3.select(svgRef.current!)
     svg.selectAll('*').remove()
     const simNodes: SimNode[] = nodes.map((n) => ({ ...n }))
@@ -128,8 +139,8 @@ function TrickGraphView({
       )
       .force('charge', d3.forceManyBody().strength(-260))
       .force('collide', d3.forceCollide(34))
-      .force('x', d3.forceX(WIDTH / 2).strength(0.05))
-      .force('y', d3.forceY(HEIGHT / 2).strength(0.05))
+      .force('x', d3.forceX(width / 2).strength(0.05))
+      .force('y', d3.forceY(height / 2).strength(0.05))
     const draw = () => {
       edge.attr('d', (d) => {
         const s = d.source as SimNode
@@ -157,11 +168,11 @@ function TrickGraphView({
       Math.min(...ys) - 30,
       Math.max(...ys) + 30,
     ]
-    const scale = Math.min(1.4, WIDTH / (maxX - minX), HEIGHT / (maxY - minY))
+    const scale = Math.min(1.4, width / (maxX - minX), height / (maxY - minY))
     svg.call(
       zoom.transform,
       d3.zoomIdentity
-        .translate((WIDTH - scale * (minX + maxX)) / 2, (HEIGHT - scale * (minY + maxY)) / 2)
+        .translate((width - scale * (minX + maxX)) / 2, (height - scale * (minY + maxY)) / 2)
         .scale(scale),
     )
     simulation.on('tick', draw)
@@ -189,15 +200,12 @@ function TrickGraphView({
       simulation.stop()
       svg.selectAll('*').remove()
     }
-  }, [nodes, links])
+  }, [nodes, links, width, height])
 
   return (
-    <svg
-      ref={svgRef}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      width="100%"
-      style={{ display: 'block', maxHeight: '70vh' }}
-    />
+    <div ref={boxRef}>
+      <svg ref={svgRef} width="100%" height={height} style={{ display: 'block' }} />
+    </div>
   )
 }
 
