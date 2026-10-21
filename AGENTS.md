@@ -21,6 +21,13 @@ Frontend development uses the Vite dev server with hot reload, proxying `/api` t
 cd apps/web && pnpm run dev   # http://localhost:5173 (run `make dev` alongside)
 ```
 
+Storybook shows components in isolation, with the app's providers and theme (`apps/web/.storybook/preview.tsx`) and the API mocked by MSW (`.storybook/msw-handlers.ts`), so it needs no backend. Stories sit next to their component (`Foo.stories.tsx`). `.claude/launch.json` has a `storybook` preview for showing UI changes on a PR.
+
+```bash
+cd apps/web && pnpm run storybook        # http://localhost:6006
+cd apps/web && pnpm run test-storybook   # every story as a vitest test in headless Chromium
+```
+
 ### Database
 
 The trick library, lists, and practice log need Postgres; the siteswap endpoints work without it. `cmd/devdb` runs Postgres in a podman/docker container with a dev and a test database.
