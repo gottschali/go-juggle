@@ -165,7 +165,13 @@ function App() {
         <AppShell.Header>
           <Group h="100%" px="md" justify="space-between">
             <Group>
-              <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
+              <Burger
+                opened={opened}
+                onClick={toggle}
+                hiddenFrom="sm"
+                size="sm"
+                aria-label="Toggle navigation"
+              />
               <Group gap="xs">
                 <Anchor component={Link} to="/" c="inherit" underline="never">
                   <Group gap="xs">

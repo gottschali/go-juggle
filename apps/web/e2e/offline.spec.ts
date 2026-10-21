@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { navLink } from './nav'
 
 // The siteswap library runs locally as a WASM module, so everything except
 // the server-rendered graph SVG keeps working without a network connection
@@ -29,7 +30,7 @@ test('info and generator keep working offline', async ({ page, context }) => {
   await expect(page.getByText('744', { exact: true }).first()).toBeVisible()
 
   // Client-side navigation, then a full generator run, all offline.
-  await page.getByRole('navigation').getByRole('link', { name: 'Generator', exact: true }).click()
+  await (await navLink(page, 'Generator')).click()
   await page.getByRole('button', { name: /generate/i }).click()
   await expect(page.getByText(/Found \d+ siteswaps/)).toBeVisible({
     timeout: 30_000,
