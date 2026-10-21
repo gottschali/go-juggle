@@ -19,6 +19,7 @@ import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { ChallengeBar, ChallengeStatusCell } from './SiteswapChallenge'
 import { SiteswapLink } from './SiteswapLink'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
+import { PatternPreview } from './PatternPreview'
 
 // leaflet is only needed here (and on the PLZ page), keep it out of the main bundle
 const MountainMap = lazy(() => import('./MountainMap'))
@@ -109,6 +110,7 @@ export function MountainSiteswapsPanel() {
         idAccessor="name"
         verticalSpacing={6}
         highlightOnHover
+        renderCardAside={(entry) => <PatternPreview pattern={entry.siteswap} />}
         renderCard={(entry) => (
           <Group gap="sm" wrap="nowrap" align="flex-start">
             <MountainThumbnail entry={entry} height={48} />

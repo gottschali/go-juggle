@@ -54,6 +54,7 @@ import {
 import { PracticeLogTable } from '../components/PracticeLogTable'
 import { ResponsiveDataTable } from '../components/ResponsiveDataTable'
 import { TrickCard } from '../components/TrickTable'
+import { PatternPreview } from '../components/PatternPreview'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import type { TrickRow } from '../lib/trickFilter'
 import type { DataTableSortStatus } from 'mantine-datatable'
@@ -179,6 +180,9 @@ function TricksTab() {
       highlightOnHover
       verticalSpacing={4}
       renderCard={(row) => <TrickCard row={row} linked withoutLastPracticed />}
+      renderCardAside={({ trick }) =>
+        trick.siteswap ? <PatternPreview pattern={trick.siteswap} /> : null
+      }
       columns={[
         {
           accessor: 'name',
