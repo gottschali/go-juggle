@@ -28,9 +28,9 @@
 }
 
 .bottom {
-  bottom: var(--mantine-spacing-md);
+  bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
 }
 
 .top {
-  top: calc(64px + var(--mantine-spacing-md));
+  top: calc(var(--app-shell-header-height, 64px) + var(--mantine-spacing-md));
 }
