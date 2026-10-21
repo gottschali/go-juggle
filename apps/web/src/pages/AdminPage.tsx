@@ -353,7 +353,7 @@ function Users({ selfId }: { selfId: string }) {
  * The admin panel: account statistics and actions on accounts. Only for
  * admins; the API refuses everyone else too.
  */
-export function AdminPage() {
+export default function AdminPage() {
   const meQuery = useCurrentUser()
   const me = meQuery.data
   if (meQuery.isLoading) return null

@@ -56,6 +56,10 @@ const jifSchema = (): Plugin => {
   }
 }
 
+// Cache-name prefix for the on-demand WASM cache; the app clears the
+// caches older builds left behind (src/lib/appUpdate.ts).
+const WASM_CACHE_PREFIX = 'wasm-'
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const base = normalizeBase(env.VITE_BASE_PATH)
@@ -133,15 +137,16 @@ export default defineConfig(({ mode }) => {
           // route (no hashed workbox-*.js sibling to whitelist).
           inlineWorkboxRuntime: true,
           sourcemap: false,
-          // Precache the app shell plus the Go WASM artifact so siteswap
-          // computations keep working offline. The wasm is ~6.8 MB (go1.26),
-          // above workbox's 2 MB default limit. Some headroom above the
-          // current size: it's grown before as siteswap features were added
-          // and will again.
-          globPatterns: ['**/*.{js,css,html,svg,png,wasm,json}'],
+          // Precache the app shell: every chunk, so a mini app opened
+          // offline still has its code. The Go WASM artifact is explicitly
+          // not in here (see runtimeCaching below).
+          globPatterns: ['**/*.{js,css,html,svg,png,json}'],
           // mockServiceWorker.js is Storybook's mocked API, not the app's.
           globIgnores: ['flags/**', 'mockServiceWorker.js'],
-          maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+          // The biggest precached file is the Mantine stylesheet, a few
+          // hundred KB; this is headroom over workbox's 2 MB default for a
+          // chunk that grows, not a licence to precache something huge.
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//, /^\/static\//],
           runtimeCaching: [
@@ -153,6 +158,24 @@ export default defineConfig(({ mode }) => {
               options: {
                 cacheName: 'flags',
                 expiration: { maxEntries: 400 },
+              },
+            },
+            {
+              // The Go WASM module is ~6.8 MB, and a visitor who never opens
+              // a siteswap tool never needs it, so it is fetched on first
+              // real use (siteswap-core instantiates it in a worker) rather
+              // than precached, and kept for offline use afterwards.
+              //
+              // siteswap.wasm carries no content hash, so the build's version
+              // is in the cache name instead: a new deployment fetches the
+              // module it shipped with rather than reusing the old one.
+              // `clearStaleWasmCaches` (src/lib/appUpdate.ts) drops the
+              // caches earlier versions left behind.
+              urlPattern: /\/wasm\/.*\.wasm$/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: `${WASM_CACHE_PREFIX}${version}`,
+                expiration: { maxEntries: 1 },
               },
             },
           ],

@@ -8,7 +8,7 @@ import { cssVariablesResolver } from './colors'
 import { theme } from './theme'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { HTTPError } from 'ky'
-import { StrictMode } from 'react'
+import { StrictMode, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 import App from './App'
@@ -19,10 +19,8 @@ import { RouterErrorPage } from './components/RouterErrorPage'
 import './index.css'
 import { Dashboard } from './pages/Dashboard'
 import { MiniAppPage } from './pages/MiniAppPage'
-import { ProfilePage } from './pages/ProfilePage'
-import { AdminPage } from './pages/AdminPage'
-import { StaticPage } from './pages/StaticPage'
-import { HelpPage } from './pages/HelpPage'
+import { AdminPage, HelpPage, ProfilePage, StaticPage } from './pages/lazyPages'
+import { clearStaleWasmCaches } from './lib/appUpdate'
 import { emitTourEvent } from './lib/tour'
 
 const queryClient = new QueryClient({
@@ -53,13 +51,19 @@ const routerBasename = baseUrl === '/' ? '/' : baseUrl.replace(/\/$/, '')
 // One route per registered mini app, wrapped in the standard page chrome --
 // except fullBleed apps (e.g. a canvas-heavy harness), which render as-is so
 // they aren't squeezed into the title/description/Container layout.
+//
+// The page itself is imported on first render (App.tsx holds the Suspense
+// boundary): one chunk per mini app, none of them in the entry chunk. An
+// app's sub-routes share the one element, so moving between them (a trick
+// list and a trick on it) doesn't remount the page.
 const appRoutes = [...apps, ...devApps].flatMap((app) => {
   const path = app.to.replace(/^\//, '')
+  const Page = lazy(app.load!)
   const element = app.fullBleed ? (
-    app.page
+    <Page />
   ) : (
     <MiniAppPage title={app.label} description={app.pageDescription ?? app.description}>
-      {app.page}
+      <Page />
     </MiniAppPage>
   )
   return [path, ...(app.subRoutes ?? []).map((sub) => `${path}/${sub}`)].map((p) => ({
@@ -92,6 +96,10 @@ const router = createBrowserRouter(
   ],
   { basename: routerBasename },
 )
+
+// The WASM module's cache is named after the build that fetched it, so a
+// deployment leaves the previous one (~7 MB) behind with nothing to read it.
+void clearStaleWasmCaches()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

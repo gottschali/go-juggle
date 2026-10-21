@@ -643,7 +643,7 @@ function Profile() {
 }
 
 /** The signed-in user's profile: their tricks, lists, goals, and practice totals. */
-export function ProfilePage() {
+export default function ProfilePage() {
   return (
     <Container size="lg">
       <RequireSession>

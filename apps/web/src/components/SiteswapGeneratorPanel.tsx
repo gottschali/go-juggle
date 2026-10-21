@@ -110,7 +110,7 @@ function FilterModeRadio({
   )
 }
 
-export function SiteswapGeneratorPanel() {
+export default function SiteswapGeneratorPanel() {
   const [searchParams, setSearchParams] = useSearchParams()
   const initialFilterModes = useMemo(() => parseFilterModes(searchParams.get('filter')), []) // eslint-disable-line react-hooks/exhaustive-deps
 

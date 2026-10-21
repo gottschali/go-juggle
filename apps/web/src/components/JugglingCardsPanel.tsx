@@ -20,7 +20,7 @@ const REFERENCES: Reference[] = [
   },
 ]
 
-export function JugglingCardsPanel() {
+export default function JugglingCardsPanel() {
   const [searchParams] = useSearchParams()
   const [balls, setBalls] = useState(3)
   const [multiplex, setMultiplex] = useState(1)

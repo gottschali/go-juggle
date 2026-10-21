@@ -990,7 +990,7 @@ function ListsOrDetail() {
  * order. Only the owner can change a list. Other apps can also show
  * results here as an unsaved, temporary list (?view=temporary).
  */
-export function TrickListsPanel() {
+export default function TrickListsPanel() {
   // A temporary list (#92) needs no account: it's never stored.
   const location = useLocation()
   const temporary = temporaryListFromState(location.state)

@@ -24,6 +24,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useAudioPracticeLog } from '../hooks/useAudioPracticeLog'
 import { AudioPracticeMode, RunLogCell } from './AudioPracticeMode'
 import classes from './AudioCounterPanel.module.css'
+import { PlaceholderPanel } from './PlaceholderPanel'
 import { dangerColor, neutralColor } from '../colors'
 
 /**
@@ -33,7 +34,7 @@ import { dangerColor, neutralColor } from '../colors'
  * same offline analysis. Logged in, completed runs can be logged to the
  * user's practice as they finish (see AudioPracticeMode).
  */
-export function AudioCounterPanel() {
+export default function AudioCounterPanel() {
   const loggedIn = Boolean(useCurrentUser().data)
   const practice = useAudioPracticeLog(loggedIn)
   const {
@@ -182,4 +183,9 @@ export function AudioCounterPanel() {
       ) : null}
     </Stack>
   )
+}
+
+/** The dashboard card's view: counting needs the microphone, so it only invites. */
+export function AudioCounterCard() {
+  return <PlaceholderPanel status="Open the Audio Counter to count catches live from the mic." />
 }

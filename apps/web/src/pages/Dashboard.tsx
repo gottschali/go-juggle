@@ -12,8 +12,9 @@ import {
   VisuallyHidden,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { Link } from 'react-router-dom'
+import { JugglingLoaderSuspense } from '../components/JugglingLoader'
 import { MiniAppCard } from '../components/MiniAppCard'
 import { PlaceholderPanel } from '../components/PlaceholderPanel'
 import { PracticeActivity } from '../components/PracticeActivity'
@@ -112,7 +113,7 @@ interface DashboardCard {
   status?: string
   // Route to the standalone mini app, if any (the "more" placeholder has none).
   to?: string
-  panel: React.ReactNode
+  Panel: ComponentType
 }
 
 // Cards are driven by the shared app registry, plus a dashboard-only placeholder.
@@ -123,15 +124,59 @@ const dashboardCards: DashboardCard[] = [
     description: app.description,
     status: app.status,
     to: app.to,
-    panel: app.panel ?? app.page,
+    Panel: lazy(app.loadPanel ?? app.load!),
   })),
   {
     id: 'more',
     title: 'More coming',
     description: 'More mini apps are in the works...',
-    panel: <PlaceholderPanel status="Stay tuned." />,
+    Panel: () => <PlaceholderPanel status="Stay tuned." />,
   },
 ]
+
+/** How far ahead of the viewport a card's panel starts loading. */
+const PANEL_PRELOAD_MARGIN = '200px'
+
+/**
+ * A card's panel, mounted the first time the card comes near the viewport.
+ * Every panel is its own chunk, so mounting all of them at once would pull
+ * the whole app down on the dashboard; this way a visitor fetches the tools
+ * they actually scroll to.
+ */
+function DeferredPanel({ Panel }: { Panel: ComponentType }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const element = ref.current
+    // No observer (older browsers, jsdom): show everything, as before.
+    if (!element || typeof IntersectionObserver === 'undefined') {
+      setVisible(true)
+      return
+    }
+    const observer: IntersectionObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        setVisible(true)
+        // Nothing to watch for anymore: the panel stays mounted.
+        observer.disconnect()
+      },
+      { rootMargin: PANEL_PRELOAD_MARGIN },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <div ref={ref}>
+      {visible ? (
+        <JugglingLoaderSuspense message="Loading...">
+          <Panel />
+        </JugglingLoaderSuspense>
+      ) : null}
+    </div>
+  )
+}
 
 const dashboardOrderStorageKey = 'go-juggle-dashboard-order'
 const defaultDashboardOrder = dashboardCards.map((card) => card.id)
@@ -239,7 +284,7 @@ export function Dashboard() {
                 </Group>
               }
             >
-              {card.panel}
+              <DeferredPanel Panel={card.Panel} />
             </MiniAppCard>
           )
         })}

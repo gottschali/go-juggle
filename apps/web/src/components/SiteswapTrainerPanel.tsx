@@ -7,7 +7,9 @@ interface SiteswapTrainerPanelProps {
   defaultPattern?: string
 }
 
-export function SiteswapTrainerPanel({ defaultPattern = '97531' }: SiteswapTrainerPanelProps) {
+export default function SiteswapTrainerPanel({
+  defaultPattern = '97531',
+}: SiteswapTrainerPanelProps) {
   const [searchParams] = useSearchParams()
   const [pattern, setPattern] = useState(() => searchParams.get('pattern') ?? defaultPattern)
 

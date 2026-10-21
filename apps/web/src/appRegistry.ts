@@ -22,24 +22,7 @@ import {
   TrickListsIcon,
   type Icon,
 } from './icons'
-import type { ReactNode } from 'react'
-import { AnimatorPanel } from './components/AnimatorPanel'
-import { AudioCounterPanel } from './components/AudioCounterPanel'
-import { JugglingCardsPanel } from './components/JugglingCardsPanel'
-import { MountainSiteswapsPanel } from './components/MountainSiteswapsPanel'
-import { PatternAnimatorHarness } from './components/PatternAnimatorHarness'
-import { PlaceholderPanel } from './components/PlaceholderPanel'
-import { PlzSiteswapsPanel } from './components/PlzSiteswapsPanel'
-import { PracticeLogPanel } from './components/PracticeLogPanel'
-import { SiteswapDiagramPanel } from './components/SiteswapDiagramPanel'
-import { SiteswapExplorerPanel } from './components/SiteswapExplorerPanel'
-import { SiteswapGeneratorPanel } from './components/SiteswapGeneratorPanel'
-import { SiteswapGraphPanel } from './components/SiteswapGraphPanel'
-import { SiteswapInfoPanel } from './components/SiteswapInfoPanel'
-import { SiteswapMatrixPanel } from './components/SiteswapMatrixPanel'
-import { SiteswapTrainerPanel } from './components/SiteswapTrainerPanel'
-import { TrickLibraryPanel } from './components/TrickLibraryPanel'
-import { TrickListsPanel } from './components/TrickListsPanel'
+import type { ComponentType } from 'react'
 
 /**
  * Single source of truth for the mini apps: label, route, icon, descriptions,
@@ -58,8 +41,12 @@ export interface AppMeta {
   status?: string
   /** Longer description shown on the standalone mini-app page. */
   pageDescription?: string
-  /** Content of the standalone mini-app page. */
-  page?: ReactNode
+  /**
+   * The standalone mini-app page, imported on demand so its code (and its
+   * dependencies) stay out of the entry chunk. Routes are built from this
+   * in main.tsx; only the dashboard and the app shell load eagerly.
+   */
+  load?: () => Promise<{ default: ComponentType }>
   /** Skip the title/description/Container wrapper (e.g. a full-canvas harness). */
   fullBleed?: boolean
   /**
@@ -67,8 +54,8 @@ export interface AppMeta {
    * for a trick's own page; the page reads the parameter.
    */
   subRoutes?: string[]
-  /** Dashboard card content when it differs from `page` (e.g. a compact view). */
-  panel?: ReactNode
+  /** Dashboard card content when it differs from the page (e.g. a compact view). */
+  loadPanel?: () => Promise<{ default: ComponentType }>
 }
 
 /** The home/dashboard entry. Shown in the nav, but not as a dashboard card. */
@@ -90,8 +77,9 @@ export const siteswapTools: AppMeta[] = [
     Icon: SiteswapInfoIcon,
     description: 'Inspect siteswap properties and validation details.',
     pageDescription: 'Analyze siteswap patterns, computed locally in your browser.',
-    page: <SiteswapInfoPanel />,
-    panel: <SiteswapInfoPanel compact />,
+    load: () => import('./components/SiteswapInfoPanel'),
+    loadPanel: () =>
+      import('./components/SiteswapInfoPanel').then((m) => ({ default: m.SiteswapInfoCard })),
   },
   {
     id: 'generator',
@@ -102,7 +90,7 @@ export const siteswapTools: AppMeta[] = [
     description: 'Generate siteswap patterns from constraints.',
     pageDescription:
       'Generate siteswap patterns from constraints, computed locally in your browser.',
-    page: <SiteswapGeneratorPanel />,
+    load: () => import('./components/SiteswapGeneratorPanel'),
   },
   {
     id: 'graph',
@@ -112,7 +100,7 @@ export const siteswapTools: AppMeta[] = [
     Icon: StateGraphIcon,
     description: 'Render a state graph for a props/height configuration.',
     pageDescription: 'Render the full state graph for a props/height configuration.',
-    page: <SiteswapGraphPanel />,
+    load: () => import('./components/SiteswapGraphPanel'),
   },
   {
     id: 'diagram',
@@ -123,7 +111,7 @@ export const siteswapTools: AppMeta[] = [
     description: 'Generate transition tables.',
     pageDescription:
       "Explore the state-transition diagram: highlight a siteswap's path or walk the corridors to discover patterns.",
-    page: <SiteswapDiagramPanel />,
+    load: () => import('./components/SiteswapDiagramPanel'),
   },
   {
     id: 'matrix',
@@ -133,7 +121,7 @@ export const siteswapTools: AppMeta[] = [
     Icon: MatrixIcon,
     description: 'Pick a pattern from a matrix.',
     pageDescription: "Pick a pattern by highlighting one cell per column (Probert's matrix).",
-    page: <SiteswapMatrixPanel />,
+    load: () => import('./components/SiteswapMatrixPanel'),
   },
   {
     id: 'explorer',
@@ -144,7 +132,7 @@ export const siteswapTools: AppMeta[] = [
     description: 'Build new patterns by swapping landing sites.',
     pageDescription:
       'Build new patterns by swapping landing sites, derive any target, and map the pattern graph.',
-    page: <SiteswapExplorerPanel />,
+    load: () => import('./components/SiteswapExplorerPanel'),
   },
   {
     id: 'cards',
@@ -155,7 +143,7 @@ export const siteswapTools: AppMeta[] = [
     description: 'Create juggling patterns using cards.',
     pageDescription:
       'Build multiplex juggling patterns from Butler-Choi-Kim-Seo cards, or import a siteswap to see its cards.',
-    page: <JugglingCardsPanel />,
+    load: () => import('./components/JugglingCardsPanel'),
   },
 ]
 
@@ -171,7 +159,7 @@ export const practiceApps: AppMeta[] = [
     pageDescription:
       'Plan what to practise and keep routines you run again, log practice sessions and attempts, and let spaced repetition say which tricks are due.',
     subRoutes: ['sessions/:sessionId', 'plans/:planId', 'templates/:templateId'],
-    page: <PracticeLogPanel />,
+    load: () => import('./components/PracticeLogPanel'),
   },
   {
     id: 'tricks',
@@ -182,7 +170,7 @@ export const practiceApps: AppMeta[] = [
     description: 'Create and organize your tricks.',
     pageDescription: 'Keep track of your trick inventory and the tricks you are learning.',
     subRoutes: [':trickId'],
-    page: <TrickLibraryPanel />,
+    load: () => import('./components/TrickLibraryPanel'),
   },
   {
     id: 'lists',
@@ -194,7 +182,7 @@ export const practiceApps: AppMeta[] = [
     pageDescription:
       'Collect tricks into ordered lists you can keep private, share by link or publish, set goals on the tricks you put on them, and browse the built-in lists such as the Library of Juggling.',
     subRoutes: [':listId'],
-    page: <TrickListsPanel />,
+    load: () => import('./components/TrickListsPanel'),
   },
   {
     id: 'trainer',
@@ -205,7 +193,7 @@ export const practiceApps: AppMeta[] = [
     description: 'Practise a pattern as a sliding reel of throws.',
     pageDescription:
       'Practise a pattern as a sliding reel of throws with adjustable tempo and an optional metronome.',
-    page: <SiteswapTrainerPanel />,
+    load: () => import('./components/SiteswapTrainerPanel'),
   },
 ]
 
@@ -226,8 +214,9 @@ export const devApps: AppMeta[] = [
     description: 'Count juggling catches in real time from the microphone.',
     pageDescription:
       'Counts juggling catches in real time from the microphone. Grant mic access and start juggling; the tracker locks onto the rhythm and keeps counting through quiet catches.',
-    page: <AudioCounterPanel />,
-    panel: <PlaceholderPanel status="Open the Audio Counter to count catches live from the mic." />,
+    load: () => import('./components/AudioCounterPanel'),
+    loadPanel: () =>
+      import('./components/AudioCounterPanel').then((m) => ({ default: m.AudioCounterCard })),
   },
   {
     id: 'pattern-animator',
@@ -238,7 +227,7 @@ export const devApps: AppMeta[] = [
     description: '3D juggler animation engine prototype -- dev harness, not production.',
     pageDescription:
       '3D juggler animation engine prototype: the development harness for the animator packages.',
-    page: <PatternAnimatorHarness />,
+    load: () => import('./components/PatternAnimatorHarness'),
     fullBleed: true,
   },
   {
@@ -249,7 +238,7 @@ export const devApps: AppMeta[] = [
     Icon: PlzIcon,
     description: 'Swiss postal codes that are valid siteswaps.',
     pageDescription: 'Swiss postal codes that are valid siteswaps. Collect them all!',
-    page: <PlzSiteswapsPanel />,
+    load: () => import('./components/PlzSiteswapsPanel'),
   },
   {
     id: 'mountains',
@@ -259,7 +248,7 @@ export const devApps: AppMeta[] = [
     Icon: MountainsIcon,
     description: 'Swiss mountains whose height is a valid siteswap.',
     pageDescription: 'Swiss mountains whose height in metres is a valid siteswap.',
-    page: <MountainSiteswapsPanel />,
+    load: () => import('./components/MountainSiteswapsPanel'),
   },
   {
     id: 'animator',
@@ -269,7 +258,7 @@ export const devApps: AppMeta[] = [
     Icon: AnimatorIcon,
     description: 'Preview and export a state-graph walk animation.',
     pageDescription: 'Preview and export a state-graph walk animation for a siteswap pattern.',
-    page: <AnimatorPanel />,
+    load: () => import('./components/AnimatorPanel'),
   },
 ]
 

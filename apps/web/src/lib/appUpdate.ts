@@ -88,3 +88,26 @@ export function watchForUpdates(onAvailable: () => void): () => void {
 
 /** How often an open app looks for a newer version on its own. */
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
+
+/**
+ * The on-demand cache the service worker keeps the Go WASM module in. The
+ * artifact's name has no content hash, so the build's version is in the
+ * cache name instead and a new deployment starts a new cache (see the
+ * runtimeCaching entry in vite.config.ts).
+ */
+const wasmCachePrefix = 'wasm-'
+
+/**
+ * Deletes the WASM caches earlier versions of the app left behind. Each
+ * holds ~7 MB, and nothing reads them once this build's cache is in use.
+ */
+export async function clearStaleWasmCaches(): Promise<void> {
+  if (typeof caches === 'undefined') return
+  const current = `${wasmCachePrefix}${__APP_VERSION__}`
+  const names = await caches.keys()
+  await Promise.all(
+    names
+      .filter((name) => name.startsWith(wasmCachePrefix) && name !== current)
+      .map((name) => caches.delete(name)),
+  )
+}

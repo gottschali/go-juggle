@@ -28,7 +28,7 @@ function settle(graph: StateGraphData, forceConfig: ForceConfig): Positions {
   return positions
 }
 
-export function AnimatorPanel() {
+export default function AnimatorPanel() {
   const [propsValue, setPropsValue] = useState<number | string>(3)
   const [heightValue, setHeightValue] = useState<number | string>(5)
   const [pattern, setPattern] = useState('531')

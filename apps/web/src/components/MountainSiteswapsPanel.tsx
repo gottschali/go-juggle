@@ -44,7 +44,7 @@ function MountainName({ entry }: { entry: MountainEntry }) {
   )
 }
 
-export function MountainSiteswapsPanel() {
+export default function MountainSiteswapsPanel() {
   const [search, setSearch] = useState('')
   const [saving, setSaving] = useState(false)
   const loggedIn = Boolean(useCurrentUser().data)
