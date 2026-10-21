@@ -1,0 +1,187 @@
+import {
+  ActionIcon,
+  Center,
+  Checkbox,
+  Group,
+  Loader,
+  Pagination,
+  Paper,
+  Select,
+  Stack,
+  Text,
+  UnstyledButton,
+} from '@mantine/core'
+import {
+  DataTable,
+  getRecordId,
+  type DataTableColumn,
+  type DataTableProps,
+  type DataTableSortStatus,
+} from 'mantine-datatable'
+import type { MouseEvent, ReactNode } from 'react'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { SortAscendingIcon, SortDescendingIcon } from '../icons'
+import classes from './ResponsiveDataTable.module.css'
+
+/**
+ * The DataTable props the phone layout reads. DataTableProps is a union
+ * (pagination, sorting and selection are each all-or-nothing), so they are
+ * picked from it loosely here rather than destructured.
+ */
+interface CardModeProps<T> {
+  records?: T[]
+  columns?: DataTableColumn<T>[]
+  idAccessor?: DataTableProps<T>['idAccessor']
+  fetching?: boolean
+  noRecordsText?: string
+  sortStatus?: DataTableSortStatus<T>
+  onSortStatusChange?: (status: DataTableSortStatus<T>) => void
+  page?: number
+  onPageChange?: (page: number) => void
+  totalRecords?: number
+  recordsPerPage?: number
+  selectedRecords?: T[]
+  onSelectedRecordsChange?: (records: T[]) => void
+  onRowClick?: (params: { record: T; index: number; event: MouseEvent }) => void
+}
+
+export type ResponsiveDataTableProps<T> = DataTableProps<T> & {
+  /**
+   * One record as a card, for a phone. A table's columns do not fit there
+   * and scrolling one sideways hides most of it, so each row becomes a
+   * card: lead with what identifies the record, then a line of the rest.
+   */
+  renderCard: (record: T) => ReactNode
+}
+
+/**
+ * A mantine-datatable DataTable that becomes a list of cards below the
+ * sm breakpoint. Sorting, paging, selection and row clicks carry over:
+ * the sortable columns become a sort menu, row checkboxes a checkbox per
+ * card. Everything else is the DataTable's, unchanged, on a wider screen.
+ */
+export function ResponsiveDataTable<T>({ renderCard, ...props }: ResponsiveDataTableProps<T>) {
+  const isMobile = useIsMobile()
+  if (!isMobile) return <DataTable<T> {...(props as DataTableProps<T>)} />
+  return <DataCards<T> {...(props as CardModeProps<T>)} renderCard={renderCard} />
+}
+
+function DataCards<T>({
+  records = [],
+  columns = [],
+  idAccessor = 'id',
+  fetching,
+  noRecordsText = 'No records',
+  sortStatus,
+  onSortStatusChange,
+  page,
+  onPageChange,
+  totalRecords,
+  recordsPerPage,
+  selectedRecords,
+  onSelectedRecordsChange,
+  onRowClick,
+  renderCard,
+}: CardModeProps<T> & { renderCard: (record: T) => ReactNode }) {
+  const idOf = (record: T) => String(getRecordId(record, idAccessor))
+  const sortable = columns.filter((c) => c.sortable)
+  const selectedIds = new Set((selectedRecords ?? []).map(idOf))
+  const toggle = (record: T) => {
+    if (!onSelectedRecordsChange) return
+    const id = idOf(record)
+    onSelectedRecordsChange(
+      selectedIds.has(id)
+        ? (selectedRecords ?? []).filter((r) => idOf(r) !== id)
+        : [...(selectedRecords ?? []), record],
+    )
+  }
+  const pages =
+    totalRecords !== undefined && recordsPerPage ? Math.ceil(totalRecords / recordsPerPage) : 0
+  const label = (c: DataTableColumn<T>) =>
+    typeof c.title === 'string' ? c.title : String(c.accessor)
+
+  return (
+    <Stack gap="xs">
+      {sortStatus && onSortStatusChange && sortable.length > 0 ? (
+        <Group gap={4} justify="flex-end">
+          <Select
+            size="xs"
+            aria-label="Sort by"
+            data={sortable.map((c) => ({ value: String(c.accessor), label: label(c) }))}
+            value={String(sortStatus.columnAccessor)}
+            onChange={(accessor) =>
+              accessor && onSortStatusChange({ ...sortStatus, columnAccessor: accessor })
+            }
+            allowDeselect={false}
+            w={170}
+          />
+          <ActionIcon
+            variant="default"
+            size="input-xs"
+            aria-label={sortStatus.direction === 'asc' ? 'Sorted ascending' : 'Sorted descending'}
+            onClick={() =>
+              onSortStatusChange({
+                ...sortStatus,
+                direction: sortStatus.direction === 'asc' ? 'desc' : 'asc',
+              })
+            }
+          >
+            {sortStatus.direction === 'asc' ? (
+              <SortAscendingIcon size={14} />
+            ) : (
+              <SortDescendingIcon size={14} />
+            )}
+          </ActionIcon>
+        </Group>
+      ) : null}
+
+      {fetching && records.length === 0 ? (
+        <Center mih={120}>
+          <Loader size="sm" />
+        </Center>
+      ) : records.length === 0 ? (
+        <Center mih={120}>
+          <Text size="sm" c="dimmed">
+            {noRecordsText}
+          </Text>
+        </Center>
+      ) : (
+        <Stack gap={6} opacity={fetching ? 0.6 : 1}>
+          {records.map((record, index) => {
+            const id = idOf(record)
+            return (
+              <Paper key={id} withBorder radius="md" p="sm">
+                <Group gap="sm" wrap="nowrap" align="flex-start">
+                  {onSelectedRecordsChange ? (
+                    <Checkbox
+                      aria-label="Select"
+                      checked={selectedIds.has(id)}
+                      onChange={() => toggle(record)}
+                      mt={2}
+                    />
+                  ) : null}
+                  {onRowClick ? (
+                    <UnstyledButton
+                      className={classes.body}
+                      onClick={(event) => onRowClick({ record, index, event })}
+                    >
+                      {renderCard(record)}
+                    </UnstyledButton>
+                  ) : (
+                    <div className={classes.body}>{renderCard(record)}</div>
+                  )}
+                </Group>
+              </Paper>
+            )
+          })}
+        </Stack>
+      )}
+
+      {page !== undefined && onPageChange && pages > 1 ? (
+        <Group justify="center">
+          <Pagination size="sm" total={pages} value={page} onChange={onPageChange} />
+        </Group>
+      ) : null}
+    </Stack>
+  )
+}

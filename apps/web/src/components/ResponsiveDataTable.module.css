@@ -1,0 +1,6 @@
+/* A card's content takes the width beside its checkbox; min-width: 0 lets
+   long names truncate instead of pushing the card wider than the screen. */
+.body {
+  flex: 1;
+  min-width: 0;
+}

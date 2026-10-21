@@ -10,7 +10,7 @@ import {
   TextInput,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
+import type { DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { tagQueries } from '../api/tags'
@@ -28,6 +28,7 @@ import {
   type TrickRow,
 } from '../lib/trickFilter'
 import { trickHref } from '../lib/routes'
+import { ResponsiveDataTable } from './ResponsiveDataTable'
 
 type SortKey = 'name' | 'siteswap' | 'props' | 'difficulty' | 'lastPracticedAt'
 
@@ -49,6 +50,51 @@ function TagBadges({ tags }: { tags: Tag[] }) {
         </Badge>
       ))}
     </Group>
+  )
+}
+
+/** One trick as a card, for the phone layout of the table. */
+function TrickCard({
+  row: { trick, lastPracticedAt },
+  linked,
+  tags,
+  withoutLastPracticed,
+}: {
+  row: TrickRow
+  linked: boolean
+  tags: ReactNode
+  withoutLastPracticed?: boolean
+}) {
+  const facts = [
+    trick.props != null ? `${trick.props} ${trick.props === 1 ? 'prop' : 'props'}` : null,
+    trick.difficulty != null ? `difficulty ${trick.difficulty}` : null,
+    withoutLastPracticed ? null : lastPracticedAt ? timeAgo(lastPracticedAt) : 'never practiced',
+  ].filter(Boolean)
+  return (
+    <Stack gap={4}>
+      <Group gap="xs" justify="space-between" wrap="nowrap">
+        {linked ? (
+          <Anchor component={Link} to={trickHref(trick.id)} size="sm" fw={500} truncate>
+            {trickLabel(trick)}
+          </Anchor>
+        ) : (
+          <Text size="sm" fw={500} truncate>
+            {trickLabel(trick)}
+          </Text>
+        )}
+        {trick.siteswap ? (
+          <Badge variant="outline" size="sm" tt="none" style={{ flexShrink: 0 }}>
+            {trick.siteswap}
+          </Badge>
+        ) : null}
+      </Group>
+      {facts.length > 0 ? (
+        <Text size="xs" c="dimmed">
+          {facts.join(' · ')}
+        </Text>
+      ) : null}
+      {tags}
+    </Stack>
   )
 }
 
@@ -242,8 +288,22 @@ export function TrickTable({
           </Button>
         </Group>
       ) : null}
-      <DataTable<TrickRow>
+      <ResponsiveDataTable<TrickRow>
         {...selectionProps}
+        renderCard={(row) => (
+          <TrickCard
+            row={row}
+            linked={!onPick}
+            tags={
+              renderTags ? (
+                renderTags(row.trick, tagsOf(row.trick))
+              ) : (
+                <TagBadges tags={tagsOf(row.trick)} />
+              )
+            }
+            withoutLastPracticed={withoutLastPracticed}
+          />
+        )}
         idAccessor={(r) => r.trick.id}
         records={shown}
         fetching={fetching}
