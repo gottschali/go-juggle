@@ -189,10 +189,18 @@ const local = {
             if (COLOR_PROPS.has(key)) checkColorValue(node.value)
           },
           Literal(node) {
+            if (typeof node.value !== 'string' || !COLOR_LITERAL.test(node.value)) return
+            const parent = node.parent
             // A color prop's literal is reported once, by checkColorValue.
-            const prop = node.parent.type === 'JSXAttribute' || node.parent.type === 'Property'
-            if (!prop && typeof node.value === 'string' && COLOR_LITERAL.test(node.value))
-              context.report({ node, message })
+            if (parent.type === 'JSXAttribute' && COLOR_PROPS.has(parent.name.name)) return
+            if (parent.type === 'Property') {
+              if (parent.key === node) return
+              const key = parent.key.type === 'Identifier' ? parent.key.name : parent.key.value
+              if (COLOR_PROPS.has(key)) return
+            }
+            // Anything else holding a color: a style's background or border,
+            // an argument, a JSX string.
+            context.report({ node, message })
           },
           TemplateElement(node) {
             if (COLOR_LITERAL.test(node.value.raw)) context.report({ node, message })
@@ -253,6 +261,12 @@ export default defineConfig([
   },
   {
     files: ['src/colors.ts', '**/*.test.{ts,tsx}', 'e2e/**'],
+    rules: { 'local/no-color-literals': 'off' },
+  },
+  {
+    // The installed app's manifest colors: the browser reads them before
+    // any CSS loads, so they are hex, like index.html's theme-color.
+    files: ['vite.config.ts'],
     rules: { 'local/no-color-literals': 'off' },
   },
   {

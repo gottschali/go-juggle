@@ -3,7 +3,7 @@ import { Anchor, Group, Text, UnstyledButton } from '@mantine/core'
 import { DoneIcon, ResetIcon } from '../icons'
 import { throwToChar } from '../lib/siteswapNotation'
 import { HEIGHT_EXCLUDE, HEIGHT_INCLUDE, HEIGHT_MUST, type HeightState } from '../lib/heightStates'
-import { excludedHeightColor, requiredHeightColor, themeVar } from '../colors'
+import { excludedHeightColor, heightChipColors, requiredHeightColor, themeVar } from '../colors'
 
 export { HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST }
 export type { HeightState }
@@ -18,13 +18,13 @@ const CHIP_STYLES: Record<HeightState, CSSProperties> = {
     color: 'var(--mantine-color-text)',
   },
   [HEIGHT_EXCLUDE]: {
-    background: 'var(--mantine-color-red-0)',
-    border: '1px solid var(--mantine-color-red-3)',
+    background: themeVar(heightChipColors.excluded.background),
+    border: `1px solid ${themeVar(heightChipColors.excluded.border)}`,
     color: themeVar(excludedHeightColor),
   },
   [HEIGHT_MUST]: {
-    background: 'var(--mantine-color-green-0)',
-    border: '1px solid var(--mantine-color-green-3)',
+    background: themeVar(heightChipColors.required.background),
+    border: `1px solid ${themeVar(heightChipColors.required.border)}`,
     color: themeVar(requiredHeightColor),
   },
 }
