@@ -1,34 +1,13 @@
-import {
-  Alert,
-  Button,
-  Group,
-  Modal,
-  Select,
-  Stack,
-  Text,
-  Textarea,
-  TextInput,
-} from '@mantine/core'
+import { Alert, Button, Group, Modal, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { isNotEmpty, useForm } from '@mantine/form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
 import { createTemplate, templateQueries, type TemplateFields } from '../api/templates'
 import type { PracticeTemplate } from '../api/types'
-import { listIcons } from '../icons'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
-import { ListIcon } from './ListIcon'
-
-const digits = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
-
-/** "NumberCircleSeven" reads as "Number 7", anything else is split into words. */
-const iconLabel = (name: string) => {
-  const digit = digits.indexOf(name.replace(/^NumberCircle/, ''))
-  if (name.startsWith('NumberCircle') && digit >= 0) return `Number ${digit}`
-  return name.replace(/([a-z])([A-Z])/g, '$1 $2')
-}
-
-const iconOptions = Object.keys(listIcons).map((name) => ({ value: name, label: iconLabel(name) }))
+import { ListIconSelect } from './ListIconSelect'
 
 /** Name, description, and icon: used to create a template and to edit one. */
 export function TemplateForm({
@@ -44,61 +23,53 @@ export function TemplateForm({
   error: string | null
   onSubmit: (fields: TemplateFields) => void
 }) {
-  const [name, setName] = useState(initial?.name ?? '')
-  const [description, setDescription] = useState(initial?.description ?? '')
-  const [icon, setIcon] = useState<string | null>(initial?.icon ?? 'ListBullets')
+  const form = useForm({
+    mode: 'uncontrolled',
+    initialValues: {
+      name: initial?.name ?? '',
+      description: initial?.description ?? '',
+      icon: initial?.icon ?? 'ListBullets',
+    },
+    validate: { name: isNotEmpty('Give the routine a name') },
+    transformValues: (values): TemplateFields => ({
+      name: values.name.trim(),
+      description: values.description.trim(),
+      icon: values.icon,
+    }),
+  })
 
   return (
-    <Stack gap="xs">
-      <TextInput
-        label="Name"
-        placeholder="Evening routine"
-        value={name}
-        onChange={(e) => setName(e.currentTarget.value)}
-        data-autofocus
-        required
-      />
-      <Textarea
-        label="Description"
-        placeholder="Warmup, the two tricks I am learning, a cooldown"
-        autosize
-        minRows={2}
-        value={description}
-        onChange={(e) => setDescription(e.currentTarget.value)}
-      />
-      <Select
-        label="Icon"
-        data={iconOptions}
-        value={icon}
-        onChange={setIcon}
-        leftSection={<ListIcon name={icon} size={16} />}
-        renderOption={({ option, checked }) => (
-          <Group gap="xs" wrap="nowrap">
-            <ListIcon name={option.value} size={16} />
-            <Text size="sm" fw={checked ? 600 : undefined}>
-              {option.label}
-            </Text>
-          </Group>
-        )}
-        allowDeselect={false}
-      />
-      {error ? (
-        <Alert color={dangerColor} title="Could not save the template">
-          {error}
-        </Alert>
-      ) : null}
-      <Group justify="flex-end">
-        <Button
-          onClick={() =>
-            onSubmit({ name: name.trim(), description: description.trim(), icon: icon ?? '' })
-          }
-          loading={pending}
-          disabled={name.trim() === ''}
-        >
-          {submitLabel}
-        </Button>
-      </Group>
-    </Stack>
+    <form onSubmit={form.onSubmit(onSubmit)}>
+      <Stack gap="xs">
+        <TextInput
+          label="Name"
+          placeholder="Evening routine"
+          data-autofocus
+          withAsterisk
+          key={form.key('name')}
+          {...form.getInputProps('name')}
+        />
+        <Textarea
+          label="Description"
+          placeholder="Warmup, the two tricks I am learning, a cooldown"
+          autosize
+          minRows={2}
+          key={form.key('description')}
+          {...form.getInputProps('description')}
+        />
+        <ListIconSelect key={form.key('icon')} {...form.getInputProps('icon')} />
+        {error ? (
+          <Alert color={dangerColor} title="Could not save the template">
+            {error}
+          </Alert>
+        ) : null}
+        <Group justify="flex-end">
+          <Button type="submit" loading={pending}>
+            {submitLabel}
+          </Button>
+        </Group>
+      </Stack>
+    </form>
   )
 }
 

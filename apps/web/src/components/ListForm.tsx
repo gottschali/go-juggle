@@ -4,12 +4,12 @@ import {
   Group,
   Modal,
   SegmentedControl,
-  Select,
   Stack,
   Text,
   Textarea,
   TextInput,
 } from '@mantine/core'
+import { isNotEmpty, useForm } from '@mantine/form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
@@ -18,19 +18,8 @@ import type { TrickList } from '../api/types'
 import { listIcons } from '../icons'
 import { isSingleGrapheme } from '../lib/text'
 import { uuidv7 } from '../lib/uuid'
-import { ListIcon } from './ListIcon'
+import { ListIconSelect } from './ListIconSelect'
 import { dangerColor } from '../colors'
-
-const digits = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine']
-
-/** "NumberCircleSeven" reads as "Number 7", anything else is split into words. */
-const iconLabel = (name: string) => {
-  const digit = digits.indexOf(name.replace(/^NumberCircle/, ''))
-  if (name.startsWith('NumberCircle') && digit >= 0) return `Number ${digit}`
-  return name.replace(/([a-z])([A-Z])/g, '$1 $2')
-}
-
-const iconOptions = Object.keys(listIcons).map((name) => ({ value: name, label: iconLabel(name) }))
 
 /** What a list form starts from: an existing list, or suggestions for a new one. */
 export interface ListFormInitial {
@@ -59,107 +48,98 @@ export function ListForm({
   // of the app's icons.
   const initialEmoji =
     initialIcon && !listIcons[initialIcon] && isSingleGrapheme(initialIcon) ? initialIcon : ''
-  const [name, setName] = useState(initial?.name ?? '')
-  const [description, setDescription] = useState(initial?.description ?? '')
-  const [icon, setIcon] = useState<string | null>(
-    initialEmoji ? 'ListBullets' : initialIcon || 'ListBullets',
-  )
-  const [emoji, setEmoji] = useState(initialEmoji)
-  const [visibility, setVisibility] = useState<ListFields['visibility']>(
-    initial?.visibility ?? 'private',
-  )
-  const emojiProblem =
-    emoji.trim() !== '' && !isSingleGrapheme(emoji.trim()) ? 'One emoji or character' : null
+  const form = useForm({
+    mode: 'uncontrolled',
+    initialValues: {
+      name: initial?.name ?? '',
+      description: initial?.description ?? '',
+      icon: initialEmoji ? 'ListBullets' : initialIcon || 'ListBullets',
+      emoji: initialEmoji,
+      visibility: initial?.visibility ?? ('private' as ListFields['visibility']),
+    },
+    validate: {
+      name: isNotEmpty('Give the list a name'),
+      emoji: (value) =>
+        value.trim() !== '' && !isSingleGrapheme(value.trim()) ? 'One emoji or character' : null,
+    },
+    validateInputOnChange: ['emoji'],
+    transformValues: (values): ListFields => ({
+      name: values.name.trim(),
+      description: values.description.trim(),
+      icon: values.emoji.trim() || values.icon,
+      visibility: values.visibility,
+    }),
+  })
+  const usingEmoji = form.useWatchValue('emoji').trim() !== ''
+  const visibility = form.useWatchValue('visibility')
 
   return (
-    <Stack gap="xs">
-      <TextInput
-        label="Name"
-        value={name}
-        onChange={(e) => setName(e.currentTarget.value)}
-        data-autofocus
-        required
-      />
-      <Textarea
-        label="Description"
-        autosize
-        minRows={2}
-        value={description}
-        onChange={(e) => setDescription(e.currentTarget.value)}
-      />
-      <Group gap="xs" align="flex-start" wrap="nowrap">
-        <Select
-          label="Icon"
-          data={iconOptions}
-          value={icon}
-          onChange={setIcon}
-          leftSection={<ListIcon name={icon} size={16} />}
-          renderOption={({ option, checked }) => (
-            <Group gap="xs" wrap="nowrap">
-              <ListIcon name={option.value} size={16} />
-              <Text size="sm" fw={checked ? 600 : undefined}>
-                {option.label}
-              </Text>
-            </Group>
-          )}
-          allowDeselect={false}
-          disabled={emoji.trim() !== ''}
-          flex={1}
-        />
+    <form onSubmit={form.onSubmit(onSubmit)}>
+      <Stack gap="xs">
         <TextInput
-          label="Or an emoji"
-          placeholder="🎯"
-          value={emoji}
-          onChange={(e) => setEmoji(e.currentTarget.value)}
-          error={emojiProblem}
-          w={110}
-          styles={{ input: { textAlign: 'center', fontSize: 18 } }}
+          label="Name"
+          data-autofocus
+          withAsterisk
+          key={form.key('name')}
+          {...form.getInputProps('name')}
         />
-      </Group>
-      <Stack gap={2}>
-        <Text size="sm" fw={500}>
-          Visibility
-        </Text>
-        <SegmentedControl
-          size="xs"
-          value={visibility}
-          onChange={(v) => setVisibility(v as ListFields['visibility'])}
-          data={[
-            { value: 'private', label: 'Private' },
-            { value: 'shared', label: 'Shared by link' },
-            { value: 'public', label: 'Public' },
-          ]}
+        <Textarea
+          label="Description"
+          autosize
+          minRows={2}
+          key={form.key('description')}
+          {...form.getInputProps('description')}
         />
-        <Text size="xs" c="dimmed">
-          {visibility === 'public'
-            ? 'Anyone can find this list, see the tricks and goals on it, and follow or fork it.'
-            : visibility === 'shared'
-              ? "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere."
-              : 'Only you can see this list.'}
-        </Text>
+        <Group gap="xs" align="flex-start" wrap="nowrap">
+          <ListIconSelect
+            key={form.key('icon')}
+            {...form.getInputProps('icon')}
+            disabled={usingEmoji}
+            flex={1}
+          />
+          <TextInput
+            label="Or an emoji"
+            placeholder="🎯"
+            key={form.key('emoji')}
+            {...form.getInputProps('emoji')}
+            w={110}
+            styles={{ input: { textAlign: 'center', fontSize: 18 } }}
+          />
+        </Group>
+        <Stack gap={2}>
+          <Text size="sm" fw={500}>
+            Visibility
+          </Text>
+          <SegmentedControl
+            size="xs"
+            key={form.key('visibility')}
+            {...form.getInputProps('visibility', { withError: false })}
+            data={[
+              { value: 'private', label: 'Private' },
+              { value: 'shared', label: 'Shared by link' },
+              { value: 'public', label: 'Public' },
+            ]}
+          />
+          <Text size="xs" c="dimmed">
+            {visibility === 'public'
+              ? 'Anyone can find this list, see the tricks and goals on it, and follow or fork it.'
+              : visibility === 'shared'
+                ? "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere."
+                : 'Only you can see this list.'}
+          </Text>
+        </Stack>
+        {error ? (
+          <Alert color={dangerColor} title="Could not save list">
+            {error}
+          </Alert>
+        ) : null}
+        <Group justify="flex-end">
+          <Button type="submit" loading={pending}>
+            {submitLabel}
+          </Button>
+        </Group>
       </Stack>
-      {error ? (
-        <Alert color={dangerColor} title="Could not save list">
-          {error}
-        </Alert>
-      ) : null}
-      <Group justify="flex-end">
-        <Button
-          onClick={() =>
-            onSubmit({
-              name: name.trim(),
-              description: description.trim(),
-              icon: emoji.trim() || icon || '',
-              visibility,
-            })
-          }
-          loading={pending}
-          disabled={!name.trim() || emojiProblem !== null}
-        >
-          {submitLabel}
-        </Button>
-      </Group>
-    </Stack>
+    </form>
   )
 }
 

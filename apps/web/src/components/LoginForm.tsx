@@ -11,7 +11,8 @@ import {
   TextInput,
 } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { isEmail, useForm } from '@mantine/form'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage, login, register, USERNAME_PATTERN } from '../api/auth'
 import { dangerColor } from '../colors'
@@ -26,15 +27,33 @@ type Mode = 'login' | 'register'
  */
 export function LoginForm() {
   const queryClient = useQueryClient()
-  const [mode, setMode] = useState<Mode>('login')
-  const [email, setEmail] = useState('')
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [newsEmails, setNewsEmails] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const form = useForm({
+    mode: 'uncontrolled',
+    initialValues: {
+      mode: 'login' as Mode,
+      email: '',
+      username: '',
+      password: '',
+      newsEmails: false,
+    },
+    validate: {
+      email: isEmail('Enter an email address'),
+      username: (value, values) =>
+        values.mode === 'register' && !USERNAME_PATTERN.test(value) ? 'Not a valid username' : null,
+      password: (value, values) =>
+        !value
+          ? 'Enter a password'
+          : values.mode === 'register' && (value.length < 8 || value.length > 72)
+            ? 'Use 8 to 72 characters'
+            : null,
+    },
+    validateInputOnBlur: ['username'],
+  })
+  const mode = form.useWatchValue('mode')
 
   const mutation = useMutation({
-    mutationFn: () =>
+    mutationFn: ({ mode, email, username, password, newsEmails }: typeof form.values) =>
       mode === 'login'
         ? login(email, password)
         : register({ email, username, password, newsEmails }),
@@ -45,19 +64,16 @@ export function LoginForm() {
     onError: async (err) => setError(await errorMessage(err)),
   })
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    mutation.mutate()
-  }
-
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={form.onSubmit((values) => mutation.mutate(values))}>
       <Stack gap="xs" maw={360}>
         <SegmentedControl
           size="xs"
-          value={mode}
+          key={form.key('mode')}
+          {...form.getInputProps('mode', { withError: false })}
           onChange={(v) => {
-            setMode(v as Mode)
+            form.setFieldValue('mode', v as Mode)
+            form.clearErrors()
             setError(null)
           }}
           data={[
@@ -75,49 +91,38 @@ export function LoginForm() {
           label="Email"
           type="email"
           autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.currentTarget.value)}
-          required
+          withAsterisk
+          key={form.key('email')}
+          {...form.getInputProps('email')}
         />
         {mode === 'register' ? (
           <TextInput
             label="Username"
             description="4 to 20 letters, digits, dots, dashes, or underscores. Shown to others instead of your email."
             autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.currentTarget.value)}
-            error={
-              username && !USERNAME_PATTERN.test(username) ? 'Not a valid username' : undefined
-            }
-            required
+            withAsterisk
+            key={form.key('username')}
+            {...form.getInputProps('username')}
           />
         ) : null}
         <PasswordInput
           label="Password"
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
           description={mode === 'register' ? '8 to 72 characters' : undefined}
-          value={password}
-          onChange={(e) => setPassword(e.currentTarget.value)}
-          required
+          withAsterisk
+          key={form.key('password')}
+          {...form.getInputProps('password')}
         />
         {mode === 'register' ? (
           <Checkbox
             label="Email me about news"
             description="Now and then, about new features. Your address is never shared with third parties."
-            checked={newsEmails}
-            onChange={(e) => setNewsEmails(e.currentTarget.checked)}
+            key={form.key('newsEmails')}
+            {...form.getInputProps('newsEmails', { type: 'checkbox' })}
           />
         ) : null}
         <Group>
-          <Button
-            type="submit"
-            loading={mutation.isPending}
-            disabled={
-              !email.trim() ||
-              !password ||
-              (mode === 'register' && !USERNAME_PATTERN.test(username))
-            }
-          >
+          <Button type="submit" loading={mutation.isPending}>
             {mode === 'login' ? 'Log in' : 'Create account'}
           </Button>
         </Group>
