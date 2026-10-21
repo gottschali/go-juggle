@@ -40,7 +40,7 @@ export function MiniAppCard({
   const contentId = useId()
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card radius="md" padding="lg">
       <Stack gap="sm">
         <Group justify="space-between" align="flex-start" wrap="nowrap">
           <Group gap="sm" align="flex-start" wrap="nowrap">
@@ -53,9 +53,9 @@ export function MiniAppCard({
             </div>
           </Group>
           <Group gap="xs">
-            {status ? <Badge variant="light">{status}</Badge> : null}
+            {status ? <Badge>{status}</Badge> : null}
             {headerActions}
-            <ActionIcon variant="subtle" onClick={() => setCollapsed((value) => !value)}>
+            <ActionIcon onClick={() => setCollapsed((value) => !value)}>
               <VisuallyHidden>{collapsed ? 'Expand' : 'Collapse'}</VisuallyHidden>
               <CollapseIcon size={8} />
             </ActionIcon>

@@ -34,7 +34,7 @@ export function SiteswapStatesSequence({
         return (
           <Group key={i} gap="xs" align="center" wrap="nowrap">
             {onStateClick ? (
-              <Tooltip label="Show in the state graph" openDelay={400}>
+              <Tooltip label="Show in the state graph">
                 <UnstyledButton
                   onClick={() => onStateClick(state)}
                   aria-label={`Show state ${state} in the state graph`}

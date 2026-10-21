@@ -431,7 +431,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                   // Pending segment: no edges yet, just a chosen starting node
                   if (seg.keys.length === 0) {
                     return (
-                      <Paper key={segIdx} withBorder p="xs" radius="sm">
+                      <Paper key={segIdx} p="xs" radius="sm">
                         <Group gap={4} align="center">
                           <Text size="xs" c="dimmed">
                             starting at
@@ -442,7 +442,6 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                           <Tooltip label="Remove">
                             <ActionIcon
                               size="xs"
-                              variant="subtle"
                               color={dangerColor}
                               onClick={() => removeSegment(segIdx)}
                             >
@@ -470,7 +469,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                     items.push({ type: 'state', value: isClosed ? `${tgt} ↩` : tgt })
                   }
                   return (
-                    <Paper key={segIdx} withBorder p="xs" radius="sm">
+                    <Paper key={segIdx} p="xs" radius="sm">
                       <Group gap={4} wrap="wrap" align="center">
                         {items.map((item, itemIdx) =>
                           item.type === 'state' ? (
@@ -493,7 +492,6 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                               <Tooltip label="Erase this step">
                                 <ActionIcon
                                   size="xs"
-                                  variant="subtle"
                                   color={neutralColor}
                                   onClick={() => eraseStep(segIdx, item.keyIdx)}
                                 >
@@ -506,7 +504,6 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                         <Tooltip label="Remove this path">
                           <ActionIcon
                             size="sm"
-                            variant="subtle"
                             color={dangerColor}
                             onClick={() => removeSegment(segIdx)}
                           >

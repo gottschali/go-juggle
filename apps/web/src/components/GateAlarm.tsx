@@ -72,12 +72,11 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
   if (endsAt !== null) {
     return (
       <Group gap={2} wrap="nowrap">
-        <Badge size="sm" variant="light" color={alarmColor} leftSection={<AlarmIcon size={11} />}>
+        <Badge size="sm" color={alarmColor} leftSection={<AlarmIcon size={11} />}>
           {formatClock(Math.max(0, (endsAt - now) / 1000))}
         </Badge>
         <Tooltip label="Stop the alarm">
           <ActionIcon
-            variant="subtle"
             size="sm"
             color={neutralColor}
             aria-label={`Stop the alarm for ${label}`}
@@ -93,7 +92,6 @@ export function GateAlarm({ seconds, label }: { seconds: number; label: string }
   return (
     <Tooltip label={`Ring in ${formatDuration(seconds)}`}>
       <ActionIcon
-        variant="subtle"
         size="sm"
         color={alarmColor}
         aria-label={`Start the alarm for ${label}`}

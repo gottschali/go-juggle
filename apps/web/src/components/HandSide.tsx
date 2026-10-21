@@ -19,7 +19,6 @@ export function HandSideBadge({ side }: { side: HandSide }) {
     <Tooltip label={`${sideLabel(side)} side`}>
       <Badge
         size="xs"
-        variant="light"
         leftSection={<HandSideMark side={side} size={10} />}
         aria-label={`${sideLabel(side)} side`}
       >

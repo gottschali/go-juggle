@@ -20,7 +20,7 @@ interface GeneratorResultsTableProps {
 
 function YesNo({ value }: { value?: boolean }) {
   return (
-    <Badge color={value ? yesColor : neutralColor} variant="light" size="sm">
+    <Badge color={value ? yesColor : neutralColor} size="sm">
       {value ? 'Yes' : 'No'}
     </Badge>
   )
@@ -60,7 +60,7 @@ function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
       {traits.length > 0 ? (
         <Group gap={4}>
           {traits.map((t) => (
-            <Badge key={t} color={yesColor} variant="light" size="xs">
+            <Badge key={t} color={yesColor} size="xs">
               {t}
             </Badge>
           ))}

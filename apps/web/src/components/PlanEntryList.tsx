@@ -170,15 +170,7 @@ function EntryBarButton<E extends PlanListEntry>({
   })
 
   return (
-    <Popover
-      opened={opened}
-      onChange={setOpened}
-      position="bottom-end"
-      withArrow
-      shadow="md"
-      width={320}
-      trapFocus
-    >
+    <Popover opened={opened} onChange={setOpened} position="bottom-end" width={320} trapFocus>
       <Popover.Target>
         <Tooltip
           label={
@@ -189,7 +181,6 @@ function EntryBarButton<E extends PlanListEntry>({
           disabled={opened}
         >
           <ActionIcon
-            variant="subtle"
             color={neutralColor}
             size="sm"
             aria-label={`${entry.bar ? 'Change' : 'Set'} the bar on ${trick ? trickLabel(trick) : 'this entry'}`}
@@ -266,7 +257,6 @@ function EntryRow<E extends PlanListEntry>({
     >
       {editable ? (
         <ActionIcon
-          variant="subtle"
           color={neutralColor}
           size="sm"
           aria-label="Drag to reorder"
@@ -295,7 +285,6 @@ function EntryRow<E extends PlanListEntry>({
         <Tooltip label="Rings when the time is up">
           <Badge
             size="sm"
-            variant="light"
             color={alarmColor}
             leftSection={<AlarmIcon size={11} />}
             aria-label="Has an alarm"
@@ -311,7 +300,6 @@ function EntryRow<E extends PlanListEntry>({
       {editable ? (
         <Tooltip label="Remove from the plan">
           <ActionIcon
-            variant="subtle"
             size="sm"
             color={dangerColor}
             aria-label="Remove entry"

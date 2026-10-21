@@ -1,6 +1,13 @@
 import { base, react } from '@gojuggle/eslint-config'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import { readFileSync } from 'node:fs'
+
+// The component defaults the Mantine theme sets (src/theme.ts reads the same
+// file), for local/no-redundant-default-props.
+const THEME_DEFAULTS = JSON.parse(
+  readFileSync(new URL('./src/themeDefaults.json', import.meta.url), 'utf8'),
+)
 
 // Color props (Mantine's color/c/bg, style keys) and the values they may
 // still take as literals: Mantine's text tokens, not colors of their own.
@@ -91,6 +98,55 @@ const local = {
         }
       },
     },
+    'no-redundant-default-props': {
+      meta: {
+        type: 'suggestion',
+        fixable: 'code',
+        docs: { description: 'leave out a prop that repeats a Mantine theme default' },
+        schema: [],
+      },
+      create(context) {
+        // The Mantine components this file imports, by local name.
+        const mantine = new Map()
+        // What a JSX attribute sets, or undefined when it is not a constant.
+        const valueOf = (attr) => {
+          if (attr.value === null) return true
+          if (attr.value.type === 'Literal') return attr.value.value
+          if (
+            attr.value.type === 'JSXExpressionContainer' &&
+            attr.value.expression.type === 'Literal'
+          )
+            return attr.value.expression.value
+          return undefined
+        }
+        return {
+          ImportDeclaration(node) {
+            if (node.source.value !== '@mantine/core') return
+            for (const spec of node.specifiers)
+              if (spec.type === 'ImportSpecifier') mantine.set(spec.local.name, spec.imported.name)
+          },
+          JSXOpeningElement(node) {
+            if (node.name.type !== 'JSXIdentifier') return
+            const defaults = THEME_DEFAULTS[mantine.get(node.name.name)]
+            if (!defaults) return
+            for (const attr of node.attributes) {
+              if (attr.type !== 'JSXAttribute' || attr.name.type !== 'JSXIdentifier') continue
+              const prop = attr.name.name
+              if (!(prop in defaults) || valueOf(attr) !== defaults[prop]) continue
+              context.report({
+                node: attr,
+                message: `${prop} repeats the theme default for ${node.name.name} (src/themeDefaults.json): leave it out.`,
+                fix: (fixer) =>
+                  fixer.removeRange([
+                    context.sourceCode.getTokenBefore(attr).range[1],
+                    attr.range[1],
+                  ]),
+              })
+            }
+          },
+        }
+      },
+    },
     'no-color-literals': {
       meta: {
         type: 'problem',
@@ -169,6 +225,9 @@ export default defineConfig([
       // CSS modules ($mantine-breakpoint-*) share, so a JS breakpoint cannot
       // drift from a CSS one (the old 47.99em vs 48em split).
       'local/no-media-query-literals': 'error',
+      // A default lives in the theme once (src/themeDefaults.json), so a
+      // call site states only how it differs.
+      'local/no-redundant-default-props': 'error',
       // Icons come from src/icons.ts, under semantic names, so one meaning
       // always gets one picture. Add a new icon there.
       'no-restricted-imports': [

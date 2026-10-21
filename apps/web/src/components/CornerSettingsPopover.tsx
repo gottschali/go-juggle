@@ -32,14 +32,13 @@ export function CornerSettingsPopover({
     <Box className={classes.wrapper}>
       {children}
 
-      <Popover opened={opened} onChange={setOpened} position="bottom-end" withArrow shadow="md">
+      <Popover opened={opened} onChange={setOpened} position="bottom-end">
         <Popover.Target>
           <Tooltip label={label} disabled={opened}>
             <ActionIcon
               className={classes.settingsBtn}
               style={opened ? { opacity: 1 } : undefined}
               size={buttonSize}
-              variant="subtle"
               color={neutralColor}
               aria-label={label}
               onClick={toggle}

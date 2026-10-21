@@ -69,7 +69,6 @@ function ForgottenSession({
           <Tooltip label="Say when it ended">
             <ActionIcon
               size="xs"
-              variant="subtle"
               color={dangerColor}
               aria-label="End the unended session"
               onClick={() => setAsking(true)}
@@ -111,7 +110,6 @@ function DismissSession({ session }: { session: PracticeSession }) {
       <Tooltip label="End this session">
         <ActionIcon
           size="xs"
-          variant="subtle"
           color={dangerColor}
           aria-label="End this session"
           onClick={() => setAsking(true)}

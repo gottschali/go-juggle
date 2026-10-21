@@ -82,13 +82,13 @@ function StatTile({ label, value, to }: { label: string; value: ReactNode; to?: 
   )
   if (!to) {
     return (
-      <Paper withBorder p="sm" radius="md">
+      <Paper p="sm" radius="md">
         {content}
       </Paper>
     )
   }
   return (
-    <Paper withBorder p="sm" radius="md" component={Link} to={to} className={classes.linkTile}>
+    <Paper p="sm" radius="md" component={Link} to={to} className={classes.linkTile}>
       {content}
     </Paper>
   )
@@ -138,7 +138,7 @@ function Overview() {
 
 function TricksTab() {
   const tricksQuery = useQuery(trickQueries.list())
-  if (tricksQuery.isLoading) return <Loader size="sm" />
+  if (tricksQuery.isLoading) return <Loader />
   const tricks = tricksQuery.data ?? []
   if (tricks.length === 0) {
     return (
@@ -184,7 +184,7 @@ function TricksTab() {
 function ListsTab() {
   const [order, setOrder] = useState<ListOrder>('progress')
   const listsQuery = useQuery(listQueries.list())
-  if (listsQuery.isLoading) return <Loader size="sm" />
+  if (listsQuery.isLoading) return <Loader />
   const lists = listsQuery.data ?? []
   return (
     <Stack gap="md">
@@ -207,7 +207,7 @@ function GoalsTab() {
   const listsQuery = useQuery(listQueries.list())
   const goals = goalsQuery.data ?? []
 
-  if (goalsQuery.isLoading) return <Loader size="sm" />
+  if (goalsQuery.isLoading) return <Loader />
   if (goals.length === 0) {
     return (
       <Text size="sm" c="dimmed">
@@ -277,7 +277,7 @@ function GoalsTab() {
                         }
                         disabled={!achievedOn}
                       >
-                        <Badge color={achievedColor} variant="light" tt="none">
+                        <Badge color={achievedColor} tt="none">
                           {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
                         </Badge>
                       </Tooltip>
@@ -335,10 +335,10 @@ function SettingsTab() {
   const { setColorScheme } = useMantineColorScheme()
   const meQuery = useCurrentUser()
   const settings = settingsQuery.data
-  if (!settings) return <Loader size="sm" />
+  if (!settings) return <Loader />
   return (
     <Stack gap="md" maw={640}>
-      <Paper withBorder p="md" radius="md">
+      <Paper p="md" radius="md">
         <Stack gap="sm">
           <Title order={5}>Appearance</Title>
           <Stack gap={4}>
@@ -370,7 +370,7 @@ function SettingsTab() {
           </Stack>
         </Stack>
       </Paper>
-      <Paper withBorder p="md" radius="md">
+      <Paper p="md" radius="md">
         <Stack gap="sm">
           <Title order={5}>Practice</Title>
           <Switch
@@ -414,7 +414,7 @@ function SettingsTab() {
           ) : null}
         </Stack>
       </Paper>
-      <Paper withBorder p="md" radius="md">
+      <Paper p="md" radius="md">
         <Stack gap="sm">
           <Title order={5}>Email</Title>
           <Switch
@@ -426,7 +426,7 @@ function SettingsTab() {
           />
         </Stack>
       </Paper>
-      <Paper withBorder p="md" radius="md">
+      <Paper p="md" radius="md">
         <Stack gap="sm" align="flex-start">
           <Title order={5}>Guided tour</Title>
           <Text size="sm" c="dimmed">
@@ -462,7 +462,7 @@ function AccountSettings() {
     onSuccess: () => invalidateSession(queryClient),
   })
   return (
-    <Paper withBorder p="md" radius="md">
+    <Paper p="md" radius="md">
       <Stack gap="sm">
         <Title order={5}>Account</Title>
         {me ? (

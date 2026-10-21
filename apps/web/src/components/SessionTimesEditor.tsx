@@ -61,12 +61,12 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
         ) : null}
       </Group>
       {problem ? (
-        <Alert color={warningColor} variant="light" p="xs">
+        <Alert color={warningColor} p="xs">
           <Text size="xs">{problem}</Text>
         </Alert>
       ) : null}
       {error ? (
-        <Alert color={dangerColor} variant="light" p="xs" title="Could not save">
+        <Alert color={dangerColor} p="xs" title="Could not save">
           <Text size="xs">{error}</Text>
         </Alert>
       ) : null}
@@ -106,12 +106,7 @@ export function SessionTimesEditor({ session }: { session: PracticeSession }) {
           : ', still running'}
       </Text>
       <Tooltip label="Edit start and end">
-        <ActionIcon
-          size="sm"
-          variant="subtle"
-          aria-label="Edit start and end"
-          onClick={() => setEditing(true)}
-        >
+        <ActionIcon size="sm" aria-label="Edit start and end" onClick={() => setEditing(true)}>
           <EditIcon size={14} />
         </ActionIcon>
       </Tooltip>

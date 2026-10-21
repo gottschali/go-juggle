@@ -216,13 +216,13 @@ export function PlanDetail({
     onDeleted()
   }
 
-  if (plansQuery.isLoading) return <Loader size="sm" />
+  if (plansQuery.isLoading) return <Loader />
 
   return (
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap">
-          <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
+          <ActionIcon aria-label="Back" onClick={onBack}>
             <BackIcon size={16} />
           </ActionIcon>
           {plan?.scheduledFor === null ? <UpNextIcon size={18} /> : <PlanIcon size={18} />}
@@ -232,7 +232,7 @@ export function PlanDetail({
               Overdue
             </Badge>
           ) : plan ? (
-            <Badge size="sm" variant="light" color={plannedColor}>
+            <Badge size="sm" color={plannedColor}>
               Planned
             </Badge>
           ) : null}
@@ -250,7 +250,6 @@ export function PlanDetail({
             <StartPlanButton plan={plan} />
             <Tooltip label="Delete this plan">
               <ActionIcon
-                variant="subtle"
                 color={dangerColor}
                 aria-label="Delete plan"
                 onClick={() => setConfirming(true)}

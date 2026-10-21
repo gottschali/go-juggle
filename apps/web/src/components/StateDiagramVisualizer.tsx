@@ -381,7 +381,7 @@ function WalkControls({ walk, onReset, discoveredInfo }: WalkControlsProps) {
           {dirButton('up', '↑')}
           <span />
           {dirButton('left', '←')}
-          <ActionIcon variant="subtle" size="lg" disabled aria-hidden>
+          <ActionIcon size="lg" disabled aria-hidden>
             ·
           </ActionIcon>
           {dirButton('right', '→')}
@@ -406,7 +406,7 @@ function WalkControls({ walk, onReset, discoveredInfo }: WalkControlsProps) {
               {walk.discovered ? <SiteswapLink pattern={walk.discovered} /> : '(empty)'}
             </Text>
             {discoveredInfo ? (
-              <Badge variant="light" color={discoveredInfo.is_prime ? primeColor : compositeColor}>
+              <Badge color={discoveredInfo.is_prime ? primeColor : compositeColor}>
                 {discoveredInfo.is_prime ? 'Prime' : 'Composite'}
               </Badge>
             ) : null}
@@ -517,7 +517,7 @@ export function StateDiagramVisualizer({
             </Drawer>
           </>
         ) : (
-          <Popover width={340} position="bottom-end" withArrow shadow="md">
+          <Popover width={340} position="bottom-end">
             <Popover.Target>
               <Button variant="subtle" size="xs">
                 How to use

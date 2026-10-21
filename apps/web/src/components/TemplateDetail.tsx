@@ -78,13 +78,13 @@ export function TemplateDetail({
     remove: deleteTemplateEntry,
   }
 
-  if (templateQuery.isLoading) return <Loader size="sm" />
+  if (templateQuery.isLoading) return <Loader />
 
   return (
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap" miw={0}>
-          <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
+          <ActionIcon aria-label="Back" onClick={onBack}>
             <BackIcon size={16} />
           </ActionIcon>
           <ListIcon name={template?.icon} size={18} />
@@ -103,7 +103,6 @@ export function TemplateDetail({
             <StampTemplateButton templateId={template.id} />
             <Tooltip label="Delete this routine">
               <ActionIcon
-                variant="subtle"
                 color={dangerColor}
                 aria-label="Delete routine"
                 onClick={() => setConfirming(true)}
@@ -124,7 +123,7 @@ export function TemplateDetail({
       {template?.description ? <Text size="sm">{template.description}</Text> : null}
 
       {entriesQuery.isLoading ? (
-        <Loader size="sm" />
+        <Loader />
       ) : (
         <PlanEntryList
           entries={entriesQuery.data ?? []}

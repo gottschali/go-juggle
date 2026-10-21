@@ -155,7 +155,7 @@ function DataCards<T>({
 
       {fetching && records.length === 0 ? (
         <Center mih={120}>
-          <Loader size="sm" />
+          <Loader />
         </Center>
       ) : records.length === 0 ? (
         <Center mih={120}>
@@ -239,7 +239,6 @@ function DataCard({
   return (
     <Paper
       data-card
-      withBorder
       radius="md"
       p="sm"
       className={selectable ? classes.selectable : undefined}

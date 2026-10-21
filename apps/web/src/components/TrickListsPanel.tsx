@@ -105,7 +105,7 @@ import {
 } from '../colors'
 
 function VisibilityBadge({ list }: { list: TrickList }) {
-  if (list.builtIn) return <Badge variant="light">Built-in</Badge>
+  if (list.builtIn) return <Badge>Built-in</Badge>
   if (list.visibility === 'private') return <PrivateBadge />
   return (
     <Tooltip
@@ -115,7 +115,7 @@ function VisibilityBadge({ list }: { list: TrickList }) {
           : 'Shared by link: anyone with the link can see it, but it is listed nowhere'
       }
     >
-      <Badge variant="light" color={sharedColor} leftSection={<PublicIcon size={10} />}>
+      <Badge color={sharedColor} leftSection={<PublicIcon size={10} />}>
         {list.visibility === 'public' ? 'Public' : 'By link'}
       </Badge>
     </Tooltip>
@@ -172,13 +172,7 @@ export function ListCard({ list }: { list: TrickList }) {
   const loggedIn = Boolean(useCurrentUser().data)
   const canFollow = loggedIn && !list.owned && !list.builtIn
   return (
-    <Card
-      withBorder
-      padding="sm"
-      component={Link}
-      to={listHref(list.id)}
-      style={{ textDecoration: 'none' }}
-    >
+    <Card padding="sm" component={Link} to={listHref(list.id)} style={{ textDecoration: 'none' }}>
       <Stack gap={4}>
         <Group gap="xs" wrap="nowrap" justify="space-between">
           <Group gap="xs" wrap="nowrap" miw={0}>
@@ -326,7 +320,7 @@ function DiscoverLists() {
           />
         </Group>
       </Group>
-      {query.isLoading ? <Loader size="sm" /> : null}
+      {query.isLoading ? <Loader /> : null}
       {query.error ? (
         <Alert color={dangerColor} title="Unable to load public lists">
           {(query.error as Error).message}
@@ -387,7 +381,7 @@ function ListsOverview() {
       </Group>
       <NewListModal opened={creating} onClose={() => setCreating(false)} />
 
-      {listsQuery.isLoading ? <Loader size="sm" /> : null}
+      {listsQuery.isLoading ? <Loader /> : null}
       {listsQuery.error ? (
         <Alert color={dangerColor} title="Unable to load lists">
           {(listsQuery.error as Error).message}
@@ -430,7 +424,7 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
         </Text>
         <Group gap={4} wrap="nowrap">
           {goal.achieved ? (
-            <Badge size="xs" color={achievedColor} variant="light">
+            <Badge size="xs" color={achievedColor}>
               Achieved
             </Badge>
           ) : isStatGoal(goal) ? (
@@ -444,7 +438,6 @@ function EntryGoalRow({ list, goal }: { list: TrickList; goal: Goal }) {
             <Tooltip label="Take this goal off the list (it stays on the trick)">
               <ActionIcon
                 size="sm"
-                variant="subtle"
                 color={neutralColor}
                 aria-label={`Take ${goalSummary(goal)} off the list`}
                 onClick={() => remove.mutate()}
@@ -493,12 +486,11 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
     onError: async (err) => setError(await errorMessage(err)),
   })
   return (
-    <Popover opened={opened} onChange={setOpened} position="bottom-end" shadow="md" trapFocus>
+    <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
       <Popover.Target>
         <Tooltip label="Set a goal on this trick, on this list">
           <ActionIcon
             size="sm"
-            variant="subtle"
             color={neutralColor}
             aria-label={`Set a goal on ${trickLabel(entry.trick)}`}
             onClick={toggle}
@@ -589,7 +581,6 @@ function EntryRow({
       <Group gap="xs" wrap="nowrap">
         {editable ? (
           <ActionIcon
-            variant="subtle"
             color={neutralColor}
             aria-label="Drag to reorder"
             // Touch drags need the handle to opt out of scrolling; see
@@ -618,7 +609,6 @@ function EntryRow({
             <ActionIcon
               size="sm"
               color={dangerColor}
-              variant="subtle"
               aria-label={`Remove ${trickLabel(entry.trick)}`}
               onClick={onRemove}
             >
@@ -749,7 +739,7 @@ function ListEntries({ list }: { list: TrickList }) {
           {moveError}
         </Alert>
       ) : null}
-      {entriesQuery.isLoading ? <Loader size="sm" /> : null}
+      {entriesQuery.isLoading ? <Loader /> : null}
       {entriesQuery.data && entries.length === 0 ? (
         <Text size="sm" c="dimmed">
           {list.owned
@@ -842,7 +832,7 @@ function ListDetail({
     <Stack gap="md">
       <Group justify="space-between" wrap="nowrap">
         <Group gap="xs" wrap="nowrap">
-          <ActionIcon variant="subtle" aria-label="Back" onClick={onBack}>
+          <ActionIcon aria-label="Back" onClick={onBack}>
             <BackIcon size={16} />
           </ActionIcon>
           {list ? (
@@ -860,7 +850,6 @@ function ListDetail({
         </Group>
         {list && !list.owned && list.owner ? (
           <Badge
-            variant="light"
             color={sharedColor}
             leftSection={<PublicIcon size={10} />}
             style={{ textTransform: 'none' }}
@@ -914,7 +903,6 @@ function ListDetail({
               <Tooltip label="Delete list">
                 <ActionIcon
                   color={dangerColor}
-                  variant="subtle"
                   aria-label="Delete list"
                   onClick={() => setConfirmingDelete(true)}
                 >

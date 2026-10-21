@@ -433,7 +433,7 @@ export function SiteswapGeneratorPanel() {
         ) : null}
 
         {status !== 'idle' && (status !== 'error' || siteswaps.length > 0) ? (
-          <Paper withBorder radius="md" p="sm" className={classes.results}>
+          <Paper radius="md" p="sm" className={classes.results}>
             <Stack gap="xs">
               <Group justify="space-between" align="center" wrap="nowrap">
                 <Text size="sm" c="dimmed">
@@ -444,7 +444,6 @@ export function SiteswapGeneratorPanel() {
                     <Tooltip label={viewMode === 'list' ? 'Table view' : 'List view'}>
                       <ActionIcon
                         className={classes.printButton}
-                        variant="subtle"
                         aria-label={
                           viewMode === 'list' ? 'Switch to table view' : 'Switch to list view'
                         }
@@ -460,7 +459,6 @@ export function SiteswapGeneratorPanel() {
                     <Tooltip label={copied ? 'Copied!' : 'Copy results'}>
                       <ActionIcon
                         className={classes.printButton}
-                        variant="subtle"
                         aria-label="Copy results"
                         onClick={handleCopy}
                       >
@@ -470,7 +468,6 @@ export function SiteswapGeneratorPanel() {
                     <Tooltip label="Print results">
                       <ActionIcon
                         className={classes.printButton}
-                        variant="subtle"
                         aria-label="Print results"
                         onClick={() => window.print()}
                       >
@@ -482,7 +479,6 @@ export function SiteswapGeneratorPanel() {
                       <Tooltip label="Save to a list">
                         <ActionIcon
                           className={classes.printButton}
-                          variant="subtle"
                           aria-label="Save results to a list"
                           onClick={() => setSavingToList(true)}
                           disabled={filteredSiteswaps.length === 0}
@@ -496,14 +492,14 @@ export function SiteswapGeneratorPanel() {
               </Group>
 
               {truncated ? (
-                <Alert color={warningColor} variant="light" py="xs">
+                <Alert color={warningColor} py="xs">
                   Stopped at the limit of {formatLimit(limit)} patterns - raise the result limit to
                   search further.
                 </Alert>
               ) : null}
 
               {status === 'stopped' && !truncated ? (
-                <Alert color={infoColor} variant="light" py="xs">
+                <Alert color={infoColor} py="xs">
                   Search stopped early; these are the patterns found so far.
                 </Alert>
               ) : null}

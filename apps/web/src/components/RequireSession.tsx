@@ -14,7 +14,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
   if (meQuery.isLoading) {
     return (
       <Group gap="xs">
-        <Loader size="sm" />
+        <Loader />
         <Text size="sm">Checking session...</Text>
       </Group>
     )

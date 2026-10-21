@@ -124,7 +124,7 @@ export function ChallengeBar({
     })
 
   return (
-    <Paper withBorder p="sm" radius="md">
+    <Paper p="sm" radius="md">
       <Group justify="space-between" mb="xs" wrap="wrap">
         <Text size="sm">{summary}</Text>
         {list ? (
@@ -264,7 +264,7 @@ export function ChallengeStatusCell({
         </Badge>
       ) : status === 'partial' ? (
         <Tooltip label="A rotation of this siteswap is done">
-          <Badge color={achievedColor} variant="light" size="sm">
+          <Badge color={achievedColor} size="sm">
             Rotation
           </Badge>
         </Tooltip>

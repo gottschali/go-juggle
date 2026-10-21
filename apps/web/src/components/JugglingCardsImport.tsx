@@ -53,11 +53,7 @@ export function JugglingCardsImport({ onImport }: JugglingCardsImportProps) {
         />
         <Button onClick={handleVisualize}>Visualize</Button>
       </Group>
-      {error && (
-        <Alert color={dangerColor} variant="light">
-          {error}
-        </Alert>
-      )}
+      {error && <Alert color={dangerColor}>{error}</Alert>}
     </Stack>
   )
 }

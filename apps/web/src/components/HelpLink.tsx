@@ -20,12 +20,11 @@ export function HelpLink({
   size?: number
 }) {
   return (
-    <Tooltip label={label} multiline w={260} openDelay={300}>
+    <Tooltip label={label} multiline w={260}>
       <ActionIcon
         component={Link}
         to={helpHref(topic)}
         size="sm"
-        variant="subtle"
         color={neutralColor}
         aria-label={`Help: ${label}`}
       >

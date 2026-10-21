@@ -255,7 +255,7 @@ export function SiteswapGraphPanel() {
             ) : null}
 
             {graphUrl ? (
-              <Paper withBorder radius="md" p="sm">
+              <Paper radius="md" p="sm">
                 <Image
                   key={graphUrl}
                   src={graphUrl}

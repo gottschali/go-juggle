@@ -41,11 +41,7 @@ export function DifficultyPicker({
             const n = i + 1
             const filled = n <= active
             return (
-              <Tooltip
-                key={n}
-                label={value === n ? `${n}/10 (click to clear)` : `${n}/10`}
-                openDelay={400}
-              >
+              <Tooltip key={n} label={value === n ? `${n}/10 (click to clear)` : `${n}/10`}>
                 <UnstyledButton
                   role="radio"
                   aria-checked={value === n}

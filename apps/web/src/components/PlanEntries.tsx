@@ -92,17 +92,10 @@ function EntryLogButton({
   const tricksQuery = useQuery(trickQueries.readable())
   const trick = tricksQuery.data?.find((t) => t.id === entry.trickId)
   return (
-    <Popover
-      opened={opened}
-      onChange={setOpened}
-      position="bottom-end"
-      withArrow
-      shadow="md"
-      trapFocus
-    >
+    <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
       <Popover.Target>
         <Tooltip label={`Log ${trickName}`}>
-          <ActionIcon variant="subtle" size="sm" aria-label={`Log ${trickName}`} onClick={toggle}>
+          <ActionIcon size="sm" aria-label={`Log ${trickName}`} onClick={toggle}>
             <CatchesIcon size={14} />
           </ActionIcon>
         </Tooltip>
@@ -293,7 +286,7 @@ export function PlanEntries({ sessionId, editable = true, live = false }: PlanEn
     return (
       <Group gap={4} wrap="nowrap">
         {entry.skippedAt ? (
-          <Badge size="sm" variant="light" color={neutralColor}>
+          <Badge size="sm" color={neutralColor}>
             Set aside
           </Badge>
         ) : null}
@@ -309,7 +302,7 @@ export function PlanEntries({ sessionId, editable = true, live = false }: PlanEn
     )
   }
 
-  if (entriesQuery.isLoading) return <Loader size="sm" />
+  if (entriesQuery.isLoading) return <Loader />
 
   return (
     <Stack gap="xs">

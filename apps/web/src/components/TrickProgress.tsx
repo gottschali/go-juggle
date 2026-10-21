@@ -85,12 +85,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
 
   return (
     <>
-      <Menu
-        shadow="md"
-        position="bottom-end"
-        closeOnItemClick={false}
-        onClose={() => setError(null)}
-      >
+      <Menu position="bottom-end" closeOnItemClick={false} onClose={() => setError(null)}>
         <Menu.Target>
           <Tooltip label={on ? `On ${on.name}` : 'Put this goal on a list'}>
             <ActionIcon
@@ -169,7 +164,7 @@ function GoalListLink({ goal }: { goal: Goal }) {
   const list = goal.listId ? listsQuery.data?.find((l) => l.id === goal.listId) : undefined
   if (!list) return null
   return (
-    <Tooltip label={`Open ${list.name}`} openDelay={300}>
+    <Tooltip label={`Open ${list.name}`}>
       <Anchor
         component={Link}
         to={listHref(list.id)}
@@ -242,7 +237,6 @@ function GoalRow({ goal }: { goal: Goal }) {
             >
               <ActionIcon
                 size="sm"
-                variant="subtle"
                 aria-label="Unmark achieved"
                 onClick={() => undoMutation.mutate()}
                 loading={undoMutation.isPending}
@@ -256,7 +250,6 @@ function GoalRow({ goal }: { goal: Goal }) {
             <ActionIcon
               size="sm"
               color={dangerColor}
-              variant="subtle"
               aria-label="Delete goal"
               onClick={() => deleteMutation.mutate()}
               loading={deleteMutation.isPending}
@@ -435,7 +428,7 @@ function LogRow({ log }: { log: PracticeLog }) {
     <Table.Tr>
       <Table.Td>
         {log.sessionId ? (
-          <Tooltip label="Open the practice session" openDelay={400}>
+          <Tooltip label="Open the practice session">
             <Anchor component={Link} to={sessionHref(log.sessionId)} size="sm">
               {new Date(log.performedAt).toLocaleString()}
             </Anchor>
@@ -455,7 +448,6 @@ function LogRow({ log }: { log: PracticeLog }) {
         <ActionIcon
           size="sm"
           color={dangerColor}
-          variant="subtle"
           aria-label="Delete log"
           onClick={() => setConfirming(true)}
         >
@@ -507,10 +499,7 @@ function TrickStatCard({
         <Text size="xs">Longest run: {stats.longestRun.toFixed(0)}</Text>
       ) : null}
       {pattern?.best != null && patternTrickCount ? (
-        <Tooltip
-          label={`Best over all ${patternTrickCount} of your tricks for this pattern`}
-          openDelay={300}
-        >
+        <Tooltip label={`Best over all ${patternTrickCount} of your tricks for this pattern`}>
           <Text size="xs" c="dimmed">
             Pattern best: {fmt(pattern.best)}
           </Text>

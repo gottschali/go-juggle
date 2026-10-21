@@ -60,7 +60,6 @@ export function PracticeReminder() {
   return (
     <Alert
       color={streakColor}
-      variant="light"
       icon={<StreakIcon size={18} weight="fill" />}
       title={
         streak.current > 0 ? `Keep your ${streak.current}-day streak going` : 'Time to practice?'

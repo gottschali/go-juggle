@@ -262,7 +262,7 @@ export function TrickGraphModal({
           Arrows point onwards: from a prerequisite to the trick it leads to, from a trick to its
           variations. Drag to rearrange, scroll to zoom, click a trick to open it.
         </Text>
-        {graphQuery.isLoading ? <Loader size="sm" /> : null}
+        {graphQuery.isLoading ? <Loader /> : null}
         {graphQuery.error ? (
           <Alert color={dangerColor} title="Could not load the graph">
             {(graphQuery.error as Error).message}

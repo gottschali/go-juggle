@@ -166,7 +166,6 @@ export function GuidedTour({ userId }: { userId: string }) {
       <Paper
         className={`${classes.card} ${cardPlacement}`}
         shadow="lg"
-        withBorder
         p="md"
         radius="md"
         role="dialog"

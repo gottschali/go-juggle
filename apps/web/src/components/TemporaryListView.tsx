@@ -52,7 +52,6 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
               <ActionIcon
                 component={Link}
                 to={list.source.href}
-                variant="subtle"
                 aria-label={`Back to ${list.source.label}`}
               >
                 <BackIcon size={16} />
@@ -61,9 +60,7 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
           ) : null}
           <Title order={4}>{list.title}</Title>
           <Tooltip label="Not saved: save it as a list to keep it">
-            <Badge variant="light" color={warningColor}>
-              Unsaved
-            </Badge>
+            <Badge color={warningColor}>Unsaved</Badge>
           </Tooltip>
         </Group>
         <Group gap={4} wrap="nowrap">

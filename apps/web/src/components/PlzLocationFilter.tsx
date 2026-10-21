@@ -72,7 +72,6 @@ export function PlzLocationFilter({
       />
       {value ? (
         <ActionIcon
-          variant="subtle"
           color={neutralColor}
           aria-label="Clear location filter"
           onClick={() => {

@@ -70,12 +70,12 @@ export function EndSessionDialog({
           data-autofocus
         />
         {problem ? (
-          <Alert color={warningColor} variant="light" p="xs">
+          <Alert color={warningColor} p="xs">
             <Text size="xs">{problem}</Text>
           </Alert>
         ) : null}
         {error ? (
-          <Alert color={dangerColor} variant="light" p="xs" title="Could not end the session">
+          <Alert color={dangerColor} p="xs" title="Could not end the session">
             <Text size="xs">{error}</Text>
           </Alert>
         ) : null}

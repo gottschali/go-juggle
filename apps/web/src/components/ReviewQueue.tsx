@@ -28,20 +28,20 @@ function ScheduleBadges({ due }: { due: DueTrick }) {
         <Tooltip
           label={`The interval the last grade produced${due.ease !== null ? `, ease ${due.ease.toFixed(2)}` : ''}`}
         >
-          <Badge size="xs" variant="light" color={dueColor}>
+          <Badge size="xs" color={dueColor}>
             {due.intervalDays}d
           </Badge>
         </Tooltip>
       ) : (
         <Tooltip label="Snoozed rather than graded: a due date with no interval behind it yet">
-          <Badge size="xs" variant="light" color={neutralColor}>
+          <Badge size="xs" color={neutralColor}>
             new
           </Badge>
         </Tooltip>
       )}
       {due.lapses > 0 ? (
         <Tooltip label={`Failed ${due.lapses} ${due.lapses === 1 ? 'time' : 'times'}`}>
-          <Badge size="xs" variant="light" color={overdueColor}>
+          <Badge size="xs" color={overdueColor}>
             {due.lapses}x
           </Badge>
         </Tooltip>
@@ -76,7 +76,6 @@ function DueRow({ due, onSnoozed }: { due: DueTrick; onSnoozed: () => void }) {
       <AddToUpNextButton trickId={due.trick.id} trickName={name} compact />
       <Tooltip label="Snooze: push its next review out">
         <ActionIcon
-          variant="subtle"
           color={neutralColor}
           aria-label={`Snooze ${name}`}
           onClick={() => snooze.mutate()}
@@ -114,7 +113,7 @@ export function ReviewQueue({ limit = 5 }: { limit?: number }) {
         <Text size="sm" fw={500}>
           Due for review
         </Text>
-        <Badge size="xs" variant="light" color={dueColor}>
+        <Badge size="xs" color={dueColor}>
           {due.length}
         </Badge>
       </Group>

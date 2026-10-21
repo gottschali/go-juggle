@@ -192,7 +192,6 @@ function App() {
                   <ActionIcon
                     component={Link}
                     to="/profile"
-                    variant="subtle"
                     aria-label={`Profile: ${meQuery.data.username}`}
                   >
                     <AccountIcon size={22} />

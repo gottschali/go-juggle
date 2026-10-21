@@ -1,0 +1,11 @@
+{
+  "ActionIcon": { "variant": "subtle" },
+  "Alert": { "variant": "light" },
+  "Badge": { "variant": "light" },
+  "Card": { "withBorder": true },
+  "Loader": { "size": "sm" },
+  "Menu": { "withArrow": false, "shadow": "md" },
+  "Paper": { "withBorder": true },
+  "Popover": { "withArrow": true, "shadow": "md" },
+  "Tooltip": { "openDelay": 300 }
+}

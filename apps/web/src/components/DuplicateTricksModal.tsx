@@ -31,7 +31,7 @@ export function DuplicateTricksModal({
         size="lg"
       >
         {query.isLoading ? (
-          <Loader size="sm" />
+          <Loader />
         ) : groups.length === 0 ? (
           <Text size="sm" c="dimmed">
             No two of your tricks share a pattern.
@@ -43,13 +43,7 @@ export function DuplicateTricksModal({
               keep one trick with all their logs and goals.
             </Text>
             {groups.map((g) => (
-              <Paper
-                key={g.pattern}
-                withBorder
-                p="xs"
-                radius="sm"
-                data-testid={`duplicates-${g.pattern}`}
-              >
+              <Paper key={g.pattern} p="xs" radius="sm" data-testid={`duplicates-${g.pattern}`}>
                 <Group justify="space-between" wrap="nowrap">
                   <Stack gap={0} miw={0}>
                     <Text size="sm" fw={500}>

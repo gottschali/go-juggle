@@ -38,10 +38,10 @@ function TagColorPicker({
   saving: boolean
 }) {
   return (
-    <Popover position="bottom-end" withArrow>
+    <Popover position="bottom-end">
       <Popover.Target>
         <Tooltip label="Color">
-          <ActionIcon size="sm" variant="subtle" aria-label={`Color ${tag.name}`} loading={saving}>
+          <ActionIcon size="sm" aria-label={`Color ${tag.name}`} loading={saving}>
             <ColorIcon size={14} />
           </ActionIcon>
         </Tooltip>
@@ -116,9 +116,7 @@ function TagManageRow({ tag }: { tag: Tag }) {
           </Button>
         </Group>
       ) : (
-        <Badge variant="light" color={tagColor(tag)}>
-          {tag.name}
-        </Badge>
+        <Badge color={tagColor(tag)}>{tag.name}</Badge>
       )}
       {editing || tag.isFixed ? null : (
         <Group gap={4} wrap="nowrap">
@@ -127,18 +125,12 @@ function TagManageRow({ tag }: { tag: Tag }) {
             onPick={(color) => recolorMutation.mutate(color)}
             saving={recolorMutation.isPending}
           />
-          <ActionIcon
-            size="sm"
-            variant="subtle"
-            aria-label={`Rename ${tag.name}`}
-            onClick={() => setEditing(true)}
-          >
+          <ActionIcon size="sm" aria-label={`Rename ${tag.name}`} onClick={() => setEditing(true)}>
             <EditIcon size={14} />
           </ActionIcon>
           <ActionIcon
             size="sm"
             color={dangerColor}
-            variant="subtle"
             aria-label={`Delete ${tag.name}`}
             onClick={() => setConfirmingDelete(true)}
           >

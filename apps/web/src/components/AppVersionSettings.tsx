@@ -29,7 +29,7 @@ export function AppVersionSettings() {
   })
 
   return (
-    <Paper withBorder p="md" radius="md">
+    <Paper p="md" radius="md">
       <Stack gap="sm">
         <Title order={5}>App</Title>
         <Group gap="sm" justify="space-between" wrap="wrap">

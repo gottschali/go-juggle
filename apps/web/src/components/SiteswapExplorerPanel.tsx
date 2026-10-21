@@ -335,7 +335,7 @@ export function SiteswapExplorerPanel() {
 
   return (
     <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
-      <Card withBorder padding="md">
+      <Card padding="md">
         <Stack gap="sm">
           <Group justify="space-between" align="baseline">
             <Text size="sm" fw={600} c="dimmed">
@@ -472,7 +472,7 @@ export function SiteswapExplorerPanel() {
         </Stack>
       </Card>
 
-      <Card withBorder padding="md">
+      <Card padding="md">
         <Stack gap="sm" h="100%">
           <Text size="sm" fw={600} c="dimmed">
             Pattern graph
@@ -528,7 +528,7 @@ export function SiteswapExplorerPanel() {
             </Stack>
           ) : null}
 
-          <Card withBorder padding={0} style={{ flex: 1, minHeight: 420 }}>
+          <Card padding={0} style={{ flex: 1, minHeight: 420 }}>
             <SiteswapExplorerGraph
               nodes={graph.nodes}
               edges={graph.edges}

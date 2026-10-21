@@ -76,7 +76,6 @@ function ListMembershipMenu({
   return (
     <>
       <Menu
-        shadow="md"
         position="bottom-end"
         closeOnItemClick={false}
         opened={menuOpened}
@@ -86,7 +85,6 @@ function ListMembershipMenu({
           label="Collect it in your lists, to keep a set of tricks to learn, a routine, or one to share. Tick a list to add it, untick to take it off."
           multiline
           w={280}
-          openDelay={400}
           position="left"
           disabled={menuOpened}
         >
