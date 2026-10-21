@@ -1,10 +1,11 @@
-import { Badge, Text } from '@mantine/core'
-import { DataTable, type DataTableSortStatus } from 'mantine-datatable'
+import { Badge, Group, Stack, Text } from '@mantine/core'
+import type { DataTableSortStatus } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
 import type { GeneratedSiteswap } from '../api/types'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { pageSliceOf } from '../lib/paging'
 import { SiteswapLink } from './SiteswapLink'
+import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { neutralColor, yesColor } from '../colors'
 
 interface GeneratorResultsTableProps {
@@ -22,6 +23,50 @@ function YesNo({ value }: { value?: boolean }) {
     <Badge color={value ? yesColor : neutralColor} variant="light" size="sm">
       {value ? 'Yes' : 'No'}
     </Badge>
+  )
+}
+
+/** One generated siteswap as a card, for the phone layout of the table. */
+function SiteswapCard({ s }: { s: GeneratedSiteswap }) {
+  const facts = [
+    s.props != null ? `${s.props} props` : null,
+    s.period != null ? `period ${s.period}` : null,
+    s.max_height != null ? `max height ${s.max_height}` : null,
+    s.multiplex && s.multiplex > 1 ? `multiplex ${s.multiplex}` : null,
+  ].filter(Boolean)
+  const traits = [
+    s.is_prime ? 'Prime' : null,
+    s.is_excited ? 'Excited' : null,
+    s.is_single_orbit ? 'Single orbit' : null,
+  ].filter((t): t is string => t !== null)
+  return (
+    <Stack gap={4}>
+      <Group gap="xs" justify="space-between" wrap="nowrap">
+        <SiteswapLink pattern={s.notation} />
+        {typeof s.difficulty === 'number' ? (
+          <Text size="xs" c="dimmed">
+            difficulty {s.difficulty.toFixed(2)}
+          </Text>
+        ) : null}
+      </Group>
+      {s.entry || s.exit ? (
+        <Text size="xs" c="dimmed">
+          {[s.entry, s.exit].filter(Boolean).join(' … ')}
+        </Text>
+      ) : null}
+      <Text size="xs" c="dimmed">
+        {facts.join(' · ')}
+      </Text>
+      {traits.length > 0 ? (
+        <Group gap={4}>
+          {traits.map((t) => (
+            <Badge key={t} color={yesColor} variant="light" size="xs">
+              {t}
+            </Badge>
+          ))}
+        </Group>
+      ) : null}
+    </Stack>
   )
 }
 
@@ -61,7 +106,8 @@ export function GeneratorResultsTable({
   const records = useMemo(() => pageSliceOf(sorted, page, pageSize), [sorted, page, pageSize])
 
   return (
-    <DataTable
+    <ResponsiveDataTable<GeneratedSiteswap>
+      renderCard={(s) => <SiteswapCard s={s} />}
       idAccessor="notation"
       records={records}
       sortStatus={sortStatus}

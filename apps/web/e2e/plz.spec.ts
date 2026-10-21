@@ -54,7 +54,8 @@ test('the challenge needs an account, and completion is no longer clicked in', a
   await expect(page.getByRole('checkbox')).toHaveCount(0)
 })
 
-test('search filters the table and sorting flips the order', async ({ page }) => {
+test('search filters the table and sorting flips the order', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the table layout; the phone gets cards, tested below')
   // wait for the dataset to arrive before counting rows
   await expect(page.getByRole('link', { name: '1115', exact: true })).toBeVisible({
     timeout: 20000,
@@ -78,7 +79,11 @@ test('search filters the table and sorting flips the order', async ({ page }) =>
   expect(Number(flippedPlz)).toBeGreaterThan(Number(firstPlz))
 })
 
-test('grouping by siteswap collects rotations and expands to the places', async ({ page }) => {
+test('grouping by siteswap collects rotations and expands to the places', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'the table layout; the phone gets cards, tested below')
   await page.getByText('By siteswap', { exact: true }).click()
 
   // 4112 is shared by several places (Flüh, Gollion, Puplinge, ...);
@@ -92,4 +97,27 @@ test('grouping by siteswap collects rotations and expands to the places', async 
   // expanding the group lists the member postal codes
   await groupRow.click()
   await expect(page.getByRole('link', { name: '1124', exact: true })).toBeVisible()
+})
+
+test.describe('on a phone', () => {
+  test.skip(({ isMobile }) => !isMobile, 'the card layout')
+
+  test('search narrows the cards', async ({ page }) => {
+    await expect(page.getByRole('link', { name: '1115', exact: true })).toBeVisible({
+      timeout: 20000,
+    })
+    await page.getByLabel('Search').fill('Gollion')
+    const cards = page.locator('[data-card]')
+    await expect(cards).toHaveCount(1)
+    await expect(cards.first()).toContainText('Gollion')
+  })
+
+  test('a siteswap card expands to its places', async ({ page }) => {
+    await page.getByText('By siteswap', { exact: true }).click()
+    await page.getByLabel('Search').fill('4112')
+    const card = page.locator('[data-card]', { hasText: '4112' }).first()
+    await expect(card).toContainText(/\d+ places/)
+    await card.getByRole('button', { name: 'Show more' }).click()
+    await expect(card.getByRole('link', { name: '1124', exact: true })).toBeVisible()
+  })
 })

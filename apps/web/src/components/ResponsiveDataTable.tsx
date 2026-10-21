@@ -1,5 +1,7 @@
 import {
   ActionIcon,
+  Box,
+  Button,
   Center,
   Checkbox,
   Group,
@@ -18,7 +20,8 @@ import {
   type DataTableProps,
   type DataTableSortStatus,
 } from 'mantine-datatable'
-import type { MouseEvent, ReactNode } from 'react'
+import { useRef, type MouseEvent, type ReactNode } from 'react'
+import { useDisclosure, useLongPress } from '@mantine/hooks'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { SortAscendingIcon, SortDescendingIcon } from '../icons'
 import classes from './ResponsiveDataTable.module.css'
@@ -43,6 +46,9 @@ interface CardModeProps<T> {
   selectedRecords?: T[]
   onSelectedRecordsChange?: (records: T[]) => void
   onRowClick?: (params: { record: T; index: number; event: MouseEvent }) => void
+  rowExpansion?: {
+    content: (params: { record: T; index: number; collapse: () => void }) => ReactNode
+  }
 }
 
 export type ResponsiveDataTableProps<T> = DataTableProps<T> & {
@@ -56,9 +62,10 @@ export type ResponsiveDataTableProps<T> = DataTableProps<T> & {
 
 /**
  * A mantine-datatable DataTable that becomes a list of cards below the
- * sm breakpoint. Sorting, paging, selection and row clicks carry over:
- * the sortable columns become a sort menu, row checkboxes a checkbox per
- * card. Everything else is the DataTable's, unchanged, on a wider screen.
+ * sm breakpoint. Sorting, paging, selection, row clicks and row expansion
+ * carry over: the sortable columns become a sort menu, row checkboxes a
+ * long press and a checkbox per card, an expandable row a "Show more"
+ * toggle. Everything else is the DataTable's, unchanged, on a wider screen.
  */
 export function ResponsiveDataTable<T>({ renderCard, ...props }: ResponsiveDataTableProps<T>) {
   const isMobile = useIsMobile()
@@ -81,6 +88,7 @@ function DataCards<T>({
   selectedRecords,
   onSelectedRecordsChange,
   onRowClick,
+  rowExpansion,
   renderCard,
 }: CardModeProps<T> & { renderCard: (record: T) => ReactNode }) {
   const idOf = (record: T) => String(getRecordId(record, idAccessor))
@@ -95,6 +103,9 @@ function DataCards<T>({
         : [...(selectedRecords ?? []), record],
     )
   }
+  // Selection mode: on from the first long-pressed card until nothing is
+  // selected, so a phone shows no checkboxes until they are wanted.
+  const selecting = selectedIds.size > 0
   const pages =
     totalRecords !== undefined && recordsPerPage ? Math.ceil(totalRecords / recordsPerPage) : 0
   const label = (c: DataTableColumn<T>) =>
@@ -102,38 +113,45 @@ function DataCards<T>({
 
   return (
     <Stack gap="xs">
-      {sortStatus && onSortStatusChange && sortable.length > 0 ? (
-        <Group gap={4} justify="flex-end">
-          <Select
-            size="xs"
-            aria-label="Sort by"
-            data={sortable.map((c) => ({ value: String(c.accessor), label: label(c) }))}
-            value={String(sortStatus.columnAccessor)}
-            onChange={(accessor) =>
-              accessor && onSortStatusChange({ ...sortStatus, columnAccessor: accessor })
-            }
-            allowDeselect={false}
-            w={170}
-          />
-          <ActionIcon
-            variant="default"
-            size="input-xs"
-            aria-label={sortStatus.direction === 'asc' ? 'Sorted ascending' : 'Sorted descending'}
-            onClick={() =>
-              onSortStatusChange({
-                ...sortStatus,
-                direction: sortStatus.direction === 'asc' ? 'desc' : 'asc',
-              })
-            }
-          >
-            {sortStatus.direction === 'asc' ? (
-              <SortAscendingIcon size={14} />
-            ) : (
-              <SortDescendingIcon size={14} />
-            )}
-          </ActionIcon>
-        </Group>
-      ) : null}
+      <Group gap={4} justify="flex-end">
+        {onSelectedRecordsChange && !selecting && records.length > 0 ? (
+          <Text size="xs" c="dimmed" mr="auto">
+            Press and hold to select
+          </Text>
+        ) : null}
+        {sortStatus && onSortStatusChange && sortable.length > 0 ? (
+          <>
+            <Select
+              size="xs"
+              aria-label="Sort by"
+              data={sortable.map((c) => ({ value: String(c.accessor), label: label(c) }))}
+              value={String(sortStatus.columnAccessor)}
+              onChange={(accessor) =>
+                accessor && onSortStatusChange({ ...sortStatus, columnAccessor: accessor })
+              }
+              allowDeselect={false}
+              w={170}
+            />
+            <ActionIcon
+              variant="default"
+              size="input-xs"
+              aria-label={sortStatus.direction === 'asc' ? 'Sorted ascending' : 'Sorted descending'}
+              onClick={() =>
+                onSortStatusChange({
+                  ...sortStatus,
+                  direction: sortStatus.direction === 'asc' ? 'desc' : 'asc',
+                })
+              }
+            >
+              {sortStatus.direction === 'asc' ? (
+                <SortAscendingIcon size={14} />
+              ) : (
+                <SortDescendingIcon size={14} />
+              )}
+            </ActionIcon>
+          </>
+        ) : null}
+      </Group>
 
       {fetching && records.length === 0 ? (
         <Center mih={120}>
@@ -147,33 +165,23 @@ function DataCards<T>({
         </Center>
       ) : (
         <Stack gap={6} opacity={fetching ? 0.6 : 1}>
-          {records.map((record, index) => {
-            const id = idOf(record)
-            return (
-              <Paper key={id} withBorder radius="md" p="sm">
-                <Group gap="sm" wrap="nowrap" align="flex-start">
-                  {onSelectedRecordsChange ? (
-                    <Checkbox
-                      aria-label="Select"
-                      checked={selectedIds.has(id)}
-                      onChange={() => toggle(record)}
-                      mt={2}
-                    />
-                  ) : null}
-                  {onRowClick ? (
-                    <UnstyledButton
-                      className={classes.body}
-                      onClick={(event) => onRowClick({ record, index, event })}
-                    >
-                      {renderCard(record)}
-                    </UnstyledButton>
-                  ) : (
-                    <div className={classes.body}>{renderCard(record)}</div>
-                  )}
-                </Group>
-              </Paper>
-            )
-          })}
+          {records.map((record, index) => (
+            <DataCard
+              key={idOf(record)}
+              selectable={Boolean(onSelectedRecordsChange)}
+              selecting={selecting}
+              selected={selectedIds.has(idOf(record))}
+              onToggle={() => toggle(record)}
+              onClick={onRowClick ? (event) => onRowClick({ record, index, event }) : undefined}
+              expansion={
+                rowExpansion
+                  ? (collapse: () => void) => rowExpansion.content({ record, index, collapse })
+                  : undefined
+              }
+            >
+              {renderCard(record)}
+            </DataCard>
+          ))}
         </Stack>
       )}
 
@@ -183,5 +191,92 @@ function DataCards<T>({
         </Group>
       ) : null}
     </Stack>
+  )
+}
+
+/**
+ * One card. A long press selects it and starts selection mode; while
+ * selecting, a tap anywhere on a card toggles it instead of following its
+ * links or controls, and checkboxes show the state.
+ */
+function DataCard({
+  selectable,
+  selecting,
+  selected,
+  onToggle,
+  onClick,
+  expansion,
+  children,
+}: {
+  selectable: boolean
+  selecting: boolean
+  selected: boolean
+  onToggle: () => void
+  onClick?: (event: MouseEvent) => void
+  /** What the table shows when the row is expanded, given a way to collapse it. */
+  expansion?: (collapse: () => void) => ReactNode
+  children: ReactNode
+}) {
+  const [expanded, { toggle: toggleExpanded, close: collapse }] = useDisclosure(false)
+  // The click that ends a long press would otherwise toggle the card
+  // straight back.
+  const longPressed = useRef(false)
+  const longPress = useLongPress(
+    () => {
+      if (!selectable || selecting) return
+      longPressed.current = true
+      onToggle()
+    },
+    { cancelOnMove: true },
+  )
+  const content = onClick ? (
+    <UnstyledButton className={classes.body} onClick={onClick}>
+      {children}
+    </UnstyledButton>
+  ) : (
+    <div className={classes.body}>{children}</div>
+  )
+  return (
+    <Paper
+      data-card
+      withBorder
+      radius="md"
+      p="sm"
+      className={selectable ? classes.selectable : undefined}
+      mod={{ selected }}
+      {...(selectable ? longPress : {})}
+      onClickCapture={(event) => {
+        if (longPressed.current) {
+          longPressed.current = false
+          event.preventDefault()
+          event.stopPropagation()
+        } else if (selecting) {
+          event.preventDefault()
+          event.stopPropagation()
+          onToggle()
+        }
+      }}
+    >
+      <Group gap="sm" wrap="nowrap" align="flex-start">
+        {selecting ? (
+          <Checkbox aria-label="Select" checked={selected} onChange={onToggle} mt={2} />
+        ) : null}
+        {content}
+      </Group>
+      {expansion ? (
+        <>
+          <Button
+            variant="subtle"
+            size="compact-xs"
+            mt={4}
+            onClick={toggleExpanded}
+            aria-expanded={expanded}
+          >
+            {expanded ? 'Show less' : 'Show more'}
+          </Button>
+          {expanded ? <Box mt="xs">{expansion(collapse)}</Box> : null}
+        </>
+      ) : null}
+    </Paper>
   )
 }

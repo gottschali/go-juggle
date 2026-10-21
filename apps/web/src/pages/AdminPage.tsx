@@ -17,11 +17,11 @@ import {
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DataTable } from 'mantine-datatable'
 import { useMemo, useState } from 'react'
 import { adminQueries, resetUserPassword, setUserBanned, type AdminUser } from '../api/admin'
 import { errorMessage } from '../api/auth'
 import { TimeBarChart } from '../components/charts/TimeBarChart'
+import { ResponsiveDataTable } from '../components/ResponsiveDataTable'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import {
   AdminIcon,
@@ -183,6 +183,62 @@ function Users({ selfId }: { selfId: string }) {
     onError: async (err) => setError(await errorMessage(err)),
   })
 
+  const nameCell = (u: AdminUser) => (
+    <Group gap={6} wrap="nowrap">
+      <Text size="sm" fw={500}>
+        {u.username}
+      </Text>
+      {u.isAdmin ? (
+        <Badge size="xs" variant="light" leftSection={<AdminIcon size={10} />}>
+          Admin
+        </Badge>
+      ) : null}
+      {u.bannedAt ? (
+        <Badge size="xs" color={dangerColor} variant="light">
+          Banned
+        </Badge>
+      ) : null}
+    </Group>
+  )
+  const actionsCell = (u: AdminUser) =>
+    u.id === selfId ? null : (
+      <Menu position="bottom-end" shadow="md">
+        <Menu.Target>
+          <ActionIcon
+            variant="subtle"
+            color={neutralColor}
+            aria-label={`Actions for ${u.username}`}
+          >
+            <MoreIcon size={16} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item
+            leftSection={<PasswordIcon size={14} />}
+            onClick={() => setConfirming({ user: u, action: 'reset' })}
+          >
+            Reset password
+          </Menu.Item>
+          {u.bannedAt ? (
+            <Menu.Item
+              leftSection={<BanIcon size={14} />}
+              onClick={() => ban.mutate({ user: u, banned: false })}
+            >
+              Lift ban
+            </Menu.Item>
+          ) : (
+            <Menu.Item
+              color={dangerColor}
+              leftSection={<BanIcon size={14} />}
+              onClick={() => setConfirming({ user: u, action: 'ban' })}
+            >
+              Ban
+            </Menu.Item>
+          )}
+        </Menu.Dropdown>
+      </Menu>
+    )
+
   return (
     <Stack gap="xs">
       <Group justify="space-between">
@@ -205,7 +261,22 @@ function Users({ selfId }: { selfId: string }) {
           {error}
         </Alert>
       ) : null}
-      <DataTable<AdminUser>
+      <ResponsiveDataTable<AdminUser>
+        renderCard={(u) => (
+          <Stack gap={4}>
+            <Group gap="xs" justify="space-between" wrap="nowrap">
+              {nameCell(u)}
+              {actionsCell(u)}
+            </Group>
+            <Text size="xs" c="dimmed" truncate>
+              {u.email}
+            </Text>
+            <Text size="xs" c="dimmed">
+              joined {new Date(u.createdAt).toLocaleDateString()} · seen{' '}
+              {u.lastSeenAt ? timeAgo(u.lastSeenAt) : 'never'} · {u.tricks} tricks · {u.logs} logs
+            </Text>
+          </Stack>
+        )}
         withTableBorder
         highlightOnHover
         fetching={usersQuery.isFetching}
@@ -219,23 +290,7 @@ function Users({ selfId }: { selfId: string }) {
         columns={[
           {
             accessor: 'username',
-            render: (u) => (
-              <Group gap={6} wrap="nowrap">
-                <Text size="sm" fw={500}>
-                  {u.username}
-                </Text>
-                {u.isAdmin ? (
-                  <Badge size="xs" variant="light" leftSection={<AdminIcon size={10} />}>
-                    Admin
-                  </Badge>
-                ) : null}
-                {u.bannedAt ? (
-                  <Badge size="xs" color={dangerColor} variant="light">
-                    Banned
-                  </Badge>
-                ) : null}
-              </Group>
-            ),
+            render: nameCell,
           },
           { accessor: 'email' },
           {
@@ -254,44 +309,7 @@ function Users({ selfId }: { selfId: string }) {
             accessor: 'actions',
             title: '',
             textAlign: 'right',
-            render: (u) =>
-              u.id === selfId ? null : (
-                <Menu position="bottom-end" shadow="md">
-                  <Menu.Target>
-                    <ActionIcon
-                      variant="subtle"
-                      color={neutralColor}
-                      aria-label={`Actions for ${u.username}`}
-                    >
-                      <MoreIcon size={16} />
-                    </ActionIcon>
-                  </Menu.Target>
-                  <Menu.Dropdown>
-                    <Menu.Item
-                      leftSection={<PasswordIcon size={14} />}
-                      onClick={() => setConfirming({ user: u, action: 'reset' })}
-                    >
-                      Reset password
-                    </Menu.Item>
-                    {u.bannedAt ? (
-                      <Menu.Item
-                        leftSection={<BanIcon size={14} />}
-                        onClick={() => ban.mutate({ user: u, banned: false })}
-                      >
-                        Lift ban
-                      </Menu.Item>
-                    ) : (
-                      <Menu.Item
-                        color={dangerColor}
-                        leftSection={<BanIcon size={14} />}
-                        onClick={() => setConfirming({ user: u, action: 'ban' })}
-                      >
-                        Ban
-                      </Menu.Item>
-                    )}
-                  </Menu.Dropdown>
-                </Menu>
-              ),
+            render: actionsCell,
           },
         ]}
       />
