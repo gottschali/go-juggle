@@ -28,6 +28,7 @@ import {
   type TrickRow,
 } from '../lib/trickFilter'
 import { trickHref } from '../lib/routes'
+import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 
 type SortKey = 'name' | 'siteswap' | 'props' | 'difficulty' | 'lastPracticedAt'
@@ -304,6 +305,9 @@ export function TrickTable({
             withoutLastPracticed={withoutLastPracticed}
           />
         )}
+        renderCardAside={({ trick }) =>
+          trick.siteswap ? <PatternPreview pattern={trick.siteswap} /> : null
+        }
         idAccessor={(r) => r.trick.id}
         records={shown}
         fetching={fetching}
