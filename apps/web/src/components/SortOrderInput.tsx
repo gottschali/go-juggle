@@ -46,7 +46,7 @@ export function SortOrderInput({ value, onChange }: SortOrderInputProps) {
 
   return (
     <div>
-      <Text size="sm" fw={600} mb={4} style={{ lineHeight: 1.3 }}>
+      <Text size="sm" fw={600} mb={4} lh={1.3}>
         Sort order
       </Text>
 

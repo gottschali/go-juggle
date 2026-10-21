@@ -49,7 +49,7 @@ export function JugglingCardsImport({ onImport }: JugglingCardsImportProps) {
           onKeyDown={(event) => {
             if (event.key === 'Enter') handleVisualize()
           }}
-          style={{ flex: 1 }}
+          flex={1}
         />
         <Button onClick={handleVisualize}>Visualize</Button>
       </Group>

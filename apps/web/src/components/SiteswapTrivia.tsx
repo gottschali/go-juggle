@@ -15,7 +15,6 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
-import { useMediaQuery } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -24,6 +23,7 @@ import { createTrivia, deleteTrivia, triviaQueries, updateTrivia } from '../api/
 import type { Trivia, TriviaFields } from '../api/types'
 import { dangerColor, triviaColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { AddIcon, DeleteIcon, EditIcon, TriviaIcon } from '../icons'
 import { uuidv7 } from '../lib/uuid'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
@@ -211,7 +211,7 @@ export function SiteswapTrivia({ notation }: SiteswapTriviaProps) {
   const query = useQuery(triviaQueries.forPattern(notation))
   // undefined: no form; null: a new fact; a Trivia: editing it.
   const [form, setForm] = useState<Trivia | null | undefined>(undefined)
-  const narrow = useMediaQuery('(max-width: 48em)') ?? false
+  const narrow = useIsMobile()
   const [deleting, setDeleting] = useState<Trivia | null>(null)
 
   const trivia = query.data ?? []

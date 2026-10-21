@@ -56,7 +56,7 @@ export function JugglingCardsPalette({
             {others.length === 1 ? '' : 's'} (start a new pattern)
           </UnstyledButton>
           {showOtherStates && (
-            <Stack gap="lg" mt="sm" style={{ opacity: 0.5 }}>
+            <Stack gap="lg" mt="sm" opacity={0.5}>
               {others.map(([key, groupCards]) => (
                 <CardGroup
                   key={key}

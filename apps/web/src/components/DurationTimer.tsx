@@ -9,7 +9,7 @@ import {
   Text,
   Tooltip,
 } from '@mantine/core'
-import { useLocalStorage } from '@mantine/hooks'
+import { useLocalStorage, useDisclosure } from '@mantine/hooks'
 import { useEffect, useRef, useState } from 'react'
 import { accentColor, dangerColor, neutralColor, recordingColor } from '../colors'
 import { PlayIcon, RemoveIcon, SettingsIcon, StopIcon, TimerIcon } from '../icons'
@@ -38,7 +38,7 @@ interface DurationTimerProps {
  * are per device (local storage), like the sound they control.
  */
 export function DurationTimer({ onUse }: DurationTimerProps) {
-  const [opened, setOpened] = useState(false)
+  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [showSettings, setShowSettings] = useState(false)
   const [storedSettings, setSettings] = useLocalStorage<Partial<DurationTimerSettings>>({
     key: 'duration-timer',
@@ -103,7 +103,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
     if (result === null) return
     onUse(result)
     reset()
-    setOpened(false)
+    close()
   }
 
   const durationSetting = (
@@ -136,7 +136,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
             size="sm"
             variant={running ? 'light' : 'subtle'}
             color={running ? recordingColor : accentColor}
-            onClick={() => setOpened((o) => !o)}
+            onClick={toggle}
             aria-label="Timer"
           >
             <TimerIcon size={16} weight={running ? 'fill' : 'regular'} />

@@ -13,7 +13,8 @@ import {
   Text,
   TextInput,
 } from '@mantine/core'
-import { useDisclosure, useHotkeys, useMediaQuery } from '@mantine/hooks'
+import { useDisclosure, useHotkeys } from '@mantine/hooks'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CellRef, DiagramCell, DiagramGrid, DiagramPath, SiteswapInfo } from '../api/types'
@@ -442,8 +443,8 @@ export function StateDiagramVisualizer({
   pathError,
   fetchInfo,
 }: StateDiagramVisualizerProps) {
-  const isMobile = useMediaQuery('(max-width: 48em)')
-  const showKeyHints = isMobile === false
+  const isMobile = useIsMobile()
+  const showKeyHints = !isMobile
   const [helpOpened, helpHandlers] = useDisclosure(false)
   const walk = useDiagramWalk(grid)
 

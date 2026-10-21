@@ -460,7 +460,7 @@ function TrickReferences({ trick }: { trick: Trick }) {
               <Badge
                 key={r.id}
                 variant="light"
-                style={{ textTransform: 'none' }}
+                tt="none"
                 rightSection={
                   removable(r) ? (
                     <ActionIcon
@@ -514,7 +514,7 @@ function SamePatternTricks({ trick }: { trick: Trick }) {
           {patternQuery.data?.pattern}
         </Text>
         {others.map((t) => (
-          <Badge key={t.id} variant="light" style={{ textTransform: 'none' }}>
+          <Badge key={t.id} variant="light" tt="none">
             <Anchor component={Link} to={trickHref(t.id)} size="xs" inherit>
               {trickLabel(t)}
             </Anchor>

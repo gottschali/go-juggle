@@ -185,7 +185,7 @@ export function SiteswapGraphPanel() {
         label="Graph settings"
         buttonSize="input-md"
         settings={
-          <Stack gap="sm" style={{ minWidth: 220 }}>
+          <Stack gap="sm" miw={220}>
             <SegmentedControl
               value={mode}
               onChange={handleModeChange}

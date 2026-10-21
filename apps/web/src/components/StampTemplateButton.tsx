@@ -1,5 +1,6 @@
 import { Button, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { StampTemplateIcon, UpNextIcon } from '../icons'
@@ -26,7 +27,7 @@ export function StampTemplateButton({
 }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [opened, setOpened] = useState(false)
+  const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [day, setDay] = useState(() => isoDate(new Date()))
   const [error, setError] = useState<string | null>(null)
   const stamp = useMutation({
@@ -34,7 +35,7 @@ export function StampTemplateButton({
       stampTemplate(templateId, uuidv7(), scheduledFor),
     onSuccess: (plan) => {
       setError(null)
-      setOpened(false)
+      close()
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
       navigate(planHref(plan.id))
     },
@@ -55,7 +56,7 @@ export function StampTemplateButton({
           size="xs"
           variant={variant}
           leftSection={<StampTemplateIcon size={14} />}
-          onClick={() => setOpened((o) => !o)}
+          onClick={toggle}
         >
           Plan it
         </Button>

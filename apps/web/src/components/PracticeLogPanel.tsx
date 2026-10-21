@@ -319,22 +319,24 @@ function SessionList() {
       </Group>
 
       {sessionsQuery.data && sessionsQuery.data.length > 0 ? (
-        <Table verticalSpacing="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Started</Table.Th>
-              <Table.Th>Status</Table.Th>
-              <Table.Th>Location</Table.Th>
-              <Table.Th>Duration</Table.Th>
-              <Table.Th>Logs</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {sessionsQuery.data.map((s) => (
-              <SessionRow key={s.id} session={s} />
-            ))}
-          </Table.Tbody>
-        </Table>
+        <Table.ScrollContainer minWidth={520}>
+          <Table verticalSpacing="xs">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Started</Table.Th>
+                <Table.Th>Status</Table.Th>
+                <Table.Th>Location</Table.Th>
+                <Table.Th>Duration</Table.Th>
+                <Table.Th>Logs</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {sessionsQuery.data.map((s) => (
+                <SessionRow key={s.id} session={s} />
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       ) : (
         <Text size="sm" c="dimmed">
           No sessions yet.

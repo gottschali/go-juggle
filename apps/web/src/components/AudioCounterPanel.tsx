@@ -141,47 +141,49 @@ export function AudioCounterPanel() {
               Completed runs
             </Text>
           </Group>
-          <Table withTableBorder withColumnBorders striped highlightOnHover>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Run</Table.Th>
-                <Table.Th>Pattern</Table.Th>
-                <Table.Th>Catches</Table.Th>
-                <Table.Th>Logged at</Table.Th>
-                {loggedIn ? <Table.Th>Practice log</Table.Th> : null}
-                <Table.Th />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {sequences.map((s, i) => (
-                <Table.Tr key={i}>
-                  <Table.Td>{i + 1}</Table.Td>
-                  <Table.Td>{s.pattern || '-'}</Table.Td>
-                  <Table.Td>{s.length}</Table.Td>
-                  <Table.Td>{s.endTime.toLocaleTimeString()}</Table.Td>
-                  {loggedIn ? (
-                    <Table.Td>
-                      <RunLogCell seq={s} practice={practice} />
-                    </Table.Td>
-                  ) : null}
-                  <Table.Td>
-                    <ActionIcon
-                      variant="subtle"
-                      color={dangerColor}
-                      aria-label="Remove run"
-                      onClick={() => {
-                        // A logged run goes from the practice log too.
-                        void practice.unlog(s)
-                        removeSequence(i)
-                      }}
-                    >
-                      <DeleteIcon size={16} />
-                    </ActionIcon>
-                  </Table.Td>
+          <Table.ScrollContainer minWidth={520}>
+            <Table withTableBorder withColumnBorders striped highlightOnHover>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Run</Table.Th>
+                  <Table.Th>Pattern</Table.Th>
+                  <Table.Th>Catches</Table.Th>
+                  <Table.Th>Logged at</Table.Th>
+                  {loggedIn ? <Table.Th>Practice log</Table.Th> : null}
+                  <Table.Th />
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+              </Table.Thead>
+              <Table.Tbody>
+                {sequences.map((s, i) => (
+                  <Table.Tr key={i}>
+                    <Table.Td>{i + 1}</Table.Td>
+                    <Table.Td>{s.pattern || '-'}</Table.Td>
+                    <Table.Td>{s.length}</Table.Td>
+                    <Table.Td>{s.endTime.toLocaleTimeString()}</Table.Td>
+                    {loggedIn ? (
+                      <Table.Td>
+                        <RunLogCell seq={s} practice={practice} />
+                      </Table.Td>
+                    ) : null}
+                    <Table.Td>
+                      <ActionIcon
+                        variant="subtle"
+                        color={dangerColor}
+                        aria-label="Remove run"
+                        onClick={() => {
+                          // A logged run goes from the practice log too.
+                          void practice.unlog(s)
+                          removeSequence(i)
+                        }}
+                      >
+                        <DeleteIcon size={16} />
+                      </ActionIcon>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
         </Stack>
       ) : null}
     </Stack>

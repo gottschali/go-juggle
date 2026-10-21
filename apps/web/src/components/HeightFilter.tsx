@@ -56,10 +56,10 @@ export function HeightFilter({
 
   return (
     <div>
-      <Text size="sm" fw={600} mb={4} style={{ lineHeight: 1.3 }}>
+      <Text size="sm" fw={600} mb={4} lh={1.3}>
         Height filter
       </Text>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minHeight: 36 }}>
+      <Group gap={6} mih={36}>
         {heights.map((h) => {
           const state = states[h] ?? HEIGHT_INCLUDE
           const chipStyle = CHIP_STYLES[state]
@@ -95,8 +95,9 @@ export function HeightFilter({
             </UnstyledButton>
           )
         })}
-      </div>
-      <Group gap={18} mt={12} wrap="nowrap">
+      </Group>
+      {/* Wraps on a phone rather than pushing the reset link off screen. */}
+      <Group gap={18} mt={12}>
         <Text size="xs" c="dimmed">
           Click to cycle
         </Text>
