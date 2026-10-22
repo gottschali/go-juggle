@@ -182,6 +182,16 @@ jobs:
       - name: Unit test
         run: pnpm run test
 
+      # Every story, and its play function, as a vitest test in headless
+      # Chromium (the `storybook` project in apps/web/vite.config.ts).
+      - name: Install Playwright browsers
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Storybook tests
+        working-directory: apps/web
+        run: pnpm run test-storybook
+
       - name: Build web app
         working-directory: apps/web
         run: pnpm run build

@@ -11,6 +11,8 @@ const config: StorybookConfig = {
     'msw-storybook-addon',
   ],
   framework: '@storybook/react-vite',
+  // The components manifest behind the MCP server's docs tools (docs-list, docs-show).
+  features: { componentsManifest: true },
   // The app's public dir: the MSW worker, the favicon, the datasets.
   staticDirs: ['../public'],
 }

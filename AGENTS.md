@@ -96,10 +96,19 @@ The session cookie is `Secure` by default. Browsers treat `http://localhost` as 
 
 `.mcp.json` registers Mantine's MCP server (`@mantine/mcp-server`: component props, hook signatures, guides), and `.claude/skills/mantine-{form,combobox,custom-components}` are Mantine's own skills, installed with `npx skills add mantinedev/skills` and pinned in `skills-lock.json` (`npx skills update -p` refreshes them). The whole documentation as plain text is at https://mantine.dev/llms.txt. Check a Mantine API there rather than from memory: the app is on Mantine 9.
 
+## Storybook MCP for agents
+
+`.mcp.json` also registers Storybook's MCP server (`@storybook/addon-mcp`) as `storybook`, at `http://localhost:6006/mcp`. It only answers while Storybook runs (`cd apps/web && pnpm run storybook`, or the `storybook` preview in `.claude/launch.json`), so start it before UI work. Mantine's own components are documented by the `mantine` server; the `storybook` server knows the app's components, from their stories and JSDoc.
+
+- Before using one of the app's components, look it up with `docs-list` and `docs-show`, and pass it only props shown there or in its stories. A story's name may not match a prop's name.
+- `get-storybook-story-instructions` before writing or changing a story, then the story conventions under Conventions.
+- `stories-find-by-component` lists the stories that render a component you changed; `test-run` runs them, including accessibility checks. `pnpm run test-storybook` runs every story.
+- `stories-preview` gives links to the changed stories: include them when asking the user to confirm a visible change.
+
 ## Testing
 
 - Go: `make test`; `make test-db` for the Postgres-backed tests in `internal/db`, `internal/service`. Most files in `pkg/siteswap` have an associated `_test.go`. CI's `go-test` job runs a `postgres:17-alpine` service and sets `DATABASE_URL`, so a test that skips on a plain `make test` still runs there.
 - TypeScript unit tests (vitest, one suite per workspace package) need the wasm module; `make test` builds it first.
-- Storybook: `cd apps/web && pnpm run test-storybook` runs every story (and its play function) as a vitest test in headless Chromium; `make test` does not run it. Run it after adding or changing stories, or a component that has them.
+- Storybook: `cd apps/web && pnpm run test-storybook` runs every story (and its play function) as a vitest test in headless Chromium; `make test` does not run it, CI's `workspace` job does. Run it after adding or changing stories, or a component that has them.
 - Coverage: CI reports `pkg/siteswap` coverage on each PR (a sticky comment with the change against `main`, per file) and fails below 80%. `cmd/coverage-report` makes the report and the README badge; each push to `main` stores its profile and badge on the orphan `coverage` branch.
 - E2E: `make e2e` runs Playwright against the Vite dev server and Go backend; the Playwright config boots both automatically and reuses already-running ones locally. First-time setup: `cd apps/web && pnpm exec playwright install chromium`. `make e2e-db` is the same run with `DATABASE_URL` set, which is how CI's `e2e` job runs it (its own `postgres:17-alpine` service): the server then registers the auth and trick routes, so `/auth/me` answers "not logged in" rather than 404. Use it for anything that needs an account.
