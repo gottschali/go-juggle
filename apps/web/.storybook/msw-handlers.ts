@@ -12,7 +12,9 @@ import type {
   Settings,
   SuggestedTrick,
   Tag,
+  TagAssignment,
   Trick,
+  TrickGroup,
   TrickList,
   User,
 } from '../src/api/types'
@@ -104,7 +106,7 @@ export const routines: PracticeTemplate[] = [
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
 const daysAgo = (d: number) => minutesAgo(d * 24 * 60)
 
-const trick = (n: number, siteswap: string | null, name: string | null = null): Trick => ({
+const trick = (n: number | string, siteswap: string | null, name: string | null = null): Trick => ({
   ...trick531,
   id: `01960000-0000-7000-8000-00000000010${n}`,
   siteswap,
@@ -302,6 +304,41 @@ const planEntry = (n: number, t: Trick, done = false): PlanEntry => ({
 })
 export const planEntries: PlanEntry[] = [planEntry(1, cascade, true), planEntry(2, trick531)]
 
+// Trick library: the rows of a library table, tags on them, and tricks
+// that turn out to be one pattern.
+
+/** A library's rows: the practice tricks, with more props and difficulties to sort and filter by. */
+export const libraryRows: SuggestedTrick[] = [
+  ...suggestedTricks,
+  {
+    trick: { ...trick('5', '97531', 'Cascade 5 (97531)'), props: 5, difficulty: 8 },
+    lastPracticedAt: null,
+  },
+  {
+    trick: { ...trick('6', '[33]', 'Multiplex cascade'), difficulty: 6 },
+    lastPracticedAt: daysAgo(40),
+  },
+  { trick: { ...trick('7', '51', 'Shower'), difficulty: 5 }, lastPracticedAt: daysAgo(1) },
+]
+
+/** Which tag is on which trick: 531 is a warm-up and a performance trick. */
+export const tagAssignments: TagAssignment[] = [
+  { trickId: trick531.id, tagId: tags[0].id },
+  { trickId: trick531.id, tagId: tags[2].id },
+  { trickId: cascade.id, tagId: tags[0].id },
+  { trickId: millsMess.id, tagId: tags[2].id },
+]
+
+/** 1663, 3166 and 6631 are rotations of one pattern: three tricks to merge into one. */
+export const duplicateGroup: TrickGroup = {
+  pattern: '6631',
+  tricks: [
+    { ...trick('8', '6631', 'Box variation'), props: 4 },
+    { ...trick('9', '1663'), props: 4, difficulty: 7 },
+    { ...trick('a', '3166'), props: 4 },
+  ],
+}
+
 /** The default: nobody signed in, which is what `auth/me` answers with a 401. */
 export const signedOut = http.get(api('auth/me'), () =>
   HttpResponse.json({ detail: 'not logged in' }, { status: 401 }),
@@ -362,6 +399,24 @@ export const mswHandlers = [
     return HttpResponse.json({ ...routines[0], id, name })
   }),
   http.post(api('practice-templates/:id/plan'), () => HttpResponse.json(plans[1])),
+
+  // Trick library
+  http.get(api('tags/assignments'), () => HttpResponse.json(tagAssignments)),
+  http.get(api('tricks/duplicates'), () => HttpResponse.json([duplicateGroup])),
+  http.post(api('tricks/:id/merge'), () => HttpResponse.json(duplicateGroup.tricks[0])),
+  http.post<never, Partial<Trick>>(api('tricks'), async ({ request }) =>
+    HttpResponse.json({ ...trick531, ...(await request.json()) }),
+  ),
+  http.post<{ listId: string }, { notations: string[] }>(
+    api('lists/:listId/siteswaps'),
+    async ({ request }) =>
+      HttpResponse.json({ added: (await request.json()).notations.length, reused: [] }),
+  ),
+  http.post<never, { email: string }>(api('auth/login'), async ({ request }) =>
+    (await request.json()).email === signedInUser.email
+      ? HttpResponse.json(signedInUser)
+      : HttpResponse.json({ detail: 'Wrong email or password' }, { status: 401 }),
+  ),
 
   // Practice
   http.get(api('practice-sessions'), () => HttpResponse.json([runningSession, endedSession])),
