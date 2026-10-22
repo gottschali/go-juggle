@@ -1,0 +1,32 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, within } from 'storybook/test'
+import { nothingYet } from '../../.storybook/msw-handlers'
+import { PracticeLogTable } from './PracticeLogTable'
+
+const meta = {
+  component: PracticeLogTable,
+  tags: ['ai-generated'],
+} satisfies Meta<typeof PracticeLogTable>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** Every log of the account, newest first, with the tricks' names. */
+export const WithLogs: Story = {
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText('Cascade')).toBeVisible()
+  },
+}
+
+/** No logs yet: where to log practice, and a way to add one from before. */
+export const Empty: Story = {
+  beforeEach: ({ msw }) => {
+    msw.use(...nothingYet)
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(await canvas.findByText(/No logs yet/)).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Add a past log' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByRole('dialog', { name: 'Add a past log' })).toBeVisible()
+  },
+}

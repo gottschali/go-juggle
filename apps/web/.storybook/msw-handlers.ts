@@ -1,5 +1,21 @@
-import { http, HttpResponse } from 'msw'
-import type { PracticeTemplate, Tag, Trick, TrickList, User } from '../src/api/types'
+import { http, HttpResponse, passthrough } from 'msw'
+import type {
+  Activity,
+  Criterion,
+  DueTrick,
+  Goal,
+  Plan,
+  PlanEntry,
+  PracticeLog,
+  PracticeSession,
+  PracticeTemplate,
+  Settings,
+  SuggestedTrick,
+  Tag,
+  Trick,
+  TrickList,
+  User,
+} from '../src/api/types'
 
 const api = (path: string) => `/api/v1/${path}`
 const when = '2026-01-01T00:00:00Z'
@@ -81,6 +97,211 @@ export const routines: PracticeTemplate[] = [
   },
 ]
 
+// Practice: sessions, logs, goals, plans, reviews, activity. Times are
+// relative to when the stories load, so a running session's clock and
+// "due 2 days ago" read the same whenever they're looked at.
+
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
+const daysAgo = (d: number) => minutesAgo(d * 24 * 60)
+
+const trick = (n: number, siteswap: string | null, name: string | null = null): Trick => ({
+  ...trick531,
+  id: `01960000-0000-7000-8000-00000000010${n}`,
+  siteswap,
+  name,
+})
+export const cascade = trick(2, '3', 'Cascade')
+export const trick441 = trick(3, '441')
+export const millsMess = trick(4, null, "Mills' Mess")
+
+const session = (fields: Partial<PracticeSession>): PracticeSession => ({
+  id: '01960000-0000-7000-8000-000000000501',
+  startedAt: minutesAgo(25),
+  endedAt: null,
+  pausedAt: null,
+  pausedSeconds: 0,
+  location: null,
+  note: null,
+  createdAt: minutesAgo(25),
+  updatedAt: minutesAgo(25),
+  ...fields,
+})
+/** Started 25 minutes ago and going. */
+export const runningSession = session({})
+export const pausedSession = session({ pausedAt: minutesAgo(5) })
+/** Left running for hours: the app asks when it ended. */
+export const forgottenSession = session({
+  startedAt: minutesAgo(5 * 60),
+  location: 'the park',
+})
+export const endedSession = session({
+  id: '01960000-0000-7000-8000-000000000502',
+  startedAt: daysAgo(1),
+  endedAt: minutesAgo(23 * 60),
+})
+
+const log = (n: number, t: Trick, metric: 'catches' | 'duration', value: number, ago: number) =>
+  ({
+    id: `01960000-0000-7000-8000-00000000060${n}`,
+    trickId: t.id,
+    sessionId: runningSession.id,
+    metric,
+    grain: 'observation',
+    attempts: 1,
+    sumValue: value,
+    maxValue: value,
+    minValue: value,
+    side: null,
+    performedAt: minutesAgo(ago),
+    createdAt: minutesAgo(ago),
+    updatedAt: minutesAgo(ago),
+  }) satisfies PracticeLog
+export const practiceLogs: PracticeLog[] = [
+  log(1, trick531, 'catches', 42, 5),
+  log(2, cascade, 'duration', 95, 12),
+  log(3, trick441, 'catches', 18, 20),
+]
+
+/** The tricks the user has, least recently practiced first. */
+export const suggestedTricks: SuggestedTrick[] = [
+  { trick: millsMess, lastPracticedAt: null },
+  { trick: trick441, lastPracticedAt: daysAgo(9) },
+  { trick: cascade, lastPracticedAt: daysAgo(3) },
+  { trick: trick531, lastPracticedAt: minutesAgo(5) },
+]
+
+/** 441's bar is a time, so a log of catches doesn't count towards it. */
+export const criteria: Criterion[] = [
+  {
+    id: '01960000-0000-7000-8000-000000000701',
+    trickId: trick441.id,
+    bar: { metric: 'duration', stat: 'best', comparator: 'gte', target: 60 },
+  },
+]
+
+const goal = (fields: Partial<Goal>): Goal => ({
+  id: '01960000-0000-7000-8000-000000000801',
+  trickId: trick531.id,
+  trick: { name: null, siteswap: '531' },
+  description: 'Qualify 531 in front of the club',
+  metric: null,
+  stat: null,
+  comparator: null,
+  target: null,
+  side: null,
+  windowSessions: null,
+  deadline: null,
+  listId: null,
+  achieved: false,
+  achievedAt: null,
+  current: null,
+  progress: 0,
+  createdAt: daysAgo(30),
+  updatedAt: daysAgo(30),
+  ...fields,
+})
+/** Ticked off by hand: done when the user says so. */
+export const customGoal = goal({})
+/** Measured from logs: 100 catches of 531, 42 so far. */
+export const statGoal = goal({
+  id: '01960000-0000-7000-8000-000000000802',
+  description: null,
+  metric: 'catches',
+  stat: 'best',
+  comparator: 'gte',
+  target: 100,
+  current: 42,
+  progress: 0.42,
+})
+
+export const settings: Settings = {
+  colorScheme: 'auto',
+  newsEmails: false,
+  practiceReminders: true,
+  snoozeDays: 7,
+  tourCompleted: true,
+}
+
+/** Some practice on most days of the last year, more lately, and a goal achieved last week. */
+export const activity = (practicedToday = true): Activity => {
+  const days: Activity['days'] = []
+  for (let d = 365; d >= (practicedToday ? 0 : 1); d--) {
+    if ((d * 7) % 5 === 0 && d > 3) continue
+    const date = new Date(Date.now() - d * 86_400_000)
+    const minutes = ((d * 37) % 70) + (d < 60 ? 20 : 0)
+    days.push({
+      date: date.toLocaleDateString('sv'),
+      logs: Math.max(1, Math.round(minutes / 6)),
+      sessions: 1,
+      seconds: minutes * 60,
+    })
+  }
+  const lastWeek = new Date(Date.now() - 6 * 86_400_000).toLocaleDateString('sv')
+  return {
+    days,
+    achievements: [{ date: lastWeek, goal: goal({ achieved: true, achievedAt: daysAgo(6) }) }],
+    streak: { current: practicedToday ? 4 : 3, longest: 21, practicedToday },
+  }
+}
+
+export const dueTricks: DueTrick[] = [
+  {
+    trick: trick441,
+    dueAt: daysAgo(2),
+    intervalDays: 6,
+    ease: 2.3,
+    lapses: 1,
+    lastReviewedAt: daysAgo(8),
+  },
+  {
+    trick: cascade,
+    dueAt: minutesAgo(60),
+    intervalDays: null,
+    ease: null,
+    lapses: 0,
+    lastReviewedAt: null,
+  },
+]
+
+const plan = (n: number, fields: Partial<Plan>): Plan => ({
+  id: `01960000-0000-7000-8000-00000000090${n}`,
+  scheduledFor: null,
+  templateId: null,
+  location: null,
+  note: null,
+  createdAt: daysAgo(2),
+  updatedAt: daysAgo(2),
+  ...fields,
+})
+export const upNextPlan = plan(1, {})
+export const plans: Plan[] = [
+  upNextPlan,
+  plan(2, {
+    scheduledFor: new Date(Date.now() + 86_400_000).toLocaleDateString('sv'),
+    note: 'Club night',
+  }),
+  plan(3, { scheduledFor: daysAgo(3).slice(0, 10) }),
+]
+
+const planEntry = (n: number, t: Trick, done = false): PlanEntry => ({
+  id: `01960000-0000-7000-8000-00000000095${n}`,
+  kind: 'trick',
+  trickId: t.id,
+  note: null,
+  bar: null,
+  alarm: false,
+  fromOverride: false,
+  done,
+  achieved: null,
+  breached: null,
+  completedAt: done ? minutesAgo(10) : null,
+  isLimit: null,
+  remaining: null,
+  ringsAt: null,
+  skippedAt: null,
+})
+export const planEntries: PlanEntry[] = [planEntry(1, cascade, true), planEntry(2, trick531)]
+
 /** The default: nobody signed in, which is what `auth/me` answers with a 401. */
 export const signedOut = http.get(api('auth/me'), () =>
   HttpResponse.json({ detail: 'not logged in' }, { status: 401 }),
@@ -88,17 +309,30 @@ export const signedOut = http.get(api('auth/me'), () =>
 
 export const signedIn = http.get(api('auth/me'), () => HttpResponse.json(signedInUser))
 
-/** A signed-in user without tags, lists or routines yet. */
+/** A signed-in user without tags, lists, routines, plans or practice yet. */
 export const nothingYet = [
   http.get(api('tags'), () => HttpResponse.json([])),
   http.get(api('lists'), () => HttpResponse.json([])),
   http.get(api('practice-templates'), () => HttpResponse.json([])),
+  http.get(api('practice-plans'), () => HttpResponse.json([])),
+  http.get(api('practice-logs'), () => HttpResponse.json([])),
+  http.get(api('practice-reviews/due'), () => HttpResponse.json([])),
+  http.get(api('stats/activity'), () =>
+    HttpResponse.json({
+      days: [],
+      achievements: [],
+      streak: { current: 0, longest: 0, practicedToday: false },
+    } satisfies Activity),
+  ),
 ]
 
 const noContent = () => new HttpResponse(null, { status: 204 })
 
 export const mswHandlers = [
   signedOut,
+
+  // The siteswap module is the real one, served from public/wasm.
+  http.get('/wasm/*', () => passthrough()),
 
   http.get(api('tags'), () => HttpResponse.json(tags)),
   http.post<never, { id: string; name: string }>(api('tags'), async ({ request }) => {
@@ -123,4 +357,42 @@ export const mswHandlers = [
   http.delete(api('lists/:listId/items/:trickId'), noContent),
 
   http.get(api('practice-templates'), () => HttpResponse.json(routines)),
+  http.post<never, { id: string; name: string }>(api('practice-templates'), async ({ request }) => {
+    const { id, name } = await request.json()
+    return HttpResponse.json({ ...routines[0], id, name })
+  }),
+  http.post(api('practice-templates/:id/plan'), () => HttpResponse.json(plans[1])),
+
+  // Practice
+  http.get(api('practice-sessions'), () => HttpResponse.json([runningSession, endedSession])),
+  http.get(api('practice-sessions/:id/logs'), () => HttpResponse.json(practiceLogs)),
+  http.patch(api('practice-sessions/:id/end'), () =>
+    HttpResponse.json({ ...runningSession, endedAt: new Date().toISOString() }),
+  ),
+  http.patch(api('practice-sessions/:id/pause'), () =>
+    HttpResponse.json({ ...runningSession, pausedAt: new Date().toISOString() }),
+  ),
+  http.patch(api('practice-sessions/:id/resume'), () => HttpResponse.json(runningSession)),
+  http.patch(api('practice-sessions/:id/times'), () => HttpResponse.json(endedSession)),
+  http.get(api('practice-logs'), () => HttpResponse.json(practiceLogs)),
+  http.post<never, PracticeLog>(api('practice-logs'), async ({ request }) =>
+    HttpResponse.json({ ...practiceLogs[0], ...(await request.json()) }),
+  ),
+  http.patch(api('practice-logs/:id'), () => HttpResponse.json(practiceLogs[0])),
+  http.get(api('tricks/least-recent'), () => HttpResponse.json(suggestedTricks)),
+  http.put(api('tricks/:id/snooze'), () =>
+    HttpResponse.json({ until: new Date(Date.now() + 7 * 86_400_000).toISOString() }),
+  ),
+  http.get(api('practice-criteria'), () => HttpResponse.json(criteria)),
+  http.get(api('settings'), () => HttpResponse.json(settings)),
+  http.get(api('stats/activity'), () => HttpResponse.json(activity())),
+  http.get(api('practice-reviews/due'), () => HttpResponse.json(dueTricks)),
+  http.post(api('goals/:id/achieve'), () =>
+    HttpResponse.json({ ...customGoal, achieved: true, achievedAt: new Date().toISOString() }),
+  ),
+  http.get(api('practice-plans'), () => HttpResponse.json(plans)),
+  http.get(api('practice-plans/up-next'), () => HttpResponse.json(upNextPlan)),
+  http.get(api('practice-sessions/:id/plan'), () => HttpResponse.json(planEntries)),
+  http.post(api('practice-sessions/:id/plan'), () => HttpResponse.json(planEntries[1])),
+  http.post(api('practice-plans'), () => HttpResponse.json(plans[1])),
 ]
