@@ -32,7 +32,7 @@
     "@gojuggle/siteswap-core": "workspace:*",
     "@mantine/core": "^9.7.1",
     "@mantine/form": "^9.7.3",
-    "@mantine/hooks": "^9.7.1",
+    "@mantine/hooks": "^9.7.3",
     "@phosphor-icons/react": "^2.1.10",
     "@tanstack/react-query": "^5.104.1",
     "clsx": "^2.1.1",
