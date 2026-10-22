@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e e2e-db clean run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-migrate db-rollback db-redo db-status db-reset db-psql db-destroy seed test-db sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
+.PHONY: all generate fmt lint build test cover cover-html e2e clean run dev frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
 
 WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -26,7 +26,7 @@ build: wasm
 	pnpm run typecheck
 
 test: wasm
-	go test ./...
+	DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
 	pnpm run test
 
 cover:
@@ -39,14 +39,9 @@ cover-html: cover
 
 clean:
 	rm -rf bin coverage.html cover.out
- 
-e2e: wasm
-	cd apps/web && pnpm run test:e2e
 
-# e2e with a database behind the server, the way CI's e2e job runs it: the
-# auth and trick routes exist, so /auth/me answers "not logged in" instead of
-# 404. Playwright passes its own environment on to the server it boots.
-e2e-db: wasm
+e2e: wasm db-up
+	cd apps/web && pnpm run test:e2e
 	cd apps/web && DATABASE_URL="$(TEST_DATABASE_URL)" pnpm run test:e2e
 
 run:
@@ -90,43 +85,8 @@ examples:
 
 # Database (local dev). cmd/devdb runs Postgres in a docker or podman
 # container; `go run ./cmd/devdb --help` lists everything it can do.
-DEVDB := go run ./cmd/devdb
-
 db-up:
-	$(DEVDB) up
-
-db-down:
-	$(DEVDB) down
-
-db-migrate:
-	$(DEVDB) migrate
-
-db-rollback:
-	$(DEVDB) rollback
-
-db-redo:
-	$(DEVDB) redo
-
-db-status:
-	$(DEVDB) status
-
-db-reset:
-	$(DEVDB) reset
-
-db-psql:
-	$(DEVDB) psql
-
-db-destroy:
-	$(DEVDB) destroy
-
-seed:
-	$(DEVDB) seed
-
-# Go tests including the Postgres-backed ones. Each test gets a database of
-# its own (internal/db/dbtest), created from the container's test database
-# and dropped after, so they don't litter the dev data.
-test-db:
-	DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
+	go run ./cmd/devdb up
 
 # sqlc is not go-tool-managed: its dependency tree (TiDB's SQL parser, wazero,
 # pg_query_go) is heavy enough that adding it to go.mod forces an unrelated Go
@@ -143,9 +103,7 @@ bin/sqlc:
 sqlc: bin/sqlc
 	./bin/sqlc generate
 
-# Local CEL lint rules declared in sqlc.yaml (no SELECT *, no WHERE-less
-# UPDATE/DELETE). Runs fully offline against the query files, no sqlc Cloud
-# account needed.
+# Local CEL lint rules declared in sqlc.yaml. Runs fully offline against the query files
 sqlc-vet: bin/sqlc
 	./bin/sqlc vet
 
@@ -172,8 +130,8 @@ sqlc-check: bin/sqlc
 		exit 1; \
 	fi
 
-# tbls (#88): schema docs generated straight from a live, migrated
-# database, so they can't drift from what sqlc sees. Released as a
+# schema docs generated straight from a live, migrated database,
+# so they can't drift from what sqlc sees. Released as a
 # standalone binary (its dependency tree pulls in drivers for every
 # database it supports -- BigQuery, Snowflake, MongoDB, ... -- `go install`
 # would be both slow and overkill), fetched the same pinned-version way as
@@ -189,10 +147,9 @@ bin/tbls:
 		rm -rf "$$tmp"; \
 	fi
 
-# Requires a migrated DB (`make db-up`) reachable at
-# DATABASE_URL -- dev-only for now, no CI gate. Needs Graphviz's `dot` on
+# dev-only for now, no CI gate. Needs Graphviz's `dot` on
 # PATH for the ER diagram images.
-docs: bin/tbls
+docs: db-up bin/tbls
 	DATABASE_URL="$(DATABASE_URL)" ./bin/tbls doc --rm-dist
 
 docs-diff: bin/tbls
@@ -235,10 +192,11 @@ ts-types-check:
 
 # Docker targets
 docker-build:
-	docker build -t siteswap:latest .
+	docker build -t go-juggle:latest .
 
 docker-run: docker-build
-	docker run -p 8080:8080 siteswap:latest
+	docker run -p 8080:8080 go-juggle:latest
 
+# not really needed since the CI builds and pushes it
 docker-push:
-	docker push ghcr.io/gottschali/siteswap:latest
+	docker push ghcr.io/gottschali/go-juggle:latest

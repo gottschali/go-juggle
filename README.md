@@ -72,33 +72,27 @@ cd apps/web && pnpm run dev   # http://localhost:5173
 
 ```bash
 make db-up      # Postgres in a docker/podman container, dev + test databases, migrated
-make seed       # test users, example tricks and lists, built-in lists (Library of Juggling)
-make db-reset   # drop the dev database, migrate, reseed
-make db-redo    # roll back the latest migration and re-apply it
-make test-db    # go test ./... including the Postgres-backed tests
-make sqlc       # regenerate internal/db/gen after changing internal/db/queries
-make docs       # regenerate doc/schema after changing a migration
+go run ./cmd/db --help
 ```
 
 After seeding, log in as `dev@example.com` / `devpassword123` (or `test@example.com` / `testpassword123`).
 
-`go run ./cmd/devdb --help` lists the rest (`down`, `rollback`, `status`, `psql`, `destroy`); `--test` points any of them at the test database.
 
 ### Deploy with Docker
 
 ```bash
 # Pull and run from GitHub Container Registry
-docker run -p 8080:8080 ghcr.io/gottschali/siteswap:latest
+docker run -p 8080:8080 ghcr.io/gottschali/go-juggle:latest
 ```
 
 Or manually:
 
 ```bash
 # Build the image
-docker build -t siteswap:latest .
+docker build -t go-juggle:latest .
 
 # Run the container
-docker run -p 8080:8080 siteswap:latest
+docker run -p 8080:8080 go-juggle:latest
 ```
 
 ### CLI Usage
