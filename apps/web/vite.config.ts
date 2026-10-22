@@ -193,6 +193,9 @@ export default defineConfig(({ mode }) => {
               storybookScript: 'pnpm run storybook --no-open',
             }),
           ],
+          // Found only once a story imports it, and re-bundled mid-run, which
+          // reloads the test iframes; a cold run (CI's every run) then fails.
+          optimizeDeps: { include: ['@mantine/hooks'] },
           test: {
             name: 'storybook',
             browser: {
