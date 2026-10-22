@@ -34,20 +34,11 @@ The trick library, lists, and practice log need Postgres; the siteswap endpoints
 
 ```bash
 make db-up      # start Postgres, create dev + test databases, migrate both
-make seed       # idempotent dev data: built-in lists, test users, example tricks/lists
-make db-reset   # drop the dev database, migrate, reseed
-make test-db    # go test ./... with the Postgres-backed tests enabled (test database)
-make sqlc       # regenerate internal/db/gen after editing internal/db/queries
-make sqlc-vet   # lint the queries
-make ts-types   # regenerate apps/web/src/api/schema.ts from the server's OpenAPI spec
-make docs       # regenerate doc/schema after changing a migration (needs a migrated DB)
 ```
 
-`go run ./cmd/devdb --help` lists the rest (`down`, `rollback`, `status`, `psql`, `destroy`; `--test` targets the test database). Without `DATABASE_URL`, the Postgres-backed Go tests skip rather than fail, so plain `make test` does not exercise them; use `make test-db`.
+`go run ./cmd/devdb --help` lists the rest (`down`, `rollback`, `status`, `psql`, `destroy`; `--test` targets the test database). Without `DATABASE_URL`, the Postgres-backed Go tests skip rather than fail.
 
-Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and lists) and `test@example.com` / `testpassword123`. Log in as one of these; the passwordless `/auth/dev-login` has been removed.
-
-The session cookie is `Secure` by default. Browsers treat `http://localhost` as a secure context, so ordinary local development and the Playwright e2e run need no change. `INSECURE_COOKIES=1` turns the flag off, for the cases that are not localhost: reaching a dev server over a LAN IP, or a `curl` cookie jar over plain HTTP. Never set it in a deployment.
+Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and lists) and `test@example.com` / `testpassword123`.
 
 ## Architecture
 
@@ -75,10 +66,11 @@ The session cookie is `Secure` by default. Browsers treat `http://localhost` as 
 
 ## Conventions
 
+- Before adding something, make sure it does not exist yet
 - Run `make test` and `make lint` before committing; run `make test-db` too when touching `internal/db`, `internal/service`, or `internal/web`.
 - When extending the core library, add tests to the relevant `*_test.go` files in `pkg/siteswap/`.
 - Generated files are never edited by hand: `grammar.peg.go` (`make generate`), `internal/db/gen/` (`make sqlc`), `apps/web/src/api/schema.ts` (`make ts-types`), `static/app/`. CI fails if `internal/db/gen` or `schema.ts` is stale (`make sqlc-check`, `make ts-types-check`).
-- Frontend icons come from `apps/web/src/icons.ts` only, under semantic names (`DeleteIcon`, `PrivateIcon`, ...), so one meaning always gets the same picture; ESLint rejects importing `@phosphor-icons/react` anywhere else. Add a new icon there.
+- Frontend icons come from `apps/web/src/icons.ts` only, under semantic names (`DeleteIcon`, `PrivateIcon`, ...) (otherwise rejected by lint)
 - Frontend colors come from `apps/web/src/colors.ts` only, under semantic names (`dangerColor`, `achievedColor`, ...), likewise. ESLint rejects color literals elsewhere (Mantine color names in `color`/`c`/`bg` props, hex, `rgb()`, palette variables like `var(--mantine-color-gray-6)`); Mantine's own semantic tokens (`dimmed`, `var(--mantine-color-text)`, ...) are fine. CSS uses the `--color-*` variables `colors.ts` registers, which `src/colors.test.ts` checks. Add a new color there.
 - Frontend media queries come from `apps/web/src/breakpoints.ts` only, likewise (ESLint's `local/no-media-query-literals`). It is the one list of breakpoints: the Mantine theme (`src/theme.ts`) and PostCSS (`$mantine-breakpoint-*` in CSS modules, through `vite.config.ts`) both read it. For layout prefer responsive style props (`w={{ base: '100%', sm: 220 }}`), `hiddenFrom`/`visibleFrom`, and `@mixin smaller-than $mantine-breakpoint-sm` in a CSS module; `useIsMobile()` / `useMediaQuery(media.below('sm'))` only for a prop CSS cannot reach.
 - Frontend Mantine setup follows mantine.dev/guides/vite: `postcss-preset-mantine` + `postcss-simple-vars` (configured inline in `vite.config.ts`), and the layered stylesheets (`styles.layer.css`), so the app's own CSS overrides Mantine's without `!important`. App-wide component conventions go in the theme (`Component.extend` in `src/theme.ts`), not repeated at each call site: below `sm` every `Modal` is a bottom sheet from there. Component default props live in `src/themeDefaults.json`, which the theme and ESLint both read; `local/no-redundant-default-props` rejects (and `--fix` removes) a prop that repeats one, so a call site states only how it differs.
@@ -111,8 +103,8 @@ The session cookie is `Secure` by default. Browsers treat `http://localhost` as 
 
 ## Testing
 
-- Go: `make test`; `make test-db` for the Postgres-backed tests in `internal/db`, `internal/service`. Each such test gets a database of its own, cloned from a template migrated once per package (`internal/db/dbtest.NewPool`), so it sees only its own rows and needs no unique names or cleanup; a package that uses it calls `dbtest.Main` from its `TestMain`. Most files in `pkg/siteswap` have an associated `_test.go`. CI's `go-test` job runs a `postgres:17-alpine` service and sets `DATABASE_URL`, so a test that skips on a plain `make test` still runs there.
+- Go: `make test`, `internal/service`. Each such test gets a database of its own, cloned from a template migrated once per package (`internal/db/dbtest.NewPool`), so it sees only its own rows and needs no unique names or cleanup; a package that uses it calls `dbtest.Main` from its `TestMain`. Most files in `pkg/siteswap` have an associated `_test.go`. CI's `go-test` job runs a `postgres:17-alpine` service and sets `DATABASE_URL`, so a test that skips on a plain `make test` still runs there.
 - TypeScript unit tests (vitest, one suite per workspace package) need the wasm module; `make test` builds it first.
 - Storybook: `cd apps/web && pnpm run test-storybook` runs every story (and its play function) as a vitest test in headless Chromium; `make test` does not run it, CI's `workspace` job does. Run it after adding or changing stories, or a component that has them.
 - Coverage: CI reports `pkg/siteswap` coverage on each PR (a sticky comment with the change against `main`, per file) and fails below 80%. `cmd/coverage-report` makes the report and the README badge; each push to `main` stores its profile and badge on the orphan `coverage` branch.
-- E2E: `make e2e` runs Playwright against the Vite dev server and Go backend; the Playwright config boots both automatically and reuses already-running ones locally. First-time setup: `cd apps/web && pnpm exec playwright install chromium`. `make e2e-db` is the same run with `DATABASE_URL` set, which is how CI's `e2e` job runs it (its own `postgres:17-alpine` service): the server then registers the auth and trick routes, so `/auth/me` answers "not logged in" rather than 404. Use it for anything that needs an account. CI runs e2e on every push to `main`, but on a PR only while it carries the `e2e` label (`.github/workflows/e2e.yml`); add the label (`gh pr edit --add-label e2e`) to a PR that changes routing, auth, the server or anything else only e2e covers.
+- E2E: `make e2e` runs Playwright against the Vite dev server and Go backend; the Playwright config boots both automatically and reuses already-running ones locally. First-time setup: `cd apps/web && pnpm exec playwright install chromium`. CI runs e2e on every push to `main`, but on a PR only while it carries the `e2e` label (`.github/workflows/e2e.yml`); add the label (`gh pr edit --add-label e2e`) to a PR that changes routing, auth, the server or anything else only e2e covers.
