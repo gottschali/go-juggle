@@ -2,15 +2,24 @@
 import '@mantine/core/styles.layer.css'
 import 'mantine-datatable/styles.layer.css'
 import '../src/index.css'
-import { MantineProvider } from '@mantine/core'
+import { MantineProvider, mergeThemeOverrides } from '@mantine/core'
 import type { Preview } from '@storybook/react-vite'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mswLoader } from 'msw-storybook-addon/csf3'
 import { useState, type ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { cssVariablesResolver } from '../src/colors'
+import { ActiveSessionContext } from '../src/context/activeSession'
 import { theme } from '../src/theme'
 import { mswHandlers } from './msw-handlers'
+
+/**
+ * The app's theme, with transitions completing at once when reduced motion
+ * is preferred, as the test browser does (vite.config.ts): a play function
+ * then finds a modal or menu open rather than fading in. Storybook in a
+ * browser keeps the app's animations.
+ */
+const storyTheme = mergeThemeOverrides(theme, { respectReducedMotion: true })
 
 /** The provider tree of src/main.tsx, with a fresh query cache per story and no retries. */
 function Providers({ children }: { children: ReactNode }) {
@@ -20,7 +29,7 @@ function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <MantineProvider
-        theme={theme}
+        theme={storyTheme}
         defaultColorScheme="auto"
         cssVariablesResolver={cssVariablesResolver}
       >
@@ -32,6 +41,16 @@ function Providers({ children }: { children: ReactNode }) {
 
 const preview: Preview = {
   decorators: [
+    // The running practice session, which App's ActiveSessionProvider works
+    // out from the API: a story sets it with `parameters.activeSession`
+    // (none by default).
+    (Story, { parameters }) => (
+      <ActiveSessionContext.Provider
+        value={{ session: null, forgotten: false, suggestedEnd: null, ...parameters.activeSession }}
+      >
+        <Story />
+      </ActiveSessionContext.Provider>
+    ),
     (Story) => (
       <Providers>
         <Story />

@@ -200,7 +200,8 @@ export default defineConfig(({ mode }) => {
             name: 'storybook',
             browser: {
               enabled: true,
-              provider: playwright({}),
+              // Mantine's transitions are instant then (.storybook/preview.tsx).
+              provider: playwright({ contextOptions: { reducedMotion: 'reduce' } }),
               headless: true,
               instances: [{ browser: 'chromium' }],
             },
