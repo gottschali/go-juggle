@@ -1,4 +1,5 @@
 import type { Bar, CriterionStat, PlanEntry } from '../api/types'
+import { achievedColor, infoColor, neutralColor, warningColor } from '../colors'
 import { formatDuration, formatMetricValue } from './duration'
 import { sideLabel } from './handSide'
 
@@ -93,6 +94,26 @@ export function entryProgress(
   const unit = bar.metric === 'catches' ? ` ${catchesUnit(compact)}` : ''
   const decimals = bar.stat === 'mean' ? 1 : 0
   return `${formatMetricValue(bar.metric, achieved, decimals)} of ${formatMetricValue(bar.metric, bar.target, decimals)}${unit}`
+}
+
+/**
+ * What an entry's state is called, which is not the same question as
+ * whether it is done: a skipped entry was answered without being met,
+ * and a breached limit is over without having been achieved.
+ */
+export type EntryState = 'done' | 'skipped' | 'breached' | 'open'
+
+export function entryState(entry: Pick<PlanEntry, 'done' | 'skippedAt' | 'breached'>): EntryState {
+  if (entry.skippedAt) return 'skipped'
+  if (entry.breached) return 'breached'
+  return entry.done ? 'done' : 'open'
+}
+
+export const entryStateColor: Record<EntryState, string> = {
+  done: achievedColor,
+  skipped: neutralColor,
+  breached: warningColor,
+  open: infoColor,
 }
 
 /** How far an entry is along its bar, 0 to 1; null without a bar. A limit fills up as its budget is used. */
