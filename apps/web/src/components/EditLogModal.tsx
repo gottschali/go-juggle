@@ -25,6 +25,9 @@ export function EditLogModal({
 }) {
   const queryClient = useQueryClient()
   const [value, setValue] = useState<number | ''>(log.maxValue ?? '')
+  // A catches log may carry the time of its run too (#203); clearing it
+  // leaves a log of catches alone.
+  const [seconds, setSeconds] = useState<number | ''>(log.durationSeconds ?? '')
   const [at, setAt] = useState(toLocalInput(log.performedAt))
   const [error, setError] = useState<string | null>(null)
 
@@ -40,6 +43,7 @@ export function EditLogModal({
         maxValue: read,
         minValue: single ? read : (log.minValue ?? undefined),
         performedAt: fromLocalInput(at).toISOString(),
+        durationSeconds: log.metric === 'catches' && seconds !== '' ? seconds : undefined,
       })
     },
     onSuccess: () => {
@@ -60,13 +64,22 @@ export function EditLogModal({
         {log.metric === 'duration' ? (
           <DurationInput value={value} onChange={setValue} label="Duration" size="xs" />
         ) : (
-          <NumberInput
-            size="xs"
-            label="Catches"
-            min={0}
-            value={value}
-            onChange={(v) => setValue(v === '' ? '' : Number(v))}
-          />
+          <>
+            <NumberInput
+              size="xs"
+              label="Catches"
+              min={0}
+              value={value}
+              onChange={(v) => setValue(v === '' ? '' : Number(v))}
+            />
+            <DurationInput
+              value={seconds}
+              onChange={setSeconds}
+              label="Time"
+              description="How long the run took, if you timed it"
+              size="xs"
+            />
+          </>
         )}
         <TextInput
           type="datetime-local"

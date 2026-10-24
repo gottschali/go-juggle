@@ -12,7 +12,7 @@ Add an entry per release at the top, e.g.
 
 ## October 2026
 
-- **Time and catches, one metric.** Every pattern has a rate in catches per minute, so a run logged as a duration counts towards a catches goal and the other way round. A record shows the other reading behind it ("Best: 2m 30s (~ 620 catches)"), an estimate is always marked with a tilde, and runs under 10 seconds are left out of it. Log one run both ways with the "+ time" button and the app learns your own rate for that trick; experts can set it by hand.
+- **Time and catches, one metric.** Every pattern has a rate in catches per minute, so a run logged as a duration counts towards a catches goal and the other way round. A record shows the other reading behind it ("Best: 2m 30s (~ 620 catches)"), an estimate is always marked with a tilde, and runs under 10 seconds are left out of it. Log one run both ways with the "+ time" button (one log, with its catches per second) and the app learns your own rate for that trick; you can set it by hand too, per minute or per second. A trick's records are one card: the best run with the day you set it, and a recent figure (the middle of your last 10 logs) in place of the all-time mean.
 - **Lists absorbed projects.** Every list can carry goals on its items, so there is one kind of collection instead of two. Your projects are lists now, with the same links.
 - **Help pages.** What tricks, lists, goals, logs, plans, routines and tags are, and what an account is for, at [/help](/help), with a question mark beside each of them in the app.
 - **Tag colors.** Pick a tag's color, or let the app keep choosing.

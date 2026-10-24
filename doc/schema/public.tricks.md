@@ -145,7 +145,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   hand_side side
-  uuid run_id
+  numeric duration_seconds
 }
 "public.goal" {
   uuid id

@@ -41,7 +41,7 @@ SELECT
     COALESCE(SUM(sum_value), 0)::numeric AS total,
     SUM(attempts)::bigint AS attempts,
     MAX(performed_at)::timestamptz AS last_performed_at
-FROM practice_log
+FROM practice_reading
 WHERE session_id = $1 AND deleted_at IS NULL
 GROUP BY trick_id, metric, side;
 
@@ -55,7 +55,7 @@ WITH session_bests AS (
     SELECT metric,
            COALESCE(session_id, id) AS bucket,
            MAX(max_value) AS best
-    FROM practice_log
+    FROM practice_reading
     WHERE trick_id = sqlc.arg(trick_id) AND user_id = sqlc.arg(user_id)
       AND deleted_at IS NULL AND max_value IS NOT NULL
       AND performed_at >= sqlc.arg(since)

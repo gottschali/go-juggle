@@ -16,14 +16,17 @@ import {
   Text,
   TextInput,
   Tooltip,
+  VisuallyHidden,
 } from '@mantine/core'
 import {
   AchievedIcon,
   AddIcon,
+  CatchesIcon,
   CustomGoalIcon,
   DeleteIcon,
   DurationIcon,
   GoalIcon,
+  RateIcon,
   TrickListsIcon,
   UndoIcon,
 } from '../icons'
@@ -39,7 +42,16 @@ import { clearTrickRate, setTrickRate } from '../api/rate'
 import type { Goal, GoalStat, Metric, MetricStats, PracticeLog, TrickRate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
-import { bestRun, estimateLabel, formatRate, hasRate, rateSourceLabel } from '../lib/rate'
+import {
+  bestRun,
+  defaultRate,
+  estimateLabel,
+  formatPerSecondRate,
+  formatRate,
+  hasRate,
+  rateSourceLabel,
+  rateWarning,
+} from '../lib/rate'
 import { listHref, sessionHref } from '../lib/routes'
 import {
   goalCurrent,
@@ -61,7 +73,7 @@ import { LogPracticeForm } from './LogPracticeForm'
 import { ListIcon } from './ListIcon'
 import { MetricValueInput } from './MetricValueInput'
 import { NewListModal } from './ListForm'
-import { achievedColor, dangerColor, openGoalColor } from '../colors'
+import { achievedColor, dangerColor, openGoalColor, warningTextColor } from '../colors'
 
 /**
  * Which list the goal belongs to: picking one puts the goal (and its
@@ -415,10 +427,38 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
   )
 }
 
+/** A logs table column named by its icon, the name in the tooltip and for screen readers. */
+function LogColumnHead({ label, Icon }: { label: string; Icon: typeof CatchesIcon }) {
+  return (
+    <Table.Th>
+      <Tooltip label={label}>
+        <Text component="span" display="inline-flex" role="img" aria-label={label}>
+          <Icon size={14} />
+        </Text>
+      </Tooltip>
+    </Table.Th>
+  )
+}
+
+/** A log's catches and time, as many as it measured; null for the one it did not. */
+function logReadings(log: PracticeLog): { catches: number | null; seconds: number | null } {
+  if (log.metric === 'catches') return { catches: log.maxValue, seconds: log.durationSeconds }
+  return { catches: null, seconds: log.maxValue }
+}
+
+/** Catches per second, to two places: "2.84". */
+const formatPerSecond = (catches: number, seconds: number) => (catches / seconds).toFixed(2)
+
 function LogRow({ log }: { log: PracticeLog }) {
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
-  const value = log.maxValue != null ? formatMetricValue(log.metric, log.maxValue) : ''
+  const { catches, seconds } = logReadings(log)
+  const value = [
+    catches != null ? `${formatMetricValue('catches', catches)} catches` : null,
+    seconds != null ? formatMetricValue('duration', seconds) : null,
+  ]
+    .filter((v) => v != null)
+    .join(' in ')
   const remove = async () => {
     await deletePracticeLog(log.id)
     if (log.sessionId)
@@ -440,12 +480,15 @@ function LogRow({ log }: { log: PracticeLog }) {
           new Date(log.performedAt).toLocaleString()
         )}
       </Table.Td>
-      <Table.Td>{log.metric}</Table.Td>
       <Table.Td>
         <Group gap={6} wrap="nowrap">
-          {value}
+          {catches != null ? formatMetricValue('catches', catches) : '–'}
           {log.side ? <HandSideBadge side={log.side} /> : null}
         </Group>
+      </Table.Td>
+      <Table.Td>{seconds != null ? formatMetricValue('duration', seconds) : '–'}</Table.Td>
+      <Table.Td c="dimmed">
+        {catches != null && seconds != null ? formatPerSecond(catches, seconds) : ''}
       </Table.Td>
       <Table.Td>
         <ActionIcon
@@ -463,8 +506,7 @@ function LogRow({ log }: { log: PracticeLog }) {
           onConfirm={remove}
         >
           <Text size="sm">
-            {log.metric === 'catches' ? `${value} catches` : value}, logged{' '}
-            {new Date(log.performedAt).toLocaleString()}.
+            {value}, logged {new Date(log.performedAt).toLocaleString()}.
           </Text>
         </DeleteConfirmModal>
       </Table.Td>
@@ -481,40 +523,53 @@ function LogRow({ log }: { log: PracticeLog }) {
 function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickRate }) {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
+  // Typed per minute or per second, whichever the user thinks in; a
+  // records site lists catches per second.
+  const [unit, setUnit] = useState<'min' | 's'>('min')
   const [draft, setDraft] = useState<number | ''>('')
+  const toDraft = (perMinute: number) =>
+    unit === 'min' ? Math.round(perMinute) : Math.round((perMinute / 60) * 100) / 100
+  const draftPerMinute = draft === '' ? null : unit === 'min' ? draft : draft * 60
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: trickQueries.rate(trickId).queryKey })
     // Goal progress converts through the rate.
     invalidateGoals(queryClient)
   }
   const save = useMutation({
-    mutationFn: () => setTrickRate(trickId, Number(draft)),
+    mutationFn: () => setTrickRate(trickId, draftPerMinute!),
     onSuccess: () => {
       setEditing(false)
       invalidate()
     },
   })
   const reset = useMutation({ mutationFn: () => clearTrickRate(trickId), onSuccess: invalidate })
+  const fallback = defaultRate(rate)
+  const warning = draftPerMinute != null ? rateWarning(draftPerMinute, rate) : null
 
-  if (rate.catchesPerMinute == null) return null
   return (
     <Group gap={6} wrap="nowrap">
-      <Tooltip
-        label={`A minute of this trick is about ${Math.round(rate.catchesPerMinute)} catches, from ${rateSourceLabel(rate)}. Runs under ${rate.minSeconds}s are too short to convert.`}
-        multiline
-        w={260}
-      >
+      {rate.catchesPerMinute != null ? (
+        <Tooltip
+          label={`A minute of this trick is about ${Math.round(rate.catchesPerMinute)} catches (${formatPerSecondRate(rate.catchesPerMinute)}), from ${rateSourceLabel(rate)}. Runs under ${rate.minSeconds}s are too short to convert.`}
+          multiline
+          w={260}
+        >
+          <Text size="xs" c="dimmed">
+            {formatRate(rate.catchesPerMinute)}, from {rateSourceLabel(rate)}
+          </Text>
+        </Tooltip>
+      ) : (
         <Text size="xs" c="dimmed">
-          {formatRate(rate.catchesPerMinute)}, from {rateSourceLabel(rate)}
+          No rate to convert catches and time with yet
         </Text>
-      </Tooltip>
+      )}
       <Popover opened={editing} onChange={setEditing} position="bottom-start" trapFocus>
         <Popover.Target>
           <Button
             size="compact-xs"
             variant="subtle"
             onClick={() => {
-              setDraft(Math.round(rate.catchesPerMinute ?? 0))
+              setDraft(rate.catchesPerMinute != null ? toDraft(rate.catchesPerMinute) : '')
               setEditing((open) => !open)
             }}
           >
@@ -522,28 +577,90 @@ function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickRate }) 
           </Button>
         </Popover.Target>
         <Popover.Dropdown>
-          <Stack gap="xs">
-            <NumberInput
-              size="xs"
-              label="Catches per minute"
-              description="Your own tempo for this trick, used instead of the pattern's"
-              value={draft}
-              onChange={(v) => setDraft(typeof v === 'number' ? v : '')}
-              min={10}
-              max={1200}
-              allowDecimal={false}
-              w={220}
-            />
+          <Stack gap="xs" w={300}>
+            <Group gap="xs" align="flex-end" wrap="nowrap">
+              <NumberInput
+                size="xs"
+                label="Your rate"
+                description="Your own tempo for this trick"
+                value={draft}
+                onChange={(v) => setDraft(typeof v === 'number' ? v : '')}
+                min={unit === 'min' ? 10 : 0.17}
+                max={unit === 'min' ? 1200 : 20}
+                decimalScale={unit === 'min' ? 0 : 2}
+                flex={1}
+              />
+              <SegmentedControl
+                size="xs"
+                aria-label="Catches per"
+                value={unit}
+                onChange={(u) => {
+                  const next = u as 'min' | 's'
+                  if (draft !== '')
+                    setDraft(
+                      next === 'min'
+                        ? Math.round(draft * 60)
+                        : Math.round((draft / 60) * 100) / 100,
+                    )
+                  setUnit(next)
+                }}
+                data={[
+                  { value: 'min', label: '/min' },
+                  { value: 's', label: '/s' },
+                ]}
+              />
+            </Group>
+            {warning ? (
+              <Text size="xs" c={warningTextColor}>
+                {warning}
+              </Text>
+            ) : null}
+            {rate.runs != null ? (
+              <Group gap={4} wrap="nowrap">
+                <Text size="xs" c="dimmed">
+                  Your{' '}
+                  {rate.runsMeasured === 1
+                    ? 'timed run shows'
+                    : `${rate.runsMeasured} timed runs show`}{' '}
+                  {unit === 'min' ? formatRate(rate.runs) : formatPerSecondRate(rate.runs)}
+                </Text>
+                <Button
+                  size="compact-xs"
+                  variant="subtle"
+                  onClick={() => setDraft(toDraft(rate.runs!))}
+                >
+                  Use it
+                </Button>
+              </Group>
+            ) : null}
             <Group gap={6}>
               <Button
                 size="compact-xs"
                 onClick={() => save.mutate()}
                 loading={save.isPending}
-                disabled={draft === ''}
+                disabled={draftPerMinute == null}
               >
                 Save
               </Button>
-              {rate.manual != null ? (
+              {rate.manual != null && fallback != null ? (
+                <Tooltip label={`Drop your own rate and go back to the one ${fallback.from} gives`}>
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    onClick={() => {
+                      reset.mutate()
+                      setEditing(false)
+                    }}
+                    loading={reset.isPending}
+                  >
+                    Use the default (
+                    {unit === 'min'
+                      ? formatRate(fallback.perMinute)
+                      : formatPerSecondRate(fallback.perMinute)}
+                    )
+                  </Button>
+                </Tooltip>
+              ) : rate.manual != null ? (
                 <Button
                   size="compact-xs"
                   variant="subtle"
@@ -553,7 +670,7 @@ function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickRate }) 
                   }}
                   loading={reset.isPending}
                 >
-                  Use the default again
+                  Clear (no rate then)
                 </Button>
               ) : null}
             </Group>
@@ -601,14 +718,19 @@ function TrickRecordCard({
   patternTrickCount?: number
   rate?: TrickRate
 }) {
+  const day = (at: string | null) => (at ? `, ${new Date(at).toLocaleDateString()}` : '')
+  // The best with the day it was set: "359 catches (~ 1m 53s), 22/10/2026".
   const bestLabel = (records: MetricStats[]) => {
     const best = bestRun(records, rate)
     if (best == null) {
       // No rate to compare them by: both bests, as measured.
-      return perMetric(records, (s) => (s.best != null ? recordValue(s.metric, s.best) : null))
+      return perMetric(records, (s) =>
+        s.best != null ? `${recordValue(s.metric, s.best)}${day(s.bestAt)}` : null,
+      )
     }
     const estimate = estimateLabel(best.metric, best.value, rate)
-    return `${recordValue(best.metric, best.value)}${estimate ? ` (${estimate})` : ''}`
+    const at = records.find((s) => s.metric === best.metric)?.bestAt ?? null
+    return `${recordValue(best.metric, best.value)}${estimate ? ` (${estimate})` : ''}${day(at)}`
   }
   const lastPracticed = stats
     .map((s) => s.lastPracticedAt)
@@ -632,12 +754,14 @@ function TrickRecordCard({
       ) : (
         <Text size="xs">Best: {bestLabel(stats) || 'n/a'}</Text>
       )}
-      <Text size="xs">
-        Mean:{' '}
-        {perMetric(stats, (s) =>
-          s.mean != null ? recordValue(s.metric, s.mean, s.metric === 'duration' ? 0 : 1) : null,
-        ) || 'n/a'}
-      </Text>
+      <Tooltip label="The middle of your last 10 logs: where you are now, which one fluke or dropped start barely moves">
+        <Text size="xs">
+          Recent:{' '}
+          {perMetric(stats, (s) =>
+            s.recentMedian != null ? recordValue(s.metric, s.recentMedian) : null,
+          ) || 'n/a'}
+        </Text>
+      </Tooltip>
       <Text size="xs">
         Total:{' '}
         {perMetric(stats, (s) =>
@@ -750,6 +874,22 @@ export function TrickProgress({
         {logsQuery.data && logsQuery.data.length > 0 ? (
           <Table.ScrollContainer minWidth={400}>
             <Table verticalSpacing={4}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>
+                    <VisuallyHidden>When</VisuallyHidden>
+                  </Table.Th>
+                  <LogColumnHead label="Catches" Icon={CatchesIcon} />
+                  <LogColumnHead label="Time" Icon={DurationIcon} />
+                  <LogColumnHead
+                    label="Catches per second, for a run logged both ways"
+                    Icon={RateIcon}
+                  />
+                  <Table.Th>
+                    <VisuallyHidden>Delete</VisuallyHidden>
+                  </Table.Th>
+                </Table.Tr>
+              </Table.Thead>
               <Table.Tbody>
                 {logsQuery.data.map((l) => (
                   <LogRow key={l.id} log={l} />

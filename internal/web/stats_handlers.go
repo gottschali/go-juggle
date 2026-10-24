@@ -20,7 +20,9 @@ type metricStatsBody struct {
 	TotalAttempts   int64    `json:"totalAttempts"`
 	TotalValue      *float64 `json:"totalValue" doc:"Cumulative sum of logged values (e.g. total catches); nil when no log recorded a value"`
 	Best            *float64 `json:"best"`
+	BestAt          *string  `json:"bestAt" doc:"When the best was first set"`
 	Mean            *float64 `json:"mean"`
+	RecentMedian    *float64 `json:"recentMedian" doc:"The median attempt of the last ten logs: the current level, steady against a fluke; nil for the record across a pattern"`
 	LongestRun      *float64 `json:"longestRun"`
 	LastPracticedAt *string  `json:"lastPracticedAt"`
 }
@@ -31,7 +33,9 @@ func toMetricStatsBody(m service.MetricStats) metricStatsBody {
 		TotalAttempts:   m.TotalAttempts,
 		TotalValue:      m.TotalValue,
 		Best:            m.Best,
+		BestAt:          pgTimeOptional(m.BestAt),
 		Mean:            m.Mean,
+		RecentMedian:    m.RecentMedian,
 		LongestRun:      m.LongestRun,
 		LastPracticedAt: pgTimeOptional(m.LastPracticedAt),
 	}

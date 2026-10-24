@@ -161,7 +161,7 @@ func (q *Queries) ListLiveGoalsOfTrick(ctx context.Context, trickID pgtype.UUID)
 }
 
 const listLiveLogsOfTricks = `-- name: ListLiveLogsOfTricks :many
-SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, run_id FROM practice_log
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds FROM practice_log
 WHERE trick_id = ANY ($1::uuid[]) AND deleted_at IS NULL
 ORDER BY performed_at, id
 `
@@ -194,7 +194,7 @@ func (q *Queries) ListLiveLogsOfTricks(ctx context.Context, trickIds []pgtype.UU
 			&i.DeletedAt,
 			&i.DeletedBy,
 			&i.Side,
-			&i.RunID,
+			&i.DurationSeconds,
 		); err != nil {
 			return nil, err
 		}
@@ -486,20 +486,21 @@ func (q *Queries) MoveTrickTemplateItems(ctx context.Context, arg MoveTrickTempl
 const setMergedLog = `-- name: SetMergedLog :exec
 UPDATE practice_log
 SET trick_id = $2, grain = 'summary', attempts = $3, sum_value = $4, max_value = $5, min_value = $6,
-    performed_at = $7, updated_at = $8, updated_by = $9
+    performed_at = $7, updated_at = $8, updated_by = $9, duration_seconds = $10
 WHERE id = $1 AND deleted_at IS NULL
 `
 
 type SetMergedLogParams struct {
-	ID          pgtype.UUID        `json:"id"`
-	TrickID     pgtype.UUID        `json:"trick_id"`
-	Attempts    int32              `json:"attempts"`
-	SumValue    pgtype.Numeric     `json:"sum_value"`
-	MaxValue    pgtype.Numeric     `json:"max_value"`
-	MinValue    pgtype.Numeric     `json:"min_value"`
-	PerformedAt pgtype.Timestamptz `json:"performed_at"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	ID              pgtype.UUID        `json:"id"`
+	TrickID         pgtype.UUID        `json:"trick_id"`
+	Attempts        int32              `json:"attempts"`
+	SumValue        pgtype.Numeric     `json:"sum_value"`
+	MaxValue        pgtype.Numeric     `json:"max_value"`
+	MinValue        pgtype.Numeric     `json:"min_value"`
+	PerformedAt     pgtype.Timestamptz `json:"performed_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy       pgtype.UUID        `json:"updated_by"`
+	DurationSeconds pgtype.Numeric     `json:"duration_seconds"`
 }
 
 // Turns a log into the summary of a merged (session, metric).
@@ -514,6 +515,7 @@ func (q *Queries) SetMergedLog(ctx context.Context, arg SetMergedLogParams) erro
 		arg.PerformedAt,
 		arg.UpdatedAt,
 		arg.UpdatedBy,
+		arg.DurationSeconds,
 	)
 	return err
 }

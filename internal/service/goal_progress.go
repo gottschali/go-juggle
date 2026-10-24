@@ -87,6 +87,7 @@ func (s *GoalService) statsByKey(
 		k := statsKey{trick: r.TrickID}
 		stats[k] = append(stats[k], dbgen.TrickStatsRow{
 			Metric: r.Metric, TotalAttempts: r.TotalAttempts, TotalValue: r.TotalValue, Best: r.Best, Mean: r.Mean,
+			AloneAttempts: r.AloneAttempts, AloneTotal: r.AloneTotal, AloneBest: r.AloneBest,
 		})
 	}
 	if !sided {
@@ -100,6 +101,7 @@ func (s *GoalService) statsByKey(
 		k := statsKey{trick: r.TrickID, side: r.Side}
 		stats[k] = append(stats[k], dbgen.TrickStatsRow{
 			Metric: r.Metric, TotalAttempts: r.TotalAttempts, TotalValue: r.TotalValue, Best: r.Best, Mean: r.Mean,
+			AloneAttempts: r.AloneAttempts, AloneTotal: r.AloneTotal, AloneBest: r.AloneBest,
 		})
 	}
 	return stats, nil
@@ -119,15 +121,17 @@ func statsFor(stats []dbgen.TrickStatsRow, metric dbgen.Metric) *dbgen.TrickStat
 // otherValue is the aggregate a stat reads, for the metric a goal is not
 // written in: an unset numeric when there are no logs in it. Only best
 // and total are read across metrics -- a mean is rebuilt from the sums,
-// since the two metrics' means cannot be averaged.
+// since the two metrics' means cannot be averaged. Only the logs that
+// measure the other metric alone: a run measured both ways is already in
+// the goal's own.
 func otherValue(stats *dbgen.TrickStatsRow, stat dbgen.GoalStat) pgtype.Numeric {
 	if stats == nil {
 		return pgtype.Numeric{}
 	}
 	if stat == dbgen.GoalStatBest {
-		return stats.Best
+		return stats.AloneBest
 	}
-	return stats.TotalValue
+	return stats.AloneTotal
 }
 
 // goalProgress evaluates a goal against its trick's per-metric stats. A
@@ -192,7 +196,7 @@ func goalProgress(g dbgen.Goal, stats []dbgen.TrickStatsRow, rate float64) GoalV
 		// behind them. The other metric's attempts only count once its
 		// sum can be read at all.
 		if est := read(otherValue(other, dbgen.GoalStatTotal)); est != nil {
-			sum, attempts := *est, other.TotalAttempts
+			sum, attempts := *est, other.AloneAttempts
 			if own != nil {
 				if ownSum := numericToFloat64(own.TotalValue); ownSum != nil {
 					sum, attempts = sum+*ownSum, attempts+own.TotalAttempts
@@ -334,7 +338,16 @@ func achievedSince(g dbgen.Goal, logs []dbgen.PracticeLog, rate float64) (time.T
 			continue
 		}
 		logSum, logBest := numericToFloat64(l.SumValue), numericToFloat64(l.MaxValue)
-		if l.Metric != g.Metric.Metric {
+		switch {
+		case l.Metric == g.Metric.Metric:
+		case g.Metric.Metric == dbgen.MetricDuration && l.DurationSeconds.Valid:
+			// A run timed as well as counted: its own time, no estimate
+			// (as practice_reading reads it).
+			logSum, logBest = numericToFloat64(l.DurationSeconds), nil
+			if l.Grain == dbgen.GrainObservation {
+				logBest = logSum
+			}
+		default:
 			// Only the readable part of the other metric counts: without
 			// a conversion the log says nothing about this goal.
 			logSum, logBest = convertOptional(l.Metric, g.Metric.Metric, logSum, rate), convertOptional(l.Metric, g.Metric.Metric, logBest, rate)

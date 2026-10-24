@@ -27,11 +27,15 @@ func NewStatsService(q *dbgen.Queries) *StatsService {
 // one metric per call, and the only one of the two that carries
 // last_practiced_at).
 type MetricStats struct {
-	Metric          dbgen.Metric
-	TotalAttempts   int64
-	TotalValue      *float64
-	Best            *float64
-	Mean            *float64
+	Metric        dbgen.Metric
+	TotalAttempts int64
+	TotalValue    *float64
+	Best          *float64
+	BestAt        pgtype.Timestamptz
+	Mean          *float64
+	// RecentMedian is the median attempt of the last ten logs; only for
+	// one trick.
+	RecentMedian    *float64
 	LongestRun      *float64
 	LastPracticedAt pgtype.Timestamptz
 }
@@ -53,7 +57,9 @@ func (s *StatsService) TrickStats(ctx context.Context, owner, trickID pgtype.UUI
 			TotalAttempts:   r.TotalAttempts,
 			TotalValue:      numericToFloat64(r.TotalValue),
 			Best:            numericToFloat64(r.Best),
+			BestAt:          rec.BestAt,
 			Mean:            numericToFloat64(r.Mean),
+			RecentMedian:    numericToFloat64(rec.RecentMedian),
 			LongestRun:      numericToFloat64(rec.LongestRun),
 			LastPracticedAt: rec.LastPracticedAt,
 		}
@@ -79,6 +85,7 @@ func (s *StatsService) CombinedStats(ctx context.Context, owner pgtype.UUID, tri
 			TotalAttempts:   r.TotalAttempts,
 			TotalValue:      numericToFloat64(r.TotalValue),
 			Best:            numericToFloat64(r.Best),
+			BestAt:          r.BestAt,
 			Mean:            numericToFloat64(r.Mean),
 			LongestRun:      numericToFloat64(r.LongestRun),
 			LastPracticedAt: r.LastPracticedAt,

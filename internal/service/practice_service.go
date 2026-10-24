@@ -322,11 +322,10 @@ type CreateLogParams struct {
 	PerformedAt time.Time
 	// Side is the hand a one-sided pattern was done on, if said.
 	Side dbgen.NullHandSide
-	// RunID ties this log to the other reading of the same run: a run
-	// entered as both a catch count and a duration is two logs sharing
-	// one RunID, which is what the user's own rate is measured from
-	// (#203). Unset for a log that measures one thing only.
-	RunID pgtype.UUID
+	// DurationSeconds is the time a catches log's run took, when it was
+	// measured both ways (#203): what the user's own rate is read from.
+	// Nil for a log that measures one thing only.
+	DurationSeconds *float64
 }
 
 // Create adds a practice log row owned by owner. Constraint/trigger
@@ -345,23 +344,27 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 	if err != nil {
 		return dbgen.PracticeLog{}, fmt.Errorf("practice log: min_value: %w", err)
 	}
+	durationSeconds, err := optionalNumericFromFloat64(p.DurationSeconds)
+	if err != nil {
+		return dbgen.PracticeLog{}, fmt.Errorf("practice log: duration_seconds: %w", err)
+	}
 	now := requiredTimestamptz(time.Now())
 	log, err := s.q.CreateLog(ctx, dbgen.CreateLogParams{
-		ID:          p.ID,
-		UserID:      owner,
-		SessionID:   p.SessionID,
-		TrickID:     p.TrickID,
-		Metric:      p.Metric,
-		Grain:       p.Grain,
-		Attempts:    p.Attempts,
-		SumValue:    sumValue,
-		MaxValue:    maxValue,
-		MinValue:    minValue,
-		PerformedAt: requiredTimestamptz(p.PerformedAt),
-		CreatedAt:   now,
-		CreatedBy:   owner,
-		Side:        p.Side,
-		RunID:       p.RunID,
+		ID:              p.ID,
+		UserID:          owner,
+		SessionID:       p.SessionID,
+		TrickID:         p.TrickID,
+		Metric:          p.Metric,
+		Grain:           p.Grain,
+		Attempts:        p.Attempts,
+		SumValue:        sumValue,
+		MaxValue:        maxValue,
+		MinValue:        minValue,
+		PerformedAt:     requiredTimestamptz(p.PerformedAt),
+		CreatedAt:       now,
+		CreatedBy:       owner,
+		Side:            p.Side,
+		DurationSeconds: durationSeconds,
 	})
 	if err != nil {
 		return dbgen.PracticeLog{}, fmt.Errorf("practice log: create: %w", err)
@@ -395,6 +398,9 @@ type UpdateLogParams struct {
 	MaxValue    *float64
 	MinValue    *float64
 	PerformedAt time.Time
+	// DurationSeconds is the run's time on a catches log measured both
+	// ways; nil leaves the log measuring one thing.
+	DurationSeconds *float64
 }
 
 // ListByUser lists a page of owner's logs, newest first, performed
@@ -426,15 +432,20 @@ func (s *PracticeLogService) Update(ctx context.Context, owner, id pgtype.UUID, 
 	if err != nil {
 		return dbgen.PracticeLog{}, fmt.Errorf("practice log: min_value: %w", err)
 	}
+	durationSeconds, err := optionalNumericFromFloat64(p.DurationSeconds)
+	if err != nil {
+		return dbgen.PracticeLog{}, fmt.Errorf("practice log: duration_seconds: %w", err)
+	}
 	updated, err := s.q.UpdateLog(ctx, dbgen.UpdateLogParams{
-		ID:          id,
-		Attempts:    p.Attempts,
-		SumValue:    sumValue,
-		MaxValue:    maxValue,
-		MinValue:    minValue,
-		PerformedAt: requiredTimestamptz(p.PerformedAt),
-		UpdatedAt:   requiredTimestamptz(time.Now()),
-		UpdatedBy:   owner,
+		ID:              id,
+		Attempts:        p.Attempts,
+		SumValue:        sumValue,
+		MaxValue:        maxValue,
+		MinValue:        minValue,
+		PerformedAt:     requiredTimestamptz(p.PerformedAt),
+		UpdatedAt:       requiredTimestamptz(time.Now()),
+		UpdatedBy:       owner,
+		DurationSeconds: durationSeconds,
 	})
 	if err != nil {
 		return dbgen.PracticeLog{}, fmt.Errorf("practice log: update: %w", err)

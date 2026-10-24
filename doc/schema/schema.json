@@ -1979,8 +1979,8 @@
           "nullable": true
         },
         {
-          "name": "run_id",
-          "type": "uuid",
+          "name": "duration_seconds",
+          "type": "numeric",
           "nullable": true
         }
       ],
@@ -2027,15 +2027,6 @@
             "trick_id",
             "metric"
           ]
-        },
-        {
-          "name": "practice_log_run_metric_idx",
-          "def": "CREATE UNIQUE INDEX practice_log_run_metric_idx ON public.practice_log USING btree (run_id, metric) WHERE ((run_id IS NOT NULL) AND (deleted_at IS NULL))",
-          "table": "public.practice_log",
-          "columns": [
-            "run_id",
-            "metric"
-          ]
         }
       ],
       "constraints": [
@@ -2069,6 +2060,17 @@
           "columns": [
             "deleted_at",
             "deleted_by"
+          ]
+        },
+        {
+          "name": "practice_log_duration_on_catches",
+          "type": "CHECK",
+          "def": "CHECK (((duration_seconds IS NULL) OR ((metric = 'catches'::metric) AND (duration_seconds \u003e (0)::numeric))))",
+          "table": "public.practice_log",
+          "referenced_table": "",
+          "columns": [
+            "duration_seconds",
+            "metric"
           ]
         },
         {
@@ -4025,6 +4027,86 @@
             "id"
           ]
         }
+      ]
+    },
+    {
+      "name": "public.practice_reading",
+      "type": "VIEW",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "trick_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "metric",
+          "type": "metric",
+          "nullable": true
+        },
+        {
+          "name": "grain",
+          "type": "grain",
+          "nullable": true
+        },
+        {
+          "name": "attempts",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "sum_value",
+          "type": "numeric",
+          "nullable": true
+        },
+        {
+          "name": "max_value",
+          "type": "numeric",
+          "nullable": true
+        },
+        {
+          "name": "min_value",
+          "type": "numeric",
+          "nullable": true
+        },
+        {
+          "name": "performed_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "side",
+          "type": "hand_side",
+          "nullable": true
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "alone",
+          "type": "boolean",
+          "nullable": true
+        }
+      ],
+      "def": "CREATE VIEW practice_reading AS (\n SELECT practice_log.id,\n    practice_log.user_id,\n    practice_log.session_id,\n    practice_log.trick_id,\n    practice_log.metric,\n    practice_log.grain,\n    practice_log.attempts,\n    practice_log.sum_value,\n    practice_log.max_value,\n    practice_log.min_value,\n    practice_log.performed_at,\n    practice_log.side,\n    practice_log.deleted_at,\n    (practice_log.duration_seconds IS NULL) AS alone\n   FROM practice_log\nUNION ALL\n SELECT practice_log.id,\n    practice_log.user_id,\n    practice_log.session_id,\n    practice_log.trick_id,\n    'duration'::metric AS metric,\n    practice_log.grain,\n    practice_log.attempts,\n    practice_log.duration_seconds AS sum_value,\n        CASE\n            WHEN (practice_log.grain = 'observation'::grain) THEN practice_log.duration_seconds\n            ELSE NULL::numeric\n        END AS max_value,\n        CASE\n            WHEN (practice_log.grain = 'observation'::grain) THEN practice_log.duration_seconds\n            ELSE NULL::numeric\n        END AS min_value,\n    practice_log.performed_at,\n    practice_log.side,\n    practice_log.deleted_at,\n    false AS alone\n   FROM practice_log\n  WHERE (practice_log.duration_seconds IS NOT NULL)\n)",
+      "referenced_tables": [
+        "public.practice_log"
       ]
     },
     {

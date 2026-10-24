@@ -214,10 +214,15 @@ func foldLogs(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, 
 		return nil
 	}
 	var attempts int32
-	var sum, maxV, minV *float64
+	var sum, maxV, minV, seconds *float64
+	// The summary's time is only known if every folded log was timed: a
+	// partial total would read as a faster rate than the user's.
+	timed := true
 	performedAt := group[keep].PerformedAt
 	for _, l := range group {
 		attempts += l.Attempts
+		seconds = addOptional(seconds, numericToFloat64(l.DurationSeconds))
+		timed = timed && l.DurationSeconds.Valid
 		sum = addOptional(sum, numericToFloat64(l.SumValue))
 		maxV = pickOptional(maxV, numericToFloat64(l.MaxValue), math.Max)
 		minV = pickOptional(minV, numericToFloat64(l.MinValue), math.Min)
@@ -235,13 +240,16 @@ func foldLogs(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, 
 			return fmt.Errorf("trick merge: fold logs: %w", err)
 		}
 	}
+	if !timed {
+		seconds = nil
+	}
 	params := dbgen.SetMergedLogParams{
 		ID: group[keep].ID, TrickID: target, Attempts: attempts, PerformedAt: performedAt, UpdatedAt: now, UpdatedBy: owner,
 	}
 	for _, v := range []struct {
 		dst *pgtype.Numeric
 		val *float64
-	}{{&params.SumValue, sum}, {&params.MaxValue, maxV}, {&params.MinValue, minV}} {
+	}{{&params.SumValue, sum}, {&params.MaxValue, maxV}, {&params.MinValue, minV}, {&params.DurationSeconds, seconds}} {
 		if v.val == nil {
 			continue
 		}

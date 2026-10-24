@@ -60,38 +60,38 @@ func toPracticeSessionBody(s dbgen.PracticeSession) practiceSessionBody {
 }
 
 type practiceLogBody struct {
-	ID          string   `json:"id"`
-	SessionID   *string  `json:"sessionId"`
-	TrickID     string   `json:"trickId"`
-	Metric      string   `json:"metric"`
-	Grain       string   `json:"grain"`
-	Attempts    int32    `json:"attempts"`
-	SumValue    *float64 `json:"sumValue"`
-	MaxValue    *float64 `json:"maxValue"`
-	MinValue    *float64 `json:"minValue"`
-	PerformedAt string   `json:"performedAt"`
-	Side        *string  `json:"side" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on, null if not said"`
-	RunID       *string  `json:"runId" doc:"Ties the two logs of one run measured both ways (catches and a duration); null for a log that measures one thing only"`
-	CreatedAt   string   `json:"createdAt"`
-	UpdatedAt   string   `json:"updatedAt"`
+	ID              string   `json:"id"`
+	SessionID       *string  `json:"sessionId"`
+	TrickID         string   `json:"trickId"`
+	Metric          string   `json:"metric"`
+	Grain           string   `json:"grain"`
+	Attempts        int32    `json:"attempts"`
+	SumValue        *float64 `json:"sumValue"`
+	MaxValue        *float64 `json:"maxValue"`
+	MinValue        *float64 `json:"minValue"`
+	PerformedAt     string   `json:"performedAt"`
+	Side            *string  `json:"side" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on, null if not said"`
+	DurationSeconds *float64 `json:"durationSeconds" doc:"On a catches log measured both ways: the time the run took, in seconds (#203); null for a log that measures one thing only"`
+	CreatedAt       string   `json:"createdAt"`
+	UpdatedAt       string   `json:"updatedAt"`
 }
 
 func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
 	return practiceLogBody{
-		ID:          pgUUID(l.ID),
-		SessionID:   pgUUIDOptional(l.SessionID),
-		TrickID:     pgUUID(l.TrickID),
-		Metric:      string(l.Metric),
-		Grain:       string(l.Grain),
-		Attempts:    l.Attempts,
-		SumValue:    pgNumeric(l.SumValue),
-		MaxValue:    pgNumeric(l.MaxValue),
-		MinValue:    pgNumeric(l.MinValue),
-		PerformedAt: pgTime(l.PerformedAt),
-		Side:        handSideOptional(l.Side),
-		RunID:       pgUUIDOptional(l.RunID),
-		CreatedAt:   pgTime(l.CreatedAt),
-		UpdatedAt:   pgTime(l.UpdatedAt),
+		ID:              pgUUID(l.ID),
+		SessionID:       pgUUIDOptional(l.SessionID),
+		TrickID:         pgUUID(l.TrickID),
+		Metric:          string(l.Metric),
+		Grain:           string(l.Grain),
+		Attempts:        l.Attempts,
+		SumValue:        pgNumeric(l.SumValue),
+		MaxValue:        pgNumeric(l.MaxValue),
+		MinValue:        pgNumeric(l.MinValue),
+		PerformedAt:     pgTime(l.PerformedAt),
+		Side:            handSideOptional(l.Side),
+		DurationSeconds: pgNumeric(l.DurationSeconds),
+		CreatedAt:       pgTime(l.CreatedAt),
+		UpdatedAt:       pgTime(l.UpdatedAt),
 	}
 }
 
@@ -305,18 +305,18 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 
 	huma.Post(api, "/practice-logs", func(ctx context.Context, input *struct {
 		Body struct {
-			ID          string   `json:"id" doc:"Client-generated UUIDv7"`
-			SessionID   *string  `json:"sessionId,omitempty"`
-			TrickID     string   `json:"trickId"`
-			Metric      string   `json:"metric" enum:"catches,duration"`
-			Grain       string   `json:"grain" enum:"observation,summary"`
-			Attempts    int32    `json:"attempts" minimum:"1"`
-			SumValue    *float64 `json:"sumValue,omitempty"`
-			MaxValue    *float64 `json:"maxValue,omitempty"`
-			MinValue    *float64 `json:"minValue,omitempty"`
-			PerformedAt string   `json:"performedAt" format:"date-time"`
-			Side        string   `json:"side,omitempty" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on"`
-			RunID       *string  `json:"runId,omitempty" doc:"Client-generated UUIDv7 shared by the two logs of one run entered as both catches and a duration (#203)"`
+			ID              string   `json:"id" doc:"Client-generated UUIDv7"`
+			SessionID       *string  `json:"sessionId,omitempty"`
+			TrickID         string   `json:"trickId"`
+			Metric          string   `json:"metric" enum:"catches,duration"`
+			Grain           string   `json:"grain" enum:"observation,summary"`
+			Attempts        int32    `json:"attempts" minimum:"1"`
+			SumValue        *float64 `json:"sumValue,omitempty"`
+			MaxValue        *float64 `json:"maxValue,omitempty"`
+			MinValue        *float64 `json:"minValue,omitempty"`
+			PerformedAt     string   `json:"performedAt" format:"date-time"`
+			Side            string   `json:"side,omitempty" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on"`
+			DurationSeconds *float64 `json:"durationSeconds,omitempty" exclusiveMinimum:"0" doc:"On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)"`
 		}
 	}) (*struct{ Body practiceLogBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -346,26 +346,19 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		var runID pgtype.UUID
-		if input.Body.RunID != nil {
-			runID, err = parseUUID(*input.Body.RunID)
-			if err != nil {
-				return nil, huma.Error422UnprocessableEntity(err.Error())
-			}
-		}
 		log, err := logs.Create(ctx, user.ID, service.CreateLogParams{
-			ID:          id,
-			SessionID:   sessionID,
-			TrickID:     trickID,
-			Metric:      dbgen.Metric(input.Body.Metric),
-			Grain:       dbgen.Grain(input.Body.Grain),
-			Attempts:    input.Body.Attempts,
-			SumValue:    input.Body.SumValue,
-			MaxValue:    input.Body.MaxValue,
-			MinValue:    input.Body.MinValue,
-			PerformedAt: performedAt,
-			Side:        handSide(input.Body.Side),
-			RunID:       runID,
+			ID:              id,
+			SessionID:       sessionID,
+			TrickID:         trickID,
+			Metric:          dbgen.Metric(input.Body.Metric),
+			Grain:           dbgen.Grain(input.Body.Grain),
+			Attempts:        input.Body.Attempts,
+			SumValue:        input.Body.SumValue,
+			MaxValue:        input.Body.MaxValue,
+			MinValue:        input.Body.MinValue,
+			PerformedAt:     performedAt,
+			Side:            handSide(input.Body.Side),
+			DurationSeconds: input.Body.DurationSeconds,
 		})
 		if err != nil {
 			return nil, dbConstraintStatus(err)
@@ -415,11 +408,12 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 	huma.Patch(api, "/practice-logs/{id}", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
 		Body struct {
-			Attempts    int32    `json:"attempts" minimum:"1"`
-			SumValue    *float64 `json:"sumValue,omitempty"`
-			MaxValue    *float64 `json:"maxValue,omitempty"`
-			MinValue    *float64 `json:"minValue,omitempty"`
-			PerformedAt string   `json:"performedAt" format:"date-time"`
+			Attempts        int32    `json:"attempts" minimum:"1"`
+			SumValue        *float64 `json:"sumValue,omitempty"`
+			MaxValue        *float64 `json:"maxValue,omitempty"`
+			MinValue        *float64 `json:"minValue,omitempty"`
+			PerformedAt     string   `json:"performedAt" format:"date-time"`
+			DurationSeconds *float64 `json:"durationSeconds,omitempty" exclusiveMinimum:"0" doc:"On a catches log: the run's time; left out, the log measures catches only"`
 		}
 	}) (*struct{ Body practiceLogBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -432,11 +426,12 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
 		log, err := logs.Update(ctx, user.ID, id, service.UpdateLogParams{
-			Attempts:    input.Body.Attempts,
-			SumValue:    input.Body.SumValue,
-			MaxValue:    input.Body.MaxValue,
-			MinValue:    input.Body.MinValue,
-			PerformedAt: performedAt,
+			Attempts:        input.Body.Attempts,
+			SumValue:        input.Body.SumValue,
+			MaxValue:        input.Body.MaxValue,
+			MinValue:        input.Body.MinValue,
+			PerformedAt:     performedAt,
+			DurationSeconds: input.Body.DurationSeconds,
 		})
 		if err != nil {
 			if errors.Is(err, service.ErrNotFound) || errors.Is(err, service.ErrForbidden) {

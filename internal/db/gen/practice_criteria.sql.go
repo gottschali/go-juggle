@@ -134,7 +134,7 @@ WITH session_bests AS (
     SELECT metric,
            COALESCE(session_id, id) AS bucket,
            MAX(max_value) AS best
-    FROM practice_log
+    FROM practice_reading
     WHERE trick_id = $1 AND user_id = $2
       AND deleted_at IS NULL AND max_value IS NOT NULL
       AND performed_at >= $3
@@ -211,7 +211,7 @@ SELECT
     COALESCE(SUM(sum_value), 0)::numeric AS total,
     SUM(attempts)::bigint AS attempts,
     MAX(performed_at)::timestamptz AS last_performed_at
-FROM practice_log
+FROM practice_reading
 WHERE session_id = $1 AND deleted_at IS NULL
 GROUP BY trick_id, metric, side
 `

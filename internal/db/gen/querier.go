@@ -346,16 +346,20 @@ type Querier interface {
 	StartPlannedSession(ctx context.Context, arg StartPlannedSessionParams) (PracticeSession, error)
 	// Records that the user is active, at most once an hour.
 	TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error
+	// best_at is when the best was first set. recent_median is the typical
+	// attempt of the last ten logs: where the user is now, which one fluke or
+	// one dropped start barely moves, unlike a mean over every log ever.
 	TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error)
 	// The user's own catches-per-minute per trick, from the runs they
-	// measured both ways: a catches log and a duration log sharing a run_id.
-	// Summed rather than averaged per run, so the longer runs (where the
-	// rate is steadiest) weigh more, and folded over all of them so one
-	// miscounted run moves the figure little.
+	// measured both ways: catches logs that carry their time. Summed rather
+	// than averaged per run, so the longer runs (where the rate is steadiest)
+	// weigh more, and folded over all of them so one miscounted run moves
+	// the figure little.
 	//
 	// Runs shorter than min_seconds are left out: the first seconds of a run
 	// are spent getting the pattern going, so a very short one says more
-	// about the start than about the tempo.
+	// about the start than about the tempo. Observations only, since a
+	// summary's time and count need not come from the same attempts.
 	TrickRunRates(ctx context.Context, arg TrickRunRatesParams) ([]TrickRunRatesRow, error)
 	// Associative rollups, per #87: best=MAX(max_value),
 	// mean=SUM(sum_value)/SUM(attempts).
@@ -370,6 +374,9 @@ type Querier interface {
 	// Go float64/int32 that panics scanning a real NULL result. Verified
 	// against a fresh trick with no logs. Converted to *float64/*int32 at the
 	// service layer.
+	// The alone_* columns fold only the readings of logs that measure one
+	// thing: what a goal in the other metric may estimate from without
+	// counting a run measured both ways twice (practice_reading).
 	// total_value is the cumulative sum_value across all logs for a metric
 	// (e.g. total catches) -- distinct from total_attempts, which is just a
 	// count of logged entries and is always 1-per-log for observation-grain
