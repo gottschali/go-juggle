@@ -15,7 +15,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The preview's default handlers answer `auth/me` with a 401. */
+/** The preview's default handlers answer `auth/me` with a 204 (nobody signed in). */
 export const SignedOut: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole('button', { name: 'Log in' })).toBeVisible()

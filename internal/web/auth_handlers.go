@@ -12,14 +12,22 @@ import (
 	"github.com/gottschali/go-juggle/internal/service"
 )
 
+// userOutput is the session's user, or no content (204) for a visitor
+// without one: not being logged in is an ordinary answer to "who am I",
+// not an error, so it costs the signed-out landing page no failed request.
 type userOutput struct {
-	Body struct {
-		ID        string `json:"id" doc:"User id"`
-		Email     string `json:"email" doc:"User email"`
-		Username  string `json:"username" doc:"Public handle"`
-		IsAdmin   bool   `json:"isAdmin" doc:"May use the admin panel"`
-		CreatedAt string `json:"createdAt" doc:"When the account was created"`
-	}
+	Status int
+	Body   *userBody
+}
+
+// userBody is an alias of an unnamed struct, so huma still names its schema
+// after the field (UserOutputBody), which the frontend's User type aliases.
+type userBody = struct {
+	ID        string `json:"id" doc:"User id"`
+	Email     string `json:"email" doc:"User email"`
+	Username  string `json:"username" doc:"Public handle"`
+	IsAdmin   bool   `json:"isAdmin" doc:"May use the admin panel"`
+	CreatedAt string `json:"createdAt" doc:"When the account was created"`
 }
 
 type loginOutput struct {
@@ -116,16 +124,20 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *servi
 	huma.Get(api, "/auth/me", func(ctx context.Context, _ *struct{}) (*userOutput, error) {
 		user, ok := UserFromContext(ctx)
 		if !ok {
-			return nil, huma.Error401Unauthorized("authentication required")
+			return &userOutput{Status: http.StatusNoContent}, nil
 		}
-		resp := &userOutput{}
-		resp.Body.ID = pgUUID(user.ID)
-		resp.Body.Email = user.Email
-		resp.Body.Username = user.Username
-		resp.Body.IsAdmin = user.Role == dbgen.UserRoleAdmin
-		resp.Body.CreatedAt = pgTime(user.CreatedAt)
-		return resp, nil
-	}, requireAuth(api, auth))
+		return &userOutput{Status: http.StatusOK, Body: &userBody{
+			ID:        pgUUID(user.ID),
+			Email:     user.Email,
+			Username:  user.Username,
+			IsAdmin:   user.Role == dbgen.UserRoleAdmin,
+			CreatedAt: pgTime(user.CreatedAt),
+		}}, nil
+	}, optionalAuth(auth), func(o *huma.Operation) {
+		o.Responses = map[string]*huma.Response{
+			"204": {Description: "Not logged in"},
+		}
+	})
 }
 
 // insecureCookies allows the session cookie to be sent over plain HTTP.

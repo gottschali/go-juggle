@@ -4,18 +4,12 @@ import { apiClient } from './client'
 import type { User } from './types'
 
 /**
- * Fetches the current session's user, or null if not logged in. A 401 is
- * the expected "not logged in" response here, not an error to surface.
+ * Fetches the current session's user, or null if not logged in, which the
+ * server answers with 204 No Content.
  */
 export const fetchCurrentUser = async (): Promise<User | null> => {
-  try {
-    return await apiClient.get('auth/me').json<User>()
-  } catch (err) {
-    if (err instanceof HTTPError && err.response.status === 401) {
-      return null
-    }
-    throw err
-  }
+  const response = await apiClient.get('auth/me')
+  return response.status === 204 ? null : response.json<User>()
 }
 
 export const login = async (email: string, password: string): Promise<User> =>
