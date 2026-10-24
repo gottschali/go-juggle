@@ -5,7 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
+	"net/http"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -19,20 +20,15 @@ import (
 )
 
 const (
-	apiPrefix      = "/api"
-	apiVersion     = "v1"
-	reactIndexPath = "./static/app/index.html"
-	manifestPath   = "/manifest.webmanifest"
+	apiPrefix    = "/api"
+	apiVersion   = "v1"
+	manifestPath = "/manifest.webmanifest"
 )
 
-// Root-level PWA artifacts emitted by the frontend build (vite-plugin-pwa).
-var pwaRootFiles = []string{
-	"/sw.js",
-	"/pwa-192x192.png",
-	"/pwa-512x512.png",
-	"/maskable-icon-512x512.png",
-	"/apple-touch-icon.png",
-}
+// appFiles is the built frontend. Every file in it is served at its own
+// path (the hashed bundles, the wasm module, the PWA files, whatever
+// apps/web/public holds), so a new folder there needs no route here.
+var appFiles http.FileSystem = http.Dir("./static/app")
 
 // generateTimeout bounds one /generate request. The generator can search a
 // long way without producing anything the filters accept, so the result
@@ -112,21 +108,11 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 	r.Use(gzip.Gzip(gzip.DefaultCompression,
 		gzip.WithExcludedExtensions([]string{".png", ".jpg", ".jpeg", ".gif", ".webp"})))
 
-	// Static file serving
+	// The repository's own static files. The built app's are served by
+	// NoRoute below, each at the path the build put it (so the service
+	// worker and the PWA icons sit at the root, where they must).
 	r.Static("/static", "./static")
-	r.Static("/assets", "./static/app/assets")
-	r.Static("/data", "./static/app/data")
-	r.Static("/flags", "./static/app/flags")
-	r.Static("/wasm", "./static/app/wasm")
 	r.StaticFile("/favicon.svg", "./static/logo01.svg")
-	// The JIF JSON Schema; its page, /jif, is the SPA's.
-	r.StaticFile("/jif/schema.json", "./static/app/jif/schema.json")
-
-	// PWA files must live at the app root: a service worker can only control
-	// pages within the scope it is served from.
-	for _, f := range pwaRootFiles {
-		r.StaticFile(f, "./static/app"+f)
-	}
 	r.GET(manifestPath, func(c *gin.Context) {
 		// Set explicitly: .webmanifest is not in Go's built-in MIME table.
 		c.Header("Content-Type", "application/manifest+json")
@@ -330,30 +316,56 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		c.String(200, svg)
 	})
 
-	r.NoRoute(func(c *gin.Context) {
-		path := c.Request.URL.Path
-		if strings.HasPrefix(path, apiPrefix) ||
-			strings.HasPrefix(path, "/static") ||
-			strings.HasPrefix(path, "/assets") ||
-			strings.HasPrefix(path, "/data") ||
-			strings.HasPrefix(path, "/flags") ||
-			strings.HasPrefix(path, "/wasm") ||
-			path == "/favicon.svg" {
-			c.Status(404)
-			return
-		}
+	r.NoRoute(serveApp(appFiles))
+}
 
-		if serveReactIndex(c) {
+// serveApp answers whatever no route did: a file of the built app at its
+// path, else the SPA's index.html for the client-side routes. A missing
+// API route or file (anything with an extension, or under /static) is a
+// 404 rather than the index, so a stale asset URL fails visibly.
+func serveApp(files http.FileSystem) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		path := c.Request.URL.Path
+		if strings.HasPrefix(path, apiPrefix) {
+			c.Status(http.StatusNotFound)
 			return
 		}
-		c.Status(404)
-	})
+		if isAppFile(files, path) {
+			c.FileFromFS(path, files)
+			return
+		}
+		if filepath.Ext(path) != "" || strings.HasPrefix(path, "/static/") {
+			c.Status(http.StatusNotFound)
+			return
+		}
+		if !serveIndex(c, files) {
+			c.Status(http.StatusNotFound)
+		}
+	}
+}
+
+// isAppFile reports whether path names a file (not a directory) in files.
+// http.Dir confines the lookup to its root, whatever ".." the path holds.
+func isAppFile(files http.FileSystem, path string) bool {
+	f, err := files.Open(path)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = f.Close() }()
+	info, err := f.Stat()
+	return err == nil && !info.IsDir()
 }
 
 func serveReactIndex(c *gin.Context) bool {
-	if _, err := os.Stat(reactIndexPath); err == nil {
-		c.File(reactIndexPath)
-		return true
+	return serveIndex(c, appFiles)
+}
+
+// serveIndex answers with the SPA's index.html, if the app is built.
+func serveIndex(c *gin.Context, files http.FileSystem) bool {
+	if !isAppFile(files, "/index.html") {
+		return false
 	}
-	return false
+	// The directory, not /index.html: http.FileServer redirects that to "/".
+	c.FileFromFS("/", files)
+	return true
 }
