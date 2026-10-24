@@ -31,13 +31,18 @@ function startOfWeek(d: Date): Date {
   return out
 }
 
+// One formatter each, made once: toLocaleDateString builds a new one on
+// every call, and the calendar formats a date per day it shows.
+const dayFormat = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+})
+const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short' })
+
 function describe(date: Date, day: DayActivity | undefined, achieved: number): string {
-  const when = date.toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  const when = dayFormat.format(date)
   const goals = achieved > 0 ? `, ${achieved} ${achieved === 1 ? 'goal' : 'goals'} achieved` : ''
   if (!day) return `${when}: no practice${goals}`
   const parts = []
@@ -96,7 +101,7 @@ export function ActivityHeatmap({
         if (w > 0 || date.getDate() <= 7) {
           months.push({
             x: LEFT + w * STEP,
-            label: date.toLocaleDateString(undefined, { month: 'short' }),
+            label: monthFormat.format(date),
           })
         }
         lastMonth = date.getMonth()

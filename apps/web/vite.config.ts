@@ -89,8 +89,9 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         // Register the service worker from a registerSW.js file at the app
         // root (no workbox-window dependency). Not inline: the server's
-        // Content-Security-Policy allows no inline script.
-        injectRegister: 'script',
+        // Content-Security-Policy allows no inline script. Deferred, so it
+        // does not hold up the first paint.
+        injectRegister: 'script-defer',
         manifest: {
           name: 'Go Juggle',
           short_name: 'Go Juggle',
