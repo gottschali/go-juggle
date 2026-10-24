@@ -11,7 +11,6 @@ import {
   Progress,
   SegmentedControl,
   Select,
-  SimpleGrid,
   Stack,
   Table,
   Text,
@@ -40,7 +39,7 @@ import { clearTrickRate, setTrickRate } from '../api/rate'
 import type { Goal, GoalStat, Metric, MetricStats, PracticeLog, TrickRate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
-import { estimateLabel, formatRate, rateSourceLabel } from '../lib/rate'
+import { bestRun, estimateLabel, formatRate, hasRate, rateSourceLabel } from '../lib/rate'
 import { listHref, sessionHref } from '../lib/routes'
 import {
   goalCurrent,
@@ -570,62 +569,98 @@ function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickRate }) 
   )
 }
 
-function TrickStatCard({
+/** "359 catches" or "1m 51s": a record value with what it measures. */
+const recordValue = (metric: Metric, value: number, decimals = 0) =>
+  `${formatMetricValue(metric, value, decimals)}${metric === 'catches' ? ' catches' : ''}`
+
+/**
+ * One reading per metric the trick has logs in, side by side: "127.3
+ * catches · 44s". Means and totals stay apart, since a run logged both
+ * ways is in both and adding them up would count it twice.
+ */
+function perMetric(stats: MetricStats[], read: (s: MetricStats) => string | null) {
+  return stats
+    .map(read)
+    .filter((v) => v != null)
+    .join(' · ')
+}
+
+/**
+ * A trick's records as one card: catches and time are two readings of a
+ * run (#203), so the best is the longer run on the rate's scale, with its
+ * reading in the other metric beside it.
+ */
+function TrickRecordCard({
   stats,
   pattern,
   patternTrickCount,
   rate,
 }: {
-  stats: MetricStats
-  pattern?: MetricStats
+  stats: MetricStats[]
+  pattern?: MetricStats[]
   patternTrickCount?: number
   rate?: TrickRate
 }) {
-  const fmt = (v: number, decimals = 0) => formatMetricValue(stats.metric, v, decimals)
-  // The same record read in the other metric, for the comparison the two
-  // columns cannot make on their own.
-  const estimate = stats.best != null ? estimateLabel(stats.metric, stats.best, rate) : null
+  const bestLabel = (records: MetricStats[]) => {
+    const best = bestRun(records, rate)
+    if (best == null) {
+      // No rate to compare them by: both bests, as measured.
+      return perMetric(records, (s) => (s.best != null ? recordValue(s.metric, s.best) : null))
+    }
+    const estimate = estimateLabel(best.metric, best.value, rate)
+    return `${recordValue(best.metric, best.value)}${estimate ? ` (${estimate})` : ''}`
+  }
+  const lastPracticed = stats
+    .map((s) => s.lastPracticedAt)
+    .filter((at) => at != null)
+    .sort()
+    .at(-1)
   return (
     <Stack
       gap={2}
       p="xs"
+      w={{ base: '100%', sm: 'fit-content' }}
+      miw={{ sm: 260 }}
       style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 4 }}
     >
-      <Text size="xs" fw={600} tt="capitalize">
-        {stats.metric}
+      {hasRate(rate) && bestRun(stats, rate) != null && stats.length > 1 ? (
+        <Tooltip
+          label={`The longer of your best count and best time, compared at ${formatRate(rate.catchesPerMinute)}, ${rateSourceLabel(rate)}`}
+        >
+          <Text size="xs">Best: {bestLabel(stats)}</Text>
+        </Tooltip>
+      ) : (
+        <Text size="xs">Best: {bestLabel(stats) || 'n/a'}</Text>
+      )}
+      <Text size="xs">
+        Mean:{' '}
+        {perMetric(stats, (s) =>
+          s.mean != null ? recordValue(s.metric, s.mean, s.metric === 'duration' ? 0 : 1) : null,
+        ) || 'n/a'}
       </Text>
       <Text size="xs">
-        Best: {stats.best != null ? fmt(stats.best) : 'n/a'}
-        {estimate ? (
-          <Tooltip
-            label={`Estimated from ${formatRate(rate!.catchesPerMinute!)}, ${rateSourceLabel(rate!)}`}
-          >
-            <Text span size="xs" c="dimmed">
-              {' '}
-              ({estimate})
-            </Text>
-          </Tooltip>
-        ) : null}
+        Total:{' '}
+        {perMetric(stats, (s) =>
+          s.totalValue != null ? recordValue(s.metric, s.totalValue) : null,
+        ) || `${stats.reduce((n, s) => n + s.totalAttempts, 0)} logs`}
       </Text>
-      <Text size="xs">
-        Mean: {stats.mean != null ? fmt(stats.mean, stats.metric === 'duration' ? 0 : 1) : 'n/a'}
-      </Text>
-      <Text size="xs">
-        Total: {stats.totalValue != null ? fmt(stats.totalValue) : stats.totalAttempts}
-      </Text>
-      {stats.longestRun != null ? (
-        <Text size="xs">Longest run: {stats.longestRun.toFixed(0)}</Text>
+      {stats.some((s) => s.longestRun != null) ? (
+        <Text size="xs">
+          Longest run:{' '}
+          {perMetric(stats, (s) =>
+            s.longestRun != null ? recordValue(s.metric, s.longestRun) : null,
+          )}
+        </Text>
       ) : null}
-      {pattern?.best != null && patternTrickCount ? (
+      {pattern?.some((p) => p.best != null) && patternTrickCount ? (
         <Tooltip label={`Best over all ${patternTrickCount} of your tricks for this pattern`}>
           <Text size="xs" c="dimmed">
-            Pattern best: {fmt(pattern.best)}
+            Pattern best: {bestLabel(pattern)}
           </Text>
         </Tooltip>
       ) : null}
       <Text size="xs" c="dimmed">
-        Last practiced:{' '}
-        {stats.lastPracticedAt ? new Date(stats.lastPracticedAt).toLocaleDateString() : 'never'}
+        Last practiced: {lastPracticed ? new Date(lastPracticed).toLocaleDateString() : 'never'}
       </Text>
     </Stack>
   )
@@ -682,17 +717,12 @@ export function TrickProgress({
             No logs yet.
           </Text>
         ) : (
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
-            {stats.map((s) => (
-              <TrickStatCard
-                key={s.metric}
-                stats={s}
-                pattern={patternQuery.data?.stats.find((p) => p.metric === s.metric)}
-                patternTrickCount={patternQuery.data?.trickCount}
-                rate={rateQuery.data}
-              />
-            ))}
-          </SimpleGrid>
+          <TrickRecordCard
+            stats={stats}
+            pattern={patternQuery.data?.stats}
+            patternTrickCount={patternQuery.data?.trickCount}
+            rate={rateQuery.data}
+          />
         )}
       </Stack>
 
