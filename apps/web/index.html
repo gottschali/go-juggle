@@ -11,6 +11,10 @@
     />
     <meta name="theme-color" content="#228be6" />
     <title>Go Juggle</title>
+    <!-- Who is signed in, asked for while the bundle downloads: every page
+         reads it, and main.tsx waits briefly for it before the first render.
+         The URL is apiBase's default (src/api/client.ts). -->
+    <link rel="preload" href="/api/v1/auth/me" as="fetch" crossorigin="use-credentials" />
   </head>
   <body>
     <div id="root"></div>

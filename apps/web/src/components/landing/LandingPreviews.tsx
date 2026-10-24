@@ -201,8 +201,25 @@ function GraphPreview() {
   const alt = 'The state graph of 3 balls with throws up to 5, with the path of 531 highlighted'
   return (
     <Stack gap="xs" align="center">
-      <Image src={graphUrl('light')} alt={alt} radius="md" darkHidden />
-      <Image src={graphUrl('dark')} alt={alt} radius="md" lightHidden />
+      {/* The screenshots' own size, so the space is held while they load. */}
+      <Image
+        src={graphUrl('light')}
+        alt={alt}
+        radius="md"
+        width={800}
+        height={529}
+        h="auto"
+        darkHidden
+      />
+      <Image
+        src={graphUrl('dark')}
+        alt={alt}
+        radius="md"
+        width={800}
+        height={529}
+        h="auto"
+        lightHidden
+      />
       <Anchor component={Link} to="/apps/graph?props=3&height=5" size="sm">
         Explore the graph
       </Anchor>

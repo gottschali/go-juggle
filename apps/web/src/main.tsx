@@ -12,6 +12,7 @@ import { StrictMode, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 import App from './App'
+import { authQueries } from './api/auth'
 import { apps, devApps, siteswapToolsOverview } from './appRegistry'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { LegacyProjectRedirect } from './components/LegacyProjectRedirect'
@@ -101,18 +102,31 @@ const router = createBrowserRouter(
 // deployment leaves the previous one (~7 MB) behind with nothing to read it.
 void clearStaleWasmCaches()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <MantineProvider
-        theme={theme}
-        defaultColorScheme="auto"
-        cssVariablesResolver={cssVariablesResolver}
-      >
-        <ErrorBoundary>
-          <RouterProvider router={router} />
-        </ErrorBoundary>
-      </MantineProvider>
-    </QueryClientProvider>
-  </StrictMode>,
+// Every page reads who is signed in, and the home page shows only a loader
+// until it knows. index.html preloads the answer, so it is usually here by
+// now: render once it is, so the first render is the page itself, but wait
+// no longer than AUTH_WAIT_MS for a slow one.
+const AUTH_WAIT_MS = 200
+const knowUser = Promise.race([
+  queryClient.prefetchQuery(authQueries.me()),
+  new Promise((resolve) => setTimeout(resolve, AUTH_WAIT_MS)),
+])
+
+const root = createRoot(document.getElementById('root')!)
+void knowUser.then(() =>
+  root.render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <MantineProvider
+          theme={theme}
+          defaultColorScheme="auto"
+          cssVariablesResolver={cssVariablesResolver}
+        >
+          <ErrorBoundary>
+            <RouterProvider router={router} />
+          </ErrorBoundary>
+        </MantineProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  ),
 )
