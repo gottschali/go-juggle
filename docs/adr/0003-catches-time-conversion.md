@@ -34,10 +34,13 @@ juggling arithmetic rather than a table:
 
 1. A throw of height `h` is in the air for `h - 2·dwell` beats, with
    `dwell = 0.5` beats.
-2. How long that flight lasts in seconds is calibrated on the one tempo
-   everybody knows: a 3-ball cascade at 0.75s of hang time, 0.375s a beat. A
-   juggler of a higher pattern throws higher, so hang time grows with the
-   square root of the height.
+2. How long that flight lasts in seconds grows with the pattern: a juggler of a
+   higher pattern throws higher, and disproportionately so, to make room. Hang
+   time is `0.72s · (h/3)^0.74`, the two constants fitted to the run records
+   on juggling-records.com in catches per second (3 balls 2.84, 4 balls 3.30,
+   5 balls 3.68, 6 balls 3.97, 7 balls 4.66). A first draft calibrated on a
+   3-ball cascade alone with a square-root curve read 5 and 6 balls 12% and 19%
+   too fast.
 3. The tempo is set by an **effective height** halfway between the pattern's
    average throw (its prop count) and its highest one. The highest throw bounds
    the tempo from above -- every beat has to leave room for it -- and the
@@ -48,9 +51,9 @@ juggling arithmetic rather than a table:
    A sync period is two beats per throw pair; a passing pattern counts every
    juggler's catches, the way a passing record is claimed.
 
-It reads 3 → 160, 4 → 208, 5 → 248, 7 → 314, 441 → 185, 531 → 208 catches a
-minute: the right ballpark for each and in the right order, which is what a
-conversion needs. A pattern that catches nothing (`0`, `2`) has no rate, and no
+It reads 3 → 167, 4 → 202, 5 → 228, 7 → 267, 441 → 186, 531 → 202 catches a
+minute, each of the five records within 5% and in the right order, which is
+what a conversion needs. A pattern that catches nothing (`0`, `2`) has no rate, and no
 conversion is offered for it.
 
 A lookup table seeded from juggling-records.com's data would be better than a
