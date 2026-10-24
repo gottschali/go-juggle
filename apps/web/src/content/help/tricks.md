@@ -4,6 +4,8 @@ A trick is one thing you juggle: a pattern ("531"), a named trick ("Mills
 Mess"), or both. Your [library](/apps/tricks) holds the tricks you keep,
 and you can read anyone's public ones.
 
+## What a trick holds
+
 A trick carries as much or as little as you want:
 
 - **A siteswap**, which unlocks the pattern tools: the animator, the state
@@ -15,10 +17,15 @@ A trick carries as much or as little as you want:
 - **A private note and your own difficulty rating**, which only you see.
 - **[Tags](/help/tags)** and membership in your [lists](/help/lists).
 
-A pattern can be written starting from any of its throws, so 6631 and
-1663 are the same throw sequence. Search finds either, and a trick's page
-links your other tricks for the same pattern and shows the record over
-all of them.
+## Searching and filtering
+
+Search your library by name or siteswap, and filter or sort it by props,
+difficulty and [tags](/help/tags). A pattern can be written starting from
+any of its throws, so 6631 and 1663 are the same throw sequence. Search
+finds either, and a trick's page links your other tricks for the same
+pattern and shows the record over all of them.
+
+## Copying a trick
 
 Tricks from a built-in list (the Library of Juggling, say) are not yours
 to edit. Save one to a list or log practice against it and it still counts

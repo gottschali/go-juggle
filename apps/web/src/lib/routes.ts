@@ -14,9 +14,11 @@ export const siteswapInfoHref = (pattern: string) =>
 
 /**
  * A help article, or the help index without a topic. The topics are the
- * files under src/content/help (see pages/HelpPage).
+ * files under src/content/help (see pages/HelpPage); a section is one of
+ * its headings' anchors (lib/markdown's headingId).
  */
-export const helpHref = (topic?: string) => (topic ? `/help/${topic}` : '/help')
+export const helpHref = (topic?: string, section?: string) =>
+  `${topic ? `/help/${topic}` : '/help'}${section ? `#${section}` : ''}`
 
 /** The static pages, linked from the sidebar's footer and the settings. */
 export const staticPages = [
