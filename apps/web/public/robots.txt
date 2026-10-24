@@ -1,0 +1,3 @@
+# Every page is public to crawl; the API answers data, not pages.
+User-agent: *
+Disallow: /api/

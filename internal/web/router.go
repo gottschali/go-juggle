@@ -107,6 +107,7 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 	// JS bundles). Images are already compressed, so skip them.
 	r.Use(gzip.Gzip(gzip.DefaultCompression,
 		gzip.WithExcludedExtensions([]string{".png", ".jpg", ".jpeg", ".gif", ".webp"})))
+	r.Use(securityHeaders, cacheHeaders)
 
 	// The repository's own static files. The built app's are served by
 	// NoRoute below, each at the path the build put it (so the service

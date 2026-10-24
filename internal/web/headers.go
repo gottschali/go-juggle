@@ -1,0 +1,69 @@
+package web
+
+import (
+	"strings"
+
+	"github.com/gin-gonic/gin"
+)
+
+// contentSecurityPolicy lists what the frontend loads, and from where:
+//   - script-src: the bundles, plus 'wasm-unsafe-eval' for the siteswap
+//     module the worker compiles. No inline script: the service worker is
+//     registered from registerSW.js (vite.config.ts, injectRegister).
+//   - passist.org (script, connect, img): AnimatorSlot imports passist's
+//     animation widget from there, which fetches its own textures.
+//   - style-src: Mantine writes its CSS variables into a <style> tag and
+//     React sets style attributes, so inline styles stay allowed.
+//   - img-src: OpenStreetMap tiles under the PLZ and mountain maps; data:
+//     and blob: for generated images and downloads.
+//   - connect-src: geo.admin.ch, which geocodes the PLZ radius filter.
+//   - frame-ancestors: no one embeds the app (with X-Frame-Options for
+//     older browsers).
+var contentSecurityPolicy = strings.Join([]string{
+	"default-src 'self'",
+	"script-src 'self' 'wasm-unsafe-eval' https://passist.org",
+	"style-src 'self' 'unsafe-inline'",
+	"img-src 'self' data: blob: https://*.tile.openstreetmap.org https://passist.org",
+	"font-src 'self' data:",
+	"connect-src 'self' https://api3.geo.admin.ch https://passist.org",
+	"media-src 'self' blob:",
+	"worker-src 'self'",
+	"object-src 'none'",
+	"base-uri 'self'",
+	"form-action 'self'",
+	"frame-ancestors 'none'",
+}, "; ")
+
+// securityHeaders sets the response headers every page and file of the app
+// gets. HSTS only takes effect over HTTPS, so plain-HTTP local development
+// is unaffected; it leaves out includeSubDomains, as other subdomains of
+// the deployment's domain need not be ours to promise HTTPS for.
+func securityHeaders(c *gin.Context) {
+	h := c.Writer.Header()
+	h.Set("Content-Security-Policy", contentSecurityPolicy)
+	h.Set("Strict-Transport-Security", "max-age=31536000")
+	h.Set("Cross-Origin-Opener-Policy", "same-origin")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	c.Next()
+}
+
+// cacheHeaders says how long a browser (and a CDN in front) may keep what
+// the server sends without asking again. The build's /assets/ carry a
+// content hash in their names, so a changed file is a new URL and the old
+// one can be kept for good. Every other file of the app (index.html, the
+// service worker, the unhashed wasm module and data) is revalidated on each
+// use, which costs a 304 rather than a stale app after a deploy. The API
+// sets its own (none, so far).
+func cacheHeaders(c *gin.Context) {
+	path := c.Request.URL.Path
+	switch {
+	case strings.HasPrefix(path, apiPrefix+"/"):
+	case strings.HasPrefix(path, "/assets/"):
+		c.Header("Cache-Control", "public, max-age=31536000, immutable")
+	default:
+		c.Header("Cache-Control", "no-cache")
+	}
+	c.Next()
+}

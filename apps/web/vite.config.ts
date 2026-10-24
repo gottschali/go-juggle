@@ -87,10 +87,10 @@ export default defineConfig(({ mode }) => {
       jifSchema(),
       VitePWA({
         registerType: 'autoUpdate',
-        // Inline the service worker registration into index.html: no
-        // workbox-window dependency and no extra registerSW.js file that the
-        // Go server would need to serve from the app root.
-        injectRegister: 'inline',
+        // Register the service worker from a registerSW.js file at the app
+        // root (no workbox-window dependency). Not inline: the server's
+        // Content-Security-Policy allows no inline script.
+        injectRegister: 'script',
         manifest: {
           name: 'Go Juggle',
           short_name: 'Go Juggle',

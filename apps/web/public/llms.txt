@@ -1,0 +1,27 @@
+# Go Juggle
+
+> A siteswap toolbox for jugglers: analyze, generate and visualize juggling patterns, and keep a practice log and a library of tricks.
+
+The siteswap tools need no account. Siteswap Info takes the pattern in the URL: https://juggle.ch/apps/info?pattern=531
+
+## Siteswap tools
+
+- [Siteswap Info](https://juggle.ch/apps/info): inspect a siteswap's properties and validation details
+- [Siteswap Generator](https://juggle.ch/apps/generator): generate siteswap patterns from constraints
+- [Siteswap Graph](https://juggle.ch/apps/graph): the state graph for a number of props and a maximum height
+- [Siteswap Diagram](https://juggle.ch/apps/diagram): transition tables between states
+- [Siteswap Explorer](https://juggle.ch/apps/explorer): build new patterns by swapping landing sites
+- [Siteswap Trainer](https://juggle.ch/apps/trainer): practise a pattern as a sliding reel of throws
+
+## Practice
+
+- [Trick Library](https://juggle.ch/apps/tricks): create and organize tricks
+- [Trick Lists](https://juggle.ch/apps/lists): ordered lists of tricks, including built-in public ones
+- [Practice Log](https://juggle.ch/apps/practice-log): plan sessions and log practice
+
+## Reference
+
+- [Help](https://juggle.ch/help): how the app works
+- [About](https://juggle.ch/about)
+- [JIF](https://juggle.ch/jif): the juggling interchange format the app reads and writes
+- [REST API](https://juggle.ch/api/v1/openapi.yaml): OpenAPI description of the siteswap and account endpoints
