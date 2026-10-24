@@ -27,7 +27,8 @@ import type { ComponentType } from 'react'
 /**
  * Single source of truth for the mini apps: label, route, icon, descriptions,
  * and content. Consumed by the navigation (App.tsx), the routes (main.tsx),
- * and the dashboard cards (Dashboard.tsx) so they all stay in sync.
+ * and the siteswap tools' overview (SiteswapToolsPage.tsx) so they all stay
+ * in sync.
  */
 export interface AppMeta {
   id: string
@@ -36,7 +37,7 @@ export interface AppMeta {
   navLabel?: string
   to: string
   Icon: Icon
-  /** Short description shown on the dashboard card and nav. */
+  /** Short description, for the navigation and the overview pages. */
   description: string
   status?: string
   /** Longer description shown on the standalone mini-app page. */
@@ -44,7 +45,7 @@ export interface AppMeta {
   /**
    * The standalone mini-app page, imported on demand so its code (and its
    * dependencies) stay out of the entry chunk. Routes are built from this
-   * in main.tsx; only the dashboard and the app shell load eagerly.
+   * in main.tsx; only the home page and the app shell load eagerly.
    */
   load?: () => Promise<{ default: ComponentType }>
   /** Skip the title/description/Container wrapper (e.g. a full-canvas harness). */
@@ -54,17 +55,27 @@ export interface AppMeta {
    * for a trick's own page; the page reads the parameter.
    */
   subRoutes?: string[]
-  /** Dashboard card content when it differs from the page (e.g. a compact view). */
-  loadPanel?: () => Promise<{ default: ComponentType }>
 }
 
-/** The home/dashboard entry. Shown in the nav, but not as a dashboard card. */
-export const dashboardLink: AppMeta = {
-  id: 'dashboard',
-  label: 'Dashboard',
+/** The home page: the landing page signed out, your practice signed in. */
+export const homeLink: AppMeta = {
+  id: 'home',
+  label: 'Home',
   to: '/',
   Icon: DashboardIcon,
-  description: 'Overview of all the mini apps.',
+  description: 'What Go Juggle offers, and your practice once signed in.',
+}
+
+/** The siteswap tools' overview: a card per tool, saying what it is for. */
+export const siteswapToolsOverview: AppMeta = {
+  id: 'siteswap',
+  label: 'Siteswap Tools',
+  navLabel: 'Overview',
+  to: '/apps/siteswap',
+  Icon: SiteswapToolsIcon,
+  description: 'Every siteswap tool, and what each is for.',
+  pageDescription: 'Analyse, generate and visualize siteswap patterns.',
+  load: () => import('./pages/SiteswapToolsPage'),
 }
 
 /** The siteswap tools, in navigation order. */
@@ -78,8 +89,6 @@ export const siteswapTools: AppMeta[] = [
     description: 'Inspect siteswap properties and validation details.',
     pageDescription: 'Analyze siteswap patterns, computed locally in your browser.',
     load: () => import('./components/SiteswapInfoPanel'),
-    loadPanel: () =>
-      import('./components/SiteswapInfoPanel').then((m) => ({ default: m.SiteswapInfoCard })),
   },
   {
     id: 'generator',
@@ -197,12 +206,12 @@ export const practiceApps: AppMeta[] = [
   },
 ]
 
-/** The mini apps with a dashboard card, in navigation order. */
+/** The production mini apps, in navigation order. */
 export const apps: AppMeta[] = [...siteswapTools, ...practiceApps]
 
 /**
- * Experimental mini apps, shown in the navigation under a "Dev" group but
- * without a dashboard card.
+ * Experimental mini apps, shown in the navigation under a collapsed "Dev"
+ * group.
  */
 export const devApps: AppMeta[] = [
   {
@@ -215,8 +224,6 @@ export const devApps: AppMeta[] = [
     pageDescription:
       'Counts juggling catches in real time from the microphone. Grant mic access and start juggling; the tracker locks onto the rhythm and keeps counting through quiet catches.',
     load: () => import('./components/AudioCounterPanel'),
-    loadPanel: () =>
-      import('./components/AudioCounterPanel').then((m) => ({ default: m.AudioCounterCard })),
   },
   {
     id: 'pattern-animator',
@@ -290,7 +297,7 @@ export const navGroups: NavGroup[] = [
     label: 'Siteswap Tools',
     Icon: SiteswapToolsIcon,
     defaultOpened: true,
-    items: siteswapTools,
+    items: [siteswapToolsOverview, ...siteswapTools],
   },
   {
     id: 'practice',

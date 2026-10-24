@@ -19,19 +19,19 @@ import { dangerColor } from '../colors'
 import { helpHref } from '../lib/routes'
 import { invalidateSession } from '../lib/invalidate'
 
-type Mode = 'login' | 'register'
+export type LoginMode = 'login' | 'register'
 
 /**
  * Email/password login, with a switch to create an account. In development,
  * `make seed` creates dev@example.com / devpassword123.
  */
-export function LoginForm() {
+export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }) {
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const form = useForm({
     mode: 'uncontrolled',
     initialValues: {
-      mode: 'login' as Mode,
+      mode: initialMode,
       email: '',
       username: '',
       password: '',
@@ -72,7 +72,7 @@ export function LoginForm() {
           key={form.key('mode')}
           {...form.getInputProps('mode', { withError: false })}
           onChange={(v) => {
-            form.setFieldValue('mode', v as Mode)
+            form.setFieldValue('mode', v as LoginMode)
             form.clearErrors()
             setError(null)
           }}

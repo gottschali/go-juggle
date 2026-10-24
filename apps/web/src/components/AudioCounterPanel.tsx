@@ -24,7 +24,6 @@ import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useAudioPracticeLog } from '../hooks/useAudioPracticeLog'
 import { AudioPracticeMode, RunLogCell } from './AudioPracticeMode'
 import classes from './AudioCounterPanel.module.css'
-import { PlaceholderPanel } from './PlaceholderPanel'
 import { dangerColor, neutralColor } from '../colors'
 
 /**
@@ -183,9 +182,4 @@ export default function AudioCounterPanel() {
       ) : null}
     </Stack>
   )
-}
-
-/** The dashboard card's view: counting needs the microphone, so it only invites. */
-export function AudioCounterCard() {
-  return <PlaceholderPanel status="Open the Audio Counter to count catches live from the mic." />
 }

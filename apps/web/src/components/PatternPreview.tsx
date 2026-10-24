@@ -80,11 +80,23 @@ if (typeof document !== 'undefined') {
  * motion. A pattern the animator cannot draw takes no space once that is
  * known.
  */
-export function PatternPreview({ pattern, size = 56 }: { pattern: string; size?: number }) {
+export function PatternPreview({
+  pattern,
+  heights,
+  size = 56,
+}: {
+  pattern: string
+  /** The pattern's throw heights, when known: skips parsing it (and the wasm module). */
+  heights?: number[]
+  size?: number
+}) {
   const { ref, entry } = useIntersection<HTMLDivElement>({ rootMargin: '64px' })
   const visible = entry?.isIntersecting ?? false
   const reducedMotion = useReducedMotion()
-  const { data: model } = useQuery({ ...previewQueries.model(pattern), enabled: visible })
+  const { data: model } = useQuery({
+    ...(heights ? previewQueries.heights(heights) : previewQueries.model(pattern)),
+    enabled: visible,
+  })
   const svgRef = useRef<SVGSVGElement>(null)
 
   useEffect(() => {

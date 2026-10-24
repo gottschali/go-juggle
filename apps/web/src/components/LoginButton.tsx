@@ -1,14 +1,19 @@
 import { Button, Modal, type ButtonProps } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useCurrentUser } from '../hooks/useCurrentUser'
-import { LoginForm } from './LoginForm'
+import { LoginForm, type LoginMode } from './LoginForm'
 
 /**
  * A button opening the login form in a modal, for pages that work without
  * an account but have more to offer with one. The modal closes by itself
- * once the session exists.
+ * once the session exists. With `mode="register"` the form starts on
+ * creating an account, for an invitation to sign up rather than back in.
  */
-export function LoginButton({ label = 'Log in', ...props }: { label?: string } & ButtonProps) {
+export function LoginButton({
+  label = 'Log in',
+  mode = 'login',
+  ...props
+}: { label?: string; mode?: LoginMode } & ButtonProps) {
   const me = useCurrentUser()
   const [opened, { open, close }] = useDisclosure(false)
   return (
@@ -16,8 +21,12 @@ export function LoginButton({ label = 'Log in', ...props }: { label?: string } &
       <Button size="xs" variant="light" {...props} onClick={open}>
         {label}
       </Button>
-      <Modal opened={opened && !me.data} onClose={close} title="Log in">
-        <LoginForm />
+      <Modal
+        opened={opened && !me.data}
+        onClose={close}
+        title={mode === 'register' ? 'Join Go Juggle' : 'Log in'}
+      >
+        <LoginForm initialMode={mode} />
       </Modal>
     </>
   )

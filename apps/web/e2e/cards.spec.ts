@@ -30,7 +30,7 @@ test('clicking cards builds a sequence and reordering changes the resulting site
 
   // The resulting siteswap is rendered as a SiteswapLink (an <a href="/apps/info?pattern=...">).
   // A plain getByRole('link').filter({ hasText: /^\w+$/ }) also matches the
-  // app's "Dashboard" nav link (its text is a single word too), so scope to
+  // app's "Home" nav link (its text is a single word too), so scope to
   // links that actually point at the info page.
   const link = page.locator('a[href*="/apps/info?pattern="]').first()
   await expect(link).toHaveText('42')

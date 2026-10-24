@@ -188,4 +188,15 @@ export const previewQueries = {
       staleTime: Infinity,
       structuralSharing: false,
     }),
+  /**
+   * The preview of throw heights given directly, for a page that knows its
+   * pattern ahead of time: no parsing, so no wasm module either.
+   */
+  heights: (heights: number[]) =>
+    queryOptions({
+      queryKey: [...previewQueries.all(), 'heights', heights.join(',')],
+      queryFn: () => inTurn(() => buildPreview(heights)),
+      staleTime: Infinity,
+      structuralSharing: false,
+    }),
 }

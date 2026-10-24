@@ -4,7 +4,7 @@ import { lazy } from 'react'
  * The pages that are not mini apps, imported on demand so their code stays
  * out of the entry chunk: the admin tables and their charts, the Markdown
  * renderer and every bundled document, the profile. The mini apps get the
- * same treatment from the app registry (see appRegistry.ts); the dashboard
+ * same treatment from the app registry (see appRegistry.ts); the home page
  * is the landing page, so it alone stays eager.
  *
  * They live here rather than in main.tsx because that file has no exports,
