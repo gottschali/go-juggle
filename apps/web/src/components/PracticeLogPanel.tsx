@@ -2,7 +2,6 @@ import {
   ActionIcon,
   Alert,
   Anchor,
-  Badge,
   Button,
   Group,
   Stack,
@@ -18,6 +17,9 @@ import {
   DeleteIcon,
   PlanIcon,
   PlayIcon,
+  SessionEndedIcon,
+  SessionOngoingIcon,
+  SessionPausedIcon,
   SnoozeIcon,
   StaleIcon,
   TemplateIcon,
@@ -62,7 +64,7 @@ import { SessionTimesEditor } from './SessionTimesEditor'
 import { TemplateDetail } from './TemplateDetail'
 import { NewTemplateModal } from './TemplateForm'
 import { trickHref, sessionHref } from '../lib/routes'
-import { dangerColor, neutralColor, warningColor } from '../colors'
+import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
 import { statsQueries } from '../api/stats'
 
 /** Longer trick names are cut short so the quick-log forms line up. */
@@ -182,14 +184,19 @@ function SessionLogCount({ sessionId }: { sessionId: string }) {
   )
 }
 
+/** A session's state as a small icon, its name in the tooltip and for screen readers. */
 function SessionStatus({ session }: { session: PracticeSession }) {
-  if (session.endedAt) return <Text size="sm">ended</Text>
-  return isPaused(session) ? (
-    <Badge size="xs" color={neutralColor}>
-      paused
-    </Badge>
-  ) : (
-    <Badge size="xs">ongoing</Badge>
+  const [label, Icon, color] = session.endedAt
+    ? (['ended', SessionEndedIcon, 'dimmed'] as const)
+    : isPaused(session)
+      ? (['paused', SessionPausedIcon, neutralColor] as const)
+      : (['ongoing', SessionOngoingIcon, recordingColor] as const)
+  return (
+    <Tooltip label={label}>
+      <Text component="span" c={color} role="img" aria-label={label} display="inline-flex">
+        <Icon size={16} weight="fill" />
+      </Text>
+    </Tooltip>
   )
 }
 
