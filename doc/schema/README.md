@@ -28,6 +28,7 @@
 | [public.trick_review_event](public.trick_review_event.md) | 14 |  | BASE TABLE |
 | [public.practice_template](public.practice_template.md) | 12 |  | BASE TABLE |
 | [public.practice_template_item](public.practice_template_item.md) | 18 |  | BASE TABLE |
+| [public.practice_reading](public.practice_reading.md) | 14 |  | VIEW |
 | [public.trick_rate](public.trick_rate.md) | 5 |  | BASE TABLE |
 
 ## Stored procedures and functions
@@ -323,7 +324,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   hand_side side
-  uuid run_id
+  numeric duration_seconds
 }
 "public.goal" {
   uuid id
@@ -480,6 +481,22 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+}
+"public.practice_reading" {
+  uuid id
+  uuid user_id
+  uuid session_id
+  uuid trick_id
+  metric metric
+  grain grain
+  integer attempts
+  numeric sum_value
+  numeric max_value
+  numeric min_value
+  timestamp_with_time_zone performed_at
+  hand_side side
+  timestamp_with_time_zone deleted_at
+  boolean alone
 }
 "public.trick_rate" {
   uuid user_id FK

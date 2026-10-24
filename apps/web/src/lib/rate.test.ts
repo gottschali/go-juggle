@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { MetricStats, TrickRate } from '../api/types'
 import {
   bestRun,
+  defaultRate,
+  formatPerSecondRate,
+  rateWarning,
   estimateLabel,
   estimatedCatches,
   estimatedSeconds,
@@ -80,7 +83,9 @@ describe('estimateLabel', () => {
 const best = (metric: MetricStats['metric'], value: number | null): MetricStats => ({
   metric,
   best: value,
+  bestAt: null,
   mean: value,
+  recentMedian: value,
   totalValue: value,
   totalAttempts: 1,
   longestRun: null,
@@ -133,5 +138,41 @@ describe('rateSourceLabel', () => {
     expect(rateSourceLabel(rate({ source: 'none', catchesPerMinute: null }))).toBe(
       'nothing to go on',
     )
+  })
+})
+
+describe('defaultRate', () => {
+  it("prefers the user's own runs over the pattern", () => {
+    expect(defaultRate(rate({ runs: 186, runsMeasured: 12 }))).toEqual({
+      perMinute: 186,
+      from: 'your 12 timed runs',
+    })
+    expect(defaultRate(rate())).toEqual({ perMinute: 160, from: 'the pattern' })
+  })
+
+  it('is nothing without runs or a pattern', () => {
+    expect(defaultRate(rate({ pattern: null }))).toBeNull()
+  })
+})
+
+describe('rateWarning', () => {
+  it('flags a rate under half or over double the default', () => {
+    expect(rateWarning(500, rate())).toMatch(/^Far faster than the 160 catches\/min of the pattern/)
+    expect(rateWarning(70, rate())).toMatch(/^Far slower/)
+  })
+
+  it('lets a plausible rate through', () => {
+    expect(rateWarning(190, rate())).toBeNull()
+    expect(rateWarning(80, rate())).toBeNull()
+  })
+
+  it('has nothing to compare with for a trick without a default', () => {
+    expect(rateWarning(500, rate({ pattern: null }))).toBeNull()
+  })
+})
+
+describe('formatPerSecondRate', () => {
+  it('reads a rate per minute per second', () => {
+    expect(formatPerSecondRate(170.4)).toBe('2.84/s')
   })
 })

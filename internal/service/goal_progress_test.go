@@ -20,7 +20,10 @@ func num(t *testing.T, f float64) pgtype.Numeric {
 
 func TestGoalProgress(t *testing.T) {
 	catches := func(best, mean, total float64) []dbgen.TrickStatsRow {
-		return []dbgen.TrickStatsRow{{Metric: dbgen.MetricCatches, TotalAttempts: 3, Best: num(t, best), Mean: num(t, mean), TotalValue: num(t, total)}}
+		return []dbgen.TrickStatsRow{{
+			Metric: dbgen.MetricCatches, TotalAttempts: 3, Best: num(t, best), Mean: num(t, mean), TotalValue: num(t, total),
+			AloneAttempts: 3, AloneBest: num(t, best), AloneTotal: num(t, total),
+		}}
 	}
 	goal := func(stat dbgen.GoalStat, cmp dbgen.Comparator, target float64) dbgen.Goal {
 		return dbgen.Goal{
@@ -31,7 +34,10 @@ func TestGoalProgress(t *testing.T) {
 		}
 	}
 	durations := func(best, total float64, attempts int64) []dbgen.TrickStatsRow {
-		return []dbgen.TrickStatsRow{{Metric: dbgen.MetricDuration, TotalAttempts: attempts, Best: num(t, best), TotalValue: num(t, total)}}
+		return []dbgen.TrickStatsRow{{
+			Metric: dbgen.MetricDuration, TotalAttempts: attempts, Best: num(t, best), TotalValue: num(t, total),
+			AloneAttempts: attempts, AloneBest: num(t, best), AloneTotal: num(t, total),
+		}}
 	}
 	tests := []struct {
 		name  string

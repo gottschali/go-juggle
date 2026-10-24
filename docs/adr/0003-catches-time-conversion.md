@@ -73,15 +73,22 @@ The first one present wins, and the response carries all three so the UI can
 say which it is using and offer the others.
 
 **`runs` comes from a run measured twice.** A user who logs one run as both 2
-minutes and 300 catches has told us their own rate for that pattern. Those are
-two log rows sharing a new `practice_log.run_id` (migration 29), and the
-measured rate is `sum(catches) / sum(seconds)` over every such pair: summed
-rather than averaged per run, so the longer runs (where the tempo is steadiest)
-weigh more. Runs under the floor below are left out.
+minutes and 300 catches has told us their own rate for that pattern. That is
+one catches log carrying the run's time in a new nullable
+`practice_log.duration_seconds` (migration 29), and the measured rate is
+`sum(catches) / sum(seconds)` over every such log: summed rather than averaged
+per run, so the longer runs (where the tempo is steadiest) weigh more. Runs
+under the floor below are left out.
 
-A second value column on `practice_log` was rejected. A log row is one tuple of
-one metric (#87's hybrid grain), the stats fold each metric separately, and the
-two readings of a run have to be correctable and deletable on their own.
+An earlier draft stored the run as two rows, one per metric, tied by a
+`run_id`. It was dropped in review: a run is one thing to the user, so deleting
+one of its two rows left the other behind, and any total over both metrics
+counted the run twice. The stats still fold each metric on its own: the
+`practice_reading` view turns every log into the readings it holds (a timed
+catches log is a catches reading and a duration reading), and the stats,
+criteria and activity queries read from it. Each reading is marked `alone` when
+its log measured nothing else; a goal estimates from the other metric's lone
+readings only, so a run measured both ways counts once, by its own value.
 
 **`manual` is a table, not a column on `tricks`.** A rate is personal state per
 (user, trick), like `trick_review`: a built-in trick is not the setter's to
@@ -133,9 +140,8 @@ to hand.
   and the figure says it is an estimate.
 - `trick_rate` is tiny and hard-deleted; clearing a rate carries no history
   worth tombstoning.
-- `practice_log.run_id` is nullable and unique per (run, metric). An unpaired
-  `run_id` (the second log of a pair failed to post, say) is simply ignored by
-  the measured rate.
-- The record section still shows one card per metric, with the other reading as
-  the estimate behind each figure. Collapsing it to a single figure is the
-  follow-on #203 describes, and needs no further model work.
+- `practice_log.duration_seconds` is only allowed on a catches log, so a run's
+  pair of readings lives in one place. A summary's time is the total of its
+  attempts; its best and worst single attempt in time are unknown.
+- The records section is one card: the best is the longer run once the rate puts
+  the two bests on one scale, with the other reading as its estimate.

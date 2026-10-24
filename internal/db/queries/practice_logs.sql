@@ -2,7 +2,7 @@
 INSERT INTO practice_log (
     id, user_id, session_id, trick_id, metric, grain, attempts,
     sum_value, max_value, min_value, performed_at,
-    created_at, created_by, updated_at, updated_by, side, run_id
+    created_at, created_by, updated_at, updated_by, side, duration_seconds
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14, $15)
 RETURNING *;
@@ -30,7 +30,7 @@ LIMIT $3;
 -- name: UpdateLog :one
 UPDATE practice_log
 SET attempts = $2, sum_value = $3, max_value = $4, min_value = $5, performed_at = $6,
-    updated_at = $7, updated_by = $8
+    updated_at = $7, updated_by = $8, duration_seconds = $9
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 
@@ -42,7 +42,7 @@ UPDATE practice_log SET deleted_at = $2, deleted_by = $3, updated_at = $2, updat
 -- rows of the practice CSV export.
 SELECT
     pl.id, pl.performed_at, pl.metric, pl.grain, pl.attempts,
-    pl.sum_value, pl.max_value, pl.min_value, pl.side,
+    pl.sum_value, pl.max_value, pl.min_value, pl.side, pl.duration_seconds,
     t.name AS trick_name, s.notation AS siteswap,
     pl.session_id, ps.started_at AS session_started_at, ps.location AS session_location
 FROM practice_log pl

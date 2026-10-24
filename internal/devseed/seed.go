@@ -321,47 +321,22 @@ func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksB
 			// off these runs differs a little from the pattern's own.
 			seconds := math.Round(catches * 60 / (180 + 40*rng.Float64()))
 			at := start.Add(time.Duration(i*5+2) * time.Minute)
-			// A run is counted, timed, or now and then both (#203): two logs
-			// of one run, tied by a run id, which is what the user's own
-			// catches-per-minute is read from. Only runs long enough to
-			// convert count, so the catches have to be worth a run.
-			counted, timed := true, false
+			// A run is counted, timed, or now and then both (#203): one log
+			// with the catches and the time the run took, which is what the
+			// user's own catches-per-minute is read from. Only runs long
+			// enough to convert count, so the catches have to be worth a run.
+			p := service.CreateLogParams{
+				ID: logID, SessionID: id, TrickID: trickID, Grain: dbgen.GrainObservation, Attempts: 1, PerformedAt: at,
+				Metric: dbgen.MetricCatches, SumValue: &catches, MaxValue: &catches, MinValue: &catches,
+			}
 			switch r := rng.Float64(); {
 			case catches >= 40 && r < 0.3:
-				timed = true
+				p.DurationSeconds = &seconds
 			case r < 0.5:
-				counted, timed = false, true
+				p.Metric, p.SumValue, p.MaxValue, p.MinValue = dbgen.MetricDuration, &seconds, &seconds, &seconds
 			}
-			var runID pgtype.UUID
-			if counted && timed {
-				runID, err = builtin.NewUUID()
-				if err != nil {
-					return err
-				}
-			}
-			if counted {
-				if _, err := logs.Create(ctx, owner, service.CreateLogParams{
-					ID: logID, SessionID: id, TrickID: trickID,
-					Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation, Attempts: 1,
-					SumValue: &catches, MaxValue: &catches, MinValue: &catches,
-					PerformedAt: at, RunID: runID,
-				}); err != nil {
-					return fmt.Errorf("create log: %w", err)
-				}
-				if !timed {
-					continue
-				}
-				if logID, err = builtin.NewUUID(); err != nil {
-					return err
-				}
-			}
-			if _, err := logs.Create(ctx, owner, service.CreateLogParams{
-				ID: logID, SessionID: id, TrickID: trickID,
-				Metric: dbgen.MetricDuration, Grain: dbgen.GrainObservation, Attempts: 1,
-				SumValue: &seconds, MaxValue: &seconds, MinValue: &seconds,
-				PerformedAt: at, RunID: runID,
-			}); err != nil {
-				return fmt.Errorf("create timed log: %w", err)
+			if _, err := logs.Create(ctx, owner, p); err != nil {
+				return fmt.Errorf("create log: %w", err)
 			}
 		}
 		created++

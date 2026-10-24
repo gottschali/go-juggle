@@ -75,11 +75,11 @@ export interface LogPracticeInput {
   /** The hand a one-sided pattern was done on. */
   side?: HandSide
   /**
-   * Ties this log to the other reading of the same run: a run entered as
-   * both a catch count and a duration is two logs sharing one id, which
-   * is what the user's own catches-per-minute is measured from.
+   * On a catches log: the time the same run took, for a run measured
+   * both ways. One log, so it deletes and counts as one run; the ratio is
+   * what the user's own catches-per-minute is measured from (#203).
    */
-  runId?: string
+  durationSeconds?: number
 }
 
 // grain is always 'observation' from this app: a single quick-logged
@@ -95,6 +95,8 @@ export interface EditLogInput {
   maxValue?: number
   minValue?: number
   performedAt: string
+  /** A catches log's run time; left out, the log measures catches only. */
+  durationSeconds?: number
 }
 
 /** Corrects an existing log, e.g. a typo or a date entered from a notebook. */

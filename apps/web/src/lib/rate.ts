@@ -73,6 +73,40 @@ export function bestRun(
     : { metric: 'duration', value: duration }
 }
 
+/**
+ * What a trick falls back to without a hand-set rate: the user's own
+ * timed runs if they have any, else the pattern's. Null when there is
+ * neither.
+ */
+export function defaultRate(rate: TrickRate): { perMinute: number; from: string } | null {
+  if (rate.runs != null) {
+    return {
+      perMinute: rate.runs,
+      from: rate.runsMeasured === 1 ? 'your timed run' : `your ${rate.runsMeasured} timed runs`,
+    }
+  }
+  if (rate.pattern != null) return { perMinute: rate.pattern, from: 'the pattern' }
+  return null
+}
+
+/**
+ * A warning for a hand-set rate that is probably a typo: under half or
+ * over double what the default says (#203). Juggling tempo varies, but
+ * not by that much for one trick. Null when it looks plausible, or when
+ * there is nothing to compare it with.
+ */
+export function rateWarning(perMinute: number, rate: TrickRate): string | null {
+  const fallback = defaultRate(rate)
+  if (fallback == null || perMinute <= 0) return null
+  const ratio = perMinute / fallback.perMinute
+  if (ratio >= 0.5 && ratio <= 2) return null
+  return `${ratio < 1 ? 'Far slower' : 'Far faster'} than the ${formatRate(fallback.perMinute)} of ${fallback.from}: is that right?`
+}
+
+/** A rate per minute as catches per second: 170.4 reads "2.84/s". */
+export const formatPerSecondRate = (catchesPerMinute: number): string =>
+  `${(catchesPerMinute / 60).toFixed(2)}/s`
+
 /** The rate itself, as a figure: "248 catches/min". */
 export const formatRate = (catchesPerMinute: number): string =>
   `${Math.round(catchesPerMinute)} catches/min`

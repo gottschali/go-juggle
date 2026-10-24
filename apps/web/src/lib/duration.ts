@@ -34,10 +34,15 @@ export function formatMetricValue(metric: string, value: number, decimals = 0): 
   return decimals > 0 ? value.toFixed(decimals) : String(Math.round(value))
 }
 
-/** What a log recorded: "42 catches" or "1m 05s". */
-export function formatLogValue(log: { metric: string; maxValue: number | null }): string {
+/** What a log recorded: "42 catches", "1m 05s", or a run measured both ways, "302 catches in 1m 40s". */
+export function formatLogValue(log: {
+  metric: string
+  maxValue: number | null
+  durationSeconds?: number | null
+}): string {
   if (log.maxValue == null) return ''
-  return `${formatMetricValue(log.metric, log.maxValue)}${log.metric === 'catches' ? ' catches' : ''}`
+  const value = `${formatMetricValue(log.metric, log.maxValue)}${log.metric === 'catches' ? ' catches' : ''}`
+  return log.durationSeconds != null ? `${value} in ${formatDuration(log.durationSeconds)}` : value
 }
 
 /** A running time as a stopwatch shows it: "4:05", "1:02:05". */

@@ -56,7 +56,7 @@ WITH logs AS (
     SELECT (performed_at AT TIME ZONE $1::text)::date AS day,
            COUNT(*) AS logs,
            COALESCE(SUM(sum_value) FILTER (WHERE metric = 'duration'), 0) AS duration_seconds
-    FROM practice_log pl
+    FROM practice_reading pl
     WHERE pl.user_id = $2 AND pl.deleted_at IS NULL
       AND pl.performed_at >= $3 AND pl.performed_at < $4
     GROUP BY 1
@@ -237,9 +237,21 @@ func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRec
 const trickRecords = `-- name: TrickRecords :one
 SELECT
     MAX(max_value)::numeric AS best_value,
+    (array_agg(performed_at ORDER BY max_value DESC NULLS LAST, performed_at))[1]::timestamptz AS best_at,
+    (
+        SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY recent.value)
+        FROM (
+            SELECT r.sum_value / r.attempts AS value
+            FROM practice_reading r
+            WHERE r.trick_id = $1 AND r.user_id = $2 AND r.metric = $3
+              AND r.deleted_at IS NULL AND r.sum_value IS NOT NULL
+            ORDER BY r.performed_at DESC
+            LIMIT 10
+        ) recent
+    )::numeric AS recent_median,
     MAX(attempts) FILTER (WHERE grain = 'summary')::numeric AS longest_run,
     MAX(performed_at)::timestamptz AS last_practiced_at
-FROM practice_log
+FROM practice_reading
 WHERE trick_id = $1 AND user_id = $2 AND metric = $3 AND deleted_at IS NULL
 `
 
@@ -251,14 +263,25 @@ type TrickRecordsParams struct {
 
 type TrickRecordsRow struct {
 	BestValue       pgtype.Numeric     `json:"best_value"`
+	BestAt          pgtype.Timestamptz `json:"best_at"`
+	RecentMedian    pgtype.Numeric     `json:"recent_median"`
 	LongestRun      pgtype.Numeric     `json:"longest_run"`
 	LastPracticedAt pgtype.Timestamptz `json:"last_practiced_at"`
 }
 
+// best_at is when the best was first set. recent_median is the typical
+// attempt of the last ten logs: where the user is now, which one fluke or
+// one dropped start barely moves, unlike a mean over every log ever.
 func (q *Queries) TrickRecords(ctx context.Context, arg TrickRecordsParams) (TrickRecordsRow, error) {
 	row := q.db.QueryRow(ctx, trickRecords, arg.TrickID, arg.UserID, arg.Metric)
 	var i TrickRecordsRow
-	err := row.Scan(&i.BestValue, &i.LongestRun, &i.LastPracticedAt)
+	err := row.Scan(
+		&i.BestValue,
+		&i.BestAt,
+		&i.RecentMedian,
+		&i.LongestRun,
+		&i.LastPracticedAt,
+	)
 	return i, err
 }
 
@@ -269,8 +292,11 @@ SELECT
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
     MAX(max_value)::numeric AS best,
-    (SUM(sum_value) / SUM(attempts))::numeric AS mean
-FROM practice_log
+    (SUM(sum_value) / SUM(attempts))::numeric AS mean,
+    COALESCE(SUM(attempts) FILTER (WHERE alone), 0)::bigint AS alone_attempts,
+    SUM(sum_value) FILTER (WHERE alone)::numeric AS alone_total,
+    MAX(max_value) FILTER (WHERE alone)::numeric AS alone_best
+FROM practice_reading
 WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL
 GROUP BY metric
 `
@@ -286,6 +312,9 @@ type TrickStatsRow struct {
 	TotalValue    pgtype.Numeric `json:"total_value"`
 	Best          pgtype.Numeric `json:"best"`
 	Mean          pgtype.Numeric `json:"mean"`
+	AloneAttempts int64          `json:"alone_attempts"`
+	AloneTotal    pgtype.Numeric `json:"alone_total"`
+	AloneBest     pgtype.Numeric `json:"alone_best"`
 }
 
 // Associative rollups, per #87: best=MAX(max_value),
@@ -301,6 +330,9 @@ type TrickStatsRow struct {
 // Go float64/int32 that panics scanning a real NULL result. Verified
 // against a fresh trick with no logs. Converted to *float64/*int32 at the
 // service layer.
+// The alone_* columns fold only the readings of logs that measure one
+// thing: what a goal in the other metric may estimate from without
+// counting a run measured both ways twice (practice_reading).
 // total_value is the cumulative sum_value across all logs for a metric
 // (e.g. total catches) -- distinct from total_attempts, which is just a
 // count of logged entries and is always 1-per-log for observation-grain
@@ -320,6 +352,9 @@ func (q *Queries) TrickStats(ctx context.Context, arg TrickStatsParams) ([]Trick
 			&i.TotalValue,
 			&i.Best,
 			&i.Mean,
+			&i.AloneAttempts,
+			&i.AloneTotal,
+			&i.AloneBest,
 		); err != nil {
 			return nil, err
 		}
@@ -337,10 +372,11 @@ SELECT
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
     MAX(max_value)::numeric AS best,
+    (array_agg(performed_at ORDER BY max_value DESC NULLS LAST, performed_at))[1]::timestamptz AS best_at,
     (SUM(sum_value) / SUM(attempts))::numeric AS mean,
     MAX(attempts) FILTER (WHERE grain = 'summary')::numeric AS longest_run,
     MAX(performed_at)::timestamptz AS last_practiced_at
-FROM practice_log
+FROM practice_reading
 WHERE trick_id = ANY ($1::uuid[]) AND user_id = $2 AND deleted_at IS NULL
 GROUP BY metric
 `
@@ -355,6 +391,7 @@ type TricksCombinedStatsRow struct {
 	TotalAttempts   int64              `json:"total_attempts"`
 	TotalValue      pgtype.Numeric     `json:"total_value"`
 	Best            pgtype.Numeric     `json:"best"`
+	BestAt          pgtype.Timestamptz `json:"best_at"`
 	Mean            pgtype.Numeric     `json:"mean"`
 	LongestRun      pgtype.Numeric     `json:"longest_run"`
 	LastPracticedAt pgtype.Timestamptz `json:"last_practiced_at"`
@@ -377,6 +414,7 @@ func (q *Queries) TricksCombinedStats(ctx context.Context, arg TricksCombinedSta
 			&i.TotalAttempts,
 			&i.TotalValue,
 			&i.Best,
+			&i.BestAt,
 			&i.Mean,
 			&i.LongestRun,
 			&i.LastPracticedAt,
@@ -399,8 +437,11 @@ SELECT
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
     MAX(max_value)::numeric AS best,
-    (SUM(sum_value) / SUM(attempts))::numeric AS mean
-FROM practice_log
+    (SUM(sum_value) / SUM(attempts))::numeric AS mean,
+    COALESCE(SUM(attempts) FILTER (WHERE alone), 0)::bigint AS alone_attempts,
+    SUM(sum_value) FILTER (WHERE alone)::numeric AS alone_total,
+    MAX(max_value) FILTER (WHERE alone)::numeric AS alone_best
+FROM practice_reading
 WHERE trick_id = ANY ($1::uuid[]) AND user_id = $2
   AND side IS NOT NULL AND deleted_at IS NULL
 GROUP BY trick_id, side, metric
@@ -419,6 +460,9 @@ type TricksSideStatsRow struct {
 	TotalValue    pgtype.Numeric `json:"total_value"`
 	Best          pgtype.Numeric `json:"best"`
 	Mean          pgtype.Numeric `json:"mean"`
+	AloneAttempts int64          `json:"alone_attempts"`
+	AloneTotal    pgtype.Numeric `json:"alone_total"`
+	AloneBest     pgtype.Numeric `json:"alone_best"`
 }
 
 // TricksStats split by hand, for the goals that count one side only.
@@ -439,6 +483,9 @@ func (q *Queries) TricksSideStats(ctx context.Context, arg TricksSideStatsParams
 			&i.TotalValue,
 			&i.Best,
 			&i.Mean,
+			&i.AloneAttempts,
+			&i.AloneTotal,
+			&i.AloneBest,
 		); err != nil {
 			return nil, err
 		}
@@ -457,8 +504,11 @@ SELECT
     SUM(attempts)::bigint AS total_attempts,
     SUM(sum_value)::numeric AS total_value,
     MAX(max_value)::numeric AS best,
-    (SUM(sum_value) / SUM(attempts))::numeric AS mean
-FROM practice_log
+    (SUM(sum_value) / SUM(attempts))::numeric AS mean,
+    COALESCE(SUM(attempts) FILTER (WHERE alone), 0)::bigint AS alone_attempts,
+    SUM(sum_value) FILTER (WHERE alone)::numeric AS alone_total,
+    MAX(max_value) FILTER (WHERE alone)::numeric AS alone_best
+FROM practice_reading
 WHERE trick_id = ANY ($1::uuid[]) AND user_id = $2 AND deleted_at IS NULL
 GROUP BY trick_id, metric
 `
@@ -475,6 +525,9 @@ type TricksStatsRow struct {
 	TotalValue    pgtype.Numeric `json:"total_value"`
 	Best          pgtype.Numeric `json:"best"`
 	Mean          pgtype.Numeric `json:"mean"`
+	AloneAttempts int64          `json:"alone_attempts"`
+	AloneTotal    pgtype.Numeric `json:"alone_total"`
+	AloneBest     pgtype.Numeric `json:"alone_best"`
 }
 
 // TrickStats for many tricks in one query, so a page of goals costs one
@@ -495,6 +548,9 @@ func (q *Queries) TricksStats(ctx context.Context, arg TricksStatsParams) ([]Tri
 			&i.TotalValue,
 			&i.Best,
 			&i.Mean,
+			&i.AloneAttempts,
+			&i.AloneTotal,
+			&i.AloneBest,
 		); err != nil {
 			return nil, err
 		}

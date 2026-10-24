@@ -5,21 +5,42 @@
 -- storage; what does need storing is the two ways a user can do better
 -- than the default.
 
--- The first way: entering one run as both. A catches log and a duration
--- log that share a run_id are the same attempt measured twice, so their
--- ratio is the user's own rate for that trick. NULL (the common case) is
--- a log that measures one thing only.
+-- The first way: entering one run as both. A catches log may carry the
+-- time the run took, and the ratio of the two is the user's own rate for
+-- that trick. NULL (the common case) is a log that measures one thing.
 --
--- Deliberately not a second value column on practice_log: a log row is
--- one tuple of one metric (#87's hybrid grain), stats fold the metrics
--- separately, and a run entered as both has to delete and edit as two
--- independent readings.
+-- One row, not a catches log and a duration log tied together: a run is
+-- one thing to edit and delete, and a total over both metrics must not
+-- count it twice. Only on a catches log, so there is one place the pair
+-- lives; a summary's is the time of all its attempts together.
 ALTER TABLE practice_log
-    ADD COLUMN run_id uuid;
+    ADD COLUMN duration_seconds numeric,
+    ADD CONSTRAINT practice_log_duration_on_catches
+        CHECK (duration_seconds IS NULL OR (metric = 'catches' AND duration_seconds > 0));
 
--- A run is measured at most once per metric. Partial, like every index
--- on this soft-deleted table: re-entering a deleted reading is allowed.
-CREATE UNIQUE INDEX practice_log_run_metric_idx ON practice_log (run_id, metric) WHERE run_id IS NOT NULL AND deleted_at IS NULL;
+-- Every log as the readings it holds, one row per metric: a run logged
+-- both ways is a catches reading and a duration reading. What the stats,
+-- goals and criteria fold, so a timed catches log counts towards a
+-- duration record as if it had been logged as one. A summary's time is
+-- its total only; its best and worst single attempt are unknown.
+--
+-- alone marks a reading whose log measures nothing else. A goal in one
+-- metric estimates from the other metric's readings that are alone: a
+-- run measured both ways is already in its own metric, and converting
+-- its other reading too would count it twice.
+CREATE VIEW practice_reading AS
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts,
+       sum_value, max_value, min_value, performed_at, side, deleted_at,
+       duration_seconds IS NULL AS alone
+FROM practice_log
+UNION ALL
+SELECT id, user_id, session_id, trick_id, 'duration'::metric, grain, attempts,
+       duration_seconds,
+       CASE WHEN grain = 'observation' THEN duration_seconds END,
+       CASE WHEN grain = 'observation' THEN duration_seconds END,
+       performed_at, side, deleted_at, false
+FROM practice_log
+WHERE duration_seconds IS NOT NULL;
 
 -- The second way: a rate the user sets by hand, for the expert who knows
 -- their own tempo (or wants the figure a records site uses). Personal
@@ -43,5 +64,5 @@ CREATE INDEX trick_rate_trick_id_idx ON trick_rate (trick_id);
 
 -- +goose Down
 DROP TABLE trick_rate;
-DROP INDEX practice_log_run_metric_idx;
-ALTER TABLE practice_log DROP COLUMN run_id;
+DROP VIEW practice_reading;
+ALTER TABLE practice_log DROP COLUMN duration_seconds;

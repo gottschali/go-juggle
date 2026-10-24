@@ -720,6 +720,28 @@ type PracticeCriterion struct {
 }
 
 type PracticeLog struct {
+	ID              pgtype.UUID        `json:"id"`
+	UserID          pgtype.UUID        `json:"user_id"`
+	SessionID       pgtype.UUID        `json:"session_id"`
+	TrickID         pgtype.UUID        `json:"trick_id"`
+	Metric          Metric             `json:"metric"`
+	Grain           Grain              `json:"grain"`
+	Attempts        int32              `json:"attempts"`
+	SumValue        pgtype.Numeric     `json:"sum_value"`
+	MaxValue        pgtype.Numeric     `json:"max_value"`
+	MinValue        pgtype.Numeric     `json:"min_value"`
+	PerformedAt     pgtype.Timestamptz `json:"performed_at"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	CreatedBy       pgtype.UUID        `json:"created_by"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy       pgtype.UUID        `json:"updated_by"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	DeletedBy       pgtype.UUID        `json:"deleted_by"`
+	Side            NullHandSide       `json:"side"`
+	DurationSeconds pgtype.Numeric     `json:"duration_seconds"`
+}
+
+type PracticeReading struct {
 	ID          pgtype.UUID        `json:"id"`
 	UserID      pgtype.UUID        `json:"user_id"`
 	SessionID   pgtype.UUID        `json:"session_id"`
@@ -731,14 +753,9 @@ type PracticeLog struct {
 	MaxValue    pgtype.Numeric     `json:"max_value"`
 	MinValue    pgtype.Numeric     `json:"min_value"`
 	PerformedAt pgtype.Timestamptz `json:"performed_at"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	CreatedBy   pgtype.UUID        `json:"created_by"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
-	UpdatedBy   pgtype.UUID        `json:"updated_by"`
-	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
-	DeletedBy   pgtype.UUID        `json:"deleted_by"`
 	Side        NullHandSide       `json:"side"`
-	RunID       pgtype.UUID        `json:"run_id"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+	Alone       interface{}        `json:"alone"`
 }
 
 type PracticeSession struct {

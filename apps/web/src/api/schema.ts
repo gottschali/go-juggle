@@ -2350,6 +2350,8 @@ export interface components {
         MetricStatsBody: {
             /** Format: double */
             best: number | null;
+            /** @description When the best was first set */
+            bestAt: string | null;
             lastPracticedAt: string | null;
             /** Format: double */
             longestRun: number | null;
@@ -2360,6 +2362,11 @@ export interface components {
              * @enum {string}
              */
             metric: "catches" | "duration";
+            /**
+             * Format: double
+             * @description The median attempt of the last ten logs: the current level, steady against a fluke; nil for the record across a pattern
+             */
+            recentMedian: number | null;
             /** Format: int64 */
             totalAttempts: number;
             /**
@@ -2430,6 +2437,11 @@ export interface components {
             readonly $schema?: string;
             /** Format: int32 */
             attempts: number;
+            /**
+             * Format: double
+             * @description On a catches log: the run's time; left out, the log measures catches only
+             */
+            durationSeconds?: number;
             /** Format: double */
             maxValue?: number;
             /** Format: double */
@@ -2825,6 +2837,11 @@ export interface components {
             readonly $schema?: string;
             /** Format: int32 */
             attempts: number;
+            /**
+             * Format: double
+             * @description On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)
+             */
+            durationSeconds?: number;
             /** @enum {string} */
             grain: "observation" | "summary";
             /** @description Client-generated UUIDv7 */
@@ -2837,8 +2854,6 @@ export interface components {
             minValue?: number;
             /** Format: date-time */
             performedAt: string;
-            /** @description Client-generated UUIDv7 shared by the two logs of one run entered as both catches and a duration (#203) */
-            runId?: string;
             sessionId?: string;
             /**
              * @description The hand a one-sided (even period) pattern was done on
@@ -3107,6 +3122,11 @@ export interface components {
             /** Format: int32 */
             attempts: number;
             createdAt: string;
+            /**
+             * Format: double
+             * @description On a catches log measured both ways: the time the run took, in seconds (#203); null for a log that measures one thing only
+             */
+            durationSeconds: number | null;
             grain: string;
             id: string;
             /** Format: double */
@@ -3115,8 +3135,6 @@ export interface components {
             /** Format: double */
             minValue: number | null;
             performedAt: string;
-            /** @description Ties the two logs of one run measured both ways (catches and a duration); null for a log that measures one thing only */
-            runId: string | null;
             sessionId: string | null;
             /**
              * @description The hand a one-sided (even period) pattern was done on, null if not said

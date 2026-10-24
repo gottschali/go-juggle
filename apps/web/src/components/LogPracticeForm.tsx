@@ -95,26 +95,25 @@ export function LogPracticeForm({
     mutationFn: async () => {
       const at = performedAt ?? new Date().toISOString()
       const bothWays = second !== null && second !== ''
-      // One run measured twice is two logs tied by a run id: the stats
-      // fold each metric on its own, and the ratio of the two is this
-      // user's own rate for the trick.
-      const runId = bothWays ? uuidv7() : undefined
-      const reading = (readingMetric: Metric, readingValue: number) => ({
+      // A run measured both ways is one catches log carrying its time,
+      // whichever of the two was typed first.
+      const catches = metric === 'catches' ? Number(value) : bothWays ? Number(second) : null
+      const seconds = metric === 'duration' ? Number(value) : bothWays ? Number(second) : null
+      const [logMetric, logValue]: [Metric, number] =
+        catches != null ? ['catches', catches] : ['duration', seconds!]
+      return logPractice({
         id: uuidv7(),
         trickId,
         sessionId,
-        metric: readingMetric,
+        metric: logMetric,
         attempts: 1,
-        sumValue: readingValue,
-        maxValue: readingValue,
-        minValue: readingValue,
+        sumValue: logValue,
+        maxValue: logValue,
+        minValue: logValue,
         performedAt: at,
         side: oneSided && side ? side : undefined,
-        runId,
+        durationSeconds: catches != null && seconds != null ? seconds : undefined,
       })
-      const log = await logPractice(reading(metric, Number(value)))
-      if (bothWays) await logPractice(reading(otherMetric, Number(second)))
-      return log
     },
     onSuccess: () => {
       setValue('')

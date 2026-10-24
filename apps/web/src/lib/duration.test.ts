@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, formatDuration, formatMetricValue, splitDuration } from './duration'
+import {
+  formatClock,
+  formatDuration,
+  formatLogValue,
+  formatMetricValue,
+  splitDuration,
+} from './duration'
 
 describe('splitDuration', () => {
   it('splits seconds into hours, minutes, and seconds', () => {
@@ -35,5 +41,15 @@ describe('formatClock', () => {
     expect(formatClock(5)).toBe('0:05')
     expect(formatClock(245)).toBe('4:05')
     expect(formatClock(3725)).toBe('1:02:05')
+  })
+})
+
+describe('formatLogValue', () => {
+  it('says what one log measured, both readings of a run measured both ways', () => {
+    expect(formatLogValue({ metric: 'catches', maxValue: 42 })).toBe('42 catches')
+    expect(formatLogValue({ metric: 'duration', maxValue: 65 })).toBe(formatDuration(65))
+    expect(formatLogValue({ metric: 'catches', maxValue: 302, durationSeconds: 100 })).toBe(
+      `302 catches in ${formatDuration(100)}`,
+    )
   })
 })

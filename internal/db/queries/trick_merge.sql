@@ -162,7 +162,7 @@ ORDER BY performed_at, id;
 -- Turns a log into the summary of a merged (session, metric).
 UPDATE practice_log
 SET trick_id = $2, grain = 'summary', attempts = $3, sum_value = $4, max_value = $5, min_value = $6,
-    performed_at = $7, updated_at = $8, updated_by = $9
+    performed_at = $7, updated_at = $8, updated_by = $9, duration_seconds = $10
 WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: MoveTrickLogs :exec

@@ -22,7 +22,7 @@
 | deleted_at | timestamp with time zone |  | true |  |  |  |
 | deleted_by | uuid |  | true |  | [public.users](public.users.md) |  |
 | side | hand_side |  | true |  |  |  |
-| run_id | uuid |  | true |  |  |  |
+| duration_seconds | numeric |  | true |  |  |  |
 
 ## Constraints
 
@@ -31,6 +31,7 @@
 | practice_log_attempts_check | CHECK | CHECK ((attempts >= 1)) |
 | practice_log_check | CHECK | CHECK (((grain <> 'observation'::grain) OR (attempts = 1))) |
 | practice_log_check1 | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
+| practice_log_duration_on_catches | CHECK | CHECK (((duration_seconds IS NULL) OR ((metric = 'catches'::metric) AND (duration_seconds > (0)::numeric)))) |
 | practice_log_created_by_fkey | FOREIGN KEY | FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE |
 | practice_log_deleted_by_fkey | FOREIGN KEY | FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE |
 | practice_log_updated_by_fkey | FOREIGN KEY | FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE |
@@ -48,7 +49,6 @@
 | practice_log_session_id_idx | CREATE INDEX practice_log_session_id_idx ON public.practice_log USING btree (session_id) |
 | practice_log_trick_id_idx | CREATE INDEX practice_log_trick_id_idx ON public.practice_log USING btree (trick_id) |
 | practice_log_summary_unique_idx | CREATE UNIQUE INDEX practice_log_summary_unique_idx ON public.practice_log USING btree (session_id, trick_id, metric) WHERE ((grain = 'summary'::grain) AND (deleted_at IS NULL)) |
-| practice_log_run_metric_idx | CREATE UNIQUE INDEX practice_log_run_metric_idx ON public.practice_log USING btree (run_id, metric) WHERE ((run_id IS NOT NULL) AND (deleted_at IS NULL)) |
 
 ## Triggers
 
@@ -88,7 +88,7 @@ erDiagram
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
   hand_side side
-  uuid run_id
+  numeric duration_seconds
 }
 "public.trick_review_event" {
   uuid id
