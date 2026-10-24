@@ -1,4 +1,4 @@
-import type { Metric, TrickRate } from '../api/types'
+import type { Metric, MetricStats, TrickRate } from '../api/types'
 import { formatDuration } from './duration'
 
 /**
@@ -50,6 +50,27 @@ export function estimateLabel(
   }
   const seconds = estimatedSeconds(value, rate)
   return seconds == null ? null : `~ ${formatDuration(seconds)}`
+}
+
+/**
+ * The better of a trick's two records, a catch count and a duration, once
+ * the rate puts them on one scale: the longer run wins, whichever way it
+ * was measured. Null when the two cannot be compared (no rate) and both
+ * have to be shown; a single record needs no comparison.
+ */
+export function bestRun(
+  stats: MetricStats[],
+  rate: TrickRate | undefined,
+): { metric: Metric; value: number } | null {
+  const catches = stats.find((s) => s.metric === 'catches')?.best ?? null
+  const duration = stats.find((s) => s.metric === 'duration')?.best ?? null
+  if (catches == null && duration == null) return null
+  if (duration == null) return { metric: 'catches', value: catches! }
+  if (catches == null) return { metric: 'duration', value: duration }
+  if (!hasRate(rate)) return null
+  return (catches * 60) / rate.catchesPerMinute >= duration
+    ? { metric: 'catches', value: catches }
+    : { metric: 'duration', value: duration }
 }
 
 /** The rate itself, as a figure: "248 catches/min". */
