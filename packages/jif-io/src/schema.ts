@@ -1,5 +1,10 @@
 import { z } from 'zod'
 
+// Interpret schemas rather than compile them with new Function: the app's
+// Content-Security-Policy forbids eval, and zod would otherwise probe for
+// it on first use, which the browser reports as a violation.
+z.config({ jitless: true })
+
 // JIF, the Juggling Interchange Format passist (github.com/helbling/passist)
 // reads and writes: a pattern as jugglers, their limbs, the props, and the
 // throws between limbs over time. This schema is the format's single
