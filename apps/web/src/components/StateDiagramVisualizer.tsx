@@ -295,22 +295,24 @@ function DiagramTable({ grid, pathSet, walk }: DiagramTableProps) {
           {beats.map((beat) => (
             <Table.Tr key={`bits-${beat}`}>
               <Table.Td className={styles.corner} />
+              {/* A state's bits head its column as much as its label does. */}
               {grid.states.map((state) => (
-                <Table.Td
+                <Table.Th
                   key={`${state.id}-${beat}`}
+                  scope="col"
                   className={`${styles.bit} ${state.bits[beat] ? styles.bitOn : ''}`}
                 >
                   {state.bits[beat] ? '1' : '0'}
-                </Table.Td>
+                </Table.Th>
               ))}
             </Table.Tr>
           ))}
           <Table.Tr>
-            <Table.Td className={styles.corner}>to ↓ / from →</Table.Td>
+            <Table.Th className={styles.corner}>to ↓ / from →</Table.Th>
             {grid.states.map((state) => (
-              <Table.Td key={`col-${state.id}`} className={styles.colLabel}>
+              <Table.Th key={`col-${state.id}`} scope="col" className={styles.colLabel}>
                 {state.label}
-              </Table.Td>
+              </Table.Th>
             ))}
           </Table.Tr>
         </Table.Thead>

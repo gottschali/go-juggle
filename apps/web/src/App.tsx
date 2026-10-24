@@ -77,6 +77,8 @@ function NavGroupLink({
   )
   return (
     <NavLink
+      // A toggle, not a link: an <a> without an href is one a crawler can't follow.
+      component="button"
       label={group.label}
       leftSection={<group.Icon size={18} />}
       childrenOffset={16}
@@ -175,7 +177,8 @@ function App() {
               <Group gap="xs">
                 <Anchor component={Link} to="/" c="inherit" underline="never">
                   <Group gap="xs">
-                    <img src={faviconUrl} alt="Go Juggle" width={24} height={24} />
+                    {/* The title beside it names the app already. */}
+                    <img src={faviconUrl} alt="" width={24} height={24} />
                     <Title order={3}>Go Juggle</Title>
                   </Group>
                 </Anchor>

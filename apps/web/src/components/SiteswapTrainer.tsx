@@ -290,7 +290,8 @@ export function SiteswapTrainer({ pattern, onPatternChange }: SiteswapTrainerPro
                         isCurrent ? classes.chipCurrent : ''
                       } ${token.isRest ? classes.chipRest : ''}`}
                       onClick={() => seek(i)}
-                      aria-label={`Jump to beat ${i + 1}`}
+                      // The visible throw starts the name, so a voice command can say it.
+                      aria-label={`${token.isRest ? 'Rest' : token.text}, beat ${i + 1}`}
                       aria-current={isCurrent ? 'true' : undefined}
                     >
                       {token.isRest ? '·' : token.text}

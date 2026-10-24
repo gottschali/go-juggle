@@ -105,7 +105,7 @@ export default function SiteswapMatrixPanel() {
 
       <div
         className={classes.matrix}
-        role="grid"
+        role="group"
         aria-label="Siteswap matrix"
         style={{
           gridTemplateColumns: `repeat(${patternMatrix.length}, 2.5rem)`,

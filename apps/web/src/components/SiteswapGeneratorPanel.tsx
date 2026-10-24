@@ -349,6 +349,8 @@ export default function SiteswapGeneratorPanel() {
               value={[heightLow, heightHigh]}
               onChange={([lo, hi]) => setHeightRange([lo, Math.max(hi, propsValue)])}
               label={null}
+              thumbFromLabel="Lowest throw height"
+              thumbToLabel="Highest throw height"
             />
           </div>
 
@@ -373,6 +375,8 @@ export default function SiteswapGeneratorPanel() {
               value={periodRange}
               onChange={setPeriodRange}
               label={null}
+              thumbFromLabel="Shortest period"
+              thumbToLabel="Longest period"
             />
             <Text size="xs" c="dimmed" mt={2}>
               Capped at 11 while generation runs on a single core - raise once it's faster.
