@@ -5,10 +5,18 @@ import { LoginForm } from './LoginForm'
 
 /**
  * Gates children on a session: shows a loading state while the session
- * check is in flight, the login form if there's no session, and the
- * children once logged in. Shared by any mini-app that needs auth.
+ * check is in flight, the login form if there's no session (or
+ * `signedOut` instead, such as a SignedOutPitch saying what the page is
+ * for), and the children once logged in. Shared by any mini-app that
+ * needs auth.
  */
-export function RequireSession({ children }: { children: ReactNode }) {
+export function RequireSession({
+  children,
+  signedOut,
+}: {
+  children: ReactNode
+  signedOut?: ReactNode
+}) {
   const meQuery = useCurrentUser()
 
   if (meQuery.isLoading) {
@@ -21,7 +29,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
   }
 
   if (!meQuery.data) {
-    return <LoginForm />
+    return signedOut ?? <LoginForm />
   }
 
   return children

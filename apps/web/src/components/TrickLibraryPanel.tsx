@@ -28,6 +28,8 @@ import { HelpLink } from './HelpLink'
 import { ManageTagsModal } from './ManageTagsModal'
 import { MergeTricksModal } from './MergeTricksModal'
 import { RequireSession } from './RequireSession'
+import { OrganizePreview } from './landing/LandingPreviews'
+import { SignedOutPitch } from './landing/SignedOutPitch'
 import { TrickDetail } from './TrickDetail'
 import { TrickGraphModal } from './TrickGraphModal'
 import { TrickBatchActions } from './TrickBatchActions'
@@ -293,9 +295,30 @@ function TrickLibraryOrDetail() {
     return <TrickDetail key={trickId} trickId={trickId} onBack={back} onDeleted={leave} />
   }
   return (
-    <RequireSession>
+    <RequireSession signedOut={<TrickLibraryPitch />}>
       <TrickLibrary />
     </RequireSession>
+  )
+}
+
+/** The library without an account: what it keeps, and the public lists to browse meanwhile. */
+function TrickLibraryPitch() {
+  return (
+    <SignedOutPitch
+      title="Your tricks in one place"
+      actions={
+        <Group gap="xs">
+          <Button component={Link} to="/apps/lists" variant="light">
+            Browse public lists
+          </Button>
+        </Group>
+      }
+      preview={<OrganizePreview />}
+    >
+      The library keeps the tricks you juggle and the ones you are learning: patterns, named tricks,
+      links to tutorials, notes and tags. You can already browse the public lists, such as the
+      Library of Juggling, without an account.
+    </SignedOutPitch>
   )
 }
 
