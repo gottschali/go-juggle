@@ -37,7 +37,11 @@ export const theme = createTheme({
         main: classes.appShellMain,
       },
     }),
-    Drawer: Drawer.extend({ classNames: { content: classes.drawerContent } }),
+    // Mantine's close button is an icon with no name of its own.
+    Drawer: Drawer.extend({
+      classNames: { content: classes.drawerContent },
+      defaultProps: defaults.Drawer,
+    }),
     // A link inside a sentence (an Anchor that inherits the text's font) is
     // always underlined: color alone does not set it apart from the words
     // around it, least of all in dimmed text.
@@ -76,6 +80,7 @@ export const theme = createTheme({
     // nothing flashes the desktop layout first.
     Modal: Modal.extend({
       classNames: { inner: classes.modalInner, content: classes.modalContent },
+      defaultProps: defaults.Modal,
     }),
   },
 })
