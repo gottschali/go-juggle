@@ -341,10 +341,8 @@ export const duplicateGroup: TrickGroup = {
   ],
 }
 
-/** The default: nobody signed in, which is what `auth/me` answers with a 401. */
-export const signedOut = http.get(api('auth/me'), () =>
-  HttpResponse.json({ detail: 'not logged in' }, { status: 401 }),
-)
+/** The default: nobody signed in, which is what `auth/me` answers with a 204. */
+export const signedOut = http.get(api('auth/me'), () => new HttpResponse(null, { status: 204 }))
 
 export const signedIn = http.get(api('auth/me'), () => HttpResponse.json(signedInUser))
 

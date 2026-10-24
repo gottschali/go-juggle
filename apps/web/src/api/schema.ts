@@ -4010,14 +4010,12 @@ export interface operations {
                     "application/json": components["schemas"]["UserOutputBody"];
                 };
             };
-            /** @description Error */
-            default: {
+            /** @description Not logged in */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
+                content?: never;
             };
         };
     };
