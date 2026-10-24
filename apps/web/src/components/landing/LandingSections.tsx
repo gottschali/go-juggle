@@ -24,8 +24,6 @@ const LearnPreview = lazy(() =>
   import('./LandingPreviews').then((m) => ({ default: m.LearnPreview })),
 )
 
-const GITHUB = 'https://github.com/gottschali/go-juggle'
-
 interface SectionProps {
   /** Show the section's preview beside it (the signed-out landing page does). */
   withPreview?: boolean
@@ -45,12 +43,12 @@ export function OrganizeSection({ withPreview }: SectionProps) {
         Juggling, or create your own
       </List.Item>
       <List.Item>
-        Create, <SectionLink to={helpHref('tricks')}>fork</SectionLink> and share{' '}
+        Create, <SectionLink to={helpHref('tricks', 'copying-a-trick')}>fork</SectionLink> and share{' '}
         <SectionLink to="/apps/tricks">tricks</SectionLink>
       </List.Item>
       <List.Item>
-        <SectionLink to={helpHref('tricks')}>Filter, search</SectionLink> and{' '}
-        <SectionLink to={helpHref('tags')}>tag</SectionLink> your library
+        <SectionLink to={helpHref('tricks', 'searching-and-filtering')}>Filter, search</SectionLink>{' '}
+        and <SectionLink to={helpHref('tags')}>tag</SectionLink> your library
       </List.Item>
     </LandingSection>
   )
@@ -77,8 +75,8 @@ export function PracticeSection({ withPreview }: SectionProps) {
       </List.Item>
       <List.Item>See your progress over the year</List.Item>
       <List.Item>
-        <SectionLink to={helpHref('plans')}>Spaced repetition</SectionLink> keeps your whole trick
-        inventory in shape
+        <SectionLink to={helpHref('plans', 'spaced-repetition')}>Spaced repetition</SectionLink>{' '}
+        keeps your whole trick inventory in shape
       </List.Item>
     </LandingSection>
   )
@@ -123,12 +121,10 @@ export function PhilosophySection() {
         Respects your <SectionLink to="/privacy">privacy</SectionLink>
       </List.Item>
       <List.Item>
-        <SectionLink to="/changelog">Actively developed</SectionLink>, with many{' '}
-        <SectionLink to={`${GITHUB}/issues`}>features planned</SectionLink>
+        <SectionLink to="/changelog">Actively developed</SectionLink>, with many new features
+        planned
       </List.Item>
-      <List.Item>
-        Free and <SectionLink to={GITHUB}>open source</SectionLink>
-      </List.Item>
+      <List.Item>Free to use</List.Item>
       <List.Item>A clean and friendly interface</List.Item>
     </LandingSection>
   )

@@ -61,8 +61,8 @@ const exampleList: {
 /** A trick list, the way the library shows one. */
 export function OrganizePreview() {
   return (
-    <Stack gap={4} h="100%">
-      <Paper p="md" radius="lg" style={{ flex: 1 }}>
+    <Stack gap={4}>
+      <Paper p="md" radius="lg">
         <Stack gap="xs">
           <Group gap="xs">
             <TrickListsIcon size={18} />
