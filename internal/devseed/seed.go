@@ -48,6 +48,12 @@ const (
 	tagMultiplex = "Multiplex"
 )
 
+// Seeded tricks referred to by name from more than one place.
+const (
+	trickCascade     = "3 ball cascade"
+	trickBackcrosses = "Backcrosses"
+)
+
 // seedFixedTags is a placeholder starter set of system tags, not a
 // finalized taxonomy — adjust freely.
 var seedFixedTags = []string{tagWarmup, tagTechnical, tagPassing, tagMultiplex}
@@ -61,10 +67,10 @@ type seedTrick struct {
 }
 
 var seedTricks = []seedTrick{
-	{name: "3 ball cascade", notation: "3", tags: []string{tagWarmup}},
+	{name: trickCascade, notation: "3", tags: []string{tagWarmup}},
 	{name: "441 shower", notation: "441", tags: []string{tagTechnical}},
 	{name: "", notation: "531", tags: []string{tagTechnical}},
-	{name: "Backcrosses", notation: "", tags: []string{tagTechnical}},
+	{name: trickBackcrosses, notation: "", tags: []string{tagTechnical}},
 	{name: "Two-count passing", notation: "", tags: []string{tagPassing}},
 	{name: "Box (multiplex)", notation: "[33]33", tags: []string{tagMultiplex}},
 }
@@ -78,11 +84,11 @@ var seedLists = []struct {
 }{
 	{
 		name: "Warmup routine", description: "What I run through before a session.", icon: "Fire",
-		visibility: dbgen.ListVisibilityPrivate, tricks: []string{"3 ball cascade", "441 shower", "531"},
+		visibility: dbgen.ListVisibilityPrivate, tricks: []string{trickCascade, "441 shower", "531"},
 	},
 	{
 		name: "Show-offs", description: "Crowd pleasers.", icon: "Star",
-		visibility: dbgen.ListVisibilityPublic, tricks: []string{"Box (multiplex)", "Backcrosses"},
+		visibility: dbgen.ListVisibilityPublic, tricks: []string{"Box (multiplex)", trickBackcrosses},
 	},
 }
 
@@ -149,10 +155,36 @@ func Run(ctx context.Context, dsn string) error {
 	if err := s.practiceHistory(ctx, dev.ID, tricksByName); err != nil {
 		return fmt.Errorf("seed practice history: %w", err)
 	}
+	if err := s.rates(ctx, dev.ID, tricksByName); err != nil {
+		return fmt.Errorf("seed rates: %w", err)
+	}
 
 	log.Println("seed complete; log in as:")
 	for _, u := range TestUsers {
 		log.Printf("  %s / %s", u.Email, u.Password)
+	}
+	return nil
+}
+
+// seedRates are the dev user's hand-set catches-per-minute (#203): one
+// for a trick without a siteswap, which has no pattern rate to fall back
+// on, and one overriding a pattern's.
+var seedRates = map[string]float64{
+	trickBackcrosses: 150,
+	trickCascade:     190,
+}
+
+// rates sets the dev user's own rates. Setting one again only replaces it.
+func (s *seeder) rates(ctx context.Context, owner pgtype.UUID, tricksByName map[string]pgtype.UUID) error {
+	rates := service.NewRateService(s.Q)
+	for name, perMinute := range seedRates {
+		id, ok := tricksByName[name]
+		if !ok {
+			continue
+		}
+		if _, err := rates.Set(ctx, owner, id, perMinute); err != nil {
+			return fmt.Errorf("set rate for %q: %w", name, err)
+		}
 	}
 	return nil
 }
@@ -285,39 +317,46 @@ func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksB
 			}
 			trickID := tricks[rng.IntN(len(tricks))]
 			catches := float64(10 + rng.IntN(60+2*(historyDays-back)))
+			// Somewhere around 200 catches a minute, so the rate read back
+			// off these runs differs a little from the pattern's own.
+			seconds := math.Round(catches * 60 / (180 + 40*rng.Float64()))
 			at := start.Add(time.Duration(i*5+2) * time.Minute)
-			// Now and then a run is timed as well as counted (#203): two
-			// logs of one run, tied by a run id, which is what the user's
-			// own catches-per-minute is read from. Only runs long enough
-			// to convert count, so the catches have to be worth a run.
+			// A run is counted, timed, or now and then both (#203): two logs
+			// of one run, tied by a run id, which is what the user's own
+			// catches-per-minute is read from. Only runs long enough to
+			// convert count, so the catches have to be worth a run.
+			counted, timed := true, false
+			switch r := rng.Float64(); {
+			case catches >= 40 && r < 0.3:
+				timed = true
+			case r < 0.5:
+				counted, timed = false, true
+			}
 			var runID pgtype.UUID
-			timed := catches >= 40 && rng.Float64() < 0.3
-			if timed {
+			if counted && timed {
 				runID, err = builtin.NewUUID()
 				if err != nil {
 					return err
 				}
 			}
+			if counted {
+				if _, err := logs.Create(ctx, owner, service.CreateLogParams{
+					ID: logID, SessionID: id, TrickID: trickID,
+					Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation, Attempts: 1,
+					SumValue: &catches, MaxValue: &catches, MinValue: &catches,
+					PerformedAt: at, RunID: runID,
+				}); err != nil {
+					return fmt.Errorf("create log: %w", err)
+				}
+				if !timed {
+					continue
+				}
+				if logID, err = builtin.NewUUID(); err != nil {
+					return err
+				}
+			}
 			if _, err := logs.Create(ctx, owner, service.CreateLogParams{
 				ID: logID, SessionID: id, TrickID: trickID,
-				Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation, Attempts: 1,
-				SumValue: &catches, MaxValue: &catches, MinValue: &catches,
-				PerformedAt: at, RunID: runID,
-			}); err != nil {
-				return fmt.Errorf("create log: %w", err)
-			}
-			if !timed {
-				continue
-			}
-			durationID, err := builtin.NewUUID()
-			if err != nil {
-				return err
-			}
-			// Somewhere around 200 catches a minute, so the rate read back
-			// off these runs differs a little from the pattern's own.
-			seconds := math.Round(catches * 60 / (180 + 40*rng.Float64()))
-			if _, err := logs.Create(ctx, owner, service.CreateLogParams{
-				ID: durationID, SessionID: id, TrickID: trickID,
 				Metric: dbgen.MetricDuration, Grain: dbgen.GrainObservation, Attempts: 1,
 				SumValue: &seconds, MaxValue: &seconds, MinValue: &seconds,
 				PerformedAt: at, RunID: runID,
