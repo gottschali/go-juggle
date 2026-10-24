@@ -12,12 +12,12 @@ import { StrictMode, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 import App from './App'
-import { apps, devApps } from './appRegistry'
+import { apps, devApps, siteswapToolsOverview } from './appRegistry'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { LegacyProjectRedirect } from './components/LegacyProjectRedirect'
 import { RouterErrorPage } from './components/RouterErrorPage'
 import './index.css'
-import { Dashboard } from './pages/Dashboard'
+import { HomePage } from './pages/HomePage'
 import { MiniAppPage } from './pages/MiniAppPage'
 import { AdminPage, HelpPage, ProfilePage, StaticPage } from './pages/lazyPages'
 import { clearStaleWasmCaches } from './lib/appUpdate'
@@ -56,7 +56,7 @@ const routerBasename = baseUrl === '/' ? '/' : baseUrl.replace(/\/$/, '')
 // boundary): one chunk per mini app, none of them in the entry chunk. An
 // app's sub-routes share the one element, so moving between them (a trick
 // list and a trick on it) doesn't remount the page.
-const appRoutes = [...apps, ...devApps].flatMap((app) => {
+const appRoutes = [siteswapToolsOverview, ...apps, ...devApps].flatMap((app) => {
   const path = app.to.replace(/^\//, '')
   const Page = lazy(app.load!)
   const element = app.fullBleed ? (
@@ -79,7 +79,7 @@ const router = createBrowserRouter(
       element: <App />,
       errorElement: <RouterErrorPage />,
       children: [
-        { index: true, element: <Dashboard /> },
+        { index: true, element: <HomePage /> },
         { path: 'profile', element: <ProfilePage /> },
         { path: 'admin', element: <AdminPage /> },
         { path: 'about', element: <StaticPage name="about" /> },

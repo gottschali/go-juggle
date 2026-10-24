@@ -66,12 +66,7 @@ function OwnTricksForSiteswap({ notation }: { notation: string }) {
   )
 }
 
-interface SiteswapInfoPanelProps {
-  /** When true, only the pattern input and info grid are shown (dashboard card). */
-  compact?: boolean
-}
-
-export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanelProps) {
+export default function SiteswapInfoPanel() {
   const [searchParams] = useSearchParams()
   const urlPattern = searchParams.get('pattern')
   const [pattern, setPattern] = useState(() => urlPattern ?? '531')
@@ -108,7 +103,6 @@ export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanel
   // per position). Vanilla patterns always report multiplex === 1.
   const isMultiplex = (info?.multiplex ?? 1) > 1
   const canShowGraph =
-    !compact &&
     info?.valid &&
     !isMultiplex &&
     typeof info.props === 'number' &&
@@ -206,7 +200,7 @@ export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanel
               </Badge>
               {info.normalized ? <Badge variant="outline">Normalized</Badge> : null}
             </Group>
-            {!compact && info.valid ? (
+            {info.valid ? (
               <Group gap="xs" wrap="nowrap">
                 {meQuery.data ? <SaveSiteswapToListMenu notation={info.notation} /> : null}
                 <ShareButton content={shareContent} size={22} />
@@ -220,9 +214,7 @@ export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanel
             </Text>
           ) : null}
 
-          {!compact && info.valid && meQuery.data ? (
-            <OwnTricksForSiteswap notation={info.notation} />
-          ) : null}
+          {info.valid && meQuery.data ? <OwnTricksForSiteswap notation={info.notation} /> : null}
 
           {!info.valid && info.error ? (
             <Alert color={invalidColor} title="Parsing error">
@@ -230,10 +222,10 @@ export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanel
             </Alert>
           ) : null}
 
-          <WithPatternPreview pattern={!compact && info.valid ? patternTrimmed : null}>
+          <WithPatternPreview pattern={info.valid ? patternTrimmed : null}>
             <SiteswapInfoTable
               info={info}
-              details={!compact && info.valid}
+              details={info.valid}
               onStateClick={canShowGraph ? showStateInGraph : undefined}
               activeState={highlightState}
             />
@@ -241,7 +233,7 @@ export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanel
 
           {/* Full-page extras: ladder diagram (vanilla-only, like the
               permutation circle: it cannot draw multiplex or sync throws) */}
-          {!compact && info.valid && vanillaThrows ? (
+          {info.valid && vanillaThrows ? (
             <>
               <Divider />
               <Stack gap="xs">
@@ -252,7 +244,7 @@ export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanel
           ) : null}
 
           {/* Full-page: permutation view of the pattern (cycles = orbits) */}
-          {!compact && info.valid && vanillaThrows ? (
+          {info.valid && vanillaThrows ? (
             <>
               <Divider />
               <Stack gap="xs">
@@ -333,7 +325,7 @@ export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanel
           ) : null}
 
           {/* State graph is vanilla-only; explain its absence for multiplex */}
-          {!compact && info.valid && isMultiplex ? (
+          {info.valid && isMultiplex ? (
             <>
               <Divider />
               <Stack gap="xs">
@@ -346,7 +338,7 @@ export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanel
           ) : null}
 
           {/* Full-page: juggling card (BCKS) representation, vanilla or multiplex */}
-          {!compact && info.valid && cardsResult ? (
+          {info.valid && cardsResult ? (
             <>
               <Divider />
               <Stack gap="xs">
@@ -385,7 +377,7 @@ export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanel
           ) : null}
 
           {/* Full-page: the animators (third-party embeds and ours) */}
-          {!compact && info.valid ? (
+          {info.valid ? (
             <>
               <Divider />
               <AnimatorSlot pattern={patternTrimmed} propCount={info.props ?? 0} />
@@ -393,14 +385,9 @@ export default function SiteswapInfoPanel({ compact = false }: SiteswapInfoPanel
           ) : null}
 
           {/* Full-page: fun facts about the pattern, last */}
-          {!compact && info.valid ? <SiteswapTrivia notation={info.notation} /> : null}
+          {info.valid ? <SiteswapTrivia notation={info.notation} /> : null}
         </Stack>
       ) : null}
     </Stack>
   )
-}
-
-/** The dashboard card's view: the pattern input and the info grid, nothing else. */
-export function SiteswapInfoCard() {
-  return <SiteswapInfoPanel compact />
 }

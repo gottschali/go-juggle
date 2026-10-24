@@ -8,6 +8,9 @@ export const sessionHref = (id: string) => `/apps/practice-log/sessions/${id}`
 /** A plan: a session that has not started, so it lives beside the sessions it becomes. */
 export const planHref = (id: string) => `/apps/practice-log/plans/${id}`
 export const templateHref = (id: string) => `/apps/practice-log/templates/${id}`
+/** A siteswap's Siteswap Info page. */
+export const siteswapInfoHref = (pattern: string) =>
+  `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
 /**
  * A help article, or the help index without a topic. The topics are the

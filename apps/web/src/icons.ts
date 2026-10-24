@@ -173,6 +173,12 @@ export { EyeIcon as JugglersViewIcon } from '@phosphor-icons/react/dist/icons/Ey
 // Siteswap trivia
 export { LightbulbIcon as TriviaIcon } from '@phosphor-icons/react/dist/icons/Lightbulb'
 
+// The landing page's sections that are not a mini app's own
+export { HandHeartIcon as PhilosophyIcon } from '@phosphor-icons/react/dist/icons/HandHeart'
+export { SignpostIcon as ElsewhereIcon } from '@phosphor-icons/react/dist/icons/Signpost'
+// A link on to more of the same: all the tools, a section's page
+export { ArrowRightIcon as OnwardIcon } from '@phosphor-icons/react/dist/icons/ArrowRight'
+
 // The mini apps, one each
 export { HouseIcon as DashboardIcon } from '@phosphor-icons/react/dist/icons/House'
 export { InfoIcon as SiteswapInfoIcon } from '@phosphor-icons/react/dist/icons/Info'

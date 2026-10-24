@@ -140,7 +140,7 @@ export default defineConfig(({ mode }) => {
           // Precache the app shell: every chunk, so a mini app opened
           // offline still has its code. The Go WASM artifact is explicitly
           // not in here (see runtimeCaching below).
-          globPatterns: ['**/*.{js,css,html,svg,png,json}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,json}'],
           // mockServiceWorker.js is Storybook's mocked API, not the app's.
           globIgnores: ['flags/**', 'mockServiceWorker.js'],
           // The biggest precached file is the Mantine stylesheet, a few

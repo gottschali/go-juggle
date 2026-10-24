@@ -17,7 +17,7 @@ import { useMemo, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   apps,
-  dashboardLink,
+  homeLink,
   isExternalLink,
   navGroups,
   type AppMeta,
@@ -38,10 +38,9 @@ import { LoginButton } from './components/LoginButton'
 import { useDetectedSiteswap } from './hooks/useDetectedSiteswap'
 import { useEdgeSwipe } from './hooks/useEdgeSwipe'
 import { useIsMobile } from './hooks/useIsMobile'
+import { siteswapInfoHref } from './lib/routes'
 
 const siteswapInfoApp = apps.find((app) => app.to === '/apps/info')!
-const siteswapInfoHref = (pattern: string) =>
-  `${siteswapInfoApp.to}?pattern=${encodeURIComponent(pattern)}`
 
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
 
@@ -136,7 +135,7 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [normalizedSearch],
   )
-  const showDashboard = matches(dashboardLink)
+  const showHome = matches(homeLink)
 
   const leaveSearch = () => {
     setSearchTerm('')
@@ -146,7 +145,7 @@ function App() {
   const openFirstMatch = () => {
     const first = searchedSiteswap
       ? siteswapInfoHref(searchTerm.trim())
-      : [...(showDashboard ? [dashboardLink] : []), ...filteredGroups.flatMap(({ items }) => items)]
+      : [...(showHome ? [homeLink] : []), ...filteredGroups.flatMap(({ items }) => items)]
           .filter((item) => !isExternalLink(item))
           .map((item) => (item as AppMeta).to)[0]
     if (!first) return
@@ -235,14 +234,14 @@ function App() {
                 active
               />
             ) : null}
-            {showDashboard ? (
+            {showHome ? (
               <NavLink
                 component={Link}
-                to={dashboardLink.to}
-                label={dashboardLink.label}
-                leftSection={<dashboardLink.Icon size={18} />}
+                to={homeLink.to}
+                label={homeLink.label}
+                leftSection={<homeLink.Icon size={18} />}
                 onClick={close}
-                active={location.pathname === dashboardLink.to}
+                active={location.pathname === homeLink.to}
               />
             ) : null}
             {meQuery.data?.isAdmin && matches(adminLink) ? (
