@@ -13,30 +13,36 @@ import "math"
 // is the fraction of a beat a hand holds a prop. How long a beat lasts
 // follows from how long that flight takes in seconds: the juggler throws
 // to a comfortable height, and the higher the pattern, the higher they
-// throw. Hang time therefore grows with the pattern -- as the square
-// root of its height, since a throw to twice the height hangs only
-// sqrt(2) times as long -- and it is calibrated on the one tempo
-// everybody knows, a 3-ball cascade at ReferenceAirtime seconds a throw.
+// throw. Hang time therefore grows with the pattern, as a power of its
+// height (AirtimeExponent): faster than the square root a fixed throw
+// height would give, because a juggler of more props throws them
+// disproportionately higher to make room. Both constants are fitted to
+// the run records on juggling-records.com, in catches per second: 3
+// balls 2.84, 4 balls 3.30, 5 balls 3.68, 6 balls 3.97, 7 balls 4.66.
 //
 // The second step is counting: one period of the pattern makes
 // CatchesPerPeriod catches and takes its beats, so the catches per
 // minute is the beat rate scaled by the catches a beat makes.
 //
-// The result is a default, not a measurement. It says a 3-ball cascade
-// runs at about 160 catches a minute, a 5-ball cascade at about 250, a
-// 7-ball at about 310 -- the right ballpark for each, and in the right
-// order, which is what a conversion between the two metrics needs. A
-// juggler who has timed their own runs knows better, and their own rate
-// (or a rate they set by hand) takes precedence over this one.
+// The result is a default, not a measurement. It reads those five
+// records to within 5% (3 balls 167 a minute, 5 balls 228, 7 balls
+// 267), in the right order, which is what a conversion between the two
+// metrics needs. A juggler who has timed their own runs knows better, and
+// their own rate (or a rate they set by hand) takes precedence over this
+// one.
 const (
 	// Dwell is how much of a beat a prop spends in the hand, in beats.
 	// Half a beat is the usual working figure.
 	Dwell = 0.5
 	// ReferenceAirtime is how long a throw of ReferenceHeight hangs, in
-	// seconds: a 3-ball cascade at a comfortable tempo, 0.375s a beat.
-	ReferenceAirtime = 0.75
+	// seconds: a 3-ball cascade at a record run's tempo, 0.36s a beat.
+	ReferenceAirtime = 0.72
 	// ReferenceHeight is the height ReferenceAirtime was measured at.
 	ReferenceHeight = 3.0
+	// AirtimeExponent is how hang time grows with the pattern's height,
+	// fitted with ReferenceAirtime to the records above. 0.5 would be a
+	// juggler throwing every pattern to the same multiple of its height.
+	AirtimeExponent = 0.74
 	// MaxBeatsPerSecond caps the tempo at what hands can actually do, so
 	// an absurd pattern ("99") gets an absurd-but-finite rate.
 	MaxBeatsPerSecond = 10.0
@@ -44,9 +50,9 @@ const (
 
 // airtime is how long a throw of height h hangs, in seconds, scaled from
 // the reference cascade: a juggler of a higher pattern throws higher, so
-// the hang time grows with the square root of the height.
+// the hang time grows with the height (AirtimeExponent).
 func airtime(h float64) float64 {
-	return ReferenceAirtime * math.Sqrt(h/ReferenceHeight)
+	return ReferenceAirtime * math.Pow(h/ReferenceHeight, AirtimeExponent)
 }
 
 // BeatsPerSecond is the tempo of a pattern whose throws run at height h:

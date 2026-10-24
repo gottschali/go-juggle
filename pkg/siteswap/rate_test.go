@@ -32,19 +32,37 @@ func TestBeatsPerSecond(t *testing.T) {
 }
 
 func TestCatchesPerMinute(t *testing.T) {
-	// Ballpark figures, checked as ranges: the model is a default, and
-	// pinning exact decimals here would only make it unchangeable.
+	// The cascades and fountains against the run records the model is
+	// fitted to (juggling-records.com, catches per second), within 6%:
+	// the model is a default, and pinning exact decimals here would only
+	// make it unchangeable.
+	records := []struct {
+		notation  string
+		perSecond float64
+	}{
+		{"3", 2.84},
+		{"4", 3.30},
+		{"5", 3.68},
+		{"6", 3.97},
+		{"7", 4.66},
+	}
+	for _, r := range records {
+		s, err := New(r.notation)
+		if err != nil {
+			t.Fatalf("New(%q): %v", r.notation, err)
+		}
+		if got := s.CatchesPerMinute / 60; math.Abs(got/r.perSecond-1) > 0.06 {
+			t.Errorf("%s runs at %.2f catches a second, the record is %.2f", r.notation, got, r.perSecond)
+		}
+	}
+
 	tests := []struct {
 		notation  string
 		low, high float64
 	}{
-		{"3", 150, 175},      // a 3-ball cascade, the calibration point
-		{"4", 190, 220},      // a 4-ball fountain
-		{"5", 230, 265},      // a 5-ball cascade
-		{"7", 290, 330},      // 7 balls: faster, but not 7/3 of a cascade
-		{"531", 190, 220},    // one throw in three goes high, so faster than 3
-		{"(4,4)", 190, 220},  // the same fountain in sync notation
-		{"[43]14", 250, 290}, // a multiplex catch lands two props at once
+		{"531", 190, 215},    // one throw in three goes high, so faster than 3
+		{"(4,4)", 190, 215},  // the 4-ball fountain in sync notation
+		{"[43]14", 230, 280}, // a multiplex catch lands two props at once
 	}
 	for _, tt := range tests {
 		t.Run(tt.notation, func(t *testing.T) {
