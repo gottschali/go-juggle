@@ -2,6 +2,10 @@
    own styles sit in a cascade layer (styles.layer.css), so these win
    without !important or matching its selectors. */
 
+.anchor[data-inherit] {
+  text-decoration: underline;
+}
+
 .modalInner {
   @mixin smaller-than $mantine-breakpoint-sm {
     align-items: flex-end;

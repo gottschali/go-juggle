@@ -5,8 +5,9 @@ import { staticPages } from '../lib/routes'
 
 /** The static pages, and who made this, at the bottom of the navigation. */
 export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
+  // Rows far enough apart for a finger to hit the link it means.
   return (
-    <Stack gap={2} px="xs" pb={4}>
+    <Stack gap="xs" px="xs" pb={4}>
       <Group gap="xs">
         {staticPages.map((p) => (
           <Anchor key={p.to} component={Link} to={p.to} size="xs" c="dimmed" onClick={onNavigate}>

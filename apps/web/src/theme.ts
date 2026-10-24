@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Alert,
+  Anchor,
   AppShell,
   Badge,
   Card,
@@ -37,6 +38,10 @@ export const theme = createTheme({
       },
     }),
     Drawer: Drawer.extend({ classNames: { content: classes.drawerContent } }),
+    // A link inside a sentence (an Anchor that inherits the text's font) is
+    // always underlined: color alone does not set it apart from the words
+    // around it, least of all in dimmed text.
+    Anchor: Anchor.extend({ classNames: { root: classes.anchor } }),
     // Component defaults, from src/themeDefaults.json: ESLint reads the same
     // file (local/no-redundant-default-props) and rejects a call site that
     // repeats one. Alert's is Mantine's own, listed so the rule knows it.

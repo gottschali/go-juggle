@@ -155,6 +155,8 @@ function TrickFilterBar({ filter, onChange, propOptions, tags }: TrickFilterBarP
           value={filter.difficulty}
           onChange={(difficulty) => set({ difficulty })}
           label={null}
+          thumbFromLabel="Lowest difficulty"
+          thumbToLabel="Highest difficulty"
         />
       </Stack>
       {isFiltering(filter) ? (

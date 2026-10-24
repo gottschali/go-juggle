@@ -327,9 +327,21 @@ export const cssColorVariables: Record<string, string> = {
   '--color-loader-ball-3': themeVar(loaderBallColors[2]),
 }
 
-/** Adds cssColorVariables to Mantine's CSS variables, the same in light and dark mode. */
+/**
+ * Secondary text (`c="dimmed"`), a shade stronger than Mantine's own gray 6
+ * and dark 2, which fall short of WCAG AA's 4.5:1 on the page background.
+ */
+export const dimmedTextColor = { light: 'gray.7', dark: 'dark.1' } as const satisfies Record<
+  'light' | 'dark',
+  MantineColor
+>
+
+/**
+ * Adds cssColorVariables to Mantine's CSS variables, the same in light and
+ * dark mode, and sets Mantine's dimmed text color per scheme.
+ */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: cssColorVariables,
-  light: {},
-  dark: {},
+  light: { '--mantine-color-dimmed': themeVar(dimmedTextColor.light) },
+  dark: { '--mantine-color-dimmed': themeVar(dimmedTextColor.dark) },
 })
