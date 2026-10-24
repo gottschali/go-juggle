@@ -147,19 +147,23 @@ export function LogPracticeForm({
           onValueChange={setValue}
           siteswap={siteswap ?? null}
         />
+        {/* The other reading is only offered once the first is in: until
+            then it is one more thing to read past. */}
         {second === null ? (
-          <Tooltip
-            label={`Measure this run as ${otherMetric === 'duration' ? 'a duration' : 'catches'} too, which says how fast you juggle it`}
-          >
-            <UnstyledButton
-              fz="xs"
-              c="dimmed"
-              onClick={() => setSecond('')}
-              aria-label={`Also log ${otherMetric}`}
+          value === '' ? null : (
+            <Tooltip
+              label={`Measure this run as ${otherMetric === 'duration' ? 'a duration' : 'catches'} too, which says how fast you juggle it`}
             >
-              + {otherMetric === 'duration' ? 'time' : 'catches'}
-            </UnstyledButton>
-          </Tooltip>
+              <UnstyledButton
+                fz="xs"
+                c="dimmed"
+                onClick={() => setSecond('')}
+                aria-label={`Also log ${otherMetric}`}
+              >
+                + {otherMetric === 'duration' ? 'time' : 'catches'}
+              </UnstyledButton>
+            </Tooltip>
+          )
         ) : (
           <SecondReadingInput
             metric={otherMetric}

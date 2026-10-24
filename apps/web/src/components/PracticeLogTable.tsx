@@ -1,4 +1,5 @@
 import { ActionIcon, Anchor, Button, Group, Loader, Stack, Text, Tooltip } from '@mantine/core'
+import type { DataTableColumn } from 'mantine-datatable'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -6,8 +7,8 @@ import { deletePracticeLog, practiceQueries } from '../api/practice'
 import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
 import type { PracticeLog } from '../api/types'
 import { dangerColor } from '../colors'
-import { AddIcon, DeleteIcon, EditIcon } from '../icons'
-import { formatLogValue } from '../lib/duration'
+import { AddIcon, CatchesIcon, DeleteIcon, DurationIcon, EditIcon, RateIcon } from '../icons'
+import { formatLogValue, formatMetricValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { sessionHref, trickHref } from '../lib/routes'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
@@ -36,17 +37,47 @@ function LogWhen({ log, size = 'sm' }: { log: PracticeLog; size?: 'xs' | 'sm' })
   )
 }
 
-function LogValue({ log }: { log: PracticeLog }) {
+/** A log's catches and time, as many as it measured; null for the one it did not. */
+function logReadings(log: PracticeLog): { catches: number | null; seconds: number | null } {
+  if (log.metric === 'catches') return { catches: log.maxValue, seconds: log.durationSeconds }
+  return { catches: null, seconds: log.maxValue }
+}
+
+/** A column named by its icon, the name in the tooltip and for screen readers. */
+function IconTitle({ label, Icon }: { label: string; Icon: typeof CatchesIcon }) {
+  return (
+    <Tooltip label={label}>
+      <Text component="span" display="inline-flex" role="img" aria-label={label}>
+        <Icon size={14} />
+      </Text>
+    </Tooltip>
+  )
+}
+
+function LogCatches({ log }: { log: PracticeLog }) {
+  const { catches } = logReadings(log)
   return (
     <Group gap={6} wrap="nowrap">
-      <Text size="sm">{formatLogValue(log)}</Text>
+      <Text size="sm">{catches != null ? formatMetricValue('catches', catches) : '–'}</Text>
       {log.side ? <HandSideBadge side={log.side} /> : null}
     </Group>
   )
 }
 
+const logTime = (log: PracticeLog) => {
+  const { seconds } = logReadings(log)
+  return seconds != null ? formatMetricValue('duration', seconds) : '–'
+}
+
+/** Catches per second of a run logged both ways, to two places: "2.84". */
+const logRate = (log: PracticeLog) => {
+  const { catches, seconds } = logReadings(log)
+  return catches != null && seconds ? (catches / seconds).toFixed(2) : ''
+}
+
 /** Correct or delete one log. */
-function LogActions({ log, name }: { log: PracticeLog; name: string }) {
+function LogActions({ log, name }: { log: PracticeLog; name?: string }) {
+  const which = name ? `the ${name} log` : 'this log'
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -62,7 +93,7 @@ function LogActions({ log, name }: { log: PracticeLog; name: string }) {
   return (
     <Group gap={0} wrap="nowrap">
       <Tooltip label="Correct this log">
-        <ActionIcon size="sm" aria-label={`Edit the ${name} log`} onClick={() => setEditing(true)}>
+        <ActionIcon size="sm" aria-label={`Edit ${which}`} onClick={() => setEditing(true)}>
           <EditIcon size={14} />
         </ActionIcon>
       </Tooltip>
@@ -70,7 +101,7 @@ function LogActions({ log, name }: { log: PracticeLog; name: string }) {
       <ActionIcon
         size="sm"
         color={dangerColor}
-        aria-label={`Delete the ${name} log`}
+        aria-label={`Delete ${which}`}
         onClick={() => setConfirming(true)}
       >
         <DeleteIcon size={14} />
@@ -82,7 +113,8 @@ function LogActions({ log, name }: { log: PracticeLog; name: string }) {
         onConfirm={remove}
       >
         <Text size="sm">
-          {name}: {formatLogValue(log)}, logged {logWhen(log)}.
+          {name ? `${name}: ` : ''}
+          {formatLogValue(log)}, logged {logWhen(log)}.
         </Text>
       </DeleteConfirmModal>
     </Group>
@@ -104,6 +136,97 @@ function AddPastLogButton() {
       </Button>
       <PastLogModal opened={adding} onClose={() => setAdding(false)} />
     </>
+  )
+}
+
+/**
+ * A table of practice logs, newest first as given: when, the catches and
+ * the time each measured, the catches per second of a run logged both
+ * ways, and actions to correct or delete one. With trickName, also which
+ * trick, for logs of more than one; a trick's own page leaves it out.
+ */
+export function LogsTable({
+  logs,
+  trickName,
+}: {
+  logs: PracticeLog[]
+  trickName?: (log: PracticeLog) => string
+}) {
+  const columns: DataTableColumn<PracticeLog>[] = [
+    {
+      accessor: 'performedAt',
+      title: 'When',
+      noWrap: true,
+      render: (log) => <LogWhen log={log} />,
+    },
+    ...(trickName
+      ? [
+          {
+            accessor: 'trickId',
+            title: 'Trick',
+            render: (log: PracticeLog) => (
+              <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
+                {trickName(log)}
+              </Anchor>
+            ),
+          },
+        ]
+      : []),
+    {
+      accessor: 'catches',
+      title: <IconTitle label="Catches" Icon={CatchesIcon} />,
+      render: (log) => <LogCatches log={log} />,
+    },
+    { accessor: 'time', title: <IconTitle label="Time" Icon={DurationIcon} />, render: logTime },
+    {
+      accessor: 'rate',
+      title: <IconTitle label="Catches per second, for a run logged both ways" Icon={RateIcon} />,
+      render: (log) => (
+        <Text size="sm" c="dimmed">
+          {logRate(log)}
+        </Text>
+      ),
+    },
+    {
+      accessor: 'actions',
+      title: '',
+      width: 76,
+      render: (log) => <LogActions log={log} name={trickName?.(log)} />,
+    },
+  ]
+  return (
+    <ResponsiveDataTable<PracticeLog>
+      records={logs}
+      highlightOnHover
+      verticalSpacing={4}
+      renderCard={(log) => (
+        <Stack gap={2}>
+          <Group gap="xs" justify="space-between" wrap="nowrap">
+            {trickName ? (
+              <Anchor component={Link} to={trickHref(log.trickId)} size="sm" fw={500} truncate>
+                {trickName(log)}
+              </Anchor>
+            ) : (
+              <LogWhen log={log} />
+            )}
+            <LogActions log={log} name={trickName?.(log)} />
+          </Group>
+          <Group gap="xs" justify="space-between" wrap="nowrap">
+            {trickName ? <LogWhen log={log} size="xs" /> : <span />}
+            <Group gap={6} wrap="nowrap">
+              <Text size="sm">{formatLogValue(log)}</Text>
+              {log.side ? <HandSideBadge side={log.side} /> : null}
+              {logRate(log) ? (
+                <Text size="xs" c="dimmed">
+                  {logRate(log)}/s
+                </Text>
+              ) : null}
+            </Group>
+          </Group>
+        </Stack>
+      )}
+      columns={columns}
+    />
   )
 }
 
@@ -137,49 +260,7 @@ export function PracticeLogTable() {
       <Group justify="flex-end" mb="xs">
         <AddPastLogButton />
       </Group>
-      <ResponsiveDataTable<PracticeLog>
-        records={logs}
-        highlightOnHover
-        verticalSpacing={4}
-        renderCard={(log) => (
-          <Stack gap={2}>
-            <Group gap="xs" justify="space-between" wrap="nowrap">
-              <Anchor component={Link} to={trickHref(log.trickId)} size="sm" fw={500} truncate>
-                {nameOf(log)}
-              </Anchor>
-              <LogActions log={log} name={nameOf(log)} />
-            </Group>
-            <Group gap="xs" justify="space-between" wrap="nowrap">
-              <LogWhen log={log} size="xs" />
-              <LogValue log={log} />
-            </Group>
-          </Stack>
-        )}
-        columns={[
-          {
-            accessor: 'performedAt',
-            title: 'When',
-            noWrap: true,
-            render: (log) => <LogWhen log={log} />,
-          },
-          {
-            accessor: 'trickId',
-            title: 'Trick',
-            render: (log) => (
-              <Anchor component={Link} to={trickHref(log.trickId)} size="sm">
-                {nameOf(log)}
-              </Anchor>
-            ),
-          },
-          { accessor: 'value', title: 'Logged', render: (log) => <LogValue log={log} /> },
-          {
-            accessor: 'actions',
-            title: '',
-            width: 76,
-            render: (log) => <LogActions log={log} name={nameOf(log)} />,
-          },
-        ]}
-      />
+      <LogsTable logs={logs} trickName={nameOf} />
       {logsQuery.hasNextPage ? (
         <Group justify="center" mt="sm">
           <Button
