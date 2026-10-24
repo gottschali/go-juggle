@@ -28,6 +28,10 @@ import defaults from './themeDefaults.json'
  */
 export const theme = createTheme({
   breakpoints,
+  // Mantine's light-mode default, blue 6, is 3.55:1 on white: too faint for
+  // links and for white text on a filled button or badge. Blue 8 is 4.9:1.
+  // Dark mode keeps Mantine's own (8 too).
+  primaryShade: { light: 8, dark: 8 },
   components: {
     // Clear of the notch and home indicator in the installed app.
     AppShell: AppShell.extend({
