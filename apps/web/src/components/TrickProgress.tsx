@@ -12,21 +12,17 @@ import {
   SegmentedControl,
   Select,
   Stack,
-  Table,
   Text,
   TextInput,
   Tooltip,
-  VisuallyHidden,
 } from '@mantine/core'
 import {
   AchievedIcon,
   AddIcon,
-  CatchesIcon,
   CustomGoalIcon,
   DeleteIcon,
   DurationIcon,
   GoalIcon,
-  RateIcon,
   TrickListsIcon,
   UndoIcon,
 } from '../icons'
@@ -35,11 +31,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { trickQueries } from '../api/tricks'
-import { deletePracticeLog, practiceQueries } from '../api/practice'
 import { addGoalToList, listQueries, removeGoalFromList } from '../api/lists'
 import { createGoal, deleteGoal, goalQueries, unachieveGoal } from '../api/goals'
 import { clearTrickRate, setTrickRate } from '../api/rate'
-import type { Goal, GoalStat, Metric, MetricStats, PracticeLog, TrickRate } from '../api/types'
+import type { Goal, GoalStat, Metric, MetricStats, TrickRate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
 import {
@@ -52,7 +47,7 @@ import {
   rateSourceLabel,
   rateWarning,
 } from '../lib/rate'
-import { listHref, sessionHref } from '../lib/routes'
+import { listHref } from '../lib/routes'
 import {
   goalCurrent,
   goalPresets,
@@ -64,9 +59,9 @@ import {
   type GoalPreset,
 } from '../lib/goals'
 import { isOneSided, type HandSide } from '../lib/handSide'
-import { invalidateGoals, invalidatePracticeData } from '../lib/invalidate'
-import { HandSideBadge, HandSidePicker } from './HandSide'
-import { DeleteConfirmModal } from './DeleteConfirmModal'
+import { invalidateGoals } from '../lib/invalidate'
+import { HandSidePicker } from './HandSide'
+import { LogsTable } from './PracticeLogTable'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { HelpLink } from './HelpLink'
 import { LogPracticeForm } from './LogPracticeForm'
@@ -424,93 +419,6 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
         Add goal
       </Button>
     </Group>
-  )
-}
-
-/** A logs table column named by its icon, the name in the tooltip and for screen readers. */
-function LogColumnHead({ label, Icon }: { label: string; Icon: typeof CatchesIcon }) {
-  return (
-    <Table.Th>
-      <Tooltip label={label}>
-        <Text component="span" display="inline-flex" role="img" aria-label={label}>
-          <Icon size={14} />
-        </Text>
-      </Tooltip>
-    </Table.Th>
-  )
-}
-
-/** A log's catches and time, as many as it measured; null for the one it did not. */
-function logReadings(log: PracticeLog): { catches: number | null; seconds: number | null } {
-  if (log.metric === 'catches') return { catches: log.maxValue, seconds: log.durationSeconds }
-  return { catches: null, seconds: log.maxValue }
-}
-
-/** Catches per second, to two places: "2.84". */
-const formatPerSecond = (catches: number, seconds: number) => (catches / seconds).toFixed(2)
-
-function LogRow({ log }: { log: PracticeLog }) {
-  const queryClient = useQueryClient()
-  const [confirming, setConfirming] = useState(false)
-  const { catches, seconds } = logReadings(log)
-  const value = [
-    catches != null ? `${formatMetricValue('catches', catches)} catches` : null,
-    seconds != null ? formatMetricValue('duration', seconds) : null,
-  ]
-    .filter((v) => v != null)
-    .join(' in ')
-  const remove = async () => {
-    await deletePracticeLog(log.id)
-    if (log.sessionId)
-      queryClient.invalidateQueries({
-        queryKey: practiceQueries.sessionLogs(log.sessionId).queryKey,
-      })
-    invalidatePracticeData(queryClient, log.trickId)
-  }
-  return (
-    <Table.Tr>
-      <Table.Td>
-        {log.sessionId ? (
-          <Tooltip label="Open the practice session">
-            <Anchor component={Link} to={sessionHref(log.sessionId)} size="sm">
-              {new Date(log.performedAt).toLocaleString()}
-            </Anchor>
-          </Tooltip>
-        ) : (
-          new Date(log.performedAt).toLocaleString()
-        )}
-      </Table.Td>
-      <Table.Td>
-        <Group gap={6} wrap="nowrap">
-          {catches != null ? formatMetricValue('catches', catches) : '–'}
-          {log.side ? <HandSideBadge side={log.side} /> : null}
-        </Group>
-      </Table.Td>
-      <Table.Td>{seconds != null ? formatMetricValue('duration', seconds) : '–'}</Table.Td>
-      <Table.Td c="dimmed">
-        {catches != null && seconds != null ? formatPerSecond(catches, seconds) : ''}
-      </Table.Td>
-      <Table.Td>
-        <ActionIcon
-          size="sm"
-          color={dangerColor}
-          aria-label="Delete log"
-          onClick={() => setConfirming(true)}
-        >
-          <DeleteIcon size={14} />
-        </ActionIcon>
-        <DeleteConfirmModal
-          opened={confirming}
-          onClose={() => setConfirming(false)}
-          what="this log"
-          onConfirm={remove}
-        >
-          <Text size="sm">
-            {value}, logged {new Date(log.performedAt).toLocaleString()}.
-          </Text>
-        </DeleteConfirmModal>
-      </Table.Td>
-    </Table.Tr>
   )
 }
 
@@ -872,31 +780,7 @@ export function TrickProgress({
           Recent logs
         </Text>
         {logsQuery.data && logsQuery.data.length > 0 ? (
-          <Table.ScrollContainer minWidth={400}>
-            <Table verticalSpacing={4}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>
-                    <VisuallyHidden>When</VisuallyHidden>
-                  </Table.Th>
-                  <LogColumnHead label="Catches" Icon={CatchesIcon} />
-                  <LogColumnHead label="Time" Icon={DurationIcon} />
-                  <LogColumnHead
-                    label="Catches per second, for a run logged both ways"
-                    Icon={RateIcon}
-                  />
-                  <Table.Th>
-                    <VisuallyHidden>Delete</VisuallyHidden>
-                  </Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {logsQuery.data.map((l) => (
-                  <LogRow key={l.id} log={l} />
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
+          <LogsTable logs={logsQuery.data} />
         ) : (
           <Text size="xs" c="dimmed">
             No logs yet.
