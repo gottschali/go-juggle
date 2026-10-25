@@ -45,8 +45,8 @@ page shows its whole schedule and every grading it got.
 Having a trick in your library does not put it on a schedule. A trick
 joins the review the first time it is graded:
 
-- you set its bar (on the trick's page, under The bar) and then log it in a
-  session, and the session ends; or
+- you set its bar (on the trick's page, under Review and the bar), then
+  log it in a session, and the session ends; or
 - you grade it by hand on its page.
 
 Until then it is not reviewed, however many tricks your library holds. A

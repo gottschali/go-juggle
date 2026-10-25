@@ -770,12 +770,7 @@ export function TrickProgress({
     <>
       {/* Tinted, to tell it apart from the goal form below, which takes
           the same kind of value. */}
-      <Paper
-        p="sm"
-        radius="md"
-        bg={themeVar(accentColor, 'light')}
-        data-tour="log-practice"
-      >
+      <Paper p="sm" radius="md" bg={themeVar(accentColor, 'light')} data-tour="log-practice">
         <Stack gap={4}>
           <Group gap={4}>
             <PracticeLogIcon size={16} aria-hidden />
