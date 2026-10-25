@@ -206,7 +206,7 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrInvalidGrade), errors.Is(err, service.ErrInvalidTemplate),
 		errors.Is(err, service.ErrInvalidConstraints):
 		return huma.Error422UnprocessableEntity(err.Error())
-	case errors.Is(err, service.ErrSessionEnded), errors.Is(err, service.ErrSessionNotEmpty):
+	case errors.Is(err, service.ErrSessionEnded), errors.Is(err, service.ErrSessionNotEmpty), errors.Is(err, service.ErrLogInOtherSession):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, service.ErrStaleNeighbours):
 		return huma.Error409Conflict("the list changed since it was loaded; reload and try again")

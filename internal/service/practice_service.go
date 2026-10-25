@@ -292,6 +292,56 @@ func (s *PracticeSessionService) Delete(ctx context.Context, owner, id pgtype.UU
 	return nil
 }
 
+// ErrLogInOtherSession is returned when attaching a log that already
+// belongs to a different session: moving logs between sessions is not
+// what attaching is for.
+var ErrLogInOtherSession = errors.New("practice log already belongs to another session")
+
+// AttachLogs moves logs owner made without a session into session id,
+// for practice logged before the session was started. Every log must be
+// owner's; one already in this session is skipped, one in another
+// session is ErrLogInOtherSession. All of them go in or none do, and a
+// log the session cannot take (a summary beside its observations of the
+// same trick, practice_log_guard) surfaces as the *pgconn.PgError.
+// Returns the logs that were attached.
+func (s *PracticeSessionService) AttachLogs(ctx context.Context, owner, id pgtype.UUID, logIDs []pgtype.UUID) ([]dbgen.PracticeLog, error) {
+	if _, err := s.getOwned(ctx, owner, id); err != nil {
+		return nil, err
+	}
+	var toAttach []pgtype.UUID
+	for _, logID := range logIDs {
+		log, err := s.q.GetLog(ctx, logID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, ErrNotFound
+			}
+			return nil, fmt.Errorf("practice session: get log: %w", err)
+		}
+		if log.UserID != owner {
+			return nil, ErrForbidden
+		}
+		switch {
+		case !log.SessionID.Valid:
+			toAttach = append(toAttach, logID)
+		case log.SessionID != id:
+			return nil, ErrLogInOtherSession
+		}
+	}
+	if len(toAttach) == 0 {
+		return []dbgen.PracticeLog{}, nil
+	}
+	attached, err := s.q.AttachLogsToSession(ctx, dbgen.AttachLogsToSessionParams{
+		SessionID: id,
+		UpdatedAt: requiredTimestamptz(time.Now()),
+		UserID:    owner,
+		Ids:       toAttach,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("practice session: attach logs: %w", err)
+	}
+	return attached, nil
+}
+
 func (s *PracticeSessionService) getOwned(ctx context.Context, owner, id pgtype.UUID) (dbgen.PracticeSession, error) {
 	session, err := s.getOwnedIncludingPlans(ctx, owner, id)
 	if err != nil {
@@ -442,6 +492,18 @@ func (s *PracticeLogService) ListByUser(ctx context.Context, owner pgtype.UUID, 
 	})
 	if err != nil {
 		return nil, fmt.Errorf("practice log: list by user: %w", err)
+	}
+	return list, nil
+}
+
+// ListSessionless lists owner's logs that belong to no session,
+// performed in [after, before), oldest first.
+func (s *PracticeLogService) ListSessionless(ctx context.Context, owner pgtype.UUID, after, before time.Time, limit int32) ([]dbgen.PracticeLog, error) {
+	list, err := s.q.ListSessionlessLogsByUser(ctx, dbgen.ListSessionlessLogsByUserParams{
+		UserID: owner, After: requiredTimestamptz(after), Before: requiredTimestamptz(before), RowLimit: limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("practice log: list sessionless: %w", err)
 	}
 	return list, nil
 }

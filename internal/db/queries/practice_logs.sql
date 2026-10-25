@@ -56,3 +56,22 @@ ORDER BY pl.performed_at, pl.id;
 SELECT EXISTS (
     SELECT 1 FROM practice_log WHERE session_id = $1 AND deleted_at IS NULL
 )::boolean AS has_logs;
+
+-- name: ListSessionlessLogsByUser :many
+-- A user's logs that belong to no session, performed in [after, before),
+-- oldest first: the ones a session started late can take in.
+SELECT * FROM practice_log
+WHERE user_id = sqlc.arg(user_id) AND session_id IS NULL AND deleted_at IS NULL
+  AND performed_at >= sqlc.arg(after) AND performed_at < sqlc.arg(before)
+ORDER BY performed_at, id
+LIMIT sqlc.arg(row_limit);
+
+-- name: AttachLogsToSession :many
+-- Moves sessionless logs into a session, in one statement so either all
+-- of them go or none do (practice_log_guard can refuse one). Logs that
+-- are someone else's, deleted, or already in a session are left alone.
+UPDATE practice_log
+SET session_id = sqlc.arg(session_id), updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(user_id)
+WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND user_id = sqlc.arg(user_id)
+  AND session_id IS NULL AND deleted_at IS NULL
+RETURNING *;

@@ -69,6 +69,19 @@ export const fetchLogs = async (before?: string, limit = 100): Promise<PracticeL
     .get('practice-logs', { searchParams: before ? { before, limit } : { limit } })
     .json<PracticeLog[]>()
 
+/** The user's logs that belong to no session, performed in [after, before), oldest first. */
+export const fetchSessionlessLogs = async (after: string, before: string): Promise<PracticeLog[]> =>
+  apiClient
+    .get('practice-logs', { searchParams: { sessionless: true, after, before, limit: 100 } })
+    .json<PracticeLog[]>()
+
+/** Takes logs made without a session into one; resolves to those it took. */
+export const attachLogsToSession = async (
+  sessionId: string,
+  logIds: string[],
+): Promise<PracticeLog[]> =>
+  apiClient.post(`practice-sessions/${sessionId}/logs`, { json: { logIds } }).json<PracticeLog[]>()
+
 export const fetchTrickLogs = async (trickId: string, limit = 20): Promise<PracticeLog[]> =>
   apiClient.get('practice-logs', { searchParams: { trickId, limit } }).json<PracticeLog[]>()
 
@@ -176,6 +189,12 @@ export const practiceQueries = {
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (last: PracticeLog[]) =>
         last.length < pageSize ? undefined : last[last.length - 1].performedAt,
+    }),
+  /** The logs in a time window that belong to no session. */
+  sessionlessLogs: (after: string, before: string) =>
+    queryOptions({
+      queryKey: [...key, 'logs', 'sessionless', after, before],
+      queryFn: () => fetchSessionlessLogs(after, before),
     }),
   /** One window of the log feed: the logs just before an instant. */
   logsBefore: (before: string, limit: number) =>
