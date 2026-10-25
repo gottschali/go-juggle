@@ -30,7 +30,7 @@
     "@gojuggle/audio-tracker-react": "workspace:*",
     "@gojuggle/jif-io": "workspace:*",
     "@gojuggle/siteswap-core": "workspace:*",
-    "@mantine/core": "^9.7.1",
+    "@mantine/core": "^9.7.3",
     "@mantine/form": "^9.7.3",
     "@mantine/hooks": "^9.7.3",
     "@phosphor-icons/react": "^2.1.10",
