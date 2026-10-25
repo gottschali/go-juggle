@@ -1,6 +1,13 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
-import type { Bar, Plan, PlanEntryKind, PracticeTemplate, TemplateEntry } from './types'
+import type {
+  Bar,
+  Plan,
+  PlanEntryKind,
+  PracticeTemplate,
+  TemplateEntry,
+  TrickConstraints,
+} from './types'
 
 /**
  * Practice templates: the blueprint a recurring session is stamped out
@@ -31,6 +38,15 @@ export const createTemplate = async (
   fields: TemplateFields & { fromSessionId?: string; fromListId?: string },
 ): Promise<PracticeTemplate> =>
   apiClient.post('practice-templates', { json: { id, ...fields } }).json<PracticeTemplate>()
+
+/** Sets the training constraints (#147) a template's plans start with; undefined clears them. */
+export const setTemplateConstraints = async (
+  id: string,
+  constraints: TrickConstraints | undefined,
+): Promise<PracticeTemplate> =>
+  apiClient
+    .put(`practice-templates/${id}/constraints`, { json: constraints ? { constraints } : {} })
+    .json<PracticeTemplate>()
 
 /** Renames a template and replaces its description and icon; an empty one clears the field. */
 export const updateTemplate = async (

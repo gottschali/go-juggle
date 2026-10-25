@@ -787,6 +787,7 @@ type PracticeSession struct {
 	Status        SessionStatus      `json:"status"`
 	ScheduledFor  pgtype.Date        `json:"scheduled_for"`
 	TemplateID    pgtype.UUID        `json:"template_id"`
+	Constraints   []byte             `json:"constraints"`
 }
 
 type PracticeTemplate struct {
@@ -802,6 +803,7 @@ type PracticeTemplate struct {
 	UpdatedBy   pgtype.UUID        `json:"updated_by"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+	Constraints []byte             `json:"constraints"`
 }
 
 type PracticeTemplateItem struct {

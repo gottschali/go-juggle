@@ -5,6 +5,7 @@ import { planQueries } from '../api/plans'
 import { practiceQueries } from '../api/practice'
 import { reviewQueries } from '../api/reviews'
 import { statsQueries } from '../api/stats'
+import { templateQueries } from '../api/templates'
 import { trickQueries } from '../api/tricks'
 
 /**
@@ -13,6 +14,23 @@ import { trickQueries } from '../api/tricks'
  * rather than at each mutation. Each entry is a subtree key from an
  * `api/*` factory, which covers every read under it.
  */
+
+/**
+ * Refreshes what a session's or routine's training constraints (#147)
+ * change: the plan, session or routine carrying them, and the suggestions
+ * and review queue that keep to them.
+ */
+export function invalidateConstraints(queryClient: QueryClient) {
+  for (const queryKey of [
+    planQueries.all(),
+    practiceQueries.sessions().queryKey,
+    templateQueries.all(),
+    reviewQueries.all(),
+    trickQueries.allLeastRecent(),
+  ]) {
+    queryClient.invalidateQueries({ queryKey })
+  }
+}
 
 /** Refreshes everything computed from a trick's practice logs after one is added or removed. */
 export function invalidatePracticeData(queryClient: QueryClient, trickId: string) {

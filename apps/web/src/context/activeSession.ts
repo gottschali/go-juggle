@@ -25,4 +25,14 @@ export function useActiveSession(): ActiveSession {
   return useContext(ActiveSessionContext)
 }
 
+/**
+ * The running session's id when it has training constraints (#147), for
+ * the suggestion reads to keep to them; undefined otherwise, so an
+ * unconstrained session shares the plain reads' cache.
+ */
+export function useConstrainedSessionId(): string | undefined {
+  const { session, forgotten } = useActiveSession()
+  return session?.constraints && !forgotten ? session.id : undefined
+}
+
 export { sessionHref } from '../lib/routes'

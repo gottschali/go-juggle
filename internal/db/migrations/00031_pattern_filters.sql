@@ -19,7 +19,16 @@ ALTER TABLE siteswaps
     -- migration (version 0) get their analysis on the next boot.
     ADD COLUMN analysis_version int NOT NULL DEFAULT 0;
 
+-- Constraints for training (#147): the trick filters a session's
+-- suggestions keep to (props, difficulty, tags, and the pattern filters of
+-- the trick library), as service.TrickConstraints JSON. NULL constrains
+-- nothing. A template carries its own, copied into the plans it stamps.
+ALTER TABLE practice_session ADD COLUMN constraints jsonb;
+ALTER TABLE practice_template ADD COLUMN constraints jsonb;
+
 -- +goose Down
+ALTER TABLE practice_template DROP COLUMN constraints;
+ALTER TABLE practice_session DROP COLUMN constraints;
 ALTER TABLE siteswaps
     DROP COLUMN is_passing,
     DROP COLUMN multiplex,

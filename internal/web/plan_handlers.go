@@ -16,12 +16,13 @@ type planBody struct {
 	ID string `json:"id"`
 	// ScheduledFor is a local day, YYYY-MM-DD. Null is the "Up next"
 	// queue, of which a user has exactly one.
-	ScheduledFor *string `json:"scheduledFor"`
-	Location     *string `json:"location"`
-	Note         *string `json:"note"`
-	TemplateID   *string `json:"templateId" doc:"The template this plan was stamped from, if any"`
-	CreatedAt    string  `json:"createdAt"`
-	UpdatedAt    string  `json:"updatedAt"`
+	ScheduledFor *string                   `json:"scheduledFor"`
+	Location     *string                   `json:"location"`
+	Note         *string                   `json:"note"`
+	TemplateID   *string                   `json:"templateId" doc:"The template this plan was stamped from, if any"`
+	CreatedAt    string                    `json:"createdAt"`
+	UpdatedAt    string                    `json:"updatedAt"`
+	Constraints  *service.TrickConstraints `json:"constraints,omitempty" doc:"What the plan's suggestions keep to (#147); absent for none"`
 }
 
 func toPlanBody(s dbgen.PracticeSession) planBody {
@@ -33,6 +34,7 @@ func toPlanBody(s dbgen.PracticeSession) planBody {
 		TemplateID:   pgUUIDOptional(s.TemplateID),
 		CreatedAt:    pgTime(s.CreatedAt),
 		UpdatedAt:    pgTime(s.UpdatedAt),
+		Constraints:  toConstraints(s.Constraints),
 	}
 }
 

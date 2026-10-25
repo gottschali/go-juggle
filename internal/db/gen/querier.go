@@ -325,6 +325,9 @@ type Querier interface {
 	// Ticks an entry off or sets it aside. Trick entries normally derive
 	// their doneness from the session's logs; this is the manual path.
 	SetPlanItemState(ctx context.Context, arg SetPlanItemStateParams) (PlanItem, error)
+	// A session's constraints for training, planned or running; NULL clears them.
+	SetPracticeSessionConstraints(ctx context.Context, arg SetPracticeSessionConstraintsParams) (PracticeSession, error)
+	SetPracticeTemplateConstraints(ctx context.Context, arg SetPracticeTemplateConstraintsParams) (PracticeTemplate, error)
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetTrickReviewOptedOut(ctx context.Context, arg SetTrickReviewOptedOutParams) (TrickReview, error)
 	SetUserBanned(ctx context.Context, arg SetUserBannedParams) (User, error)

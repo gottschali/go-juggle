@@ -19,12 +19,13 @@ import { Link, useNavigate } from 'react-router-dom'
 import { BackIcon, DeleteIcon, PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
 import { errorMessage } from '../api/auth'
 import { deletePlan, planQueries, reschedulePlan, startPlan } from '../api/plans'
-import { updatePracticeSession } from '../api/practice'
+import { setSessionConstraints, updatePracticeSession } from '../api/practice'
 import type { Plan } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
+import { TrainingConstraints } from './TrainingConstraints'
 import { isPlausibleDay, planIsOverdue, planTitle } from '../lib/plan'
 import { sessionHref } from '../lib/routes'
-import { invalidateSessionEnd } from '../lib/invalidate'
+import { invalidateConstraints, invalidateSessionEnd } from '../lib/invalidate'
 import { dangerColor, neutralColor, overdueColor, plannedColor } from '../colors'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { PlanEntries } from './PlanEntries'
@@ -284,7 +285,14 @@ export function PlanDetail({
         <>
           <ScheduleEditor plan={plan} />
           <PlanDetailsEditor key={plan.updatedAt} plan={plan} />
-          <PlanEntries sessionId={plan.id} />
+          <TrainingConstraints
+            value={plan.constraints}
+            onSave={async (constraints) => {
+              await setSessionConstraints(plan.id, constraints)
+              invalidateConstraints(queryClient)
+            }}
+          />
+          <PlanEntries sessionId={plan.id} constraints={plan.constraints} />
           <NewTemplateModal
             opened={saving}
             onClose={() => setSaving(false)}

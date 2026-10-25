@@ -91,6 +91,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  jsonb constraints
 }
 "public.tricks" {
   uuid id

@@ -19,6 +19,7 @@ import {
   deleteTemplate,
   deleteTemplateEntry,
   moveTemplateEntry,
+  setTemplateConstraints,
   templateQueries,
   type TemplateFields,
   updateTemplate,
@@ -26,11 +27,13 @@ import {
 } from '../api/templates'
 import type { TemplateEntry } from '../api/types'
 import { dangerColor } from '../colors'
+import { invalidateConstraints } from '../lib/invalidate'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { ListIcon } from './ListIcon'
 import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
 import { StampTemplateButton } from './StampTemplateButton'
 import { TemplateForm } from './TemplateForm'
+import { TrainingConstraints } from './TrainingConstraints'
 
 /**
  * A routine's page: its entries in the order the session runs them, each
@@ -122,6 +125,17 @@ export function TemplateDetail({
 
       {template?.description ? <Text size="sm">{template.description}</Text> : null}
 
+      {template ? (
+        <TrainingConstraints
+          value={template.constraints}
+          onSave={async (constraints) => {
+            await setTemplateConstraints(template.id, constraints)
+            invalidateConstraints(queryClient)
+          }}
+          description="Every plan made from this routine starts with these constraints."
+        />
+      ) : null}
+
       {entriesQuery.isLoading ? (
         <Loader />
       ) : (
@@ -130,6 +144,7 @@ export function TemplateDetail({
           queryKey={entriesKey}
           api={api}
           emptyText="Nothing in this routine yet. Add the tricks it runs through, in order."
+          constraints={template?.constraints}
         />
       )}
 

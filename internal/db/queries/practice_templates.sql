@@ -53,3 +53,9 @@ WHERE id = $1 AND deleted_at IS NULL;
 
 -- name: GetTemplateItem :one
 SELECT * FROM practice_template_item WHERE id = $1 AND deleted_at IS NULL;
+
+-- name: SetPracticeTemplateConstraints :one
+UPDATE practice_template
+SET constraints = sqlc.narg(constraints), updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(updated_by)
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL
+RETURNING *;

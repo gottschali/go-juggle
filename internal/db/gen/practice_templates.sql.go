@@ -14,7 +14,7 @@ import (
 const createPracticeTemplate = `-- name: CreatePracticeTemplate :one
 INSERT INTO practice_template (id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $7, $8)
-RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, constraints
 `
 
 type CreatePracticeTemplateParams struct {
@@ -53,6 +53,7 @@ func (q *Queries) CreatePracticeTemplate(ctx context.Context, arg CreatePractice
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Constraints,
 	)
 	return i, err
 }
@@ -122,7 +123,7 @@ func (q *Queries) CreateTemplateItem(ctx context.Context, arg CreateTemplateItem
 }
 
 const getPracticeTemplate = `-- name: GetPracticeTemplate :one
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM practice_template WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, constraints FROM practice_template WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetPracticeTemplate(ctx context.Context, id pgtype.UUID) (PracticeTemplate, error) {
@@ -141,6 +142,7 @@ func (q *Queries) GetPracticeTemplate(ctx context.Context, id pgtype.UUID) (Prac
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Constraints,
 	)
 	return i, err
 }
@@ -190,7 +192,7 @@ func (q *Queries) LastTemplateItemPosition(ctx context.Context, templateID pgtyp
 }
 
 const listPracticeTemplatesByUser = `-- name: ListPracticeTemplatesByUser :many
-SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by FROM practice_template WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
+SELECT id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, constraints FROM practice_template WHERE user_id = $1 AND deleted_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListPracticeTemplatesByUser(ctx context.Context, userID pgtype.UUID) ([]PracticeTemplate, error) {
@@ -215,6 +217,7 @@ func (q *Queries) ListPracticeTemplatesByUser(ctx context.Context, userID pgtype
 			&i.UpdatedBy,
 			&i.DeletedAt,
 			&i.DeletedBy,
+			&i.Constraints,
 		); err != nil {
 			return nil, err
 		}
@@ -315,6 +318,46 @@ func (q *Queries) MoveTemplateItem(ctx context.Context, arg MoveTemplateItemPara
 	return i, err
 }
 
+const setPracticeTemplateConstraints = `-- name: SetPracticeTemplateConstraints :one
+UPDATE practice_template
+SET constraints = $1, updated_at = $2, updated_by = $3
+WHERE id = $4 AND deleted_at IS NULL
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, constraints
+`
+
+type SetPracticeTemplateConstraintsParams struct {
+	Constraints []byte             `json:"constraints"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	ID          pgtype.UUID        `json:"id"`
+}
+
+func (q *Queries) SetPracticeTemplateConstraints(ctx context.Context, arg SetPracticeTemplateConstraintsParams) (PracticeTemplate, error) {
+	row := q.db.QueryRow(ctx, setPracticeTemplateConstraints,
+		arg.Constraints,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+		arg.ID,
+	)
+	var i PracticeTemplate
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Description,
+		&i.Icon,
+		&i.Visibility,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.Constraints,
+	)
+	return i, err
+}
+
 const softDeletePracticeTemplate = `-- name: SoftDeletePracticeTemplate :exec
 UPDATE practice_template SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3
 WHERE id = $1 AND deleted_at IS NULL
@@ -351,7 +394,7 @@ const updatePracticeTemplate = `-- name: UpdatePracticeTemplate :one
 UPDATE practice_template
 SET name = $2, description = $3, icon = $4, visibility = $5, updated_at = $6, updated_by = $7
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
+RETURNING id, user_id, name, description, icon, visibility, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, constraints
 `
 
 type UpdatePracticeTemplateParams struct {
@@ -388,6 +431,7 @@ func (q *Queries) UpdatePracticeTemplate(ctx context.Context, arg UpdatePractice
 		&i.UpdatedBy,
 		&i.DeletedAt,
 		&i.DeletedBy,
+		&i.Constraints,
 	)
 	return i, err
 }

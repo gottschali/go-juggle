@@ -87,6 +87,22 @@ func (s *ReviewService) Due(ctx context.Context, owner pgtype.UUID, at time.Time
 	return rows, nil
 }
 
+// DueConstrained is Due kept to a session's training constraints (#147):
+// the first limit due tricks that fit, rather than the first limit due.
+func (s *ReviewService) DueConstrained(
+	ctx context.Context, owner pgtype.UUID, at time.Time, limit int32, c *TrickConstraints,
+) ([]dbgen.DueTricksForReviewRow, error) {
+	if c == nil || !c.Narrows() {
+		return s.Due(ctx, owner, at, limit)
+	}
+	rows, err := s.Due(ctx, owner, at, constrainedFetchLimit)
+	if err != nil {
+		return nil, err
+	}
+	return keepConstrainedRows(ctx, s.tricks, owner, c, rows,
+		func(r dbgen.DueTricksForReviewRow) pgtype.UUID { return r.Trick.ID }, int(limit))
+}
+
 // Grade records a grade the user gave by hand and moves the schedule on.
 // Manual grading is what makes review usable for a trick with no
 // criterion, and the user's override when they disagree with a derived
@@ -281,8 +297,16 @@ func (s *ReviewService) SetOptedOut(ctx context.Context, owner, trickID pgtype.U
 // here: a user who saved tricks for their next session means them to be
 // practised, and an empty review queue is no reason to leave the slots
 // blank. Slots left over after both stay empty.
+//
+// A session with training constraints (#147) takes only the tricks that
+// keep to them, from either source.
 func (s *ReviewService) FillReviewSlots(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.PlanItem, error) {
-	if _, err := ownedSession(ctx, s.q, owner, sessionID); err != nil {
+	session, err := ownedSession(ctx, s.q, owner, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	constraints, err := ParseConstraints(session.Constraints)
+	if err != nil {
 		return nil, err
 	}
 	items, err := s.q.ListPlanItems(ctx, sessionID)
@@ -304,7 +328,7 @@ func (s *ReviewService) FillReviewSlots(ctx context.Context, owner, sessionID pg
 	}
 	// Ask for enough due tricks to fill the slots even if every trick
 	// already in the plan comes back as due.
-	due, err := s.Due(ctx, owner, time.Now(), int32(len(slots)+len(taken)))
+	due, err := s.DueConstrained(ctx, owner, time.Now(), int32(len(slots)+len(taken)), constraints)
 	if err != nil {
 		return nil, err
 	}
@@ -313,6 +337,11 @@ func (s *ReviewService) FillReviewSlots(ctx context.Context, owner, sessionID pg
 		candidates = append(candidates, slotCandidate{trickID: d.Trick.ID})
 	}
 	queued, err := s.upNextCandidates(ctx, owner, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	queued, err = keepConstrainedRows(ctx, s.tricks, owner, constraints, queued,
+		func(c slotCandidate) pgtype.UUID { return c.trickID }, 0)
 	if err != nil {
 		return nil, err
 	}

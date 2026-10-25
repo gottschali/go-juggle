@@ -40,9 +40,40 @@ type practiceSessionBody struct {
 	Note      *string `json:"note"`
 	PausedAt  *string `json:"pausedAt" doc:"Set while the session is paused"`
 	// Pauses already over; practiced time is endedAt - startedAt - pausedSeconds.
-	PausedSeconds int32  `json:"pausedSeconds" doc:"Total length of the session's finished pauses"`
-	CreatedAt     string `json:"createdAt"`
-	UpdatedAt     string `json:"updatedAt"`
+	PausedSeconds int32                     `json:"pausedSeconds" doc:"Total length of the session's finished pauses"`
+	CreatedAt     string                    `json:"createdAt"`
+	UpdatedAt     string                    `json:"updatedAt"`
+	Constraints   *service.TrickConstraints `json:"constraints,omitempty" doc:"What the session's suggestions keep to (#147); absent for none"`
+}
+
+// sessionConstraints are the training constraints of the session a
+// suggestion route was asked about (its sessionId parameter); nil without
+// one, or for a session that has none.
+func sessionConstraints(
+	ctx context.Context, sessions *service.PracticeSessionService, user pgtype.UUID, sessionID string,
+) (*service.TrickConstraints, error) {
+	if sessionID == "" {
+		return nil, nil
+	}
+	id, err := parseUUID(sessionID)
+	if err != nil {
+		return nil, huma.Error422UnprocessableEntity(err.Error())
+	}
+	c, err := sessions.Constraints(ctx, user, id)
+	if err != nil {
+		return nil, serviceErrStatus(err)
+	}
+	return c, nil
+}
+
+// toConstraints reads a constraints column for a response body. One that
+// no longer decodes reads as none rather than failing the whole response.
+func toConstraints(raw []byte) *service.TrickConstraints {
+	c, err := service.ParseConstraints(raw)
+	if err != nil {
+		return nil
+	}
+	return c
 }
 
 func toPracticeSessionBody(s dbgen.PracticeSession) practiceSessionBody {
@@ -56,6 +87,7 @@ func toPracticeSessionBody(s dbgen.PracticeSession) practiceSessionBody {
 		PausedSeconds: s.PausedSeconds,
 		CreatedAt:     pgTime(s.CreatedAt),
 		UpdatedAt:     pgTime(s.UpdatedAt),
+		Constraints:   toConstraints(s.Constraints),
 	}
 }
 
@@ -283,6 +315,27 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
 		session, err := sessions.UpdateDetails(ctx, user.ID, id, input.Body.Location, input.Body.Note)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{ Body practiceSessionBody }{Body: toPracticeSessionBody(session)}, nil
+	}, requireAuth(api, auth))
+
+	// A session's constraints for training (#147), planned or running:
+	// the filters its suggestions keep to. Omitted, or keeping nothing
+	// out, clears them.
+	huma.Put(api, "/practice-sessions/{id}/constraints", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			Constraints *service.TrickConstraints `json:"constraints,omitempty"`
+		}
+	}) (*struct{ Body practiceSessionBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		session, err := sessions.SetConstraints(ctx, user.ID, id, input.Body.Constraints)
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}

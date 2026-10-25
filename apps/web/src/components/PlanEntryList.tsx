@@ -43,7 +43,7 @@ import {
 } from '../icons'
 import { errorMessage } from '../api/auth'
 import { trickLabel, trickQueries } from '../api/tricks'
-import type { Bar, PlanEntryKind, Trick } from '../api/types'
+import type { Bar, PlanEntryKind, Trick, TrickConstraints } from '../api/types'
 import { barPresets, volumePresets } from '../lib/bar'
 import { entryTrickIds } from '../lib/plan'
 import { trickHref } from '../lib/routes'
@@ -103,6 +103,8 @@ interface PlanEntryListProps<E extends PlanListEntry> {
   trailing?: (entry: E) => ReactNode
   editable?: boolean
   emptyText?: string
+  /** The plan's or routine's training constraints, which the trick picker puts first. */
+  constraints?: TrickConstraints
 }
 
 /** The trick an entry names, from the tricks the user can read. */
@@ -319,11 +321,13 @@ function AddEntry<E extends PlanListEntry>({
   api,
   entries,
   onChanged,
+  constraints,
 }: {
   api: PlanEntryApi<E>
   /** What the list already holds, so the picker does not offer a trick twice. */
   entries: E[]
   onChanged: () => void
+  constraints?: TrickConstraints
 }) {
   const [adding, setAdding] = useState<'trick' | 'note' | null>(null)
   const [note, setNote] = useState('')
@@ -378,6 +382,7 @@ function AddEntry<E extends PlanListEntry>({
           onChange={(trickId) => add.mutate({ id: uuidv7(), kind: 'trick', trickId })}
           placeholder="Which trick?"
           exclude={entryTrickIds(entries)}
+          constraints={constraints}
         />
       ) : null}
       {adding === 'note' ? (
@@ -423,6 +428,7 @@ export function PlanEntryList<E extends PlanListEntry>({
   trailing,
   editable = true,
   emptyText = 'Nothing planned yet.',
+  constraints,
 }: PlanEntryListProps<E>) {
   const queryClient = useQueryClient()
   const tricks = useTrickLookup()
@@ -489,7 +495,9 @@ export function PlanEntryList<E extends PlanListEntry>({
           </SortableContext>
         </DndContext>
       )}
-      {editable ? <AddEntry api={api} entries={entries} onChanged={refresh} /> : null}
+      {editable ? (
+        <AddEntry api={api} entries={entries} onChanged={refresh} constraints={constraints} />
+      ) : null}
     </Stack>
   )
 }

@@ -21,6 +21,7 @@
 | status | session_status |  | false |  |  |  |
 | scheduled_for | date |  | true |  |  |  |
 | template_id | uuid |  | true |  | [public.practice_template](public.practice_template.md) |  |
+| constraints | jsonb |  | true |  |  |  |
 
 ## Constraints
 
@@ -89,6 +90,7 @@ erDiagram
   session_status status
   date scheduled_for
   uuid template_id FK
+  jsonb constraints
 }
 "public.practice_log" {
   uuid id
@@ -174,6 +176,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  jsonb constraints
 }
 ```
 

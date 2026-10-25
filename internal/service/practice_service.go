@@ -232,6 +232,37 @@ func (s *PracticeSessionService) UpdateDetails(ctx context.Context, owner, id pg
 	return updated, nil
 }
 
+// SetConstraints sets what a session's suggestions keep to (#147), planned
+// or running. Nil, or constraints that keep nothing out, clears them.
+func (s *PracticeSessionService) SetConstraints(
+	ctx context.Context, owner, id pgtype.UUID, c *TrickConstraints,
+) (dbgen.PracticeSession, error) {
+	if _, err := s.getOwnedIncludingPlans(ctx, owner, id); err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	raw, err := constraintsJSON(c)
+	if err != nil {
+		return dbgen.PracticeSession{}, err
+	}
+	updated, err := s.q.SetPracticeSessionConstraints(ctx, dbgen.SetPracticeSessionConstraintsParams{
+		ID: id, Constraints: raw, UpdatedAt: requiredTimestamptz(time.Now()), UpdatedBy: owner,
+	})
+	if err != nil {
+		return dbgen.PracticeSession{}, fmt.Errorf("practice session: set constraints: %w", err)
+	}
+	return updated, nil
+}
+
+// Constraints are the training constraints of owner's session id, planned
+// or running; nil when it has none.
+func (s *PracticeSessionService) Constraints(ctx context.Context, owner, id pgtype.UUID) (*TrickConstraints, error) {
+	session, err := s.getOwnedIncludingPlans(ctx, owner, id)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConstraints(session.Constraints)
+}
+
 // ErrSessionNotEmpty is returned for deleting a session that still has
 // logs: a session is only deleted once it's empty, so no practice is lost
 // with it.

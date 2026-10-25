@@ -91,6 +91,7 @@ type suggestedTrickBody struct {
 func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	stats := service.NewStatsService(deps.Queries)
+	sessions := service.NewPracticeSessionService(deps.Queries)
 	goals := service.NewGoalService(deps.Queries)
 
 	// Profile-level totals across all of the user's practice.
@@ -292,11 +293,16 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	// practice-log trick picker's least-recently-used ordering (large
 	// limit, effectively "all tricks").
 	huma.Get(api, "/tricks/least-recent", func(ctx context.Context, input *struct {
-		Limit          int32 `query:"limit" default:"5" minimum:"1" maximum:"500"`
-		ExcludeSnoozed bool  `query:"excludeSnoozed" doc:"Leave out tricks the user snoozed in their suggestions"`
+		Limit          int32  `query:"limit" default:"5" minimum:"1" maximum:"500"`
+		ExcludeSnoozed bool   `query:"excludeSnoozed" doc:"Leave out tricks the user snoozed in their suggestions"`
+		SessionID      string `query:"sessionId" doc:"Keep to this practice session's training constraints, if it has any"`
 	}) (*struct{ Body []suggestedTrickBody }, error) {
 		user, _ := UserFromContext(ctx)
-		rows, err := stats.LeastRecentlyPracticed(ctx, user.ID, input.Limit, input.ExcludeSnoozed)
+		constraints, err := sessionConstraints(ctx, sessions, user.ID, input.SessionID)
+		if err != nil {
+			return nil, err
+		}
+		rows, err := stats.LeastRecentlyPracticedConstrained(ctx, tricks, user.ID, input.Limit, input.ExcludeSnoozed, constraints)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to load practice suggestions", err)
 		}

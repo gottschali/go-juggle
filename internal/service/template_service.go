@@ -345,7 +345,8 @@ func (s *TemplateService) FromSession(ctx context.Context, owner, sessionID, new
 	if err := f.validate(); err != nil {
 		return dbgen.PracticeTemplate{}, err
 	}
-	if _, err := ownedSession(ctx, s.q, owner, sessionID); err != nil {
+	session, err := ownedSession(ctx, s.q, owner, sessionID)
+	if err != nil {
 		return dbgen.PracticeTemplate{}, err
 	}
 	items, err := s.q.ListPlanItems(ctx, sessionID)
@@ -364,7 +365,9 @@ func (s *TemplateService) FromSession(ctx context.Context, owner, sessionID, new
 		}
 		entries = append(entries, e)
 	}
-	return s.createWithEntries(ctx, owner, newID, f, entries)
+	// The session's training constraints come along: they are part of
+	// what made it the session worth repeating.
+	return s.createWithEntries(ctx, owner, newID, f, entries, session.Constraints)
 }
 
 // FromList seeds a template from a trick list: one trick entry per item,
@@ -387,20 +390,28 @@ func (s *TemplateService) FromList(ctx context.Context, owner, listID, newID pgt
 		trickID := r.Trick.ID
 		entries = append(entries, PlanEntry{Kind: dbgen.PlanItemKindTrick, TrickID: &trickID})
 	}
-	return s.createWithEntries(ctx, owner, newID, f, entries)
+	return s.createWithEntries(ctx, owner, newID, f, entries, nil)
 }
 
 // createWithEntries makes a template and its entries in one
 // transaction: half a routine is worse than none, since the user would
 // have to work out which half is missing.
 func (s *TemplateService) createWithEntries(
-	ctx context.Context, owner, newID pgtype.UUID, f TemplateFields, entries []PlanEntry,
+	ctx context.Context, owner, newID pgtype.UUID, f TemplateFields, entries []PlanEntry, constraints []byte,
 ) (dbgen.PracticeTemplate, error) {
 	var template dbgen.PracticeTemplate
 	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
 		created, err := s.create(ctx, q, owner, newID, f)
 		if err != nil {
 			return err
+		}
+		if constraints != nil {
+			created, err = q.SetPracticeTemplateConstraints(ctx, dbgen.SetPracticeTemplateConstraintsParams{
+				ID: created.ID, Constraints: constraints, UpdatedAt: created.UpdatedAt, UpdatedBy: owner,
+			})
+			if err != nil {
+				return fmt.Errorf("template: constraints: %w", err)
+			}
 		}
 		template = created
 		keys := fracindex.Spread(len(entries))
@@ -426,6 +437,27 @@ func (s *TemplateService) createWithEntries(
 	return template, nil
 }
 
+// SetConstraints sets the training constraints (#147) the template's plans
+// start with. Nil, or constraints that keep nothing out, clears them.
+func (s *TemplateService) SetConstraints(
+	ctx context.Context, owner, id pgtype.UUID, c *TrickConstraints,
+) (dbgen.PracticeTemplate, error) {
+	if _, err := s.getOwned(ctx, owner, id); err != nil {
+		return dbgen.PracticeTemplate{}, err
+	}
+	raw, err := constraintsJSON(c)
+	if err != nil {
+		return dbgen.PracticeTemplate{}, err
+	}
+	updated, err := s.q.SetPracticeTemplateConstraints(ctx, dbgen.SetPracticeTemplateConstraintsParams{
+		ID: id, Constraints: raw, UpdatedAt: requiredTimestamptz(time.Now()), UpdatedBy: owner,
+	})
+	if err != nil {
+		return dbgen.PracticeTemplate{}, fmt.Errorf("template: set constraints: %w", err)
+	}
+	return updated, nil
+}
+
 // Stamp turns a template into a plan: a planned session for a day, or
 // for the "Up next" queue when scheduledFor is nil, carrying a copy of
 // every entry. The plan is editable afterwards and no longer tracks the
@@ -436,7 +468,8 @@ func (s *TemplateService) createWithEntries(
 func (s *TemplateService) Stamp(
 	ctx context.Context, owner, templateID, planID pgtype.UUID, scheduledFor *time.Time,
 ) (dbgen.PracticeSession, error) {
-	if _, err := s.getOwned(ctx, owner, templateID); err != nil {
+	template, err := s.getOwned(ctx, owner, templateID)
+	if err != nil {
 		return dbgen.PracticeSession{}, err
 	}
 	items, err := s.q.ListTemplateItems(ctx, templateID)
@@ -456,6 +489,16 @@ func (s *TemplateService) Stamp(
 		})
 		if err != nil {
 			return fmt.Errorf("template: stamp: %w", err)
+		}
+		// The plan starts with the template's constraints, and keeps its
+		// own copy from then on, like the entries.
+		if template.Constraints != nil {
+			created, err = q.SetPracticeSessionConstraints(ctx, dbgen.SetPracticeSessionConstraintsParams{
+				ID: created.ID, Constraints: template.Constraints, UpdatedAt: now, UpdatedBy: owner,
+			})
+			if err != nil {
+				return fmt.Errorf("template: stamp constraints: %w", err)
+			}
 		}
 		plan = created
 		for _, it := range items {

@@ -856,6 +856,23 @@ export interface paths {
         patch: operations["patch-practice-sessions-by-id"];
         trace?: never;
     };
+    "/practice-sessions/{id}/constraints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put practice sessions by ID constraints */
+        put: operations["put-practice-sessions-by-id-constraints"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice-sessions/{id}/end": {
         parameters: {
             query?: never;
@@ -1063,6 +1080,23 @@ export interface paths {
         head?: never;
         /** Patch practice templates by ID */
         patch: operations["patch-practice-templates-by-id"];
+        trace?: never;
+    };
+    "/practice-templates/{id}/constraints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put practice templates by ID constraints */
+        put: operations["put-practice-templates-by-id-constraints"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/practice-templates/{id}/entries": {
@@ -1831,6 +1865,12 @@ export interface components {
             col: number;
             /** Format: int64 */
             row: number;
+        };
+        Comparison: {
+            /** @enum {string} */
+            op: "<" | "<=" | "=" | "!=" | ">=" | ">";
+            /** Format: double */
+            value: number;
         };
         CredentialsInputBody: {
             /**
@@ -2677,6 +2717,24 @@ export interface components {
             /** @description New trick name */
             name: string;
         };
+        PatternCondition: {
+            field: string;
+            /** @enum {string} */
+            op: "<" | "<=" | "=" | "!=" | ">=" | ">";
+            /** Format: double */
+            value: number;
+        };
+        PatternConstraints: {
+            custom: components["schemas"]["PatternCondition"][];
+            heights: {
+                [key: string]: string;
+            };
+            modes: {
+                [key: string]: string;
+            };
+            multiplex?: components["schemas"]["Comparison"];
+            period: components["schemas"]["PeriodConstraint"];
+        };
         PatternStatsBody: {
             /**
              * Format: uri
@@ -2696,6 +2754,14 @@ export interface components {
             /** @description The user's other tricks for this pattern */
             tricks: components["schemas"]["TrickBody"][];
         };
+        PeriodConstraint: {
+            /** @enum {string} */
+            mode: "range" | "values";
+            /** @enum {string} */
+            parity: "any" | "even" | "odd";
+            range: number[];
+            values: number[];
+        };
         PlanBody: {
             /**
              * Format: uri
@@ -2703,6 +2769,8 @@ export interface components {
              * @example /api/v1/schemas/PlanBody.json
              */
             readonly $schema?: string;
+            /** @description What the plan's suggestions keep to (#147); absent for none */
+            constraints?: components["schemas"]["TrickConstraints"];
             createdAt: string;
             id: string;
             location: string | null;
@@ -3234,6 +3302,8 @@ export interface components {
              * @example /api/v1/schemas/PracticeSessionBody.json
              */
             readonly $schema?: string;
+            /** @description What the session's suggestions keep to (#147); absent for none */
+            constraints?: components["schemas"]["TrickConstraints"];
             createdAt: string;
             endedAt: string | null;
             id: string;
@@ -3248,6 +3318,24 @@ export interface components {
             pausedSeconds: number;
             startedAt: string;
             updatedAt: string;
+        };
+        "Put-practice-sessions-by-id-constraintsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Put-practice-sessions-by-id-constraintsRequest.json
+             */
+            readonly $schema?: string;
+            constraints?: components["schemas"]["TrickConstraints"];
+        };
+        "Put-practice-templates-by-id-constraintsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Put-practice-templates-by-id-constraintsRequest.json
+             */
+            readonly $schema?: string;
+            constraints?: components["schemas"]["TrickConstraints"];
         };
         "Put-tricks-by-id-criterionRequest": {
             /**
@@ -3625,6 +3713,8 @@ export interface components {
              * @example /api/v1/schemas/TemplateBody.json
              */
             readonly $schema?: string;
+            /** @description The training constraints (#147) its plans start with; absent for none */
+            constraints?: components["schemas"]["TrickConstraints"];
             createdAt: string;
             description: string | null;
             /** @description A Phosphor icon name, like a list's */
@@ -3681,6 +3771,12 @@ export interface components {
             /** @description Siteswap notation, if the trick is linked to one */
             siteswap: string | null;
             updatedAt: string;
+        };
+        TrickConstraints: {
+            difficulty: number[];
+            pattern: components["schemas"]["PatternConstraints"];
+            props: number[];
+            tagIds: string[];
         };
         TrickGraphBody: {
             /**
@@ -5915,6 +6011,8 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                /** @description Keep to this practice session's training constraints, if it has any */
+                sessionId?: string;
             };
             header?: never;
             path?: never;
@@ -6076,6 +6174,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Patch-practice-sessions-by-idRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSessionBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-practice-sessions-by-id-constraints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-practice-sessions-by-id-constraintsRequest"];
             };
         };
         responses: {
@@ -6654,6 +6787,41 @@ export interface operations {
             };
         };
     };
+    "put-practice-templates-by-id-constraints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Put-practice-templates-by-id-constraintsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-practice-templates-by-id-entries": {
         parameters: {
             query?: never;
@@ -7201,6 +7369,8 @@ export interface operations {
                 limit?: number;
                 /** @description Leave out tricks the user snoozed in their suggestions */
                 excludeSnoozed?: boolean;
+                /** @description Keep to this practice session's training constraints, if it has any */
+                sessionId?: string;
             };
             header?: never;
             path?: never;

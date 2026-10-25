@@ -208,10 +208,10 @@ export const trickQueries = {
    * unrelated keys ('least-recent' and 'tricks-least-recent') that most
    * call sites invalidated only one of.
    */
-  leastRecent: (limit: number, excludeSnoozed = false) =>
+  leastRecent: (limit: number, excludeSnoozed = false, sessionId?: string) =>
     queryOptions({
-      queryKey: [...key, 'least-recent', limit, excludeSnoozed],
-      queryFn: () => fetchLeastRecentlyPracticed(limit, excludeSnoozed),
+      queryKey: [...key, 'least-recent', limit, excludeSnoozed, sessionId ?? null],
+      queryFn: () => fetchLeastRecentlyPracticed(limit, excludeSnoozed, sessionId),
     }),
   /** Every least-recently-practised read, whatever its limit. */
   allLeastRecent: () => [...key, 'least-recent'],

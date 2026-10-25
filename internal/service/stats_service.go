@@ -115,6 +115,23 @@ func (s *StatsService) LeastRecentlyPracticed(ctx context.Context, owner pgtype.
 	return rows, nil
 }
 
+// LeastRecentlyPracticedConstrained is LeastRecentlyPracticed kept to a
+// session's training constraints (#147): the first limit stale tricks that
+// fit. tricks reads what the constraints match against.
+func (s *StatsService) LeastRecentlyPracticedConstrained(
+	ctx context.Context, tricks *TrickService, owner pgtype.UUID, limit int32, excludeSnoozed bool, c *TrickConstraints,
+) ([]dbgen.LeastRecentlyPracticedTricksRow, error) {
+	if c == nil || !c.Narrows() {
+		return s.LeastRecentlyPracticed(ctx, owner, limit, excludeSnoozed)
+	}
+	rows, err := s.LeastRecentlyPracticed(ctx, owner, constrainedFetchLimit, excludeSnoozed)
+	if err != nil {
+		return nil, err
+	}
+	return keepConstrainedRows(ctx, tricks, owner, c, rows,
+		func(r dbgen.LeastRecentlyPracticedTricksRow) pgtype.UUID { return r.Trick.ID }, int(limit))
+}
+
 // Snooze hides a trick owner can read from their practice suggestions
 // for their configured number of days, returning until when. A snooze is
 // a push of the trick's review due date (#84): a trick with a schedule

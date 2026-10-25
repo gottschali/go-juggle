@@ -83,8 +83,7 @@ export function HeightFilter({
               onClick={() => onSetState(h, next)}
               // Three states, so not aria-pressed: the label says which one,
               // and what a click changes it to.
-              aria-label={`Height ${throwToChar(h)}: ${STATE_LABELS[state].toLowerCase()}`}
-              aria-description={`Click to ${STATE_LABELS[next].toLowerCase()}`}
+              aria-label={`Height ${throwToChar(h)}: ${STATE_LABELS[state].toLowerCase()}, click to ${STATE_LABELS[next].toLowerCase()}`}
               title={`Height ${throwToChar(h)}: ${STATE_LABELS[state].toLowerCase()} (click to cycle)`}
               style={{
                 ...chipStyle,

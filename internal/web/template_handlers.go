@@ -12,12 +12,13 @@ import (
 // templateBody is a reusable plan: the shape a recurring session has,
 // stamped out into a plan when you run it.
 type templateBody struct {
-	ID          string  `json:"id"`
-	Name        string  `json:"name"`
-	Description *string `json:"description"`
-	Icon        *string `json:"icon" doc:"A Phosphor icon name, like a list's"`
-	CreatedAt   string  `json:"createdAt"`
-	UpdatedAt   string  `json:"updatedAt"`
+	ID          string                    `json:"id"`
+	Name        string                    `json:"name"`
+	Description *string                   `json:"description"`
+	Icon        *string                   `json:"icon" doc:"A Phosphor icon name, like a list's"`
+	CreatedAt   string                    `json:"createdAt"`
+	UpdatedAt   string                    `json:"updatedAt"`
+	Constraints *service.TrickConstraints `json:"constraints,omitempty" doc:"The training constraints (#147) its plans start with; absent for none"`
 }
 
 func toTemplateBody(t dbgen.PracticeTemplate) templateBody {
@@ -28,6 +29,7 @@ func toTemplateBody(t dbgen.PracticeTemplate) templateBody {
 		Icon:        pgText(t.Icon),
 		CreatedAt:   pgTime(t.CreatedAt),
 		UpdatedAt:   pgTime(t.UpdatedAt),
+		Constraints: toConstraints(t.Constraints),
 	}
 }
 
@@ -166,6 +168,24 @@ func registerTemplateRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 	// Deleting a template leaves the sessions stamped from it alone:
 	// they keep their template_id, so per-template history outlives the
 	// blueprint.
+	huma.Put(api, "/practice-templates/{id}/constraints", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			Constraints *service.TrickConstraints `json:"constraints,omitempty"`
+		}
+	}) (*struct{ Body templateBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		template, err := templates.SetConstraints(ctx, user.ID, id, input.Body.Constraints)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return &struct{ Body templateBody }{Body: toTemplateBody(template)}, nil
+	}, requireAuth(api, auth))
+
 	huma.Delete(api, "/practice-templates/{id}", func(ctx context.Context, input *struct {
 		ID string `path:"id"`
 	}) (*struct{}, error) {
