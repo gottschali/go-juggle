@@ -230,3 +230,7 @@ export const listIcons: Record<string, Icon> = {
   NumberCircleEight: NumberCircleEightIcon,
   NumberCircleNine: NumberCircleNineIcon,
 }
+
+// The error pages
+export { EnvelopeSimpleIcon as ReportIcon } from '@phosphor-icons/react/dist/icons/EnvelopeSimple'
+export { ArrowClockwiseIcon as RetryIcon } from '@phosphor-icons/react/dist/icons/ArrowClockwise'

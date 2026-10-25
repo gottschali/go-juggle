@@ -1,8 +1,7 @@
 import { useRouteError } from 'react-router-dom'
 import { JugglingErrorPage } from './JugglingErrorPage'
 
+/** The router's error element: whatever a route threw, on the error page. */
 export function RouterErrorPage() {
-  const routeError = useRouteError()
-  const err = routeError instanceof Error ? routeError : undefined
-  return <JugglingErrorPage error={err} />
+  return <JugglingErrorPage error={useRouteError()} />
 }

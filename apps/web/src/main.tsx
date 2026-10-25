@@ -20,7 +20,7 @@ import { RouterErrorPage } from './components/RouterErrorPage'
 import './index.css'
 import { HomePage } from './pages/HomePage'
 import { MiniAppPage } from './pages/MiniAppPage'
-import { AdminPage, HelpPage, ProfilePage, StaticPage } from './pages/lazyPages'
+import { AdminPage, HelpPage, NotFoundPage, ProfilePage, StaticPage } from './pages/lazyPages'
 import { clearStaleWasmCaches } from './lib/appUpdate'
 import { emitTourEvent } from './lib/tour'
 
@@ -92,6 +92,8 @@ const router = createBrowserRouter(
         ...appRoutes,
         { path: 'apps/projects', element: <LegacyProjectRedirect /> },
         { path: 'apps/projects/:projectId', element: <LegacyProjectRedirect /> },
+        // Inside the app, so the header and navigation stay: the way on.
+        { path: '*', element: <NotFoundPage /> },
       ],
     },
   ],

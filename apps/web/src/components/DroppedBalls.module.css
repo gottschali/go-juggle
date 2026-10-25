@@ -1,0 +1,94 @@
+/* The loading animation's three balls, dropped: each falls from where the
+   juggler had it, bounces, and rolls to rest on the floor. */
+
+.stage {
+  position: relative;
+  width: 240px;
+  height: 150px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-top: 1px solid var(--mantine-color-dimmed);
+}
+
+/* Horizontal travel, linear: from the juggled position to where it rests. */
+.ball {
+  position: absolute;
+  bottom: 1px;
+  left: var(--rest-x);
+  width: 18px;
+  height: 18px;
+  animation: roll 1.3s linear var(--delay) both;
+}
+
+/* Vertical travel: the fall and two bounces, slower going up than down. */
+.ball > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--mantine-color-text);
+  animation: fall 1.3s var(--delay) both;
+}
+
+/* The juggler who dropped them, behind the balls. */
+.juggler {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 34px;
+  font-weight: 700;
+  white-space: nowrap;
+  user-select: none;
+  color: var(--mantine-color-dimmed);
+}
+
+@keyframes roll {
+  0% {
+    transform: translateX(var(--from-x));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(var(--from-y));
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  50% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+  68% {
+    transform: translateY(-30px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  84% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+  92% {
+    transform: translateY(-8px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ball,
+  .ball > span {
+    animation: none;
+  }
+}

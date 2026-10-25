@@ -21,8 +21,12 @@ import { mswHandlers } from './msw-handlers'
  */
 const storyTheme = mergeThemeOverrides(theme, { respectReducedMotion: true })
 
-/** The provider tree of src/main.tsx, with a fresh query cache per story and no retries. */
-function Providers({ children }: { children: ReactNode }) {
+/**
+ * The provider tree of src/main.tsx, with a fresh query cache per story and
+ * no retries. The router starts at `route` (a story's `parameters.route`), '/'
+ * by default; a list is the history so far, ending at the current page.
+ */
+function Providers({ route, children }: { route?: string | string[]; children: ReactNode }) {
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   )
@@ -33,7 +37,9 @@ function Providers({ children }: { children: ReactNode }) {
         defaultColorScheme="auto"
         cssVariablesResolver={cssVariablesResolver}
       >
-        <MemoryRouter>{children}</MemoryRouter>
+        <MemoryRouter initialEntries={[route ?? '/'].flat()} initialIndex={Infinity}>
+          {children}
+        </MemoryRouter>
       </MantineProvider>
     </QueryClientProvider>
   )
@@ -51,8 +57,8 @@ const preview: Preview = {
         <Story />
       </ActiveSessionContext.Provider>
     ),
-    (Story) => (
-      <Providers>
+    (Story, { parameters }) => (
+      <Providers route={parameters.route}>
         <Story />
       </Providers>
     ),
