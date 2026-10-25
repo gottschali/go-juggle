@@ -2,6 +2,7 @@ import { Group, SimpleGrid, Text } from '@mantine/core'
 import type { SiteswapInfo } from '../api/types'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapStatesSequence } from './SiteswapStatesSequence'
+import { Term } from './Term'
 
 const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
 
@@ -9,22 +10,37 @@ const na_ize = (value?: string | number | boolean) =>
   value === undefined ? 'n/a' : value.toString()
 
 const getInfoItems = (info: SiteswapInfo) => [
-  { label: 'Valid', value: formatBoolean(info.valid) },
+  { label: 'Valid', term: 'valid', value: formatBoolean(info.valid) },
   { label: 'Props', value: na_ize(info.props) },
   { label: 'Jugglers', value: na_ize(info.jugglers) },
-  { label: 'Period', value: na_ize(info.period) },
+  { label: 'Period', term: 'period', value: na_ize(info.period) },
   { label: 'Max height', value: na_ize(info.max_height) },
-  { label: 'Prime', value: formatBoolean(info.is_prime) },
-  { label: 'Excited', value: formatBoolean(info.is_excited) },
-  { label: 'Multiplex', value: na_ize(info.multiplex) },
+  { label: 'Prime', term: 'prime', value: formatBoolean(info.is_prime) },
+  { label: 'Excited', term: 'excited', value: formatBoolean(info.is_excited) },
+  { label: 'Multiplex', term: 'multiplex', value: na_ize(info.multiplex) },
 ]
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+/** A label, as the glossary term when it is one. */
+function Label({ label, term }: { label: string; term?: string }) {
+  return (
+    <Text size="sm" c="dimmed">
+      {term ? <Term id={term}>{label}</Term> : label}
+    </Text>
+  )
+}
+
+function Row({
+  label,
+  term,
+  children,
+}: {
+  label: string
+  term?: string
+  children: React.ReactNode
+}) {
   return (
     <Group justify="space-between" align="flex-start">
-      <Text size="sm" c="dimmed">
-        {label}
-      </Text>
+      <Label label={label} term={term} />
       {children}
     </Group>
   )
@@ -52,9 +68,7 @@ export function SiteswapInfoTable({
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xs">
         {getInfoItems(info).map((item) => (
           <Group key={item.label} justify="space-between">
-            <Text size="sm" c="dimmed">
-              {item.label}
-            </Text>
+            <Label label={item.label} term={item.term} />
             <Text size="sm" fw={500}>
               {item.value}
             </Text>
@@ -77,7 +91,7 @@ export function SiteswapInfoTable({
             </Row>
           ) : null}
           {info.states && info.states.length > 0 ? (
-            <Row label="States">
+            <Row label="States" term="state">
               <SiteswapStatesSequence
                 states={info.states}
                 onStateClick={onStateClick}
@@ -86,7 +100,7 @@ export function SiteswapInfoTable({
             </Row>
           ) : null}
           {info.composition && info.composition.length > 0 ? (
-            <Row label="Decomposition">
+            <Row label="Decomposition" term="decomposition">
               <Group gap="xs" wrap="wrap" justify="flex-end">
                 {info.composition.map((p, i) => (
                   <SiteswapLink key={i} pattern={p} />
@@ -95,7 +109,7 @@ export function SiteswapInfoTable({
             </Row>
           ) : null}
           {info.orbits && info.orbits.length > 0 ? (
-            <Row label="Orbits">
+            <Row label="Orbits" term="orbit">
               <Group gap="xs" wrap="wrap" justify="flex-end">
                 {info.orbits.map((p, i) => (
                   <SiteswapLink key={i} pattern={p} />
@@ -104,7 +118,7 @@ export function SiteswapInfoTable({
             </Row>
           ) : null}
           {info.inverse ? (
-            <Row label="Inverse">
+            <Row label="Inverse" term="inverse">
               <SiteswapLink pattern={info.inverse} />
             </Row>
           ) : null}

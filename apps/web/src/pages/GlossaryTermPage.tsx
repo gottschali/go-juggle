@@ -1,0 +1,48 @@
+import { Anchor, Breadcrumbs, Container, Loader, Stack, Text, Title } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useParams } from 'react-router-dom'
+import { MarkdownContent } from '../components/MarkdownContent'
+import { glossaryTerm } from '../lib/glossary'
+import { glossaryQueries } from '../lib/glossaryArticles'
+import { renderMath } from '../lib/math'
+import { helpHref, lexiconHref } from '../lib/routes'
+import NotFoundPage from './NotFoundPage'
+
+/**
+ * One glossary term: its definition, then its article if it has one, with
+ * math typeset. The Lexicon lists them all; the tooltips on the term link
+ * here.
+ */
+export default function GlossaryTermPage() {
+  const { term: id = '' } = useParams<{ term: string }>()
+  const term = glossaryTerm(id)
+  const entry = useQuery({ ...glossaryQueries.entry(id), enabled: Boolean(term?.hasMore) })
+
+  if (!term) return <NotFoundPage />
+
+  return (
+    <Container size="sm" py="md">
+      <Stack gap="sm">
+        <Breadcrumbs>
+          <Anchor component={Link} to={helpHref()} size="sm">
+            Help
+          </Anchor>
+          <Anchor component={Link} to={lexiconHref} size="sm">
+            Lexicon
+          </Anchor>
+        </Breadcrumbs>
+        <Title order={1}>{term.title}</Title>
+        <Text size="lg">{term.short}</Text>
+        {term.aliases.length > 0 ? (
+          <Text size="sm" c="dimmed">
+            Also: {term.aliases.join(', ')}
+          </Text>
+        ) : null}
+        {entry.isLoading ? <Loader /> : null}
+        {entry.data?.body ? (
+          <MarkdownContent markdown={entry.data.body} ownTerm={id} math={renderMath} />
+        ) : null}
+      </Stack>
+    </Container>
+  )
+}

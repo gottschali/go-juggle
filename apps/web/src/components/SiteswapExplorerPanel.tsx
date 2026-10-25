@@ -38,6 +38,7 @@ import { SiteswapExplorerGraph } from './SiteswapExplorerGraph'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { TEMPORARY_LIST_PATH, type TemporaryList } from '../lib/temporaryList'
 import { dangerColor, invalidColor, primeColor, recordingColor } from '../colors'
+import { Term } from './Term'
 
 type ViewMode = 'circle' | 'arc'
 
@@ -355,7 +356,17 @@ export default function SiteswapExplorerPanel() {
               value={view}
               onChange={(v) => setView(v as ViewMode)}
               data={[
-                { value: 'circle', label: 'Permutation circle' },
+                {
+                  value: 'circle',
+                  label: (
+                    <>
+                      <Term id="permutation" link={false}>
+                        Permutation
+                      </Term>{' '}
+                      circle
+                    </>
+                  ),
+                },
                 { value: 'arc', label: 'Arc timeline' },
               ]}
             />

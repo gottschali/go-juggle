@@ -24,7 +24,7 @@ import {
   SearchIcon,
   TableViewIcon,
 } from '../icons'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { GenerateParams } from '../api/siteswap'
@@ -49,6 +49,7 @@ import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
 import { accentColor, dangerColor, infoColor, warningColor } from '../colors'
+import { Term } from './Term'
 
 type FilterMode = 'include' | 'exclude' | 'only'
 type ViewMode = 'list' | 'table'
@@ -95,7 +96,7 @@ function FilterModeRadio({
   value,
   onChange,
 }: {
-  label: string
+  label: ReactNode
   value: FilterMode
   onChange: (mode: FilterMode) => void
 }) {
@@ -394,13 +395,39 @@ export default function SiteswapGeneratorPanel() {
         />
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-          <FilterModeRadio label="Prime filter" value={primeFilter} onChange={setPrimeFilter} />
           <FilterModeRadio
-            label="Excited filter"
+            label={
+              <>
+                <Term id="prime" link={false}>
+                  Prime
+                </Term>{' '}
+                filter
+              </>
+            }
+            value={primeFilter}
+            onChange={setPrimeFilter}
+          />
+          <FilterModeRadio
+            label={
+              <>
+                <Term id="excited" link={false}>
+                  Excited
+                </Term>{' '}
+                filter
+              </>
+            }
             value={excitedFilter}
             onChange={setExcitedFilter}
           />
-          <FilterModeRadio label="Single orbit" value={orbitFilter} onChange={setOrbitFilter} />
+          <FilterModeRadio
+            label={
+              <Term id="monorb" link={false}>
+                Single orbit
+              </Term>
+            }
+            value={orbitFilter}
+            onChange={setOrbitFilter}
+          />
           <Select
             label="Result limit"
             description="Stop the search once it has found this many patterns"

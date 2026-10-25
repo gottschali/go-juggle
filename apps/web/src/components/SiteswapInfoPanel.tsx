@@ -35,6 +35,7 @@ import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { SiteswapTrivia } from './SiteswapTrivia'
+import { Term } from './Term'
 import { dangerColor, invalidColor, validColor, warningColor } from '../colors'
 
 const SiteswapStateGraph = lazy(() =>
@@ -196,9 +197,13 @@ export default function SiteswapInfoPanel() {
             <Group gap="xs">
               <Text fw={600}>{info.notation}</Text>
               <Badge color={info.valid ? validColor : invalidColor}>
-                {info.valid ? 'Valid' : 'Invalid'}
+                <Term id="valid">{info.valid ? 'Valid' : 'Invalid'}</Term>
               </Badge>
-              {info.normalized ? <Badge variant="outline">Normalized</Badge> : null}
+              {info.normalized ? (
+                <Badge variant="outline">
+                  <Term id="normalized">Normalized</Term>
+                </Badge>
+              ) : null}
             </Group>
             {info.valid ? (
               <Group gap="xs" wrap="nowrap">

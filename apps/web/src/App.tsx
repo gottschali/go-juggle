@@ -12,7 +12,7 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { AccountIcon, AdminIcon } from './icons'
+import { AccountIcon, AdminIcon, LexiconIcon } from './icons'
 import { useMemo, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -38,7 +38,8 @@ import { LoginButton } from './components/LoginButton'
 import { useDetectedSiteswap } from './hooks/useDetectedSiteswap'
 import { useEdgeSwipe } from './hooks/useEdgeSwipe'
 import { useIsMobile } from './hooks/useIsMobile'
-import { siteswapInfoHref } from './lib/routes'
+import { searchGlossary } from './lib/glossary'
+import { glossaryHref, siteswapInfoHref } from './lib/routes'
 
 const siteswapInfoApp = apps.find((app) => app.to === '/apps/info')!
 
@@ -138,6 +139,8 @@ function App() {
     [normalizedSearch],
   )
   const showHome = matches(homeLink)
+  // The glossary's terms too, after the pages: a few, enough to find one.
+  const glossaryMatches = searchGlossary(normalizedSearch).slice(0, 5)
 
   const leaveSearch = () => {
     setSearchTerm('')
@@ -149,7 +152,8 @@ function App() {
       ? siteswapInfoHref(searchTerm.trim())
       : [...(showHome ? [homeLink] : []), ...filteredGroups.flatMap(({ items }) => items)]
           .filter((item) => !isExternalLink(item))
-          .map((item) => (item as AppMeta).to)[0]
+          .map((item) => (item as AppMeta).to)
+          .concat(glossaryMatches.map((term) => glossaryHref(term.id)))[0]
     if (!first) return
     navigate(first)
     leaveSearch()
@@ -265,6 +269,18 @@ function App() {
                 items={items}
                 searching={searching}
                 onNavigate={close}
+              />
+            ))}
+            {glossaryMatches.map((term) => (
+              <NavLink
+                key={term.id}
+                component={Link}
+                to={glossaryHref(term.id)}
+                label={term.title}
+                description={term.short}
+                leftSection={<LexiconIcon size={18} />}
+                onClick={leaveSearch}
+                active={location.pathname === glossaryHref(term.id)}
               />
             ))}
           </AppShell.Section>

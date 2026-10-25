@@ -10,7 +10,7 @@ import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react
 import { HTTPError } from 'ky'
 import { StrictMode, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
-import { RouterProvider, createBrowserRouter } from 'react-router-dom'
+import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import App from './App'
 import { authQueries } from './api/auth'
 import { apps, devApps, siteswapToolsOverview } from './appRegistry'
@@ -20,7 +20,15 @@ import { RouterErrorPage } from './components/RouterErrorPage'
 import './index.css'
 import { HomePage } from './pages/HomePage'
 import { MiniAppPage } from './pages/MiniAppPage'
-import { AdminPage, HelpPage, NotFoundPage, ProfilePage, StaticPage } from './pages/lazyPages'
+import {
+  AdminPage,
+  GlossaryTermPage,
+  HelpPage,
+  NotFoundPage,
+  ProfilePage,
+  StaticPage,
+} from './pages/lazyPages'
+import { lexiconHref } from './lib/routes'
 import { clearStaleWasmCaches } from './lib/appUpdate'
 import { emitTourEvent } from './lib/tour'
 
@@ -89,6 +97,9 @@ const router = createBrowserRouter(
         { path: 'jif', element: <StaticPage name="jif" /> },
         { path: 'help', element: <HelpPage /> },
         { path: 'help/:topic', element: <HelpPage /> },
+        // The glossary's index is the Lexicon; its terms are filed under help.
+        { path: 'help/glossary', element: <Navigate to={lexiconHref} replace /> },
+        { path: 'help/glossary/:term', element: <GlossaryTermPage /> },
         ...appRoutes,
         { path: 'apps/projects', element: <LegacyProjectRedirect /> },
         { path: 'apps/projects/:projectId', element: <LegacyProjectRedirect /> },

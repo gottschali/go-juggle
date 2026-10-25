@@ -13,7 +13,9 @@ the order you are likely to meet them.
 - [Why an account](/help/account): what signing in gets you.
 
 The siteswap tools (the generator, the state graph, the animator, ...)
-need no account and no explanation here: open one and play. Patterns
+need no account and no explanation here: open one and play. The words
+they use (prime, excited, orbit, ...) are in the [Lexicon](/apps/lexicon),
+and resting on one wherever it appears shows what it means. Patterns
 travel between animators in [JIF](/jif).
 
 Something unclear or missing? [Tell us below](#feedback), or [open an
