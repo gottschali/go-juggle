@@ -136,6 +136,7 @@ function CriterionSection({ trick }: { trick: Trick }) {
         value={criterion?.bar ?? null}
         siteswap={trick.siteswap}
         presets={barPresets(trick.props)}
+        withLimit={false}
         pending={save.isPending || remove.isPending}
         error={error}
         saveLabel={criterion ? 'Save the bar' : 'Set the bar'}

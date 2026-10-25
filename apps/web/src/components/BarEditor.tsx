@@ -71,6 +71,11 @@ interface BarEditorProps {
   error?: string | null
   /** One-tap bars offered above the fields, e.g. a flash or a qualify. */
   presets?: BarPreset[]
+  /**
+   * Offer a limit as well as a target. A plan entry can cap a trick; the
+   * review bar a session is graded against is always a target to reach.
+   */
+  withLimit?: boolean
 }
 
 const DEFAULT_BAR: Bar = { metric: 'catches', stat: 'best', comparator: 'gte', target: 50 }
@@ -93,12 +98,13 @@ export function BarEditor({
   pending = false,
   error = null,
   presets = [],
+  withLimit = true,
 }: BarEditorProps) {
   const start = value ?? DEFAULT_BAR
   const [metric, setMetric] = useState<Metric>(start.metric)
   const [target, setTarget] = useState<number | ''>(start.target)
   const [stat, setStat] = useState<CriterionStat>(start.stat)
-  const [comparator, setComparator] = useState<Comparator>(start.comparator)
+  const [comparator, setComparator] = useState<Comparator>(withLimit ? start.comparator : 'gte')
   const [side, setSide] = useState<HandSide | ''>(start.side ?? '')
   const [alarm, setAlarm] = useState(savedAlarm)
 
@@ -157,23 +163,25 @@ export function BarEditor({
         ) : null}
       </Stack>
 
-      <Stack gap={2}>
-        <SegmentedControl
-          size="xs"
-          aria-label="Target or limit"
-          value={comparator}
-          onChange={(v) => setComparator(v as Comparator)}
-          data={[
-            { value: 'gte', label: 'Target' },
-            { value: 'lte', label: 'Limit' },
-          ]}
-        />
-        <Text size="xs" c="dimmed">
-          {comparator === 'gte'
-            ? 'Open until the session reaches it, then ticked off.'
-            : 'A budget: respected until it is crossed, and never ticked off.'}
-        </Text>
-      </Stack>
+      {withLimit ? (
+        <Stack gap={2}>
+          <SegmentedControl
+            size="xs"
+            aria-label="Target or limit"
+            value={comparator}
+            onChange={(v) => setComparator(v as Comparator)}
+            data={[
+              { value: 'gte', label: 'Target' },
+              { value: 'lte', label: 'Limit' },
+            ]}
+          />
+          <Text size="xs" c="dimmed">
+            {comparator === 'gte'
+              ? 'Open until the session reaches it, then ticked off.'
+              : 'A budget: respected until it is crossed, and never ticked off.'}
+          </Text>
+        </Stack>
+      ) : null}
 
       {withAlarm ? (
         <Tooltip
