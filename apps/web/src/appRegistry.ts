@@ -9,6 +9,7 @@ import {
   ExplorerIcon,
   GeneratorIcon,
   JugglingCardsIcon,
+  LexiconIcon,
   MatrixIcon,
   MountainsIcon,
   PlzIcon,
@@ -153,6 +154,17 @@ export const siteswapTools: AppMeta[] = [
     pageDescription:
       'Build multiplex juggling patterns from Butler-Choi-Kim-Seo cards, or import a siteswap to see its cards.',
     load: () => import('./components/JugglingCardsPanel'),
+  },
+  {
+    id: 'lexicon',
+    label: 'Lexicon',
+    navLabel: 'Lexicon',
+    to: '/apps/lexicon',
+    Icon: LexiconIcon,
+    description: 'The words of siteswap theory, each in one line.',
+    pageDescription:
+      'The words of siteswap theory, from prime to state graph, each defined in one line. Wherever one appears in the app, resting on it shows its definition.',
+    load: () => import('./components/LexiconPanel'),
   },
 ]
 

@@ -20,7 +20,7 @@ import {
   type DataTableProps,
   type DataTableSortStatus,
 } from 'mantine-datatable'
-import { useRef, type MouseEvent, type ReactNode } from 'react'
+import { isValidElement, useRef, type MouseEvent, type ReactNode } from 'react'
 import { useDisclosure, useLongPress } from '@mantine/hooks'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { SortAscendingIcon, SortDescendingIcon } from '../icons'
@@ -124,8 +124,14 @@ function DataCards<T>({
   const selecting = selectedIds.size > 0
   const pages =
     totalRecords !== undefined && recordsPerPage ? Math.ceil(totalRecords / recordsPerPage) : 0
+  // A title that is an element around its text (a glossary Term) still names the column.
   const label = (c: DataTableColumn<T>) =>
-    typeof c.title === 'string' ? c.title : String(c.accessor)
+    typeof c.title === 'string'
+      ? c.title
+      : isValidElement<{ children?: unknown }>(c.title) &&
+          typeof c.title.props.children === 'string'
+        ? c.title.props.children
+        : String(c.accessor)
 
   return (
     <Stack gap="xs">

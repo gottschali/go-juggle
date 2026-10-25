@@ -1,0 +1,13 @@
+/* A glossary word: the text as it was, with a dashed underline that sets
+   it apart from an ordinary link. */
+.term {
+  color: inherit;
+  text-decoration: underline dashed;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+
+.term:hover {
+  text-decoration-style: solid;
+}

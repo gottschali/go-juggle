@@ -14,3 +14,9 @@ declare const __APP_VERSION__: string
 declare const __APP_COMMIT__: string
 /** When the bundle was built, as an ISO timestamp. */
 declare const __APP_BUILD_TIME__: string
+
+/** The glossary's terms, read and checked by vite.config.ts's `glossary` plugin. */
+declare module 'virtual:glossary' {
+  const terms: import('./lib/glossaryEntry').GlossaryTerm[]
+  export default terms
+}

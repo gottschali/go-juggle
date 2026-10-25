@@ -22,6 +22,7 @@ import { SiteswapLink } from './SiteswapLink'
 import styles from './StateDiagramVisualizer.module.css'
 import { compositeColor, primeColor, warningColor } from '../colors'
 import { siteswapQueries } from '../api/siteswap'
+import { Term } from './Term'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 
@@ -532,10 +533,10 @@ export function StateDiagramVisualizer({
 
       <Box className={styles.legend}>
         <span className={styles.legendItem}>
-          <span className={styles.glyph}>↻</span> ground state
+          <span className={styles.glyph}>↻</span> <Term id="ground-state">ground state</Term>
         </span>
         <span className={styles.legendItem}>
-          <span className={styles.glyph}>·</span> state
+          <span className={styles.glyph}>·</span> <Term id="state">state</Term>
         </span>
         <span className={styles.legendItem}>
           <span className={styles.glyph}>↑ ↓ ← →</span> corridor

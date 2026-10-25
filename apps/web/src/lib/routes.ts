@@ -20,6 +20,12 @@ export const siteswapInfoHref = (pattern: string) =>
 export const helpHref = (topic?: string, section?: string) =>
   `${topic ? `/help/${topic}` : '/help'}${section ? `#${section}` : ''}`
 
+/** A glossary term's page (lib/glossary), filed under the help. */
+export const glossaryHref = (id: string) => `/help/glossary/${id}`
+
+/** The Lexicon: every glossary term on a card. */
+export const lexiconHref = '/apps/lexicon'
+
 /** The static pages, linked from the sidebar's footer and the settings. */
 export const staticPages = [
   { to: '/help', label: 'Help' },

@@ -5,6 +5,7 @@ import type { GeneratedSiteswap } from '../api/types'
 import { applyDirection, compareBy } from '../lib/tableSort'
 import { pageSliceOf } from '../lib/paging'
 import { SiteswapLink } from './SiteswapLink'
+import { Term } from './Term'
 import { PatternPreview } from './PatternPreview'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { neutralColor, yesColor } from '../colors'
@@ -138,7 +139,16 @@ export function GeneratorResultsTable({
           ),
         },
         { accessor: 'props', title: 'Props', sortable: true, textAlign: 'right' },
-        { accessor: 'period', title: 'Period', sortable: true, textAlign: 'right' },
+        {
+          accessor: 'period',
+          title: (
+            <Term link={false} id="period">
+              Period
+            </Term>
+          ),
+          sortable: true,
+          textAlign: 'right',
+        },
         { accessor: 'max_height', title: 'Max height', sortable: true, textAlign: 'right' },
         {
           accessor: 'difficulty',
@@ -149,23 +159,44 @@ export function GeneratorResultsTable({
         },
         {
           accessor: 'is_prime',
-          title: 'Prime',
+          title: (
+            <Term link={false} id="prime">
+              Prime
+            </Term>
+          ),
           sortable: true,
           render: (s) => <YesNo value={s.is_prime} />,
         },
         {
           accessor: 'is_excited',
-          title: 'Excited',
+          title: (
+            <Term link={false} id="excited">
+              Excited
+            </Term>
+          ),
           sortable: true,
           render: (s) => <YesNo value={s.is_excited} />,
         },
         {
           accessor: 'is_single_orbit',
-          title: 'Single orbit',
+          title: (
+            <Term link={false} id="monorb">
+              Single orbit
+            </Term>
+          ),
           sortable: true,
           render: (s) => <YesNo value={s.is_single_orbit} />,
         },
-        { accessor: 'multiplex', title: 'Multiplex', sortable: true, textAlign: 'right' },
+        {
+          accessor: 'multiplex',
+          title: (
+            <Term link={false} id="multiplex">
+              Multiplex
+            </Term>
+          ),
+          sortable: true,
+          textAlign: 'right',
+        },
       ]}
     />
   )

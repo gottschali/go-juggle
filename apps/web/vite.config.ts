@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +12,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import postcssPresetMantine from 'postcss-preset-mantine'
 import postcssSimpleVars from 'postcss-simple-vars'
 import { breakpointCssVariables } from './src/breakpoints'
+import { checkGlossary, parseGlossaryEntry } from './src/lib/glossaryEntry'
 
 // https://vite.dev/config/
 const normalizeBase = (value?: string) => {
@@ -56,6 +57,48 @@ const jifSchema = (): Plugin => {
   }
 }
 
+// The glossary's terms (src/content/glossary/*.md) as `virtual:glossary`:
+// each term's id, title, aliases and one-line definition, but not its
+// article, which the term's page loads on its own. Reading them here is
+// the build-time check: a malformed term or a word naming two terms
+// fails the build, and shows the dev server's error overlay.
+const GLOSSARY_MODULE = 'virtual:glossary'
+const glossary = (): Plugin => {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src/content/glossary')
+  const resolved = `\0${GLOSSARY_MODULE}`
+  return {
+    name: 'glossary',
+    resolveId: (source) => (source === GLOSSARY_MODULE ? resolved : undefined),
+    load(id) {
+      if (id !== resolved) return
+      const terms = readdirSync(dir)
+        .filter((file) => file.endsWith('.md'))
+        .sort()
+        .map((file) => {
+          this.addWatchFile(path.join(dir, file))
+          // The article stays out: the term's page loads it.
+          const { id, title, aliases, short, hasMore } = parseGlossaryEntry(
+            file.slice(0, -'.md'.length),
+            readFileSync(path.join(dir, file), 'utf8'),
+          )
+          return { id, title, aliases, short, hasMore }
+        })
+      checkGlossary(terms)
+      return `export default ${JSON.stringify(terms)}`
+    },
+    // A term added or deleted changes the list, not just one file in it.
+    configureServer(server) {
+      const reload = (file: string) => {
+        if (!file.startsWith(dir)) return
+        const module = server.moduleGraph.getModuleById(resolved)
+        if (module) server.reloadModule(module)
+      }
+      server.watcher.on('add', reload)
+      server.watcher.on('unlink', reload)
+    },
+  }
+}
+
 // Cache-name prefix for the on-demand WASM cache; the app clears the
 // caches older builds left behind (src/lib/appUpdate.ts).
 const WASM_CACHE_PREFIX = 'wasm-'
@@ -85,6 +128,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       jifSchema(),
+      glossary(),
       VitePWA({
         registerType: 'autoUpdate',
         // Register the service worker from a registerSW.js file at the app

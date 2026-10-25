@@ -2,6 +2,7 @@ import { Anchor, Card, Group, SimpleGrid, Stack, Text, ThemeIcon, Title } from '
 import { Link } from 'react-router-dom'
 import { siteswapTools } from '../appRegistry'
 import { siteswapInfoHref } from '../lib/routes'
+import { Term } from '../components/Term'
 
 /**
  * The siteswap tools' front door: what a siteswap is in a few lines, then
@@ -26,7 +27,8 @@ export default function SiteswapToolsPage() {
           draw such patterns, all computed in your browser.
         </Text>
         <Text size="sm" c="dimmed">
-          New to siteswaps? Start with Siteswap Info and type in a pattern.
+          New to <Term id="siteswap">siteswaps</Term>? Start with Siteswap Info and type in a
+          pattern.
         </Text>
       </Stack>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
