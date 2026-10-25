@@ -2,7 +2,8 @@ import { ActionIcon, Anchor, Badge, Button, Group, Stack, Text, Tooltip } from '
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ReviewIcon, SnoozeIcon } from '../icons'
+import { useConstrainedSessionId } from '../context/activeSession'
+import { FilterIcon, ReviewIcon, SnoozeIcon } from '../icons'
 import { snoozeTrick } from '../api/practice'
 import { trickLabel, trickQueries } from '../api/tricks'
 import { reviewQueries } from '../api/reviews'
@@ -97,7 +98,8 @@ function DueRow({ due, onSnoozed }: { due: DueTrick; onSnoozed: () => void }) {
 export function ReviewQueue({ limit = 5 }: { limit?: number }) {
   const queryClient = useQueryClient()
   const [showAll, setShowAll] = useState(false)
-  const query = useQuery(reviewQueries.due(FETCHED))
+  const constrainedBy = useConstrainedSessionId()
+  const query = useQuery(reviewQueries.due(FETCHED, constrainedBy))
   const due = query.data ?? []
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: reviewQueries.all() })
@@ -116,6 +118,13 @@ export function ReviewQueue({ limit = 5 }: { limit?: number }) {
         <Badge size="xs" color={dueColor}>
           {due.length}
         </Badge>
+        {constrainedBy ? (
+          <Tooltip label="Only tricks that keep to this session's constraints">
+            <Badge size="xs" variant="outline" leftSection={<FilterIcon size={10} />}>
+              Constrained
+            </Badge>
+          </Tooltip>
+        ) : null}
       </Group>
       <Stack gap={6} maw={640}>
         {shown.map((d) => (

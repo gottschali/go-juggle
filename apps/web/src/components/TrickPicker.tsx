@@ -1,6 +1,6 @@
 import { Chip, Group, Stack } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ALL_TRICKS_LIMIT,
   createTrick,
@@ -8,7 +8,10 @@ import {
   trickLabel,
   trickQueries,
 } from '../api/tricks'
-import type { SuggestedTrick } from '../api/types'
+import { tagQueries } from '../api/tags'
+import type { SuggestedTrick, TrickConstraints } from '../api/types'
+import { constraintsToFilter } from '../lib/trickConstraints'
+import { filterTricks, isFiltering } from '../lib/trickFilter'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { TrickSearchModal } from './TrickSearchModal'
@@ -34,6 +37,12 @@ interface TrickPickerProps {
   placeholder?: string
   /** Tricks to leave out: the ones a plan or template already names. */
   exclude?: ReadonlySet<string>
+  /**
+   * The session's or routine's training constraints (#147): the tricks
+   * that keep to them come first and fill the chips; the rest stay
+   * pickable, marked as outside them.
+   */
+  constraints?: TrickConstraints
 }
 
 /** How many of the most recently practiced tricks the search offers before anything is typed. */
@@ -53,12 +62,34 @@ export function TrickPicker({
   size = 'xs',
   placeholder = 'Which trick?',
   exclude,
+  constraints,
 }: TrickPickerProps) {
   const queryClient = useQueryClient()
   // Shares its cache with the practice log's other trick lookups.
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
-  const tricks = byRecency(tricksQuery.data ?? []).filter((s) => !exclude?.has(s.trick.id))
-  const chips = tricks.filter((t) => t.lastPracticedAt).slice(0, recent)
+  const available = byRecency(tricksQuery.data ?? []).filter((s) => !exclude?.has(s.trick.id))
+  const filter = useMemo(() => constraintsToFilter(constraints), [constraints])
+  const constrained = isFiltering(filter)
+  const assignmentsQuery = useQuery({
+    ...tagQueries.assignments(),
+    enabled: filter.tagIds.length > 0,
+  })
+  const fitting = useMemo(() => {
+    if (!constrained) return new Set(available.map((t) => t.trick.id))
+    const tagsByTrick = new Map<string, string[]>()
+    for (const a of assignmentsQuery.data ?? [])
+      tagsByTrick.set(a.trickId, [...(tagsByTrick.get(a.trickId) ?? []), a.tagId])
+    return new Set(filterTricks(available, filter, tagsByTrick).map((t) => t.trick.id))
+  }, [available, filter, constrained, assignmentsQuery.data])
+  const tricks = constrained
+    ? [
+        ...available.filter((t) => fitting.has(t.trick.id)),
+        ...available.filter((t) => !fitting.has(t.trick.id)),
+      ]
+    : available
+  const label = (s: SuggestedTrick) =>
+    fitting.has(s.trick.id) ? trickLabel(s.trick) : `${trickLabel(s.trick)} (outside constraints)`
+  const chips = tricks.filter((t) => t.lastPracticedAt && fitting.has(t.trick.id)).slice(0, recent)
 
   const [searching, setSearching] = useState(false)
   const create = useMutation({
@@ -89,7 +120,7 @@ export function TrickPicker({
         size={size}
         placeholder={placeholder}
         aria-label="Trick"
-        data={tricks.map((s) => ({ value: s.trick.id, label: trickLabel(s.trick) }))}
+        data={tricks.map((s) => ({ value: s.trick.id, label: label(s) }))}
         value={value || null}
         onSelect={(id) => {
           const picked = tricks.find((t) => t.trick.id === id)

@@ -95,16 +95,22 @@ func registerReviewRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	plans := service.NewPlanService(deps.DB, deps.Queries, tricks)
 	reviews := service.NewReviewService(deps.DB, deps.Queries, tricks)
+	sessions := service.NewPracticeSessionService(deps.Queries)
 
 	// The review queue (#84): tricks with a schedule that has come due.
 	// Tricks that have never been graded have no schedule to be due on
 	// and come from /tricks/least-recent, the staleness tier of the same
 	// list.
 	huma.Get(api, "/practice-reviews/due", func(ctx context.Context, input *struct {
-		Limit int32 `query:"limit" default:"10" minimum:"1" maximum:"200"`
+		Limit     int32  `query:"limit" default:"10" minimum:"1" maximum:"200"`
+		SessionID string `query:"sessionId" doc:"Keep to this practice session's training constraints, if it has any"`
 	}) (*struct{ Body []dueTrickBody }, error) {
 		user, _ := UserFromContext(ctx)
-		rows, err := reviews.Due(ctx, user.ID, time.Now(), input.Limit)
+		constraints, err := sessionConstraints(ctx, sessions, user.ID, input.SessionID)
+		if err != nil {
+			return nil, err
+		}
+		rows, err := reviews.DueConstrained(ctx, user.ID, time.Now(), input.Limit, constraints)
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}

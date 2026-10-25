@@ -217,6 +217,7 @@ erDiagram
   session_status status
   date scheduled_for
   uuid template_id FK
+  jsonb constraints
 }
 "public.practice_log" {
   uuid id
@@ -369,6 +370,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  jsonb constraints
 }
 "public.practice_template_item" {
   uuid id

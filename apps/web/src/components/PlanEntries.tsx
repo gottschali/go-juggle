@@ -26,7 +26,7 @@ import {
   sortPlanEntries,
   updatePlanEntry,
 } from '../api/plans'
-import type { PlanEntry } from '../api/types'
+import type { PlanEntry, TrickConstraints } from '../api/types'
 import { entryProgress, entryShare, isLimit } from '../lib/bar'
 import { emptySlots, entryMet, planScore } from '../lib/plan'
 import {
@@ -258,6 +258,8 @@ interface PlanEntriesProps {
   editable?: boolean
   /** Offer the tick/skip buttons and a quick log per trick: for a session being practised. */
   live?: boolean
+  /** The session's training constraints, which the trick picker puts first. */
+  constraints?: TrickConstraints
 }
 
 /**
@@ -266,7 +268,12 @@ interface PlanEntriesProps {
  * that has not started and the session it becomes, because a plan is a
  * session without a start (docs/adr/0002).
  */
-export function PlanEntries({ sessionId, editable = true, live = false }: PlanEntriesProps) {
+export function PlanEntries({
+  sessionId,
+  editable = true,
+  live = false,
+  constraints,
+}: PlanEntriesProps) {
   const queryKey = planEntriesKey(sessionId)
   const entriesQuery = useQuery(planQueries.entries(sessionId))
   const tricksQuery = useQuery(trickQueries.readable())
@@ -313,6 +320,7 @@ export function PlanEntries({ sessionId, editable = true, live = false }: PlanEn
         api={api}
         trailing={trailing}
         editable={editable}
+        constraints={constraints}
         emptyText="Nothing planned yet. Add the tricks you mean to practise, in the order you mean to."
       />
       <Group gap="xs">

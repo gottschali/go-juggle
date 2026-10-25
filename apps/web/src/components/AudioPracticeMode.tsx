@@ -118,6 +118,7 @@ export function AudioPracticeMode({
         </Group>
         <TrickPicker
           value={practice.trick?.id ?? ''}
+          constraints={session?.constraints}
           onChange={(id, label) => {
             practice.setTrick(id ? { id, label } : null)
             onTrick(label)

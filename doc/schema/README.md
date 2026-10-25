@@ -15,7 +15,7 @@
 | [public.trick_references](public.trick_references.md) | 8 |  | BASE TABLE |
 | [public.trick_links](public.trick_links.md) | 7 |  | BASE TABLE |
 | [public.trick_notes](public.trick_notes.md) | 6 |  | BASE TABLE |
-| [public.practice_session](public.practice_session.md) | 17 |  | BASE TABLE |
+| [public.practice_session](public.practice_session.md) | 18 |  | BASE TABLE |
 | [public.practice_log](public.practice_log.md) | 19 |  | BASE TABLE |
 | [public.goal](public.goal.md) | 19 |  | BASE TABLE |
 | [public.builtin_seed](public.builtin_seed.md) | 3 |  | BASE TABLE |
@@ -26,7 +26,7 @@
 | [public.practice_criterion](public.practice_criterion.md) | 14 |  | BASE TABLE |
 | [public.trick_review](public.trick_review.md) | 10 |  | BASE TABLE |
 | [public.trick_review_event](public.trick_review_event.md) | 14 |  | BASE TABLE |
-| [public.practice_template](public.practice_template.md) | 12 |  | BASE TABLE |
+| [public.practice_template](public.practice_template.md) | 13 |  | BASE TABLE |
 | [public.practice_template_item](public.practice_template_item.md) | 18 |  | BASE TABLE |
 | [public.practice_reading](public.practice_reading.md) | 14 |  | VIEW |
 | [public.trick_rate](public.trick_rate.md) | 5 |  | BASE TABLE |
@@ -313,6 +313,7 @@ erDiagram
   session_status status
   date scheduled_for
   uuid template_id FK
+  jsonb constraints
 }
 "public.practice_log" {
   uuid id
@@ -470,6 +471,7 @@ erDiagram
   uuid updated_by FK
   timestamp_with_time_zone deleted_at
   uuid deleted_by FK
+  jsonb constraints
 }
 "public.practice_template_item" {
   uuid id

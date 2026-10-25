@@ -83,3 +83,10 @@ UPDATE practice_session SET deleted_at = $2, deleted_by = $3, updated_at = $2, u
 UPDATE practice_session SET started_at = $2, ended_at = $3, updated_at = $4, updated_by = $5
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
+
+-- name: SetPracticeSessionConstraints :one
+-- A session's constraints for training, planned or running; NULL clears them.
+UPDATE practice_session
+SET constraints = sqlc.narg(constraints), updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(updated_by)
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL
+RETURNING *;

@@ -35,6 +35,23 @@ when there is no bar to read or when you disagree with what was read.
 The [review queue](/apps/practice-log) lists what is due, and a trick's
 page shows its whole schedule and every grading it got.
 
+## Constraints
+
+A plan or a session can carry **constraints**: the tricks it should stick
+to, for an easy day or a room with a low ceiling. Set them with the same
+filters as the [trick library](/help/tricks#searching-and-filtering): prop
+count, difficulty, tags, period, the throw heights a pattern must use or
+leave out, its kind, and so on. At most five balls with a 4 in the pattern
+is one example.
+
+While a session has constraints, its review slots are filled only with
+tricks that keep to them, and so are the suggestions and the review queue
+on the practice page. The trick pickers list the fitting tricks first and
+mark the rest. You can still log any trick you like.
+
+A routine can carry constraints too. Every plan made from it starts with
+them, and saving a session as a routine keeps its constraints.
+
 ## Routines
 
 A routine is a plan you keep and run again: a warmup, the tricks you are

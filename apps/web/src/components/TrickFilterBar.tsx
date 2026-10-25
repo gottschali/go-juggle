@@ -1,17 +1,8 @@
-import { Button, Group, MultiSelect, SimpleGrid, Text } from '@mantine/core'
+import { Button, Group, MultiSelect, Text } from '@mantine/core'
 import { useMemo, useState } from 'react'
 import type { Tag } from '../api/types'
 import { FilterIcon, ResetIcon } from '../icons'
-import type { HeightState } from '../lib/heightStates'
-import {
-  emptyPatternFilter,
-  KIND_FIELDS,
-  patternField,
-  patternFilterCount,
-  PROPERTY_FIELDS,
-  type FlagFieldKey,
-  type PatternFilter,
-} from '../lib/patternFilter'
+import { emptyPatternFilter, patternFilterCount, type PatternFilter } from '../lib/patternFilter'
 import { compilePatternQuery, looseOptionsFilter } from '../lib/search'
 import {
   advancedFilterCount,
@@ -21,14 +12,10 @@ import {
   MIN_DIFFICULTY,
   type TrickFilter,
 } from '../lib/trickFilter'
-import { FilterCompare } from './filters/FilterCompare'
 import { FilterDialog } from './filters/FilterDialog'
-import { FilterModeRadio } from './filters/FilterModeRadio'
-import { FilterPeriod } from './filters/FilterPeriod'
 import { FilterRange } from './filters/FilterRange'
 import { FilterSearch } from './filters/FilterSearch'
-import { HeightFilter } from './filters/HeightFilter'
-import { PatternConditions } from './filters/PatternConditions'
+import { PatternFilterFields } from './filters/PatternFilterFields'
 
 interface TrickFilterBarProps {
   filter: TrickFilter
@@ -150,22 +137,6 @@ function TrickAdvancedFilters({
   onChange: (value: PatternFilter) => void
   maxHeight: number
 }) {
-  const set = (patch: Partial<PatternFilter>) => onChange({ ...value, ...patch })
-  const modeRadio = (key: FlagFieldKey) => {
-    const field = patternField(key)
-    return (
-      <FilterModeRadio
-        key={key}
-        label={field.label}
-        description={field.description}
-        value={value.modes[key] ?? 'include'}
-        onChange={(mode) => set({ modes: { ...value.modes, [key]: mode } })}
-        inline
-      />
-    )
-  }
-  const setHeight = (height: number, state: HeightState) =>
-    set({ heights: { ...value.heights, [height]: state } })
   return (
     <FilterDialog
       opened={opened}
@@ -174,21 +145,7 @@ function TrickAdvancedFilters({
       onReset={() => onChange(emptyPatternFilter)}
       canReset={patternFilterCount(value) > 0}
     >
-      <FilterPeriod value={value.period} onChange={(period) => set({ period })} />
-      {/* No reset of its own: the dialog's resets the pattern filters together. */}
-      <HeightFilter min={0} max={maxHeight} states={value.heights} onSetState={setHeight} />
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" verticalSpacing="xs">
-        {KIND_FIELDS.map(modeRadio)}
-        {PROPERTY_FIELDS.map(modeRadio)}
-      </SimpleGrid>
-      <FilterCompare
-        label="Multiplex size"
-        description="Most props one hand throws at once; ≤ 1 leaves multiplex out"
-        value={value.multiplex}
-        onChange={(multiplex) => set({ multiplex })}
-        min={1}
-      />
-      <PatternConditions value={value.custom} onChange={(custom) => set({ custom })} />
+      <PatternFilterFields value={value} onChange={onChange} maxHeight={maxHeight} />
       <Text size="xs" c="dimmed">
         These read the facts of a trick's siteswap, so a trick without one drops out while any is
         set. The filter bar still applies.

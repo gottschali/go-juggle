@@ -9,6 +9,7 @@ import type {
   PracticeLog,
   PracticeSession,
   SuggestedTrick,
+  TrickConstraints,
 } from './types'
 
 export const fetchPracticeSessions = async (): Promise<PracticeSession[]> =>
@@ -45,6 +46,15 @@ export const updatePracticeSession = async (
   fields: { location?: string; note?: string },
 ): Promise<PracticeSession> =>
   apiClient.patch(`practice-sessions/${id}`, { json: fields }).json<PracticeSession>()
+
+/** Sets a session's training constraints (#147), planned or running; undefined clears them. */
+export const setSessionConstraints = async (
+  id: string,
+  constraints: TrickConstraints | undefined,
+): Promise<PracticeSession> =>
+  apiClient
+    .put(`practice-sessions/${id}/constraints`, { json: constraints ? { constraints } : {} })
+    .json<PracticeSession>()
 
 export const deletePracticeSession = async (id: string): Promise<void> => {
   await apiClient.delete(`practice-sessions/${id}`)
@@ -122,9 +132,12 @@ export const fetchTrickPattern = async (trickId: string): Promise<PatternStats> 
 export const fetchLeastRecentlyPracticed = async (
   limit = 5,
   excludeSnoozed = false,
+  sessionId?: string,
 ): Promise<SuggestedTrick[]> =>
   apiClient
-    .get('tricks/least-recent', { searchParams: { limit, excludeSnoozed } })
+    .get('tricks/least-recent', {
+      searchParams: { limit, excludeSnoozed, ...(sessionId ? { sessionId } : {}) },
+    })
     .json<SuggestedTrick[]>()
 
 /** Hides a trick from the practice suggestions for the user's snooze length; resolves to when it comes back. */

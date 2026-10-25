@@ -15,8 +15,10 @@ import type { DueTrick, PlanEntry, Review, ReviewGrade } from './types'
  * come from `fetchLeastRecentlyPracticed`, the staleness tier of the same
  * list.
  */
-export const fetchDueReviews = async (limit = 10): Promise<DueTrick[]> =>
-  apiClient.get('practice-reviews/due', { searchParams: { limit } }).json<DueTrick[]>()
+export const fetchDueReviews = async (limit = 10, sessionId?: string): Promise<DueTrick[]> =>
+  apiClient
+    .get('practice-reviews/due', { searchParams: { limit, ...(sessionId ? { sessionId } : {}) } })
+    .json<DueTrick[]>()
 
 /** A trick's schedule and the gradings behind it, newest first. */
 export const fetchTrickReview = async (trickId: string, history = 20): Promise<Review> =>
@@ -48,8 +50,12 @@ const key = ['reviews'] as const
 export const reviewQueries = {
   /** Every review read: a grade changes both the queue and the trick's schedule. */
   all: () => key,
-  due: (limit: number) =>
-    queryOptions({ queryKey: [...key, 'due', limit], queryFn: () => fetchDueReviews(limit) }),
+  /** The due queue; with a session id, kept to that session's training constraints. */
+  due: (limit: number, sessionId?: string) =>
+    queryOptions({
+      queryKey: [...key, 'due', limit, sessionId ?? null],
+      queryFn: () => fetchDueReviews(limit, sessionId),
+    }),
   forTrick: (trickId: string, history = 20) =>
     queryOptions({
       queryKey: [...key, 'trick', trickId, history],

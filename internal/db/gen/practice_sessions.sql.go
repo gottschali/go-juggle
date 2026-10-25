@@ -14,7 +14,7 @@ import (
 const createPlannedSession = `-- name: CreatePlannedSession :one
 INSERT INTO practice_session (id, user_id, status, scheduled_for, template_id, location, note, created_at, created_by, updated_at, updated_by)
 VALUES ($1, $2, 'planned', $3, $4, $5, $6, $7, $8, $7, $8)
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
 type CreatePlannedSessionParams struct {
@@ -61,6 +61,7 @@ func (q *Queries) CreatePlannedSession(ctx context.Context, arg CreatePlannedSes
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }
@@ -68,7 +69,7 @@ func (q *Queries) CreatePlannedSession(ctx context.Context, arg CreatePlannedSes
 const createPracticeSession = `-- name: CreatePracticeSession :one
 INSERT INTO practice_session (id, user_id, status, started_at, location, note, created_at, created_by, updated_at, updated_by)
 VALUES ($1, $2, 'active', $3, $4, $5, $6, $7, $6, $7)
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
 type CreatePracticeSessionParams struct {
@@ -112,6 +113,7 @@ func (q *Queries) CreatePracticeSession(ctx context.Context, arg CreatePracticeS
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }
@@ -124,7 +126,7 @@ SET status = 'done',
     paused_at = NULL,
     updated_at = $2, updated_by = $3
 WHERE id = $4 AND deleted_at IS NULL
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
 type EndPracticeSessionParams struct {
@@ -161,12 +163,13 @@ func (q *Queries) EndPracticeSession(ctx context.Context, arg EndPracticeSession
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }
 
 const getPracticeSession = `-- name: GetPracticeSession :one
-SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id FROM practice_session WHERE id = $1 AND deleted_at IS NULL
+SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints FROM practice_session WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error) {
@@ -190,12 +193,13 @@ func (q *Queries) GetPracticeSession(ctx context.Context, id pgtype.UUID) (Pract
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }
 
 const getUpNextSession = `-- name: GetUpNextSession :one
-SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id FROM practice_session
+SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints FROM practice_session
 WHERE user_id = $1 AND status = 'planned' AND scheduled_for IS NULL AND deleted_at IS NULL
 `
 
@@ -220,12 +224,13 @@ func (q *Queries) GetUpNextSession(ctx context.Context, userID pgtype.UUID) (Pra
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }
 
 const listPlannedSessions = `-- name: ListPlannedSessions :many
-SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id FROM practice_session
+SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints FROM practice_session
 WHERE user_id = $1 AND status = 'planned' AND deleted_at IS NULL
 ORDER BY scheduled_for ASC NULLS LAST, created_at ASC
 `
@@ -259,6 +264,7 @@ func (q *Queries) ListPlannedSessions(ctx context.Context, userID pgtype.UUID) (
 			&i.Status,
 			&i.ScheduledFor,
 			&i.TemplateID,
+			&i.Constraints,
 		); err != nil {
 			return nil, err
 		}
@@ -271,7 +277,7 @@ func (q *Queries) ListPlannedSessions(ctx context.Context, userID pgtype.UUID) (
 }
 
 const listPracticeSessionsByUser = `-- name: ListPracticeSessionsByUser :many
-SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id FROM practice_session
+SELECT id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints FROM practice_session
 WHERE user_id = $1 AND status <> 'planned' AND deleted_at IS NULL
 ORDER BY started_at DESC
 `
@@ -305,6 +311,7 @@ func (q *Queries) ListPracticeSessionsByUser(ctx context.Context, userID pgtype.
 			&i.Status,
 			&i.ScheduledFor,
 			&i.TemplateID,
+			&i.Constraints,
 		); err != nil {
 			return nil, err
 		}
@@ -319,7 +326,7 @@ func (q *Queries) ListPracticeSessionsByUser(ctx context.Context, userID pgtype.
 const pausePracticeSession = `-- name: PausePracticeSession :one
 UPDATE practice_session SET paused_at = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND deleted_at IS NULL AND status = 'active' AND paused_at IS NULL
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
 type PausePracticeSessionParams struct {
@@ -355,6 +362,7 @@ func (q *Queries) PausePracticeSession(ctx context.Context, arg PausePracticeSes
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }
@@ -365,7 +373,7 @@ SET paused_seconds = paused_seconds + GREATEST(0, EXTRACT(EPOCH FROM $1::timesta
     paused_at = NULL,
     updated_at = $2, updated_by = $3
 WHERE id = $4 AND deleted_at IS NULL AND status = 'active' AND paused_at IS NOT NULL
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
 type ResumePracticeSessionParams struct {
@@ -401,6 +409,53 @@ func (q *Queries) ResumePracticeSession(ctx context.Context, arg ResumePracticeS
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
+	)
+	return i, err
+}
+
+const setPracticeSessionConstraints = `-- name: SetPracticeSessionConstraints :one
+UPDATE practice_session
+SET constraints = $1, updated_at = $2, updated_by = $3
+WHERE id = $4 AND deleted_at IS NULL
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
+`
+
+type SetPracticeSessionConstraintsParams struct {
+	Constraints []byte             `json:"constraints"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	UpdatedBy   pgtype.UUID        `json:"updated_by"`
+	ID          pgtype.UUID        `json:"id"`
+}
+
+// A session's constraints for training, planned or running; NULL clears them.
+func (q *Queries) SetPracticeSessionConstraints(ctx context.Context, arg SetPracticeSessionConstraintsParams) (PracticeSession, error) {
+	row := q.db.QueryRow(ctx, setPracticeSessionConstraints,
+		arg.Constraints,
+		arg.UpdatedAt,
+		arg.UpdatedBy,
+		arg.ID,
+	)
+	var i PracticeSession
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.Location,
+		&i.Note,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.DeletedAt,
+		&i.DeletedBy,
+		&i.PausedAt,
+		&i.PausedSeconds,
+		&i.Status,
+		&i.ScheduledFor,
+		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }
@@ -425,7 +480,7 @@ UPDATE practice_session
 SET status = 'active', started_at = $1,
     updated_at = $2, updated_by = $3
 WHERE id = $4 AND status = 'planned' AND deleted_at IS NULL
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
 type StartPlannedSessionParams struct {
@@ -462,6 +517,7 @@ func (q *Queries) StartPlannedSession(ctx context.Context, arg StartPlannedSessi
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }
@@ -469,7 +525,7 @@ func (q *Queries) StartPlannedSession(ctx context.Context, arg StartPlannedSessi
 const updatePlannedSessionSchedule = `-- name: UpdatePlannedSessionSchedule :one
 UPDATE practice_session SET scheduled_for = $2, updated_at = $3, updated_by = $4
 WHERE id = $1 AND status = 'planned' AND deleted_at IS NULL
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
 type UpdatePlannedSessionScheduleParams struct {
@@ -505,6 +561,7 @@ func (q *Queries) UpdatePlannedSessionSchedule(ctx context.Context, arg UpdatePl
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }
@@ -512,7 +569,7 @@ func (q *Queries) UpdatePlannedSessionSchedule(ctx context.Context, arg UpdatePl
 const updatePracticeSessionDetails = `-- name: UpdatePracticeSessionDetails :one
 UPDATE practice_session SET location = $2, note = $3, updated_at = $4, updated_by = $5
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
 type UpdatePracticeSessionDetailsParams struct {
@@ -550,6 +607,7 @@ func (q *Queries) UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePr
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }
@@ -557,7 +615,7 @@ func (q *Queries) UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePr
 const updatePracticeSessionTimes = `-- name: UpdatePracticeSessionTimes :one
 UPDATE practice_session SET started_at = $2, ended_at = $3, updated_at = $4, updated_by = $5
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id
+RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
 type UpdatePracticeSessionTimesParams struct {
@@ -595,6 +653,7 @@ func (q *Queries) UpdatePracticeSessionTimes(ctx context.Context, arg UpdatePrac
 		&i.Status,
 		&i.ScheduledFor,
 		&i.TemplateID,
+		&i.Constraints,
 	)
 	return i, err
 }

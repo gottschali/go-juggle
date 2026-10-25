@@ -129,6 +129,7 @@ erDiagram
   session_status status
   date scheduled_for
   uuid template_id FK
+  jsonb constraints
 }
 ```
 

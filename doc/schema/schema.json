@@ -1712,6 +1712,11 @@
           "name": "template_id",
           "type": "uuid",
           "nullable": true
+        },
+        {
+          "name": "constraints",
+          "type": "jsonb",
+          "nullable": true
         }
       ],
       "indexes": [
@@ -3705,6 +3710,11 @@
         {
           "name": "deleted_by",
           "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "constraints",
+          "type": "jsonb",
           "nullable": true
         }
       ],

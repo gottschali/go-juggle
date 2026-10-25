@@ -2,6 +2,7 @@ import {
   ActionIcon,
   Alert,
   Anchor,
+  Badge,
   Button,
   Group,
   Stack,
@@ -15,6 +16,7 @@ import {
 import {
   BackIcon,
   DeleteIcon,
+  FilterIcon,
   PlanIcon,
   PlayIcon,
   SessionEndedIcon,
@@ -34,6 +36,7 @@ import {
   deletePracticeLog,
   deletePracticeSession,
   practiceQueries,
+  setSessionConstraints,
   snoozeTrick,
   unsnoozeTrick,
   updatePracticeSession,
@@ -43,10 +46,10 @@ import { settingsQueries } from '../api/settings'
 import type { PracticeLog, PracticeSession, Trick } from '../api/types'
 import { formatDuration, formatLogValue } from '../lib/duration'
 import { truncate } from '../lib/text'
-import { invalidatePracticeData } from '../lib/invalidate'
+import { invalidateConstraints, invalidatePracticeData } from '../lib/invalidate'
 import { isPaused, practicedSeconds, startedOverADayAgo } from '../lib/practiceSession'
 import { uuidv7 } from '../lib/uuid'
-import { useActiveSession } from '../context/activeSession'
+import { useActiveSession, useConstrainedSessionId } from '../context/activeSession'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
 import { HandSideBadge } from './HandSide'
@@ -65,6 +68,7 @@ import { SessionControls } from './SessionControls'
 import { SessionTimesEditor } from './SessionTimesEditor'
 import { TemplateDetail } from './TemplateDetail'
 import { NewTemplateModal } from './TemplateForm'
+import { TrainingConstraints } from './TrainingConstraints'
 import { trickHref, sessionHref } from '../lib/routes'
 import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
 import { statsQueries } from '../api/stats'
@@ -87,9 +91,21 @@ const SUGGESTION_COUNT = 3
  * quick-log form and a snooze button that hides it for a while (a month
  * by default, set in the user's settings).
  */
+/** Says a suggestion list keeps to the running session's training constraints. */
+function ConstrainedNote() {
+  return (
+    <Tooltip label="Only tricks that keep to this session's constraints">
+      <Badge size="xs" variant="outline" leftSection={<FilterIcon size={10} />}>
+        Constrained
+      </Badge>
+    </Tooltip>
+  )
+}
+
 function Suggestions() {
   const queryClient = useQueryClient()
-  const query = useQuery(trickQueries.leastRecent(SUGGESTION_COUNT, true))
+  const constrainedBy = useConstrainedSessionId()
+  const query = useQuery(trickQueries.leastRecent(SUGGESTION_COUNT, true, constrainedBy))
   const settingsQuery = useQuery(settingsQueries.current())
   const [snoozed, setSnoozed] = useState<{ trick: Trick; until: string } | null>(null)
   const refresh = () => queryClient.invalidateQueries({ queryKey: trickQueries.allLeastRecent() })
@@ -118,6 +134,7 @@ function Suggestions() {
         <Text size="sm" fw={500}>
           Haven't practiced in a while
         </Text>
+        {constrainedBy ? <ConstrainedNote /> : null}
       </Group>
       {/* Rows rather than a fixed table: on a phone the name and the form
           wrap onto two lines, and the snooze button keeps its own column. */}
@@ -539,6 +556,17 @@ function SessionDetail({
 
       {session ? <SessionTimesEditor key={session.updatedAt} session={session} /> : null}
 
+      {session ? (
+        <TrainingConstraints
+          value={session.constraints}
+          readOnly={session.endedAt !== null}
+          onSave={async (constraints) => {
+            await setSessionConstraints(session.id, constraints)
+            invalidateConstraints(queryClient)
+          }}
+        />
+      ) : null}
+
       {/* The plan the session is practising: the same entries it was
           planned with, now reading their progress from the logs. */}
       <Stack gap={4}>
@@ -551,6 +579,7 @@ function SessionDetail({
         <PlanEntries
           sessionId={sessionId}
           live={session !== undefined && session.endedAt === null}
+          constraints={session?.constraints}
         />
       </Stack>
 

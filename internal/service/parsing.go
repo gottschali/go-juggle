@@ -96,7 +96,7 @@ func ParseFilter(filterStr string) ([]FilterSpec, error) {
 		}
 
 		// Validate filter type
-		if !slices.Contains([]string{"include", "exclude", "only"}, filterTypeStr) {
+		if !slices.Contains([]string{string(FilterInclude), string(FilterExclude), string(FilterOnly)}, filterTypeStr) {
 			return nil, fmt.Errorf("invalid filter type: %s (valid: include, exclude, only)", filterTypeStr)
 		}
 

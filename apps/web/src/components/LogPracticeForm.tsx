@@ -132,6 +132,7 @@ export function LogPracticeForm({
       {fixedTrickId ? null : (
         <TrickPicker
           value={trickId}
+          constraints={sessionId === running.session?.id ? running.session?.constraints : undefined}
           onChange={(id) => {
             setTrickId(id)
             // Another trick has another bar, so it gets to pick again.

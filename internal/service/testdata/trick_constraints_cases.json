@@ -1,0 +1,129 @@
+{
+  "comment": "Training constraints (#147), matched by service.TrickConstraints (Go) and lib/trickFilter.ts (TypeScript). Both suites run every case, so the two filters keep to one meaning. `fields` is every pattern field key both sides must know.",
+  "fields": [
+    "async", "sync", "multiplex", "passing", "prime", "excited", "scramblable",
+    "period", "props", "maxHeight", "multiplexSize", "jugglers", "orbits", "primeParts",
+    "heuristicDifficulty", "catchesPerMinute"
+  ],
+  "tricks": {
+    "cascade": {
+      "props": 3, "difficulty": 1, "tagIds": ["warmup"],
+      "pattern": { "props": 3, "period": 1, "maxHeight": 3, "heights": [3], "multiplex": 1, "jugglers": 1,
+        "isExcited": false, "isPrime": true, "isMultiplex": false, "isSync": false, "isPassing": false,
+        "orbits": ["3", "3", "3"], "isScramblable": true, "difficulty": 1, "catchesPerPeriod": 1,
+        "catchesPerMinute": 160, "composition": [] }
+    },
+    "531": {
+      "props": 3, "difficulty": 3, "tagIds": [],
+      "pattern": { "props": 3, "period": 3, "maxHeight": 5, "heights": [1, 3, 5], "multiplex": 1, "jugglers": 1,
+        "isExcited": false, "isPrime": true, "isMultiplex": false, "isSync": false, "isPassing": false,
+        "orbits": ["51", "3", "51"], "isScramblable": false, "difficulty": 3.2, "catchesPerPeriod": 3,
+        "catchesPerMinute": 170, "composition": [] }
+    },
+    "744": {
+      "props": 5, "difficulty": 7, "tagIds": ["technical"],
+      "pattern": { "props": 5, "period": 3, "maxHeight": 7, "heights": [4, 7], "multiplex": 1, "jugglers": 1,
+        "isExcited": true, "isPrime": true, "isMultiplex": false, "isSync": false, "isPassing": false,
+        "orbits": ["744", "744", "744", "744", "744"], "isScramblable": false, "difficulty": 6,
+        "catchesPerPeriod": 3, "catchesPerMinute": 150, "composition": [] }
+    },
+    "box": {
+      "props": 3, "difficulty": 4, "tagIds": ["warmup", "technical"],
+      "pattern": { "props": 3, "period": 2, "maxHeight": 4, "heights": [2, 4], "multiplex": 1, "jugglers": 1,
+        "isExcited": false, "isPrime": false, "isMultiplex": false, "isSync": true, "isPassing": false,
+        "orbits": [], "isScramblable": false, "difficulty": 420, "catchesPerPeriod": 4,
+        "catchesPerMinute": 186, "composition": [] }
+    },
+    "multiplex": {
+      "props": 4, "difficulty": null, "tagIds": [],
+      "pattern": { "props": 4, "period": 3, "maxHeight": 3, "heights": [3], "multiplex": 2, "jugglers": 1,
+        "isExcited": false, "isPrime": false, "isMultiplex": true, "isSync": false, "isPassing": false,
+        "orbits": [], "isScramblable": false, "difficulty": 420, "catchesPerPeriod": 2,
+        "catchesPerMinute": 150, "composition": [] }
+    },
+    "long": {
+      "props": 9, "difficulty": 10, "tagIds": [],
+      "pattern": { "props": 9, "period": 15, "maxHeight": 9, "heights": [9], "multiplex": 1, "jugglers": 1,
+        "isExcited": false, "isPrime": false, "isMultiplex": false, "isSync": false, "isPassing": false,
+        "orbits": ["9"], "isScramblable": true, "difficulty": 9, "catchesPerPeriod": 15,
+        "catchesPerMinute": 120, "composition": ["9", "9"] }
+    },
+    "mills mess": { "props": 3, "difficulty": 5, "tagIds": ["warmup"], "pattern": null },
+    "no props": { "props": null, "difficulty": null, "tagIds": [], "pattern": null }
+  },
+  "cases": [
+    {
+      "name": "no constraints keep everything",
+      "constraints": {},
+      "keep": ["cascade", "531", "744", "box", "multiplex", "long", "mills mess", "no props"]
+    },
+    {
+      "name": "at most five balls and a 4 in the pattern (#147's example)",
+      "constraints": { "props": [1, 2, 3, 4, 5], "pattern": { "heights": { "4": "must" } } },
+      "keep": ["744", "box"]
+    },
+    {
+      "name": "prop counts, a trick without one dropping out",
+      "constraints": { "props": [3] },
+      "keep": ["cascade", "531", "box", "mills mess"]
+    },
+    {
+      "name": "every tag given",
+      "constraints": { "tagIds": ["warmup", "technical"] },
+      "keep": ["box"]
+    },
+    {
+      "name": "a difficulty range drops tricks without one",
+      "constraints": { "difficulty": [1, 4] },
+      "keep": ["cascade", "531", "box"]
+    },
+    {
+      "name": "any pattern filter drops tricks without a siteswap",
+      "constraints": { "pattern": { "heights": { "8": "exclude" } } },
+      "keep": ["cascade", "531", "744", "box", "multiplex", "long"]
+    },
+    {
+      "name": "kinds: async only",
+      "constraints": { "pattern": { "modes": { "async": "only" } } },
+      "keep": ["cascade", "531", "744", "multiplex", "long"]
+    },
+    {
+      "name": "kinds: no multiplex, ground state only",
+      "constraints": { "pattern": { "modes": { "multiplex": "exclude", "excited": "exclude" } } },
+      "keep": ["cascade", "531", "box", "long"]
+    },
+    {
+      "name": "period range, open at the top",
+      "constraints": { "pattern": { "period": { "mode": "range", "range": [3, 12], "values": [], "parity": "any" } } },
+      "keep": ["531", "744", "multiplex", "long"]
+    },
+    {
+      "name": "period range with a closed top",
+      "constraints": { "pattern": { "period": { "mode": "range", "range": [2, 11], "values": [], "parity": "any" } } },
+      "keep": ["531", "744", "box", "multiplex"]
+    },
+    {
+      "name": "specific periods, odd only",
+      "constraints": { "pattern": { "period": { "mode": "values", "range": [1, 12], "values": [1, 2, 3], "parity": "odd" } } },
+      "keep": ["cascade", "531", "744", "multiplex"]
+    },
+    {
+      "name": "multiplex size at most one",
+      "constraints": { "pattern": { "multiplex": { "op": "<=", "value": 1 } } },
+      "keep": ["cascade", "531", "744", "box", "long"]
+    },
+    {
+      "name": "custom conditions: one orbit, scramblable",
+      "constraints": { "pattern": { "custom": [
+        { "field": "orbits", "op": "=", "value": 1 },
+        { "field": "scramblable", "op": "=", "value": 1 }
+      ] } },
+      "keep": ["cascade", "long"]
+    },
+    {
+      "name": "custom condition on a measure",
+      "constraints": { "pattern": { "custom": [{ "field": "catchesPerMinute", "op": ">", "value": 165 }] } },
+      "keep": ["531", "box"]
+    }
+  ]
+}

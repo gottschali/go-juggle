@@ -10,13 +10,20 @@ interface FilterDialogProps {
   onReset?: () => void
   /** Greys the reset button out while nothing in the dialog narrows anything. */
   canReset?: boolean
+  /**
+   * For filters that are saved rather than applied as they change (a
+   * session's constraints): Done runs this, and closing otherwise discards.
+   */
+  onDone?: () => void
+  doneLoading?: boolean
   children: ReactNode
 }
 
 /**
  * The shell an advanced filter dialog shares: a titled modal with its
  * options stacked, a reset for all of them, and a way out. The filters
- * apply as they change, so closing the dialog only puts it away.
+ * apply as they change, so closing the dialog only puts it away, unless
+ * onDone saves them instead.
  */
 export function FilterDialog({
   opened,
@@ -24,6 +31,8 @@ export function FilterDialog({
   title = 'Filters',
   onReset,
   canReset = true,
+  onDone,
+  doneLoading = false,
   children,
 }: FilterDialogProps) {
   return (
@@ -49,7 +58,9 @@ export function FilterDialog({
               Reset
             </Button>
           ) : null}
-          <Button onClick={onClose}>Done</Button>
+          <Button onClick={onDone ?? onClose} loading={doneLoading}>
+            Done
+          </Button>
         </Group>
       </Stack>
     </Modal>
