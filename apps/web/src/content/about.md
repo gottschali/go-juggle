@@ -10,7 +10,7 @@ Patterns travel between animators in [JIF](/jif), the Juggling Interchange Forma
 
 ## Get in touch
 
-Found a bug or have an idea? [Open an issue](https://github.com/gottschali/go-juggle/issues), or reach out to [@gottschali](https://github.com/gottschali) on GitHub.
+Found a bug or have an idea? [Send us feedback](#feedback) at the end of this page, [open an issue](https://github.com/gottschali/go-juggle/issues), or reach out to [@gottschali](https://github.com/gottschali) on GitHub.
 
 ## More juggling on the web
 

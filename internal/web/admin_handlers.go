@@ -39,6 +39,18 @@ type adminUserBody struct {
 	Logs       int64   `json:"logs" doc:"Practice logs"`
 }
 
+type adminFeedbackBody struct {
+	ID         string  `json:"id"`
+	Message    string  `json:"message"`
+	Email      *string `json:"email" doc:"The address a sender without an account left, if any"`
+	Username   *string `json:"username" doc:"The sender's account, if they were signed in"`
+	UserEmail  *string `json:"userEmail" doc:"That account's email"`
+	Page       string  `json:"page"`
+	UserAgent  string  `json:"userAgent"`
+	CreatedAt  string  `json:"createdAt"`
+	ResolvedAt *string `json:"resolvedAt"`
+}
+
 func adminStatus(err error) error {
 	if errors.Is(err, service.ErrNotAdmin) {
 		return huma.Error403Forbidden("admins only")
@@ -132,4 +144,44 @@ func registerAdminRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		resp.Body.Password = password
 		return resp, nil
 	}, requireAuth(api, auth))
+
+	huma.Get(api, "/admin/feedback", func(ctx context.Context, input *struct {
+		Resolved bool  `query:"resolved" doc:"Include the resolved messages too"`
+		Limit    int32 `query:"limit" minimum:"1" maximum:"500" default:"200"`
+	}) (*struct{ Body []adminFeedbackBody }, error) {
+		user, _ := UserFromContext(ctx)
+		rows, err := admins.Feedback(ctx, user, input.Resolved, input.Limit)
+		if err != nil {
+			return nil, adminStatus(err)
+		}
+		body := make([]adminFeedbackBody, len(rows))
+		for i, r := range rows {
+			body[i] = adminFeedbackBody{
+				ID: pgUUID(r.ID), Message: r.Message, Email: pgText(r.Email), Username: pgText(r.Username),
+				UserEmail: pgText(r.UserEmail), Page: r.Page, UserAgent: r.UserAgent,
+				CreatedAt: pgTime(r.CreatedAt), ResolvedAt: pgTimeOptional(r.ResolvedAt),
+			}
+		}
+		return &struct{ Body []adminFeedbackBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
+	setResolved := func(resolved bool) func(ctx context.Context, input *struct {
+		ID string `path:"id"`
+	}) (*struct{}, error) {
+		return func(ctx context.Context, input *struct {
+			ID string `path:"id"`
+		}) (*struct{}, error) {
+			user, _ := UserFromContext(ctx)
+			id, err := parseUUID(input.ID)
+			if err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+			if err := admins.SetFeedbackResolved(ctx, user, id, resolved); err != nil {
+				return nil, adminStatus(err)
+			}
+			return &struct{}{}, nil
+		}
+	}
+	huma.Put(api, "/admin/feedback/{id}/resolved", setResolved(true), requireAuth(api, auth))
+	huma.Delete(api, "/admin/feedback/{id}/resolved", setResolved(false), requireAuth(api, auth))
 }

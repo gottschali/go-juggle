@@ -11,6 +11,7 @@ import {
   Paper,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -18,7 +19,14 @@ import {
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { adminQueries, resetUserPassword, setUserBanned, type AdminUser } from '../api/admin'
+import {
+  adminQueries,
+  resetUserPassword,
+  setFeedbackResolved,
+  setUserBanned,
+  type AdminFeedback,
+  type AdminUser,
+} from '../api/admin'
 import { errorMessage } from '../api/auth'
 import { TimeBarChart } from '../components/charts/TimeBarChart'
 import { ResponsiveDataTable } from '../components/ResponsiveDataTable'
@@ -31,6 +39,7 @@ import {
   MoreIcon,
   PasswordIcon,
   SearchIcon,
+  UndoIcon,
 } from '../icons'
 import { timeAgo } from '../lib/relativeTime'
 import { dangerColor, neutralColor } from '../colors'
@@ -349,9 +358,81 @@ function Users({ selfId }: { selfId: string }) {
   )
 }
 
+/** Who sent a message: their account, the address they left, or nobody we know. */
+function sender(f: AdminFeedback): string {
+  if (f.username) return `${f.username} (${f.userEmail})`
+  return f.email ?? 'anonymous'
+}
+
+/** What people sent from the feedback form, the open messages first to handle. */
+function Feedback() {
+  const queryClient = useQueryClient()
+  const [showResolved, setShowResolved] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const feedbackQuery = useQuery(adminQueries.feedback(showResolved))
+  const resolve = useMutation({
+    mutationFn: ({ id, resolved }: { id: string; resolved: boolean }) =>
+      setFeedbackResolved(id, resolved),
+    onSuccess: () => {
+      setError(null)
+      void queryClient.invalidateQueries({ queryKey: adminQueries.all() })
+    },
+    onError: async (err) => setError(await errorMessage(err)),
+  })
+  const feedback = feedbackQuery.data ?? []
+
+  return (
+    <Stack gap="xs">
+      <Group justify="space-between">
+        <Title order={4}>Feedback</Title>
+        <Switch
+          label="Show resolved"
+          checked={showResolved}
+          onChange={(e) => setShowResolved(e.currentTarget.checked)}
+        />
+      </Group>
+      {error || feedbackQuery.error ? (
+        <Alert color={dangerColor} withCloseButton onClose={() => setError(null)}>
+          {error ?? (feedbackQuery.error as Error).message}
+        </Alert>
+      ) : null}
+      {feedbackQuery.isSuccess && feedback.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          {showResolved ? 'No feedback yet.' : 'Nothing open: every message is resolved.'}
+        </Text>
+      ) : null}
+      {feedback.map((f) => (
+        <Paper key={f.id} p="sm" radius="md" opacity={f.resolvedAt ? 0.6 : 1}>
+          <Stack gap={6}>
+            <Text size="sm" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              {f.message}
+            </Text>
+            <Group justify="space-between" wrap="nowrap" align="flex-end">
+              <Text size="xs" c="dimmed" title={f.userAgent}>
+                {sender(f)} · from {f.page || 'an unknown page'} · {timeAgo(f.createdAt)}
+                {f.resolvedAt ? ` · resolved ${timeAgo(f.resolvedAt)}` : ''}
+              </Text>
+              <Button
+                size="compact-xs"
+                variant="default"
+                style={{ flexShrink: 0 }}
+                leftSection={f.resolvedAt ? <UndoIcon size={12} /> : <DoneIcon size={12} />}
+                loading={resolve.isPending && resolve.variables?.id === f.id}
+                onClick={() => resolve.mutate({ id: f.id, resolved: !f.resolvedAt })}
+              >
+                {f.resolvedAt ? 'Reopen' : 'Resolve'}
+              </Button>
+            </Group>
+          </Stack>
+        </Paper>
+      ))}
+    </Stack>
+  )
+}
+
 /**
- * The admin panel: account statistics and actions on accounts. Only for
- * admins; the API refuses everyone else too.
+ * The admin panel: account statistics, feedback, and actions on accounts.
+ * Only for admins; the API refuses everyone else too.
  */
 export default function AdminPage() {
   const meQuery = useCurrentUser()
@@ -371,6 +452,7 @@ export default function AdminPage() {
         <Title order={2}>Admin</Title>
       </Group>
       <Stats />
+      <Feedback />
       <Users selfId={me.id} />
     </Stack>
   )

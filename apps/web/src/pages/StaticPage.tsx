@@ -3,6 +3,7 @@ import about from '../content/about.md?raw'
 import changelog from '../content/changelog.md?raw'
 import jif from '../content/jif.md?raw'
 import privacy from '../content/privacy.md?raw'
+import { FeedbackSection } from '../components/FeedbackForm'
 import { MarkdownContent } from '../components/MarkdownContent'
 
 /**
@@ -13,11 +14,12 @@ const staticPages = { about, changelog, jif, privacy } as const
 
 type StaticPageName = keyof typeof staticPages
 
-/** One static page, rendered from its Markdown. */
+/** One static page, rendered from its Markdown; the about page ends with the feedback form. */
 export default function StaticPage({ name }: { name: StaticPageName }) {
   return (
     <Container size="sm" py="md">
       <MarkdownContent markdown={staticPages[name]} />
+      {name === 'about' ? <FeedbackSection /> : null}
     </Container>
   )
 }

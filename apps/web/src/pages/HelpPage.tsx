@@ -8,6 +8,7 @@ import plans from '../content/help/plans.md?raw'
 import practice from '../content/help/practice.md?raw'
 import tags from '../content/help/tags.md?raw'
 import tricks from '../content/help/tricks.md?raw'
+import { FeedbackSection } from '../components/FeedbackForm'
 import { MarkdownContent } from '../components/MarkdownContent'
 
 /**
@@ -35,6 +36,8 @@ export default function HelpPage() {
           </Breadcrumbs>
         ) : null}
         <MarkdownContent markdown={articles[known ?? 'index']} />
+        {/* The index ends with a way to ask what the articles don't answer. */}
+        {known ? null : <FeedbackSection />}
       </Stack>
     </Container>
   )
