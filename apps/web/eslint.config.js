@@ -336,6 +336,7 @@ export default defineConfig([
     files: [
       'src/api/*.ts',
       'src/lib/glossaryArticles.ts',
+      'src/lib/help.ts',
       'src/lib/jugglingCardsSiteswap.ts',
       'src/lib/mountainData.ts',
       'src/lib/patternPreview.ts',

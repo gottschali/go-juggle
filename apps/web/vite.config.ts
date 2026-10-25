@@ -102,21 +102,36 @@ const glossary = (): Plugin => {
 
 // The help articles' titles, icons and summaries
 // (src/content/help/*.md) as `virtual:help-articles`, for the previews
-// of links to them; the articles themselves load with the help page. Each
-// icon is imported from src/icons.ts by the name its front matter gives,
-// so only those icons are bundled. Like the glossary's, reading them is
-// the build-time check: a malformed article, or an icon src/icons.ts does
-// not export, fails the build.
+// of links to them and the articles' headers, and just their topics as
+// `virtual:help-topics`, which is all the first load needs to know which
+// links get a preview. Each icon is imported from src/icons.ts by the name
+// its front matter gives, so only those icons are bundled. Like the
+// glossary's, reading them is the build-time check: a malformed article,
+// or an icon src/icons.ts does not export, fails the build.
 const HELP_MODULE = 'virtual:help-articles'
+const HELP_TOPICS_MODULE = 'virtual:help-topics'
 const help = (): Plugin => {
   const root = path.dirname(fileURLToPath(import.meta.url))
   const dir = path.join(root, 'src/content/help')
   const iconsFile = path.join(root, 'src/icons.ts')
   const resolved = `\0${HELP_MODULE}`
+  const resolvedTopics = `\0${HELP_TOPICS_MODULE}`
   return {
     name: 'help',
-    resolveId: (source) => (source === HELP_MODULE ? resolved : undefined),
+    resolveId: (source) =>
+      source === HELP_MODULE
+        ? resolved
+        : source === HELP_TOPICS_MODULE
+          ? resolvedTopics
+          : undefined,
     load(id) {
+      if (id === resolvedTopics) {
+        const topics = readdirSync(dir)
+          .filter((file) => file.endsWith('.md'))
+          .sort()
+          .map((file) => file.slice(0, -'.md'.length))
+        return `export default ${JSON.stringify(topics)}`
+      }
       if (id !== resolved) return
       this.addWatchFile(iconsFile)
       const icons = readFileSync(iconsFile, 'utf8')
@@ -145,8 +160,10 @@ const help = (): Plugin => {
     configureServer(server) {
       const reload = (file: string) => {
         if (!file.startsWith(dir)) return
-        const module = server.moduleGraph.getModuleById(resolved)
-        if (module) server.reloadModule(module)
+        for (const id of [resolved, resolvedTopics]) {
+          const module = server.moduleGraph.getModuleById(id)
+          if (module) server.reloadModule(module)
+        }
       }
       server.watcher.on('add', reload)
       server.watcher.on('unlink', reload)

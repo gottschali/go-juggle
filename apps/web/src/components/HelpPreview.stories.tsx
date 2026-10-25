@@ -32,7 +32,10 @@ export const Default: Story = {
     await expect(link).toHaveAttribute('href', '/help/goals')
     await userEvent.hover(link)
     const body = within(canvasElement.ownerDocument.body)
-    await expect(await body.findByText(/^A goal is what you are aiming for/)).toBeVisible()
+    // The previews are their own chunk, which the first story may still be loading.
+    await expect(
+      await body.findByText(/^A goal is what you are aiming for/, {}, { timeout: 5000 }),
+    ).toBeVisible()
     await expect(body.getByText('Goals')).toBeVisible()
   },
 }
