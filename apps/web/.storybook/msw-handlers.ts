@@ -473,6 +473,8 @@ export const mswHandlers = [
 
   // Trick library
   http.get(api('tags/assignments'), () => HttpResponse.json(tagAssignments)),
+  // Owned and readable alike: the stories' tricks are all the user's own.
+  http.get(api('tricks'), () => HttpResponse.json([trick531, cascade, trick441, millsMess])),
   http.get(api('tricks/duplicates'), () => HttpResponse.json([duplicateGroup])),
   http.post(api('tricks/:id/merge'), () => HttpResponse.json(duplicateGroup.tricks[0])),
   http.post<never, Partial<Trick>>(api('tricks'), async ({ request }) =>

@@ -1,0 +1,35 @@
+/* The zen mode fills the screen: its controls spread from the top, where
+   the trick is read, to the bottom, where a thumb logs the run. */
+.body {
+  height: 100%;
+  padding: 0;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  min-height: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: var(--mantine-spacing-md);
+  padding-top: calc(var(--mantine-spacing-md) + env(safe-area-inset-top));
+  padding-bottom: calc(var(--mantine-spacing-md) + env(safe-area-inset-bottom));
+}
+
+/* One large round button: the whole run is started and stopped here. */
+.run {
+  align-self: center;
+  width: min(64vw, 260px);
+  height: min(64vw, 260px);
+  border-radius: 50%;
+  padding: 0;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-recording);
+}

@@ -15,7 +15,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { CatchesIcon, DoneIcon, ReviewSlotIcon, SkipIcon, SortIcon, UndoIcon } from '../icons'
+import {
+  CatchesIcon,
+  DoneIcon,
+  ReviewSlotIcon,
+  SkipIcon,
+  SortIcon,
+  UndoIcon,
+  ZenIcon,
+} from '../icons'
 import { errorMessage } from '../api/auth'
 import { trickLabel, trickQueries } from '../api/tricks'
 import { fillReviewSlots, reviewQueries } from '../api/reviews'
@@ -42,6 +50,7 @@ import {
 import { GateAlarm } from './GateAlarm'
 import { LogPracticeForm } from './LogPracticeForm'
 import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
+import { ZenMode } from './ZenMode'
 
 const planEntriesKey = (sessionId: string) => planQueries.entries(sessionId).queryKey
 
@@ -91,10 +100,13 @@ function EntryLogButton({
   entry,
   sessionId,
   trickName,
+  onZen,
 }: {
   entry: PlanEntry
   sessionId: string
   trickName: string
+  /** Opens the zen mode on this entry instead. */
+  onZen: () => void
 }) {
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const isMobile = useIsMobile()
@@ -118,7 +130,15 @@ function EntryLogButton({
       <>
         {button}
         <Modal opened={opened} onClose={close} title={`Log ${trickName}`}>
-          {form}
+          <Stack gap="md">
+            {form}
+            <ZenButton
+              onClick={() => {
+                close()
+                onZen()
+              }}
+            />
+          </Stack>
         </Modal>
       </>
     )
@@ -130,6 +150,23 @@ function EntryLogButton({
       </Tooltip>
       <Popover.Dropdown>{form}</Popover.Dropdown>
     </Popover>
+  )
+}
+
+/** Opens the full-screen timer, for logging run after run. */
+function ZenButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Tooltip label="A full-screen timer for logging run after run, with the screen kept on">
+      <Button
+        size="xs"
+        variant="light"
+        color={neutralColor}
+        leftSection={<ZenIcon size={14} />}
+        onClick={onClick}
+      >
+        Zen mode
+      </Button>
+    </Tooltip>
   )
 }
 
@@ -300,6 +337,8 @@ export function PlanEntries({
   const tricksQuery = useQuery(trickQueries.readable())
   const entries = entriesQuery.data ?? []
   const slots = emptySlots(entries)
+  // The zen mode, and the entry it opens on (undefined: the first one open).
+  const [zen, setZen] = useState<{ entryId?: string } | null>(null)
 
   const api: PlanEntryApi<PlanEntry> = {
     add: (input) => addPlanEntry(sessionId, input),
@@ -323,7 +362,12 @@ export function PlanEntries({
           <GateAlarm seconds={entry.remaining ?? entry.ringsAt} label={name} />
         ) : null}
         {live && entry.trickId ? (
-          <EntryLogButton entry={entry} sessionId={sessionId} trickName={name} />
+          <EntryLogButton
+            entry={entry}
+            sessionId={sessionId}
+            trickName={name}
+            onZen={() => setZen({ entryId: entry.id })}
+          />
         ) : null}
         {live ? <EntryStateButtons entry={entry} sessionId={sessionId} /> : null}
       </Group>
@@ -345,11 +389,20 @@ export function PlanEntries({
         emptyText="Nothing planned yet. Add the tricks you mean to practise, in the order you mean to."
       />
       <Group gap="xs">
+        {live && entries.some((e) => e.trickId) ? <ZenButton onClick={() => setZen({})} /> : null}
         {slots > 0 ? <FillReviewSlotsButton sessionId={sessionId} slots={slots} /> : null}
         {editable && entries.filter((e) => e.trickId).length > 1 ? (
           <SortPlanButton sessionId={sessionId} />
         ) : null}
       </Group>
+      {live ? (
+        <ZenMode
+          sessionId={sessionId}
+          startEntryId={zen?.entryId}
+          opened={zen !== null}
+          onClose={() => setZen(null)}
+        />
+      ) : null}
     </Stack>
   )
 }
