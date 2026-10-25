@@ -65,6 +65,7 @@ import { SignedOutPitch } from './landing/SignedOutPitch'
 import { ResponsiveDataTable } from './ResponsiveDataTable'
 import { ReviewQueue } from './ReviewQueue'
 import { SessionControls } from './SessionControls'
+import { SessionlessLogs } from './SessionlessLogs'
 import { SessionTimesEditor } from './SessionTimesEditor'
 import { TemplateDetail } from './TemplateDetail'
 import { NewTemplateModal } from './TemplateForm'
@@ -643,6 +644,8 @@ function SessionDetail({
           </Text>
         )}
       </Stack>
+
+      {session ? <SessionlessLogs session={session} trickNames={trickNames} /> : null}
     </Stack>
   )
 }

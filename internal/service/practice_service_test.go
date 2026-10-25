@@ -8,6 +8,7 @@ import (
 	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func TestPracticeSessionService_OwnershipEnforced(t *testing.T) {
@@ -299,5 +300,102 @@ func TestPracticeLogService_ListByUserPages(t *testing.T) {
 	}
 	if want := []int{4, 3, 2, 1, 0}; !slices.Equal(minutes, want) {
 		t.Errorf("minutes = %v, want %v", minutes, want)
+	}
+}
+
+func TestPracticeSessionService_AttachLogs(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	sessions := NewPracticeSessionService(q)
+	logs := NewPracticeLogService(q)
+	ctx := context.Background()
+
+	owner := createTestUser(t, q)
+	other := createTestUser(t, q)
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "attach")))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	day := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
+	logAt := func(user dbgen.User, grain dbgen.Grain, at time.Time) dbgen.PracticeLog {
+		t.Helper()
+		v := 10.0
+		log, err := logs.Create(ctx, user.ID, CreateLogParams{
+			ID: newTestUUID(t), TrickID: trick.ID, Metric: dbgen.MetricCatches, Grain: grain,
+			Attempts: 1, SumValue: &v, MaxValue: &v, MinValue: &v, PerformedAt: at,
+		})
+		if err != nil {
+			t.Fatalf("log: %v", err)
+		}
+		return log
+	}
+	ids := func(list []dbgen.PracticeLog) []pgtype.UUID {
+		out := []pgtype.UUID{}
+		for _, l := range list {
+			out = append(out, l.ID)
+		}
+		return out
+	}
+	early := logAt(owner, dbgen.GrainObservation, day.Add(9*time.Hour))
+	later := logAt(owner, dbgen.GrainObservation, day.Add(10*time.Hour))
+	yesterday := logAt(owner, dbgen.GrainObservation, day.Add(-time.Hour))
+	theirs := logAt(other, dbgen.GrainObservation, day.Add(9*time.Hour))
+
+	sessionless, err := logs.ListSessionless(ctx, owner.ID, day, day.Add(24*time.Hour), 50)
+	if err != nil {
+		t.Fatalf("ListSessionless: %v", err)
+	}
+	if got, want := ids(sessionless), ids([]dbgen.PracticeLog{early, later}); !slices.Equal(got, want) {
+		t.Errorf("ListSessionless = %v, want the day's two logs %v", got, want)
+	}
+
+	session, err := sessions.Create(ctx, owner.ID, newTestUUID(t), day.Add(11*time.Hour), nil, nil)
+	if err != nil {
+		t.Fatalf("create session: %v", err)
+	}
+	if _, err := sessions.AttachLogs(ctx, other.ID, session.ID, []pgtype.UUID{theirs.ID}); !errors.Is(err, ErrForbidden) {
+		t.Errorf("AttachLogs into another user's session = %v, want ErrForbidden", err)
+	}
+	if _, err := sessions.AttachLogs(ctx, owner.ID, session.ID, []pgtype.UUID{early.ID, theirs.ID}); !errors.Is(err, ErrForbidden) {
+		t.Errorf("AttachLogs of another user's log = %v, want ErrForbidden", err)
+	}
+	if _, err := sessions.AttachLogs(ctx, owner.ID, session.ID, []pgtype.UUID{newTestUUID(t)}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("AttachLogs of an unknown log = %v, want ErrNotFound", err)
+	}
+
+	attached, err := sessions.AttachLogs(ctx, owner.ID, session.ID, []pgtype.UUID{early.ID, later.ID})
+	if err != nil {
+		t.Fatalf("AttachLogs: %v", err)
+	}
+	if len(attached) != 2 || attached[0].SessionID != session.ID {
+		t.Errorf("AttachLogs returned %v, want both logs in the session", ids(attached))
+	}
+	if inSession, err := logs.ListBySession(ctx, session.ID); err != nil || len(inSession) != 2 {
+		t.Errorf("ListBySession = %d logs, %v; want 2", len(inSession), err)
+	}
+	// Attaching again is a no-op, not an error.
+	if again, err := sessions.AttachLogs(ctx, owner.ID, session.ID, []pgtype.UUID{early.ID}); err != nil || len(again) != 0 {
+		t.Errorf("AttachLogs again = %v, %v; want nothing attached and no error", ids(again), err)
+	}
+
+	otherSession, err := sessions.Create(ctx, owner.ID, newTestUUID(t), day.Add(12*time.Hour), nil, nil)
+	if err != nil {
+		t.Fatalf("create second session: %v", err)
+	}
+	if _, err := sessions.AttachLogs(ctx, owner.ID, otherSession.ID, []pgtype.UUID{early.ID}); !errors.Is(err, ErrLogInOtherSession) {
+		t.Errorf("AttachLogs of a log in another session = %v, want ErrLogInOtherSession", err)
+	}
+
+	// A summary cannot join a session holding observations of the same
+	// trick and metric. practice_log_guard also keeps sessionless
+	// summaries and observations of one trick apart, so those go first.
+	for _, l := range []dbgen.PracticeLog{yesterday, theirs} {
+		if err := logs.Delete(ctx, l.UserID, l.ID); err != nil {
+			t.Fatalf("delete log: %v", err)
+		}
+	}
+	summary := logAt(owner, dbgen.GrainSummary, day.Add(8*time.Hour))
+	if _, err := sessions.AttachLogs(ctx, owner.ID, session.ID, []pgtype.UUID{summary.ID}); err == nil {
+		t.Error("AttachLogs of a summary beside observations succeeded, want practice_log_guard to refuse it")
 	}
 }

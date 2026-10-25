@@ -900,7 +900,8 @@ export interface paths {
         /** List practice sessions by ID logs */
         get: operations["list-practice-sessions-by-id-logs"];
         put?: never;
-        post?: never;
+        /** Post practice sessions by ID logs */
+        post: operations["post-practice-sessions-by-id-logs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3061,6 +3062,16 @@ export interface components {
             note?: string;
             /** @description Local day YYYY-MM-DD; omit for the Up next queue */
             scheduledFor?: string;
+        };
+        "Post-practice-sessions-by-id-logsRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Post-practice-sessions-by-id-logsRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Logs of the user's that belong to no session */
+            logIds: string[] | null;
         };
         "Post-practice-sessions-by-id-planRequest": {
             /**
@@ -5559,6 +5570,10 @@ export interface operations {
                 trickId?: string;
                 /** @description Without trickId: only logs performed before this time, for the next page */
                 before?: string;
+                /** @description Without trickId: only the logs that belong to no session, oldest first, performed from after up to before */
+                sessionless?: boolean;
+                /** @description With sessionless: only logs performed at or after this time */
+                after?: string;
                 limit?: number;
             };
             header?: never;
@@ -6278,6 +6293,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeLogBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-practice-sessions-by-id-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Post-practice-sessions-by-id-logsRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

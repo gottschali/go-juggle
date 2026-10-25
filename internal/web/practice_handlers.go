@@ -207,6 +207,35 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		return &struct{ Body []practiceLogBody }{Body: body}, nil
 	}, requireAuth(api, auth))
 
+	// Logs made before the session was started, taken into it (#241).
+	huma.Post(api, "/practice-sessions/{id}/logs", func(ctx context.Context, input *struct {
+		ID   string `path:"id"`
+		Body struct {
+			LogIDs []string `json:"logIds" minItems:"1" maxItems:"500" doc:"Logs of the user's that belong to no session"`
+		}
+	}) (*struct{ Body []practiceLogBody }, error) {
+		user, _ := UserFromContext(ctx)
+		id, err := parseUUID(input.ID)
+		if err != nil {
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		}
+		logIDs := make([]pgtype.UUID, len(input.Body.LogIDs))
+		for i, raw := range input.Body.LogIDs {
+			if logIDs[i], err = parseUUID(raw); err != nil {
+				return nil, huma.Error422UnprocessableEntity(err.Error())
+			}
+		}
+		list, err := sessions.AttachLogs(ctx, user.ID, id, logIDs)
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		body := make([]practiceLogBody, len(list))
+		for i, l := range list {
+			body[i] = toPracticeLogBody(l)
+		}
+		return &struct{ Body []practiceLogBody }{Body: body}, nil
+	}, requireAuth(api, auth))
+
 	huma.Patch(api, "/practice-sessions/{id}/end", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
 		Body struct {
@@ -420,13 +449,35 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 	}, requireAuth(api, auth))
 
 	huma.Get(api, "/practice-logs", func(ctx context.Context, input *struct {
-		TrickID string `query:"trickId" doc:"Only this trick's logs; all of the user's logs without it"`
-		Before  string `query:"before" format:"date-time" doc:"Without trickId: only logs performed before this time, for the next page"`
-		Limit   int32  `query:"limit" default:"50" minimum:"1" maximum:"500"`
+		TrickID     string `query:"trickId" doc:"Only this trick's logs; all of the user's logs without it"`
+		Before      string `query:"before" format:"date-time" doc:"Without trickId: only logs performed before this time, for the next page"`
+		Sessionless bool   `query:"sessionless" doc:"Without trickId: only the logs that belong to no session, oldest first, performed from after up to before"`
+		After       string `query:"after" format:"date-time" doc:"With sessionless: only logs performed at or after this time"`
+		Limit       int32  `query:"limit" default:"50" minimum:"1" maximum:"500"`
 	}) (*struct{ Body []practiceLogBody }, error) {
 		user, _ := UserFromContext(ctx)
 		var list []dbgen.PracticeLog
-		if input.TrickID == "" {
+		if input.Sessionless && input.TrickID == "" {
+			before := time.Now().Add(24 * time.Hour)
+			var after time.Time
+			for _, bound := range []struct {
+				raw string
+				to  *time.Time
+			}{{input.Before, &before}, {input.After, &after}} {
+				if bound.raw == "" {
+					continue
+				}
+				parsed, err := parseTime(bound.raw)
+				if err != nil {
+					return nil, huma.Error422UnprocessableEntity(err.Error())
+				}
+				*bound.to = parsed
+			}
+			var err error
+			if list, err = logs.ListSessionless(ctx, user.ID, after, before, input.Limit); err != nil {
+				return nil, huma.Error500InternalServerError("failed to list sessionless logs", err)
+			}
+		} else if input.TrickID == "" {
 			before := time.Now().Add(24 * time.Hour)
 			if input.Before != "" {
 				parsed, err := parseTime(input.Before)

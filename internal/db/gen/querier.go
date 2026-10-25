@@ -33,6 +33,10 @@ type Querier interface {
 	// merging two tricks does not take a list's goal away. The kept goal's
 	// own list wins when it has one.
 	AdoptGoalTrickList(ctx context.Context, arg AdoptGoalTrickListParams) error
+	// Moves sessionless logs into a session, in one statement so either all
+	// of them go or none do (practice_log_guard can refuse one). Logs that
+	// are someone else's, deleted, or already in a session are left alone.
+	AttachLogsToSession(ctx context.Context, arg AttachLogsToSessionParams) ([]PracticeLog, error)
 	// Moves entries to another session (the "Up next" plan, when a session
 	// ends with work left over). Which entries are unfinished is decided by
 	// the caller, not here: a trick entry's doneness comes from the
@@ -219,6 +223,9 @@ type Querier interface {
 	// Every live reference between live tricks with at least one end among
 	// ids: the edges of a graph of those tricks' relations.
 	ListReferencesTouching(ctx context.Context, ids []pgtype.UUID) ([]ListReferencesTouchingRow, error)
+	// A user's logs that belong to no session, performed in [after, before),
+	// oldest first: the ones a session started late can take in.
+	ListSessionlessLogsByUser(ctx context.Context, arg ListSessionlessLogsByUserParams) ([]PracticeLog, error)
 	// What a table of tricks filters a pattern by.
 	ListSiteswapFacts(ctx context.Context, ids []pgtype.UUID) ([]ListSiteswapFactsRow, error)
 	ListSiteswapNotations(ctx context.Context, ids []pgtype.UUID) ([]ListSiteswapNotationsRow, error)

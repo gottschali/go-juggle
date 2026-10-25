@@ -165,6 +165,11 @@ export const practiceLogs: PracticeLog[] = [
   log(2, cascade, 'duration', 95, 12),
   log(3, trick441, 'catches', 18, 20),
 ]
+/** Logged earlier today without a session, before the running one was started. */
+export const sessionlessLogs: PracticeLog[] = [
+  { ...log(4, millsMess, 'catches', 12, 50), sessionId: null },
+  { ...log(5, cascade, 'catches', 64, 40), sessionId: null },
+]
 
 /** The tricks the user has, least recently practiced first. */
 export const suggestedTricks: SuggestedTrick[] = [
@@ -502,7 +507,22 @@ export const mswHandlers = [
   ),
   http.patch(api('practice-sessions/:id/resume'), () => HttpResponse.json(runningSession)),
   http.patch(api('practice-sessions/:id/times'), () => HttpResponse.json(endedSession)),
-  http.get(api('practice-logs'), () => HttpResponse.json(practiceLogs)),
+  http.get(api('practice-logs'), ({ request }) =>
+    HttpResponse.json(
+      new URL(request.url).searchParams.has('sessionless') ? sessionlessLogs : practiceLogs,
+    ),
+  ),
+  http.post<{ id: string }, { logIds: string[] }>(
+    api('practice-sessions/:id/logs'),
+    async ({ params, request }) => {
+      const { logIds } = await request.json()
+      return HttpResponse.json(
+        sessionlessLogs
+          .filter((l) => logIds.includes(l.id))
+          .map((l) => ({ ...l, sessionId: params.id })),
+      )
+    },
+  ),
   http.post<never, PracticeLog>(api('practice-logs'), async ({ request }) =>
     HttpResponse.json({ ...practiceLogs[0], ...(await request.json()) }),
   ),

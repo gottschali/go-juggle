@@ -11,6 +11,69 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const attachLogsToSession = `-- name: AttachLogsToSession :many
+UPDATE practice_log
+SET session_id = $1, updated_at = $2, updated_by = $3
+WHERE id = ANY($4::uuid[]) AND user_id = $3
+  AND session_id IS NULL AND deleted_at IS NULL
+RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds
+`
+
+type AttachLogsToSessionParams struct {
+	SessionID pgtype.UUID        `json:"session_id"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+	UserID    pgtype.UUID        `json:"user_id"`
+	Ids       []pgtype.UUID      `json:"ids"`
+}
+
+// Moves sessionless logs into a session, in one statement so either all
+// of them go or none do (practice_log_guard can refuse one). Logs that
+// are someone else's, deleted, or already in a session are left alone.
+func (q *Queries) AttachLogsToSession(ctx context.Context, arg AttachLogsToSessionParams) ([]PracticeLog, error) {
+	rows, err := q.db.Query(ctx, attachLogsToSession,
+		arg.SessionID,
+		arg.UpdatedAt,
+		arg.UserID,
+		arg.Ids,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PracticeLog{}
+	for rows.Next() {
+		var i PracticeLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.SessionID,
+			&i.TrickID,
+			&i.Metric,
+			&i.Grain,
+			&i.Attempts,
+			&i.SumValue,
+			&i.MaxValue,
+			&i.MinValue,
+			&i.PerformedAt,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.DeletedAt,
+			&i.DeletedBy,
+			&i.Side,
+			&i.DurationSeconds,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createLog = `-- name: CreateLog :one
 INSERT INTO practice_log (
     id, user_id, session_id, trick_id, metric, grain, attempts,
@@ -324,6 +387,68 @@ func (q *Queries) ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]
 			&i.SessionID,
 			&i.SessionStartedAt,
 			&i.SessionLocation,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSessionlessLogsByUser = `-- name: ListSessionlessLogsByUser :many
+SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds FROM practice_log
+WHERE user_id = $1 AND session_id IS NULL AND deleted_at IS NULL
+  AND performed_at >= $2 AND performed_at < $3
+ORDER BY performed_at, id
+LIMIT $4
+`
+
+type ListSessionlessLogsByUserParams struct {
+	UserID   pgtype.UUID        `json:"user_id"`
+	After    pgtype.Timestamptz `json:"after"`
+	Before   pgtype.Timestamptz `json:"before"`
+	RowLimit int32              `json:"row_limit"`
+}
+
+// A user's logs that belong to no session, performed in [after, before),
+// oldest first: the ones a session started late can take in.
+func (q *Queries) ListSessionlessLogsByUser(ctx context.Context, arg ListSessionlessLogsByUserParams) ([]PracticeLog, error) {
+	rows, err := q.db.Query(ctx, listSessionlessLogsByUser,
+		arg.UserID,
+		arg.After,
+		arg.Before,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PracticeLog{}
+	for rows.Next() {
+		var i PracticeLog
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.SessionID,
+			&i.TrickID,
+			&i.Metric,
+			&i.Grain,
+			&i.Attempts,
+			&i.SumValue,
+			&i.MaxValue,
+			&i.MinValue,
+			&i.PerformedAt,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.DeletedAt,
+			&i.DeletedBy,
+			&i.Side,
+			&i.DurationSeconds,
 		); err != nil {
 			return nil, err
 		}
