@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Trick } from '../api/types'
-import { HEIGHT_EXCLUDE, HEIGHT_MUST } from './heightStates'
+import { HEIGHT_MUST } from './heightStates'
+import { emptyPatternFilter } from './patternFilter'
+import { pattern } from './examplePatterns'
 import {
   advancedFilterCount,
   emptyTrickFilter,
   filterTricks,
   isFiltering,
-  MAX_PERIOD,
   maxTrickHeight,
   MIN_FILTER_HEIGHT,
   type TrickRow,
@@ -29,11 +30,27 @@ const trick = (id: string, fields: Partial<Trick>): TrickRow => ({
 })
 
 const rows = [
-  trick('a', { name: '3 ball cascade', siteswap: '3', props: 3, difficulty: 1 }),
+  trick('a', {
+    name: '3 ball cascade',
+    siteswap: '3',
+    props: 3,
+    difficulty: 1,
+    pattern: pattern({ heights: [3], maxHeight: 3 }),
+  }),
   trick('b', { name: 'Mills Mess', props: 3, difficulty: 5 }),
-  trick('c', { siteswap: '744', props: 5, difficulty: 7 }),
+  trick('c', {
+    siteswap: '744',
+    props: 5,
+    difficulty: 7,
+    pattern: pattern({ props: 5, period: 3, heights: [4, 7], maxHeight: 7 }),
+  }),
   trick('d', { name: 'Two-count passing' }),
-  trick('e', { name: 'Multiplex', siteswap: '[33]33', props: 4 }),
+  trick('e', {
+    name: 'Multiplex',
+    siteswap: '[33]33',
+    props: 4,
+    pattern: pattern({ props: 4, period: 3, isMultiplex: true, multiplex: 2 }),
+  }),
 ]
 const tags = new Map([
   ['a', ['warmup']],
@@ -70,71 +87,40 @@ describe('filterTricks', () => {
       'c',
     ])
   })
-  it('filters by period, counting the throws of the pattern', () => {
-    expect(ids(filterTricks(rows, { ...emptyTrickFilter, period: [3, MAX_PERIOD] }, tags))).toEqual(
-      ['c'],
-    )
-    expect(ids(filterTricks(rows, { ...emptyTrickFilter, period: [1, 1] }, tags))).toEqual(['a'])
+  it('searches with a regular expression when asked', () => {
+    const regex = { ...emptyTrickFilter, regex: true }
+    expect(ids(filterTricks(rows, { ...regex, search: '^\\[' }, tags))).toEqual(['e'])
+    expect(ids(filterTricks(rows, { ...regex, search: 'mess$' }, tags))).toEqual(['b'])
+    expect(ids(filterTricks(rows, { ...regex, search: '[' }, tags))).toEqual([])
   })
-  it('filters by the throw heights the pattern uses', () => {
-    expect(
-      ids(filterTricks(rows, { ...emptyTrickFilter, heights: { 7: HEIGHT_MUST } }, tags)),
-    ).toEqual(['c'])
-    expect(
-      ids(filterTricks(rows, { ...emptyTrickFilter, heights: { 4: HEIGHT_EXCLUDE } }, tags)),
-    ).toEqual(['a'])
-    expect(
-      ids(
-        filterTricks(
-          rows,
-          { ...emptyTrickFilter, heights: { 4: HEIGHT_MUST, 7: HEIGHT_MUST } },
-          tags,
-        ),
-      ),
-    ).toEqual(['c'])
-  })
-  it('drops tricks whose pattern it cannot read once a pattern filter is on', () => {
-    // No siteswap at all ('b', 'd') or notation that isn't plain vanilla ('e').
-    expect(ids(filterTricks(rows, { ...emptyTrickFilter, period: [1, 3] }, tags))).toEqual([
-      'a',
-      'c',
+  it('narrows by the pattern, dropping tricks without a siteswap once it does', () => {
+    const multiplex = { ...emptyPatternFilter, modes: { multiplex: 'only' as const } }
+    expect(ids(filterTricks(rows, { ...emptyTrickFilter, pattern: multiplex }, tags))).toEqual([
+      'e',
     ])
-    expect(
-      ids(filterTricks(rows, { ...emptyTrickFilter, heights: { 9: HEIGHT_EXCLUDE } }, tags)),
-    ).toEqual(['a', 'c'])
-  })
-  it('leaves a pattern longer than the top of the period range alone', () => {
-    const long = [trick('f', { siteswap: '9'.repeat(MAX_PERIOD + 3) })]
-    expect(
-      ids(filterTricks(long, { ...emptyTrickFilter, heights: { 9: HEIGHT_MUST } }, tags)),
-    ).toEqual(['f'])
-    expect(
-      ids(filterTricks(long, { ...emptyTrickFilter, period: [1, MAX_PERIOD - 1] }, tags)),
-    ).toEqual([])
-    // Raising the lower bound keeps the top open.
-    expect(ids(filterTricks(long, { ...emptyTrickFilter, period: [2, MAX_PERIOD] }, tags))).toEqual(
-      ['f'],
-    )
+    const no7 = { ...emptyPatternFilter, heights: { 7: HEIGHT_MUST } }
+    expect(ids(filterTricks(rows, { ...emptyTrickFilter, pattern: no7 }, tags))).toEqual(['c'])
   })
 })
 
 describe('isFiltering and advancedFilterCount', () => {
-  it('counts the pattern filters that narrow a table', () => {
-    expect(advancedFilterCount(emptyTrickFilter)).toBe(0)
-    expect(isFiltering({ ...emptyTrickFilter, period: [2, MAX_PERIOD] })).toBe(true)
-    expect(advancedFilterCount({ ...emptyTrickFilter, period: [2, MAX_PERIOD] })).toBe(1)
-    // However many chips are set, the height filter counts once.
-    const heights = { 3: HEIGHT_EXCLUDE, 5: HEIGHT_MUST }
-    expect(advancedFilterCount({ ...emptyTrickFilter, period: [2, MAX_PERIOD], heights })).toBe(2)
-    expect(advancedFilterCount({ ...emptyTrickFilter, heights })).toBe(1)
-    // The filter bar's own fields stay out of the dialog's badge.
-    expect(advancedFilterCount({ ...emptyTrickFilter, search: '3', props: [3] })).toBe(0)
+  it('counts the pattern filters, and only those, on the badge', () => {
+    const f = {
+      ...emptyTrickFilter,
+      search: '3',
+      props: [3],
+      pattern: { ...emptyPatternFilter, modes: { prime: 'only' as const } },
+    }
+    expect(isFiltering(f)).toBe(true)
+    expect(advancedFilterCount(f)).toBe(1)
+    expect(advancedFilterCount({ ...f, pattern: emptyPatternFilter })).toBe(0)
   })
 })
 
 describe('maxTrickHeight', () => {
   it('reaches the highest throw, but never asks for fewer chips than the plain digits', () => {
     expect(maxTrickHeight(rows)).toBe(MIN_FILTER_HEIGHT)
-    expect(maxTrickHeight([...rows, trick('f', { siteswap: 'b97531' })])).toBe(11)
+    const high = trick('f', { siteswap: 'b97531', pattern: pattern({ maxHeight: 11 }) })
+    expect(maxTrickHeight([...rows, high])).toBe(11)
   })
 })

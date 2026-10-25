@@ -30,7 +30,15 @@ export function FilterDialog({
     <Modal opened={opened} onClose={onClose} title={title} size="lg">
       <Stack gap="lg">
         {children}
-        <Group justify={onReset ? 'space-between' : 'flex-end'}>
+        {/* Pinned to the bottom, so Done is in reach however long the dialog runs. */}
+        <Group
+          justify={onReset ? 'space-between' : 'flex-end'}
+          pos="sticky"
+          bottom={0}
+          py="sm"
+          bg="var(--mantine-color-body)"
+          style={{ zIndex: 1, borderTop: '1px solid var(--mantine-color-default-border)' }}
+        >
           {onReset ? (
             <Button
               variant="subtle"
