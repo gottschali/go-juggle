@@ -9,21 +9,64 @@ import {
   Text,
   Tooltip,
 } from '@mantine/core'
-import { useLocalStorage, useDisclosure } from '@mantine/hooks'
-import { useEffect, useRef, useState } from 'react'
+import { useDisclosure } from '@mantine/hooks'
+import { useState } from 'react'
 import { accentColor, dangerColor, neutralColor, recordingColor } from '../colors'
+import { useDurationTimerSettings, useRunTimer } from '../hooks/useRunTimer'
 import { PlayIcon, RemoveIcon, SettingsIcon, StopIcon, TimerIcon } from '../icons'
-import { playTone, resumeAudio } from '../lib/beatAudio'
 import { formatClock, formatDuration } from '../lib/duration'
-import {
-  countedSeconds,
-  crossedTick,
-  defaultDurationTimerSettings,
-  loggedSeconds,
-  meetsMinimum,
-  type DurationTimerSettings,
-} from '../lib/durationTimer'
+import { meetsMinimum, type DurationTimerSettings } from '../lib/durationTimer'
 import { DurationInput } from './DurationInput'
+
+/**
+ * The timer's settings, edited in place: what is taken off every run, the
+ * shortest run that counts, and the ticking. Shared by the stopwatch here
+ * and the zen mode, which read the same stored settings.
+ */
+export function TimerSettingsFields({
+  settings,
+  setSetting,
+  size = 'xs',
+}: {
+  settings: DurationTimerSettings
+  setSetting: <K extends keyof DurationTimerSettings>(
+    key: K,
+    value: DurationTimerSettings[K],
+  ) => void
+  size?: 'xs' | 'md'
+}) {
+  const durationSetting = (
+    key: 'subtractSeconds' | 'minimumSeconds' | 'tickEverySeconds',
+    label: string,
+    description: string,
+  ) => (
+    <DurationInput
+      size={size}
+      withHours={false}
+      label={label}
+      description={description}
+      value={settings[key]}
+      onChange={(v) => setSetting(key, v === '' ? 0 : v)}
+    />
+  )
+  return (
+    <Stack gap="xs">
+      {durationSetting(
+        'subtractSeconds',
+        'Subtract',
+        'Taken off every run, for starting and stopping the timer',
+      )}
+      {durationSetting('minimumSeconds', 'Minimum', 'Shorter runs do not count')}
+      <Switch
+        size={size}
+        label="Tick while timing"
+        checked={settings.ticks}
+        onChange={(e) => setSetting('ticks', e.currentTarget.checked)}
+      />
+      {settings.ticks ? durationSetting('tickEverySeconds', 'Tick every', '') : null}
+    </Stack>
+  )
+}
 
 interface DurationTimerProps {
   /** Takes a timed run's duration, in whole seconds. */
@@ -35,91 +78,21 @@ interface DurationTimerProps {
  * the duration fields. The run can be shortened by a fixed start/stop
  * time, must reach a minimum to count, and can tick audibly as it goes;
  * once stopped it's either used as the value or discarded. The settings
- * are per device (local storage), like the sound they control.
+ * are per device (local storage), like the sound they control. For timing
+ * run after run on a phone, ZenMode is the full-screen version.
  */
 export function DurationTimer({ onUse }: DurationTimerProps) {
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [showSettings, setShowSettings] = useState(false)
-  const [storedSettings, setSettings] = useLocalStorage<Partial<DurationTimerSettings>>({
-    key: 'duration-timer',
-    defaultValue: defaultDurationTimerSettings,
-  })
-  // Fill in settings added after the stored ones were saved.
-  const settings: DurationTimerSettings = { ...defaultDurationTimerSettings, ...storedSettings }
-  const setSetting = <K extends keyof DurationTimerSettings>(
-    key: K,
-    value: DurationTimerSettings[K],
-  ) => setSettings((current) => ({ ...defaultDurationTimerSettings, ...current, [key]: value }))
+  const { settings, setSetting } = useDurationTimerSettings()
+  const { running, stopped, counted, result, start, stop, reset } = useRunTimer(settings)
 
-  // performance.now() when the run started; the run's length once stopped.
-  const [startedAt, setStartedAt] = useState<number | null>(null)
-  const [stoppedMs, setStoppedMs] = useState<number | null>(null)
-  const [now, setNow] = useState(0)
-  const lastCounted = useRef(0)
-  // The ticking interval reads the latest settings without restarting.
-  const settingsRef = useRef(settings)
-  useEffect(() => {
-    settingsRef.current = settings
-  })
-
-  useEffect(() => {
-    if (startedAt === null) return
-    const id = window.setInterval(() => {
-      const t = performance.now()
-      const counted = countedSeconds(t - startedAt, settingsRef.current)
-      if (crossedTick(lastCounted.current, counted, settingsRef.current))
-        playTone(1320, { durationMs: 90 })
-      lastCounted.current = counted
-      setNow(t)
-    }, 100)
-    return () => window.clearInterval(id)
-  }, [startedAt])
-
-  const running = startedAt !== null
-  const stopped = stoppedMs !== null
-  const elapsedMs = running ? Math.max(0, now - startedAt) : (stoppedMs ?? 0)
-  const counted = countedSeconds(elapsedMs, settings)
-  const result = stopped ? loggedSeconds(stoppedMs, settings) : null
-
-  const start = () => {
-    // Audio may only start from a user gesture.
-    if (settings.ticks) resumeAudio()
-    const t = performance.now()
-    lastCounted.current = 0
-    setStoppedMs(null)
-    setNow(t)
-    setStartedAt(t)
-  }
-  const stop = () => {
-    if (startedAt === null) return
-    setStoppedMs(performance.now() - startedAt)
-    setStartedAt(null)
-  }
-  const reset = () => {
-    setStartedAt(null)
-    setStoppedMs(null)
-  }
   const use = () => {
     if (result === null) return
     onUse(result)
     reset()
     close()
   }
-
-  const durationSetting = (
-    key: 'subtractSeconds' | 'minimumSeconds' | 'tickEverySeconds',
-    label: string,
-    description: string,
-  ) => (
-    <DurationInput
-      size="xs"
-      withHours={false}
-      label={label}
-      description={description}
-      value={settings[key]}
-      onChange={(v) => setSetting(key, v === '' ? 0 : v)}
-    />
-  )
 
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
@@ -206,21 +179,7 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
             Timer settings
           </Button>
           <Collapse expanded={showSettings}>
-            <Stack gap="xs">
-              {durationSetting(
-                'subtractSeconds',
-                'Subtract',
-                'Taken off every run, for starting and stopping the timer',
-              )}
-              {durationSetting('minimumSeconds', 'Minimum', 'Shorter runs do not count')}
-              <Switch
-                size="xs"
-                label="Tick while timing"
-                checked={settings.ticks}
-                onChange={(e) => setSetting('ticks', e.currentTarget.checked)}
-              />
-              {settings.ticks ? durationSetting('tickEverySeconds', 'Tick every', '') : null}
-            </Stack>
+            <TimerSettingsFields settings={settings} setSetting={setSetting} />
           </Collapse>
         </Stack>
       </Popover.Dropdown>
