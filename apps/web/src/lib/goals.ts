@@ -59,6 +59,7 @@ export function goalLabel(goal: Goal): string {
 /** A ready-made goal, offered with one click. All are "best ≥ target". */
 export interface GoalPreset {
   id: 'flash' | 'qualify' | 'catches100' | 'minute'
+  /** For a small button: catches abbreviated "c.", as on a plan's bar badges (lib/bar). */
   label: string
   metric: Metric
   stat: 'best'
@@ -78,20 +79,20 @@ export function goalPresets(props: number | null | undefined): GoalPreset[] {
   if (props && props > 0) {
     presets.push({
       id: 'flash',
-      label: `Flash (${props} catches)`,
+      label: `Flash (${props} c.)`,
       metric: 'catches',
       target: props,
       ...best,
     })
     presets.push({
       id: 'qualify',
-      label: `Qualify (${2 * props} catches)`,
+      label: `Qualify (${2 * props} c.)`,
       metric: 'catches',
       target: 2 * props,
       ...best,
     })
   }
-  presets.push({ id: 'catches100', label: '100 catches', metric: 'catches', target: 100, ...best })
+  presets.push({ id: 'catches100', label: '100 c.', metric: 'catches', target: 100, ...best })
   presets.push({ id: 'minute', label: '1 minute', metric: 'duration', target: 60, ...best })
   return presets
 }
