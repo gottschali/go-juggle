@@ -1,6 +1,7 @@
 import { Anchor, Breadcrumbs, Container, Stack } from '@mantine/core'
 import { Link, useParams } from 'react-router-dom'
 import account from '../content/help/account.md?raw'
+import constraints from '../content/help/constraints.md?raw'
 import goals from '../content/help/goals.md?raw'
 import index from '../content/help/index.md?raw'
 import lists from '../content/help/lists.md?raw'
@@ -16,7 +17,17 @@ import { MarkdownContent } from '../components/MarkdownContent'
  * app's concepts are and what they are for. The index links them all, and
  * `helpHref` (lib/routes) is how the rest of the app points at one.
  */
-const articles = { index, account, goals, lists, plans, practice, tags, tricks } as const
+const articles = {
+  index,
+  account,
+  constraints,
+  goals,
+  lists,
+  plans,
+  practice,
+  tags,
+  tricks,
+} as const
 
 export type HelpTopic = Exclude<keyof typeof articles, 'index'>
 

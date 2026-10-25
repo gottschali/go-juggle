@@ -9,6 +9,8 @@ the order you are likely to meet them.
 - [Practice logs](/help/practice): sessions, logs and your records.
 - [Plans and routines](/help/plans): planning a session, bars, and
   spaced repetition.
+- [Training constraints](/help/constraints): keeping a session to the
+  tricks that fit today, such as a low ceiling or an easy day.
 - [Tags](/help/tags): labelling tricks across lists.
 - [Why an account](/help/account): what signing in gets you.
 
