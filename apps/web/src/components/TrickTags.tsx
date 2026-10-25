@@ -64,8 +64,8 @@ export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }
         </Badge>
       ))}
       <Popover opened={adding} onChange={setAdding} position="bottom-start" trapFocus>
-        <Popover.Target>
-          <Tooltip label="Add a tag" disabled={adding}>
+        <Tooltip label="Add a tag" disabled={adding}>
+          <Popover.Target>
             <ActionIcon
               size="sm"
               color={neutralColor}
@@ -74,11 +74,12 @@ export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }
             >
               <AddIcon size={12} />
             </ActionIcon>
-          </Tooltip>
-        </Popover.Target>
+          </Popover.Target>
+        </Tooltip>
         <Popover.Dropdown p="xs">
           <CreatableSelect
             placeholder="Tag name"
+            aria-label="Tag name"
             size="xs"
             data={available.map((t: Tag) => ({ value: t.id, label: t.name }))}
             value={null}

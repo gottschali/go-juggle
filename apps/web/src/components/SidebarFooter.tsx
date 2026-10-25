@@ -10,6 +10,7 @@ export function SidebarFooter({ onNavigate }: { onNavigate?: () => void }) {
     <Stack gap="xs" px="xs" pb={4}>
       <Group gap="xs">
         {staticPages.map((p) => (
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a router link (to, not href): Enter fires its click
           <Anchor key={p.to} component={Link} to={p.to} size="xs" c="dimmed" onClick={onNavigate}>
             {p.label}
           </Anchor>

@@ -51,9 +51,54 @@ const POSITIONAL_KEY_METHODS = new Set([
   'getQueryDefaults',
 ])
 
+// The props a Mantine component needs for an accessible name that
+// jsx-a11y cannot ask for: an ActionIcon's only child is an icon, and a
+// RangeSlider's two thumbs are named by props of their own. Each entry
+// lists alternatives, any one of which will do.
+const REQUIRED_NAME_PROPS = {
+  ActionIcon: [['aria-label', 'aria-labelledby']],
+  RangeSlider: [['thumbFromLabel'], ['thumbToLabel']],
+}
+
 // The web app's own rules, on top of @gojuggle/eslint-config's shared ones.
 const local = {
   rules: {
+    'mantine-accessible-name': {
+      meta: {
+        type: 'problem',
+        docs: { description: 'give icon buttons and slider thumbs an accessible name' },
+        schema: [],
+      },
+      create(context) {
+        // The Mantine components this file imports, by local name.
+        const mantine = new Map()
+        return {
+          ImportDeclaration(node) {
+            if (node.source.value !== '@mantine/core') return
+            for (const spec of node.specifiers)
+              if (spec.type === 'ImportSpecifier') mantine.set(spec.local.name, spec.imported.name)
+          },
+          JSXOpeningElement(node) {
+            if (node.name.type !== 'JSXIdentifier') return
+            const component = mantine.get(node.name.name)
+            const required = REQUIRED_NAME_PROPS[component]
+            if (!required) return
+            // A spread may carry the name; there is no telling.
+            if (node.attributes.some((a) => a.type === 'JSXSpreadAttribute')) return
+            const props = new Set(node.attributes.map((a) => a.name.name))
+            // Hidden from a screen reader, it is not announced at all.
+            if (props.has('aria-hidden')) return
+            for (const alternatives of required) {
+              if (alternatives.some((p) => props.has(p))) continue
+              context.report({
+                node,
+                message: `${component} needs ${alternatives.join(' or ')}: without it, a screen reader has no name to announce.`,
+              })
+            }
+          },
+        }
+      },
+    },
     'no-query-key-literals': {
       meta: {
         type: 'problem',
@@ -233,6 +278,10 @@ export default defineConfig([
     extends: [reactRefresh.configs.vite],
     plugins: { local },
     rules: {
+      // What jsx-a11y cannot see: an ActionIcon names itself with aria-label
+      // (its child is only an icon), a RangeSlider each thumb with
+      // thumbFromLabel and thumbToLabel.
+      'local/mantine-accessible-name': 'error',
       // Colors come from src/colors.ts, under semantic names, so one
       // meaning always gets one color. Add a new color there.
       'local/no-color-literals': 'error',

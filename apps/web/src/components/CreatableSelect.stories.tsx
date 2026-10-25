@@ -16,6 +16,7 @@ const meta = {
     onSelect: fn(),
     onCreate: fn(),
     placeholder: 'Pick or create a trick',
+    'aria-label': 'Trick',
   },
 } satisfies Meta<typeof CreatableSelect>
 

@@ -39,13 +39,13 @@ function TagColorPicker({
 }) {
   return (
     <Popover position="bottom-end">
-      <Popover.Target>
-        <Tooltip label="Color">
+      <Tooltip label="Color">
+        <Popover.Target>
           <ActionIcon size="sm" aria-label={`Color ${tag.name}`} loading={saving}>
             <ColorIcon size={14} />
           </ActionIcon>
-        </Tooltip>
-      </Popover.Target>
+        </Popover.Target>
+      </Tooltip>
       <Popover.Dropdown p="xs">
         <Stack gap={6}>
           <Group gap={6} maw={170}>
@@ -100,6 +100,8 @@ function TagManageRow({ tag }: { tag: Tag }) {
             size="xs"
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
+            aria-label="Tag name"
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- the field the user just asked to edit, not focus moved on page load
             autoFocus
             flex={1}
           />

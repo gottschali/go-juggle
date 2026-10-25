@@ -1,5 +1,9 @@
 import { mountainAssetUrl, type MountainEntry } from '../lib/mountainData'
 
+// Read once, outside the JSX: jsx-a11y's prop evaluation logs an error on
+// an `import.meta` it meets inside an attribute.
+const BASE_URL = import.meta.env.BASE_URL
+
 /**
  * A mountain's thumbnail (served by the app, see cmd/mountains), linking
  * to the full picture on Wikimedia Commons. Nothing when it has none.
@@ -8,7 +12,7 @@ export function MountainThumbnail({ entry, height }: { entry: MountainEntry; hei
   if (!entry.image) return null
   const img = (
     <img
-      src={mountainAssetUrl(import.meta.env.BASE_URL, entry.image)}
+      src={mountainAssetUrl(BASE_URL, entry.image)}
       alt={entry.name}
       loading="lazy"
       style={{

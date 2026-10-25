@@ -45,7 +45,8 @@ export function ErrorReport({ subject, details }: ErrorReportProps) {
             )}
           </CopyButton>
         </Group>
-        <Code block style={{ maxHeight: 220, overflow: 'auto' }}>
+        {/* It scrolls, so it takes focus for a keyboard to scroll it. */}
+        <Code block tabIndex={0} style={{ maxHeight: 220, overflow: 'auto' }}>
           {details}
         </Code>
       </div>

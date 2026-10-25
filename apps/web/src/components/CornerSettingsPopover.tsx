@@ -33,8 +33,8 @@ export function CornerSettingsPopover({
       {children}
 
       <Popover opened={opened} onChange={setOpened} position="bottom-end">
-        <Popover.Target>
-          <Tooltip label={label} disabled={opened}>
+        <Tooltip label={label} disabled={opened}>
+          <Popover.Target>
             <ActionIcon
               className={classes.settingsBtn}
               style={opened ? { opacity: 1 } : undefined}
@@ -45,8 +45,8 @@ export function CornerSettingsPopover({
             >
               <SettingsIcon size={15} />
             </ActionIcon>
-          </Tooltip>
-        </Popover.Target>
+          </Popover.Target>
+        </Tooltip>
         <Popover.Dropdown>{settings}</Popover.Dropdown>
       </Popover>
     </Box>

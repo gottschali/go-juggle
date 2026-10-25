@@ -96,8 +96,8 @@ function GoalListMenu({ goal }: { goal: Goal }) {
   return (
     <>
       <Menu position="bottom-end" closeOnItemClick={false} onClose={() => setError(null)}>
-        <Menu.Target>
-          <Tooltip label={on ? `On ${on.name}` : 'Put this goal on a list'}>
+        <Tooltip label={on ? `On ${on.name}` : 'Put this goal on a list'}>
+          <Menu.Target>
             <ActionIcon
               size="sm"
               variant={on ? 'light' : 'subtle'}
@@ -107,8 +107,8 @@ function GoalListMenu({ goal }: { goal: Goal }) {
             >
               {on ? <ListIcon name={on.icon} size={14} /> : <TrickListsIcon size={14} />}
             </ActionIcon>
-          </Tooltip>
-        </Menu.Target>
+          </Menu.Target>
+        </Tooltip>
         <Menu.Dropdown>
           <Menu.Label>On a list</Menu.Label>
           {lists.map((l) => {
@@ -117,9 +117,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
               <Menu.Item
                 key={l.id}
                 leftSection={<ListIcon name={l.icon} size={14} />}
-                rightSection={
-                  <Checkbox size="xs" radius="xl" checked={member} readOnly tabIndex={-1} />
-                }
+                rightSection={<Checkbox.Indicator size="xs" radius="xl" checked={member} />}
                 onClick={() => move.mutate({ listId: l.id, add: !member })}
               >
                 {l.name}
@@ -385,6 +383,7 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
       ) : (
         <>
           <Select
+            aria-label="Statistic"
             size="xs"
             value={stat}
             onChange={(v) => setStat((v ?? 'best') as GoalStat)}

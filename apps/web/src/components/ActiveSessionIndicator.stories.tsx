@@ -16,7 +16,7 @@ export const Running: Story = {
   parameters: { activeSession: { session: runningSession } },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(
-      canvas.getByRole('link', { name: 'Go to the running practice session' }),
+      canvas.getByRole('link', { name: /^Go to the running practice session, / }),
     ).toHaveTextContent(/25:\d\d/)
     // Dismissing the badge asks to end the session, which is what would go away.
     await userEvent.click(canvas.getByRole('button', { name: 'End this session' }))

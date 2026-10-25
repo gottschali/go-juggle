@@ -99,9 +99,7 @@ function ListMembershipMenu({
             <Menu.Item
               key={list.id}
               leftSection={<ListIcon name={list.icon} size={14} />}
-              rightSection={
-                <Checkbox size="xs" checked={containing.has(list.id)} readOnly tabIndex={-1} />
-              }
+              rightSection={<Checkbox.Indicator size="xs" checked={containing.has(list.id)} />}
               onClick={() => onToggle(list.id, !containing.has(list.id))}
             >
               {list.name}

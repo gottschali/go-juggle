@@ -17,7 +17,7 @@ type Story = StoryObj<typeof meta>
  */
 export const OnATouchScreen: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Duration' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Duration 1m 35s' }))
     await expect(await within(canvasElement.ownerDocument.body).findByRole('dialog')).toBeVisible()
   },
 }

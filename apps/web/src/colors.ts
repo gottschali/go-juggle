@@ -10,7 +10,13 @@
 // read CSS variables, so their palettes are literal values.
 
 import type { ScenePalette } from '@gojuggle/animator-three'
-import { DEFAULT_THEME, type CSSVariablesResolver, type MantineColor } from '@mantine/core'
+import {
+  darken,
+  DEFAULT_THEME,
+  luminance,
+  type CSSVariablesResolver,
+  type MantineColor,
+} from '@mantine/core'
 
 /**
  * A Mantine color as a CSS variable, for style objects, SVG, and CSS:
@@ -47,16 +53,19 @@ export const neutralColor: MantineColor = 'gray'
 export const infoColor: MantineColor = 'blue'
 /** A highlighted value or the selected item, in the app's accent. */
 export const accentColor: MantineColor = 'blue'
-/** The text shade of warningColor, readable on the page. */
-export const warningTextColor: MantineColor = 'yellow.8'
+/** The text shade of warningColor, readable on the page (see readableTextVariables). */
+export const warningTextColor: MantineColor = 'yellow'
 
 // Progress: goals, projects, the PLZ challenge
 /** A goal achieved, a project or challenge done. */
 export const achievedColor: MantineColor = 'teal'
 /** Progress short of done, drawn on top of achievedColor's share. */
 export const partialColor: MantineColor = 'teal.3'
-/** The text shade of partialColor, readable on the page. */
-export const partialTextColor: MantineColor = 'teal.5'
+/**
+ * partialColor's counterpart in text, readable on the page: no shade of
+ * teal light enough to stand apart from achievedColor's text reaches 4.5:1.
+ */
+export const partialTextColor: MantineColor = 'cyan'
 /** A goal still open. */
 export const openGoalColor: MantineColor = 'blue'
 
@@ -306,12 +315,45 @@ export const dimmedTextColor = { light: 'gray.7', dark: 'dark.1' } as const sati
   MantineColor
 >
 
+/** The WCAG contrast ratio of two colors, 1 to 21. */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/** fg, darkened just enough to reach WCAG AA's 4.5:1 on bg (with a little to spare). */
+function readableOn(fg: string, bg: string): string {
+  let color = fg
+  for (let amount = 0.02; contrastRatio(color, bg) < 4.6 && amount < 1; amount += 0.02)
+    color = darken(fg, amount)
+  return color
+}
+
+/**
+ * Light mode's text shades of each theme color, darkened where Mantine's
+ * own fall short of 4.5:1: a color as text (`c="teal"`, the -text variable,
+ * shade 8) on the page, and a light variant's text (a Badge's, an Alert's:
+ * -light-color, shade 9) on its shade-1 background. Yellow, orange, lime,
+ * green, teal and cyan need it; red only just.
+ */
+export const readableTextVariables: Record<string, string> = Object.fromEntries(
+  Object.entries(DEFAULT_THEME.colors).flatMap(([name, shades]) => [
+    [`--mantine-color-${name}-text`, readableOn(shades[8], '#ffffff')],
+    [`--mantine-color-${name}-light-color`, readableOn(shades[9], shades[1])],
+  ]),
+)
+
 /**
  * Adds cssColorVariables to Mantine's CSS variables, the same in light and
- * dark mode, and sets Mantine's dimmed text color per scheme.
+ * dark mode, and sets Mantine's dimmed, error and colored text per scheme.
  */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: cssColorVariables,
-  light: { '--mantine-color-dimmed': themeVar(dimmedTextColor.light) },
+  light: {
+    ...readableTextVariables,
+    '--mantine-color-dimmed': themeVar(dimmedTextColor.light),
+    // Mantine's red 6, 3.28:1 on white.
+    '--mantine-color-error': `var(--mantine-color-${dangerColor}-text)`,
+  },
   dark: { '--mantine-color-dimmed': themeVar(dimmedTextColor.dark) },
 })

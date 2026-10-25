@@ -123,8 +123,8 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
 
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
-      <Popover.Target>
-        <Tooltip label={running ? 'Timer running' : 'Time it'} disabled={opened}>
+      <Tooltip label={running ? 'Timer running' : 'Time it'} disabled={opened}>
+        <Popover.Target>
           <ActionIcon
             size="sm"
             variant={running ? 'light' : 'subtle'}
@@ -134,8 +134,8 @@ export function DurationTimer({ onUse }: DurationTimerProps) {
           >
             <TimerIcon size={16} weight={running ? 'fill' : 'regular'} />
           </ActionIcon>
-        </Tooltip>
-      </Popover.Target>
+        </Popover.Target>
+      </Tooltip>
       <Popover.Dropdown>
         <Stack gap="xs" w={240}>
           <Text

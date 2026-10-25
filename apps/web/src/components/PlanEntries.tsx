@@ -93,13 +93,13 @@ function EntryLogButton({
   const trick = tricksQuery.data?.find((t) => t.id === entry.trickId)
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
-      <Popover.Target>
-        <Tooltip label={`Log ${trickName}`}>
+      <Tooltip label={`Log ${trickName}`}>
+        <Popover.Target>
           <ActionIcon size="sm" aria-label={`Log ${trickName}`} onClick={toggle}>
             <CatchesIcon size={14} />
           </ActionIcon>
-        </Tooltip>
-      </Popover.Target>
+        </Popover.Target>
+      </Tooltip>
       <Popover.Dropdown>
         <LogPracticeForm
           trickId={entry.trickId!}

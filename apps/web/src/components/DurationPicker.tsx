@@ -1,6 +1,6 @@
 import { Button, Chip, Group, Modal, Stack, Text, UnstyledButton } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { formatDuration, splitDuration } from '../lib/duration'
 import classes from './DurationPicker.module.css'
 
@@ -25,6 +25,7 @@ function Reel({
   onChange: (n: number) => void
   unit: string
 }) {
+  const id = useId()
   const ref = useRef<HTMLDivElement>(null)
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null)
   const placed = useRef(false)
@@ -64,16 +65,24 @@ function Reel({
           if (e.key === 'ArrowUp' && value > 0) onChange(value - 1)
           if (e.key === 'ArrowDown' && value < count - 1) onChange(value + 1)
         }}
+        // The listbox keeps the focus and the keys; a click picks the option
+        // under it.
+        onClick={(e) => {
+          const option = (e.target as HTMLElement).closest<HTMLElement>('[role="option"]')
+          if (option?.dataset.value) onChange(Number(option.dataset.value))
+        }}
+        aria-activedescendant={`${id}-${value}`}
       >
         <div className={classes.spacer} />
         {Array.from({ length: count }, (_, n) => (
           <div
             key={n}
+            id={`${id}-${n}`}
             className={classes.item}
             role="option"
             aria-selected={n === value}
             data-selected={n === value || undefined}
-            onClick={() => onChange(n)}
+            data-value={n}
           >
             {String(n).padStart(2, '0')}
           </div>
@@ -123,7 +132,12 @@ export function DurationPicker({
           open()
         }}
         disabled={disabled}
-        aria-label={ariaLabel ?? 'Duration'}
+        // The name starts from the label and ends with what the button shows.
+        aria-label={
+          value === ''
+            ? (ariaLabel ?? 'Duration')
+            : `${ariaLabel ?? 'Duration'} ${formatDuration(value)}`
+        }
         fz={size}
         px={4}
         c={value === '' ? 'dimmed' : undefined}

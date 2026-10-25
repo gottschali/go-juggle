@@ -24,10 +24,14 @@ export function CompletionProgress({
     <div>
       <Progress.Root size={size}>
         <Tooltip label={`${pct(total)}% of goals achieved`}>
-          <Progress.Section value={total * 100} color={achievedColor} />
+          <Progress.Section value={total * 100} color={achievedColor} aria-label="Goals achieved" />
         </Tooltip>
         <Tooltip label={`${pct(relative)}% of the way, counting progress on open goals`}>
-          <Progress.Section value={extra * 100} color={partialColor} />
+          <Progress.Section
+            value={extra * 100}
+            color={partialColor}
+            aria-label="Progress on open goals"
+          />
         </Tooltip>
       </Progress.Root>
       {withLabel ? (

@@ -5,7 +5,7 @@
   "Card": { "withBorder": true },
   "Drawer": { "closeButtonProps": { "aria-label": "Close" } },
   "Loader": { "size": "sm" },
-  "Menu": { "withArrow": false, "shadow": "md" },
+  "Menu": { "withArrow": false, "shadow": "md", "withInitialFocusPlaceholder": false },
   "Modal": { "closeButtonProps": { "aria-label": "Close" } },
   "Paper": { "withBorder": true },
   "Popover": { "withArrow": true, "shadow": "md" },

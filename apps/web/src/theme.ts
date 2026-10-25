@@ -32,6 +32,12 @@ export const theme = createTheme({
   // links and for white text on a filled button or badge. Blue 8 is 4.9:1.
   // Dark mode keeps Mantine's own (8 too).
   primaryShade: { light: 8, dark: 8 },
+  // White text on a filled color only where it is the more readable of
+  // white and black. 0.188 sits just above the luminance at which the two
+  // contrast equally (0.179), so red 8 (danger, 4.51:1) keeps white text
+  // while cyan, teal, green, lime, orange and yellow 8 take dark text.
+  autoContrast: true,
+  luminanceThreshold: 0.188,
   components: {
     // Clear of the notch and home indicator in the installed app.
     AppShell: AppShell.extend({
@@ -65,7 +71,9 @@ export const theme = createTheme({
     Tooltip: Tooltip.extend({ defaultProps: defaults.Tooltip }),
     // Menus, the Select family (through Combobox) and ColorInput open a
     // Popover too and would inherit its arrow: they keep their own look. An
-    // empty shadow leaves Mantine's own "none" in place.
+    // empty shadow leaves Mantine's own "none" in place. A menu has no
+    // initial-focus placeholder: a focusable <div> among the menu items
+    // breaks the menu role (axe's aria-required-children).
     Menu: Menu.extend({ defaultProps: defaults.Menu }),
     Combobox: Combobox.extend({ defaultProps: { withArrow: false, shadow: '' } }),
     ColorInput: ColorInput.extend({
