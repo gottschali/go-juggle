@@ -37,3 +37,14 @@ export const Untagged: Story = {
     await expect(await body.findByRole('option', { name: 'performance' })).toBeVisible()
   },
 }
+
+/** On a trick's page: each tag links to the library filtered to the tricks carrying it. */
+export const Linked: Story = {
+  args: { linked: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('link', { name: tags[0].name })).toHaveAttribute(
+      'href',
+      `/apps/tricks?tag=${tags[0].id}`,
+    )
+  },
+}

@@ -108,6 +108,8 @@ interface TrickTableProps {
   selection?: { selectedIds: string[]; onChange: (ids: string[]) => void }
   /** Told each change of the search text, with the tricks it now matches (under all filters). */
   onSearch?: (search: string, matching: Trick[]) => void
+  /** The filters the table opens with, e.g. a tag picked on a trick's page. */
+  initialFilter?: Partial<TrickFilter>
 }
 
 const pageSizes = [10, 25, 50, 100]
@@ -127,8 +129,9 @@ export function TrickTable({
   noRecordsText = 'No tricks',
   selection,
   onSearch,
+  initialFilter,
 }: TrickTableProps) {
-  const [filter, setFilter] = useState<TrickFilter>(emptyTrickFilter)
+  const [filter, setFilter] = useState<TrickFilter>({ ...emptyTrickFilter, ...initialFilter })
   const [sortStatus, setSortStatus] = useState<DataTableSortStatus<TrickRow>>(defaultSort)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)

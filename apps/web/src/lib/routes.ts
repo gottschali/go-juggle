@@ -3,6 +3,9 @@
 // one place.
 
 export const trickHref = (id: string) => `/apps/tricks/${id}`
+/** The trick library, filtered to the tricks carrying one tag when tagId is given. */
+export const libraryHref = (tagId?: string) =>
+  tagId ? `/apps/tricks?tag=${encodeURIComponent(tagId)}` : '/apps/tricks'
 export const listHref = (id: string) => `/apps/lists/${id}`
 export const sessionHref = (id: string) => `/apps/practice-log/sessions/${id}`
 /** A plan: a session that has not started, so it lives beside the sessions it becomes. */
