@@ -119,7 +119,8 @@ export { TargetIcon as GoalIcon } from '@phosphor-icons/react/dist/icons/Target'
 export { FlagIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Flag'
 export { NotePencilIcon as CustomGoalIcon } from '@phosphor-icons/react/dist/icons/NotePencil'
 export { ArrowUUpLeftIcon as UndoIcon } from '@phosphor-icons/react/dist/icons/ArrowUUpLeft'
-export { CirclesThreeIcon as PropsIcon } from '@phosphor-icons/react/dist/icons/CirclesThree'
+/** Ten props or more: PropCountIcon draws up to nine, and past that just "many". */
+export { AsteriskIcon as ManyPropsIcon } from '@phosphor-icons/react/dist/icons/Asterisk'
 
 // Practice plans, criteria, and spaced repetition (docs/adr/0002)
 export { ClipboardTextIcon as PlanIcon } from '@phosphor-icons/react/dist/icons/ClipboardText'

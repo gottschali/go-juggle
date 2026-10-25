@@ -19,7 +19,8 @@ import {
 } from '@mantine/core'
 import { matches, useForm, type TransformedValues } from '@mantine/form'
 import { useDebouncedCallback } from '@mantine/hooks'
-import { AddIcon, BackIcon, DeleteIcon, EditIcon, ForkIcon, PropsIcon } from '../icons'
+import { AddIcon, BackIcon, DeleteIcon, EditIcon, ForkIcon } from '../icons'
+import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -745,7 +746,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
       <Group gap="xs" align="center">
         {props != null ? (
           <Tooltip label={`${props} ${props === 1 ? 'prop' : 'props'}`}>
-            <Badge size="xl" radius="sm" variant="filled" leftSection={<PropsIcon size={16} />}>
+            <Badge size="xl" radius="sm" variant="filled" leftSection={<PropCountIcon count={props} size={16} />}>
               {props}
             </Badge>
           </Tooltip>
