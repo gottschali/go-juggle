@@ -82,8 +82,10 @@ export function Term({
       if (event.currentTarget.matches(':focus-visible')) setOpened(true)
     },
     onBlur: () => setOpened(false),
-    children: children ?? term.title,
   }
+  // Passed as children rather than spread, so the a11y lint sees the
+  // anchor has content.
+  const content = children ?? term.title
 
   const more = link && term.hasMore ? (touch ? 'Tap again for more.' : 'Click for more.') : null
 
@@ -110,9 +112,13 @@ export function Term({
       }
     >
       {link ? (
-        <Anchor component={Link} to={glossaryHref(id)} underline="never" {...targetProps} />
+        <Anchor component={Link} to={glossaryHref(id)} underline="never" {...targetProps}>
+          {content}
+        </Anchor>
       ) : (
-        <Text component="span" inherit {...targetProps} />
+        <Text component="span" inherit {...targetProps}>
+          {content}
+        </Text>
       )}
     </Tooltip>
   )

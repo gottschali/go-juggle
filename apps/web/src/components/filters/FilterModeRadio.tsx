@@ -1,5 +1,5 @@
 import { Group, Radio, SegmentedControl, Stack, Text } from '@mantine/core'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import type { FilterMode } from '../../lib/patternFilter'
 
 interface FilterModeRadioProps {
@@ -34,11 +34,12 @@ export function FilterModeRadio({
   onChange,
   inline = false,
 }: FilterModeRadioProps) {
+  const labelId = useId()
   if (inline) {
     return (
       <Group justify="space-between" gap="xs" wrap="nowrap">
         <Stack gap={0}>
-          <Text size="sm" fw={600} lh={1.3}>
+          <Text id={labelId} size="sm" fw={600} lh={1.3}>
             {label}
           </Text>
           {description ? (
@@ -49,7 +50,7 @@ export function FilterModeRadio({
         </Stack>
         <SegmentedControl
           size="xs"
-          aria-label={label}
+          aria-labelledby={labelId}
           data={MODES}
           value={value}
           onChange={(v) => onChange(v as FilterMode)}
