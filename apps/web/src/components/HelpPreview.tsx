@@ -1,6 +1,7 @@
 import { Group, Text, Tooltip } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
-import { helpArticle } from '../lib/help'
+import { helpQueries, isHelpTopic } from '../lib/help'
 
 // As for a glossary word (Term): the mouse rests on the link a moment
 // before the preview shows, so moving across a page doesn't flash them.
@@ -15,13 +16,17 @@ const OPEN_DELAY = 500
  * HelpLink is the question mark beside a heading, which has this built in;
  * a link in Markdown gets it on its own (MarkdownContent). For a glossary
  * word, use Term. An unknown topic, or the help index, previews nothing.
+ *
+ * The previews are not in the first load: they are fetched once a link
+ * with one has rendered, long before a mouse can rest on it.
  */
 export function HelpPreview({ topic, children }: { topic: string; children: ReactElement }) {
-  const article = topic === 'index' ? undefined : helpArticle(topic)
-  if (!article) return children
-  const { icon: ArticleIcon, title, summary } = article
+  const known = isHelpTopic(topic)
+  const { data: article } = useQuery({ ...helpQueries.preview(topic), enabled: known })
+  if (!known) return children
   return (
     <Tooltip
+      disabled={!article}
       openDelay={OPEN_DELAY}
       events={{ hover: true, focus: true, touch: false }}
       inline
@@ -30,15 +35,17 @@ export function HelpPreview({ topic, children }: { topic: string; children: Reac
       position="top"
       withArrow
       label={
-        <>
-          <Group gap={6} wrap="nowrap" mb={2}>
-            <ArticleIcon size={18} aria-hidden />
-            <Text size="sm" fw={600} inherit>
-              {title}
-            </Text>
-          </Group>
-          {summary}
-        </>
+        article ? (
+          <>
+            <Group gap={6} wrap="nowrap" mb={2}>
+              <article.icon size={18} aria-hidden />
+              <Text size="sm" fw={600} inherit>
+                {article.title}
+              </Text>
+            </Group>
+            {article.summary}
+          </>
+        ) : null
       }
     >
       {children}

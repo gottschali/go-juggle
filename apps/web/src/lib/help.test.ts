@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { helpArticle, helpTopicOf } from './help'
+import { helpQueries, helpTopicOf, isHelpTopic } from './help'
+import { helpArticle } from './helpArticles'
 
 describe('helpArticle', () => {
   it('has every article, with its icon', () => {
@@ -9,6 +10,19 @@ describe('helpArticle', () => {
     expect(goals?.icon).toBeTruthy()
     expect(helpArticle('index')?.title).toBe('Help')
     expect(helpArticle('nonsense')).toBeUndefined()
+  })
+
+  it('is what a preview loads', async () => {
+    const queryFn = helpQueries.preview('tags').queryFn as () => Promise<unknown>
+    await expect(queryFn()).resolves.toBe(helpArticle('tags'))
+  })
+})
+
+describe('isHelpTopic', () => {
+  it('knows every article but the index', () => {
+    expect(isHelpTopic('goals')).toBe(true)
+    expect(isHelpTopic('index')).toBe(false)
+    expect(isHelpTopic('nonsense')).toBe(false)
   })
 })
 

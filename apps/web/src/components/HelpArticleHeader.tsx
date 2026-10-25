@@ -1,5 +1,5 @@
 import { Group, ThemeIcon, Title } from '@mantine/core'
-import { helpArticle } from '../lib/help'
+import { helpArticle } from '../lib/helpArticles'
 
 /**
  * A help article's heading: the icon the app uses for its concept, large,
