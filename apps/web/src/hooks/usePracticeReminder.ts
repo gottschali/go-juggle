@@ -1,12 +1,8 @@
-import { Alert, Anchor, Text } from '@mantine/core'
-import { StreakIcon } from '../icons'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { settingsQueries } from '../api/settings'
 import { isoDate, statsQueries } from '../api/stats'
-import { useCurrentUser } from '../hooks/useCurrentUser'
-import { streakColor } from '../colors'
+import { useCurrentUser } from './useCurrentUser'
 
 const DISMISSED_KEY = 'practice-reminder-dismissed'
 
@@ -32,11 +28,13 @@ const readDismissed = (): string | null => {
 
 /**
  * The practice reminder (#104, before spaced repetition exists): with
- * reminders on in the user's settings, a day without practice yet shows a
- * banner (dismissable for the day) and a badge on the installed app's
+ * reminders on in the user's settings, a day without practice yet is a
+ * reminder (dismissable for the day) and a badge on the installed app's
  * icon; both go away once something is logged.
+ *
+ * `streak` is the current streak while the reminder shows, else null.
  */
-export function PracticeReminder() {
+export function usePracticeReminder(): { streak: number | null; dismiss: () => void } {
   const loggedIn = Boolean(useCurrentUser().data)
   const settingsQuery = useQuery({ ...settingsQueries.current(), enabled: loggedIn })
   const enabled = loggedIn && settingsQuery.data?.practiceReminders === true
@@ -56,37 +54,14 @@ export function PracticeReminder() {
     setBadge(due)
   }, [due])
 
-  if (!due || dismissed === today) return null
-  return (
-    <Alert
-      color={streakColor}
-      icon={<StreakIcon size={18} weight="fill" />}
-      title={
-        streak.current > 0 ? `Keep your ${streak.current}-day streak going` : 'Time to practice?'
-      }
-      withCloseButton
-      closeButtonLabel="Dismiss for today"
-      onClose={() => {
-        try {
-          localStorage.setItem(DISMISSED_KEY, today)
-        } catch {
-          // Storage unavailable: dismiss for this visit only.
-        }
-        setDismissed(today)
-      }}
-      mb="md"
-    >
-      <Text size="sm">
-        You haven&apos;t practiced yet today.{' '}
-        <Anchor component={Link} to="/apps/practice-log" size="sm">
-          Log a practice
-        </Anchor>{' '}
-        or count a run with the{' '}
-        <Anchor component={Link} to="/apps/audio" size="sm">
-          Audio Counter
-        </Anchor>
-        .
-      </Text>
-    </Alert>
-  )
+  const dismiss = () => {
+    try {
+      localStorage.setItem(DISMISSED_KEY, today)
+    } catch {
+      // Storage unavailable: dismiss for this visit only.
+    }
+    setDismissed(today)
+  }
+
+  return { streak: due && dismissed !== today ? streak.current : null, dismiss }
 }

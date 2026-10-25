@@ -49,6 +49,8 @@ export const dangerColor: MantineColor = 'red'
 export const warningColor: MantineColor = 'yellow'
 /** Neutral, secondary things: private, cancel, unset. */
 export const neutralColor: MantineColor = 'gray'
+/** The count on the header's bell: how many notices are waiting. */
+export const notificationColor: MantineColor = 'red'
 /** Information: a notice that needs no action. */
 export const infoColor: MantineColor = 'blue'
 /** A highlighted value or the selected item, in the app's accent. */
