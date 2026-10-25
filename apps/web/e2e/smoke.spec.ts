@@ -87,3 +87,16 @@ test('generator returns patterns', async ({ page }) => {
     timeout: 30_000,
   })
 })
+
+test('an unknown URL shows the not-found page inside the app', async ({ page }) => {
+  await page.goto('/no/such/page')
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
+  await expect(page.getByText('404 Not Found: /no/such/page')).toBeVisible()
+  // The header and navigation are still there, to go on from.
+  await expect(
+    page.getByRole('navigation').getByRole('link', { name: 'Info', exact: true }),
+  ).toBeVisible()
+  await page.getByRole('main').getByRole('link', { name: 'Home' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Go Juggle!' })).toBeVisible()
+})

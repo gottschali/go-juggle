@@ -1,0 +1,74 @@
+import {
+  ActionIcon,
+  Button,
+  Code,
+  CopyButton,
+  Group,
+  Stack,
+  Text,
+  Textarea,
+  Tooltip,
+} from '@mantine/core'
+import { useState } from 'react'
+import { CopyIcon, DoneIcon, ReportIcon } from '../icons'
+import { reportAddress, reportMailto } from '../lib/errorReport'
+
+interface ErrorReportProps {
+  /** The email's subject. */
+  subject: string
+  /** What went wrong, as shown and as sent: the error and its stack, or the missing URL. */
+  details: string
+}
+
+/**
+ * What went wrong, to copy or to send: the details as they are, a box for
+ * what the visitor was doing, and a button that opens their mail app with
+ * both (and the page, build and browser) addressed to the maintainers.
+ * For the error and not-found pages.
+ */
+export function ErrorReport({ subject, details }: ErrorReportProps) {
+  const [description, setDescription] = useState('')
+  return (
+    <Stack gap="sm" w="100%">
+      <div>
+        <Group justify="space-between" mb={4}>
+          <Text size="sm" fw={500}>
+            Details
+          </Text>
+          <CopyButton value={details}>
+            {({ copied, copy }) => (
+              <Tooltip label={copied ? 'Copied' : 'Copy the details'}>
+                <ActionIcon onClick={copy} aria-label={copied ? 'Copied' : 'Copy the details'}>
+                  {copied ? <DoneIcon size={16} /> : <CopyIcon size={16} />}
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </CopyButton>
+        </Group>
+        <Code block style={{ maxHeight: 220, overflow: 'auto' }}>
+          {details}
+        </Code>
+      </div>
+      <Textarea
+        label="What were you doing?"
+        description={`Optional. Goes into the email to ${reportAddress}, with the details above.`}
+        placeholder="I followed a link from..."
+        autosize
+        minRows={2}
+        maxRows={6}
+        value={description}
+        onChange={(event) => setDescription(event.currentTarget.value)}
+      />
+      <Group justify="flex-end">
+        <Button
+          component="a"
+          href={reportMailto(subject, details, description)}
+          variant="light"
+          leftSection={<ReportIcon size={18} />}
+        >
+          Email the report
+        </Button>
+      </Group>
+    </Stack>
+  )
+}

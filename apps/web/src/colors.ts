@@ -147,8 +147,6 @@ export const reviewGradeColors = {
 export const trailColor: MantineColor = 'grape'
 /** The guided tour's dimmed page around the spotlit element (drawn translucent). */
 export const tourBackdropColor: MantineColor = 'dark.9'
-/** The three balls of the loading animation. */
-export const loaderBallColors = ['blue', 'grape.5', 'cyan.5'] as const satisfies MantineColor[]
 
 /**
  * Tags take one of these by their id, so a tag keeps its color when
@@ -271,31 +269,6 @@ export const animatorPalette: ScenePalette = {
   handPaths: ['#0fd6b0', '#ff2ec4'],
 }
 
-/**
- * The error page's look, as Mantine shades: it renders outside the theme's
- * components, as a self-contained card.
- */
-export const errorPageColors = {
-  ink: 'gray.9',
-  muted: 'gray.6',
-  faint: 'gray.5',
-  codeInk: 'gray.4',
-  codeBackground: 'gray.9',
-  background: 'gray.0',
-  button: 'gray.7',
-  buttonBorder: 'gray.3',
-  buttonHover: 'gray.1',
-  accent: 'blue.6',
-  accentHover: 'blue.7',
-  danger: 'red.5',
-  dangerBackground: 'red.0',
-  dangerBorder: 'red.2',
-  dangerLight: 'red.3',
-  ballRed: 'red.6',
-  ballDark: 'gray.9',
-  ballBlue: 'blue.6',
-} as const satisfies Record<string, MantineColor>
-
 /** The PLZ map's radius filter circle (Leaflet takes literal colors): Mantine blue-6. */
 export const mapFilterColor = '#228be6'
 
@@ -322,9 +295,6 @@ export const cssColorVariables: Record<string, string> = {
   '--color-trail': themeVar(trailColor, 'light'),
   '--color-trail-text': themeVar(trailColor, 'light-color'),
   '--color-tour-backdrop': themeVar(tourBackdropColor),
-  '--color-loader-ball-1': themeVar(loaderBallColors[0]),
-  '--color-loader-ball-2': themeVar(loaderBallColors[1]),
-  '--color-loader-ball-3': themeVar(loaderBallColors[2]),
 }
 
 /**
