@@ -1,3 +1,7 @@
+---
+icon: GoalIcon
+---
+
 # Goals
 
 A goal is what you are aiming for on one trick. Set them on the trick's

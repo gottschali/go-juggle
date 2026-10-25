@@ -1,6 +1,7 @@
 import { Marked, type MarkedExtension, type Token, type TokenizerExtension } from 'marked'
 import { glossaryTerms } from './glossary'
 import { termWords } from './glossaryEntry'
+import { helpTopicOf } from './help'
 
 /**
  * A heading's anchor: its text in lower case, words joined by hyphens
@@ -112,8 +113,8 @@ export interface MarkdownOptions {
 }
 
 /**
- * One of the app's Markdown documents as HTML, its headings anchored and
- * its glossary words marked.
+ * One of the app's Markdown documents as HTML, its headings anchored, its
+ * glossary words and its links to help articles marked.
  */
 export function renderMarkdown(source: string, options: MarkdownOptions = {}): string {
   const markdown = new Marked({
@@ -122,6 +123,13 @@ export function renderMarkdown(source: string, options: MarkdownOptions = {}): s
         const html = this.parser.parseInline(tokens)
         if (depth === 1) return `<h1>${html}</h1>\n`
         return `<h${depth} id="${headingId(html)}">${html}</h${depth}>\n`
+      },
+      // A link to a help article is marked, for MarkdownContent to make it
+      // one with a preview (HelpPreview); every other link is marked's own.
+      link({ href, tokens }) {
+        const topic = helpTopicOf(href)
+        if (!topic) return false
+        return `<span data-help-link="${escapeHtml(href)}">${this.parser.parseInline(tokens)}</span>`
       },
     },
     extensions: [

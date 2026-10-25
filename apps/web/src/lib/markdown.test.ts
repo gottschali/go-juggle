@@ -66,3 +66,16 @@ describe('renderMarkdown: math', () => {
     expect(renderMarkdown('$5 and $6')).toContain('$5 and $6')
   })
 })
+
+describe('renderMarkdown: help links', () => {
+  it('marks a link to a help article, its text kept', () => {
+    expect(renderMarkdown('On a [**list**](/help/lists#goals) item')).toBe(
+      '<p>On a <span data-help-link="/help/lists#goals"><strong>list</strong></span> item</p>\n',
+    )
+  })
+
+  it('leaves every other link alone', () => {
+    for (const href of ['/help', '/help/nonsense', '/apps/lists', 'https://example.com'])
+      expect(renderMarkdown(`[x](${href})`)).toBe(`<p><a href="${href}">x</a></p>\n`)
+  })
+})

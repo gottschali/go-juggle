@@ -20,3 +20,11 @@ declare module 'virtual:glossary' {
   const terms: import('./lib/glossaryEntry').GlossaryTerm[]
   export default terms
 }
+
+/** The help articles' previews, read and checked by vite.config.ts's `help` plugin. */
+declare module 'virtual:help-articles' {
+  const articles: (Omit<import('./lib/helpArticle').HelpArticleInfo, 'icon'> & {
+    icon: import('./icons').Icon
+  })[]
+  export default articles
+}
