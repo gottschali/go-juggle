@@ -16,5 +16,5 @@ The siteswap tools (the generator, the state graph, the animator, ...)
 need no account and no explanation here: open one and play. Patterns
 travel between animators in [JIF](/jif).
 
-Something unclear or missing? [Open an
+Something unclear or missing? [Tell us below](#feedback), or [open an
 issue](https://github.com/gottschali/go-juggle/issues).

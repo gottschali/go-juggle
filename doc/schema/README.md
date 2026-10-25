@@ -30,6 +30,7 @@
 | [public.practice_template_item](public.practice_template_item.md) | 18 |  | BASE TABLE |
 | [public.practice_reading](public.practice_reading.md) | 14 |  | VIEW |
 | [public.trick_rate](public.trick_rate.md) | 5 |  | BASE TABLE |
+| [public.feedback](public.feedback.md) | 8 |  | BASE TABLE |
 
 ## Stored procedures and functions
 
@@ -167,6 +168,7 @@ erDiagram
 "public.practice_template_item" }o--|| "public.practice_template" : "FOREIGN KEY (template_id) REFERENCES practice_template(id) ON DELETE CASCADE"
 "public.trick_rate" }o--|| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
 "public.trick_rate" }o--|| "public.tricks" : "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+"public.feedback" }o--o| "public.users" : "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL"
 
 "public.users" {
   uuid id
@@ -504,6 +506,16 @@ erDiagram
   numeric catches_per_minute
   timestamp_with_time_zone created_at
   timestamp_with_time_zone updated_at
+}
+"public.feedback" {
+  uuid id
+  uuid user_id FK
+  text email
+  text message
+  text page
+  text user_agent
+  timestamp_with_time_zone created_at
+  timestamp_with_time_zone resolved_at
 }
 ```
 

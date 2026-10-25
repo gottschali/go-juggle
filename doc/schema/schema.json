@@ -4207,6 +4207,135 @@
           ]
         }
       ]
+    },
+    {
+      "name": "public.feedback",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "page",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "user_agent",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false
+        },
+        {
+          "name": "resolved_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "feedback_pkey",
+          "def": "CREATE UNIQUE INDEX feedback_pkey ON public.feedback USING btree (id)",
+          "table": "public.feedback",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "feedback_open_idx",
+          "def": "CREATE INDEX feedback_open_idx ON public.feedback USING btree (created_at DESC) WHERE (resolved_at IS NULL)",
+          "table": "public.feedback",
+          "columns": [
+            "created_at"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "feedback_email_check",
+          "type": "CHECK",
+          "def": "CHECK ((length(email) \u003c= 320))",
+          "table": "public.feedback",
+          "referenced_table": "",
+          "columns": [
+            "email"
+          ]
+        },
+        {
+          "name": "feedback_message_check",
+          "type": "CHECK",
+          "def": "CHECK (((length(message) \u003e= 1) AND (length(message) \u003c= 5000)))",
+          "table": "public.feedback",
+          "referenced_table": "",
+          "columns": [
+            "message"
+          ]
+        },
+        {
+          "name": "feedback_page_check",
+          "type": "CHECK",
+          "def": "CHECK ((length(page) \u003c= 500))",
+          "table": "public.feedback",
+          "referenced_table": "",
+          "columns": [
+            "page"
+          ]
+        },
+        {
+          "name": "feedback_user_agent_check",
+          "type": "CHECK",
+          "def": "CHECK ((length(user_agent) \u003c= 500))",
+          "table": "public.feedback",
+          "referenced_table": "",
+          "columns": [
+            "user_agent"
+          ]
+        },
+        {
+          "name": "feedback_user_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL",
+          "table": "public.feedback",
+          "referenced_table": "public.users",
+          "columns": [
+            "user_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "feedback_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.feedback",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        }
+      ]
     }
   ],
   "relations": [
@@ -5249,6 +5378,19 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (trick_id) REFERENCES tricks(id) ON DELETE CASCADE"
+    },
+    {
+      "table": "public.feedback",
+      "columns": [
+        "user_id"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "zero_or_one",
+      "def": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL"
     }
   ],
   "functions": [

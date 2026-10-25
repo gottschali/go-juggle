@@ -17,6 +17,9 @@ type Querier interface {
 	ActiveDays(ctx context.Context, arg ActiveDaysParams) ([]pgtype.Date, error)
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
 	AddTrickTag(ctx context.Context, arg AddTrickTagParams) (TrickTag, error)
+	// Feedback newest first, the open ones only unless include_resolved, with
+	// the sender's account where there is one.
+	AdminListFeedback(ctx context.Context, arg AdminListFeedbackParams) ([]AdminListFeedbackRow, error)
 	// Every account but the system one, newest first, matching a search on
 	// email or username, with how much each has logged.
 	AdminListUsers(ctx context.Context, arg AdminListUsersParams) ([]AdminListUsersRow, error)
@@ -43,6 +46,7 @@ type Querier interface {
 	// what the target already has stays, the source's copy is dropped.
 	CopyTrickTagsTo(ctx context.Context, arg CopyTrickTagsToParams) error
 	CountTrickReviewEvents(ctx context.Context, arg CountTrickReviewEventsParams) (int64, error)
+	CreateFeedback(ctx context.Context, arg CreateFeedbackParams) (Feedback, error)
 	CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, error)
 	CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error)
 	CreatePlanItem(ctx context.Context, arg CreatePlanItemParams) (PlanItem, error)
@@ -310,6 +314,7 @@ type Querier interface {
 	// gate's remaining budget is target - total.
 	SessionTrickStats(ctx context.Context, sessionID pgtype.UUID) ([]SessionTrickStatsRow, error)
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
+	SetFeedbackResolved(ctx context.Context, arg SetFeedbackResolvedParams) (int64, error)
 	// Moves a goal onto a list, or off every list with a NULL.
 	SetGoalTrickList(ctx context.Context, arg SetGoalTrickListParams) (Goal, error)
 	// Turns a log into the summary of a merged (session, metric).

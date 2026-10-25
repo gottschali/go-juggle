@@ -169,3 +169,38 @@ func (s *AdminService) ResetPassword(ctx context.Context, admin dbgen.User, id p
 	}
 	return password, nil
 }
+
+// AdminFeedbackRow is one message in the admin panel's feedback list.
+type AdminFeedbackRow = dbgen.AdminListFeedbackRow
+
+// Feedback lists what people sent (FeedbackService.Submit), newest first:
+// the open messages, and the resolved ones too if includeResolved.
+func (s *AdminService) Feedback(ctx context.Context, admin dbgen.User, includeResolved bool, limit int32) ([]AdminFeedbackRow, error) {
+	if !IsAdmin(admin) {
+		return nil, ErrNotAdmin
+	}
+	rows, err := s.q.AdminListFeedback(ctx, dbgen.AdminListFeedbackParams{IncludeResolved: includeResolved, RowLimit: limit})
+	if err != nil {
+		return nil, fmt.Errorf("admin: list feedback: %w", err)
+	}
+	return rows, nil
+}
+
+// SetFeedbackResolved marks a message handled, or open again.
+func (s *AdminService) SetFeedbackResolved(ctx context.Context, admin dbgen.User, id pgtype.UUID, resolved bool) error {
+	if !IsAdmin(admin) {
+		return ErrNotAdmin
+	}
+	var at pgtype.Timestamptz
+	if resolved {
+		at = requiredTimestamptz(time.Now())
+	}
+	n, err := s.q.SetFeedbackResolved(ctx, dbgen.SetFeedbackResolvedParams{ID: id, ResolvedAt: at})
+	if err != nil {
+		return fmt.Errorf("admin: resolve feedback: %w", err)
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

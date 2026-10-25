@@ -657,6 +657,17 @@ type BuiltinSeed struct {
 	AppliedAt pgtype.Timestamptz `json:"applied_at"`
 }
 
+type Feedback struct {
+	ID         pgtype.UUID        `json:"id"`
+	UserID     pgtype.UUID        `json:"user_id"`
+	Email      pgtype.Text        `json:"email"`
+	Message    string             `json:"message"`
+	Page       string             `json:"page"`
+	UserAgent  string             `json:"user_agent"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	ResolvedAt pgtype.Timestamptz `json:"resolved_at"`
+}
+
 type Goal struct {
 	ID             pgtype.UUID        `json:"id"`
 	UserID         pgtype.UUID        `json:"user_id"`

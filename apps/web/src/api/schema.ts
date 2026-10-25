@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/admin/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List admin feedback */
+        get: operations["list-admin-feedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/feedback/{id}/resolved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put admin feedback by ID resolved */
+        put: operations["put-admin-feedback-by-id-resolved"];
+        post?: never;
+        /** Delete admin feedback by ID resolved */
+        delete: operations["delete-admin-feedback-by-id-resolved"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/stats": {
         parameters: {
             query?: never;
@@ -203,6 +238,23 @@ export interface paths {
         get: operations["list-export-practice-logs-csv"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post feedback */
+        post: operations["post-feedback"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1681,6 +1733,20 @@ export interface components {
             /** @description Appended patterns that went in as one of the user's named tricks for that siteswap */
             reused: components["schemas"]["ReusedTrickBody"][];
         };
+        AdminFeedbackBody: {
+            createdAt: string;
+            /** @description The address a sender without an account left, if any */
+            email: string | null;
+            id: string;
+            message: string;
+            page: string;
+            resolvedAt: string | null;
+            userAgent: string;
+            /** @description That account's email */
+            userEmail: string | null;
+            /** @description The sender's account, if they were signed in */
+            username: string | null;
+        };
         AdminStatsBody: {
             /**
              * Format: uri
@@ -1975,6 +2041,21 @@ export interface components {
              * @example https://example.com/errors/example
              */
             type: string;
+        };
+        FeedbackCreateBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/FeedbackCreateBody.json
+             */
+            readonly $schema?: string;
+            /** @description Where to answer, for a sender without an account; ignored when signed in */
+            email?: string;
+            /** @description Client-generated UUIDv7 */
+            id: string;
+            message: string;
+            /** @description The app page it was sent from, e.g. /help */
+            page: string;
         };
         Flags: {
             Multiplex: boolean;
@@ -3777,6 +3858,97 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "list-admin-feedback": {
+        parameters: {
+            query?: {
+                /** @description Include the resolved messages too */
+                resolved?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFeedbackBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-admin-feedback-by-id-resolved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-admin-feedback-by-id-resolved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "get-admin-stats": {
         parameters: {
             query?: never;
@@ -4175,6 +4347,39 @@ export interface operations {
                 content: {
                     "application/json": string;
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-feedback": {
+        parameters: {
+            query?: never;
+            header?: {
+                "User-Agent"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackCreateBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

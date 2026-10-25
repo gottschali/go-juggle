@@ -1,4 +1,5 @@
 import { http, HttpResponse, passthrough } from 'msw'
+import type { AdminFeedback, AdminStats, AdminUser } from '../src/api/admin'
 import type {
   Activity,
   Criterion,
@@ -346,6 +347,76 @@ export const signedOut = http.get(api('auth/me'), () => new HttpResponse(null, {
 
 export const signedIn = http.get(api('auth/me'), () => HttpResponse.json(signedInUser))
 
+/** The same user as an admin, for the admin page. */
+export const signedInAdmin = http.get(api('auth/me'), () =>
+  HttpResponse.json({ ...signedInUser, isAdmin: true }),
+)
+
+export const adminStats: AdminStats = {
+  users: 42,
+  banned: 1,
+  activeDay: 5,
+  activeWeek: 12,
+  activeMonth: 30,
+  newWeek: 3,
+  newsEmails: 9,
+  signups: [
+    { week: '2025-12-22T00:00:00Z', signups: 2 },
+    { week: '2025-12-29T00:00:00Z', signups: 5 },
+  ],
+}
+
+export const adminUsers: AdminUser[] = [
+  {
+    id: signedInUser.id,
+    email: signedInUser.email,
+    username: signedInUser.username,
+    isAdmin: true,
+    createdAt: when,
+    lastSeenAt: when,
+    bannedAt: null,
+    tricks: 12,
+    logs: 80,
+  },
+]
+
+/** Feedback from the form: a signed-in user's, a visitor's with an address, one resolved. */
+export const feedbackMessages: AdminFeedback[] = [
+  {
+    id: '01960000-0000-7000-8000-0000000000f1',
+    message: 'Could the trainer count down before it starts?',
+    email: null,
+    username: 'storybook',
+    userEmail: 'storybook@example.com',
+    page: '/help',
+    userAgent: 'Mozilla/5.0 (X11; Linux x86_64)',
+    createdAt: when,
+    resolvedAt: null,
+  },
+  {
+    id: '01960000-0000-7000-8000-0000000000f2',
+    message: 'Love the state graph!\nA dark theme for the animator would be nice.',
+    email: 'visitor@example.com',
+    username: null,
+    userEmail: null,
+    page: '/about',
+    userAgent: 'Mozilla/5.0 (iPhone)',
+    createdAt: when,
+    resolvedAt: null,
+  },
+  {
+    id: '01960000-0000-7000-8000-0000000000f3',
+    message: 'The 441 animation looked wrong.',
+    email: null,
+    username: null,
+    userEmail: null,
+    page: '/apps/animator',
+    userAgent: 'Mozilla/5.0',
+    createdAt: when,
+    resolvedAt: when,
+  },
+]
+
 /** A signed-in user without tags, lists, routines, plans or practice yet. */
 export const nothingYet = [
   http.get(api('tags'), () => HttpResponse.json([])),
@@ -450,4 +521,18 @@ export const mswHandlers = [
   http.get(api('practice-sessions/:id/plan'), () => HttpResponse.json(planEntries)),
   http.post(api('practice-sessions/:id/plan'), () => HttpResponse.json(planEntries[1])),
   http.post(api('practice-plans'), () => HttpResponse.json(plans[1])),
+
+  http.post(api('feedback'), noContent),
+
+  http.get(api('admin/stats'), () => HttpResponse.json(adminStats)),
+  http.get(api('admin/users'), () => HttpResponse.json(adminUsers)),
+  http.get(api('admin/feedback'), ({ request }) =>
+    HttpResponse.json(
+      new URL(request.url).searchParams.get('resolved') === 'true'
+        ? feedbackMessages
+        : feedbackMessages.filter((f) => !f.resolvedAt),
+    ),
+  ),
+  http.put(api('admin/feedback/:id/resolved'), noContent),
+  http.delete(api('admin/feedback/:id/resolved'), noContent),
 ]
