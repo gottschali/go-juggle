@@ -4,6 +4,9 @@ import {
   COMPARE_OPS,
   emptyPatternFilter,
   emptyPeriodFilter,
+  heightRangeNarrows,
+  MAX_RANGE_HEIGHT,
+  MIN_RANGE_HEIGHT,
   PATTERN_FIELDS,
   patternField,
   type CompareOp,
@@ -33,7 +36,7 @@ const HEIGHT_STATES: HeightState[] = [HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUS
 const OPS = new Set<string>(COMPARE_OPS.map((o) => o.value))
 const FIELD_KEYS = new Set<string>(PATTERN_FIELDS.map((f) => f.key))
 
-const pair = (v: number[] | undefined, fallback: [number, number]): [number, number] =>
+const pair = (v: number[] | null | undefined, fallback: [number, number]): [number, number] =>
   v && v.length === 2 ? [v[0], v[1]] : fallback
 
 /**
@@ -79,6 +82,7 @@ export function constraintsToFilter(c: PartialConstraints | null | undefined): T
             parity: period.parity,
           }
         : emptyPeriodFilter,
+      heightRange: pair(p.heightRange, emptyPatternFilter.heightRange),
       multiplex:
         p.multiplex && OPS.has(p.multiplex.op)
           ? { op: p.multiplex.op as CompareOp, value: p.multiplex.value }
@@ -96,7 +100,7 @@ export function constraintsToFilter(c: PartialConstraints | null | undefined): T
 export function filterToConstraints(f: TrickFilter): TrickConstraints | undefined {
   const withoutSearch = { ...f, search: '', regex: false }
   if (!isFiltering(withoutSearch)) return undefined
-  const { modes, period, multiplex, heights, custom } = f.pattern
+  const { modes, period, heightRange, multiplex, heights, custom } = f.pattern
   return {
     props: f.props,
     tagIds: f.tagIds,
@@ -104,6 +108,7 @@ export function filterToConstraints(f: TrickFilter): TrickConstraints | undefine
     pattern: {
       modes: Object.fromEntries(Object.entries(modes).filter(([, m]) => m && m !== 'include')),
       period: { ...period, range: [...period.range] },
+      ...(heightRangeNarrows(heightRange) ? { heightRange: [...heightRange] } : {}),
       ...(multiplex ? { multiplex } : {}),
       heights: Object.fromEntries(
         Object.entries(heights)
@@ -164,6 +169,19 @@ export function describeFilter(
     )
   } else if (parity !== 'any') {
     out.push(`${parity} period`)
+  }
+  const [lowest, highest] = p.heightRange
+  if (heightRangeNarrows(p.heightRange)) {
+    const top = highest >= MAX_RANGE_HEIGHT ? null : throwToChar(highest)
+    out.push(
+      lowest <= MIN_RANGE_HEIGHT
+        ? `throws up to ${top}`
+        : top === null
+          ? `throws ${throwToChar(lowest)}+`
+          : lowest === highest
+            ? `throws all ${top}`
+            : `throws ${throwToChar(lowest)}-${top}`,
+    )
   }
   const heights = Object.entries(p.heights)
   const must = heights.filter(([, s]) => s === HEIGHT_MUST).map(([h]) => throwToChar(Number(h)))

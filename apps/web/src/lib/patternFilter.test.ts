@@ -64,6 +64,14 @@ describe('patternMatcher', () => {
     expect(keeps({ period: { ...values, parity: 'even' } }, pattern({ period: 3 }))).toBe(false)
   })
 
+  it('keeps every throw in the height range, the top open', () => {
+    const p = pattern({ heights: [1, 3, 5], maxHeight: 5 })
+    expect(keeps({ heightRange: [0, 5] }, p)).toBe(true)
+    expect(keeps({ heightRange: [0, 4] }, p)).toBe(false)
+    expect(keeps({ heightRange: [2, 20] }, p)).toBe(false)
+    expect(keeps({ heightRange: [1, 20] }, pattern({ heights: [1, 25], maxHeight: 25 }))).toBe(true)
+  })
+
   it('compares the multiplex size', () => {
     const mux = pattern({ isMultiplex: true, multiplex: 2 })
     expect(keeps({ multiplex: { op: '<=', value: 1 } }, mux)).toBe(false)
@@ -103,10 +111,11 @@ describe('patternFilterCount', () => {
       patternFilterCount({
         modes: { prime: 'only', sync: 'include', multiplex: 'exclude' },
         period: { ...emptyPeriodFilter, parity: 'odd' },
+        heightRange: [0, 7],
         multiplex: { op: '<=', value: 1 },
         heights: { 3: HEIGHT_EXCLUDE, 5: HEIGHT_MUST },
         custom: [{ field: 'orbits', op: '=', value: 1 }],
       }),
-    ).toBe(6)
+    ).toBe(7)
   })
 })

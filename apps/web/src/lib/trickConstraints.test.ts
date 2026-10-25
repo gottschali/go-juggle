@@ -102,6 +102,7 @@ describe('describeFilter', () => {
       tagIds: ['t1', 'gone'],
       difficulty: [2, 5],
       pattern: {
+        heightRange: [0, 5],
         modes: { sync: 'only', multiplex: 'exclude' },
         period: { mode: 'range', range: [3, 12], values: [], parity: 'odd' },
         multiplex: { op: '<=', value: 1 },
@@ -115,6 +116,7 @@ describe('describeFilter', () => {
       'tagged warmup',
       'difficulty 2-5',
       'odd period 3-12+',
+      'throws up to 5',
       'sync only',
       'no multiplex',
       'multiplex ≤ 1',
