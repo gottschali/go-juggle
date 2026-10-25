@@ -12,24 +12,34 @@ import (
 )
 
 const createSiteswap = `-- name: CreateSiteswap :one
-INSERT INTO siteswaps (id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync, created_at
+INSERT INTO siteswaps (
+    id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync,
+    is_passing, multiplex, jugglers, heights, orbits, info, analysis_version
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+RETURNING id
 `
 
 type CreateSiteswapParams struct {
-	ID          pgtype.UUID `json:"id"`
-	Notation    string      `json:"notation"`
-	NumProps    int32       `json:"num_props"`
-	Period      int32       `json:"period"`
-	MaxThrow    int32       `json:"max_throw"`
-	IsExcited   bool        `json:"is_excited"`
-	IsPrime     bool        `json:"is_prime"`
-	IsMultiplex bool        `json:"is_multiplex"`
-	IsSync      bool        `json:"is_sync"`
+	ID              pgtype.UUID `json:"id"`
+	Notation        string      `json:"notation"`
+	NumProps        int32       `json:"num_props"`
+	Period          int32       `json:"period"`
+	MaxThrow        int32       `json:"max_throw"`
+	IsExcited       bool        `json:"is_excited"`
+	IsPrime         bool        `json:"is_prime"`
+	IsMultiplex     bool        `json:"is_multiplex"`
+	IsSync          bool        `json:"is_sync"`
+	IsPassing       bool        `json:"is_passing"`
+	Multiplex       int32       `json:"multiplex"`
+	Jugglers        int32       `json:"jugglers"`
+	Heights         []int32     `json:"heights"`
+	Orbits          []string    `json:"orbits"`
+	Info            []byte      `json:"info"`
+	AnalysisVersion int32       `json:"analysis_version"`
 }
 
-func (q *Queries) CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (Siteswap, error) {
+func (q *Queries) CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (pgtype.UUID, error) {
 	row := q.db.QueryRow(ctx, createSiteswap,
 		arg.ID,
 		arg.Notation,
@@ -40,65 +50,112 @@ func (q *Queries) CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) 
 		arg.IsPrime,
 		arg.IsMultiplex,
 		arg.IsSync,
+		arg.IsPassing,
+		arg.Multiplex,
+		arg.Jugglers,
+		arg.Heights,
+		arg.Orbits,
+		arg.Info,
+		arg.AnalysisVersion,
 	)
-	var i Siteswap
-	err := row.Scan(
-		&i.ID,
-		&i.Notation,
-		&i.NumProps,
-		&i.Period,
-		&i.MaxThrow,
-		&i.IsExcited,
-		&i.IsPrime,
-		&i.IsMultiplex,
-		&i.IsSync,
-		&i.CreatedAt,
-	)
-	return i, err
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const getSiteswap = `-- name: GetSiteswap :one
-SELECT id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync, created_at FROM siteswaps WHERE id = $1
+SELECT id, notation, num_props FROM siteswaps WHERE id = $1
 `
 
-func (q *Queries) GetSiteswap(ctx context.Context, id pgtype.UUID) (Siteswap, error) {
+type GetSiteswapRow struct {
+	ID       pgtype.UUID `json:"id"`
+	Notation string      `json:"notation"`
+	NumProps int32       `json:"num_props"`
+}
+
+func (q *Queries) GetSiteswap(ctx context.Context, id pgtype.UUID) (GetSiteswapRow, error) {
 	row := q.db.QueryRow(ctx, getSiteswap, id)
-	var i Siteswap
-	err := row.Scan(
-		&i.ID,
-		&i.Notation,
-		&i.NumProps,
-		&i.Period,
-		&i.MaxThrow,
-		&i.IsExcited,
-		&i.IsPrime,
-		&i.IsMultiplex,
-		&i.IsSync,
-		&i.CreatedAt,
-	)
+	var i GetSiteswapRow
+	err := row.Scan(&i.ID, &i.Notation, &i.NumProps)
 	return i, err
 }
 
 const getSiteswapByNotation = `-- name: GetSiteswapByNotation :one
-SELECT id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync, created_at FROM siteswaps WHERE notation = $1
+SELECT id, notation, num_props FROM siteswaps WHERE notation = $1
 `
 
-func (q *Queries) GetSiteswapByNotation(ctx context.Context, notation string) (Siteswap, error) {
+type GetSiteswapByNotationRow struct {
+	ID       pgtype.UUID `json:"id"`
+	Notation string      `json:"notation"`
+	NumProps int32       `json:"num_props"`
+}
+
+func (q *Queries) GetSiteswapByNotation(ctx context.Context, notation string) (GetSiteswapByNotationRow, error) {
 	row := q.db.QueryRow(ctx, getSiteswapByNotation, notation)
-	var i Siteswap
-	err := row.Scan(
-		&i.ID,
-		&i.Notation,
-		&i.NumProps,
-		&i.Period,
-		&i.MaxThrow,
-		&i.IsExcited,
-		&i.IsPrime,
-		&i.IsMultiplex,
-		&i.IsSync,
-		&i.CreatedAt,
-	)
+	var i GetSiteswapByNotationRow
+	err := row.Scan(&i.ID, &i.Notation, &i.NumProps)
 	return i, err
+}
+
+const listSiteswapFacts = `-- name: ListSiteswapFacts :many
+SELECT id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync,
+    is_passing, multiplex, jugglers, heights, orbits, info
+FROM siteswaps WHERE id = ANY($1::uuid[])
+`
+
+type ListSiteswapFactsRow struct {
+	ID          pgtype.UUID `json:"id"`
+	Notation    string      `json:"notation"`
+	NumProps    int32       `json:"num_props"`
+	Period      int32       `json:"period"`
+	MaxThrow    int32       `json:"max_throw"`
+	IsExcited   bool        `json:"is_excited"`
+	IsPrime     bool        `json:"is_prime"`
+	IsMultiplex bool        `json:"is_multiplex"`
+	IsSync      bool        `json:"is_sync"`
+	IsPassing   bool        `json:"is_passing"`
+	Multiplex   int32       `json:"multiplex"`
+	Jugglers    int32       `json:"jugglers"`
+	Heights     []int32     `json:"heights"`
+	Orbits      []string    `json:"orbits"`
+	Info        []byte      `json:"info"`
+}
+
+// What a table of tricks filters a pattern by.
+func (q *Queries) ListSiteswapFacts(ctx context.Context, ids []pgtype.UUID) ([]ListSiteswapFactsRow, error) {
+	rows, err := q.db.Query(ctx, listSiteswapFacts, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSiteswapFactsRow{}
+	for rows.Next() {
+		var i ListSiteswapFactsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Notation,
+			&i.NumProps,
+			&i.Period,
+			&i.MaxThrow,
+			&i.IsExcited,
+			&i.IsPrime,
+			&i.IsMultiplex,
+			&i.IsSync,
+			&i.IsPassing,
+			&i.Multiplex,
+			&i.Jugglers,
+			&i.Heights,
+			&i.Orbits,
+			&i.Info,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listSiteswapNotations = `-- name: ListSiteswapNotations :many
@@ -129,4 +186,82 @@ func (q *Queries) ListSiteswapNotations(ctx context.Context, ids []pgtype.UUID) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const listStaleSiteswaps = `-- name: ListStaleSiteswaps :many
+SELECT id, notation FROM siteswaps WHERE analysis_version < $1::int
+`
+
+type ListStaleSiteswapsRow struct {
+	ID       pgtype.UUID `json:"id"`
+	Notation string      `json:"notation"`
+}
+
+func (q *Queries) ListStaleSiteswaps(ctx context.Context, version int32) ([]ListStaleSiteswapsRow, error) {
+	rows, err := q.db.Query(ctx, listStaleSiteswaps, version)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListStaleSiteswapsRow{}
+	for rows.Next() {
+		var i ListStaleSiteswapsRow
+		if err := rows.Scan(&i.ID, &i.Notation); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateSiteswapAnalysis = `-- name: UpdateSiteswapAnalysis :exec
+UPDATE siteswaps
+SET num_props = $2, period = $3, max_throw = $4, is_excited = $5, is_prime = $6,
+    is_multiplex = $7, is_sync = $8, is_passing = $9, multiplex = $10, jugglers = $11,
+    heights = $12, orbits = $13, info = $14, analysis_version = $15
+WHERE id = $1
+`
+
+type UpdateSiteswapAnalysisParams struct {
+	ID              pgtype.UUID `json:"id"`
+	NumProps        int32       `json:"num_props"`
+	Period          int32       `json:"period"`
+	MaxThrow        int32       `json:"max_throw"`
+	IsExcited       bool        `json:"is_excited"`
+	IsPrime         bool        `json:"is_prime"`
+	IsMultiplex     bool        `json:"is_multiplex"`
+	IsSync          bool        `json:"is_sync"`
+	IsPassing       bool        `json:"is_passing"`
+	Multiplex       int32       `json:"multiplex"`
+	Jugglers        int32       `json:"jugglers"`
+	Heights         []int32     `json:"heights"`
+	Orbits          []string    `json:"orbits"`
+	Info            []byte      `json:"info"`
+	AnalysisVersion int32       `json:"analysis_version"`
+}
+
+// Rewrites the facts computed from a row's notation, after the library's
+// analysis changed.
+func (q *Queries) UpdateSiteswapAnalysis(ctx context.Context, arg UpdateSiteswapAnalysisParams) error {
+	_, err := q.db.Exec(ctx, updateSiteswapAnalysis,
+		arg.ID,
+		arg.NumProps,
+		arg.Period,
+		arg.MaxThrow,
+		arg.IsExcited,
+		arg.IsPrime,
+		arg.IsMultiplex,
+		arg.IsSync,
+		arg.IsPassing,
+		arg.Multiplex,
+		arg.Jugglers,
+		arg.Heights,
+		arg.Orbits,
+		arg.Info,
+		arg.AnalysisVersion,
+	)
+	return err
 }

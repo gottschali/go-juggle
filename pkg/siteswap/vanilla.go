@@ -45,6 +45,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		Jugglers:      s.Jugglers(),
 		Period:        s.Period(),
 		MaxHeight:     s.Height(),
+		Heights:       distinctHeights(s.heights),
 		IsPrime:       s.Prime(),
 		IsExcited:     s.Excited(),
 		IsSingleOrbit: s.IsSingleOrbit(),

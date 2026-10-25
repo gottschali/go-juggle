@@ -3465,6 +3465,14 @@ export interface components {
             /** @description Full orbits of the siteswap, if applicable */
             full_orbits?: components["schemas"]["VanillaSiteswap"][] | null;
             /**
+             * @description The distinct throw heights the pattern uses, ascending
+             * @example [
+             *       1,
+             *       4
+             *     ]
+             */
+            heights?: number[] | null;
+            /**
              * @description The inverse siteswap pattern, if applicable
              * @example 714
              */
@@ -3663,6 +3671,8 @@ export interface components {
             numProps: number | null;
             /** @description Whether the current user owns, and so can edit, this trick */
             owned: boolean;
+            /** @description What the trick's siteswap is like, for filtering; absent without a siteswap */
+            pattern?: components["schemas"]["TrickPattern"];
             /**
              * Format: int32
              * @description How many props the trick takes: numProps if set, else its siteswap's prop count
@@ -3718,6 +3728,43 @@ export interface components {
             numProps?: number;
             /** @description Siteswap notation; empty for none */
             siteswap?: string;
+        };
+        TrickPattern: {
+            /** Format: double */
+            catchesPerMinute: number;
+            /** Format: int64 */
+            catchesPerPeriod: number;
+            /** @description The prime patterns a composite one is made of; empty for a prime one */
+            composition: string[];
+            /**
+             * Format: double
+             * @description The library's difficulty heuristic, not the trick's published difficulty
+             */
+            difficulty: number;
+            /** @description The distinct throw heights, ascending */
+            heights: number[];
+            isExcited: boolean;
+            isMultiplex: boolean;
+            isPassing: boolean;
+            isPrime: boolean;
+            /** @description Every permutation of the throws is a valid siteswap */
+            isScramblable: boolean;
+            isSync: boolean;
+            /** Format: int64 */
+            jugglers: number;
+            /** Format: int64 */
+            maxHeight: number;
+            /**
+             * Format: int64
+             * @description Most props one hand throws at once; 1 without multiplex throws
+             */
+            multiplex: number;
+            /** @description The orbit each prop travels, one notation per prop (531: 51, 3, 51); empty where the library does not split a pattern into orbits */
+            orbits: string[];
+            /** Format: int64 */
+            period: number;
+            /** Format: int64 */
+            props: number;
         };
         TrickRateBody: {
             /**

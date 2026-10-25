@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/gottschali/go-juggle/pkg/siteswap"
@@ -544,5 +545,30 @@ func TestLongPrimeSiteswaps(t *testing.T) {
 				t.Errorf("Expected prime for %q, got composite", tc.input)
 			}
 		})
+	}
+}
+
+func TestSiteswapHeights(t *testing.T) {
+	cases := []struct {
+		input string
+		want  []siteswap.Height
+	}{
+		{"3", []siteswap.Height{3}},
+		{"441", []siteswap.Height{1, 4}},
+		{"b97531", []siteswap.Height{1, 3, 5, 7, 9, 11}},
+		{"[33]33", []siteswap.Height{3}},
+		{"[43]23", []siteswap.Height{2, 3, 4}},
+		{"(4x,4)", []siteswap.Height{4}},
+		{"(4,2x)(2x,4)", []siteswap.Height{2, 4}},
+		{"<3|3>", []siteswap.Height{3}},
+	}
+	for _, c := range cases {
+		s, err := siteswap.New(c.input)
+		if err != nil {
+			t.Fatalf("New(%q): %v", c.input, err)
+		}
+		if !slices.Equal(s.Heights, c.want) {
+			t.Errorf("Heights(%q) = %v, want %v", c.input, s.Heights, c.want)
+		}
 	}
 }

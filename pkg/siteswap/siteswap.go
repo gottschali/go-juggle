@@ -4,6 +4,7 @@ package siteswap
 
 import (
 	"fmt"
+	"slices"
 )
 
 // V, M, (common)
@@ -27,6 +28,7 @@ type Siteswap struct {
 	Jugglers      int                `json:"jugglers,omitempty" example:"1" doc:"Number of jugglers"`
 	Period        int                `json:"period,omitempty" example:"3" doc:"Period of the pattern"`
 	MaxHeight     Height             `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws"`
+	Heights       []Height           `json:"heights,omitempty" example:"[1,4]" doc:"The distinct throw heights the pattern uses, ascending"`
 	IsPrime       bool               `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
 	IsExcited     bool               `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
 	IsSingleOrbit bool               `json:"is_single_orbit,omitempty" example:"true" doc:"Is the pattern a single orbit (monorb)"`
@@ -47,6 +49,13 @@ type Siteswap struct {
 	// CatchesPerMinute is how fast the pattern runs, the rate that turns a
 	// duration into a catch count and back. See rate.go for the model.
 	CatchesPerMinute float64 `json:"catches_per_minute,omitempty" example:"160" doc:"Estimated catches per minute of the pattern, for converting between a duration and a catch count"`
+}
+
+// distinctHeights returns the heights in hs once each, ascending.
+func distinctHeights(hs []Height) []Height {
+	out := slices.Clone(hs)
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 func (s *Siteswap) String() string {

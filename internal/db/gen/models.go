@@ -834,16 +834,23 @@ type Session struct {
 }
 
 type Siteswap struct {
-	ID          pgtype.UUID        `json:"id"`
-	Notation    string             `json:"notation"`
-	NumProps    int32              `json:"num_props"`
-	Period      int32              `json:"period"`
-	MaxThrow    int32              `json:"max_throw"`
-	IsExcited   bool               `json:"is_excited"`
-	IsPrime     bool               `json:"is_prime"`
-	IsMultiplex bool               `json:"is_multiplex"`
-	IsSync      bool               `json:"is_sync"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	ID              pgtype.UUID        `json:"id"`
+	Notation        string             `json:"notation"`
+	NumProps        int32              `json:"num_props"`
+	Period          int32              `json:"period"`
+	MaxThrow        int32              `json:"max_throw"`
+	IsExcited       bool               `json:"is_excited"`
+	IsPrime         bool               `json:"is_prime"`
+	IsMultiplex     bool               `json:"is_multiplex"`
+	IsSync          bool               `json:"is_sync"`
+	IsPassing       bool               `json:"is_passing"`
+	Multiplex       int32              `json:"multiplex"`
+	Jugglers        int32              `json:"jugglers"`
+	Heights         []int32            `json:"heights"`
+	Orbits          []string           `json:"orbits"`
+	Info            []byte             `json:"info"`
+	AnalysisVersion int32              `json:"analysis_version"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 }
 
 type Tag struct {

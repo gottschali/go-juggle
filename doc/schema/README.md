@@ -6,7 +6,7 @@
 | ---- | ------- | ------- | ---- |
 | [public.users](public.users.md) | 10 |  | BASE TABLE |
 | [public.sessions](public.sessions.md) | 5 |  | BASE TABLE |
-| [public.siteswaps](public.siteswaps.md) | 10 |  | BASE TABLE |
+| [public.siteswaps](public.siteswaps.md) | 17 |  | BASE TABLE |
 | [public.tricks](public.tricks.md) | 13 |  | BASE TABLE |
 | [public.trick_lists](public.trick_lists.md) | 13 |  | BASE TABLE |
 | [public.trick_list_items](public.trick_list_items.md) | 9 |  | BASE TABLE |
@@ -199,6 +199,13 @@ erDiagram
   boolean is_prime
   boolean is_multiplex
   boolean is_sync
+  boolean is_passing
+  integer multiplex
+  integer jugglers
+  integer__ heights
+  text__ orbits
+  jsonb info
+  integer analysis_version
   timestamp_with_time_zone created_at
 }
 "public.tricks" {

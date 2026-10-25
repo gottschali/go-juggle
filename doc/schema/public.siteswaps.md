@@ -13,6 +13,13 @@
 | is_prime | boolean |  | false |  |  |  |
 | is_multiplex | boolean |  | false |  |  |  |
 | is_sync | boolean |  | false |  |  |  |
+| is_passing | boolean |  | false |  |  |  |
+| multiplex | integer |  | false |  |  |  |
+| jugglers | integer |  | false |  |  |  |
+| heights | integer[] |  | false |  |  |  |
+| orbits | text[] |  | false |  |  |  |
+| info | jsonb |  | false |  |  |  |
+| analysis_version | integer |  | false |  |  |  |
 | created_at | timestamp with time zone | now() | false |  |  |  |
 
 ## Constraints
@@ -46,6 +53,13 @@ erDiagram
   boolean is_prime
   boolean is_multiplex
   boolean is_sync
+  boolean is_passing
+  integer multiplex
+  integer jugglers
+  integer__ heights
+  text__ orbits
+  jsonb info
+  integer analysis_version
   timestamp_with_time_zone created_at
 }
 "public.tricks" {
