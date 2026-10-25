@@ -4,6 +4,7 @@ import {
   Button,
   Group,
   Loader,
+  Modal,
   Popover,
   Progress,
   Stack,
@@ -13,6 +14,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { CatchesIcon, DoneIcon, ReviewSlotIcon, SkipIcon, SortIcon, UndoIcon } from '../icons'
 import { errorMessage } from '../api/auth'
 import { trickLabel, trickQueries } from '../api/tricks'
@@ -78,7 +80,13 @@ function EntryGate({ entry }: { entry: PlanEntry }) {
   )
 }
 
-/** Logs an attempt against the entry's trick, without leaving the plan. */
+/**
+ * Logs an attempt against the entry's trick, without leaving the plan. On a
+ * phone the form opens in a bottom sheet rather than a popover: a popover
+ * closes on any tap outside it, and the duration timer and picker inside
+ * the form open their own dialogs, which count as outside; it also follows
+ * a row near the bottom of the screen up and down as the keyboard opens.
+ */
 function EntryLogButton({
   entry,
   sessionId,
@@ -89,25 +97,38 @@ function EntryLogButton({
   trickName: string
 }) {
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
+  const isMobile = useIsMobile()
   const tricksQuery = useQuery(trickQueries.readable())
   const trick = tricksQuery.data?.find((t) => t.id === entry.trickId)
+  const form = (
+    <LogPracticeForm
+      trickId={entry.trickId!}
+      siteswap={trick?.siteswap ?? null}
+      sessionId={sessionId}
+      onLogged={close}
+    />
+  )
+  const button = (
+    <ActionIcon size="sm" aria-label={`Log ${trickName}`} onClick={toggle}>
+      <CatchesIcon size={14} />
+    </ActionIcon>
+  )
+  if (isMobile) {
+    return (
+      <>
+        {button}
+        <Modal opened={opened} onClose={close} title={`Log ${trickName}`}>
+          {form}
+        </Modal>
+      </>
+    )
+  }
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
       <Tooltip label={`Log ${trickName}`}>
-        <Popover.Target>
-          <ActionIcon size="sm" aria-label={`Log ${trickName}`} onClick={toggle}>
-            <CatchesIcon size={14} />
-          </ActionIcon>
-        </Popover.Target>
+        <Popover.Target>{button}</Popover.Target>
       </Tooltip>
-      <Popover.Dropdown>
-        <LogPracticeForm
-          trickId={entry.trickId!}
-          siteswap={trick?.siteswap ?? null}
-          sessionId={sessionId}
-          onLogged={close}
-        />
-      </Popover.Dropdown>
+      <Popover.Dropdown>{form}</Popover.Dropdown>
     </Popover>
   )
 }
