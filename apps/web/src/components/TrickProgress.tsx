@@ -7,6 +7,7 @@ import {
   Group,
   Menu,
   NumberInput,
+  Paper,
   Popover,
   Progress,
   SegmentedControl,
@@ -23,6 +24,7 @@ import {
   DeleteIcon,
   DurationIcon,
   GoalIcon,
+  PracticeLogIcon,
   TrickListsIcon,
   UndoIcon,
 } from '../icons'
@@ -34,7 +36,7 @@ import { trickQueries } from '../api/tricks'
 import { addGoalToList, listQueries, removeGoalFromList } from '../api/lists'
 import { createGoal, deleteGoal, goalQueries, unachieveGoal } from '../api/goals'
 import { clearTrickRate, setTrickRate } from '../api/rate'
-import type { Goal, GoalStat, Metric, MetricStats, TrickRate } from '../api/types'
+import type { Goal, GoalStat, Metric, MetricStats, PracticeLog, TrickRate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
 import {
@@ -68,7 +70,14 @@ import { LogPracticeForm } from './LogPracticeForm'
 import { ListIcon } from './ListIcon'
 import { MetricValueInput } from './MetricValueInput'
 import { NewListModal } from './ListForm'
-import { achievedColor, dangerColor, openGoalColor, warningTextColor } from '../colors'
+import {
+  accentColor,
+  achievedColor,
+  dangerColor,
+  openGoalColor,
+  themeVar,
+  warningTextColor,
+} from '../colors'
 
 /**
  * Which list the goal belongs to: picking one puts the goal (and its
@@ -357,6 +366,14 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
 
   return (
     <Group gap={4} wrap="wrap">
+      {/* Says what this row is for: it takes the same kind of value as the
+          log form above, which is easy to type into by mistake. */}
+      <Group gap={4} wrap="nowrap">
+        <GoalIcon size={14} aria-hidden />
+        <Text size="xs" fw={500}>
+          New goal
+        </Text>
+      </Group>
       <SegmentedControl
         size="xs"
         value={kind}
@@ -411,6 +428,7 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
       <Button
         size="xs"
         variant="light"
+        leftSection={<GoalIcon size={14} />}
         onClick={() => mutation.mutate()}
         loading={mutation.isPending}
         disabled={!ready}
@@ -697,7 +715,32 @@ function TrickRecordCard({
   )
 }
 
-/** The current user's practice on one trick: quick log, records, goals, and recent logs. */
+/** How many of a trick's logs show under its log form before "Show all". */
+const RECENT_LOGS = 5
+
+/** The newest few logs, under the form that adds them, with the rest a click away. */
+function RecentLogs({ logs }: { logs: PracticeLog[] }) {
+  const [all, setAll] = useState(false)
+  if (logs.length === 0) return null
+  const shown = all ? logs : logs.slice(0, RECENT_LOGS)
+  return (
+    <Stack gap={2}>
+      <LogsTable logs={shown} />
+      {logs.length > RECENT_LOGS ? (
+        <Button
+          size="compact-xs"
+          variant="subtle"
+          onClick={() => setAll((a) => !a)}
+          style={{ alignSelf: 'flex-start' }}
+        >
+          {all ? 'Show fewer' : `Show all ${logs.length} logs`}
+        </Button>
+      ) : null}
+    </Stack>
+  )
+}
+
+/** The current user's practice on one trick: quick log and its recent logs, records, and goals. */
 export function TrickProgress({
   trickId,
   props,
@@ -725,18 +768,29 @@ export function TrickProgress({
 
   return (
     <>
-      <Stack gap={4} data-tour="log-practice">
-        <Group gap={4}>
-          <Text size="sm" fw={500}>
-            Log practice
-          </Text>
-          <HelpLink
-            topic="practice"
-            label="What a log is, how sessions group them, and the records they add up to"
-          />
-        </Group>
-        <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
-      </Stack>
+      {/* Tinted, to tell it apart from the goal form below, which takes
+          the same kind of value. */}
+      <Paper
+        p="sm"
+        radius="md"
+        bg={themeVar(accentColor, 'light')}
+        data-tour="log-practice"
+      >
+        <Stack gap={4}>
+          <Group gap={4}>
+            <PracticeLogIcon size={16} aria-hidden />
+            <Text size="sm" fw={500}>
+              Log practice
+            </Text>
+            <HelpLink
+              topic="practice"
+              label="What a log is, how sessions group them, and the records they add up to"
+            />
+          </Group>
+          <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
+          <RecentLogs logs={logsQuery.data ?? []} />
+        </Stack>
+      </Paper>
 
       <Stack gap={4}>
         <Text size="sm" fw={500}>
@@ -772,19 +826,6 @@ export function TrickProgress({
         ))}
         <GoalPresets trickId={trickId} props={props} goals={goalsQuery.data ?? []} />
         <CreateGoalForm trickId={trickId} siteswap={siteswap ?? null} />
-      </Stack>
-
-      <Stack gap={4}>
-        <Text size="sm" fw={500}>
-          Recent logs
-        </Text>
-        {logsQuery.data && logsQuery.data.length > 0 ? (
-          <LogsTable logs={logsQuery.data} />
-        ) : (
-          <Text size="xs" c="dimmed">
-            No logs yet.
-          </Text>
-        )}
       </Stack>
     </>
   )
