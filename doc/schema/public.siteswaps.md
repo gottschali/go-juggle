@@ -13,14 +13,14 @@
 | is_prime | boolean |  | false |  |  |  |
 | is_multiplex | boolean |  | false |  |  |  |
 | is_sync | boolean |  | false |  |  |  |
-| is_passing | boolean |  | false |  |  |  |
-| multiplex | integer |  | false |  |  |  |
-| jugglers | integer |  | false |  |  |  |
-| heights | integer[] |  | false |  |  |  |
-| orbits | text[] |  | false |  |  |  |
-| info | jsonb |  | false |  |  |  |
-| analysis_version | integer |  | false |  |  |  |
 | created_at | timestamp with time zone | now() | false |  |  |  |
+| is_passing | boolean | false | false |  |  |  |
+| multiplex | integer | 1 | false |  |  |  |
+| jugglers | integer | 1 | false |  |  |  |
+| heights | integer[] | '{}'::integer[] | false |  |  |  |
+| orbits | text[] | '{}'::text[] | false |  |  |  |
+| info | jsonb | '{}'::jsonb | false |  |  |  |
+| analysis_version | integer | 0 | false |  |  |  |
 
 ## Constraints
 
@@ -53,6 +53,7 @@ erDiagram
   boolean is_prime
   boolean is_multiplex
   boolean is_sync
+  timestamp_with_time_zone created_at
   boolean is_passing
   integer multiplex
   integer jugglers
@@ -60,7 +61,6 @@ erDiagram
   text__ orbits
   jsonb info
   integer analysis_version
-  timestamp_with_time_zone created_at
 }
 "public.tricks" {
   uuid id

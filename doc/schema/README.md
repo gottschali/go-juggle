@@ -199,6 +199,7 @@ erDiagram
   boolean is_prime
   boolean is_multiplex
   boolean is_sync
+  timestamp_with_time_zone created_at
   boolean is_passing
   integer multiplex
   integer jugglers
@@ -206,7 +207,6 @@ erDiagram
   text__ orbits
   jsonb info
   integer analysis_version
-  timestamp_with_time_zone created_at
 }
 "public.tricks" {
   uuid id
