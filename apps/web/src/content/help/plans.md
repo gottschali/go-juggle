@@ -1,3 +1,8 @@
+---
+icon: PlanIcon
+summary: Deciding what to practise before you practise it: the up next queue, plans, the bar a trick is held to, spaced repetition and routines.
+---
+
 # Plans and routines
 
 Deciding what to practise, before you practise it.

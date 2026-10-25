@@ -13,6 +13,7 @@ import postcssPresetMantine from 'postcss-preset-mantine'
 import postcssSimpleVars from 'postcss-simple-vars'
 import { breakpointCssVariables } from './src/breakpoints'
 import { checkGlossary, parseGlossaryEntry } from './src/lib/glossaryEntry'
+import { parseHelpArticle } from './src/lib/helpArticle'
 
 // https://vite.dev/config/
 const normalizeBase = (value?: string) => {
@@ -99,6 +100,60 @@ const glossary = (): Plugin => {
   }
 }
 
+// The help articles' titles, icons and summaries
+// (src/content/help/*.md) as `virtual:help-articles`, for the previews
+// of links to them; the articles themselves load with the help page. Each
+// icon is imported from src/icons.ts by the name its front matter gives,
+// so only those icons are bundled. Like the glossary's, reading them is
+// the build-time check: a malformed article, or an icon src/icons.ts does
+// not export, fails the build.
+const HELP_MODULE = 'virtual:help-articles'
+const help = (): Plugin => {
+  const root = path.dirname(fileURLToPath(import.meta.url))
+  const dir = path.join(root, 'src/content/help')
+  const iconsFile = path.join(root, 'src/icons.ts')
+  const resolved = `\0${HELP_MODULE}`
+  return {
+    name: 'help',
+    resolveId: (source) => (source === HELP_MODULE ? resolved : undefined),
+    load(id) {
+      if (id !== resolved) return
+      this.addWatchFile(iconsFile)
+      const icons = readFileSync(iconsFile, 'utf8')
+      const articles = readdirSync(dir)
+        .filter((file) => file.endsWith('.md'))
+        .sort()
+        .map((file) => {
+          this.addWatchFile(path.join(dir, file))
+          const { topic, title, icon, summary } = parseHelpArticle(
+            file.slice(0, -'.md'.length),
+            readFileSync(path.join(dir, file), 'utf8'),
+          )
+          if (!new RegExp(`^export \\{ (\\w+ as )?${icon} \\}`, 'm').test(icons))
+            throw new Error(`help/${file}: src/icons.ts exports no ${icon}`)
+          return { topic, title, icon, summary }
+        })
+      const names = [...new Set(articles.map((article) => article.icon))]
+      return [
+        `import { ${names.join(', ')} } from ${JSON.stringify(iconsFile)}`,
+        `export default [${articles
+          .map(({ icon, ...rest }) => `{ ...${JSON.stringify(rest)}, icon: ${icon} }`)
+          .join(', ')}]`,
+      ].join('\n')
+    },
+    // An article added or deleted changes the list, not just one file in it.
+    configureServer(server) {
+      const reload = (file: string) => {
+        if (!file.startsWith(dir)) return
+        const module = server.moduleGraph.getModuleById(resolved)
+        if (module) server.reloadModule(module)
+      }
+      server.watcher.on('add', reload)
+      server.watcher.on('unlink', reload)
+    },
+  }
+}
+
 // Cache-name prefix for the on-demand WASM cache; the app clears the
 // caches older builds left behind (src/lib/appUpdate.ts).
 const WASM_CACHE_PREFIX = 'wasm-'
@@ -129,6 +184,7 @@ export default defineConfig(({ mode }) => {
       react(),
       jifSchema(),
       glossary(),
+      help(),
       VitePWA({
         registerType: 'autoUpdate',
         // Register the service worker from a registerSW.js file at the app

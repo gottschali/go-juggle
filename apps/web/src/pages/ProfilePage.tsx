@@ -63,6 +63,7 @@ import { PracticePlans } from '../components/PracticePlans'
 import { PracticeRoutines } from '../components/PracticeRoutines'
 import { RequireSession } from '../components/RequireSession'
 import { ListGroup } from '../components/TrickListsPanel'
+import { HelpPreview } from '../components/HelpPreview'
 import { ListIcon } from '../components/ListIcon'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { helpHref, listHref, trickHref } from '../lib/routes'
@@ -376,9 +377,11 @@ function PracticeTab() {
           Practice Log
         </Anchor>
         , or read{' '}
-        <Anchor component={Link} to={helpHref('plans')}>
-          what plans and routines are
-        </Anchor>
+        <HelpPreview topic="plans">
+          <Anchor component={Link} to={helpHref('plans')}>
+            what plans and routines are
+          </Anchor>
+        </HelpPreview>
         .
       </Text>
     </Stack>

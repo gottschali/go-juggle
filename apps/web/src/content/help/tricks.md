@@ -1,3 +1,7 @@
+---
+icon: TrickLibraryIcon
+---
+
 # Tricks
 
 A trick is one thing you juggle: a pattern ("531"), a named trick ("Mills
