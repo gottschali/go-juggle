@@ -746,7 +746,12 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
       <Group gap="xs" align="center">
         {props != null ? (
           <Tooltip label={`${props} ${props === 1 ? 'prop' : 'props'}`}>
-            <Badge size="xl" radius="sm" variant="filled" leftSection={<PropCountIcon count={props} size={16} />}>
+            <Badge
+              size="xl"
+              radius="sm"
+              variant="filled"
+              leftSection={<PropCountIcon count={props} size={16} />}
+            >
               {props}
             </Badge>
           </Tooltip>
@@ -825,9 +830,7 @@ function TrickSiteswap({ trick }: { trick: Trick }) {
         </Anchor>
       </Group>
       {info.valid ? (
-        <WithPatternPreview pattern={trick.siteswap}>
-          <SiteswapInfoTable info={info} />
-        </WithPatternPreview>
+        <SiteswapInfoTable info={info} />
       ) : (
         <Text size="xs" c="dimmed">
           {info.error ?? 'Not a valid siteswap.'}
@@ -1008,7 +1011,11 @@ export function TrickDetail({
           {editing ? (
             <TrickEditForm key={trick.updatedAt} trick={trick} onDone={() => setEditing(false)} />
           ) : (
-            <TrickHeader trick={trick} loggedIn={loggedIn} />
+            // The pattern animated at the top of the page: the light 2D
+            // preview the cards use, not the full animator.
+            <WithPatternPreview pattern={trick.siteswap} size={144}>
+              <TrickHeader trick={trick} loggedIn={loggedIn} />
+            </WithPatternPreview>
           )}
           {loggedIn && editing ? <TrickTagsSection trick={trick} /> : null}
           <TrickLinks trick={trick} editing={editing} />
