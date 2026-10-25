@@ -7,6 +7,9 @@ Add an entry per release at the top, e.g.
 
 ## October 2026
 
+- **Training constraints.** Keep a session to the tricks that fit today: at most five balls, nothing above a 5, only patterns with a 4 in them. Its review slots, the suggestions, the review queue and the trick pickers keep to them, and you can still log any trick. A routine carries its constraints into every plan made from it. See [training constraints](/help/constraints).
+- **Filter your tricks by pattern.** The trick library's Advanced filters: period (a range or specific periods, even or odd), the height range, the throw heights a pattern must use or leave out, async, sync, multiplex or passing, prime and excited, the multiplex size, and conditions on anything else about the pattern. Sync and multiplex tricks filter like any other.
+- **Search with a regular expression.** The trick library's search and the generator's notation filter are one search now: the code button reads it as a regular expression, and both find a pattern by any rotation.
 - **Share a project by link.** Anyone with the link sees your goals and how far along you are.
 -->
 
