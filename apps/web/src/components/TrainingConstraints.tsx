@@ -17,6 +17,7 @@ import {
 } from '../lib/trickFilter'
 import { FilterDialog } from './filters/FilterDialog'
 import { FilterRange } from './filters/FilterRange'
+import { HelpLink } from './HelpLink'
 import { PatternFilterFields } from './filters/PatternFilterFields'
 
 /** The prop counts a constraint offers: a solo juggler's range. */
@@ -60,6 +61,10 @@ export function TrainingConstraints({
           <Text size="sm" fw={500}>
             Constraints
           </Text>
+          <HelpLink
+            topic="constraints"
+            label="Why a session might keep to constraints, and what they change"
+          />
         </Group>
         {phrases.length > 0 ? (
           phrases.map((p) => (
