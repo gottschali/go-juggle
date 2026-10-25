@@ -1,7 +1,7 @@
 import { Button, Group, MultiSelect, Text } from '@mantine/core'
 import { useState } from 'react'
 import type { Tag } from '../api/types'
-import { FilterIcon } from '../icons'
+import { FilterIcon, ResetIcon } from '../icons'
 import type { HeightState } from '../lib/heightStates'
 import { looseOptionsFilter } from '../lib/search'
 import {
@@ -98,7 +98,12 @@ export function TrickFilterBar({
         {advanced > 0 ? `Advanced (${advanced})` : 'Advanced'}
       </Button>
       {isFiltering(filter) ? (
-        <Button size="xs" variant="subtle" onClick={() => onChange(emptyTrickFilter)}>
+        <Button
+          size="xs"
+          variant="subtle"
+          leftSection={<ResetIcon size={14} />}
+          onClick={() => onChange(emptyTrickFilter)}
+        >
           Clear filters
         </Button>
       ) : null}
