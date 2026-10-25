@@ -204,6 +204,9 @@ export default defineConfig(({ mode }) => {
             name: 'unit',
             environment: 'node',
             globals: false,
+            // Date tests (local days in reviewSchedule) are written for one
+            // zone, so they pass the same wherever they run.
+            env: { TZ: 'UTC' },
             include: ['src/**/*.test.ts'],
           },
         },
