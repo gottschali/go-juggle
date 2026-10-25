@@ -26,6 +26,8 @@ and the API around it, so later changes can see why things are the way they are.
   creates the test database and seeds dev data (`internal/devseed`).
 - **Migrations are edited in place** while nothing is deployed. Once a database
   holds data we care about, migrations become append-only.
+  That point came on 2026-10-25: migrations are append-only now, a new one
+  per schema change (see AGENTS.md).
 
 ### Identity and time
 
