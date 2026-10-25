@@ -90,8 +90,8 @@ export const tourSteps: TourStep[] = [
   },
   {
     id: 'copy-trick',
-    title: 'Copy a built-in trick',
-    body: "You don't have to start from scratch. Open a built-in list, pick a trick, and copy it to your library.",
+    title: 'Fork a built-in trick',
+    body: "You don't have to start from scratch. Open a built-in list, pick a trick, and fork it to your library.",
     route: () => '/apps/lists',
     targets: () => [tour('copy-trick'), tour('builtin-lists')],
     complete: (event, ctx) =>

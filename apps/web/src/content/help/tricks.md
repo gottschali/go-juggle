@@ -47,8 +47,8 @@ pattern filters, over the tricks you already have:
 These read the facts of a trick's siteswap, so a trick without one drops
 out while any of them is set.
 
-## Copying a trick
+## Forking a trick
 
 Tricks from a built-in list (the Library of Juggling, say) are not yours
 to edit. Save one to a list or log practice against it and it still counts
-as yours to practise; use **Copy** if you want your own version to change.
+as yours to practise; use **Fork** if you want your own version to change.
