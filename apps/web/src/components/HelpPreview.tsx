@@ -1,4 +1,4 @@
-import { Group, Text, Tooltip } from '@mantine/core'
+import { Group, Loader, Text, Tooltip } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { helpQueries, isHelpTopic } from '../lib/help'
@@ -26,7 +26,6 @@ export function HelpPreview({ topic, children }: { topic: string; children: Reac
   if (!known) return children
   return (
     <Tooltip
-      disabled={!article}
       openDelay={OPEN_DELAY}
       events={{ hover: true, focus: true, touch: false }}
       inline
@@ -45,7 +44,11 @@ export function HelpPreview({ topic, children }: { topic: string; children: Reac
             </Group>
             {article.summary}
           </>
-        ) : null
+        ) : (
+          // Only while the previews' chunk is still loading: a disabled
+          // Tooltip would miss a hover that came first.
+          <Loader size="xs" />
+        )
       }
     >
       {children}
