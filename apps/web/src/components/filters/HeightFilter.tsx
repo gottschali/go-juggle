@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useId, type CSSProperties } from 'react'
 import { Anchor, Group, Text, UnstyledButton } from '@mantine/core'
 import { DoneIcon, ResetIcon } from '../../icons'
 import { throwToChar } from '../../lib/siteswapNotation'
@@ -15,6 +15,13 @@ export type { HeightState }
 
 const FULL_CYCLE: HeightState[] = [HEIGHT_INCLUDE, HEIGHT_EXCLUDE, HEIGHT_MUST]
 const BINARY_CYCLE: HeightState[] = [HEIGHT_INCLUDE, HEIGHT_EXCLUDE]
+
+/** A chip's state as a screen reader says it, and as the legend names it. */
+const STATE_LABELS: Record<HeightState, string> = {
+  [HEIGHT_INCLUDE]: 'Include',
+  [HEIGHT_EXCLUDE]: 'Exclude',
+  [HEIGHT_MUST]: 'Must include',
+}
 
 const CHIP_STYLES: Record<HeightState, CSSProperties> = {
   [HEIGHT_INCLUDE]: {
@@ -53,6 +60,7 @@ export function HeightFilter({
   withMust = true,
   onReset,
 }: HeightFilterProps) {
+  const labelId = useId()
   const cycle = withMust ? FULL_CYCLE : BINARY_CYCLE
   const canReset = Object.values(states).some((s) => s !== HEIGHT_INCLUDE)
 
@@ -61,10 +69,10 @@ export function HeightFilter({
 
   return (
     <div>
-      <Text size="sm" fw={600} mb={4} lh={1.3}>
+      <Text id={labelId} size="sm" fw={600} mb={4} lh={1.3}>
         Height filter
       </Text>
-      <Group gap={6} mih={36}>
+      <Group gap={6} mih={36} role="group" aria-labelledby={labelId}>
         {heights.map((h) => {
           const state = states[h] ?? HEIGHT_INCLUDE
           const chipStyle = CHIP_STYLES[state]
@@ -73,7 +81,11 @@ export function HeightFilter({
             <UnstyledButton
               key={h}
               onClick={() => onSetState(h, next)}
-              title={`Height ${throwToChar(h)} - ${state} (click to cycle)`}
+              // Three states, so not aria-pressed: the label says which one,
+              // and what a click changes it to.
+              aria-label={`Height ${throwToChar(h)}: ${STATE_LABELS[state].toLowerCase()}`}
+              aria-description={`Click to ${STATE_LABELS[next].toLowerCase()}`}
+              title={`Height ${throwToChar(h)}: ${STATE_LABELS[state].toLowerCase()} (click to cycle)`}
               style={{
                 ...chipStyle,
                 minWidth: 34,
@@ -106,9 +118,9 @@ export function HeightFilter({
         <Text size="xs" c="dimmed">
           Click to cycle
         </Text>
-        <LegendItem styleKey={HEIGHT_INCLUDE} label="Include" />
-        <LegendItem styleKey={HEIGHT_EXCLUDE} label="Exclude" />
-        {withMust && <LegendItem styleKey={HEIGHT_MUST} label="Must include" />}
+        <LegendItem styleKey={HEIGHT_INCLUDE} />
+        <LegendItem styleKey={HEIGHT_EXCLUDE} />
+        {withMust && <LegendItem styleKey={HEIGHT_MUST} />}
         {onReset && (
           <Anchor
             component="button"
@@ -136,7 +148,7 @@ export function HeightFilter({
   )
 }
 
-function LegendItem({ styleKey, label }: { styleKey: HeightState; label: string }) {
+function LegendItem({ styleKey }: { styleKey: HeightState }) {
   const { background, border } = CHIP_STYLES[styleKey]
   return (
     <Group gap={6} align="center">
@@ -151,7 +163,7 @@ function LegendItem({ styleKey, label }: { styleKey: HeightState; label: string 
         }}
       />
       <Text size="xs" c="dimmed">
-        {label}
+        {STATE_LABELS[styleKey]}
       </Text>
     </Group>
   )

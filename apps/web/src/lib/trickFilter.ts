@@ -123,7 +123,13 @@ export function filterTricks<R extends TrickRow>(
     if (patternFilters) {
       const throws = trick.siteswap ? parseVanillaThrows(trick.siteswap) : null
       if (throws === null) return false
-      if (periodFilters && (throws.length < minPeriod || throws.length > maxPeriod)) return false
+      // At MAX_PERIOD the upper bound is open: longer patterns stay.
+      if (
+        periodFilters &&
+        (throws.length < minPeriod || (maxPeriod < MAX_PERIOD && throws.length > maxPeriod))
+      ) {
+        return false
+      }
       if (excludedHeights.some((h) => throws.includes(h))) return false
       if (!mustHeights.every((h) => throws.includes(h))) return false
     }

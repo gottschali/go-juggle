@@ -111,6 +111,10 @@ describe('filterTricks', () => {
     expect(
       ids(filterTricks(long, { ...emptyTrickFilter, period: [1, MAX_PERIOD - 1] }, tags)),
     ).toEqual([])
+    // Raising the lower bound keeps the top open.
+    expect(ids(filterTricks(long, { ...emptyTrickFilter, period: [2, MAX_PERIOD] }, tags))).toEqual(
+      ['f'],
+    )
   })
 })
 
