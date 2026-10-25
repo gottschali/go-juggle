@@ -278,45 +278,52 @@
           "nullable": false
         },
         {
-          "name": "is_passing",
-          "type": "boolean",
-          "nullable": false
-        },
-        {
-          "name": "multiplex",
-          "type": "integer",
-          "nullable": false
-        },
-        {
-          "name": "jugglers",
-          "type": "integer",
-          "nullable": false
-        },
-        {
-          "name": "heights",
-          "type": "integer[]",
-          "nullable": false
-        },
-        {
-          "name": "orbits",
-          "type": "text[]",
-          "nullable": false
-        },
-        {
-          "name": "info",
-          "type": "jsonb",
-          "nullable": false
-        },
-        {
-          "name": "analysis_version",
-          "type": "integer",
-          "nullable": false
-        },
-        {
           "name": "created_at",
           "type": "timestamp with time zone",
           "nullable": false,
           "default": "now()"
+        },
+        {
+          "name": "is_passing",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
+        },
+        {
+          "name": "multiplex",
+          "type": "integer",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "jugglers",
+          "type": "integer",
+          "nullable": false,
+          "default": "1"
+        },
+        {
+          "name": "heights",
+          "type": "integer[]",
+          "nullable": false,
+          "default": "'{}'::integer[]"
+        },
+        {
+          "name": "orbits",
+          "type": "text[]",
+          "nullable": false,
+          "default": "'{}'::text[]"
+        },
+        {
+          "name": "info",
+          "type": "jsonb",
+          "nullable": false,
+          "default": "'{}'::jsonb"
+        },
+        {
+          "name": "analysis_version",
+          "type": "integer",
+          "nullable": false,
+          "default": "0"
         }
       ],
       "indexes": [

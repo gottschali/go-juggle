@@ -843,6 +843,7 @@ type Siteswap struct {
 	IsPrime         bool               `json:"is_prime"`
 	IsMultiplex     bool               `json:"is_multiplex"`
 	IsSync          bool               `json:"is_sync"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 	IsPassing       bool               `json:"is_passing"`
 	Multiplex       int32              `json:"multiplex"`
 	Jugglers        int32              `json:"jugglers"`
@@ -850,7 +851,6 @@ type Siteswap struct {
 	Orbits          []string           `json:"orbits"`
 	Info            []byte             `json:"info"`
 	AnalysisVersion int32              `json:"analysis_version"`
-	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 }
 
 type Tag struct {
