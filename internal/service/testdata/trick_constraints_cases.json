@@ -108,6 +108,21 @@
       "keep": ["cascade", "531", "744", "multiplex"]
     },
     {
+      "name": "height range: a ceiling, nothing above 5",
+      "constraints": { "pattern": { "heightRange": [0, 5] } },
+      "keep": ["cascade", "531", "box", "multiplex"]
+    },
+    {
+      "name": "height range: every throw from 3 to 7",
+      "constraints": { "pattern": { "heightRange": [3, 7] } },
+      "keep": ["cascade", "744", "multiplex"]
+    },
+    {
+      "name": "height range: a floor of 4, the top open so higher throws stay",
+      "constraints": { "pattern": { "heightRange": [4, 20] } },
+      "keep": ["744", "long"]
+    },
+    {
       "name": "multiplex size at most one",
       "constraints": { "pattern": { "multiplex": { "op": "<=", "value": 1 } } },
       "keep": ["cascade", "531", "744", "box", "long"]

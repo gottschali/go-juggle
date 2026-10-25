@@ -2726,6 +2726,7 @@ export interface components {
         };
         PatternConstraints: {
             custom: components["schemas"]["PatternCondition"][];
+            heightRange?: number[] | null;
             heights: {
                 [key: string]: string;
             };

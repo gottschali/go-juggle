@@ -171,6 +171,14 @@ export const PROPERTY_FIELDS: FlagFieldKey[] = ['prime', 'excited']
 export const MIN_PERIOD = 1
 export const MAX_PERIOD = 12
 
+/**
+ * The throw heights a height range can ask for, the generator's bounds.
+ * Like the period range its top doesn't filter: a pattern throwing higher
+ * still shows unless the upper bound is pulled down.
+ */
+export const MIN_RANGE_HEIGHT = 0
+export const MAX_RANGE_HEIGHT = 20
+
 export type Parity = 'any' | 'even' | 'odd'
 
 /** A period as a range, or as the specific periods to keep; either even/odd only. */
@@ -195,6 +203,8 @@ export interface PatternFilter {
   /** Per yes/no field: the kinds and the structural facts. */
   modes: Partial<Record<FlagFieldKey, FilterMode>>
   period: PeriodFilter
+  /** Every throw between these heights, inclusive, the generator's height range; the top is open. */
+  heightRange: [number, number]
   /** Most props thrown at once, compared with a value; null doesn't filter. */
   multiplex: { op: CompareOp; value: number } | null
   /** Throw heights the pattern must leave out (exclude) or use (must). */
@@ -212,6 +222,7 @@ export const emptyPeriodFilter: PeriodFilter = {
 export const emptyPatternFilter: PatternFilter = {
   modes: {},
   period: emptyPeriodFilter,
+  heightRange: [MIN_RANGE_HEIGHT, MAX_RANGE_HEIGHT],
   multiplex: null,
   heights: {},
   custom: [],
@@ -220,17 +231,22 @@ export const emptyPatternFilter: PatternFilter = {
 const periodNarrows = ({ mode, range: [lo, hi], values, parity }: PeriodFilter) =>
   parity !== 'any' || (mode === 'range' ? lo > MIN_PERIOD || hi < MAX_PERIOD : values.length > 0)
 
+export const heightRangeNarrows = ([lo, hi]: [number, number]) =>
+  lo > MIN_RANGE_HEIGHT || hi < MAX_RANGE_HEIGHT
+
 const heightsNarrow = (heights: Record<number, HeightState>) =>
   Object.values(heights).some((state) => state !== HEIGHT_INCLUDE)
 
 /**
  * How many filters are narrowing, for the badge on the button that opens
- * them: each yes/no field set, the period, the multiplex size, the height
- * chips (once, however many are set), and each custom condition.
+ * them: each yes/no field set, the period, the height range, the multiplex
+ * size, the height chips (once, however many are set), and each custom
+ * condition.
  */
 export const patternFilterCount = (f: PatternFilter) =>
   Object.values(f.modes).filter((m) => m !== 'include').length +
   (periodNarrows(f.period) ? 1 : 0) +
+  (heightRangeNarrows(f.heightRange) ? 1 : 0) +
   (f.multiplex ? 1 : 0) +
   (heightsNarrow(f.heights) ? 1 : 0) +
   f.custom.length
@@ -258,12 +274,23 @@ export function patternMatcher(
   const excluded = heightsForState(filter.heights, HEIGHT_EXCLUDE)
   const must = heightsForState(filter.heights, HEIGHT_MUST)
   const periodFilters = periodNarrows(filter.period)
+  const [lowest, highest] = filter.heightRange
+  const rangeFilters = heightRangeNarrows(filter.heightRange)
   return (p) => {
     if (!p) return false
     if (!modes.every(({ field, mode }) => matchesFilterMode(field.get(p) as boolean, mode))) {
       return false
     }
     if (periodFilters && !matchesPeriod(p.period, filter.period)) return false
+    // Every throw in the range: the lowest at or above its bottom, the
+    // highest at or below its top unless the top is open.
+    if (
+      rangeFilters &&
+      (Math.min(...p.heights, p.maxHeight) < lowest ||
+        (highest < MAX_RANGE_HEIGHT && p.maxHeight > highest))
+    ) {
+      return false
+    }
     if (filter.multiplex && !compare(p.multiplex, filter.multiplex.op, filter.multiplex.value)) {
       return false
     }

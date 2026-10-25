@@ -31,6 +31,9 @@ type PatternConstraints struct {
 	// Per yes/no field (patternFields): include, exclude or only.
 	Modes  map[string]string `json:"modes" nullable:"false"`
 	Period PeriodConstraint  `json:"period"`
+	// Every throw between these heights, inclusive; the top is open at
+	// MaxFilterHeight. Absent doesn't filter.
+	HeightRange []int `json:"heightRange,omitempty" minItems:"2" maxItems:"2"`
 	// Most props one hand throws at once, compared with a value.
 	Multiplex *Comparison `json:"multiplex,omitempty"`
 	// Per throw height: include, exclude, or must.
@@ -80,6 +83,8 @@ const (
 	maxFilterDifficulty = 10
 	minFilterPeriod     = 1
 	MaxFilterPeriod     = 12
+	minFilterHeight     = 0
+	MaxFilterHeight     = 20
 )
 
 type patternField struct {
@@ -143,7 +148,8 @@ func compareOp(a float64, op string, b float64) bool {
 // Validate rejects what the JSON schema can't: unknown fields, modes and
 // heights.
 func (c TrickConstraints) Validate() error {
-	if len(c.Difficulty) != 2 || len(c.Pattern.Period.Range) != 2 {
+	if len(c.Difficulty) != 2 || len(c.Pattern.Period.Range) != 2 ||
+		c.Pattern.HeightRange != nil && len(c.Pattern.HeightRange) != 2 {
 		return fmt.Errorf("%w: difficulty and period ranges have two bounds", ErrInvalidConstraints)
 	}
 	for key, mode := range c.Pattern.Modes {
@@ -205,7 +211,12 @@ func (p PatternConstraints) narrows() bool {
 			return true
 		}
 	}
-	return p.Period.narrows() || p.Multiplex != nil || len(p.Custom) > 0
+	return p.Period.narrows() || p.heightRangeNarrows() || p.Multiplex != nil || len(p.Custom) > 0
+}
+
+func (p PatternConstraints) heightRangeNarrows() bool {
+	r := p.HeightRange
+	return len(r) == 2 && (r[0] > minFilterHeight || r[1] < MaxFilterHeight)
 }
 
 func (c TrickConstraints) difficultyNarrows() bool {
@@ -257,6 +268,17 @@ func (c TrickConstraints) Matches(t ConstrainedTrick) bool {
 	}
 	if c.Pattern.Period.narrows() && !c.Pattern.Period.matches(p.Period) {
 		return false
+	}
+	if c.Pattern.heightRangeNarrows() {
+		lowest, highest := c.Pattern.HeightRange[0], c.Pattern.HeightRange[1]
+		low := p.MaxHeight
+		if len(p.Heights) > 0 {
+			low = slices.Min(p.Heights)
+		}
+		// Every throw in the range; at MaxFilterHeight the top is open.
+		if low < lowest || highest < MaxFilterHeight && p.MaxHeight > highest {
+			return false
+		}
 	}
 	if m := c.Pattern.Multiplex; m != nil && !compareOp(float64(p.Multiplex), m.Op, m.Value) {
 		return false

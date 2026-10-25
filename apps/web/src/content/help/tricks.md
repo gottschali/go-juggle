@@ -32,6 +32,7 @@ search box reads the search as a regular expression, the same way the
 pattern filters, over the tricks you already have:
 
 - the **period**, as a range or as specific periods, and even or odd only;
+- the **height range**: every throw between two heights, such as nothing above a 5;
 - the **throw heights** a pattern must use or must leave out;
 - the kind (**async**, **sync**, **multiplex**, **passing**) and whether it
   is **prime** or **excited**: include, only, or exclude;
