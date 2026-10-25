@@ -59,7 +59,7 @@ type Querier interface {
 	CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error)
 	CreatePracticeTemplate(ctx context.Context, arg CreatePracticeTemplateParams) (PracticeTemplate, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
-	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (Siteswap, error)
+	CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) (pgtype.UUID, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)
 	CreateTemplateItem(ctx context.Context, arg CreateTemplateItemParams) (PracticeTemplateItem, error)
 	CreateTrick(ctx context.Context, arg CreateTrickParams) (Trick, error)
@@ -117,8 +117,8 @@ type Querier interface {
 	GetPracticeSession(ctx context.Context, id pgtype.UUID) (PracticeSession, error)
 	GetPracticeTemplate(ctx context.Context, id pgtype.UUID) (PracticeTemplate, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
-	GetSiteswap(ctx context.Context, id pgtype.UUID) (Siteswap, error)
-	GetSiteswapByNotation(ctx context.Context, notation string) (Siteswap, error)
+	GetSiteswap(ctx context.Context, id pgtype.UUID) (GetSiteswapRow, error)
+	GetSiteswapByNotation(ctx context.Context, notation string) (GetSiteswapByNotationRow, error)
 	GetTag(ctx context.Context, id pgtype.UUID) (Tag, error)
 	GetTemplateItem(ctx context.Context, id pgtype.UUID) (PracticeTemplateItem, error)
 	GetTrick(ctx context.Context, id pgtype.UUID) (Trick, error)
@@ -219,7 +219,10 @@ type Querier interface {
 	// Every live reference between live tricks with at least one end among
 	// ids: the edges of a graph of those tricks' relations.
 	ListReferencesTouching(ctx context.Context, ids []pgtype.UUID) ([]ListReferencesTouchingRow, error)
+	// What a table of tricks filters a pattern by.
+	ListSiteswapFacts(ctx context.Context, ids []pgtype.UUID) ([]ListSiteswapFactsRow, error)
 	ListSiteswapNotations(ctx context.Context, ids []pgtype.UUID) ([]ListSiteswapNotationsRow, error)
+	ListStaleSiteswaps(ctx context.Context, version int32) ([]ListStaleSiteswapsRow, error)
 	// Every live tag the user put on a live trick, as (trick, tag) pairs: one
 	// query for a whole table's tags, to show and filter by.
 	ListTagAssignments(ctx context.Context, taggedBy pgtype.UUID) ([]ListTagAssignmentsRow, error)
@@ -412,6 +415,9 @@ type Querier interface {
 	UpdatePracticeSessionDetails(ctx context.Context, arg UpdatePracticeSessionDetailsParams) (PracticeSession, error)
 	UpdatePracticeSessionTimes(ctx context.Context, arg UpdatePracticeSessionTimesParams) (PracticeSession, error)
 	UpdatePracticeTemplate(ctx context.Context, arg UpdatePracticeTemplateParams) (PracticeTemplate, error)
+	// Rewrites the facts computed from a row's notation, after the library's
+	// analysis changed.
+	UpdateSiteswapAnalysis(ctx context.Context, arg UpdateSiteswapAnalysisParams) error
 	// Renames a tag and sets its color. Both are given in full: a NULL name
 	// keeps the current one, and a NULL color clears it back to the derived
 	// one, so the caller says which of the two it means.

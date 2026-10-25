@@ -100,6 +100,13 @@ func main() {
 		if err := builtin.Seed(ctx, pool, deps.Queries); err != nil {
 			log.Printf("Failed to load built-in lists: %v", err)
 		}
+		// Catalog rows an older analysis filled; stale facts only make the
+		// trick filters a little off, so this doesn't stop the server either.
+		if n, err := service.RefreshSiteswapAnalyses(ctx, deps.Queries); err != nil {
+			log.Printf("Failed to refresh siteswap analyses: %v", err)
+		} else if n > 0 {
+			log.Printf("Re-analysed %d siteswaps", n)
+		}
 		go runSessionCleanup(ctx, service.NewAuthService(deps.Queries))
 	}
 

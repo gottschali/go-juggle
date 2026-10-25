@@ -38,6 +38,7 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 		Jugglers:    s.jugglers,
 		Period:      s.Period(),
 		MaxHeight:   s.maxHeight,
+		Heights:     s.heights(),
 		IsPrime:     false,
 		States:      s.States(),
 		IsExcited:   s.IsExcited(),
@@ -135,6 +136,20 @@ func (s *MultiHandedSiteswap) multiplex() (m int) {
 		}
 	}
 	return m
+}
+
+// heights returns the distinct throw heights, ascending: a multiplex
+// throw's heights each count, and a crossing sync throw (4x) is its height.
+func (s *MultiHandedSiteswap) heights() []Height {
+	var hs []Height
+	for _, beat := range s.beats {
+		for _, handThrows := range beat {
+			for _, t := range handThrows {
+				hs = append(hs, t.height)
+			}
+		}
+	}
+	return distinctHeights(hs)
 }
 
 // Period returns the period of the siteswap

@@ -101,8 +101,9 @@ func createTestSiteswap(t *testing.T, db *sql.DB) string {
 	t.Helper()
 	id := newUUID(t)
 	_, err := db.Exec(`
-		INSERT INTO siteswaps (id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync)
-		VALUES ($1, $2, 3, 1, 5, false, true, false, false)`, id, "531-"+id)
+		INSERT INTO siteswaps (id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync,
+			is_passing, multiplex, jugglers, heights, orbits, info, analysis_version)
+		VALUES ($1, $2, 3, 1, 5, $3, $4, $3, $3, $3, 1, 1, '{1,3,5}', '{}', '{}', 1)`, id, "531-"+id, false, true)
 	if err != nil {
 		t.Fatalf("create siteswap: %v", err)
 	}

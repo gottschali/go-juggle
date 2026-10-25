@@ -12,16 +12,73 @@ import (
 )
 
 type trickBody struct {
-	ID          string  `json:"id"`
-	Name        *string `json:"name"`
-	Siteswap    *string `json:"siteswap" doc:"Siteswap notation, if the trick is linked to one"`
-	Description *string `json:"description"`
-	Difficulty  *int16  `json:"difficulty" doc:"Published difficulty, 1-10"`
-	NumProps    *int16  `json:"numProps"`
-	Props       *int16  `json:"props" doc:"How many props the trick takes: numProps if set, else its siteswap's prop count"`
-	Owned       bool    `json:"owned" doc:"Whether the current user owns, and so can edit, this trick"`
-	CreatedAt   string  `json:"createdAt"`
-	UpdatedAt   string  `json:"updatedAt"`
+	ID          string        `json:"id"`
+	Name        *string       `json:"name"`
+	Siteswap    *string       `json:"siteswap" doc:"Siteswap notation, if the trick is linked to one"`
+	Description *string       `json:"description"`
+	Difficulty  *int16        `json:"difficulty" doc:"Published difficulty, 1-10"`
+	NumProps    *int16        `json:"numProps"`
+	Props       *int16        `json:"props" doc:"How many props the trick takes: numProps if set, else its siteswap's prop count"`
+	Owned       bool          `json:"owned" doc:"Whether the current user owns, and so can edit, this trick"`
+	CreatedAt   string        `json:"createdAt"`
+	UpdatedAt   string        `json:"updatedAt"`
+	Pattern     *trickPattern `json:"pattern,omitempty" doc:"What the trick's siteswap is like, for filtering; absent without a siteswap"`
+}
+
+// trickPattern is service.SiteswapFacts on the wire.
+type trickPattern struct {
+	Props            int      `json:"props"`
+	Period           int      `json:"period"`
+	MaxHeight        int      `json:"maxHeight"`
+	Heights          []int    `json:"heights" nullable:"false" doc:"The distinct throw heights, ascending"`
+	Multiplex        int      `json:"multiplex" doc:"Most props one hand throws at once; 1 without multiplex throws"`
+	Jugglers         int      `json:"jugglers"`
+	IsExcited        bool     `json:"isExcited"`
+	IsPrime          bool     `json:"isPrime"`
+	IsMultiplex      bool     `json:"isMultiplex"`
+	IsSync           bool     `json:"isSync"`
+	IsPassing        bool     `json:"isPassing"`
+	Orbits           []string `json:"orbits" nullable:"false" doc:"The orbit each prop travels, one notation per prop (531: 51, 3, 51); empty where the library does not split a pattern into orbits"`
+	IsScramblable    bool     `json:"isScramblable" doc:"Every permutation of the throws is a valid siteswap"`
+	Difficulty       float64  `json:"difficulty" doc:"The library's difficulty heuristic, not the trick's published difficulty"`
+	CatchesPerPeriod int      `json:"catchesPerPeriod"`
+	CatchesPerMinute float64  `json:"catchesPerMinute"`
+	Composition      []string `json:"composition" nullable:"false" doc:"The prime patterns a composite one is made of; empty for a prime one"`
+}
+
+func toTrickPattern(f *service.SiteswapFacts) *trickPattern {
+	if f == nil {
+		return nil
+	}
+	orNone := func(s []string) []string {
+		if s == nil {
+			return []string{}
+		}
+		return s
+	}
+	heights := f.Heights
+	if heights == nil {
+		heights = []int{}
+	}
+	return &trickPattern{
+		Props:            f.Props,
+		Period:           f.Period,
+		MaxHeight:        f.MaxHeight,
+		Heights:          heights,
+		Multiplex:        f.Multiplex,
+		Jugglers:         f.Jugglers,
+		IsExcited:        f.IsExcited,
+		IsPrime:          f.IsPrime,
+		IsMultiplex:      f.IsMultiplex,
+		IsSync:           f.IsSync,
+		IsPassing:        f.IsPassing,
+		Orbits:           orNone(f.Orbits),
+		IsScramblable:    f.IsScramblable,
+		Difficulty:       f.Difficulty,
+		CatchesPerPeriod: f.CatchesPerPeriod,
+		CatchesPerMinute: f.CatchesPerMinute,
+		Composition:      orNone(f.Composition),
+	}
 }
 
 func toTrickBody(t service.TrickView, viewer pgtype.UUID) trickBody {
@@ -45,6 +102,7 @@ func toTrickBody(t service.TrickView, viewer pgtype.UUID) trickBody {
 		Owned:       t.OwnerID == viewer,
 		CreatedAt:   pgTime(t.CreatedAt),
 		UpdatedAt:   pgTime(t.UpdatedAt),
+		Pattern:     toTrickPattern(t.Pattern),
 	}
 }
 

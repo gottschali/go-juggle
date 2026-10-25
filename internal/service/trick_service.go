@@ -9,7 +9,6 @@ import (
 	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
-	"github.com/gottschali/go-juggle/pkg/siteswap"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -87,6 +86,8 @@ type TrickView struct {
 	dbgen.Trick
 	Siteswap      string
 	SiteswapProps int32
+	// Pattern is the siteswap's facts from the catalog; nil without one.
+	Pattern *SiteswapFacts
 }
 
 // Create adds a new trick owned by owner. Its siteswap is stored as the
@@ -137,7 +138,7 @@ func (s *TrickService) ListReadable(ctx context.Context, user pgtype.UUID) ([]db
 	return tricks, nil
 }
 
-// Views attaches each trick's siteswap notation, in one query for the lot.
+// Views attaches each trick's siteswap and its facts, in one query for the lot.
 func (s *TrickService) Views(ctx context.Context, tricks []dbgen.Trick) ([]TrickView, error) {
 	var ids []pgtype.UUID
 	for _, t := range tricks {
@@ -145,11 +146,11 @@ func (s *TrickService) Views(ctx context.Context, tricks []dbgen.Trick) ([]Trick
 			ids = append(ids, t.SiteswapID)
 		}
 	}
-	siteswaps := map[pgtype.UUID]dbgen.ListSiteswapNotationsRow{}
+	siteswaps := map[pgtype.UUID]dbgen.ListSiteswapFactsRow{}
 	if len(ids) > 0 {
-		rows, err := s.q.ListSiteswapNotations(ctx, ids)
+		rows, err := s.q.ListSiteswapFacts(ctx, ids)
 		if err != nil {
-			return nil, fmt.Errorf("trick: siteswap notations: %w", err)
+			return nil, fmt.Errorf("trick: siteswap facts: %w", err)
 		}
 		for _, r := range rows {
 			siteswaps[r.ID] = r
@@ -157,8 +158,13 @@ func (s *TrickService) Views(ctx context.Context, tricks []dbgen.Trick) ([]Trick
 	}
 	views := make([]TrickView, len(tricks))
 	for i, t := range tricks {
-		ss := siteswaps[t.SiteswapID]
-		views[i] = TrickView{Trick: t, Siteswap: ss.Notation, SiteswapProps: ss.NumProps}
+		views[i] = TrickView{Trick: t}
+		if ss, ok := siteswaps[t.SiteswapID]; ok {
+			facts := siteswapFacts(ss)
+			views[i].Siteswap = ss.Notation
+			views[i].SiteswapProps = ss.NumProps
+			views[i].Pattern = &facts
+		}
 	}
 	return views, nil
 }
@@ -781,7 +787,7 @@ func GetOrCreateSiteswap(ctx context.Context, q *dbgen.Queries, notation string)
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return pgtype.UUID{}, fmt.Errorf("siteswap: look up %q: %w", notation, err)
 	}
-	info, err := siteswap.New(notation)
+	a, err := analyseSiteswap(notation)
 	if err != nil {
 		return pgtype.UUID{}, fmt.Errorf("%w %q: %w", ErrInvalidSiteswap, notation, err)
 	}
@@ -790,18 +796,25 @@ func GetOrCreateSiteswap(ctx context.Context, q *dbgen.Queries, notation string)
 		return pgtype.UUID{}, err
 	}
 	created, err := q.CreateSiteswap(ctx, dbgen.CreateSiteswapParams{
-		ID:          id,
-		Notation:    notation,
-		NumProps:    int32(info.Props),
-		Period:      int32(info.Period),
-		MaxThrow:    int32(info.MaxHeight),
-		IsExcited:   info.IsExcited,
-		IsPrime:     info.IsPrime,
-		IsMultiplex: info.Flags.Multiplex,
-		IsSync:      info.Flags.Sync,
+		ID:              id,
+		Notation:        notation,
+		NumProps:        a.NumProps,
+		Period:          a.Period,
+		MaxThrow:        a.MaxThrow,
+		IsExcited:       a.IsExcited,
+		IsPrime:         a.IsPrime,
+		IsMultiplex:     a.IsMultiplex,
+		IsSync:          a.IsSync,
+		IsPassing:       a.IsPassing,
+		Multiplex:       a.Multiplex,
+		Jugglers:        a.Jugglers,
+		Heights:         a.Heights,
+		Orbits:          a.Orbits,
+		Info:            a.Info,
+		AnalysisVersion: SiteswapAnalysisVersion,
 	})
 	if err != nil {
 		return pgtype.UUID{}, fmt.Errorf("siteswap: create %q: %w", notation, err)
 	}
-	return created.ID, nil
+	return created, nil
 }
