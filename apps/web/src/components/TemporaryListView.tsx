@@ -107,7 +107,7 @@ export function TemporaryListView({ list }: { list: TemporaryList }) {
           <>
             {' '}
             from{' '}
-            <Anchor component={Link} to={list.source.href} size="xs">
+            <Anchor component={Link} to={list.source.href} inherit>
               {list.source.label}
             </Anchor>
           </>

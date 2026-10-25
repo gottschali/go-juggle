@@ -617,6 +617,7 @@ export default function PatternAnimatorHarness() {
               </Text>
               <Group gap="xs" wrap="nowrap">
                 <TextInput
+                  aria-label="Siteswap pattern"
                   size="xs"
                   w={90}
                   value={ssText}
@@ -653,6 +654,7 @@ export default function PatternAnimatorHarness() {
               </Text>
               <Group gap="xs" wrap="nowrap">
                 <Select
+                  aria-label="Choreography"
                   size="xs"
                   w={170}
                   value={savedSel ? `${SAVED_PREFIX}${savedSel}` : preset}
@@ -798,13 +800,13 @@ export default function PatternAnimatorHarness() {
             </Tooltip>
 
             <Popover width={280} position="bottom-end">
-              <Popover.Target>
-                <Tooltip label="Layers & view">
+              <Tooltip label="Layers & view">
+                <Popover.Target>
                   <ActionIcon size="lg" variant="default" aria-label="Layers & view settings">
                     <LayersIcon size={18} />
                   </ActionIcon>
-                </Tooltip>
-              </Popover.Target>
+                </Popover.Target>
+              </Tooltip>
               <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
                 <Stack gap="sm">
                   <Title order={5}>Layers &amp; view</Title>
@@ -871,13 +873,13 @@ export default function PatternAnimatorHarness() {
             </Popover>
 
             <Popover width={280} position="bottom-end">
-              <Popover.Target>
-                <Tooltip label="Props: shapes, colors & spin">
+              <Tooltip label="Props: shapes, colors & spin">
+                <Popover.Target>
                   <ActionIcon size="lg" variant="default" aria-label="Prop settings">
                     <PropColorsIcon size={18} />
                   </ActionIcon>
-                </Tooltip>
-              </Popover.Target>
+                </Popover.Target>
+              </Tooltip>
               <Popover.Dropdown mah="calc(100dvh - 140px)" style={{ overflowY: 'auto' }}>
                 <Stack gap={8}>
                   <Group justify="space-between" align="center">
@@ -963,6 +965,7 @@ export default function PatternAnimatorHarness() {
                               Prop {i + 1}
                             </Text>
                             <Select
+                              aria-label={`Prop ${i + 1} type`}
                               size="xs"
                               w={80}
                               value={t}

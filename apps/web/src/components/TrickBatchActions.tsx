@@ -71,6 +71,7 @@ function BatchTagButton({ trickIds }: { trickIds: string[] }) {
           </Text>
           <CreatableSelect
             placeholder="Tag name"
+            aria-label="Tag name"
             size="xs"
             data={(tagsQuery.data ?? []).map((t: Tag) => ({ value: t.id, label: t.name }))}
             value={null}
@@ -164,6 +165,7 @@ function BatchGoalModal({
             {done.listId ? (
               <>
                 , gathered on{' '}
+                {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a router link (to, not href): Enter fires its click */}
                 <Anchor component={Link} to={listHref(done.listId)} onClick={close}>
                   {done.listName}
                 </Anchor>
@@ -222,6 +224,7 @@ function BatchGoalModal({
             />
             {listChoice === 'new' ? (
               <TextInput
+                aria-label="List name"
                 size="xs"
                 placeholder="List name"
                 value={listName}
@@ -230,6 +233,7 @@ function BatchGoalModal({
             ) : null}
             {listChoice === 'existing' ? (
               <Select
+                aria-label="List"
                 size="xs"
                 placeholder="Pick a list"
                 data={ownLists.map((l) => ({ value: l.id, label: l.name }))}

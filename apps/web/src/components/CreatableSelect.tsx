@@ -14,6 +14,8 @@ interface CreatableSelectProps {
   onSelect: (value: string) => void
   onCreate: (name: string) => void
   placeholder?: string
+  /** The field's name for a screen reader: there is no visible label, and a placeholder is not one. */
+  'aria-label': string
   creating?: boolean
   size?: 'xs' | 'sm' | 'md'
   /** Before anything is typed, offer only the first this many options (data's order). */
@@ -36,6 +38,7 @@ export function CreatableSelect({
   onSelect,
   onCreate,
   placeholder,
+  'aria-label': ariaLabel,
   creating,
   size,
   initialLimit,
@@ -70,6 +73,7 @@ export function CreatableSelect({
         <InputBase
           size={size}
           placeholder={placeholder}
+          aria-label={ariaLabel}
           value={combobox.dropdownOpened ? search : (selected?.label ?? '')}
           onChange={(event) => {
             combobox.openDropdown()
@@ -88,7 +92,7 @@ export function CreatableSelect({
       </Combobox.Target>
 
       <Combobox.Dropdown>
-        <Combobox.Options mah={200} style={{ overflowY: 'auto' }}>
+        <Combobox.Options mah={200} style={{ overflowY: 'auto' }} aria-label={ariaLabel}>
           {filtered.map((option) => (
             <Combobox.Option value={option.value} key={option.value}>
               {option.label}

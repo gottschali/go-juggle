@@ -405,6 +405,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
           allowDeselect={false}
         />
         <Select
+          aria-label="Related trick"
           size="xs"
           placeholder="Pick a trick"
           searchable
@@ -596,6 +597,7 @@ function NoteEditor({ trickId, saved }: { trickId: string; saved: TrickNote }) {
         {/* The rating drops below the note on a phone, rather than squeezing it. */}
         <Group align="flex-start">
           <Textarea
+            aria-label="Note"
             placeholder="Cues, what to work on, how it felt..."
             autosize
             minRows={2}

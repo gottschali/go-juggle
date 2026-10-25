@@ -457,6 +457,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                           </Badge>
                           <Tooltip label="Remove">
                             <ActionIcon
+                              aria-label="Remove"
                               size="xs"
                               color={dangerColor}
                               onClick={() => removeSegment(segIdx)}
@@ -507,6 +508,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                               </Text>
                               <Tooltip label="Erase this step">
                                 <ActionIcon
+                                  aria-label="Erase this step"
                                   size="xs"
                                   color={neutralColor}
                                   onClick={() => eraseStep(segIdx, item.keyIdx)}
@@ -519,6 +521,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
                         )}
                         <Tooltip label="Remove this path">
                           <ActionIcon
+                            aria-label="Remove this path"
                             size="sm"
                             color={dangerColor}
                             onClick={() => removeSegment(segIdx)}

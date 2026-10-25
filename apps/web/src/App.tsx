@@ -212,6 +212,7 @@ function App() {
         <AppShell.Navbar>
           <AppShell.Section mb="sm">
             <TextInput
+              aria-label="Search navigation"
               size="sm"
               placeholder="Search navigation"
               value={searchTerm}

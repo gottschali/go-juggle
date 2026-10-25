@@ -171,15 +171,15 @@ function EntryBarButton<E extends PlanListEntry>({
 
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" width={320} trapFocus>
-      <Popover.Target>
-        <Tooltip
-          label={
-            entry.bar
-              ? 'Change the bar'
-              : 'Set a bar: what counts as having practised it in this session'
-          }
-          disabled={opened}
-        >
+      <Tooltip
+        label={
+          entry.bar
+            ? 'Change the bar'
+            : 'Set a bar: what counts as having practised it in this session'
+        }
+        disabled={opened}
+      >
+        <Popover.Target>
           <ActionIcon
             color={neutralColor}
             size="sm"
@@ -188,8 +188,8 @@ function EntryBarButton<E extends PlanListEntry>({
           >
             <BarIcon size={14} />
           </ActionIcon>
-        </Tooltip>
-      </Popover.Target>
+        </Popover.Target>
+      </Tooltip>
       <Popover.Dropdown>
         <Stack gap="xs">
           <Text size="xs" c="dimmed">

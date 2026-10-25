@@ -54,7 +54,7 @@ function ForgottenSession({
         <UnstyledButton
           component={Link}
           to={sessionHref(session.id)}
-          aria-label="Go to the session that was never ended"
+          aria-label="Go to the unended session"
         >
           <Group gap={6} wrap="nowrap">
             <span className={classes.forgottenDot} />
@@ -148,13 +148,15 @@ function RunningSession({ session }: { session: PracticeSession }) {
   const label = paused
     ? `Practice session paused since ${clockTime(session.pausedAt!)}`
     : `Practice session running since ${clockTime(session.startedAt)}`
+  const clock = formatClock(practicedSeconds(session, now))
   return (
     <Group gap={2} wrap="nowrap">
       <Tooltip label={label}>
         <UnstyledButton
           component={Link}
           to={sessionHref(session.id)}
-          aria-label="Go to the running practice session"
+          // The clock is the visible text, so the name carries it too.
+          aria-label={`Go to the running practice session, ${clock}`}
         >
           <Group gap={6} wrap="nowrap">
             <span className={paused ? classes.pausedDot : classes.dot} />
@@ -164,7 +166,7 @@ function RunningSession({ session }: { session: PracticeSession }) {
               c={paused ? 'dimmed' : undefined}
               style={{ fontVariantNumeric: 'tabular-nums' }}
             >
-              {formatClock(practicedSeconds(session, now))}
+              {clock}
             </Text>
           </Group>
         </UnstyledButton>

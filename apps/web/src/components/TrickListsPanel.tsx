@@ -487,8 +487,8 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
   })
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
-      <Popover.Target>
-        <Tooltip label="Set a goal on this trick, on this list">
+      <Tooltip label="Set a goal on this trick, on this list">
+        <Popover.Target>
           <ActionIcon
             size="sm"
             color={neutralColor}
@@ -497,8 +497,8 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
           >
             <GoalIcon size={14} />
           </ActionIcon>
-        </Tooltip>
-      </Popover.Target>
+        </Popover.Target>
+      </Tooltip>
       <Popover.Dropdown p="xs">
         <Stack gap={6}>
           <Text size="xs" c="dimmed">
@@ -656,6 +656,7 @@ function AddTrickPicker({ listId, entries }: { listId: string; entries: ListEntr
   return (
     <CreatableSelect
       placeholder="Add a trick..."
+      aria-label="Add a trick"
       size="sm"
       data={options}
       value={null}

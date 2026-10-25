@@ -15,6 +15,7 @@ import {
   Text,
   TextInput,
   Title,
+  VisuallyHidden,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -247,7 +248,9 @@ function Users({ selfId }: { selfId: string }) {
   return (
     <Stack gap="xs">
       <Group justify="space-between">
-        <Title order={4}>Accounts</Title>
+        <Title order={3} size="h4">
+          Accounts
+        </Title>
         <TextInput
           size="xs"
           placeholder="Search email or username"
@@ -312,7 +315,7 @@ function Users({ selfId }: { selfId: string }) {
           { accessor: 'logs', title: 'Practice logs', textAlign: 'right' },
           {
             accessor: 'actions',
-            title: '',
+            title: <VisuallyHidden>Actions</VisuallyHidden>,
             textAlign: 'right',
             render: actionsCell,
           },
@@ -384,7 +387,9 @@ function Feedback() {
   return (
     <Stack gap="xs">
       <Group justify="space-between">
-        <Title order={4}>Feedback</Title>
+        <Title order={3} size="h4">
+          Feedback
+        </Title>
         <Switch
           label="Show resolved"
           checked={showResolved}
@@ -402,7 +407,14 @@ function Feedback() {
         </Text>
       ) : null}
       {feedback.map((f) => (
-        <Paper key={f.id} p="sm" radius="md" opacity={f.resolvedAt ? 0.6 : 1}>
+        // A resolved message sits on a gray card rather than fading: faded
+        // text falls short of 4.5:1.
+        <Paper
+          key={f.id}
+          p="sm"
+          radius="md"
+          bg={f.resolvedAt ? 'var(--mantine-color-default-hover)' : undefined}
+        >
           <Stack gap={6}>
             <Text size="sm" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
               {f.message}

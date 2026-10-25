@@ -43,8 +43,11 @@ export function MarkdownContent({ markdown }: { markdown: string }) {
   }
   return (
     <Typography>
+      {/* Only delegates its links' clicks: the links take the keyboard
+          themselves (Enter on a link fires click), so the wrapper has no role. */}
       <div
         className={classes.content}
+        role="presentation"
         onClick={onClick}
         dangerouslySetInnerHTML={{ __html: html }}
       />

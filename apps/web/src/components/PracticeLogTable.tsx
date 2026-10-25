@@ -1,4 +1,14 @@
-import { ActionIcon, Anchor, Button, Group, Loader, Stack, Text, Tooltip } from '@mantine/core'
+import {
+  ActionIcon,
+  Anchor,
+  Button,
+  Group,
+  Loader,
+  Stack,
+  Text,
+  Tooltip,
+  VisuallyHidden,
+} from '@mantine/core'
 import type { DataTableColumn } from 'mantine-datatable'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -189,7 +199,7 @@ export function LogsTable({
     },
     {
       accessor: 'actions',
-      title: '',
+      title: <VisuallyHidden>Actions</VisuallyHidden>,
       width: 76,
       render: (log) => <LogActions log={log} name={trickName?.(log)} />,
     },
@@ -247,7 +257,7 @@ export function PracticeLogTable() {
         <AddPastLogButton />
         <Text size="sm" c="dimmed">
           No logs yet. Log practice on a trick&apos;s page or in the{' '}
-          <Anchor component={Link} to="/apps/practice-log">
+          <Anchor component={Link} to="/apps/practice-log" inherit>
             Practice Log
           </Anchor>
           .

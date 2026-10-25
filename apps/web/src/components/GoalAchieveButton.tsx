@@ -33,13 +33,13 @@ export function GoalAchieveButton({ goal }: { goal: Goal }) {
   })
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
-      <Popover.Target>
-        <Tooltip label="Mark achieved" disabled={opened}>
+      <Tooltip label="Mark achieved" disabled={opened}>
+        <Popover.Target>
           <ActionIcon size="sm" aria-label="Mark achieved" onClick={toggle}>
             <AchievedIcon size={14} />
           </ActionIcon>
-        </Tooltip>
-      </Popover.Target>
+        </Popover.Target>
+      </Tooltip>
       <Popover.Dropdown>
         <Stack gap="xs" maw={240}>
           {isStatGoal(goal) ? (

@@ -162,12 +162,14 @@ function TrickLibrary() {
 
       <Group gap="xs" wrap="nowrap" data-tour="new-trick">
         <TextInput
+          aria-label="Trick name"
           placeholder="Trick name (e.g. 3 ball cascade)"
           value={newTrickName}
           onChange={(e) => setNewTrickName(e.currentTarget.value)}
           flex={2}
         />
         <TextInput
+          aria-label="Siteswap"
           placeholder="Siteswap (optional)"
           value={newSiteswap}
           onChange={(e) => setNewSiteswap(e.currentTarget.value)}

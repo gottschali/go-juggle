@@ -53,6 +53,7 @@ export function DuplicateTricksModal({
                       {g.tricks.map((t, i) => (
                         <span key={t.id}>
                           {i > 0 ? ', ' : ''}
+                          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a router link (to, not href): Enter fires its click */}
                           <Anchor component={Link} to={trickHref(t.id)} onClick={onClose}>
                             {trickLabel(t)}
                           </Anchor>

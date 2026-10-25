@@ -88,6 +88,7 @@ export function TrickPicker({
       <CreatableSelect
         size={size}
         placeholder={placeholder}
+        aria-label="Trick"
         data={tricks.map((s) => ({ value: s.trick.id, label: trickLabel(s.trick) }))}
         value={value || null}
         onSelect={(id) => {
