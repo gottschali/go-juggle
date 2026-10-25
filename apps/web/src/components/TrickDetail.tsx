@@ -725,6 +725,7 @@ function useTrickSiteswapInfo(trick: Trick) {
 }
 
 function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
+  const tagsQuery = useQuery({ ...tagQueries.forTrick(trick.id), enabled: loggedIn })
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const infoQuery = useTrickSiteswapInfo(trick)
@@ -771,6 +772,8 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             <Badge color={neutralColor}>Shared</Badge>
           </Tooltip>
         )}
+        {/* The user's own tags, right after what the trick is. */}
+        {loggedIn ? <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked /> : null}
       </Group>
       {trick.description ? (
         <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
@@ -880,7 +883,7 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
   )
 }
 
-/** The user's tags on the trick, editable like in the library. */
+/** The user's tags on the trick, editable like in the library: under the edit form, which hides the header holding them. */
 function TrickTagsSection({ trick }: { trick: Trick }) {
   const tagsQuery = useQuery(tagQueries.forTrick(trick.id))
   return (
@@ -888,7 +891,7 @@ function TrickTagsSection({ trick }: { trick: Trick }) {
       <Text size="sm" fw={500}>
         Tags
       </Text>
-      <TrickTags trick={trick} assigned={tagsQuery.data ?? []} />
+      <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked />
     </Group>
   )
 }
@@ -1006,7 +1009,7 @@ export function TrickDetail({
           ) : (
             <TrickHeader trick={trick} loggedIn={loggedIn} />
           )}
-          {loggedIn ? <TrickTagsSection trick={trick} /> : null}
+          {loggedIn && editing ? <TrickTagsSection trick={trick} /> : null}
           <TrickLinks trick={trick} editing={editing} />
           <TrickReferences trick={trick} editing={editing} />
           {loggedIn ? <SamePatternTricks trick={trick} /> : null}
