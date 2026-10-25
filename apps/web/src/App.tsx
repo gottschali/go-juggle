@@ -29,12 +29,11 @@ import { BuildInfo } from './components/BuildInfo'
 import { SidebarFooter } from './components/SidebarFooter'
 import { ColorSchemeSync } from './components/ColorSchemeSync'
 import { ActiveSessionProvider } from './context/ActiveSessionProvider'
-import { PracticeReminder } from './components/PracticeReminder'
 import { GuidedTour } from './components/GuidedTour'
 import { JugglingLoaderSuspense } from './components/JugglingLoader'
-import { UpdateBanner } from './components/UpdateBanner'
 import { useCurrentUser } from './hooks/useCurrentUser'
 import { LoginButton } from './components/LoginButton'
+import { HeaderNotifications } from './components/NotificationsMenu'
 import { useDetectedSiteswap } from './hooks/useDetectedSiteswap'
 import { useEdgeSwipe } from './hooks/useEdgeSwipe'
 import { useIsMobile } from './hooks/useIsMobile'
@@ -194,6 +193,8 @@ function App() {
               <Text size="sm" c="dimmed" visibleFrom="sm" style={{ whiteSpace: 'nowrap' }}>
                 Juggling, Algorithms, and Math.
               </Text>
+              {/* Signed out too: a new version is news for everyone. */}
+              <HeaderNotifications />
               {meQuery.data ? (
                 <Tooltip label={meQuery.data.username}>
                   <ActionIcon
@@ -292,8 +293,6 @@ function App() {
         </AppShell.Navbar>
 
         <AppShell.Main>
-          <UpdateBanner />
-          <PracticeReminder />
           {/* Pages are imported on demand (see main.tsx), so the shell is up
               while the one being opened arrives. */}
           <JugglingLoaderSuspense message="Loading...">
