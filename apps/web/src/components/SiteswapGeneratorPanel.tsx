@@ -4,7 +4,6 @@ import {
   Button,
   Group,
   Paper,
-  Radio,
   ScrollArea,
   Select,
   SimpleGrid,
@@ -20,7 +19,7 @@ import {
   SaveToListIcon,
   TableViewIcon,
 } from '../icons'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { GenerateParams } from '../api/siteswap'
@@ -34,6 +33,9 @@ import type { HeightState } from './filters/HeightFilter'
 import { heightStatesToParams, paramsToHeightStates } from '../lib/heightStates'
 import { SiteswapLink } from './SiteswapLink'
 import { MultiplexInput } from './MultiplexInput'
+import { compilePatternQuery } from '../lib/search'
+import type { FilterMode } from '../lib/patternFilter'
+import { FilterModeRadio } from './filters/FilterModeRadio'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsBallPicker } from './PropsBallPicker'
 import { ShareButton } from './ShareButton'
@@ -49,7 +51,6 @@ import classes from './SiteswapGeneratorPanel.module.css'
 import { dangerColor, infoColor, warningColor } from '../colors'
 import { Term } from './Term'
 
-type FilterMode = 'include' | 'exclude' | 'only'
 type ViewMode = 'list' | 'table'
 
 /**
@@ -87,26 +88,6 @@ function parseRangeParam(value: string | null, fallback: [number, number]): [num
   if (!value) return fallback
   const [lo, hi] = value.split('-').map(Number)
   return Number.isFinite(lo) && Number.isFinite(hi) ? [lo, hi] : fallback
-}
-
-function FilterModeRadio({
-  label,
-  value,
-  onChange,
-}: {
-  label: ReactNode
-  value: FilterMode
-  onChange: (mode: FilterMode) => void
-}) {
-  return (
-    <Radio.Group label={label} value={value} onChange={(v) => onChange(v as FilterMode)}>
-      <Group gap="sm" mt="xs">
-        <Radio value="include" label="Include" />
-        <Radio value="only" label="Only" />
-        <Radio value="exclude" label="Exclude" />
-      </Group>
-    </Radio.Group>
-  )
 }
 
 export default function SiteswapGeneratorPanel() {
@@ -224,29 +205,21 @@ export default function SiteswapGeneratorPanel() {
   const { siteswaps, status, truncated, reason, error, start, stop } = generation
   const running = status === 'running'
 
-  // An invalid regex while typing; surfaced on the input instead of being
+  // The trick table's search, so the same text finds the same patterns. An
+  // invalid regex while typing is surfaced on the input instead of being
   // swallowed, so a broken pattern doesn't silently look like "no filter".
-  const regexError = useMemo(() => {
-    if (!regexMode || !search) return null
-    try {
-      new RegExp(search)
-      return null
-    } catch (err) {
-      return err instanceof Error ? err.message : 'Invalid regular expression'
-    }
-  }, [regexMode, search])
+  const query = useMemo(
+    () => compilePatternQuery({ text: search, regex: regexMode }),
+    [search, regexMode],
+  )
+  const regexError = query.error
 
   // Client-side text filter over the already-generated results: never
   // triggers a regeneration, just narrows what's displayed.
-  const filteredSiteswaps = useMemo(() => {
-    if (!search) return siteswaps
-    if (regexMode) {
-      if (regexError) return []
-      const re = new RegExp(search)
-      return siteswaps.filter((s) => re.test(s.notation))
-    }
-    return siteswaps.filter((s) => s.notation.includes(search))
-  }, [siteswaps, search, regexMode, regexError])
+  const filteredSiteswaps = useMemo(
+    () => (search ? siteswaps.filter((s) => query.matches(s.notation)) : siteswaps),
+    [siteswaps, search, query],
+  )
 
   // Narrowing the list (a text filter, a smaller page size) can leave `page`
   // past the end of it, so the page actually shown is derived, not stored.

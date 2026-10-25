@@ -39,3 +39,48 @@ export const looseOptionsFilter: OptionsFilter = ({ options, search }) =>
     }
     return matchesOption(item.label, search) ? [item] : []
   })
+
+/**
+ * A search over patterns that can be read as a regular expression: the
+ * trick table's search and the generator's notation filter, so both find
+ * the same patterns for the same text.
+ */
+export interface PatternQuery {
+  text: string
+  regex: boolean
+}
+
+export interface CompiledPatternQuery {
+  /** Why a regular expression doesn't compile; null when it does, or isn't one. */
+  error: string | null
+  /**
+   * Whether a pattern matches. As plain text: matchesSearch over the notation
+   * and the name, plus the notation's rotations. As a regular expression
+   * (ignoring case): a match anywhere in either. A broken one matches nothing.
+   */
+  matches: (notation: string | null | undefined, name?: string | null) => boolean
+}
+
+export function compilePatternQuery({ text, regex }: PatternQuery): CompiledPatternQuery {
+  const search = text.trim()
+  if (!search) return { error: null, matches: () => true }
+  if (regex) {
+    let re: RegExp
+    try {
+      re = new RegExp(search, 'i')
+    } catch (err) {
+      const error = err instanceof Error ? err.message : 'Invalid regular expression'
+      return { error, matches: () => false }
+    }
+    return {
+      error: null,
+      matches: (notation, name) => (!!notation && re.test(notation)) || (!!name && re.test(name)),
+    }
+  }
+  return {
+    error: null,
+    matches: (notation, name) =>
+      (!!notation && (matchesSearch(notation, search) || matchesRotation(notation, search))) ||
+      (!!name && matchesSearch(name, search)),
+  }
+}
