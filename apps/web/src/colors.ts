@@ -239,6 +239,9 @@ export const activityPalette = [
 /** The mark on a day of the activity calendar on which a goal was achieved: gold, apart from the calendar's teal. */
 export const activityAchievementColor = themeVar('yellow.6')
 
+/** The columns of a one-series chart over time (TimeBarChart), in the app's primary color. */
+export const timeSeriesColor: MantineColor = 'blue'
+
 /**
  * Throw heights on a canvas, roughly the Mantine "-5" shades the SVG graph
  * uses, indexed the same way (by height, modulo the length).

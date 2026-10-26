@@ -30,6 +30,7 @@
     "@gojuggle/audio-tracker-react": "workspace:*",
     "@gojuggle/jif-io": "workspace:*",
     "@gojuggle/siteswap-core": "workspace:*",
+    "@mantine/charts": "^9.7.3",
     "@mantine/core": "^9.7.3",
     "@mantine/form": "^9.7.3",
     "@mantine/hooks": "^9.7.3",
@@ -47,8 +48,8 @@
     "react-dom": "^19.3.0",
     "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.15.1",
-    "three": "^0.185.1",
-    "uplot": "^1.6.31"
+    "recharts": "^3.10.1",
+    "three": "^0.185.1"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^5.6.0",
