@@ -18,6 +18,7 @@ import { errorMessage, login, register, USERNAME_PATTERN } from '../api/auth'
 import { dangerColor } from '../colors'
 import { helpHref } from '../lib/routes'
 import { invalidateSession } from '../lib/invalidate'
+import { HelpPreview } from './HelpPreview'
 
 export type LoginMode = 'login' | 'register'
 
@@ -83,9 +84,11 @@ export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }
         />
         <Text size="xs" c="dimmed">
           The siteswap tools need no account.{' '}
-          <Anchor component={Link} to={helpHref('account')} size="xs" inherit>
-            What an account is for
-          </Anchor>
+          <HelpPreview topic="account">
+            <Anchor component={Link} to={helpHref('account')} size="xs" inherit>
+              What an account is for
+            </Anchor>
+          </HelpPreview>
         </Text>
         <TextInput
           label="Email"

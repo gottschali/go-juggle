@@ -1,3 +1,7 @@
+---
+icon: TagIcon
+---
+
 # Tags
 
 A tag is a label you put on tricks, across lists: `warmup`, `technical`,

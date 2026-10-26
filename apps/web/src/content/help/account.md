@@ -1,3 +1,8 @@
+---
+icon: AccountIcon
+summary: The siteswap tools need no account. Signing in keeps your tricks, lists, practice, goals and plans, the same on every device.
+---
+
 # Why an account
 
 The siteswap tools need no account: generate, analyse, animate and share

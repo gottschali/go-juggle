@@ -1,3 +1,7 @@
+---
+icon: FilterIcon
+---
+
 # Training constraints
 
 Limits a session sticks to: the tricks it suggests are the ones you can

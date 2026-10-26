@@ -1,14 +1,16 @@
-import { ActionIcon, Tooltip } from '@mantine/core'
+import { ActionIcon } from '@mantine/core'
 import { Link } from 'react-router-dom'
 import { neutralColor } from '../colors'
 import { HelpIcon } from '../icons'
 import { helpHref } from '../lib/routes'
 import type { HelpTopic } from '../pages/HelpPage'
+import { HelpPreview } from './HelpPreview'
 
 /**
  * A question mark beside a heading, linking to the help article about it:
- * what lists are for, what a bar reads, ... The label says what the
- * article covers, so hovering is often enough.
+ * what lists are for, what a bar reads, ... The label is its accessible
+ * name, saying what the article covers here; resting the mouse on it
+ * previews the article (HelpPreview), so hovering is often enough.
  */
 export function HelpLink({
   topic,
@@ -20,7 +22,7 @@ export function HelpLink({
   size?: number
 }) {
   return (
-    <Tooltip label={label} multiline w={260}>
+    <HelpPreview topic={topic}>
       <ActionIcon
         component={Link}
         to={helpHref(topic)}
@@ -30,6 +32,6 @@ export function HelpLink({
       >
         <HelpIcon size={size} />
       </ActionIcon>
-    </Tooltip>
+    </HelpPreview>
   )
 }
