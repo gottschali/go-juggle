@@ -64,7 +64,7 @@ export function TimeBarChart({ data, valueLabel, formatTime, height = 220 }: Tim
               const value = payload?.[0]?.value
               if (typeof label !== 'number' || typeof value !== 'number') return null
               return (
-                <Paper px="xs" py={4} withBorder shadow="sm" role="status">
+                <Paper px="xs" py={4} shadow="sm" role="status">
                   <Text size="xs" c="dimmed">
                     {formatTime(new Date(label))}
                   </Text>
