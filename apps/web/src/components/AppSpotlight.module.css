@@ -1,0 +1,5 @@
+/* Mantine fades a selected action's description to 70% white, which falls
+   short of 4.5:1 on the primary fill; full white reads. */
+.action[data-selected] {
+  --action-description-opacity: 1;
+}
