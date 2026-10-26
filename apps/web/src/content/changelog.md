@@ -15,6 +15,9 @@ Add an entry per release at the top, e.g.
 
 ## October 2026
 
+- **A trick's page, tidied.** The pattern juggles beside the trick's name, and the prop badge shows as many balls as the trick takes. Your tags sit right after the name, each opening your library filtered to it. Share a trick from the top bar. Copy is now **Fork**, which no longer reads like the clipboard. Adding a link or a related trick opens from a small + beside its heading, and removing one only shows in edit mode, so a tap while reading can't delete it.
+- **Logs where you log.** A trick's newest five logs sit under the form that adds them, with the rest a click away, and the goal form below is marked New goal so a run doesn't land in it by mistake. Suggested goals say "c." for catches.
+- **Review bars are targets.** A trick's review bar no longer offers a limit; a plan entry still can. A plan made from a routine links back to it, and the [help](/help/plans) says when a trick joins the review and which logs count.
 - **Help with pictures, and previews.** Every help article carries the icon the app uses for its concept, beside its title. With a mouse, resting on a link to a help article shows its icon, title and a short summary.
 - **Search from anywhere.** Press Ctrl+K (⌘K on a Mac), or the Search box at the top of the navigation, to find a page, a glossary term or a siteswap's info from any page; Enter opens the first match.
 - **Add earlier logs to a session.** Logged a few tricks before remembering to start a session? The session's page lists that day's logs that are in no session, to add one at a time or all at once.
