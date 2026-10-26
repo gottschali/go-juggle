@@ -7,16 +7,14 @@ import {
   NavLink,
   ScrollArea,
   Text,
-  TextInput,
   Title,
   Tooltip,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { AccountIcon, AdminIcon, LexiconIcon } from './icons'
-import { useMemo, useState } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { AccountIcon, AdminIcon } from './icons'
+import { lazy, Suspense, useState } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import {
-  apps,
   homeLink,
   isExternalLink,
   navGroups,
@@ -33,14 +31,14 @@ import { GuidedTour } from './components/GuidedTour'
 import { JugglingLoaderSuspense } from './components/JugglingLoader'
 import { useCurrentUser } from './hooks/useCurrentUser'
 import { LoginButton } from './components/LoginButton'
+import { SearchButton } from './components/SearchButton'
 import { HeaderNotifications } from './components/NotificationsMenu'
-import { useDetectedSiteswap } from './hooks/useDetectedSiteswap'
 import { useEdgeSwipe } from './hooks/useEdgeSwipe'
 import { useIsMobile } from './hooks/useIsMobile'
-import { searchGlossary } from './lib/glossary'
-import { glossaryHref, siteswapInfoHref } from './lib/routes'
 
-const siteswapInfoApp = apps.find((app) => app.to === '/apps/info')!
+// The search palette, Ctrl+K included, is a chunk of its own, fetched as the
+// shell mounts.
+const AppSpotlight = lazy(() => import('./components/AppSpotlight'))
 
 const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
 
@@ -59,18 +57,8 @@ const isActive = (item: NavItem, pathname: string) =>
   !isExternalLink(item) &&
   (pathname === item.to || (item.to !== '/' && pathname.startsWith(`${item.to}/`)))
 
-/** A collapsible nav section; searching opens every group with a match. */
-function NavGroupLink({
-  group,
-  items,
-  searching,
-  onNavigate,
-}: {
-  group: NavGroup
-  items: NavItem[]
-  searching: boolean
-  onNavigate: () => void
-}) {
+/** A collapsible nav section, opened at first when it holds the current page. */
+function NavGroupLink({ group, onNavigate }: { group: NavGroup; onNavigate: () => void }) {
   const location = useLocation()
   const [opened, setOpened] = useState(
     () => group.defaultOpened || group.items.some((item) => isActive(item, location.pathname)),
@@ -82,10 +70,10 @@ function NavGroupLink({
       label={group.label}
       leftSection={<group.Icon size={18} />}
       childrenOffset={16}
-      opened={searching || opened}
+      opened={opened}
       onChange={setOpened}
     >
-      {items.map((item) =>
+      {group.items.map((item) =>
         isExternalLink(item) ? (
           <NavLink
             key={item.id}
@@ -118,49 +106,19 @@ function App() {
   // Below the navbar's breakpoint (sm) it's a drawer, opened by a swipe too.
   const drawer = useIsMobile()
   useEdgeSwipe({ enabled: drawer, opened, onOpen: open, onClose: close })
-  const [searchTerm, setSearchTerm] = useState('')
   const location = useLocation()
   const meQuery = useCurrentUser()
-  const navigate = useNavigate()
-  // A siteswap typed into the search offers its Siteswap Info page.
-  const searchedSiteswap = useDetectedSiteswap(searchTerm, 150).info
-  const normalizedSearch = searchTerm.trim().toLowerCase()
-  const searching = normalizedSearch !== ''
-  const matches = (item: NavItem) =>
-    navLabel(item).toLowerCase().includes(normalizedSearch) ||
-    item.label.toLowerCase().includes(normalizedSearch)
-  const filteredGroups = useMemo(
-    () =>
-      navGroups
-        .map((group) => ({ group, items: group.items.filter(matches) }))
-        .filter(({ items }) => items.length > 0),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [normalizedSearch],
-  )
-  const showHome = matches(homeLink)
-  // The glossary's terms too, after the pages: a few, enough to find one.
-  const glossaryMatches = searchGlossary(normalizedSearch).slice(0, 5)
-
-  const leaveSearch = () => {
-    setSearchTerm('')
-    close()
-  }
-  // Enter opens the first match: the siteswap, else the first page.
-  const openFirstMatch = () => {
-    const first = searchedSiteswap
-      ? siteswapInfoHref(searchTerm.trim())
-      : [...(showHome ? [homeLink] : []), ...filteredGroups.flatMap(({ items }) => items)]
-          .filter((item) => !isExternalLink(item))
-          .map((item) => (item as AppMeta).to)
-          .concat(glossaryMatches.map((term) => glossaryHref(term.id)))[0]
-    if (!first) return
-    navigate(first)
-    leaveSearch()
-  }
+  const [searchRequests, setSearchRequests] = useState(0)
 
   return (
     <ActiveSessionProvider>
       <ColorSchemeSync />
+      <Suspense fallback={null}>
+        <AppSpotlight
+          extraPages={meQuery.data?.isAdmin ? [adminLink] : []}
+          openRequests={searchRequests}
+        />
+      </Suspense>
       <AppShell
         // 64px of bar below whatever the notch takes (theme.module.css).
         header={{ height: 'calc(4rem + env(safe-area-inset-top))' }}
@@ -216,44 +174,23 @@ function App() {
 
         <AppShell.Navbar>
           <AppShell.Section mb="sm">
-            <TextInput
-              aria-label="Search navigation"
-              size="sm"
-              placeholder="Search navigation"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') openFirstMatch()
+            <SearchButton
+              onClick={() => {
+                close()
+                setSearchRequests((n) => n + 1)
               }}
             />
           </AppShell.Section>
           <AppShell.Section component={ScrollArea} grow>
-            {searchedSiteswap ? (
-              <NavLink
-                component={Link}
-                to={siteswapInfoHref(searchTerm.trim())}
-                label={`Siteswap Info: ${searchTerm.trim()}`}
-                description={
-                  searchedSiteswap.name ||
-                  `${searchedSiteswap.props} ${searchedSiteswap.props === 1 ? 'prop' : 'props'}`
-                }
-                leftSection={<siteswapInfoApp.Icon size={18} />}
-                onClick={leaveSearch}
-                variant="light"
-                active
-              />
-            ) : null}
-            {showHome ? (
-              <NavLink
-                component={Link}
-                to={homeLink.to}
-                label={homeLink.label}
-                leftSection={<homeLink.Icon size={18} />}
-                onClick={close}
-                active={location.pathname === homeLink.to}
-              />
-            ) : null}
-            {meQuery.data?.isAdmin && matches(adminLink) ? (
+            <NavLink
+              component={Link}
+              to={homeLink.to}
+              label={homeLink.label}
+              leftSection={<homeLink.Icon size={18} />}
+              onClick={close}
+              active={location.pathname === homeLink.to}
+            />
+            {meQuery.data?.isAdmin ? (
               <NavLink
                 component={Link}
                 to={adminLink.to}
@@ -263,26 +200,8 @@ function App() {
                 active={location.pathname === adminLink.to}
               />
             ) : null}
-            {filteredGroups.map(({ group, items }) => (
-              <NavGroupLink
-                key={group.id}
-                group={group}
-                items={items}
-                searching={searching}
-                onNavigate={close}
-              />
-            ))}
-            {glossaryMatches.map((term) => (
-              <NavLink
-                key={term.id}
-                component={Link}
-                to={glossaryHref(term.id)}
-                label={term.title}
-                description={term.short}
-                leftSection={<LexiconIcon size={18} />}
-                onClick={leaveSearch}
-                active={location.pathname === glossaryHref(term.id)}
-              />
+            {navGroups.map((group) => (
+              <NavGroupLink key={group.id} group={group} onNavigate={close} />
             ))}
           </AppShell.Section>
           {/* Small print, left out of the phone's drawer: Settings links the pages too. */}
