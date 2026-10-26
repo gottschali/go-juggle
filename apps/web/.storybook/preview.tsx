@@ -1,5 +1,6 @@
 // The same stylesheets, in the same order, as src/main.tsx.
 import '@mantine/core/styles.layer.css'
+import '@mantine/dates/styles.layer.css'
 import 'mantine-datatable/styles.layer.css'
 import '../src/index.css'
 import { MantineProvider, mergeThemeOverrides } from '@mantine/core'

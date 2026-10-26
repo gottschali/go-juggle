@@ -1,4 +1,5 @@
-import { ActionIcon, Button, Group, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import { ActionIcon, Button, Group, Popover, Stack, Text, Tooltip } from '@mantine/core'
+import { DatePicker } from '@mantine/dates'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
@@ -9,7 +10,7 @@ import { AchievedIcon } from '../icons'
 import { isStatGoal } from '../lib/goals'
 import { invalidateGoals } from '../lib/invalidate'
 
-/** Today as a date input's value, in local time. */
+/** Today as a date picker's value (YYYY-MM-DD), in local time. */
 const today = () => new Date().toLocaleDateString('sv')
 
 /**
@@ -47,14 +48,10 @@ export function GoalAchieveButton({ goal }: { goal: Goal }) {
               No log has met this goal yet. Mark it achieved anyway?
             </Text>
           ) : null}
-          <TextInput
-            type="date"
-            size="xs"
-            label="Achieved on"
-            value={date}
-            max={today()}
-            onChange={(e) => setDate(e.currentTarget.value)}
-          />
+          <Text size="xs" fw={500}>
+            Achieved on
+          </Text>
+          <DatePicker size="xs" value={date} maxDate={today()} onChange={(v) => v && setDate(v)} />
           <Group justify="flex-end" gap={4}>
             <Button size="xs" variant="subtle" onClick={close}>
               Cancel

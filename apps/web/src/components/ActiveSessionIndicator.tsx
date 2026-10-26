@@ -9,7 +9,7 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { endPracticeSession } from '../api/practice'
 import { sessionHref, useActiveSession } from '../context/activeSession'
@@ -17,10 +17,15 @@ import type { PracticeSession } from '../api/types'
 import { formatClock } from '../lib/duration'
 import { invalidateSessionEnd } from '../lib/invalidate'
 import { isPaused, practicedSeconds } from '../lib/practiceSession'
-import { EndSessionDialog } from './EndSessionDialog'
 import classes from './ActiveSessionIndicator.module.css'
 import { RemoveIcon } from '../icons'
 import { dangerColor, warningTextColor } from '../colors'
+
+// The header is on every page, the dialog (and its date picker) only for
+// an unended session: loaded when asked for, it stays out of the first load.
+const EndSessionDialog = lazy(() =>
+  import('./EndSessionDialog').then((m) => ({ default: m.EndSessionDialog })),
+)
 
 /** The current time, ticking once a second. */
 function useNow(): number {
@@ -76,12 +81,16 @@ function ForgottenSession({
               <RemoveIcon size={12} />
             </ActionIcon>
           </Tooltip>
-          <EndSessionDialog
-            session={session}
-            suggestedEnd={suggestedEnd}
-            opened={asking}
-            onClose={() => setAsking(false)}
-          />
+          {asking ? (
+            <Suspense fallback={null}>
+              <EndSessionDialog
+                session={session}
+                suggestedEnd={suggestedEnd}
+                opened
+                onClose={() => setAsking(false)}
+              />
+            </Suspense>
+          ) : null}
         </>
       ) : null}
     </Group>

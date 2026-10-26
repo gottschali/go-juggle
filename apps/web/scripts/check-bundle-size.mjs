@@ -16,8 +16,12 @@ import { fileURLToPath } from 'node:url'
  * The budget, in gzipped KiB. Raise it only with a reason: the number is
  * here so that pulling a heavy dependency (three.js, d3, ...) back into the
  * first load fails the build instead of going unnoticed.
+ *
+ * 301 since the date pickers (#261): the pickers themselves load with the
+ * pages that use them, but their defaults sit in the theme, and lazy-loading
+ * the header's end-session dialog splits a few shared chunks.
  */
-const BUDGET_KIB = 300
+const BUDGET_KIB = 301
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '../../../static/app')
 

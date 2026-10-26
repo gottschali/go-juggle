@@ -1,4 +1,5 @@
-import { Button, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import { Button, Popover, Stack, Text, Tooltip } from '@mantine/core'
+import { DatePicker } from '@mantine/dates'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
@@ -56,14 +57,10 @@ export function StampTemplateButton({
       </Popover.Target>
       <Popover.Dropdown>
         <Stack gap="xs">
-          <TextInput
-            type="date"
-            size="xs"
-            label="Practising on"
-            value={day}
-            onChange={(e) => setDay(e.currentTarget.value)}
-            data-autofocus
-          />
+          <Text size="xs" fw={500}>
+            Practising on
+          </Text>
+          <DatePicker size="xs" value={day} onChange={(v) => v && setDay(v)} />
           {error ? (
             <Text size="xs" c={dangerColor}>
               {error}

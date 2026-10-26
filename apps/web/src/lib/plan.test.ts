@@ -4,7 +4,6 @@ import {
   emptySlots,
   entryMet,
   entryTrickIds,
-  isPlausibleDay,
   planDay,
   planIsOverdue,
   planScore,
@@ -52,24 +51,6 @@ describe('planIsOverdue', () => {
 
   it('leaves the undated queue out: it has no day to miss', () => {
     expect(planIsOverdue({ scheduledFor: null }, today)).toBe(false)
-  })
-})
-
-describe('isPlausibleDay', () => {
-  it('takes a real day', () => {
-    expect(isPlausibleDay('2026-10-18')).toBe(true)
-  })
-
-  it('refuses the years a date input reports while one is typed', () => {
-    expect(isPlausibleDay('0002-10-18')).toBe(false)
-    expect(isPlausibleDay('0020-10-18')).toBe(false)
-    expect(isPlausibleDay('0202-10-18')).toBe(false)
-  })
-
-  it('refuses anything that is not a whole day', () => {
-    expect(isPlausibleDay('')).toBe(false)
-    expect(isPlausibleDay('2026-10')).toBe(false)
-    expect(isPlausibleDay('2026-10-1')).toBe(false)
   })
 })
 

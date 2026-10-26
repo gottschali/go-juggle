@@ -1,4 +1,5 @@
-import { ActionIcon, Alert, Button, Group, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import { ActionIcon, Alert, Button, Group, Stack, Text, Tooltip } from '@mantine/core'
+import { DateTimePicker } from '@mantine/dates'
 import { EditIcon } from '../icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -43,20 +44,20 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
   return (
     <Stack gap="xs" maw={520}>
       <Group gap="xs" align="flex-start" grow>
-        <TextInput
-          type="datetime-local"
+        <DateTimePicker
           size="xs"
           label="Started"
+          maxDate={new Date()}
           value={start}
-          onChange={(e) => setStart(e.currentTarget.value)}
+          onChange={(v) => setStart(v ?? '')}
         />
         {ended ? (
-          <TextInput
-            type="datetime-local"
+          <DateTimePicker
             size="xs"
             label="Ended"
+            maxDate={new Date()}
             value={end}
-            onChange={(e) => setEnd(e.currentTarget.value)}
+            onChange={(v) => setEnd(v ?? '')}
           />
         ) : null}
       </Group>

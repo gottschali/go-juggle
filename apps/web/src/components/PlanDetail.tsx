@@ -13,6 +13,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
+import { DatePickerInput } from '@mantine/dates'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -23,7 +24,7 @@ import { setSessionConstraints, updatePracticeSession } from '../api/practice'
 import type { Plan } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
 import { TrainingConstraints } from './TrainingConstraints'
-import { isPlausibleDay, planIsOverdue, planTitle } from '../lib/plan'
+import { planIsOverdue, planTitle } from '../lib/plan'
 import { sessionHref } from '../lib/routes'
 import { invalidateConstraints, invalidateSessionEnd } from '../lib/invalidate'
 import { dangerColor, neutralColor, overdueColor, plannedColor } from '../colors'
@@ -47,20 +48,16 @@ function ScheduleEditor({ plan }: { plan: Plan }) {
   return (
     <Stack gap={4}>
       <Group gap="xs" align="flex-end">
-        <TextInput
-          type="date"
+        <DatePickerInput
           size="xs"
           label="Planned for"
           description={plan.scheduledFor ? undefined : 'Unplanned: the queue for your next session'}
-          value={plan.scheduledFor ?? ''}
-          // Only a plausible date is sent. A half-typed one reads as
-          // empty, and empty here would quietly move the plan to the Up
-          // next queue, which is what the button beside it is for; a year
-          // mid-typing reads as 0002, which is a date the user never
-          // picked.
-          onChange={(e) => {
-            const day = e.currentTarget.value
-            if (isPlausibleDay(day)) reschedule.mutate(day)
+          placeholder="Pick a day"
+          value={plan.scheduledFor}
+          // A picked day saves at once. Dropping the date is the button
+          // beside it, so the picker has no clear button of its own.
+          onChange={(day) => {
+            if (day) reschedule.mutate(day)
           }}
           w={170}
         />

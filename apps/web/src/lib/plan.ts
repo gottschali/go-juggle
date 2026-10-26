@@ -36,20 +36,6 @@ export function planIsOverdue(plan: Pick<Plan, 'scheduledFor'>, today = new Date
 }
 
 /**
- * Whether a YYYY-MM-DD day is one the user could have meant. A date input
- * reports every complete-looking value as it is typed, so the year 2026
- * arrives as 0002, then 0020, then 0202: a field that saves on change
- * would leave the plan scheduled two millennia ago. A year outside the
- * span the app could hold data for is a date still being typed, not a
- * choice.
- */
-export function isPlausibleDay(day: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
-  const year = Number(day.slice(0, 4))
-  return year >= 2000 && year <= 2999
-}
-
-/**
  * Whether an entry counts towards the session's score: ticked off by
  * hand, skipped, its target reached, or a limit that was respected. A
  * limit is never "done" (a budget is not work finished) but it does count

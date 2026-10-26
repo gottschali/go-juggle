@@ -3,6 +3,29 @@
   "Alert": { "variant": "light" },
   "Badge": { "variant": "light" },
   "Card": { "withBorder": true },
+  "Calendar": {
+    "ariaLabels": {
+      "nextMonth": "Next month",
+      "previousMonth": "Previous month",
+      "nextYear": "Next year",
+      "previousYear": "Previous year",
+      "nextDecade": "Next decade",
+      "previousDecade": "Previous decade"
+    },
+    "weekendDays": []
+  },
+  "DatePicker": { "hideOutsideDates": true },
+  "DatePickerInput": {
+    "valueFormat": "D MMM YYYY",
+    "hideOutsideDates": true,
+    "popoverProps": { "withArrow": false, "withRoles": false }
+  },
+  "DateTimePicker": {
+    "valueFormat": "D MMM YYYY, HH:mm",
+    "hideOutsideDates": true,
+    "popoverProps": { "withArrow": false, "withRoles": false },
+    "submitButtonProps": { "aria-label": "Done" }
+  },
   "Drawer": { "closeButtonProps": { "aria-label": "Close" } },
   "Loader": { "size": "sm" },
   "Menu": { "withArrow": false, "shadow": "md", "withInitialFocusPlaceholder": false },

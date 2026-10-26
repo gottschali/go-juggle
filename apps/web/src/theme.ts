@@ -76,6 +76,18 @@ export const theme = createTheme({
     // breaks the menu role (axe's aria-required-children).
     Menu: Menu.extend({ defaultProps: defaults.Menu }),
     Combobox: Combobox.extend({ defaultProps: { withArrow: false, shadow: '' } }),
+    // The date pickers (@mantine/dates) likewise, and show a day the same
+    // way everywhere. Calendar, inside each of them, names its arrows and
+    // draws no red weekends; the pickers leave out the neighbouring
+    // months' gray days. Both colors fail axe's contrast check. The
+    // dropdowns drop the dialog role: the picker's input keeps its own id
+    // for its label, so the dialog's aria-labelledby would name nothing. Plain
+    // objects rather than DatePickerInput.extend, so the theme does not
+    // pull the pickers into the first-load bundle.
+    Calendar: { defaultProps: defaults.Calendar },
+    DatePicker: { defaultProps: defaults.DatePicker },
+    DatePickerInput: { defaultProps: defaults.DatePickerInput },
+    DateTimePicker: { defaultProps: defaults.DateTimePicker },
     ColorInput: ColorInput.extend({
       defaultProps: {
         popoverProps: {

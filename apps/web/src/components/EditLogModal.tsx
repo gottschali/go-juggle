@@ -1,4 +1,5 @@
-import { Alert, Button, Group, Modal, NumberInput, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Button, Group, Modal, NumberInput, Stack, Text } from '@mantine/core'
+import { DateTimePicker } from '@mantine/dates'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
@@ -81,13 +82,7 @@ export function EditLogModal({
             />
           </>
         )}
-        <TextInput
-          type="datetime-local"
-          size="xs"
-          label="Practiced"
-          value={at}
-          onChange={(e) => setAt(e.currentTarget.value)}
-        />
+        <DateTimePicker size="xs" label="Practiced" value={at} onChange={(v) => setAt(v ?? '')} />
         {log.sessionId ? (
           <Text size="xs" c="dimmed">
             This log belongs to a session, which keeps its own times.

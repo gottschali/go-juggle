@@ -1,4 +1,5 @@
-import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core'
+import { DateTimePicker } from '@mantine/dates'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { errorMessage } from '../api/auth'
@@ -57,16 +58,17 @@ export function EndSessionDialog({
           {session.location ? ` at ${session.location}` : ''} was never ended. When did you stop
           practicing?
         </Text>
-        <TextInput
-          type="datetime-local"
+        <DateTimePicker
           label="Ended"
+          minDate={new Date(session.startedAt)}
+          maxDate={new Date()}
           description={
             session.pausedAt
               ? 'Suggested: when you paused it'
               : 'Suggested: half an hour after your last log, or the start'
           }
           value={end}
-          onChange={(e) => setEnd(e.currentTarget.value)}
+          onChange={(v) => setEnd(v ?? '')}
           data-autofocus
         />
         {problem ? (

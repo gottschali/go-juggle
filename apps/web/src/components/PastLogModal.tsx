@@ -1,4 +1,5 @@
-import { Modal, Stack, Text, TextInput } from '@mantine/core'
+import { Modal, Stack, Text } from '@mantine/core'
+import { DateTimePicker } from '@mantine/dates'
 import { useState } from 'react'
 import { fromLocalInput, toLocalInput } from '../lib/practiceSession'
 import { LogPracticeForm } from './LogPracticeForm'
@@ -14,13 +15,7 @@ export function PastLogModal({ opened, onClose }: { opened: boolean; onClose: ()
   return (
     <Modal opened={opened} onClose={onClose} title="Add a past log" size="sm">
       <Stack gap="xs">
-        <TextInput
-          type="datetime-local"
-          size="xs"
-          label="Practiced"
-          value={at}
-          onChange={(e) => setAt(e.currentTarget.value)}
-        />
+        <DateTimePicker size="xs" label="Practiced" value={at} onChange={(v) => setAt(v ?? '')} />
         <Text size="xs" c="dimmed">
           Logged on its own, outside any session.
         </Text>

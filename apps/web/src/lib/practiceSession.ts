@@ -43,15 +43,27 @@ export function sessionTimesProblem(
   return null
 }
 
-/** An ISO time as a datetime-local input's value (local time, to the minute). */
+/**
+ * An ISO time as a DateTimePicker's value: local time to the minute, in
+ * the `YYYY-MM-DD HH:mm:ss` form @mantine/dates uses.
+ */
 export function toLocalInput(iso: string): string {
   const d = new Date(iso)
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`
 }
 
-/** A datetime-local input's value (local time) as a Date. */
-export const fromLocalInput = (value: string): Date => new Date(value)
+/**
+ * A DateTimePicker's value (local time) as a Date, or an invalid Date for
+ * an empty or unreadable one. Read part by part: `new Date()` on a string
+ * with a space instead of a `T` is not portable.
+ */
+export function fromLocalInput(value: string | null): Date {
+  const m = value?.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/)
+  if (!m) return new Date(NaN)
+  const [y, mo, d, h, mi, s = 0] = m.slice(1).map((part) => Number(part ?? 0))
+  return new Date(y, mo - 1, d, h, mi, s)
+}
 
 /** A running session nobody has touched for this long is considered forgotten. */
 export const INACTIVITY_LIMIT_MS = 60 * 60 * 1000
@@ -89,7 +101,7 @@ export function suggestedEnd(
     ? ms(session.pausedAt)
     : (lastLogAt(logs) ?? start) + END_AFTER_LAST_LOG_MS
   const latest = Math.min(now, start + MAX_SESSION_MS)
-  // Whole minutes, like the datetime-local inputs it's edited in.
+  // Whole minutes, like the date and time picker it's edited in.
   const minute = 60_000
   return new Date(Math.floor(Math.max(start + minute, Math.min(guess, latest)) / minute) * minute)
 }

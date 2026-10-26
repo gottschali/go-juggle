@@ -60,9 +60,16 @@ describe('sessionTimesProblem', () => {
 })
 
 describe('toLocalInput', () => {
-  it('round-trips through a datetime-local value to the minute', () => {
+  it('round-trips through a DateTimePicker value to the minute', () => {
     const iso = '2026-10-05T10:42:00.000Z'
+    expect(toLocalInput(iso)).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:00$/)
     expect(fromLocalInput(toLocalInput(iso)).toISOString()).toBe(iso)
+  })
+
+  it('reads an empty or unreadable value as an invalid date', () => {
+    expect(Number.isNaN(fromLocalInput(null).getTime())).toBe(true)
+    expect(Number.isNaN(fromLocalInput('').getTime())).toBe(true)
+    expect(Number.isNaN(fromLocalInput('5 Oct').getTime())).toBe(true)
   })
 })
 
