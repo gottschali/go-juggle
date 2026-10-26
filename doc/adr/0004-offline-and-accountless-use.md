@@ -1,6 +1,6 @@
 # ADR 0004: Offline practice, and using the app without an account
 
-- Status: proposed
+- Status: proposed; decision 1 (guest accounts) accepted on 2026-10-26
 - Date: 2026-10-26
 - Issues: #134 (start a session offline and sync later), #245 (the practice log
   and trick library without an account, local-only until sync)
@@ -139,7 +139,10 @@ no row on a replay and does not trip `practice_log_guard`, which excludes
   built-in data is a 5.3 MB gzipped data directory, and PGlite starts from it
   in 1.1 to 1.7 s (3.3 s for a fresh initdb).
 
-## Decisions (proposed)
+## Decisions
+
+Decision 1 is accepted. The others are proposed until the open questions
+below are settled.
 
 ### 1. A visitor's data lives in a guest account on the server
 
@@ -166,7 +169,7 @@ There are two designs for #245 that work:
 | Server cost | guest rows, cleaned up after inactivity | none |
 | Two engines in production | no | Postgres and PGlite, kept in step by every migration |
 
-**Proposed: G.** It meets #245's goal (no sign-up before the first logged
+**Decided: G** (accepted 2026-10-26). It meets #245's goal (no sign-up before the first logged
 catch, an account only to keep the data and sync it) at a fraction of the cost,
 and with the #134 outbox it works offline after the first visit. L stays the
 documented path, with its feasibility shown, if "the data never leaves the
@@ -175,8 +178,8 @@ become an offline replica for signed-in users.
 
 What would make L the better choice: a privacy promise that practice data stays
 on the device, or a use of the app with no server at all. The issue's "kept on
-the device" reads like the means to the goal; whether it is a goal itself is
-the first open question below.
+the device" is read as the means to the goal, not a goal of its own; revisit
+this decision if that changes.
 
 ### 2. Guest accounts
 
@@ -343,9 +346,9 @@ a visit unless the site is installed to the home screen. The app calls
 
 ## Alternatives considered
 
-- **A local backend for visitors (L above).** Feasible and tested. It is not
-  chosen for the cost table in decision 1, unless keeping the data on the device
-  is a requirement in itself.
+- **A local backend for visitors (L above).** Feasible and tested, and rejected
+  for the cost table in decision 1. It is the path to take if keeping the data
+  on the device becomes a requirement in itself.
 - **Reimplementing the user's data layer in TypeScript over IndexedDB** for
   visitors. The pages would need stats, goal progress, reviews, rates and the
   constraint filters computed on the device. That is a second implementation of
@@ -410,9 +413,6 @@ Each step is its own PR and leaves the app working:
 
 ## Open questions
 
-- **Guest account or local backend** for #245? Is keeping a visitor's data on
-  the device a requirement in itself, or the means to "no account before the
-  first catch"?
 - First end wins, or keep last end wins (today's behaviour)?
 - Should starting a **planned** session (`POST /practice-plans/{id}/start`) work
   offline in v1? It needs the plan persisted too.
