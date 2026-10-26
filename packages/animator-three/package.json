@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@gojuggle/animator-core": "workspace:*",
-    "three": "^0.185.1"
+    "three": "^0.186.1"
   },
   "devDependencies": {
     "@gojuggle/eslint-config": "workspace:*",
