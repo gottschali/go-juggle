@@ -4,8641 +4,8641 @@
  */
 
 export interface paths {
-    "/admin/feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List admin feedback */
-        get: operations["list-admin-feedback"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/feedback/{id}/resolved": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put admin feedback by ID resolved */
-        put: operations["put-admin-feedback-by-id-resolved"];
-        post?: never;
-        /** Delete admin feedback by ID resolved */
-        delete: operations["delete-admin-feedback-by-id-resolved"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get admin stats */
-        get: operations["get-admin-stats"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List admin users */
-        get: operations["list-admin-users"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/users/{id}/ban": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put admin users by ID ban */
-        put: operations["put-admin-users-by-id-ban"];
-        post?: never;
-        /** Delete admin users by ID ban */
-        delete: operations["delete-admin-users-by-id-ban"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/users/{id}/password-reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post admin users by ID password reset */
-        post: operations["post-admin-users-by-id-password-reset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post auth login */
-        post: operations["post-auth-login"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post auth logout */
-        post: operations["post-auth-logout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get auth me */
-        get: operations["get-auth-me"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post auth register */
-        post: operations["post-auth-register"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/diagram": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get diagram */
-        get: operations["get-diagram"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/diagram/grid": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get diagram grid */
-        get: operations["get-diagram-grid"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/diagram/path/{pattern}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get diagram path by pattern */
-        get: operations["get-diagram-path-by-pattern"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/export/practice-logs.csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List export practice logs csv */
-        get: operations["list-export-practice-logs-csv"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post feedback */
-        post: operations["post-feedback"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/generate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get generate */
-        get: operations["get-generate"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/goals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List goals */
-        get: operations["list-goals"];
-        put?: never;
-        /** Post goals */
-        post: operations["post-goals"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/goals/batch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post goals batch */
-        post: operations["post-goals-batch"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/goals/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete goals by ID */
-        delete: operations["delete-goals-by-id"];
-        options?: never;
-        head?: never;
-        /** Patch goals by ID */
-        patch: operations["patch-goals-by-id"];
-        trace?: never;
-    };
-    "/goals/{id}/achieve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post goals by ID achieve */
-        post: operations["post-goals-by-id-achieve"];
-        /** Delete goals by ID achieve */
-        delete: operations["delete-goals-by-id-achieve"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/graph": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get graph */
-        get: operations["get-graph"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/graph/{pattern}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get graph by pattern */
-        get: operations["get-graph-by-pattern"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get health */
-        get: operations["get-health"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/import/practice-csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post import practice csv */
-        post: operations["post-import-practice-csv"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/import/practice-csv/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post import practice csv preview */
-        post: operations["post-import-practice-csv-preview"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/info/{pattern}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get info by pattern */
-        get: operations["get-info-by-pattern"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/lists": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List lists */
-        get: operations["list-lists"];
-        put?: never;
-        /** Post lists */
-        post: operations["post-lists"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/lists/discover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get lists discover */
-        get: operations["get-lists-discover"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/lists/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get lists by ID */
-        get: operations["get-lists-by-id"];
-        put?: never;
-        post?: never;
-        /** Delete lists by ID */
-        delete: operations["delete-lists-by-id"];
-        options?: never;
-        head?: never;
-        /** Patch lists by ID */
-        patch: operations["patch-lists-by-id"];
-        trace?: never;
-    };
-    "/lists/{id}/follow": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put lists by ID follow */
-        put: operations["put-lists-by-id-follow"];
-        post?: never;
-        /** Delete lists by ID follow */
-        delete: operations["delete-lists-by-id-follow"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/lists/{id}/fork": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post lists by ID fork */
-        post: operations["post-lists-by-id-fork"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/lists/{id}/goals/{goalId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put lists by ID goals by goal ID */
-        put: operations["put-lists-by-id-goals-by-goal-id"];
-        post?: never;
-        /** Delete lists by ID goals by goal ID */
-        delete: operations["delete-lists-by-id-goals-by-goal-id"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/lists/{id}/items": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List lists by ID items */
-        get: operations["list-lists-by-id-items"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/lists/{id}/items/{trickId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put lists by ID items by trick ID */
-        put: operations["put-lists-by-id-items-by-trick-id"];
-        post?: never;
-        /** Delete lists by ID items by trick ID */
-        delete: operations["delete-lists-by-id-items-by-trick-id"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/lists/{id}/items/{trickId}/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post lists by ID items by trick ID move */
-        post: operations["post-lists-by-id-items-by-trick-id-move"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/lists/{id}/siteswaps": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post lists by ID siteswaps */
-        post: operations["post-lists-by-id-siteswaps"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-criteria": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List practice criteria */
-        get: operations["list-practice-criteria"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List practice logs */
-        get: operations["list-practice-logs"];
-        put?: never;
-        /** Post practice logs */
-        post: operations["post-practice-logs"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-logs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete practice logs by ID */
-        delete: operations["delete-practice-logs-by-id"];
-        options?: never;
-        head?: never;
-        /** Patch practice logs by ID */
-        patch: operations["patch-practice-logs-by-id"];
-        trace?: never;
-    };
-    "/practice-plan-entries/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete practice plan entries by ID */
-        delete: operations["delete-practice-plan-entries-by-id"];
-        options?: never;
-        head?: never;
-        /** Patch practice plan entries by ID */
-        patch: operations["patch-practice-plan-entries-by-id"];
-        trace?: never;
-    };
-    "/practice-plan-entries/{id}/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post practice plan entries by ID move */
-        post: operations["post-practice-plan-entries-by-id-move"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-plan-entries/{id}/state": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post practice plan entries by ID state */
-        post: operations["post-practice-plan-entries-by-id-state"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List practice plans */
-        get: operations["list-practice-plans"];
-        put?: never;
-        /** Post practice plans */
-        post: operations["post-practice-plans"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-plans/up-next": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get practice plans up next */
-        get: operations["get-practice-plans-up-next"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-plans/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete practice plans by ID */
-        delete: operations["delete-practice-plans-by-id"];
-        options?: never;
-        head?: never;
-        /** Patch practice plans by ID */
-        patch: operations["patch-practice-plans-by-id"];
-        trace?: never;
-    };
-    "/practice-plans/{id}/start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post practice plans by ID start */
-        post: operations["post-practice-plans-by-id-start"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-reviews/due": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List practice reviews due */
-        get: operations["list-practice-reviews-due"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List practice sessions */
-        get: operations["list-practice-sessions"];
-        put?: never;
-        /** Post practice sessions */
-        post: operations["post-practice-sessions"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-sessions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get practice sessions by ID */
-        get: operations["get-practice-sessions-by-id"];
-        put?: never;
-        post?: never;
-        /** Delete practice sessions by ID */
-        delete: operations["delete-practice-sessions-by-id"];
-        options?: never;
-        head?: never;
-        /** Patch practice sessions by ID */
-        patch: operations["patch-practice-sessions-by-id"];
-        trace?: never;
-    };
-    "/practice-sessions/{id}/constraints": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put practice sessions by ID constraints */
-        put: operations["put-practice-sessions-by-id-constraints"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-sessions/{id}/end": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch practice sessions by ID end */
-        patch: operations["patch-practice-sessions-by-id-end"];
-        trace?: never;
-    };
-    "/practice-sessions/{id}/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List practice sessions by ID logs */
-        get: operations["list-practice-sessions-by-id-logs"];
-        put?: never;
-        /** Post practice sessions by ID logs */
-        post: operations["post-practice-sessions-by-id-logs"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-sessions/{id}/pause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch practice sessions by ID pause */
-        patch: operations["patch-practice-sessions-by-id-pause"];
-        trace?: never;
-    };
-    "/practice-sessions/{id}/plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List practice sessions by ID plan */
-        get: operations["list-practice-sessions-by-id-plan"];
-        put?: never;
-        /** Post practice sessions by ID plan */
-        post: operations["post-practice-sessions-by-id-plan"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-sessions/{id}/plan/fill-review-slots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post practice sessions by ID plan fill review slots */
-        post: operations["post-practice-sessions-by-id-plan-fill-review-slots"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-sessions/{id}/plan/sort": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post practice sessions by ID plan sort */
-        post: operations["post-practice-sessions-by-id-plan-sort"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-sessions/{id}/resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch practice sessions by ID resume */
-        patch: operations["patch-practice-sessions-by-id-resume"];
-        trace?: never;
-    };
-    "/practice-sessions/{id}/times": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch practice sessions by ID times */
-        patch: operations["patch-practice-sessions-by-id-times"];
-        trace?: never;
-    };
-    "/practice-template-entries/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete practice template entries by ID */
-        delete: operations["delete-practice-template-entries-by-id"];
-        options?: never;
-        head?: never;
-        /** Patch practice template entries by ID */
-        patch: operations["patch-practice-template-entries-by-id"];
-        trace?: never;
-    };
-    "/practice-template-entries/{id}/move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post practice template entries by ID move */
-        post: operations["post-practice-template-entries-by-id-move"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List practice templates */
-        get: operations["list-practice-templates"];
-        put?: never;
-        /** Post practice templates */
-        post: operations["post-practice-templates"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-templates/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get practice templates by ID */
-        get: operations["get-practice-templates-by-id"];
-        put?: never;
-        post?: never;
-        /** Delete practice templates by ID */
-        delete: operations["delete-practice-templates-by-id"];
-        options?: never;
-        head?: never;
-        /** Patch practice templates by ID */
-        patch: operations["patch-practice-templates-by-id"];
-        trace?: never;
-    };
-    "/practice-templates/{id}/constraints": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put practice templates by ID constraints */
-        put: operations["put-practice-templates-by-id-constraints"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-templates/{id}/entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List practice templates by ID entries */
-        get: operations["list-practice-templates-by-id-entries"];
-        put?: never;
-        /** Post practice templates by ID entries */
-        post: operations["post-practice-templates-by-id-entries"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/practice-templates/{id}/plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post practice templates by ID plan */
-        post: operations["post-practice-templates-by-id-plan"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get settings */
-        get: operations["get-settings"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch settings */
-        patch: operations["patch-settings"];
-        trace?: never;
-    };
-    "/stats/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get stats activity */
-        get: operations["get-stats-activity"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/stats/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get stats summary */
-        get: operations["get-stats-summary"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List tags */
-        get: operations["list-tags"];
-        put?: never;
-        /** Post tags */
-        post: operations["post-tags"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tags/assignments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List tags assignments */
-        get: operations["list-tags-assignments"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tags/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete tags by ID */
-        delete: operations["delete-tags-by-id"];
-        options?: never;
-        head?: never;
-        /** Patch tags by ID */
-        patch: operations["patch-tags-by-id"];
-        trace?: never;
-    };
-    "/tricks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List tricks */
-        get: operations["list-tricks"];
-        put?: never;
-        /** Post tricks */
-        post: operations["post-tricks"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/duplicates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List tricks duplicates */
-        get: operations["list-tricks-duplicates"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/for-siteswap": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get tricks for siteswap */
-        get: operations["get-tricks-for-siteswap"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/graph": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get tricks graph */
-        get: operations["get-tricks-graph"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/least-recent": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List tricks least recent */
-        get: operations["list-tricks-least-recent"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/same-pattern": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get tricks same pattern */
-        get: operations["get-tricks-same-pattern"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get tricks by ID */
-        get: operations["get-tricks-by-id"];
-        /** Put tricks by ID */
-        put: operations["put-tricks-by-id"];
-        post?: never;
-        /** Delete tricks by ID */
-        delete: operations["delete-tricks-by-id"];
-        options?: never;
-        head?: never;
-        /** Patch tricks by ID */
-        patch: operations["patch-tricks-by-id"];
-        trace?: never;
-    };
-    "/tricks/{id}/copy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post tricks by ID copy */
-        post: operations["post-tricks-by-id-copy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/criterion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get tricks by ID criterion */
-        get: operations["get-tricks-by-id-criterion"];
-        /** Put tricks by ID criterion */
-        put: operations["put-tricks-by-id-criterion"];
-        post?: never;
-        /** Delete tricks by ID criterion */
-        delete: operations["delete-tricks-by-id-criterion"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/criterion/suggestion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get tricks by ID criterion suggestion */
-        get: operations["get-tricks-by-id-criterion-suggestion"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/links": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List tricks by ID links */
-        get: operations["list-tricks-by-id-links"];
-        put?: never;
-        /** Post tricks by ID links */
-        post: operations["post-tricks-by-id-links"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/links/{linkId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete tricks by ID links by link ID */
-        delete: operations["delete-tricks-by-id-links-by-link-id"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/lists": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List tricks by ID lists */
-        get: operations["list-tricks-by-id-lists"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/merge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post tricks by ID merge */
-        post: operations["post-tricks-by-id-merge"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/note": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get tricks by ID note */
-        get: operations["get-tricks-by-id-note"];
-        /** Put tricks by ID note */
-        put: operations["put-tricks-by-id-note"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/pattern": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get tricks by ID pattern */
-        get: operations["get-tricks-by-id-pattern"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/rate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get tricks by ID rate */
-        get: operations["get-tricks-by-id-rate"];
-        /** Put tricks by ID rate */
-        put: operations["put-tricks-by-id-rate"];
-        post?: never;
-        /** Delete tricks by ID rate */
-        delete: operations["delete-tricks-by-id-rate"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/references": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List tricks by ID references */
-        get: operations["list-tricks-by-id-references"];
-        put?: never;
-        /** Post tricks by ID references */
-        post: operations["post-tricks-by-id-references"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/references/{refId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete tricks by ID references by ref ID */
-        delete: operations["delete-tricks-by-id-references-by-ref-id"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get tricks by ID review */
-        get: operations["get-tricks-by-id-review"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/review/grade": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post tricks by ID review grade */
-        post: operations["post-tricks-by-id-review-grade"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/review/opt-out": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put tricks by ID review opt out */
-        put: operations["put-tricks-by-id-review-opt-out"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/snooze": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put tricks by ID snooze */
-        put: operations["put-tricks-by-id-snooze"];
-        post?: never;
-        /** Delete tricks by ID snooze */
-        delete: operations["delete-tricks-by-id-snooze"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List tricks by ID stats */
-        get: operations["list-tricks-by-id-stats"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List tricks by ID tags */
-        get: operations["list-tricks-by-id-tags"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tricks/{id}/tags/{tagId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post tricks by ID tags by tag ID */
-        post: operations["post-tricks-by-id-tags-by-tag-id"];
-        /** Delete tricks by ID tags by tag ID */
-        delete: operations["delete-tricks-by-id-tags-by-tag-id"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/trivia": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List trivia */
-        get: operations["list-trivia"];
-        put?: never;
-        /** Post trivia */
-        post: operations["post-trivia"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/trivia/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put trivia by ID */
-        put: operations["put-trivia-by-id"];
-        post?: never;
-        /** Delete trivia by ID */
-        delete: operations["delete-trivia-by-id"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
+  '/admin/feedback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List admin feedback */
+    get: operations['list-admin-feedback']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/admin/feedback/{id}/resolved': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put admin feedback by ID resolved */
+    put: operations['put-admin-feedback-by-id-resolved']
+    post?: never
+    /** Delete admin feedback by ID resolved */
+    delete: operations['delete-admin-feedback-by-id-resolved']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/admin/stats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get admin stats */
+    get: operations['get-admin-stats']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/admin/users': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List admin users */
+    get: operations['list-admin-users']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/admin/users/{id}/ban': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put admin users by ID ban */
+    put: operations['put-admin-users-by-id-ban']
+    post?: never
+    /** Delete admin users by ID ban */
+    delete: operations['delete-admin-users-by-id-ban']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/admin/users/{id}/password-reset': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post admin users by ID password reset */
+    post: operations['post-admin-users-by-id-password-reset']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/auth/login': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post auth login */
+    post: operations['post-auth-login']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/auth/logout': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post auth logout */
+    post: operations['post-auth-logout']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/auth/me': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get auth me */
+    get: operations['get-auth-me']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/auth/register': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post auth register */
+    post: operations['post-auth-register']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/diagram': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get diagram */
+    get: operations['get-diagram']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/diagram/grid': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get diagram grid */
+    get: operations['get-diagram-grid']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/diagram/path/{pattern}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get diagram path by pattern */
+    get: operations['get-diagram-path-by-pattern']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/export/practice-logs.csv': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List export practice logs csv */
+    get: operations['list-export-practice-logs-csv']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/feedback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post feedback */
+    post: operations['post-feedback']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/generate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get generate */
+    get: operations['get-generate']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/goals': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List goals */
+    get: operations['list-goals']
+    put?: never
+    /** Post goals */
+    post: operations['post-goals']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/goals/batch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post goals batch */
+    post: operations['post-goals-batch']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/goals/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete goals by ID */
+    delete: operations['delete-goals-by-id']
+    options?: never
+    head?: never
+    /** Patch goals by ID */
+    patch: operations['patch-goals-by-id']
+    trace?: never
+  }
+  '/goals/{id}/achieve': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post goals by ID achieve */
+    post: operations['post-goals-by-id-achieve']
+    /** Delete goals by ID achieve */
+    delete: operations['delete-goals-by-id-achieve']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/graph': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get graph */
+    get: operations['get-graph']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/graph/{pattern}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get graph by pattern */
+    get: operations['get-graph-by-pattern']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/health': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get health */
+    get: operations['get-health']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/import/practice-csv': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post import practice csv */
+    post: operations['post-import-practice-csv']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/import/practice-csv/preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post import practice csv preview */
+    post: operations['post-import-practice-csv-preview']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/info/{pattern}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get info by pattern */
+    get: operations['get-info-by-pattern']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/lists': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List lists */
+    get: operations['list-lists']
+    put?: never
+    /** Post lists */
+    post: operations['post-lists']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/lists/discover': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get lists discover */
+    get: operations['get-lists-discover']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/lists/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get lists by ID */
+    get: operations['get-lists-by-id']
+    put?: never
+    post?: never
+    /** Delete lists by ID */
+    delete: operations['delete-lists-by-id']
+    options?: never
+    head?: never
+    /** Patch lists by ID */
+    patch: operations['patch-lists-by-id']
+    trace?: never
+  }
+  '/lists/{id}/follow': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put lists by ID follow */
+    put: operations['put-lists-by-id-follow']
+    post?: never
+    /** Delete lists by ID follow */
+    delete: operations['delete-lists-by-id-follow']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/lists/{id}/fork': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post lists by ID fork */
+    post: operations['post-lists-by-id-fork']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/lists/{id}/goals/{goalId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put lists by ID goals by goal ID */
+    put: operations['put-lists-by-id-goals-by-goal-id']
+    post?: never
+    /** Delete lists by ID goals by goal ID */
+    delete: operations['delete-lists-by-id-goals-by-goal-id']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/lists/{id}/items': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List lists by ID items */
+    get: operations['list-lists-by-id-items']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/lists/{id}/items/{trickId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put lists by ID items by trick ID */
+    put: operations['put-lists-by-id-items-by-trick-id']
+    post?: never
+    /** Delete lists by ID items by trick ID */
+    delete: operations['delete-lists-by-id-items-by-trick-id']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/lists/{id}/items/{trickId}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post lists by ID items by trick ID move */
+    post: operations['post-lists-by-id-items-by-trick-id-move']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/lists/{id}/siteswaps': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post lists by ID siteswaps */
+    post: operations['post-lists-by-id-siteswaps']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-criteria': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List practice criteria */
+    get: operations['list-practice-criteria']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-logs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List practice logs */
+    get: operations['list-practice-logs']
+    put?: never
+    /** Post practice logs */
+    post: operations['post-practice-logs']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-logs/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete practice logs by ID */
+    delete: operations['delete-practice-logs-by-id']
+    options?: never
+    head?: never
+    /** Patch practice logs by ID */
+    patch: operations['patch-practice-logs-by-id']
+    trace?: never
+  }
+  '/practice-plan-entries/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete practice plan entries by ID */
+    delete: operations['delete-practice-plan-entries-by-id']
+    options?: never
+    head?: never
+    /** Patch practice plan entries by ID */
+    patch: operations['patch-practice-plan-entries-by-id']
+    trace?: never
+  }
+  '/practice-plan-entries/{id}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post practice plan entries by ID move */
+    post: operations['post-practice-plan-entries-by-id-move']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-plan-entries/{id}/state': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post practice plan entries by ID state */
+    post: operations['post-practice-plan-entries-by-id-state']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-plans': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List practice plans */
+    get: operations['list-practice-plans']
+    put?: never
+    /** Post practice plans */
+    post: operations['post-practice-plans']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-plans/up-next': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get practice plans up next */
+    get: operations['get-practice-plans-up-next']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-plans/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete practice plans by ID */
+    delete: operations['delete-practice-plans-by-id']
+    options?: never
+    head?: never
+    /** Patch practice plans by ID */
+    patch: operations['patch-practice-plans-by-id']
+    trace?: never
+  }
+  '/practice-plans/{id}/start': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post practice plans by ID start */
+    post: operations['post-practice-plans-by-id-start']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-reviews/due': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List practice reviews due */
+    get: operations['list-practice-reviews-due']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-sessions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List practice sessions */
+    get: operations['list-practice-sessions']
+    put?: never
+    /** Post practice sessions */
+    post: operations['post-practice-sessions']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-sessions/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get practice sessions by ID */
+    get: operations['get-practice-sessions-by-id']
+    put?: never
+    post?: never
+    /** Delete practice sessions by ID */
+    delete: operations['delete-practice-sessions-by-id']
+    options?: never
+    head?: never
+    /** Patch practice sessions by ID */
+    patch: operations['patch-practice-sessions-by-id']
+    trace?: never
+  }
+  '/practice-sessions/{id}/constraints': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put practice sessions by ID constraints */
+    put: operations['put-practice-sessions-by-id-constraints']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-sessions/{id}/end': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch practice sessions by ID end */
+    patch: operations['patch-practice-sessions-by-id-end']
+    trace?: never
+  }
+  '/practice-sessions/{id}/logs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List practice sessions by ID logs */
+    get: operations['list-practice-sessions-by-id-logs']
+    put?: never
+    /** Post practice sessions by ID logs */
+    post: operations['post-practice-sessions-by-id-logs']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-sessions/{id}/pause': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch practice sessions by ID pause */
+    patch: operations['patch-practice-sessions-by-id-pause']
+    trace?: never
+  }
+  '/practice-sessions/{id}/plan': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List practice sessions by ID plan */
+    get: operations['list-practice-sessions-by-id-plan']
+    put?: never
+    /** Post practice sessions by ID plan */
+    post: operations['post-practice-sessions-by-id-plan']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-sessions/{id}/plan/fill-review-slots': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post practice sessions by ID plan fill review slots */
+    post: operations['post-practice-sessions-by-id-plan-fill-review-slots']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-sessions/{id}/plan/sort': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post practice sessions by ID plan sort */
+    post: operations['post-practice-sessions-by-id-plan-sort']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-sessions/{id}/resume': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch practice sessions by ID resume */
+    patch: operations['patch-practice-sessions-by-id-resume']
+    trace?: never
+  }
+  '/practice-sessions/{id}/times': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch practice sessions by ID times */
+    patch: operations['patch-practice-sessions-by-id-times']
+    trace?: never
+  }
+  '/practice-template-entries/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete practice template entries by ID */
+    delete: operations['delete-practice-template-entries-by-id']
+    options?: never
+    head?: never
+    /** Patch practice template entries by ID */
+    patch: operations['patch-practice-template-entries-by-id']
+    trace?: never
+  }
+  '/practice-template-entries/{id}/move': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post practice template entries by ID move */
+    post: operations['post-practice-template-entries-by-id-move']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-templates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List practice templates */
+    get: operations['list-practice-templates']
+    put?: never
+    /** Post practice templates */
+    post: operations['post-practice-templates']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-templates/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get practice templates by ID */
+    get: operations['get-practice-templates-by-id']
+    put?: never
+    post?: never
+    /** Delete practice templates by ID */
+    delete: operations['delete-practice-templates-by-id']
+    options?: never
+    head?: never
+    /** Patch practice templates by ID */
+    patch: operations['patch-practice-templates-by-id']
+    trace?: never
+  }
+  '/practice-templates/{id}/constraints': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put practice templates by ID constraints */
+    put: operations['put-practice-templates-by-id-constraints']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-templates/{id}/entries': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List practice templates by ID entries */
+    get: operations['list-practice-templates-by-id-entries']
+    put?: never
+    /** Post practice templates by ID entries */
+    post: operations['post-practice-templates-by-id-entries']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/practice-templates/{id}/plan': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post practice templates by ID plan */
+    post: operations['post-practice-templates-by-id-plan']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get settings */
+    get: operations['get-settings']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /** Patch settings */
+    patch: operations['patch-settings']
+    trace?: never
+  }
+  '/stats/activity': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get stats activity */
+    get: operations['get-stats-activity']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/stats/summary': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get stats summary */
+    get: operations['get-stats-summary']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tags': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List tags */
+    get: operations['list-tags']
+    put?: never
+    /** Post tags */
+    post: operations['post-tags']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tags/assignments': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List tags assignments */
+    get: operations['list-tags-assignments']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tags/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete tags by ID */
+    delete: operations['delete-tags-by-id']
+    options?: never
+    head?: never
+    /** Patch tags by ID */
+    patch: operations['patch-tags-by-id']
+    trace?: never
+  }
+  '/tricks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List tricks */
+    get: operations['list-tricks']
+    put?: never
+    /** Post tricks */
+    post: operations['post-tricks']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/duplicates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List tricks duplicates */
+    get: operations['list-tricks-duplicates']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/for-siteswap': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get tricks for siteswap */
+    get: operations['get-tricks-for-siteswap']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/graph': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get tricks graph */
+    get: operations['get-tricks-graph']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/least-recent': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List tricks least recent */
+    get: operations['list-tricks-least-recent']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/same-pattern': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get tricks same pattern */
+    get: operations['get-tricks-same-pattern']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get tricks by ID */
+    get: operations['get-tricks-by-id']
+    /** Put tricks by ID */
+    put: operations['put-tricks-by-id']
+    post?: never
+    /** Delete tricks by ID */
+    delete: operations['delete-tricks-by-id']
+    options?: never
+    head?: never
+    /** Patch tricks by ID */
+    patch: operations['patch-tricks-by-id']
+    trace?: never
+  }
+  '/tricks/{id}/copy': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post tricks by ID copy */
+    post: operations['post-tricks-by-id-copy']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/criterion': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get tricks by ID criterion */
+    get: operations['get-tricks-by-id-criterion']
+    /** Put tricks by ID criterion */
+    put: operations['put-tricks-by-id-criterion']
+    post?: never
+    /** Delete tricks by ID criterion */
+    delete: operations['delete-tricks-by-id-criterion']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/criterion/suggestion': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get tricks by ID criterion suggestion */
+    get: operations['get-tricks-by-id-criterion-suggestion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/links': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List tricks by ID links */
+    get: operations['list-tricks-by-id-links']
+    put?: never
+    /** Post tricks by ID links */
+    post: operations['post-tricks-by-id-links']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/links/{linkId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete tricks by ID links by link ID */
+    delete: operations['delete-tricks-by-id-links-by-link-id']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/lists': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List tricks by ID lists */
+    get: operations['list-tricks-by-id-lists']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/merge': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post tricks by ID merge */
+    post: operations['post-tricks-by-id-merge']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/note': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get tricks by ID note */
+    get: operations['get-tricks-by-id-note']
+    /** Put tricks by ID note */
+    put: operations['put-tricks-by-id-note']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/pattern': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get tricks by ID pattern */
+    get: operations['get-tricks-by-id-pattern']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/rate': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get tricks by ID rate */
+    get: operations['get-tricks-by-id-rate']
+    /** Put tricks by ID rate */
+    put: operations['put-tricks-by-id-rate']
+    post?: never
+    /** Delete tricks by ID rate */
+    delete: operations['delete-tricks-by-id-rate']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/references': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List tricks by ID references */
+    get: operations['list-tricks-by-id-references']
+    put?: never
+    /** Post tricks by ID references */
+    post: operations['post-tricks-by-id-references']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/references/{refId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Delete tricks by ID references by ref ID */
+    delete: operations['delete-tricks-by-id-references-by-ref-id']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/review': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get tricks by ID review */
+    get: operations['get-tricks-by-id-review']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/review/grade': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post tricks by ID review grade */
+    post: operations['post-tricks-by-id-review-grade']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/review/opt-out': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put tricks by ID review opt out */
+    put: operations['put-tricks-by-id-review-opt-out']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/snooze': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put tricks by ID snooze */
+    put: operations['put-tricks-by-id-snooze']
+    post?: never
+    /** Delete tricks by ID snooze */
+    delete: operations['delete-tricks-by-id-snooze']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/stats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List tricks by ID stats */
+    get: operations['list-tricks-by-id-stats']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/tags': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List tricks by ID tags */
+    get: operations['list-tricks-by-id-tags']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/tricks/{id}/tags/{tagId}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post tricks by ID tags by tag ID */
+    post: operations['post-tricks-by-id-tags-by-tag-id']
+    /** Delete tricks by ID tags by tag ID */
+    delete: operations['delete-tricks-by-id-tags-by-tag-id']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/trivia': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List trivia */
+    get: operations['list-trivia']
+    put?: never
+    /** Post trivia */
+    post: operations['post-trivia']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/trivia/{id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put trivia by ID */
+    put: operations['put-trivia-by-id']
+    post?: never
+    /** Delete trivia by ID */
+    delete: operations['delete-trivia-by-id']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
-export type webhooks = Record<string, never>;
+export type webhooks = Record<string, never>
 export interface components {
-    schemas: {
-        AchievedGoalBody: {
-            /** @description Local date the goal was achieved, YYYY-MM-DD */
-            date: string;
-            goal: components["schemas"]["GoalBody"];
-        };
-        ActivityBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/ActivityBody.json
-             */
-            readonly $schema?: string;
-            /** @description Goals achieved within the range, oldest first */
-            achievements: components["schemas"]["AchievedGoalBody"][];
-            /** @description Days with practice only, oldest first */
-            days: components["schemas"]["DayActivityBody"][];
-            streak: components["schemas"]["StreakBody"];
-        };
-        AddSiteswapsBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/AddSiteswapsBody.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: int64
-             * @description How many tricks were appended; patterns already on the list are skipped
-             */
-            added: number;
-            /** @description Appended patterns that went in as one of the user's named tricks for that siteswap */
-            reused: components["schemas"]["ReusedTrickBody"][];
-        };
-        AdminFeedbackBody: {
-            createdAt: string;
-            /** @description The address a sender without an account left, if any */
-            email: string | null;
-            id: string;
-            message: string;
-            page: string;
-            resolvedAt: string | null;
-            userAgent: string;
-            /** @description That account's email */
-            userEmail: string | null;
-            /** @description The sender's account, if they were signed in */
-            username: string | null;
-        };
-        AdminStatsBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/AdminStatsBody.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: int64
-             * @description Accounts that used the app in the last 24 hours
-             */
-            activeDay: number;
-            /**
-             * Format: int64
-             * @description ... in the last 30 days
-             */
-            activeMonth: number;
-            /**
-             * Format: int64
-             * @description ... in the last 7 days
-             */
-            activeWeek: number;
-            /** Format: int64 */
-            banned: number;
-            /**
-             * Format: int64
-             * @description Accounts created in the last 7 days
-             */
-            newWeek: number;
-            /**
-             * Format: int64
-             * @description Accounts (not banned) that want emails about news
-             */
-            newsEmails: number;
-            /** @description Sign-ups per week over the last year, oldest first */
-            signups: components["schemas"]["WeekSignupBody"][];
-            /**
-             * Format: int64
-             * @description Accounts, the system account aside
-             */
-            users: number;
-        };
-        AdminUserBody: {
-            bannedAt: string | null;
-            createdAt: string;
-            email: string;
-            id: string;
-            isAdmin: boolean;
-            lastSeenAt: string | null;
-            /**
-             * Format: int64
-             * @description Practice logs
-             */
-            logs: number;
-            /** Format: int64 */
-            tricks: number;
-            username: string;
-        };
-        BarBody: {
-            /**
-             * @description gte is a target to reach, lte a limit to stay under
-             * @enum {string}
-             */
-            comparator: "gte" | "lte";
-            /** @enum {string} */
-            metric: "catches" | "duration";
-            /** @enum {string} */
-            side?: "left" | "right";
-            /**
-             * @description best/mean are how well it went; total/count are how much of it there was
-             * @enum {string}
-             */
-            stat: "best" | "mean" | "total" | "count";
-            /**
-             * Format: double
-             * @description Catches, or seconds for a duration bar
-             */
-            target: number;
-        };
-        CellRef: {
-            /** Format: int64 */
-            col: number;
-            /** Format: int64 */
-            row: number;
-        };
-        Comparison: {
-            /** @enum {string} */
-            op: "<" | "<=" | "=" | "!=" | ">=" | ">";
-            /** Format: double */
-            value: number;
-        };
-        CredentialsInputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/CredentialsInputBody.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: email
-             * @description Account email
-             */
-            email: string;
-            /** @description Account password */
-            password: string;
-        };
-        CriterionBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/CriterionBody.json
-             */
-            readonly $schema?: string;
-            bar: components["schemas"]["BarBody"];
-            id: string;
-            trickId: string;
-        };
-        DayActivityBody: {
-            /** @description Local date, YYYY-MM-DD */
-            date: string;
-            /** Format: int64 */
-            logs: number;
-            /**
-             * Format: double
-             * @description Time practiced: the longer of the day's ended sessions and its logged durations
-             */
-            seconds: number;
-            /** Format: int64 */
-            sessions: number;
-        };
-        DiagramCell: {
-            /** Format: int64 */
-            col: number;
-            /** @description Horizontal corridor connector: none | left | right */
-            link: string;
-            /** Format: int64 */
-            row: number;
-            /** @description loop | throw | up | down | dot | empty */
-            symbol: string;
-            /** @description Throw height when symbol is throw */
-            throw?: string;
-        };
-        DiagramGrid: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/DiagramGrid.json
-             */
-            readonly $schema?: string;
-            /** @description Rows of N cells each */
-            cells: (components["schemas"]["DiagramCell"][] | null)[] | null;
-            /**
-             * Format: int64
-             * @example 5
-             */
-            height: number;
-            /**
-             * Format: int64
-             * @example 3
-             */
-            props: number;
-            /** @description Ordered states (columns/rows of the matrix) */
-            states: components["schemas"]["DiagramState"][] | null;
-        };
-        DiagramPath: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/DiagramPath.json
-             */
-            readonly $schema?: string;
-            /** @description Ordered cells to highlight */
-            cells: components["schemas"]["CellRef"][] | null;
-            /** @example 531 */
-            notation: string;
-            /** @example true */
-            prime: boolean;
-            /**
-             * Format: int64
-             * @example 3
-             */
-            props: number;
-            /** @description State ids visited, in order */
-            states: string[] | null;
-            /** @description Throw of each transition, in order */
-            throws: string[] | null;
-        };
-        DiagramResult: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/DiagramResult.json
-             */
-            readonly $schema?: string;
-            /** @description a siteswap transition diagram in string representation */
-            diagram: string;
-            /**
-             * Format: int64
-             * @description Maximum throw height
-             * @example 5
-             */
-            height: number;
-            /**
-             * Format: int64
-             * @description Number of props
-             * @example 3
-             */
-            props: number;
-        };
-        DiagramState: {
-            /** @description Occupied beats, indexed by beat (0..height-1) */
-            bits: boolean[] | null;
-            /**
-             * @description State notation, used as identifier
-             * @example 111
-             */
-            id: string;
-            /**
-             * @description Display label for the state
-             * @example 111
-             */
-            label: string;
-            /**
-             * Format: int64
-             * @description Number of props in this state
-             * @example 3
-             */
-            props: number;
-        };
-        DiscoverBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/DiscoverBody.json
-             */
-            readonly $schema?: string;
-            lists: components["schemas"]["ListBody"][];
-            /**
-             * Format: int64
-             * @description How many lists match, across all pages
-             */
-            total: number;
-        };
-        DueTrickBody: {
-            dueAt: string;
-            /** Format: double */
-            ease: number | null;
-            /** Format: int32 */
-            intervalDays: number | null;
-            /** Format: int32 */
-            lapses: number;
-            lastReviewedAt: string | null;
-            trick: components["schemas"]["TrickBody"];
-        };
-        ErrorDetail: {
-            /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
-            location?: string;
-            /** @description Error message text */
-            message?: string;
-            /** @description The value at the given location */
-            value?: unknown;
-        };
-        ErrorModel: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/ErrorModel.json
-             */
-            readonly $schema?: string;
-            /**
-             * @description A human-readable explanation specific to this occurrence of the problem.
-             * @example Property foo is required but is missing.
-             */
-            detail?: string;
-            /** @description Optional list of individual error details */
-            errors?: components["schemas"]["ErrorDetail"][] | null;
-            /**
-             * Format: uri
-             * @description A URI reference that identifies the specific occurrence of the problem.
-             * @example https://example.com/error-log/abc123
-             */
-            instance?: string;
-            /**
-             * Format: int64
-             * @description HTTP status code
-             * @example 400
-             */
-            status?: number;
-            /**
-             * @description A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
-             * @example Bad Request
-             */
-            title?: string;
-            /**
-             * Format: uri
-             * @description A URI reference to human-readable documentation for the error.
-             * @default about:blank
-             * @example https://example.com/errors/example
-             */
-            type: string;
-        };
-        FeedbackCreateBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/FeedbackCreateBody.json
-             */
-            readonly $schema?: string;
-            /** @description Where to answer, for a sender without an account; ignored when signed in */
-            email?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            message: string;
-            /** @description The app page it was sent from, e.g. /help */
-            page: string;
-        };
-        Flags: {
-            Multiplex: boolean;
-            Passing: boolean;
-            Sync: boolean;
-        };
-        GenerateResult: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/GenerateResult.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: int64
-             * @description Number of generated siteswaps
-             * @example 10
-             */
-            count: number;
-            /**
-             * @description Comma-separated list of heights to exclude
-             * @example 1,2
-             */
-            exclude_heights: string;
-            /** @description Notations in sorted order. Only set for streamed generation, where the patterns themselves went out in the batches: a client reorders what it already has instead of receiving every pattern twice. */
-            order?: string[] | null;
-            /**
-             * @description Why no siteswaps were generated, when provably infeasible
-             * @example must-include heights sum to 9 but 3 props over period 2 sum to 6
-             */
-            reason?: string;
-            /** @description List of generated siteswaps with entries */
-            siteswaps: components["schemas"]["Siteswap"][] | null;
-            /**
-             * @description Generation stopped at the requested limit, so further patterns may exist
-             * @example false
-             */
-            truncated?: boolean;
-        };
-        "Get-tricks-by-id-criterion-suggestionResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Get-tricks-by-id-criterion-suggestionResponse.json
-             */
-            readonly $schema?: string;
-            /** @description Null when there is too little logged to suggest one */
-            bar: components["schemas"]["BarBody"];
-            /**
-             * Format: double
-             * @description The user's best ever, for context
-             */
-            best: number | null;
-            /**
-             * Format: int64
-             * @description How many sessions the suggestion is read from
-             */
-            sessions: number;
-            /**
-             * Format: double
-             * @description The median of their per-session bests
-             */
-            typical: number | null;
-        };
-        "Get-tricks-for-siteswapResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Get-tricks-for-siteswapResponse.json
-             */
-            readonly $schema?: string;
-            /** @description Absent when the user has no trick for this pattern */
-            trick?: components["schemas"]["TrickBody"];
-        };
-        GoalBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/GoalBody.json
-             */
-            readonly $schema?: string;
-            /** @description Marked achieved, or the current value meets the target */
-            achieved: boolean;
-            /** @description When the goal was ticked off by hand, null when it never was */
-            achievedAt: string | null;
-            /** @description When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and null while the goal is open */
-            achievedOn?: string;
-            /**
-             * @description Null for a custom goal
-             * @enum {string|null}
-             */
-            comparator: "gte" | "lte" | null;
-            createdAt: string;
-            /**
-             * Format: double
-             * @description The goal's stat over all of the user's logs, null before any log
-             */
-            current: number | null;
-            deadline: string | null;
-            /** @description A custom goal's text, ticked off by hand; null for a stat goal */
-            description: string | null;
-            /** @description The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203) */
-            estimated: boolean;
-            id: string;
-            /** @description The list this goal belongs to, null when it stands on its trick alone */
-            listId: string | null;
-            /**
-             * @description A stat goal's metric; null for a custom goal
-             * @enum {string|null}
-             */
-            metric: "catches" | "duration" | null;
-            /**
-             * Format: double
-             * @description How close the goal is, from 0 to 1 (1 once achieved)
-             */
-            progress: number;
-            /**
-             * @description The hand whose logs the goal counts, null for every log
-             * @enum {string|null}
-             */
-            side: "left" | "right" | null;
-            /**
-             * @description Null for a custom goal
-             * @enum {string|null}
-             */
-            stat: "best" | "mean" | "total" | null;
-            /**
-             * Format: double
-             * @description Null for a custom goal
-             */
-            target: number | null;
-            trick: components["schemas"]["GoalTrickBody"];
-            trickId: string;
-            updatedAt: string;
-            /** Format: int32 */
-            windowSessions: number | null;
-        };
-        GoalTrickBody: {
-            name: string | null;
-            siteswap: string | null;
-        };
-        GraphEdge: {
-            /**
-             * @description Source state
-             * @example 111
-             */
-            from: string;
-            /**
-             * @description Concatenated throw label (multiplex throws are wrapped in brackets)
-             * @example 3
-             */
-            label: string;
-            /**
-             * @description Throws performed during this transition
-             * @example [
-             *       "3"
-             *     ]
-             */
-            throws: string[] | null;
-            /**
-             * @description Target state
-             * @example 111
-             */
-            to: string;
-        };
-        GraphJSON: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/GraphJSON.json
-             */
-            readonly $schema?: string;
-            /** @description Directed state transitions */
-            edges: components["schemas"]["GraphEdge"][] | null;
-            /** @description States of the graph */
-            nodes: components["schemas"]["GraphNode"][] | null;
-        };
-        GraphNode: {
-            /**
-             * @description State notation used as the node identifier
-             * @example 111
-             */
-            id: string;
-            /**
-             * @description Display label for the node
-             * @example 111
-             */
-            label: string;
-            /**
-             * Format: int64
-             * @description Number of props in this state
-             * @example 3
-             */
-            props: number;
-        };
-        HealthOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/HealthOutputBody.json
-             */
-            readonly $schema?: string;
-            /**
-             * @description Service status
-             * @example healthy
-             */
-            status: string;
-        };
-        ImportLogBody: {
-            /** @description The trick already has this result logged (same metric, value, and day); ignored on import */
-            duplicate?: boolean;
-            /** @enum {string} */
-            metric: "catches" | "duration";
-            /** Format: date-time */
-            performedAt: string;
-            /**
-             * Format: double
-             * @description Catches, or a duration in seconds
-             */
-            value: number;
-        };
-        ImportPlanBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/ImportPlanBody.json
-             */
-            readonly $schema?: string;
-            /** @description Rows that couldn't be read, and why */
-            skipped: components["schemas"]["ImportSkipBody"][];
-            tricks: components["schemas"]["ImportTrickBody"][];
-        };
-        ImportResultBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/ImportResultBody.json
-             */
-            readonly $schema?: string;
-            /** Format: int64 */
-            linksAdded: number;
-            /** Format: int64 */
-            logsAdded: number;
-            /** Format: int64 */
-            tricksCreated: number;
-            /**
-             * Format: int64
-             * @description Existing tricks that got logs
-             */
-            tricksUpdated: number;
-        };
-        ImportSkipBody: {
-            /** Format: int64 */
-            line: number;
-            reason: string;
-        };
-        ImportTrickBody: {
-            existingName?: string;
-            /** @description The user's trick the records go to; absent to create a new trick */
-            existingTrickId?: string;
-            logs: components["schemas"]["ImportLogBody"][];
-            name: string;
-            /** @description Notes, added to the user's private note on the trick */
-            notes: string[];
-            /** @description Best-effort guess from the name; empty for none */
-            siteswap: string;
-            /** @description Video links, added as media links */
-            videos: string[];
-        };
-        Item: {
-            /** @description A custom goal's text */
-            description?: string;
-            /** @description Client-generated UUIDv7, used if the goal is created */
-            id: string;
-            /** @description Instead of trickId: the user's trick for this siteswap (or a rotation of it), created if they have none */
-            siteswap?: string;
-            /**
-             * Format: double
-             * @description A stat goal's target
-             */
-            target?: number;
-            /** @description The trick the goal is on */
-            trickId?: string;
-        };
-        LinkBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/LinkBody.json
-             */
-            readonly $schema?: string;
-            id: string;
-            /**
-             * @description source: where the trick is documented or taught; media: an animation or video of it
-             * @enum {string}
-             */
-            kind: "source" | "media";
-            label: string | null;
-            url: string;
-        };
-        ListBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/ListBody.json
-             */
-            readonly $schema?: string;
-            /** @description One of the app's built-in lists */
-            builtIn: boolean;
-            /** @description The list has goals and every one is achieved */
-            completed: boolean;
-            createdAt: string;
-            description: string | null;
-            /** Format: int64 */
-            followerCount: number;
-            /** @description Whether the current user follows this list */
-            following: boolean;
-            /** Format: int64 */
-            forkCount: number;
-            /** @description The list this one was forked from, if the current user can still read it */
-            forkedFrom?: components["schemas"]["ListRefBody"];
-            goals: components["schemas"]["GoalBody"][];
-            /** @description A Phosphor icon name, or a single emoji shown as it is */
-            icon: string | null;
-            id: string;
-            /** Format: int64 */
-            itemCount: number;
-            name: string;
-            /** @description Whether the current user owns, and so can edit, this list */
-            owned: boolean;
-            /** @description The owner's username */
-            owner: string;
-            /**
-             * Format: double
-             * @description Mean of the goals' progress, 0 to 1
-             */
-            relativeCompletion: number;
-            /**
-             * Format: double
-             * @description Share of the list's goals achieved, 0 to 1
-             */
-            totalCompletion: number;
-            updatedAt: string;
-            /**
-             * @description shared: anyone with the link can read it, but it is listed nowhere
-             * @enum {string}
-             */
-            visibility: "private" | "shared" | "public";
-        };
-        ListEntryBody: {
-            /** @description The goals the list sets on this trick, oldest first */
-            goals: components["schemas"]["GoalBody"][];
-            /** @description Opaque sort key; send a neighbour's key back to move an item next to it */
-            position: string;
-            trick: components["schemas"]["TrickBody"];
-        };
-        ListRefBody: {
-            id: string;
-            name: string;
-        };
-        LoginOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/LoginOutputBody.json
-             */
-            readonly $schema?: string;
-            /** @description User email */
-            email: string;
-            /** @description User id */
-            id: string;
-        };
-        MetricStatsBody: {
-            /** Format: double */
-            best: number | null;
-            /** @description When the best was first set */
-            bestAt: string | null;
-            lastPracticedAt: string | null;
-            /** Format: double */
-            longestRun: number | null;
-            /** Format: double */
-            mean: number | null;
-            /**
-             * @description What the rollup measures
-             * @enum {string}
-             */
-            metric: "catches" | "duration";
-            /**
-             * Format: double
-             * @description The median attempt of the last ten logs: the current level, steady against a fluke; nil for the record across a pattern
-             */
-            recentMedian: number | null;
-            /** Format: int64 */
-            totalAttempts: number;
-            /**
-             * Format: double
-             * @description Cumulative sum of logged values (e.g. total catches); nil when no log recorded a value
-             */
-            totalValue: number | null;
-        };
-        NoteBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/NoteBody.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: int32
-             * @description The user's own difficulty rating, 1-10
-             */
-            difficulty: number | null;
-            note: string | null;
-            updatedAt: string | null;
-        };
-        "Patch-goals-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-goals-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @enum {string} */
-            comparator?: "gte" | "lte";
-            /** Format: date-time */
-            deadline?: string;
-            /** @description A custom goal's new text */
-            description?: string;
-            /**
-             * @description A stat goal's new stat, comparator and target
-             * @enum {string}
-             */
-            stat?: "best" | "mean" | "total";
-            /** Format: double */
-            target?: number;
-            /** Format: int32 */
-            windowSessions?: number;
-        };
-        "Patch-lists-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-lists-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Empty clears it */
-            description?: string;
-            /** @description Empty clears it */
-            icon?: string;
-            name?: string;
-            /** @enum {string} */
-            visibility?: "private" | "shared" | "public";
-        };
-        "Patch-practice-logs-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-logs-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** Format: int32 */
-            attempts: number;
-            /**
-             * Format: double
-             * @description On a catches log: the run's time; left out, the log measures catches only
-             */
-            durationSeconds?: number;
-            /** Format: double */
-            maxValue?: number;
-            /** Format: double */
-            minValue?: number;
-            /** Format: date-time */
-            performedAt: string;
-            /** Format: double */
-            sumValue?: number;
-        };
-        "Patch-practice-plan-entries-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-plan-entries-by-idRequest.json
-             */
-            readonly $schema?: string;
-            alarm?: boolean;
-            /** @description Null clears the override, so the trick's criterion applies again */
-            bar: components["schemas"]["BarBody"];
-            note: string | null;
-        };
-        "Patch-practice-plans-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-plans-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Local day YYYY-MM-DD; null moves the plan back to the Up next queue */
-            scheduledFor: string | null;
-        };
-        "Patch-practice-sessions-by-id-endRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-sessions-by-id-endRequest.json
-             */
-            readonly $schema?: string;
-            /** Format: date-time */
-            endedAt: string;
-        };
-        "Patch-practice-sessions-by-id-pauseRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-sessions-by-id-pauseRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: date-time
-             * @description When the session was paused or resumed
-             */
-            at: string;
-        };
-        "Patch-practice-sessions-by-id-resumeRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-sessions-by-id-resumeRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: date-time
-             * @description When the session was paused or resumed
-             */
-            at: string;
-        };
-        "Patch-practice-sessions-by-id-timesRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-sessions-by-id-timesRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: date-time
-             * @description Required for an ended session, absent for a running one
-             */
-            endedAt?: string;
-            /** Format: date-time */
-            startedAt: string;
-        };
-        "Patch-practice-sessions-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-sessions-by-idRequest.json
-             */
-            readonly $schema?: string;
-            location?: string;
-            note?: string;
-        };
-        "Patch-practice-template-entries-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-template-entries-by-idRequest.json
-             */
-            readonly $schema?: string;
-            alarm?: boolean;
-            /** @description Null clears the override, so the trick's criterion applies again */
-            bar: components["schemas"]["BarBody"];
-            note: string | null;
-        };
-        "Patch-practice-templates-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-templates-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Null clears it */
-            description: string | null;
-            /** @description Null clears it */
-            icon: string | null;
-            name: string;
-        };
-        "Patch-settingsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-settingsRequest.json
-             */
-            readonly $schema?: string;
-            /** @enum {string} */
-            colorScheme?: "auto" | "light" | "dark";
-            newsEmails?: boolean;
-            practiceReminders?: boolean;
-            /** Format: int32 */
-            snoozeDays?: number;
-            tourCompleted?: boolean;
-        };
-        "Patch-tags-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-tags-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @description A palette color name; empty clears it */
-            color?: string;
-            /** @description New tag name */
-            name?: string;
-        };
-        "Patch-tricks-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-tricks-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @description New trick name */
-            name: string;
-        };
-        PatternCondition: {
-            field: string;
-            /** @enum {string} */
-            op: "<" | "<=" | "=" | "!=" | ">=" | ">";
-            /** Format: double */
-            value: number;
-        };
-        PatternConstraints: {
-            custom: components["schemas"]["PatternCondition"][];
-            heightRange?: number[] | null;
-            heights: {
-                [key: string]: string;
-            };
-            modes: {
-                [key: string]: string;
-            };
-            multiplex?: components["schemas"]["Comparison"];
-            period: components["schemas"]["PeriodConstraint"];
-        };
-        PatternStatsBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/PatternStatsBody.json
-             */
-            readonly $schema?: string;
-            /** @description The canonical rotation the tricks' siteswaps share */
-            pattern: string;
-            /** @description One per metric, over every trick for the pattern */
-            stats: components["schemas"]["MetricStatsBody"][];
-            /**
-             * Format: int64
-             * @description How many tricks the record covers, this one included
-             */
-            trickCount: number;
-            /** @description The user's other tricks for this pattern */
-            tricks: components["schemas"]["TrickBody"][];
-        };
-        PeriodConstraint: {
-            /** @enum {string} */
-            mode: "range" | "values";
-            /** @enum {string} */
-            parity: "any" | "even" | "odd";
-            range: number[];
-            values: number[];
-        };
-        PlanBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/PlanBody.json
-             */
-            readonly $schema?: string;
-            /** @description What the plan's suggestions keep to (#147); absent for none */
-            constraints?: components["schemas"]["TrickConstraints"];
-            createdAt: string;
-            id: string;
-            location: string | null;
-            note: string | null;
-            scheduledFor: string | null;
-            /** @description The template this plan was stamped from, if any */
-            templateId: string | null;
-            updatedAt: string;
-        };
-        PlanEntryBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/PlanEntryBody.json
-             */
-            readonly $schema?: string;
-            /** Format: double */
-            achieved: number | null;
-            /** @description Ring when a duration gate's target is crossed */
-            alarm: boolean;
-            bar: components["schemas"]["BarBody"];
-            /** @description A limit that has been crossed */
-            breached: boolean | null;
-            completedAt: string | null;
-            /** @description Ticked off: by hand, skipped, or its target reached */
-            done: boolean;
-            /** @description The bar is this entry's own, not the trick's criterion */
-            fromOverride: boolean;
-            id: string;
-            /** @description The bar is a budget to stay under rather than a target */
-            isLimit: boolean | null;
-            /** @enum {string} */
-            kind: "trick" | "note" | "review_slot";
-            note: string | null;
-            /**
-             * Format: double
-             * @description Left to reach a target, or left of a limit's budget
-             */
-            remaining: number | null;
-            /** Format: double */
-            ringsAt: number | null;
-            skippedAt: string | null;
-            trickId: string | null;
-        };
-        "Post-admin-users-by-id-password-resetResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-admin-users-by-id-password-resetResponse.json
-             */
-            readonly $schema?: string;
-            /** @description The new password, shown only this once */
-            password: string;
-        };
-        "Post-goals-batchRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-goals-batchRequest.json
-             */
-            readonly $schema?: string;
-            /** @enum {string} */
-            comparator?: "gte" | "lte";
-            items: components["schemas"]["Item"][] | null;
-            /** @description A list of the user's to put every goal on; the tricks join the list */
-            listId?: string;
-            /**
-             * @description The stat goals' metric, with stat and comparator; omit all three for custom goals
-             * @enum {string}
-             */
-            metric?: "catches" | "duration";
-            /** @description Take every other goal off the list (they stay on their tricks) */
-            replaceListGoals?: boolean;
-            /** @enum {string} */
-            stat?: "best" | "mean" | "total";
-        };
-        "Post-goals-by-id-achieveRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-goals-by-id-achieveRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: date-time
-             * @description When it was achieved, if not just now
-             */
-            achievedAt?: string;
-        };
-        "Post-goalsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-goalsRequest.json
-             */
-            readonly $schema?: string;
-            /** @enum {string} */
-            comparator?: "gte" | "lte";
-            /** Format: date-time */
-            deadline?: string;
-            /** @description Instead of a stat target: a custom goal's text, which only the user ticks off */
-            description?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** @description A list of the user's the goal belongs to; its trick joins the list */
-            listId?: string;
-            /**
-             * @description A stat goal's metric, with stat, comparator and target; omit all four for a custom goal
-             * @enum {string}
-             */
-            metric?: "catches" | "duration";
-            /**
-             * @description Count only the logs on this hand
-             * @enum {string}
-             */
-            side?: "left" | "right";
-            /** @enum {string} */
-            stat?: "best" | "mean" | "total";
-            /** Format: double */
-            target?: number;
-            trickId: string;
-            /** Format: int32 */
-            windowSessions?: number;
-        };
-        "Post-import-practice-csv-previewRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-import-practice-csv-previewRequest.json
-             */
-            readonly $schema?: string;
-            /** @description The CSV file's contents */
-            csv: string;
-            /** @description IANA time zone the records' dates are in; UTC by default */
-            tz?: string;
-        };
-        "Post-import-practice-csvRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-import-practice-csvRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Tag for the new tricks, created if the user has none of that name; empty for none */
-            tag?: string;
-            tricks: components["schemas"]["ImportTrickBody"][] | null;
-        };
-        "Post-lists-by-id-forkRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-lists-by-id-forkRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 for the copy */
-            id: string;
-        };
-        "Post-lists-by-id-items-by-trick-id-moveRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-lists-by-id-items-by-trick-id-moveRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Position of the item it should follow; omit to move to the start */
-            after?: string;
-            /** @description Position of the item it should precede; omit to move to the end */
-            before?: string;
-        };
-        "Post-lists-by-id-items-by-trick-id-moveResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-lists-by-id-items-by-trick-id-moveResponse.json
-             */
-            readonly $schema?: string;
-            position: string;
-        };
-        "Post-lists-by-id-siteswapsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-lists-by-id-siteswapsRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Patterns to append, in order */
-            notations: string[] | null;
-        };
-        "Post-listsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-listsRequest.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            icon?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            name: string;
-            /**
-             * @default private
-             * @enum {string}
-             */
-            visibility: "private" | "shared" | "public";
-        };
-        "Post-practice-logsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-logsRequest.json
-             */
-            readonly $schema?: string;
-            /** Format: int32 */
-            attempts: number;
-            /**
-             * Format: double
-             * @description On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)
-             */
-            durationSeconds?: number;
-            /** @enum {string} */
-            grain: "observation" | "summary";
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** Format: double */
-            maxValue?: number;
-            /** @enum {string} */
-            metric: "catches" | "duration";
-            /** Format: double */
-            minValue?: number;
-            /** Format: date-time */
-            performedAt: string;
-            sessionId?: string;
-            /**
-             * @description The hand a one-sided (even period) pattern was done on
-             * @enum {string}
-             */
-            side?: "left" | "right";
-            /** Format: double */
-            sumValue?: number;
-            trickId: string;
-        };
-        "Post-practice-plan-entries-by-id-moveRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-plan-entries-by-id-moveRequest.json
-             */
-            readonly $schema?: string;
-            /** @description The entry it goes after; null for the top of the plan */
-            afterId: string | null;
-            /** @description The entry it goes before; null for the bottom */
-            beforeId: string | null;
-        };
-        "Post-practice-plan-entries-by-id-stateRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-plan-entries-by-id-stateRequest.json
-             */
-            readonly $schema?: string;
-            /** @description RFC 3339, or null to un-tick */
-            completedAt: string | null;
-            /** @description RFC 3339, or null to un-skip */
-            skippedAt: string | null;
-        };
-        "Post-practice-plans-by-id-startRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-plans-by-id-startRequest.json
-             */
-            readonly $schema?: string;
-            /** @description RFC 3339, client-supplied like every other session time */
-            startedAt: string;
-        };
-        "Post-practice-plansRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-plansRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            location?: string;
-            note?: string;
-            /** @description Local day YYYY-MM-DD; omit for the Up next queue */
-            scheduledFor?: string;
-        };
-        "Post-practice-sessions-by-id-logsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-sessions-by-id-logsRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Logs of the user's that belong to no session */
-            logIds: string[] | null;
-        };
-        "Post-practice-sessions-by-id-planRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-sessions-by-id-planRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Only a total-duration bar can ring */
-            alarm?: boolean;
-            /** @description This entry's own bar; omit to use the trick's criterion */
-            bar?: components["schemas"]["BarBody"];
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /**
-             * @default trick
-             * @enum {string}
-             */
-            kind: "trick" | "note" | "review_slot";
-            note?: string;
-            trickId?: string;
-        };
-        "Post-practice-sessionsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-sessionsRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            location?: string;
-            note?: string;
-            /** Format: date-time */
-            startedAt: string;
-        };
-        "Post-practice-template-entries-by-id-moveRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-template-entries-by-id-moveRequest.json
-             */
-            readonly $schema?: string;
-            /** @description The entry it goes after; null for the top */
-            afterId: string | null;
-            /** @description The entry it goes before; null for the bottom */
-            beforeId: string | null;
-        };
-        "Post-practice-templates-by-id-entriesRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-templates-by-id-entriesRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Only a total-duration bar can ring */
-            alarm?: boolean;
-            /** @description This entry's own bar; omit to use the trick's criterion */
-            bar?: components["schemas"]["BarBody"];
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /**
-             * @default trick
-             * @enum {string}
-             */
-            kind: "trick" | "note" | "review_slot";
-            note?: string;
-            trickId?: string;
-        };
-        "Post-practice-templates-by-id-planRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-templates-by-id-planRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 for the plan */
-            id: string;
-            /** @description Local day YYYY-MM-DD; omit for the Up next queue, which must be free */
-            scheduledFor?: string;
-        };
-        "Post-practice-templatesRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-templatesRequest.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            /** @description One trick entry per item of this list */
-            fromListId?: string;
-            /** @description Copy the entries of this session's plan */
-            fromSessionId?: string;
-            icon?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            name: string;
-        };
-        "Post-tagsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tagsRequest.json
-             */
-            readonly $schema?: string;
-            /** @description A palette color name; omitted lets the app derive one */
-            color?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** @description Tag name */
-            name: string;
-        };
-        "Post-tricks-by-id-copyRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricks-by-id-copyRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 for the copy */
-            id: string;
-        };
-        "Post-tricks-by-id-linksRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricks-by-id-linksRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** @enum {string} */
-            kind: "source" | "media";
-            label?: string;
-            /** Format: uri */
-            url: string;
-        };
-        "Post-tricks-by-id-mergeRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricks-by-id-mergeRequest.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            /** Format: int32 */
-            difficulty?: number;
-            /** @description Trick name; a trick needs a name, a siteswap, or both */
-            name?: string;
-            /** Format: int32 */
-            numProps?: number;
-            /** @description Siteswap notation; empty for none */
-            siteswap?: string;
-            /** @description The tricks merged into it, deleted afterwards */
-            sources: string[] | null;
-        };
-        "Post-tricks-by-id-referencesRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricks-by-id-referencesRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** @enum {string} */
-            kind: "variation" | "prerequisite" | "related";
-            /** @description The trick referred to; must be readable by the current user */
-            toTrickId: string;
-        };
-        "Post-tricks-by-id-review-gradeRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricks-by-id-review-gradeRequest.json
-             */
-            readonly $schema?: string;
-            /** @enum {string} */
-            grade: "fail" | "hard" | "good" | "easy";
-            /** @description Client-generated UUIDv7 for the grading */
-            id: string;
-        };
-        "Post-tricksRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricksRequest.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            /** Format: int32 */
-            difficulty?: number;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** @description Trick name; a trick needs a name, a siteswap, or both */
-            name?: string;
-            /** Format: int32 */
-            numProps?: number;
-            /** @description Siteswap notation; empty for none */
-            siteswap?: string;
-        };
-        PracticeLogBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/PracticeLogBody.json
-             */
-            readonly $schema?: string;
-            /** Format: int32 */
-            attempts: number;
-            createdAt: string;
-            /**
-             * Format: double
-             * @description On a catches log measured both ways: the time the run took, in seconds (#203); null for a log that measures one thing only
-             */
-            durationSeconds: number | null;
-            grain: string;
-            id: string;
-            /** Format: double */
-            maxValue: number | null;
-            metric: string;
-            /** Format: double */
-            minValue: number | null;
-            performedAt: string;
-            sessionId: string | null;
-            /**
-             * @description The hand a one-sided (even period) pattern was done on, null if not said
-             * @enum {string|null}
-             */
-            side: "left" | "right" | null;
-            /** Format: double */
-            sumValue: number | null;
-            trickId: string;
-            updatedAt: string;
-        };
-        PracticeSessionBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/PracticeSessionBody.json
-             */
-            readonly $schema?: string;
-            /** @description What the session's suggestions keep to (#147); absent for none */
-            constraints?: components["schemas"]["TrickConstraints"];
-            createdAt: string;
-            endedAt: string | null;
-            id: string;
-            location: string | null;
-            note: string | null;
-            /** @description Set while the session is paused */
-            pausedAt: string | null;
-            /**
-             * Format: int32
-             * @description Total length of the session's finished pauses
-             */
-            pausedSeconds: number;
-            startedAt: string;
-            updatedAt: string;
-        };
-        "Put-practice-sessions-by-id-constraintsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-practice-sessions-by-id-constraintsRequest.json
-             */
-            readonly $schema?: string;
-            constraints?: components["schemas"]["TrickConstraints"];
-        };
-        "Put-practice-templates-by-id-constraintsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-practice-templates-by-id-constraintsRequest.json
-             */
-            readonly $schema?: string;
-            constraints?: components["schemas"]["TrickConstraints"];
-        };
-        "Put-tricks-by-id-criterionRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-tricks-by-id-criterionRequest.json
-             */
-            readonly $schema?: string;
-            bar: components["schemas"]["BarBody"];
-            /** @description Client-generated UUIDv7, used when the bar is new */
-            id: string;
-        };
-        "Put-tricks-by-id-noteRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-tricks-by-id-noteRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: int32
-             * @description Private difficulty rating; omit to clear
-             */
-            difficulty?: number;
-            /** @description Private free-text note; blank clears it */
-            note?: string;
-        };
-        "Put-tricks-by-id-rateRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-tricks-by-id-rateRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: double
-             * @description The user's own rate for this trick, overriding both their measured runs and the pattern
-             */
-            catchesPerMinute: number;
-        };
-        "Put-tricks-by-id-review-opt-outRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-tricks-by-id-review-opt-outRequest.json
-             */
-            readonly $schema?: string;
-            optedOut: boolean;
-        };
-        "Put-tricks-by-id-snoozeResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-tricks-by-id-snoozeResponse.json
-             */
-            readonly $schema?: string;
-            /** @description When the trick comes back into the suggestions */
-            until: string;
-        };
-        ReferenceBody: {
-            /**
-             * @description outgoing: this trick refers to the other (its prerequisite, variation, ...); incoming: the other trick refers to this one
-             * @enum {string}
-             */
-            direction: "outgoing" | "incoming";
-            id: string;
-            /** @enum {string} */
-            kind: "variation" | "prerequisite" | "related";
-            /** @description The trick at the reference's other end */
-            trick: components["schemas"]["TrickBody"];
-        };
-        RegisterInputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/RegisterInputBody.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: email
-             * @description Account email
-             */
-            email: string;
-            /** @description Email the user about news such as new features */
-            newsEmails?: boolean;
-            /** @description Account password */
-            password: string;
-            /** @description Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique */
-            username: string;
-        };
-        ReusedTrickBody: {
-            name: string;
-            siteswap: string;
-            trickId: string;
-        };
-        ReviewBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/ReviewBody.json
-             */
-            readonly $schema?: string;
-            /** @description The latest gradings, newest first */
-            history: components["schemas"]["ReviewEventBody"][] | null;
-            schedule: components["schemas"]["ReviewScheduleBody"];
-            /**
-             * Format: int64
-             * @description How many gradings there are in all
-             */
-            totalGradings: number;
-            trickId: string;
-        };
-        ReviewEventBody: {
-            /** Format: double */
-            achieved: number | null;
-            dueAtAfter: string;
-            /** Format: double */
-            easeAfter: number;
-            /** @enum {string} */
-            grade: "fail" | "hard" | "good" | "easy";
-            gradedAt: string;
-            id: string;
-            /** Format: int32 */
-            intervalDaysAfter: number;
-            logId: string | null;
-            sessionId: string | null;
-            /**
-             * @description Read from the session's logs, or given by hand
-             * @enum {string}
-             */
-            source: "derived" | "manual";
-            /** Format: double */
-            target: number | null;
-        };
-        ReviewScheduleBody: {
-            dueAt: string;
-            /** Format: double */
-            ease: number | null;
-            /** Format: int32 */
-            intervalDays: number | null;
-            /** Format: int32 */
-            lapses: number;
-            lastReviewedAt: string | null;
-            /** @description The user took this trick out of review */
-            optedOut: boolean;
-        };
-        SettingsBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/SettingsBody.json
-             */
-            readonly $schema?: string;
-            /**
-             * @description Light or dark mode, or auto to follow the system
-             * @enum {string}
-             */
-            colorScheme: "auto" | "light" | "dark";
-            /** @description Email the user about news such as new features; never shared with third parties */
-            newsEmails: boolean;
-            /** @description Remind the user, in the app and on the installed app's icon, on days they haven't practiced yet */
-            practiceReminders: boolean;
-            /**
-             * Format: int32
-             * @description How many days snoozing a practice suggestion hides it
-             */
-            snoozeDays: number;
-            /** @description Whether the user finished or dismissed the guided tour of the app; false shows it */
-            tourCompleted: boolean;
-        };
-        Siteswap: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Siteswap.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: double
-             * @description Estimated catches per minute of the pattern, for converting between a duration and a catch count
-             * @example 160
-             */
-            catches_per_minute?: number;
-            /**
-             * Format: int64
-             * @description Catches in one period (round) of the pattern: every throw but gaps (0) and holds (2)
-             * @example 3
-             */
-            catches_per_period?: number;
-            /** @description Composition of the siteswap, if not prime */
-            composition?: string[] | null;
-            /**
-             * Format: double
-             * @description Difficulty heuristic of the pattern
-             * @example 3.5
-             */
-            difficulty?: number;
-            /**
-             * @description Entry sequence for an excited siteswap, e.g., 5 for 561
-             * @example 5
-             */
-            entry?: string;
-            /**
-             * @description Error message if invalid
-             * @example
-             */
-            error?: string;
-            /**
-             * @description Exit sequence for an excited siteswap, e.g., 3 for 561
-             * @example 3
-             */
-            exit?: string;
-            /** @description Flags indicating the type of siteswap (multiplex, sync, passing, etc.) */
-            flags: components["schemas"]["Flags"];
-            /** @description Full orbits of the siteswap, if applicable */
-            full_orbits?: components["schemas"]["VanillaSiteswap"][] | null;
-            /**
-             * @description The distinct throw heights the pattern uses, ascending
-             * @example [
-             *       1,
-             *       4
-             *     ]
-             */
-            heights?: number[] | null;
-            /**
-             * @description The inverse siteswap pattern, if applicable
-             * @example 714
-             */
-            inverse?: string;
-            /**
-             * @description Is the pattern excited
-             * @example true
-             */
-            is_excited?: boolean;
-            /**
-             * @description Is the pattern prime
-             * @example false
-             */
-            is_prime?: boolean;
-            /**
-             * @description Is each permutation of the pattern a valid siteswap
-             * @example false
-             */
-            is_scramble?: boolean;
-            /**
-             * @description Is the pattern a single orbit (monorb)
-             * @example true
-             */
-            is_single_orbit?: boolean;
-            /**
-             * Format: int64
-             * @description Number of jugglers
-             * @example 1
-             */
-            jugglers?: number;
-            /**
-             * Format: int64
-             * @description Maximum height of throws
-             * @example 5
-             */
-            max_height?: number;
-            /**
-             * Format: int64
-             * @description Highest number of props thrown or caught at the same time (0 for none)
-             * @example 0
-             */
-            multiplex?: number;
-            /**
-             * @description Name of the siteswap pattern
-             * @example 5 ball half shower
-             */
-            name: string;
-            /**
-             * @description Normalized siteswap pattern, if the original it not, e.g., 144
-             * @example 441
-             */
-            normalized?: string;
-            /**
-             * @description Siteswap notation
-             * @example 3
-             */
-            notation: string;
-            /** @description Orbits of the siteswap, if applicable */
-            orbits?: string[] | null;
-            /**
-             * Format: int64
-             * @description Period of the pattern
-             * @example 3
-             */
-            period?: number;
-            /**
-             * Format: int64
-             * @description Number of props
-             * @example 3
-             */
-            props?: number;
-            /**
-             * @description List of states in the pattern
-             * @example [
-             *       "000",
-             *       "100"
-             *     ]
-             */
-            states?: unknown[] | null;
-            /**
-             * @description Is the pattern valid
-             * @example true
-             */
-            valid: boolean;
-        };
-        StatsSummaryBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/StatsSummaryBody.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: int64
-             * @description Practice sessions with at least one log
-             */
-            sessionsWithLogs: number;
-            /**
-             * Format: int64
-             * @description Attempts across all entries (a summary entry counts its attempts)
-             */
-            totalAttempts: number;
-            /**
-             * Format: int64
-             * @description Practice log entries
-             */
-            totalLogs: number;
-            /**
-             * Format: int64
-             * @description Distinct tricks with at least one log
-             */
-            tricksPracticed: number;
-        };
-        StreakBody: {
-            /**
-             * Format: int64
-             * @description Consecutive practice days up to today, or up to yesterday if today has none yet
-             */
-            current: number;
-            /** Format: int64 */
-            longest: number;
-            practicedToday: boolean;
-        };
-        SuggestedTrickBody: {
-            lastPracticedAt: string | null;
-            trick: components["schemas"]["TrickBody"];
-        };
-        TagAssignmentBody: {
-            tagId: string;
-            trickId: string;
-        };
-        TagBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TagBody.json
-             */
-            readonly $schema?: string;
-            /** @description The tag's palette color, null when the app derives one from its id */
-            color: string | null;
-            id: string;
-            /** @description System tags (owned by no user) can't be renamed or deleted */
-            isFixed: boolean;
-            name: string;
-        };
-        TemplateBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TemplateBody.json
-             */
-            readonly $schema?: string;
-            /** @description The training constraints (#147) its plans start with; absent for none */
-            constraints?: components["schemas"]["TrickConstraints"];
-            createdAt: string;
-            description: string | null;
-            /** @description A Phosphor icon name, like a list's */
-            icon: string | null;
-            id: string;
-            name: string;
-            updatedAt: string;
-        };
-        TemplateEntryBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TemplateEntryBody.json
-             */
-            readonly $schema?: string;
-            /** @description Ring when a duration gate's target is crossed */
-            alarm: boolean;
-            bar: components["schemas"]["BarBody"];
-            /** @description The bar is this entry's own, not the trick's criterion */
-            fromOverride: boolean;
-            id: string;
-            /** @enum {string} */
-            kind: "trick" | "note" | "review_slot";
-            note: string | null;
-            trickId: string | null;
-        };
-        TrickBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TrickBody.json
-             */
-            readonly $schema?: string;
-            createdAt: string;
-            description: string | null;
-            /**
-             * Format: int32
-             * @description Published difficulty, 1-10
-             */
-            difficulty: number | null;
-            id: string;
-            name: string | null;
-            /** Format: int32 */
-            numProps: number | null;
-            /** @description Whether the current user owns, and so can edit, this trick */
-            owned: boolean;
-            /** @description What the trick's siteswap is like, for filtering; absent without a siteswap */
-            pattern?: components["schemas"]["TrickPattern"];
-            /**
-             * Format: int32
-             * @description How many props the trick takes: numProps if set, else its siteswap's prop count
-             */
-            props: number | null;
-            /** @description Siteswap notation, if the trick is linked to one */
-            siteswap: string | null;
-            updatedAt: string;
-        };
-        TrickConstraints: {
-            difficulty: number[];
-            pattern: components["schemas"]["PatternConstraints"];
-            props: number[];
-            tagIds: string[];
-        };
-        TrickGraphBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TrickGraphBody.json
-             */
-            readonly $schema?: string;
-            edges: components["schemas"]["TrickGraphEdgeBody"][];
-            tricks: components["schemas"]["TrickBody"][];
-        };
-        TrickGraphEdgeBody: {
-            /** @description The trick holding the reference */
-            from: string;
-            id: string;
-            /** @enum {string} */
-            kind: "variation" | "prerequisite" | "related";
-            /** @description The trick it refers to: from's prerequisite, variation, or related trick */
-            to: string;
-        };
-        TrickGroupBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TrickGroupBody.json
-             */
-            readonly $schema?: string;
-            /** @description The canonical rotation their siteswaps share */
-            pattern: string;
-            tricks: components["schemas"]["TrickBody"][];
-        };
-        TrickInput: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TrickInput.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            /** Format: int32 */
-            difficulty?: number;
-            /** @description Trick name; a trick needs a name, a siteswap, or both */
-            name?: string;
-            /** Format: int32 */
-            numProps?: number;
-            /** @description Siteswap notation; empty for none */
-            siteswap?: string;
-        };
-        TrickPattern: {
-            /** Format: double */
-            catchesPerMinute: number;
-            /** Format: int64 */
-            catchesPerPeriod: number;
-            /** @description The prime patterns a composite one is made of; empty for a prime one */
-            composition: string[];
-            /**
-             * Format: double
-             * @description The library's difficulty heuristic, not the trick's published difficulty
-             */
-            difficulty: number;
-            /** @description The distinct throw heights, ascending */
-            heights: number[];
-            isExcited: boolean;
-            isMultiplex: boolean;
-            isPassing: boolean;
-            isPrime: boolean;
-            /** @description Every permutation of the throws is a valid siteswap */
-            isScramblable: boolean;
-            isSync: boolean;
-            /** Format: int64 */
-            jugglers: number;
-            /** Format: int64 */
-            maxHeight: number;
-            /**
-             * Format: int64
-             * @description Most props one hand throws at once; 1 without multiplex throws
-             */
-            multiplex: number;
-            /** @description The orbit each prop travels, one notation per prop (531: 51, 3, 51); empty where the library does not split a pattern into orbits */
-            orbits: string[];
-            /** Format: int64 */
-            period: number;
-            /** Format: int64 */
-            props: number;
-        };
-        TrickRateBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TrickRateBody.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: double
-             * @description The rate in force, null when the trick has none
-             */
-            catchesPerMinute: number | null;
-            /**
-             * Format: double
-             * @description The rate the user set by hand, null when they have not
-             */
-            manual: number | null;
-            /**
-             * Format: double
-             * @description From how long a run an estimated catch count is worth showing, in seconds
-             */
-            minEstimateSeconds: number;
-            /**
-             * Format: double
-             * @description The shortest run worth converting, in seconds
-             */
-            minSeconds: number;
-            /**
-             * Format: double
-             * @description The siteswap's own rate, shared by every user; null for a trick without a siteswap. The only rate a comparison between users may use
-             */
-            pattern: number | null;
-            /**
-             * Format: double
-             * @description The rate the user's runs measured both ways show, null when they have none
-             */
-            runs: number | null;
-            /**
-             * Format: int64
-             * @description How many runs the measured rate is based on
-             */
-            runsMeasured: number;
-            /**
-             * @description Where the rate in force comes from: the siteswap, the user's own runs measured both ways, or a rate they set
-             * @enum {string}
-             */
-            source: "none" | "pattern" | "runs" | "manual";
-        };
-        TriviaBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TriviaBody.json
-             */
-            readonly $schema?: string;
-            /** @description Loaded from the app's data, so it can't be edited or deleted */
-            builtin: boolean;
-            description: string | null;
-            id: string;
-            /** @description Who to credit for the picture */
-            imageCredit: string | null;
-            /** @description A picture the app serves, relative to its base URL (flags/towns/1115.png) */
-            imagePath: string | null;
-            /** @description Where the original picture is, an http(s) URL */
-            imageSource: string | null;
-            /** @description An http(s) URL, or a path within the app */
-            linkUrl: string | null;
-            /** @description The pattern as the fact has it, which may be a rotation of the one asked for */
-            notation: string;
-            title: string;
-        };
-        TriviaCreateBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TriviaCreateBody.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            imageCredit?: string;
-            imagePath?: string;
-            imageSource?: string;
-            linkUrl?: string;
-            /** @description The siteswap the fact is about */
-            notation: string;
-            title: string;
-        };
-        TriviaFieldsBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/TriviaFieldsBody.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            imageCredit?: string;
-            imagePath?: string;
-            imageSource?: string;
-            linkUrl?: string;
-            /** @description The siteswap the fact is about */
-            notation: string;
-            title: string;
-        };
-        UserOutputBody: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/UserOutputBody.json
-             */
-            readonly $schema?: string;
-            /** @description When the account was created */
-            createdAt: string;
-            /** @description User email */
-            email: string;
-            /** @description User id */
-            id: string;
-            /** @description May use the admin panel */
-            isAdmin: boolean;
-            /** @description Public handle */
-            username: string;
-        };
-        VanillaSiteswap: Record<string, never>;
-        WeekSignupBody: {
-            /** Format: int64 */
-            signups: number;
-            /** @description The week's Monday, 00:00 UTC */
-            week: string;
-        };
-    };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+  schemas: {
+    AchievedGoalBody: {
+      /** @description Local date the goal was achieved, YYYY-MM-DD */
+      date: string
+      goal: components['schemas']['GoalBody']
+    }
+    ActivityBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/ActivityBody.json
+       */
+      readonly $schema?: string
+      /** @description Goals achieved within the range, oldest first */
+      achievements: components['schemas']['AchievedGoalBody'][]
+      /** @description Days with practice only, oldest first */
+      days: components['schemas']['DayActivityBody'][]
+      streak: components['schemas']['StreakBody']
+    }
+    AddSiteswapsBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/AddSiteswapsBody.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: int64
+       * @description How many tricks were appended; patterns already on the list are skipped
+       */
+      added: number
+      /** @description Appended patterns that went in as one of the user's named tricks for that siteswap */
+      reused: components['schemas']['ReusedTrickBody'][]
+    }
+    AdminFeedbackBody: {
+      createdAt: string
+      /** @description The address a sender without an account left, if any */
+      email: string | null
+      id: string
+      message: string
+      page: string
+      resolvedAt: string | null
+      userAgent: string
+      /** @description That account's email */
+      userEmail: string | null
+      /** @description The sender's account, if they were signed in */
+      username: string | null
+    }
+    AdminStatsBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/AdminStatsBody.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: int64
+       * @description Accounts that used the app in the last 24 hours
+       */
+      activeDay: number
+      /**
+       * Format: int64
+       * @description ... in the last 30 days
+       */
+      activeMonth: number
+      /**
+       * Format: int64
+       * @description ... in the last 7 days
+       */
+      activeWeek: number
+      /** Format: int64 */
+      banned: number
+      /**
+       * Format: int64
+       * @description Accounts created in the last 7 days
+       */
+      newWeek: number
+      /**
+       * Format: int64
+       * @description Accounts (not banned) that want emails about news
+       */
+      newsEmails: number
+      /** @description Sign-ups per week over the last year, oldest first */
+      signups: components['schemas']['WeekSignupBody'][]
+      /**
+       * Format: int64
+       * @description Accounts, the system account aside
+       */
+      users: number
+    }
+    AdminUserBody: {
+      bannedAt: string | null
+      createdAt: string
+      email: string
+      id: string
+      isAdmin: boolean
+      lastSeenAt: string | null
+      /**
+       * Format: int64
+       * @description Practice logs
+       */
+      logs: number
+      /** Format: int64 */
+      tricks: number
+      username: string
+    }
+    BarBody: {
+      /**
+       * @description gte is a target to reach, lte a limit to stay under
+       * @enum {string}
+       */
+      comparator: 'gte' | 'lte'
+      /** @enum {string} */
+      metric: 'catches' | 'duration'
+      /** @enum {string} */
+      side?: 'left' | 'right'
+      /**
+       * @description best/mean are how well it went; total/count are how much of it there was
+       * @enum {string}
+       */
+      stat: 'best' | 'mean' | 'total' | 'count'
+      /**
+       * Format: double
+       * @description Catches, or seconds for a duration bar
+       */
+      target: number
+    }
+    CellRef: {
+      /** Format: int64 */
+      col: number
+      /** Format: int64 */
+      row: number
+    }
+    Comparison: {
+      /** @enum {string} */
+      op: '<' | '<=' | '=' | '!=' | '>=' | '>'
+      /** Format: double */
+      value: number
+    }
+    CredentialsInputBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/CredentialsInputBody.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: email
+       * @description Account email
+       */
+      email: string
+      /** @description Account password */
+      password: string
+    }
+    CriterionBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/CriterionBody.json
+       */
+      readonly $schema?: string
+      bar: components['schemas']['BarBody']
+      id: string
+      trickId: string
+    }
+    DayActivityBody: {
+      /** @description Local date, YYYY-MM-DD */
+      date: string
+      /** Format: int64 */
+      logs: number
+      /**
+       * Format: double
+       * @description Time practiced: the longer of the day's ended sessions and its logged durations
+       */
+      seconds: number
+      /** Format: int64 */
+      sessions: number
+    }
+    DiagramCell: {
+      /** Format: int64 */
+      col: number
+      /** @description Horizontal corridor connector: none | left | right */
+      link: string
+      /** Format: int64 */
+      row: number
+      /** @description loop | throw | up | down | dot | empty */
+      symbol: string
+      /** @description Throw height when symbol is throw */
+      throw?: string
+    }
+    DiagramGrid: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/DiagramGrid.json
+       */
+      readonly $schema?: string
+      /** @description Rows of N cells each */
+      cells: (components['schemas']['DiagramCell'][] | null)[] | null
+      /**
+       * Format: int64
+       * @example 5
+       */
+      height: number
+      /**
+       * Format: int64
+       * @example 3
+       */
+      props: number
+      /** @description Ordered states (columns/rows of the matrix) */
+      states: components['schemas']['DiagramState'][] | null
+    }
+    DiagramPath: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/DiagramPath.json
+       */
+      readonly $schema?: string
+      /** @description Ordered cells to highlight */
+      cells: components['schemas']['CellRef'][] | null
+      /** @example 531 */
+      notation: string
+      /** @example true */
+      prime: boolean
+      /**
+       * Format: int64
+       * @example 3
+       */
+      props: number
+      /** @description State ids visited, in order */
+      states: string[] | null
+      /** @description Throw of each transition, in order */
+      throws: string[] | null
+    }
+    DiagramResult: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/DiagramResult.json
+       */
+      readonly $schema?: string
+      /** @description a siteswap transition diagram in string representation */
+      diagram: string
+      /**
+       * Format: int64
+       * @description Maximum throw height
+       * @example 5
+       */
+      height: number
+      /**
+       * Format: int64
+       * @description Number of props
+       * @example 3
+       */
+      props: number
+    }
+    DiagramState: {
+      /** @description Occupied beats, indexed by beat (0..height-1) */
+      bits: boolean[] | null
+      /**
+       * @description State notation, used as identifier
+       * @example 111
+       */
+      id: string
+      /**
+       * @description Display label for the state
+       * @example 111
+       */
+      label: string
+      /**
+       * Format: int64
+       * @description Number of props in this state
+       * @example 3
+       */
+      props: number
+    }
+    DiscoverBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/DiscoverBody.json
+       */
+      readonly $schema?: string
+      lists: components['schemas']['ListBody'][]
+      /**
+       * Format: int64
+       * @description How many lists match, across all pages
+       */
+      total: number
+    }
+    DueTrickBody: {
+      dueAt: string
+      /** Format: double */
+      ease: number | null
+      /** Format: int32 */
+      intervalDays: number | null
+      /** Format: int32 */
+      lapses: number
+      lastReviewedAt: string | null
+      trick: components['schemas']['TrickBody']
+    }
+    ErrorDetail: {
+      /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
+      location?: string
+      /** @description Error message text */
+      message?: string
+      /** @description The value at the given location */
+      value?: unknown
+    }
+    ErrorModel: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/ErrorModel.json
+       */
+      readonly $schema?: string
+      /**
+       * @description A human-readable explanation specific to this occurrence of the problem.
+       * @example Property foo is required but is missing.
+       */
+      detail?: string
+      /** @description Optional list of individual error details */
+      errors?: components['schemas']['ErrorDetail'][] | null
+      /**
+       * Format: uri
+       * @description A URI reference that identifies the specific occurrence of the problem.
+       * @example https://example.com/error-log/abc123
+       */
+      instance?: string
+      /**
+       * Format: int64
+       * @description HTTP status code
+       * @example 400
+       */
+      status?: number
+      /**
+       * @description A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+       * @example Bad Request
+       */
+      title?: string
+      /**
+       * Format: uri
+       * @description A URI reference to human-readable documentation for the error.
+       * @default about:blank
+       * @example https://example.com/errors/example
+       */
+      type: string
+    }
+    FeedbackCreateBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/FeedbackCreateBody.json
+       */
+      readonly $schema?: string
+      /** @description Where to answer, for a sender without an account; ignored when signed in */
+      email?: string
+      /** @description Client-generated UUIDv7 */
+      id: string
+      message: string
+      /** @description The app page it was sent from, e.g. /help */
+      page: string
+    }
+    Flags: {
+      Multiplex: boolean
+      Passing: boolean
+      Sync: boolean
+    }
+    GenerateResult: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/GenerateResult.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: int64
+       * @description Number of generated siteswaps
+       * @example 10
+       */
+      count: number
+      /**
+       * @description Comma-separated list of heights to exclude
+       * @example 1,2
+       */
+      exclude_heights: string
+      /** @description Notations in sorted order. Only set for streamed generation, where the patterns themselves went out in the batches: a client reorders what it already has instead of receiving every pattern twice. */
+      order?: string[] | null
+      /**
+       * @description Why no siteswaps were generated, when provably infeasible
+       * @example must-include heights sum to 9 but 3 props over period 2 sum to 6
+       */
+      reason?: string
+      /** @description List of generated siteswaps with entries */
+      siteswaps: components['schemas']['Siteswap'][] | null
+      /**
+       * @description Generation stopped at the requested limit, so further patterns may exist
+       * @example false
+       */
+      truncated?: boolean
+    }
+    'Get-tricks-by-id-criterion-suggestionResponse': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Get-tricks-by-id-criterion-suggestionResponse.json
+       */
+      readonly $schema?: string
+      /** @description Null when there is too little logged to suggest one */
+      bar: components['schemas']['BarBody']
+      /**
+       * Format: double
+       * @description The user's best ever, for context
+       */
+      best: number | null
+      /**
+       * Format: int64
+       * @description How many sessions the suggestion is read from
+       */
+      sessions: number
+      /**
+       * Format: double
+       * @description The median of their per-session bests
+       */
+      typical: number | null
+    }
+    'Get-tricks-for-siteswapResponse': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Get-tricks-for-siteswapResponse.json
+       */
+      readonly $schema?: string
+      /** @description Absent when the user has no trick for this pattern */
+      trick?: components['schemas']['TrickBody']
+    }
+    GoalBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/GoalBody.json
+       */
+      readonly $schema?: string
+      /** @description Marked achieved, or the current value meets the target */
+      achieved: boolean
+      /** @description When the goal was ticked off by hand, null when it never was */
+      achievedAt: string | null
+      /** @description When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and null while the goal is open */
+      achievedOn?: string
+      /**
+       * @description Null for a custom goal
+       * @enum {string|null}
+       */
+      comparator: 'gte' | 'lte' | null
+      createdAt: string
+      /**
+       * Format: double
+       * @description The goal's stat over all of the user's logs, null before any log
+       */
+      current: number | null
+      deadline: string | null
+      /** @description A custom goal's text, ticked off by hand; null for a stat goal */
+      description: string | null
+      /** @description The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203) */
+      estimated: boolean
+      id: string
+      /** @description The list this goal belongs to, null when it stands on its trick alone */
+      listId: string | null
+      /**
+       * @description A stat goal's metric; null for a custom goal
+       * @enum {string|null}
+       */
+      metric: 'catches' | 'duration' | null
+      /**
+       * Format: double
+       * @description How close the goal is, from 0 to 1 (1 once achieved)
+       */
+      progress: number
+      /**
+       * @description The hand whose logs the goal counts, null for every log
+       * @enum {string|null}
+       */
+      side: 'left' | 'right' | null
+      /**
+       * @description Null for a custom goal
+       * @enum {string|null}
+       */
+      stat: 'best' | 'mean' | 'total' | null
+      /**
+       * Format: double
+       * @description Null for a custom goal
+       */
+      target: number | null
+      trick: components['schemas']['GoalTrickBody']
+      trickId: string
+      updatedAt: string
+      /** Format: int32 */
+      windowSessions: number | null
+    }
+    GoalTrickBody: {
+      name: string | null
+      siteswap: string | null
+    }
+    GraphEdge: {
+      /**
+       * @description Source state
+       * @example 111
+       */
+      from: string
+      /**
+       * @description Concatenated throw label (multiplex throws are wrapped in brackets)
+       * @example 3
+       */
+      label: string
+      /**
+       * @description Throws performed during this transition
+       * @example [
+       *       "3"
+       *     ]
+       */
+      throws: string[] | null
+      /**
+       * @description Target state
+       * @example 111
+       */
+      to: string
+    }
+    GraphJSON: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/GraphJSON.json
+       */
+      readonly $schema?: string
+      /** @description Directed state transitions */
+      edges: components['schemas']['GraphEdge'][] | null
+      /** @description States of the graph */
+      nodes: components['schemas']['GraphNode'][] | null
+    }
+    GraphNode: {
+      /**
+       * @description State notation used as the node identifier
+       * @example 111
+       */
+      id: string
+      /**
+       * @description Display label for the node
+       * @example 111
+       */
+      label: string
+      /**
+       * Format: int64
+       * @description Number of props in this state
+       * @example 3
+       */
+      props: number
+    }
+    HealthOutputBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/HealthOutputBody.json
+       */
+      readonly $schema?: string
+      /**
+       * @description Service status
+       * @example healthy
+       */
+      status: string
+    }
+    ImportLogBody: {
+      /** @description The trick already has this result logged (same metric, value, and day); ignored on import */
+      duplicate?: boolean
+      /** @enum {string} */
+      metric: 'catches' | 'duration'
+      /** Format: date-time */
+      performedAt: string
+      /**
+       * Format: double
+       * @description Catches, or a duration in seconds
+       */
+      value: number
+    }
+    ImportPlanBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/ImportPlanBody.json
+       */
+      readonly $schema?: string
+      /** @description Rows that couldn't be read, and why */
+      skipped: components['schemas']['ImportSkipBody'][]
+      tricks: components['schemas']['ImportTrickBody'][]
+    }
+    ImportResultBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/ImportResultBody.json
+       */
+      readonly $schema?: string
+      /** Format: int64 */
+      linksAdded: number
+      /** Format: int64 */
+      logsAdded: number
+      /** Format: int64 */
+      tricksCreated: number
+      /**
+       * Format: int64
+       * @description Existing tricks that got logs
+       */
+      tricksUpdated: number
+    }
+    ImportSkipBody: {
+      /** Format: int64 */
+      line: number
+      reason: string
+    }
+    ImportTrickBody: {
+      existingName?: string
+      /** @description The user's trick the records go to; absent to create a new trick */
+      existingTrickId?: string
+      logs: components['schemas']['ImportLogBody'][]
+      name: string
+      /** @description Notes, added to the user's private note on the trick */
+      notes: string[]
+      /** @description Best-effort guess from the name; empty for none */
+      siteswap: string
+      /** @description Video links, added as media links */
+      videos: string[]
+    }
+    Item: {
+      /** @description A custom goal's text */
+      description?: string
+      /** @description Client-generated UUIDv7, used if the goal is created */
+      id: string
+      /** @description Instead of trickId: the user's trick for this siteswap (or a rotation of it), created if they have none */
+      siteswap?: string
+      /**
+       * Format: double
+       * @description A stat goal's target
+       */
+      target?: number
+      /** @description The trick the goal is on */
+      trickId?: string
+    }
+    LinkBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/LinkBody.json
+       */
+      readonly $schema?: string
+      id: string
+      /**
+       * @description source: where the trick is documented or taught; media: an animation or video of it
+       * @enum {string}
+       */
+      kind: 'source' | 'media'
+      label: string | null
+      url: string
+    }
+    ListBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/ListBody.json
+       */
+      readonly $schema?: string
+      /** @description One of the app's built-in lists */
+      builtIn: boolean
+      /** @description The list has goals and every one is achieved */
+      completed: boolean
+      createdAt: string
+      description: string | null
+      /** Format: int64 */
+      followerCount: number
+      /** @description Whether the current user follows this list */
+      following: boolean
+      /** Format: int64 */
+      forkCount: number
+      /** @description The list this one was forked from, if the current user can still read it */
+      forkedFrom?: components['schemas']['ListRefBody']
+      goals: components['schemas']['GoalBody'][]
+      /** @description A Phosphor icon name, or a single emoji shown as it is */
+      icon: string | null
+      id: string
+      /** Format: int64 */
+      itemCount: number
+      name: string
+      /** @description Whether the current user owns, and so can edit, this list */
+      owned: boolean
+      /** @description The owner's username */
+      owner: string
+      /**
+       * Format: double
+       * @description Mean of the goals' progress, 0 to 1
+       */
+      relativeCompletion: number
+      /**
+       * Format: double
+       * @description Share of the list's goals achieved, 0 to 1
+       */
+      totalCompletion: number
+      updatedAt: string
+      /**
+       * @description shared: anyone with the link can read it, but it is listed nowhere
+       * @enum {string}
+       */
+      visibility: 'private' | 'shared' | 'public'
+    }
+    ListEntryBody: {
+      /** @description The goals the list sets on this trick, oldest first */
+      goals: components['schemas']['GoalBody'][]
+      /** @description Opaque sort key; send a neighbour's key back to move an item next to it */
+      position: string
+      trick: components['schemas']['TrickBody']
+    }
+    ListRefBody: {
+      id: string
+      name: string
+    }
+    LoginOutputBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/LoginOutputBody.json
+       */
+      readonly $schema?: string
+      /** @description User email */
+      email: string
+      /** @description User id */
+      id: string
+    }
+    MetricStatsBody: {
+      /** Format: double */
+      best: number | null
+      /** @description When the best was first set */
+      bestAt: string | null
+      lastPracticedAt: string | null
+      /** Format: double */
+      longestRun: number | null
+      /** Format: double */
+      mean: number | null
+      /**
+       * @description What the rollup measures
+       * @enum {string}
+       */
+      metric: 'catches' | 'duration'
+      /**
+       * Format: double
+       * @description The median attempt of the last ten logs: the current level, steady against a fluke; nil for the record across a pattern
+       */
+      recentMedian: number | null
+      /** Format: int64 */
+      totalAttempts: number
+      /**
+       * Format: double
+       * @description Cumulative sum of logged values (e.g. total catches); nil when no log recorded a value
+       */
+      totalValue: number | null
+    }
+    NoteBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/NoteBody.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: int32
+       * @description The user's own difficulty rating, 1-10
+       */
+      difficulty: number | null
+      note: string | null
+      updatedAt: string | null
+    }
+    'Patch-goals-by-idRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-goals-by-idRequest.json
+       */
+      readonly $schema?: string
+      /** @enum {string} */
+      comparator?: 'gte' | 'lte'
+      /** Format: date-time */
+      deadline?: string
+      /** @description A custom goal's new text */
+      description?: string
+      /**
+       * @description A stat goal's new stat, comparator and target
+       * @enum {string}
+       */
+      stat?: 'best' | 'mean' | 'total'
+      /** Format: double */
+      target?: number
+      /** Format: int32 */
+      windowSessions?: number
+    }
+    'Patch-lists-by-idRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-lists-by-idRequest.json
+       */
+      readonly $schema?: string
+      /** @description Empty clears it */
+      description?: string
+      /** @description Empty clears it */
+      icon?: string
+      name?: string
+      /** @enum {string} */
+      visibility?: 'private' | 'shared' | 'public'
+    }
+    'Patch-practice-logs-by-idRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-practice-logs-by-idRequest.json
+       */
+      readonly $schema?: string
+      /** Format: int32 */
+      attempts: number
+      /**
+       * Format: double
+       * @description On a catches log: the run's time; left out, the log measures catches only
+       */
+      durationSeconds?: number
+      /** Format: double */
+      maxValue?: number
+      /** Format: double */
+      minValue?: number
+      /** Format: date-time */
+      performedAt: string
+      /** Format: double */
+      sumValue?: number
+    }
+    'Patch-practice-plan-entries-by-idRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-practice-plan-entries-by-idRequest.json
+       */
+      readonly $schema?: string
+      alarm?: boolean
+      /** @description Null clears the override, so the trick's criterion applies again */
+      bar: components['schemas']['BarBody']
+      note: string | null
+    }
+    'Patch-practice-plans-by-idRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-practice-plans-by-idRequest.json
+       */
+      readonly $schema?: string
+      /** @description Local day YYYY-MM-DD; null moves the plan back to the Up next queue */
+      scheduledFor: string | null
+    }
+    'Patch-practice-sessions-by-id-endRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-practice-sessions-by-id-endRequest.json
+       */
+      readonly $schema?: string
+      /** Format: date-time */
+      endedAt: string
+    }
+    'Patch-practice-sessions-by-id-pauseRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-practice-sessions-by-id-pauseRequest.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: date-time
+       * @description When the session was paused or resumed
+       */
+      at: string
+    }
+    'Patch-practice-sessions-by-id-resumeRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-practice-sessions-by-id-resumeRequest.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: date-time
+       * @description When the session was paused or resumed
+       */
+      at: string
+    }
+    'Patch-practice-sessions-by-id-timesRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-practice-sessions-by-id-timesRequest.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: date-time
+       * @description Required for an ended session, absent for a running one
+       */
+      endedAt?: string
+      /** Format: date-time */
+      startedAt: string
+    }
+    'Patch-practice-sessions-by-idRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-practice-sessions-by-idRequest.json
+       */
+      readonly $schema?: string
+      location?: string
+      note?: string
+    }
+    'Patch-practice-template-entries-by-idRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-practice-template-entries-by-idRequest.json
+       */
+      readonly $schema?: string
+      alarm?: boolean
+      /** @description Null clears the override, so the trick's criterion applies again */
+      bar: components['schemas']['BarBody']
+      note: string | null
+    }
+    'Patch-practice-templates-by-idRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-practice-templates-by-idRequest.json
+       */
+      readonly $schema?: string
+      /** @description Null clears it */
+      description: string | null
+      /** @description Null clears it */
+      icon: string | null
+      name: string
+    }
+    'Patch-settingsRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-settingsRequest.json
+       */
+      readonly $schema?: string
+      /** @enum {string} */
+      colorScheme?: 'auto' | 'light' | 'dark'
+      newsEmails?: boolean
+      practiceReminders?: boolean
+      /** Format: int32 */
+      snoozeDays?: number
+      tourCompleted?: boolean
+    }
+    'Patch-tags-by-idRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-tags-by-idRequest.json
+       */
+      readonly $schema?: string
+      /** @description A palette color name; empty clears it */
+      color?: string
+      /** @description New tag name */
+      name?: string
+    }
+    'Patch-tricks-by-idRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Patch-tricks-by-idRequest.json
+       */
+      readonly $schema?: string
+      /** @description New trick name */
+      name: string
+    }
+    PatternCondition: {
+      field: string
+      /** @enum {string} */
+      op: '<' | '<=' | '=' | '!=' | '>=' | '>'
+      /** Format: double */
+      value: number
+    }
+    PatternConstraints: {
+      custom: components['schemas']['PatternCondition'][]
+      heightRange?: number[] | null
+      heights: {
+        [key: string]: string
+      }
+      modes: {
+        [key: string]: string
+      }
+      multiplex?: components['schemas']['Comparison']
+      period: components['schemas']['PeriodConstraint']
+    }
+    PatternStatsBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/PatternStatsBody.json
+       */
+      readonly $schema?: string
+      /** @description The canonical rotation the tricks' siteswaps share */
+      pattern: string
+      /** @description One per metric, over every trick for the pattern */
+      stats: components['schemas']['MetricStatsBody'][]
+      /**
+       * Format: int64
+       * @description How many tricks the record covers, this one included
+       */
+      trickCount: number
+      /** @description The user's other tricks for this pattern */
+      tricks: components['schemas']['TrickBody'][]
+    }
+    PeriodConstraint: {
+      /** @enum {string} */
+      mode: 'range' | 'values'
+      /** @enum {string} */
+      parity: 'any' | 'even' | 'odd'
+      range: number[]
+      values: number[]
+    }
+    PlanBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/PlanBody.json
+       */
+      readonly $schema?: string
+      /** @description What the plan's suggestions keep to (#147); absent for none */
+      constraints?: components['schemas']['TrickConstraints']
+      createdAt: string
+      id: string
+      location: string | null
+      note: string | null
+      scheduledFor: string | null
+      /** @description The template this plan was stamped from, if any */
+      templateId: string | null
+      updatedAt: string
+    }
+    PlanEntryBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/PlanEntryBody.json
+       */
+      readonly $schema?: string
+      /** Format: double */
+      achieved: number | null
+      /** @description Ring when a duration gate's target is crossed */
+      alarm: boolean
+      bar: components['schemas']['BarBody']
+      /** @description A limit that has been crossed */
+      breached: boolean | null
+      completedAt: string | null
+      /** @description Ticked off: by hand, skipped, or its target reached */
+      done: boolean
+      /** @description The bar is this entry's own, not the trick's criterion */
+      fromOverride: boolean
+      id: string
+      /** @description The bar is a budget to stay under rather than a target */
+      isLimit: boolean | null
+      /** @enum {string} */
+      kind: 'trick' | 'note' | 'review_slot'
+      note: string | null
+      /**
+       * Format: double
+       * @description Left to reach a target, or left of a limit's budget
+       */
+      remaining: number | null
+      /** Format: double */
+      ringsAt: number | null
+      skippedAt: string | null
+      trickId: string | null
+    }
+    'Post-admin-users-by-id-password-resetResponse': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-admin-users-by-id-password-resetResponse.json
+       */
+      readonly $schema?: string
+      /** @description The new password, shown only this once */
+      password: string
+    }
+    'Post-goals-batchRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-goals-batchRequest.json
+       */
+      readonly $schema?: string
+      /** @enum {string} */
+      comparator?: 'gte' | 'lte'
+      items: components['schemas']['Item'][] | null
+      /** @description A list of the user's to put every goal on; the tricks join the list */
+      listId?: string
+      /**
+       * @description The stat goals' metric, with stat and comparator; omit all three for custom goals
+       * @enum {string}
+       */
+      metric?: 'catches' | 'duration'
+      /** @description Take every other goal off the list (they stay on their tricks) */
+      replaceListGoals?: boolean
+      /** @enum {string} */
+      stat?: 'best' | 'mean' | 'total'
+    }
+    'Post-goals-by-id-achieveRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-goals-by-id-achieveRequest.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: date-time
+       * @description When it was achieved, if not just now
+       */
+      achievedAt?: string
+    }
+    'Post-goalsRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-goalsRequest.json
+       */
+      readonly $schema?: string
+      /** @enum {string} */
+      comparator?: 'gte' | 'lte'
+      /** Format: date-time */
+      deadline?: string
+      /** @description Instead of a stat target: a custom goal's text, which only the user ticks off */
+      description?: string
+      /** @description Client-generated UUIDv7 */
+      id: string
+      /** @description A list of the user's the goal belongs to; its trick joins the list */
+      listId?: string
+      /**
+       * @description A stat goal's metric, with stat, comparator and target; omit all four for a custom goal
+       * @enum {string}
+       */
+      metric?: 'catches' | 'duration'
+      /**
+       * @description Count only the logs on this hand
+       * @enum {string}
+       */
+      side?: 'left' | 'right'
+      /** @enum {string} */
+      stat?: 'best' | 'mean' | 'total'
+      /** Format: double */
+      target?: number
+      trickId: string
+      /** Format: int32 */
+      windowSessions?: number
+    }
+    'Post-import-practice-csv-previewRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-import-practice-csv-previewRequest.json
+       */
+      readonly $schema?: string
+      /** @description The CSV file's contents */
+      csv: string
+      /** @description IANA time zone the records' dates are in; UTC by default */
+      tz?: string
+    }
+    'Post-import-practice-csvRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-import-practice-csvRequest.json
+       */
+      readonly $schema?: string
+      /** @description Tag for the new tricks, created if the user has none of that name; empty for none */
+      tag?: string
+      tricks: components['schemas']['ImportTrickBody'][] | null
+    }
+    'Post-lists-by-id-forkRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-lists-by-id-forkRequest.json
+       */
+      readonly $schema?: string
+      /** @description Client-generated UUIDv7 for the copy */
+      id: string
+    }
+    'Post-lists-by-id-items-by-trick-id-moveRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-lists-by-id-items-by-trick-id-moveRequest.json
+       */
+      readonly $schema?: string
+      /** @description Position of the item it should follow; omit to move to the start */
+      after?: string
+      /** @description Position of the item it should precede; omit to move to the end */
+      before?: string
+    }
+    'Post-lists-by-id-items-by-trick-id-moveResponse': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-lists-by-id-items-by-trick-id-moveResponse.json
+       */
+      readonly $schema?: string
+      position: string
+    }
+    'Post-lists-by-id-siteswapsRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-lists-by-id-siteswapsRequest.json
+       */
+      readonly $schema?: string
+      /** @description Patterns to append, in order */
+      notations: string[] | null
+    }
+    'Post-listsRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-listsRequest.json
+       */
+      readonly $schema?: string
+      description?: string
+      icon?: string
+      /** @description Client-generated UUIDv7 */
+      id: string
+      name: string
+      /**
+       * @default private
+       * @enum {string}
+       */
+      visibility: 'private' | 'shared' | 'public'
+    }
+    'Post-practice-logsRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-logsRequest.json
+       */
+      readonly $schema?: string
+      /** Format: int32 */
+      attempts: number
+      /**
+       * Format: double
+       * @description On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)
+       */
+      durationSeconds?: number
+      /** @enum {string} */
+      grain: 'observation' | 'summary'
+      /** @description Client-generated UUIDv7 */
+      id: string
+      /** Format: double */
+      maxValue?: number
+      /** @enum {string} */
+      metric: 'catches' | 'duration'
+      /** Format: double */
+      minValue?: number
+      /** Format: date-time */
+      performedAt: string
+      sessionId?: string
+      /**
+       * @description The hand a one-sided (even period) pattern was done on
+       * @enum {string}
+       */
+      side?: 'left' | 'right'
+      /** Format: double */
+      sumValue?: number
+      trickId: string
+    }
+    'Post-practice-plan-entries-by-id-moveRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-plan-entries-by-id-moveRequest.json
+       */
+      readonly $schema?: string
+      /** @description The entry it goes after; null for the top of the plan */
+      afterId: string | null
+      /** @description The entry it goes before; null for the bottom */
+      beforeId: string | null
+    }
+    'Post-practice-plan-entries-by-id-stateRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-plan-entries-by-id-stateRequest.json
+       */
+      readonly $schema?: string
+      /** @description RFC 3339, or null to un-tick */
+      completedAt: string | null
+      /** @description RFC 3339, or null to un-skip */
+      skippedAt: string | null
+    }
+    'Post-practice-plans-by-id-startRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-plans-by-id-startRequest.json
+       */
+      readonly $schema?: string
+      /** @description RFC 3339, client-supplied like every other session time */
+      startedAt: string
+    }
+    'Post-practice-plansRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-plansRequest.json
+       */
+      readonly $schema?: string
+      /** @description Client-generated UUIDv7 */
+      id: string
+      location?: string
+      note?: string
+      /** @description Local day YYYY-MM-DD; omit for the Up next queue */
+      scheduledFor?: string
+    }
+    'Post-practice-sessions-by-id-logsRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-sessions-by-id-logsRequest.json
+       */
+      readonly $schema?: string
+      /** @description Logs of the user's that belong to no session */
+      logIds: string[] | null
+    }
+    'Post-practice-sessions-by-id-planRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-sessions-by-id-planRequest.json
+       */
+      readonly $schema?: string
+      /** @description Only a total-duration bar can ring */
+      alarm?: boolean
+      /** @description This entry's own bar; omit to use the trick's criterion */
+      bar?: components['schemas']['BarBody']
+      /** @description Client-generated UUIDv7 */
+      id: string
+      /**
+       * @default trick
+       * @enum {string}
+       */
+      kind: 'trick' | 'note' | 'review_slot'
+      note?: string
+      trickId?: string
+    }
+    'Post-practice-sessionsRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-sessionsRequest.json
+       */
+      readonly $schema?: string
+      /** @description Client-generated UUIDv7 */
+      id: string
+      location?: string
+      note?: string
+      /** Format: date-time */
+      startedAt: string
+    }
+    'Post-practice-template-entries-by-id-moveRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-template-entries-by-id-moveRequest.json
+       */
+      readonly $schema?: string
+      /** @description The entry it goes after; null for the top */
+      afterId: string | null
+      /** @description The entry it goes before; null for the bottom */
+      beforeId: string | null
+    }
+    'Post-practice-templates-by-id-entriesRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-templates-by-id-entriesRequest.json
+       */
+      readonly $schema?: string
+      /** @description Only a total-duration bar can ring */
+      alarm?: boolean
+      /** @description This entry's own bar; omit to use the trick's criterion */
+      bar?: components['schemas']['BarBody']
+      /** @description Client-generated UUIDv7 */
+      id: string
+      /**
+       * @default trick
+       * @enum {string}
+       */
+      kind: 'trick' | 'note' | 'review_slot'
+      note?: string
+      trickId?: string
+    }
+    'Post-practice-templates-by-id-planRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-templates-by-id-planRequest.json
+       */
+      readonly $schema?: string
+      /** @description Client-generated UUIDv7 for the plan */
+      id: string
+      /** @description Local day YYYY-MM-DD; omit for the Up next queue, which must be free */
+      scheduledFor?: string
+    }
+    'Post-practice-templatesRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-practice-templatesRequest.json
+       */
+      readonly $schema?: string
+      description?: string
+      /** @description One trick entry per item of this list */
+      fromListId?: string
+      /** @description Copy the entries of this session's plan */
+      fromSessionId?: string
+      icon?: string
+      /** @description Client-generated UUIDv7 */
+      id: string
+      name: string
+    }
+    'Post-tagsRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-tagsRequest.json
+       */
+      readonly $schema?: string
+      /** @description A palette color name; omitted lets the app derive one */
+      color?: string
+      /** @description Client-generated UUIDv7 */
+      id: string
+      /** @description Tag name */
+      name: string
+    }
+    'Post-tricks-by-id-copyRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-tricks-by-id-copyRequest.json
+       */
+      readonly $schema?: string
+      /** @description Client-generated UUIDv7 for the copy */
+      id: string
+    }
+    'Post-tricks-by-id-linksRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-tricks-by-id-linksRequest.json
+       */
+      readonly $schema?: string
+      /** @description Client-generated UUIDv7 */
+      id: string
+      /** @enum {string} */
+      kind: 'source' | 'media'
+      label?: string
+      /** Format: uri */
+      url: string
+    }
+    'Post-tricks-by-id-mergeRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-tricks-by-id-mergeRequest.json
+       */
+      readonly $schema?: string
+      description?: string
+      /** Format: int32 */
+      difficulty?: number
+      /** @description Trick name; a trick needs a name, a siteswap, or both */
+      name?: string
+      /** Format: int32 */
+      numProps?: number
+      /** @description Siteswap notation; empty for none */
+      siteswap?: string
+      /** @description The tricks merged into it, deleted afterwards */
+      sources: string[] | null
+    }
+    'Post-tricks-by-id-referencesRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-tricks-by-id-referencesRequest.json
+       */
+      readonly $schema?: string
+      /** @description Client-generated UUIDv7 */
+      id: string
+      /** @enum {string} */
+      kind: 'variation' | 'prerequisite' | 'related'
+      /** @description The trick referred to; must be readable by the current user */
+      toTrickId: string
+    }
+    'Post-tricks-by-id-review-gradeRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-tricks-by-id-review-gradeRequest.json
+       */
+      readonly $schema?: string
+      /** @enum {string} */
+      grade: 'fail' | 'hard' | 'good' | 'easy'
+      /** @description Client-generated UUIDv7 for the grading */
+      id: string
+    }
+    'Post-tricksRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Post-tricksRequest.json
+       */
+      readonly $schema?: string
+      description?: string
+      /** Format: int32 */
+      difficulty?: number
+      /** @description Client-generated UUIDv7 */
+      id: string
+      /** @description Trick name; a trick needs a name, a siteswap, or both */
+      name?: string
+      /** Format: int32 */
+      numProps?: number
+      /** @description Siteswap notation; empty for none */
+      siteswap?: string
+    }
+    PracticeLogBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/PracticeLogBody.json
+       */
+      readonly $schema?: string
+      /** Format: int32 */
+      attempts: number
+      createdAt: string
+      /**
+       * Format: double
+       * @description On a catches log measured both ways: the time the run took, in seconds (#203); null for a log that measures one thing only
+       */
+      durationSeconds: number | null
+      grain: string
+      id: string
+      /** Format: double */
+      maxValue: number | null
+      metric: string
+      /** Format: double */
+      minValue: number | null
+      performedAt: string
+      sessionId: string | null
+      /**
+       * @description The hand a one-sided (even period) pattern was done on, null if not said
+       * @enum {string|null}
+       */
+      side: 'left' | 'right' | null
+      /** Format: double */
+      sumValue: number | null
+      trickId: string
+      updatedAt: string
+    }
+    PracticeSessionBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/PracticeSessionBody.json
+       */
+      readonly $schema?: string
+      /** @description What the session's suggestions keep to (#147); absent for none */
+      constraints?: components['schemas']['TrickConstraints']
+      createdAt: string
+      endedAt: string | null
+      id: string
+      location: string | null
+      note: string | null
+      /** @description Set while the session is paused */
+      pausedAt: string | null
+      /**
+       * Format: int32
+       * @description Total length of the session's finished pauses
+       */
+      pausedSeconds: number
+      startedAt: string
+      updatedAt: string
+    }
+    'Put-practice-sessions-by-id-constraintsRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Put-practice-sessions-by-id-constraintsRequest.json
+       */
+      readonly $schema?: string
+      constraints?: components['schemas']['TrickConstraints']
+    }
+    'Put-practice-templates-by-id-constraintsRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Put-practice-templates-by-id-constraintsRequest.json
+       */
+      readonly $schema?: string
+      constraints?: components['schemas']['TrickConstraints']
+    }
+    'Put-tricks-by-id-criterionRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Put-tricks-by-id-criterionRequest.json
+       */
+      readonly $schema?: string
+      bar: components['schemas']['BarBody']
+      /** @description Client-generated UUIDv7, used when the bar is new */
+      id: string
+    }
+    'Put-tricks-by-id-noteRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Put-tricks-by-id-noteRequest.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: int32
+       * @description Private difficulty rating; omit to clear
+       */
+      difficulty?: number
+      /** @description Private free-text note; blank clears it */
+      note?: string
+    }
+    'Put-tricks-by-id-rateRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Put-tricks-by-id-rateRequest.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: double
+       * @description The user's own rate for this trick, overriding both their measured runs and the pattern
+       */
+      catchesPerMinute: number
+    }
+    'Put-tricks-by-id-review-opt-outRequest': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Put-tricks-by-id-review-opt-outRequest.json
+       */
+      readonly $schema?: string
+      optedOut: boolean
+    }
+    'Put-tricks-by-id-snoozeResponse': {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Put-tricks-by-id-snoozeResponse.json
+       */
+      readonly $schema?: string
+      /** @description When the trick comes back into the suggestions */
+      until: string
+    }
+    ReferenceBody: {
+      /**
+       * @description outgoing: this trick refers to the other (its prerequisite, variation, ...); incoming: the other trick refers to this one
+       * @enum {string}
+       */
+      direction: 'outgoing' | 'incoming'
+      id: string
+      /** @enum {string} */
+      kind: 'variation' | 'prerequisite' | 'related'
+      /** @description The trick at the reference's other end */
+      trick: components['schemas']['TrickBody']
+    }
+    RegisterInputBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/RegisterInputBody.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: email
+       * @description Account email
+       */
+      email: string
+      /** @description Email the user about news such as new features */
+      newsEmails?: boolean
+      /** @description Account password */
+      password: string
+      /** @description Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique */
+      username: string
+    }
+    ReusedTrickBody: {
+      name: string
+      siteswap: string
+      trickId: string
+    }
+    ReviewBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/ReviewBody.json
+       */
+      readonly $schema?: string
+      /** @description The latest gradings, newest first */
+      history: components['schemas']['ReviewEventBody'][] | null
+      schedule: components['schemas']['ReviewScheduleBody']
+      /**
+       * Format: int64
+       * @description How many gradings there are in all
+       */
+      totalGradings: number
+      trickId: string
+    }
+    ReviewEventBody: {
+      /** Format: double */
+      achieved: number | null
+      dueAtAfter: string
+      /** Format: double */
+      easeAfter: number
+      /** @enum {string} */
+      grade: 'fail' | 'hard' | 'good' | 'easy'
+      gradedAt: string
+      id: string
+      /** Format: int32 */
+      intervalDaysAfter: number
+      logId: string | null
+      sessionId: string | null
+      /**
+       * @description Read from the session's logs, or given by hand
+       * @enum {string}
+       */
+      source: 'derived' | 'manual'
+      /** Format: double */
+      target: number | null
+    }
+    ReviewScheduleBody: {
+      dueAt: string
+      /** Format: double */
+      ease: number | null
+      /** Format: int32 */
+      intervalDays: number | null
+      /** Format: int32 */
+      lapses: number
+      lastReviewedAt: string | null
+      /** @description The user took this trick out of review */
+      optedOut: boolean
+    }
+    SettingsBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/SettingsBody.json
+       */
+      readonly $schema?: string
+      /**
+       * @description Light or dark mode, or auto to follow the system
+       * @enum {string}
+       */
+      colorScheme: 'auto' | 'light' | 'dark'
+      /** @description Email the user about news such as new features; never shared with third parties */
+      newsEmails: boolean
+      /** @description Remind the user, in the app and on the installed app's icon, on days they haven't practiced yet */
+      practiceReminders: boolean
+      /**
+       * Format: int32
+       * @description How many days snoozing a practice suggestion hides it
+       */
+      snoozeDays: number
+      /** @description Whether the user finished or dismissed the guided tour of the app; false shows it */
+      tourCompleted: boolean
+    }
+    Siteswap: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/Siteswap.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: double
+       * @description Estimated catches per minute of the pattern, for converting between a duration and a catch count
+       * @example 160
+       */
+      catches_per_minute?: number
+      /**
+       * Format: int64
+       * @description Catches in one period (round) of the pattern: every throw but gaps (0) and holds (2)
+       * @example 3
+       */
+      catches_per_period?: number
+      /** @description Composition of the siteswap, if not prime */
+      composition?: string[] | null
+      /**
+       * Format: double
+       * @description Difficulty heuristic of the pattern
+       * @example 3.5
+       */
+      difficulty?: number
+      /**
+       * @description Entry sequence for an excited siteswap, e.g., 5 for 561
+       * @example 5
+       */
+      entry?: string
+      /**
+       * @description Error message if invalid
+       * @example
+       */
+      error?: string
+      /**
+       * @description Exit sequence for an excited siteswap, e.g., 3 for 561
+       * @example 3
+       */
+      exit?: string
+      /** @description Flags indicating the type of siteswap (multiplex, sync, passing, etc.) */
+      flags: components['schemas']['Flags']
+      /** @description Full orbits of the siteswap, if applicable */
+      full_orbits?: components['schemas']['VanillaSiteswap'][] | null
+      /**
+       * @description The distinct throw heights the pattern uses, ascending
+       * @example [
+       *       1,
+       *       4
+       *     ]
+       */
+      heights?: number[] | null
+      /**
+       * @description The inverse siteswap pattern, if applicable
+       * @example 714
+       */
+      inverse?: string
+      /**
+       * @description Is the pattern excited
+       * @example true
+       */
+      is_excited?: boolean
+      /**
+       * @description Is the pattern prime
+       * @example false
+       */
+      is_prime?: boolean
+      /**
+       * @description Is each permutation of the pattern a valid siteswap
+       * @example false
+       */
+      is_scramble?: boolean
+      /**
+       * @description Is the pattern a single orbit (monorb)
+       * @example true
+       */
+      is_single_orbit?: boolean
+      /**
+       * Format: int64
+       * @description Number of jugglers
+       * @example 1
+       */
+      jugglers?: number
+      /**
+       * Format: int64
+       * @description Maximum height of throws
+       * @example 5
+       */
+      max_height?: number
+      /**
+       * Format: int64
+       * @description Highest number of props thrown or caught at the same time (0 for none)
+       * @example 0
+       */
+      multiplex?: number
+      /**
+       * @description Name of the siteswap pattern
+       * @example 5 ball half shower
+       */
+      name: string
+      /**
+       * @description Normalized siteswap pattern, if the original it not, e.g., 144
+       * @example 441
+       */
+      normalized?: string
+      /**
+       * @description Siteswap notation
+       * @example 3
+       */
+      notation: string
+      /** @description Orbits of the siteswap, if applicable */
+      orbits?: string[] | null
+      /**
+       * Format: int64
+       * @description Period of the pattern
+       * @example 3
+       */
+      period?: number
+      /**
+       * Format: int64
+       * @description Number of props
+       * @example 3
+       */
+      props?: number
+      /**
+       * @description List of states in the pattern
+       * @example [
+       *       "000",
+       *       "100"
+       *     ]
+       */
+      states?: unknown[] | null
+      /**
+       * @description Is the pattern valid
+       * @example true
+       */
+      valid: boolean
+    }
+    StatsSummaryBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/StatsSummaryBody.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: int64
+       * @description Practice sessions with at least one log
+       */
+      sessionsWithLogs: number
+      /**
+       * Format: int64
+       * @description Attempts across all entries (a summary entry counts its attempts)
+       */
+      totalAttempts: number
+      /**
+       * Format: int64
+       * @description Practice log entries
+       */
+      totalLogs: number
+      /**
+       * Format: int64
+       * @description Distinct tricks with at least one log
+       */
+      tricksPracticed: number
+    }
+    StreakBody: {
+      /**
+       * Format: int64
+       * @description Consecutive practice days up to today, or up to yesterday if today has none yet
+       */
+      current: number
+      /** Format: int64 */
+      longest: number
+      practicedToday: boolean
+    }
+    SuggestedTrickBody: {
+      lastPracticedAt: string | null
+      trick: components['schemas']['TrickBody']
+    }
+    TagAssignmentBody: {
+      tagId: string
+      trickId: string
+    }
+    TagBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TagBody.json
+       */
+      readonly $schema?: string
+      /** @description The tag's palette color, null when the app derives one from its id */
+      color: string | null
+      id: string
+      /** @description System tags (owned by no user) can't be renamed or deleted */
+      isFixed: boolean
+      name: string
+    }
+    TemplateBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TemplateBody.json
+       */
+      readonly $schema?: string
+      /** @description The training constraints (#147) its plans start with; absent for none */
+      constraints?: components['schemas']['TrickConstraints']
+      createdAt: string
+      description: string | null
+      /** @description A Phosphor icon name, like a list's */
+      icon: string | null
+      id: string
+      name: string
+      updatedAt: string
+    }
+    TemplateEntryBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TemplateEntryBody.json
+       */
+      readonly $schema?: string
+      /** @description Ring when a duration gate's target is crossed */
+      alarm: boolean
+      bar: components['schemas']['BarBody']
+      /** @description The bar is this entry's own, not the trick's criterion */
+      fromOverride: boolean
+      id: string
+      /** @enum {string} */
+      kind: 'trick' | 'note' | 'review_slot'
+      note: string | null
+      trickId: string | null
+    }
+    TrickBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TrickBody.json
+       */
+      readonly $schema?: string
+      createdAt: string
+      description: string | null
+      /**
+       * Format: int32
+       * @description Published difficulty, 1-10
+       */
+      difficulty: number | null
+      id: string
+      name: string | null
+      /** Format: int32 */
+      numProps: number | null
+      /** @description Whether the current user owns, and so can edit, this trick */
+      owned: boolean
+      /** @description What the trick's siteswap is like, for filtering; absent without a siteswap */
+      pattern?: components['schemas']['TrickPattern']
+      /**
+       * Format: int32
+       * @description How many props the trick takes: numProps if set, else its siteswap's prop count
+       */
+      props: number | null
+      /** @description Siteswap notation, if the trick is linked to one */
+      siteswap: string | null
+      updatedAt: string
+    }
+    TrickConstraints: {
+      difficulty: number[]
+      pattern: components['schemas']['PatternConstraints']
+      props: number[]
+      tagIds: string[]
+    }
+    TrickGraphBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TrickGraphBody.json
+       */
+      readonly $schema?: string
+      edges: components['schemas']['TrickGraphEdgeBody'][]
+      tricks: components['schemas']['TrickBody'][]
+    }
+    TrickGraphEdgeBody: {
+      /** @description The trick holding the reference */
+      from: string
+      id: string
+      /** @enum {string} */
+      kind: 'variation' | 'prerequisite' | 'related'
+      /** @description The trick it refers to: from's prerequisite, variation, or related trick */
+      to: string
+    }
+    TrickGroupBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TrickGroupBody.json
+       */
+      readonly $schema?: string
+      /** @description The canonical rotation their siteswaps share */
+      pattern: string
+      tricks: components['schemas']['TrickBody'][]
+    }
+    TrickInput: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TrickInput.json
+       */
+      readonly $schema?: string
+      description?: string
+      /** Format: int32 */
+      difficulty?: number
+      /** @description Trick name; a trick needs a name, a siteswap, or both */
+      name?: string
+      /** Format: int32 */
+      numProps?: number
+      /** @description Siteswap notation; empty for none */
+      siteswap?: string
+    }
+    TrickPattern: {
+      /** Format: double */
+      catchesPerMinute: number
+      /** Format: int64 */
+      catchesPerPeriod: number
+      /** @description The prime patterns a composite one is made of; empty for a prime one */
+      composition: string[]
+      /**
+       * Format: double
+       * @description The library's difficulty heuristic, not the trick's published difficulty
+       */
+      difficulty: number
+      /** @description The distinct throw heights, ascending */
+      heights: number[]
+      isExcited: boolean
+      isMultiplex: boolean
+      isPassing: boolean
+      isPrime: boolean
+      /** @description Every permutation of the throws is a valid siteswap */
+      isScramblable: boolean
+      isSync: boolean
+      /** Format: int64 */
+      jugglers: number
+      /** Format: int64 */
+      maxHeight: number
+      /**
+       * Format: int64
+       * @description Most props one hand throws at once; 1 without multiplex throws
+       */
+      multiplex: number
+      /** @description The orbit each prop travels, one notation per prop (531: 51, 3, 51); empty where the library does not split a pattern into orbits */
+      orbits: string[]
+      /** Format: int64 */
+      period: number
+      /** Format: int64 */
+      props: number
+    }
+    TrickRateBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TrickRateBody.json
+       */
+      readonly $schema?: string
+      /**
+       * Format: double
+       * @description The rate in force, null when the trick has none
+       */
+      catchesPerMinute: number | null
+      /**
+       * Format: double
+       * @description The rate the user set by hand, null when they have not
+       */
+      manual: number | null
+      /**
+       * Format: double
+       * @description From how long a run an estimated catch count is worth showing, in seconds
+       */
+      minEstimateSeconds: number
+      /**
+       * Format: double
+       * @description The shortest run worth converting, in seconds
+       */
+      minSeconds: number
+      /**
+       * Format: double
+       * @description The siteswap's own rate, shared by every user; null for a trick without a siteswap. The only rate a comparison between users may use
+       */
+      pattern: number | null
+      /**
+       * Format: double
+       * @description The rate the user's runs measured both ways show, null when they have none
+       */
+      runs: number | null
+      /**
+       * Format: int64
+       * @description How many runs the measured rate is based on
+       */
+      runsMeasured: number
+      /**
+       * @description Where the rate in force comes from: the siteswap, the user's own runs measured both ways, or a rate they set
+       * @enum {string}
+       */
+      source: 'none' | 'pattern' | 'runs' | 'manual'
+    }
+    TriviaBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TriviaBody.json
+       */
+      readonly $schema?: string
+      /** @description Loaded from the app's data, so it can't be edited or deleted */
+      builtin: boolean
+      description: string | null
+      id: string
+      /** @description Who to credit for the picture */
+      imageCredit: string | null
+      /** @description A picture the app serves, relative to its base URL (flags/towns/1115.png) */
+      imagePath: string | null
+      /** @description Where the original picture is, an http(s) URL */
+      imageSource: string | null
+      /** @description An http(s) URL, or a path within the app */
+      linkUrl: string | null
+      /** @description The pattern as the fact has it, which may be a rotation of the one asked for */
+      notation: string
+      title: string
+    }
+    TriviaCreateBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TriviaCreateBody.json
+       */
+      readonly $schema?: string
+      description?: string
+      /** @description Client-generated UUIDv7 */
+      id: string
+      imageCredit?: string
+      imagePath?: string
+      imageSource?: string
+      linkUrl?: string
+      /** @description The siteswap the fact is about */
+      notation: string
+      title: string
+    }
+    TriviaFieldsBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/TriviaFieldsBody.json
+       */
+      readonly $schema?: string
+      description?: string
+      imageCredit?: string
+      imagePath?: string
+      imageSource?: string
+      linkUrl?: string
+      /** @description The siteswap the fact is about */
+      notation: string
+      title: string
+    }
+    UserOutputBody: {
+      /**
+       * Format: uri
+       * @description A URL to the JSON Schema for this object.
+       * @example /api/v1/schemas/UserOutputBody.json
+       */
+      readonly $schema?: string
+      /** @description When the account was created */
+      createdAt: string
+      /** @description User email */
+      email: string
+      /** @description User id */
+      id: string
+      /** @description May use the admin panel */
+      isAdmin: boolean
+      /** @description Public handle */
+      username: string
+    }
+    VanillaSiteswap: Record<string, never>
+    WeekSignupBody: {
+      /** Format: int64 */
+      signups: number
+      /** @description The week's Monday, 00:00 UTC */
+      week: string
+    }
+  }
+  responses: never
+  parameters: never
+  requestBodies: never
+  headers: never
+  pathItems: never
 }
-export type $defs = Record<string, never>;
+export type $defs = Record<string, never>
 export interface operations {
-    "list-admin-feedback": {
-        parameters: {
-            query?: {
-                /** @description Include the resolved messages too */
-                resolved?: boolean;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminFeedbackBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-admin-feedback-by-id-resolved": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-admin-feedback-by-id-resolved": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-admin-stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminStatsBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-admin-users": {
-        parameters: {
-            query?: {
-                /** @description Matches emails and usernames */
-                q?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminUserBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-admin-users-by-id-ban": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-admin-users-by-id-ban": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-admin-users-by-id-password-reset": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Post-admin-users-by-id-password-resetResponse"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-auth-login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CredentialsInputBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    "Set-Cookie"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoginOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-auth-logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: {
-                session?: string;
-            };
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    "Set-Cookie"?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-auth-me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserOutputBody"];
-                };
-            };
-            /** @description Not logged in */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "post-auth-register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterInputBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    "Set-Cookie"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoginOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-diagram": {
-        parameters: {
-            query?: {
-                /** @description Number of props */
-                props?: number;
-                /** @description Maximum height of throws */
-                height?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DiagramResult"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-diagram-grid": {
-        parameters: {
-            query?: {
-                /** @description Number of props */
-                props?: number;
-                /** @description Maximum height of throws */
-                height?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DiagramGrid"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-diagram-path-by-pattern": {
-        parameters: {
-            query?: {
-                /** @description Maximum height of throws */
-                height?: number;
-            };
-            header?: never;
-            path: {
-                /** @description The siteswap pattern */
-                pattern: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DiagramPath"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-export-practice-logs-csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    "Content-Disposition"?: string;
-                    "Content-Type"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-feedback": {
-        parameters: {
-            query?: never;
-            header?: {
-                "User-Agent"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeedbackCreateBody"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-generate": {
-        parameters: {
-            query?: {
-                /** @description Number of props */
-                props?: number;
-                /** @description Height range */
-                height?: string;
-                /** @description Period range */
-                period?: string;
-                /** @description Multiplex number */
-                multiplex?: string;
-                /** @description Comma-separated list of heights to exclude */
-                exclude_heights?: string;
-                /** @description Comma-separated list of heights that must each appear (repeats mean required counts) */
-                must_heights?: string;
-                /** @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit. Types: include, exclude, only. */
-                filter?: string;
-                /** @description Sorting specification */
-                sorters?: string;
-                /** @description Stop after this many siteswaps; the response is then marked truncated */
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GenerateResult"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-goals": {
-        parameters: {
-            query?: {
-                trickId?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoalBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-goals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-goalsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoalBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-goals-batch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-goals-batchRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoalBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-goals-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-goals-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-goals-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoalBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-goals-by-id-achieve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Post-goals-by-id-achieveRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoalBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-goals-by-id-achieve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoalBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-graph": {
-        parameters: {
-            query?: {
-                /** @description Number of props */
-                props?: number;
-                /** @description Maximum height of throws */
-                height?: number;
-                /** @description Multiplex number */
-                multiplex?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GraphJSON"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-graph-by-pattern": {
-        parameters: {
-            query?: {
-                /** @description Merge parallel edges between the same pair of states */
-                compress?: boolean;
-            };
-            header?: never;
-            path: {
-                /** @description The siteswap pattern */
-                pattern: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GraphJSON"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthOutputBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-import-practice-csv": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-import-practice-csvRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImportResultBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-import-practice-csv-preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-import-practice-csv-previewRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ImportPlanBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-info-by-pattern": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The siteswap pattern to analyze */
-                pattern: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Siteswap"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-lists": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-lists": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-listsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-lists-discover": {
-        parameters: {
-            query?: {
-                /** @description Matches list names, case-insensitively */
-                q?: string;
-                /** @description popular: most followers plus forks first; recent: newest first */
-                sort?: "popular" | "recent";
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DiscoverBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-lists-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-lists-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-lists-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-lists-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-lists-by-id-follow": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-lists-by-id-follow": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-lists-by-id-fork": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-lists-by-id-forkRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-lists-by-id-goals-by-goal-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                goalId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-lists-by-id-goals-by-goal-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                goalId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-lists-by-id-items": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListEntryBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-lists-by-id-items-by-trick-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                trickId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-lists-by-id-items-by-trick-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                trickId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-lists-by-id-items-by-trick-id-move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                trickId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-lists-by-id-items-by-trick-id-moveRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Post-lists-by-id-items-by-trick-id-moveResponse"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-lists-by-id-siteswaps": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-lists-by-id-siteswapsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AddSiteswapsBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-practice-criteria": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CriterionBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-practice-logs": {
-        parameters: {
-            query?: {
-                /** @description Only this trick's logs; all of the user's logs without it */
-                trickId?: string;
-                /** @description Without trickId: only logs performed before this time, for the next page */
-                before?: string;
-                /** @description Without trickId: only the logs that belong to no session, oldest first, performed from after up to before */
-                sessionless?: boolean;
-                /** @description With sessionless: only logs performed at or after this time */
-                after?: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeLogBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-logsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeLogBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-practice-logs-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-practice-logs-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-practice-logs-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeLogBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-practice-plan-entries-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-practice-plan-entries-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-practice-plan-entries-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanEntryBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-plan-entries-by-id-move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-plan-entries-by-id-moveRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanEntryBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-plan-entries-by-id-state": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-plan-entries-by-id-stateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanEntryBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-practice-plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-plansRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-practice-plans-up-next": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-practice-plans-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-practice-plans-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-practice-plans-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-plans-by-id-start": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-plans-by-id-startRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeSessionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-practice-reviews-due": {
-        parameters: {
-            query?: {
-                limit?: number;
-                /** @description Keep to this practice session's training constraints, if it has any */
-                sessionId?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DueTrickBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-practice-sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeSessionBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-sessionsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeSessionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-practice-sessions-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeSessionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-practice-sessions-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-practice-sessions-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-practice-sessions-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeSessionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-practice-sessions-by-id-constraints": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Put-practice-sessions-by-id-constraintsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeSessionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-practice-sessions-by-id-end": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-practice-sessions-by-id-endRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeSessionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-practice-sessions-by-id-logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeLogBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-sessions-by-id-logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-sessions-by-id-logsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeLogBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-practice-sessions-by-id-pause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-practice-sessions-by-id-pauseRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeSessionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-practice-sessions-by-id-plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanEntryBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-sessions-by-id-plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-sessions-by-id-planRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanEntryBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-sessions-by-id-plan-fill-review-slots": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanEntryBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-sessions-by-id-plan-sort": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanEntryBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-practice-sessions-by-id-resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-practice-sessions-by-id-resumeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeSessionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-practice-sessions-by-id-times": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-practice-sessions-by-id-timesRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PracticeSessionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-practice-template-entries-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-practice-template-entries-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-practice-template-entries-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateEntryBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-template-entries-by-id-move": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-template-entries-by-id-moveRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateEntryBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-practice-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-templatesRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-practice-templates-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-practice-templates-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-practice-templates-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-practice-templates-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-practice-templates-by-id-constraints": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Put-practice-templates-by-id-constraintsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-practice-templates-by-id-entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateEntryBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-templates-by-id-entries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-templates-by-id-entriesRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TemplateEntryBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-practice-templates-by-id-plan": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-practice-templates-by-id-planRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlanBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-settingsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-stats-activity": {
-        parameters: {
-            query: {
-                /** @description First day, YYYY-MM-DD */
-                from: string;
-                /** @description Last day, YYYY-MM-DD */
-                to: string;
-                /** @description IANA time zone the days are counted in, e.g. Europe/Zurich */
-                tz?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-stats-summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StatsSummaryBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TagBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-tagsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TagBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-tags-assignments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TagAssignmentBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-tags-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-tags-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-tags-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TagBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-tricks": {
-        parameters: {
-            query?: {
-                /** @description owned: the user's own tricks; readable: also those on public lists and the user's lists */
-                scope?: "owned" | "readable";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-tricks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-tricksRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-tricks-duplicates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickGroupBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-tricks-for-siteswap": {
-        parameters: {
-            query: {
-                /** @description Siteswap notation */
-                siteswap: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Get-tricks-for-siteswapResponse"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-tricks-graph": {
-        parameters: {
-            query?: {
-                /** @description owned: relations touching the user's own tricks; readable: also those among the built-in and shared lists' tricks */
-                scope?: "owned" | "readable";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickGraphBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-tricks-least-recent": {
-        parameters: {
-            query?: {
-                limit?: number;
-                /** @description Leave out tricks the user snoozed in their suggestions */
-                excludeSnoozed?: boolean;
-                /** @description Keep to this practice session's training constraints, if it has any */
-                sessionId?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SuggestedTrickBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-tricks-same-pattern": {
-        parameters: {
-            query: {
-                /** @description Siteswap notation */
-                siteswap: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickGroupBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-tricks-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-tricks-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TrickInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-tricks-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-tricks-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-tricks-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-tricks-by-id-copy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-tricks-by-id-copyRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-tricks-by-id-criterion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CriterionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-tricks-by-id-criterion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Put-tricks-by-id-criterionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CriterionBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-tricks-by-id-criterion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-tricks-by-id-criterion-suggestion": {
-        parameters: {
-            query?: {
-                /** @description Suggest for one hand only; empty for both */
-                side?: "" | "left" | "right";
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Get-tricks-by-id-criterion-suggestionResponse"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-tricks-by-id-links": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LinkBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-tricks-by-id-links": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-tricks-by-id-linksRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LinkBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-tricks-by-id-links-by-link-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                linkId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-tricks-by-id-lists": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-tricks-by-id-merge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The trick that stays */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-tricks-by-id-mergeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-tricks-by-id-note": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NoteBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-tricks-by-id-note": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Put-tricks-by-id-noteRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NoteBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-tricks-by-id-pattern": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PatternStatsBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-tricks-by-id-rate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickRateBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-tricks-by-id-rate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Put-tricks-by-id-rateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickRateBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-tricks-by-id-rate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TrickRateBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-tricks-by-id-references": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReferenceBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-tricks-by-id-references": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-tricks-by-id-referencesRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-tricks-by-id-references-by-ref-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                refId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-tricks-by-id-review": {
-        parameters: {
-            query?: {
-                /** @description How many gradings to return */
-                history?: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-tricks-by-id-review-grade": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Post-tricks-by-id-review-gradeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-tricks-by-id-review-opt-out": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Put-tricks-by-id-review-opt-outRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-tricks-by-id-snooze": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Put-tricks-by-id-snoozeResponse"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-tricks-by-id-snooze": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-tricks-by-id-stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MetricStatsBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-tricks-by-id-tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TagBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-tricks-by-id-tags-by-tag-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                tagId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-tricks-by-id-tags-by-tag-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                tagId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-trivia": {
-        parameters: {
-            query: {
-                /** @description Facts about this pattern and its rotations */
-                siteswap: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriviaBody"][] | null;
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-trivia": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TriviaCreateBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriviaBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-trivia-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TriviaFieldsBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriviaBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-trivia-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
+  'list-admin-feedback': {
+    parameters: {
+      query?: {
+        /** @description Include the resolved messages too */
+        resolved?: boolean
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminFeedbackBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-admin-feedback-by-id-resolved': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-admin-feedback-by-id-resolved': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-admin-stats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminStatsBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-admin-users': {
+    parameters: {
+      query?: {
+        /** @description Matches emails and usernames */
+        q?: string
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AdminUserBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-admin-users-by-id-ban': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-admin-users-by-id-ban': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-admin-users-by-id-password-reset': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Post-admin-users-by-id-password-resetResponse']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-auth-login': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CredentialsInputBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LoginOutputBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-auth-logout': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        session?: string
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-auth-me': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserOutputBody']
+        }
+      }
+      /** @description Not logged in */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  'post-auth-register': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegisterInputBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          'Set-Cookie'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LoginOutputBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-diagram': {
+    parameters: {
+      query?: {
+        /** @description Number of props */
+        props?: number
+        /** @description Maximum height of throws */
+        height?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DiagramResult']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-diagram-grid': {
+    parameters: {
+      query?: {
+        /** @description Number of props */
+        props?: number
+        /** @description Maximum height of throws */
+        height?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DiagramGrid']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-diagram-path-by-pattern': {
+    parameters: {
+      query?: {
+        /** @description Maximum height of throws */
+        height?: number
+      }
+      header?: never
+      path: {
+        /** @description The siteswap pattern */
+        pattern: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DiagramPath']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-export-practice-logs-csv': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          'Content-Disposition'?: string
+          'Content-Type'?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': string
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-feedback': {
+    parameters: {
+      query?: never
+      header?: {
+        'User-Agent'?: string
+      }
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FeedbackCreateBody']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-generate': {
+    parameters: {
+      query?: {
+        /** @description Number of props */
+        props?: number
+        /** @description Height range */
+        height?: string
+        /** @description Period range */
+        period?: string
+        /** @description Multiplex number */
+        multiplex?: string
+        /** @description Comma-separated list of heights to exclude */
+        exclude_heights?: string
+        /** @description Comma-separated list of heights that must each appear (repeats mean required counts) */
+        must_heights?: string
+        /** @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit. Types: include, exclude, only. */
+        filter?: string
+        /** @description Sorting specification */
+        sorters?: string
+        /** @description Stop after this many siteswaps; the response is then marked truncated */
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GenerateResult']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-goals': {
+    parameters: {
+      query?: {
+        trickId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GoalBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-goals': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-goalsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GoalBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-goals-batch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-goals-batchRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GoalBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-goals-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-goals-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-goals-by-idRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GoalBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-goals-by-id-achieve': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['Post-goals-by-id-achieveRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GoalBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-goals-by-id-achieve': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GoalBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-graph': {
+    parameters: {
+      query?: {
+        /** @description Number of props */
+        props?: number
+        /** @description Maximum height of throws */
+        height?: number
+        /** @description Multiplex number */
+        multiplex?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GraphJSON']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-graph-by-pattern': {
+    parameters: {
+      query?: {
+        /** @description Merge parallel edges between the same pair of states */
+        compress?: boolean
+      }
+      header?: never
+      path: {
+        /** @description The siteswap pattern */
+        pattern: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['GraphJSON']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-health': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HealthOutputBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-import-practice-csv': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-import-practice-csvRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportResultBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-import-practice-csv-preview': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-import-practice-csv-previewRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportPlanBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-info-by-pattern': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The siteswap pattern to analyze */
+        pattern: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Siteswap']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-lists': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-lists': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-listsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-lists-discover': {
+    parameters: {
+      query?: {
+        /** @description Matches list names, case-insensitively */
+        q?: string
+        /** @description popular: most followers plus forks first; recent: newest first */
+        sort?: 'popular' | 'recent'
+        limit?: number
+        offset?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DiscoverBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-lists-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-lists-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-lists-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-lists-by-idRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-lists-by-id-follow': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-lists-by-id-follow': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-lists-by-id-fork': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-lists-by-id-forkRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-lists-by-id-goals-by-goal-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        goalId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-lists-by-id-goals-by-goal-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        goalId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-lists-by-id-items': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListEntryBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-lists-by-id-items-by-trick-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        trickId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-lists-by-id-items-by-trick-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        trickId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-lists-by-id-items-by-trick-id-move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        trickId: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-lists-by-id-items-by-trick-id-moveRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Post-lists-by-id-items-by-trick-id-moveResponse']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-lists-by-id-siteswaps': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-lists-by-id-siteswapsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['AddSiteswapsBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-practice-criteria': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CriterionBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-practice-logs': {
+    parameters: {
+      query?: {
+        /** @description Only this trick's logs; all of the user's logs without it */
+        trickId?: string
+        /** @description Without trickId: only logs performed before this time, for the next page */
+        before?: string
+        /** @description Without trickId: only the logs that belong to no session, oldest first, performed from after up to before */
+        sessionless?: boolean
+        /** @description With sessionless: only logs performed at or after this time */
+        after?: string
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeLogBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-logs': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-logsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeLogBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-practice-logs-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-practice-logs-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-practice-logs-by-idRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeLogBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-practice-plan-entries-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-practice-plan-entries-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-practice-plan-entries-by-idRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanEntryBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-plan-entries-by-id-move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-plan-entries-by-id-moveRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanEntryBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-plan-entries-by-id-state': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-plan-entries-by-id-stateRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanEntryBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-practice-plans': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-plans': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-plansRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-practice-plans-up-next': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-practice-plans-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-practice-plans-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-practice-plans-by-idRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-plans-by-id-start': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-plans-by-id-startRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeSessionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-practice-reviews-due': {
+    parameters: {
+      query?: {
+        limit?: number
+        /** @description Keep to this practice session's training constraints, if it has any */
+        sessionId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['DueTrickBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-practice-sessions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeSessionBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-sessions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-sessionsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeSessionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-practice-sessions-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeSessionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-practice-sessions-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-practice-sessions-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-practice-sessions-by-idRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeSessionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-practice-sessions-by-id-constraints': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Put-practice-sessions-by-id-constraintsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeSessionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-practice-sessions-by-id-end': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-practice-sessions-by-id-endRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeSessionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-practice-sessions-by-id-logs': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeLogBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-sessions-by-id-logs': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-sessions-by-id-logsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeLogBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-practice-sessions-by-id-pause': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-practice-sessions-by-id-pauseRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeSessionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-practice-sessions-by-id-plan': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanEntryBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-sessions-by-id-plan': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-sessions-by-id-planRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanEntryBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-sessions-by-id-plan-fill-review-slots': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanEntryBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-sessions-by-id-plan-sort': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanEntryBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-practice-sessions-by-id-resume': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-practice-sessions-by-id-resumeRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeSessionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-practice-sessions-by-id-times': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-practice-sessions-by-id-timesRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PracticeSessionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-practice-template-entries-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-practice-template-entries-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-practice-template-entries-by-idRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TemplateEntryBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-template-entries-by-id-move': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-template-entries-by-id-moveRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TemplateEntryBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-practice-templates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TemplateBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-templates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-templatesRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TemplateBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-practice-templates-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TemplateBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-practice-templates-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-practice-templates-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-practice-templates-by-idRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TemplateBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-practice-templates-by-id-constraints': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Put-practice-templates-by-id-constraintsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TemplateBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-practice-templates-by-id-entries': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TemplateEntryBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-templates-by-id-entries': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-templates-by-id-entriesRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TemplateEntryBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-practice-templates-by-id-plan': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-practice-templates-by-id-planRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PlanBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SettingsBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-settings': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-settingsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SettingsBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-stats-activity': {
+    parameters: {
+      query: {
+        /** @description First day, YYYY-MM-DD */
+        from: string
+        /** @description Last day, YYYY-MM-DD */
+        to: string
+        /** @description IANA time zone the days are counted in, e.g. Europe/Zurich */
+        tz?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ActivityBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-stats-summary': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['StatsSummaryBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-tags': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TagBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-tags': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-tagsRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TagBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-tags-assignments': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TagAssignmentBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-tags-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-tags-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-tags-by-idRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TagBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-tricks': {
+    parameters: {
+      query?: {
+        /** @description owned: the user's own tricks; readable: also those on public lists and the user's lists */
+        scope?: 'owned' | 'readable'
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-tricks': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-tricksRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-tricks-duplicates': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickGroupBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-tricks-for-siteswap': {
+    parameters: {
+      query: {
+        /** @description Siteswap notation */
+        siteswap: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Get-tricks-for-siteswapResponse']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-tricks-graph': {
+    parameters: {
+      query?: {
+        /** @description owned: relations touching the user's own tricks; readable: also those among the built-in and shared lists' tricks */
+        scope?: 'owned' | 'readable'
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickGraphBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-tricks-least-recent': {
+    parameters: {
+      query?: {
+        limit?: number
+        /** @description Leave out tricks the user snoozed in their suggestions */
+        excludeSnoozed?: boolean
+        /** @description Keep to this practice session's training constraints, if it has any */
+        sessionId?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SuggestedTrickBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-tricks-same-pattern': {
+    parameters: {
+      query: {
+        /** @description Siteswap notation */
+        siteswap: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickGroupBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-tricks-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-tricks-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TrickInput']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-tricks-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'patch-tricks-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Patch-tricks-by-idRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-tricks-by-id-copy': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-tricks-by-id-copyRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-tricks-by-id-criterion': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CriterionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-tricks-by-id-criterion': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Put-tricks-by-id-criterionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CriterionBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-tricks-by-id-criterion': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-tricks-by-id-criterion-suggestion': {
+    parameters: {
+      query?: {
+        /** @description Suggest for one hand only; empty for both */
+        side?: '' | 'left' | 'right'
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Get-tricks-by-id-criterion-suggestionResponse']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-tricks-by-id-links': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LinkBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-tricks-by-id-links': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-tricks-by-id-linksRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LinkBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-tricks-by-id-links-by-link-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        linkId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-tricks-by-id-lists': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': string[] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-tricks-by-id-merge': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description The trick that stays */
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-tricks-by-id-mergeRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-tricks-by-id-note': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NoteBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-tricks-by-id-note': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Put-tricks-by-id-noteRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['NoteBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-tricks-by-id-pattern': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PatternStatsBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-tricks-by-id-rate': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickRateBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-tricks-by-id-rate': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Put-tricks-by-id-rateRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickRateBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-tricks-by-id-rate': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TrickRateBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-tricks-by-id-references': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReferenceBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-tricks-by-id-references': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-tricks-by-id-referencesRequest']
+      }
+    }
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-tricks-by-id-references-by-ref-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        refId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'get-tricks-by-id-review': {
+    parameters: {
+      query?: {
+        /** @description How many gradings to return */
+        history?: number
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReviewBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-tricks-by-id-review-grade': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Post-tricks-by-id-review-gradeRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReviewBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-tricks-by-id-review-opt-out': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Put-tricks-by-id-review-opt-outRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReviewBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-tricks-by-id-snooze': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Put-tricks-by-id-snoozeResponse']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-tricks-by-id-snooze': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-tricks-by-id-stats': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MetricStatsBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-tricks-by-id-tags': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TagBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-tricks-by-id-tags-by-tag-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        tagId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-tricks-by-id-tags-by-tag-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+        tagId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-trivia': {
+    parameters: {
+      query: {
+        /** @description Facts about this pattern and its rotations */
+        siteswap: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TriviaBody'][] | null
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-trivia': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TriviaCreateBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TriviaBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-trivia-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TriviaFieldsBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['TriviaBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-trivia-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
 }

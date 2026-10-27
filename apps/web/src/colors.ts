@@ -245,12 +245,15 @@ export const timeSeriesColor: MantineColor = 'blue'
 /**
  * A trick's progression chart (#276): each day's best in the primary color
  * like the other time series, the record it adds up to in teal, and the
- * trend through them, a dashed gray, since it is a guide rather than data.
+ * trend through them, a dashed gray, since it is a guide rather than data,
+ * and the trick's goals in a hue of their own.
  */
 export const progressionColors = {
   day: timeSeriesColor,
   record: 'teal.7',
   trend: 'gray.6',
+  /** A "best" goal's target, a line across the chart, and the day the trend reaches it. */
+  goal: 'grape.6',
 } as const satisfies Record<string, MantineColor>
 
 /** The badge on a trick whose record has stopped moving: a cue, not an alarm. */

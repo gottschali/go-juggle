@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect } from 'storybook/test'
+import { statGoal } from '../../../.storybook/msw-handlers'
 import type { PracticeLog, TrickRate } from '../../api/types'
 import { TrickProgressionChart } from './TrickProgressionChart'
 
@@ -46,6 +47,12 @@ const rising = noise.flatMap((n, i) => {
   return [run(d, level), run(d, Math.round(level * 0.7)), run(d, Math.round(level * 0.5))]
 })
 
+// A trick's "best" goals: one met on the way, one still ahead with a deadline.
+const goals = [
+  { ...statGoal, id: 'goal-met', target: 100, achieved: true },
+  { ...statGoal, id: 'goal-open', target: 180, deadline: '2026-10-31' },
+]
+
 const meta = {
   component: TrickProgressionChart,
   tags: ['ai-generated'],
@@ -62,6 +69,37 @@ type Story = StoryObj<typeof meta>
 export const Rising: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText(/At this rate/)).toBeInTheDocument()
+  },
+}
+
+/**
+ * A trick with goals: each "best" goal is a line across the chart, and an
+ * open one gets the day the trend reaches it, against its deadline.
+ */
+export const WithGoals: Story = {
+  args: { goals },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Goal 180 catches: about/)).toHaveTextContent(/deadline/)
+  },
+}
+
+// A year and a half of practice: slow early on, then a run of progress lately.
+const history = Array.from({ length: 80 }, (_, i) => {
+  const d = i * 7 - 480
+  const level = i < 60 ? 30 + i * 0.5 + noise[i % noise.length] / 2 : 60 + (i - 60) * 5
+  return run(d, Math.round(level + noise[i % noise.length]))
+})
+
+/**
+ * A long history: the default three months fits the recent climb; a year
+ * or all of it shows where it came from and fits the trend through that.
+ */
+export const LongHistory: Story = {
+  args: { logs: history },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('All'))
+    await userEvent.click(canvas.getByText('Table'))
+    await expect(await canvas.findByRole('table')).toHaveTextContent('2025')
   },
 }
 
