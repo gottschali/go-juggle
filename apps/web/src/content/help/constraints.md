@@ -47,9 +47,9 @@ While the session has them:
 
 - Its **review slots** are filled only with tricks that keep to them.
 - The **review queue** and **"Haven't practiced in a while"** on the
-  practice page list only fitting tricks, marked *Constrained*.
+  practice page list only fitting tricks, marked _Constrained_.
 - The **trick pickers** put fitting tricks first and mark the rest
-  *outside constraints*.
+  _outside constraints_.
 
 Constraints guide, they don't forbid: you can still log any trick you
 like.

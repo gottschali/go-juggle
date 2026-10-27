@@ -867,7 +867,12 @@ export function TrickProgress({
         <Collapse expanded={chartOpen}>
           {chartOpen ? (
             <JugglingLoaderSuspense message="Loading chart...">
-              <TrickProgressionChart logs={logs} rate={rateQuery.data} />
+              <TrickProgressionChart
+                logs={logs}
+                rate={rateQuery.data}
+                goals={goalsQuery.data}
+                truncated={logs.length >= LOG_HISTORY}
+              />
             </JugglingLoaderSuspense>
           ) : null}
         </Collapse>
