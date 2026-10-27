@@ -243,6 +243,20 @@ export const activityAchievementColor = themeVar('yellow.6')
 export const timeSeriesColor: MantineColor = 'blue'
 
 /**
+ * A trick's progression chart (#276): each day's best in the primary color
+ * like the other time series, the record it adds up to in teal, and the
+ * trend through them, a dashed gray, since it is a guide rather than data.
+ */
+export const progressionColors = {
+  day: timeSeriesColor,
+  record: 'teal.7',
+  trend: 'gray.6',
+} as const satisfies Record<string, MantineColor>
+
+/** The badge on a trick whose record has stopped moving: a cue, not an alarm. */
+export const plateauColor: MantineColor = 'orange'
+
+/**
  * Throw heights on a canvas, roughly the Mantine "-5" shades the SVG graph
  * uses, indexed the same way (by height, modulo the length).
  */

@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Checkbox,
+  Collapse,
   Group,
   Menu,
   NumberInput,
@@ -24,12 +25,14 @@ import {
   DeleteIcon,
   DurationIcon,
   GoalIcon,
+  PlateauIcon,
   PracticeLogIcon,
+  ProgressionIcon,
   TrickListsIcon,
   UndoIcon,
 } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { trickQueries } from '../api/tricks'
@@ -61,11 +64,13 @@ import {
   type GoalPreset,
 } from '../lib/goals'
 import { isOneSided, type HandSide } from '../lib/handSide'
+import { dailyBests, plateau, primaryMetric } from '../lib/progression'
 import { invalidateGoals } from '../lib/invalidate'
 import { HandSidePicker } from './HandSide'
 import { LogsTable } from './PracticeLogTable'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { HelpLink } from './HelpLink'
+import { JugglingLoaderSuspense } from './JugglingLoader'
 import { LogPracticeForm } from './LogPracticeForm'
 import { ListIcon } from './ListIcon'
 import { MetricValueInput } from './MetricValueInput'
@@ -75,9 +80,15 @@ import {
   achievedColor,
   dangerColor,
   openGoalColor,
+  plateauColor,
   themeVar,
   warningTextColor,
 } from '../colors'
+
+// recharts is big, so the chart loads when it is first opened.
+const TrickProgressionChart = lazy(() =>
+  import('./charts/TrickProgressionChart').then((m) => ({ default: m.TrickProgressionChart })),
+)
 
 /**
  * Which list the goal belongs to: picking one puts the goal (and its
@@ -634,11 +645,13 @@ function perMetric(stats: MetricStats[], read: (s: MetricStats) => string | null
  */
 function TrickRecordCard({
   stats,
+  logs,
   pattern,
   patternTrickCount,
   rate,
 }: {
   stats: MetricStats[]
+  logs: PracticeLog[]
   pattern?: MetricStats[]
   patternTrickCount?: number
   rate?: TrickRate
@@ -711,9 +724,39 @@ function TrickRecordCard({
       <Text size="xs" c="dimmed">
         Last practiced: {lastPracticed ? new Date(lastPracticed).toLocaleDateString() : 'never'}
       </Text>
+      <PlateauBadge logs={logs} rate={rate} />
     </Stack>
   )
 }
+
+/**
+ * A flag on a trick whose record has stood for weeks of practice without
+ * the days climbing towards it (#276): a cue to practise it differently.
+ */
+function PlateauBadge({ logs, rate }: { logs: PracticeLog[]; rate?: TrickRate }) {
+  const metric = primaryMetric(logs)
+  const flat = plateau(dailyBests(logs, metric, rate))
+  if (!flat) return null
+  return (
+    <Tooltip
+      label={`Your record of ${recordValue(metric, flat.record)} has stood since ${flat.since.toLocaleDateString()}, over ${flat.daysPractised} days of practice. Time to change how you practise it: shorter runs at a higher bar, a variation, or a break.`}
+      multiline
+      w={280}
+    >
+      <Badge
+        color={plateauColor}
+        leftSection={<PlateauIcon size={10} />}
+        style={{ alignSelf: 'flex-start' }}
+        mt={4}
+      >
+        Plateau
+      </Badge>
+    </Tooltip>
+  )
+}
+
+/** How many of a trick's logs to fetch: the history the progression chart draws. */
+const LOG_HISTORY = 500
 
 /** How many of a trick's logs show under its log form before "Show all". */
 const RECENT_LOGS = 5
@@ -762,9 +805,12 @@ export function TrickProgress({
   // and used for the estimate behind each.
   const rateQuery = useQuery(trickQueries.rate(trickId))
   const goalsQuery = useQuery(goalQueries.forTrick(trickId))
-  const logsQuery = useQuery(trickQueries.logs(trickId))
+  // Enough history for the progression chart and plateau check, not just the recent logs.
+  const logsQuery = useQuery(trickQueries.logs(trickId, LOG_HISTORY))
+  const [chartOpen, setChartOpen] = useState(false)
 
   const stats = statsQuery.data ?? []
+  const logs = logsQuery.data ?? []
 
   return (
     <>
@@ -783,14 +829,27 @@ export function TrickProgress({
             />
           </Group>
           <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
-          <RecentLogs logs={logsQuery.data ?? []} />
+          <RecentLogs logs={logs} />
         </Stack>
       </Paper>
 
       <Stack gap={4}>
-        <Text size="sm" fw={500}>
-          Records
-        </Text>
+        <Group gap={4} justify="space-between" w={{ base: '100%', sm: 'fit-content' }}>
+          <Text size="sm" fw={500}>
+            Records
+          </Text>
+          {logs.length > 0 ? (
+            <Button
+              size="compact-xs"
+              variant={chartOpen ? 'light' : 'subtle'}
+              leftSection={<ProgressionIcon size={12} />}
+              onClick={() => setChartOpen((o) => !o)}
+              aria-expanded={chartOpen}
+            >
+              Progress
+            </Button>
+          ) : null}
+        </Group>
         {rateQuery.data ? <TrickRateLine trickId={trickId} rate={rateQuery.data} /> : null}
         {stats.length === 0 ? (
           <Text size="xs" c="dimmed">
@@ -799,11 +858,19 @@ export function TrickProgress({
         ) : (
           <TrickRecordCard
             stats={stats}
+            logs={logs}
             pattern={patternQuery.data?.stats}
             patternTrickCount={patternQuery.data?.trickCount}
             rate={rateQuery.data}
           />
         )}
+        <Collapse expanded={chartOpen}>
+          {chartOpen ? (
+            <JugglingLoaderSuspense message="Loading chart...">
+              <TrickProgressionChart logs={logs} rate={rateQuery.data} />
+            </JugglingLoaderSuspense>
+          ) : null}
+        </Collapse>
       </Stack>
 
       <Stack gap={4} data-tour="goals">
