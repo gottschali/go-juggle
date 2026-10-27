@@ -107,6 +107,9 @@ export { WatchIcon as DurationIcon } from '@phosphor-icons/react/dist/icons/Watc
 // A trick's tempo: catches per unit of time, which converts one metric into the other.
 export { GaugeIcon as RateIcon } from '@phosphor-icons/react/dist/icons/Gauge'
 export { TimerIcon } from '@phosphor-icons/react/dist/icons/Timer'
+// A trick's progress over time (#276): its chart, and a record that has stopped moving.
+export { ChartLineUpIcon as ProgressionIcon } from '@phosphor-icons/react/dist/icons/ChartLineUp'
+export { ArrowsHorizontalIcon as PlateauIcon } from '@phosphor-icons/react/dist/icons/ArrowsHorizontal'
 // The full-screen practice timer, for logging run after run on a phone.
 export { FlowerLotusIcon as ZenIcon } from '@phosphor-icons/react/dist/icons/FlowerLotus'
 // Stepping through a session's plan, one trick at a time.
