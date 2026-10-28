@@ -182,7 +182,7 @@ func registerPlanRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 
 	// The "Up next" queue, made on first use. Its id is server-minted:
 	// the caller asked for the queue, not to create a plan, so it has no
-	// id of its own to offer (docs/adr/0002).
+	// id of its own to offer.
 	huma.Get(api, "/practice-plans/up-next", func(ctx context.Context, _ *struct{}) (*struct{ Body planBody }, error) {
 		user, _ := UserFromContext(ctx)
 		plan, err := plans.UpNext(ctx, user.ID)
@@ -301,7 +301,7 @@ func registerPlanRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 
 	// Laying the plan out as a warmup, asked for rather than automatic:
 	// an order the user has set by hand is not something to overwrite on
-	// its own (docs/adr/0002).
+	// its own.
 	huma.Post(api, "/practice-sessions/{id}/plan/sort", func(ctx context.Context, input *struct {
 		ID string `path:"id"`
 	}) (*struct{ Body []planEntryBody }, error) {

@@ -134,7 +134,7 @@ export const streakOffColor: MantineColor = 'gray.5'
 /** A practice session that is paused. */
 export const pausedColor: MantineColor = 'gray.5'
 
-// Practice plans, bars, and spaced repetition (docs/adr/0002)
+// Practice plans, bars, and spaced repetition
 /** A plan: a practice session that has not started yet. */
 export const plannedColor: MantineColor = 'indigo'
 /** A plan whose scheduled day has passed unused. */

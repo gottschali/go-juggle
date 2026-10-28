@@ -224,7 +224,7 @@ function EntryStateButtons({ entry, sessionId }: { entry: PlanEntry; sessionId: 
 /**
  * Fills the plan's review slots from the due queue. Asked for rather than
  * automatic: a plan that rewrote itself the moment it was opened would be
- * one the user could not trust (docs/adr/0002).
+ * one the user could not trust.
  */
 function FillReviewSlotsButton({ sessionId, slots }: { sessionId: string; slots: number }) {
   const queryClient = useQueryClient()
@@ -324,7 +324,7 @@ interface PlanEntriesProps {
  * A session's plan: its entries in order, each with the bar it is held to
  * and where the session stands against it. The same block serves a plan
  * that has not started and the session it becomes, because a plan is a
- * session without a start (docs/adr/0002).
+ * session without a start.
  */
 export function PlanEntries({
   sessionId,

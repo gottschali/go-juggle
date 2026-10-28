@@ -259,7 +259,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		// grades: every log is in by now, and the bar is measured over
 		// the session as a whole. Grading again changes nothing, so a
 		// retry of a failed end is safe, and a session whose logs are
-		// corrected afterwards is not graded twice (docs/adr/0002).
+		// corrected afterwards is not graded twice.
 		if _, err := reviews.GradeSession(ctx, user.ID, id); err != nil {
 			return nil, huma.Error500InternalServerError("the session ended, but grading its tricks for review failed", err)
 		}

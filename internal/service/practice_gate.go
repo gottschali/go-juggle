@@ -5,7 +5,7 @@ import (
 )
 
 // What a plan entry asks of a session, and whether the session has
-// delivered it (#119, docs/adr/0002). A bar is the four columns every
+// delivered it (#119). A bar is the four columns every
 // criterion carries -- metric, stat, comparator, target -- read against
 // one session's logs for one trick. The entry's own override if it has
 // one, the trick's practice_criterion otherwise.

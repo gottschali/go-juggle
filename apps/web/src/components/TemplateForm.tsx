@@ -87,7 +87,7 @@ interface NewTemplateModalProps {
 /**
  * Creates a template: by hand, from a session that went well, or from a
  * list. Seeding from either is a conversion, so the template is free to
- * diverge afterwards (docs/adr/0002).
+ * diverge afterwards.
  */
 export function NewTemplateModal({
   opened,

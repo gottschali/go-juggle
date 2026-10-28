@@ -7,7 +7,7 @@ import (
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 )
 
-// The spaced-repetition schedule (#84, docs/adr/0002). SM-2 in spirit:
+// The spaced-repetition schedule (#84). SM-2 in spirit:
 // an ease factor per trick, multiplied into the interval on every pass
 // and knocked down on a miss. Kept here as plain values with no database
 // and no clock of its own, so the arithmetic is testable on its own and

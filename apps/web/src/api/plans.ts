@@ -3,7 +3,7 @@ import { apiClient } from './client'
 import type { Bar, Plan, PlanEntry, PlanEntryKind, PracticeSession } from './types'
 
 /**
- * Practice plans: sessions that have not started (docs/adr/0002). The
+ * Practice plans: sessions that have not started. The
  * entries live under the session rather than the plan, because a session
  * stops being a plan the moment it starts while its entries carry on
  * mattering.
