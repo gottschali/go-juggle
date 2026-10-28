@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -27,12 +28,12 @@ func newListFixture(t *testing.T, n int) listFixture {
 	ctx := context.Background()
 	f.owner = createTestUser(t, q)
 	var err error
-	f.list, err = f.lists.Create(ctx, f.owner.ID, newTestUUID(t), ListFields{Name: uniqueName(t, "list"), Visibility: dbgen.ListVisibilityPrivate})
+	f.list, err = f.lists.Create(ctx, f.owner.ID, newTestUUID(t), ListFields{Name: "list", Visibility: dbgen.ListVisibilityPrivate})
 	if err != nil {
 		t.Fatalf("create list: %v", err)
 	}
-	for range n {
-		trick, err := f.tricks.Create(ctx, f.owner.ID, newTestUUID(t), named(uniqueName(t, "trick")))
+	for i := range n {
+		trick, err := f.tricks.Create(ctx, f.owner.ID, newTestUUID(t), named(fmt.Sprintf("trick %d", i)))
 		if err != nil {
 			t.Fatalf("create trick: %v", err)
 		}
@@ -189,11 +190,11 @@ func TestListService_VisibilityAndOwnership(t *testing.T) {
 
 	// Adding someone else's unreadable trick to your own list doesn't
 	// work either, so a list can't be used to smuggle in access.
-	hidden, err := f.tricks.Create(ctx, f.owner.ID, newTestUUID(t), named(uniqueName(t, "hidden")))
+	hidden, err := f.tricks.Create(ctx, f.owner.ID, newTestUUID(t), named("hidden"))
 	if err != nil {
 		t.Fatalf("create hidden trick: %v", err)
 	}
-	mine, err := f.lists.Create(ctx, other.ID, newTestUUID(t), ListFields{Name: uniqueName(t, "list"), Visibility: dbgen.ListVisibilityPrivate})
+	mine, err := f.lists.Create(ctx, other.ID, newTestUUID(t), ListFields{Name: "list", Visibility: dbgen.ListVisibilityPrivate})
 	if err != nil {
 		t.Fatalf("create other's list: %v", err)
 	}
@@ -213,7 +214,7 @@ func TestListService_PatchKeepsUnsetFields(t *testing.T) {
 	owner := createTestUser(t, q)
 
 	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
-		Name: uniqueName(t, "list"), Description: ptr("warmups"), Icon: ptr("Fire"), Visibility: dbgen.ListVisibilityPrivate,
+		Name: "list", Description: ptr("warmups"), Icon: ptr("Fire"), Visibility: dbgen.ListVisibilityPrivate,
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
@@ -324,7 +325,7 @@ func TestListService_AddSiteswapsReusesTricksAndSkipsMembers(t *testing.T) {
 	ctx := context.Background()
 
 	// A named trick for 441 already exists: saving the pattern reuses it.
-	name := uniqueName(t, "shower")
+	name := "shower"
 	named441, err := f.tricks.Create(ctx, f.owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "441"})
 	if err != nil {
 		t.Fatalf("create trick: %v", err)

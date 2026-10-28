@@ -122,8 +122,9 @@ db-destroy:
 seed:
 	$(DEVDB) seed
 
-# Go tests including the Postgres-backed ones, run against the container's
-# test database so they don't litter the dev data.
+# Go tests including the Postgres-backed ones. Each test gets a database of
+# its own (internal/db/dbtest), created from the container's test database
+# and dropped after, so they don't litter the dev data.
 test-db:
 	DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
 

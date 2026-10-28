@@ -17,7 +17,7 @@ func TestPlanService_SortEntriesWarmsUpFirst(t *testing.T) {
 
 	trick := func(name string, props int16) dbgen.Trick {
 		t.Helper()
-		n := uniqueName(t, name)
+		n := name
 		created, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &n, NumProps: &props})
 		if err != nil {
 			t.Fatalf("create %s: %v", name, err)

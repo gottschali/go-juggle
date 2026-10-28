@@ -3,32 +3,18 @@ package service
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"testing"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 )
 
-func testEmail(t *testing.T) string {
-	t.Helper()
-	return fmt.Sprintf("%x@example.test", newTestUUID(t).Bytes)
-}
-
-// testUsername is a username no other test uses: the random tail of a
-// UUIDv7, as its leading bytes are a timestamp tests share.
-func testUsername(t *testing.T) string {
-	t.Helper()
-	id := newTestUUID(t)
-	return fmt.Sprintf("u%x", id.Bytes[8:])
-}
-
 func TestAuthService_RegisterAndLogin(t *testing.T) {
 	q := newTestQueries(t)
 	auth := NewAuthService(q)
 	ctx := context.Background()
-	email := testEmail(t)
-	username := testUsername(t)
+	email := "ada@example.test"
+	username := "adalovelace"
 
 	registered, _, err := auth.Register(ctx, email, username, "correct horse")
 	if err != nil {
@@ -38,7 +24,7 @@ func TestAuthService_RegisterAndLogin(t *testing.T) {
 		t.Fatal("Register should store a hash, not the plaintext password")
 	}
 
-	if _, _, err := auth.Register(ctx, email, testUsername(t), "another password"); !errors.Is(err, ErrEmailTaken) {
+	if _, _, err := auth.Register(ctx, email, "gracehopper", "another password"); !errors.Is(err, ErrEmailTaken) {
 		t.Errorf("second Register with the same email = %v, want ErrEmailTaken", err)
 	}
 
@@ -60,7 +46,7 @@ func TestAuthService_RegisterAndLogin(t *testing.T) {
 	if _, _, err := auth.Login(ctx, email, "wrong password"); !errors.Is(err, ErrInvalidCredentials) {
 		t.Errorf("Login with a wrong password = %v, want ErrInvalidCredentials", err)
 	}
-	if _, _, err := auth.Login(ctx, testEmail(t), "correct horse"); !errors.Is(err, ErrInvalidCredentials) {
+	if _, _, err := auth.Login(ctx, "nobody@example.test", "correct horse"); !errors.Is(err, ErrInvalidCredentials) {
 		t.Errorf("Login with an unknown email = %v, want ErrInvalidCredentials", err)
 	}
 }
@@ -70,16 +56,16 @@ func TestAuthService_RegisterChecksUsernames(t *testing.T) {
 	auth := NewAuthService(q)
 	ctx := context.Background()
 
-	username := testUsername(t)
-	user, _, err := auth.Register(ctx, testEmail(t), username, "correct horse")
+	username := "adalovelace"
+	user, _, err := auth.Register(ctx, "ada@example.test", username, "correct horse")
 	if err != nil || user.Username != username {
 		t.Fatalf("Register = %+v, %v; want username %q", user, err, username)
 	}
 	// Taken case-insensitively.
-	if _, _, err := auth.Register(ctx, testEmail(t), strings.ToUpper(username), "correct horse"); !errors.Is(err, ErrUsernameTaken) {
+	if _, _, err := auth.Register(ctx, "grace@example.test", strings.ToUpper(username), "correct horse"); !errors.Is(err, ErrUsernameTaken) {
 		t.Errorf("Register with a taken username = %v, want ErrUsernameTaken", err)
 	}
-	if _, _, err := auth.Register(ctx, testEmail(t), "no", "correct horse"); !errors.Is(err, ErrInvalidUsername) {
+	if _, _, err := auth.Register(ctx, "grace@example.test", "no", "correct horse"); !errors.Is(err, ErrInvalidUsername) {
 		t.Errorf("Register with a too short username = %v, want ErrInvalidUsername", err)
 	}
 }
@@ -90,7 +76,7 @@ func TestAuthService_RegisterRejectsWeakPasswords(t *testing.T) {
 	ctx := context.Background()
 
 	for _, pw := range []string{"", "short", strings.Repeat("x", MaxPasswordLength+1)} {
-		if _, _, err := auth.Register(ctx, testEmail(t), testUsername(t), pw); !errors.Is(err, ErrWeakPassword) {
+		if _, _, err := auth.Register(ctx, "ada@example.test", "adalovelace", pw); !errors.Is(err, ErrWeakPassword) {
 			t.Errorf("Register with a %d-byte password = %v, want ErrWeakPassword", len(pw), err)
 		}
 	}
@@ -104,11 +90,10 @@ func TestAuthService_PasswordlessAccountsCantLogIn(t *testing.T) {
 	// The system account has no password hash, and neither do the accounts
 	// the usernames migration carried over, so Login has to reject them
 	// rather than treat a missing hash as a match.
-	email := testEmail(t)
 	user, err := q.CreateUser(ctx, dbgen.CreateUserParams{
 		ID:       newTestUUID(t),
-		Email:    email,
-		Username: testUsername(t),
+		Email:    "ada@example.test",
+		Username: "adalovelace",
 	})
 	if err != nil {
 		t.Fatalf("CreateUser: %v", err)
@@ -123,7 +108,7 @@ func TestAuthService_AuthenticateRoundTrip(t *testing.T) {
 	auth := NewAuthService(q)
 	ctx := context.Background()
 
-	user, token, err := auth.Register(ctx, testEmail(t), testUsername(t), "correct horse")
+	user, token, err := auth.Register(ctx, "ada@example.test", "adalovelace", "correct horse")
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -146,7 +131,7 @@ func TestAuthService_Logout(t *testing.T) {
 	auth := NewAuthService(q)
 	ctx := context.Background()
 
-	_, token, err := auth.Register(ctx, testEmail(t), testUsername(t), "correct horse")
+	_, token, err := auth.Register(ctx, "ada@example.test", "adalovelace", "correct horse")
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
