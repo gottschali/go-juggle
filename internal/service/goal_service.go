@@ -236,6 +236,7 @@ func (s *GoalService) Update(ctx context.Context, owner, id pgtype.UUID, p Updat
 		Deadline:       optionalTimestamptz(p.Deadline),
 		UpdatedAt:      now,
 		UpdatedBy:      owner,
+		Milestone:      milestone,
 	})
 	if err != nil {
 		return dbgen.Goal{}, fmt.Errorf("goal: update: %w", err)

@@ -33,7 +33,7 @@ Add an entry per release at the top, e.g.
 - **Goals by achievement date.** Sort your goals by when you reached them.
 - **Warm up first.** A plan can lay itself out as a session is practised: a prerequisite before the trick that needs it, otherwise the fewest props first.
 - **Review slots fall back to Up next.** Nothing due no longer means an empty slot while tricks wait in the queue, and a queued trick is no longer suggested as stale.
-- **Fixed:** a bar with no hand named counts both hands' logs, not whichever side came first. Reordering a plan or a list works on a phone. A plan row no longer says the bar twice. The animator stopped covering what came after it. The trivia dialog fits a phone. Deleting a trick takes its goals with it.
+- **Fixed:** a bar with no hand named counts both hands' logs, not whichever side came first. Reordering a plan or a list works on a phone. A plan row no longer says the bar twice. The animator stopped covering what came after it. The trivia dialog fits a phone. Deleting a trick takes its goals with it. A goal with a target can be made a milestone, and editing one keeps it a milestone.
 - **Plan a session.** Lay out what you mean to practise on a day, in order, then start it: what you planned is what you log against.
 - **Up next.** Put a trick on the queue from its page, from the review list or from the suggestions, and it waits for your next session.
 - **Routines.** Keep a plan you run again (warmup, the tricks you are working on, a cooldown), or save a session you liked as one.
