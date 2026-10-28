@@ -52,6 +52,9 @@ tmp/
 /apps/web/public/wasm/
 /packages/*/node_modules/
 /tools/*/node_modules/
+# The web app's build (`make frontend`; Vite's outDir): index.html, the
+# service worker and manifest, and assets/, Vite's content-hashed JS and CSS
+# chunks, one per lazily loaded page. The Go server serves it.
 /static/app/
 
 # Local literature/reference material (papers, notes) - not source controlled
