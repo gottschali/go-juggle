@@ -139,7 +139,7 @@ func (s *seeder) goals(ctx context.Context, owner pgtype.UUID, tricksByName map[
 	}
 
 	catches := func(stat dbgen.GoalStat, target float64) *service.GoalTarget {
-		return &service.GoalTarget{Metric: dbgen.MetricCatches, Stat: stat, Comparator: dbgen.ComparatorGte, Target: target}
+		return &service.GoalTarget{Metric: dbgen.MetricCatches, Stat: stat, Target: target}
 	}
 	window := int32(5)
 	deadline := time.Now().AddDate(0, 1, 0)
@@ -156,7 +156,7 @@ func (s *seeder) goals(ctx context.Context, owner pgtype.UUID, tricksByName map[
 		}, trick: trickShower},
 		{params: service.CreateGoalParams{Target: catches(dbgen.GoalStatBest, 31), TrickListID: warmup.ID}, trick: trick531},
 		{params: service.CreateGoalParams{Target: &service.GoalTarget{
-			Metric: dbgen.MetricDuration, Stat: dbgen.GoalStatTotal, Comparator: dbgen.ComparatorGte, Target: 600,
+			Metric: dbgen.MetricDuration, Stat: dbgen.GoalStatTotal, Target: 600,
 		}}, trick: trickBox},
 		{params: service.CreateGoalParams{Description: &backcrosses}, trick: trickBackcrosses, achieved: true},
 	}
@@ -173,7 +173,7 @@ func (s *seeder) goals(ctx context.Context, owner pgtype.UUID, tricksByName map[
 		}
 		if spec.milestone {
 			if _, err := goals.Update(ctx, owner, goal.ID, service.UpdateGoalParams{
-				Stat: spec.params.Target.Stat, Comparator: spec.params.Target.Comparator, Target: spec.params.Target.Target,
+				Stat: spec.params.Target.Stat, Target: spec.params.Target.Target,
 				Milestone: &milestone,
 			}); err != nil {
 				return fmt.Errorf("make the goal on %q a milestone: %w", spec.trick, err)
