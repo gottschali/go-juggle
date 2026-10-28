@@ -38,7 +38,7 @@ export default defineConfig({
       // Playwright passes its own environment through to the server, so a
       // DATABASE_URL in scope gives the run the DB-backed routes (auth,
       // tricks, lists) and migrates on startup -- that is how CI's e2e job
-      // and `make e2e-db` work. Without one the server still boots, serving
+      // and `make e2e` (its second run) work. Without one the server still boots, serving
       // only the siteswap endpoints.
       command: 'cd ../.. && go run ./cmd/server',
       url: `http://127.0.0.1:${BACKEND_PORT}/api/v1/health`,
