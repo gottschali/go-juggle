@@ -7,7 +7,7 @@ avg_digits() {
 
 
 plz_transition() {
-    input="data/Siteswap-Postleitzahlen.csv"
+    input="cmd/postleitzahlen/data/Siteswap-Postleitzahlen.csv"
     for avg in {1..9}; do
         echo "=== Average $avg ==="
         cat "$input" | cut -d "," -f 1 | awk -v target="$avg" '{
