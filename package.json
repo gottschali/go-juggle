@@ -4,15 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "format": "prettier --write apps packages",
-    "lint": "prettier --check apps packages && pnpm -r run lint",
+    "format": "prettier --write apps packages tools",
+    "lint": "prettier --check apps packages tools && pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:update": "pnpm -r run test -u"
   },
   "devDependencies": {
-    "openapi-typescript": "^7.13.0",
-    "prettier": "^3.9.10",
-    "typescript": "~6.0.3"
+    "prettier": "^3.9.10"
   }
 }

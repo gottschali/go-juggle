@@ -51,6 +51,7 @@ tmp/
 /apps/web/dist/
 /apps/web/public/wasm/
 /packages/*/node_modules/
+/tools/*/node_modules/
 /static/app/
 
 # Local literature/reference material (papers, notes) - not source controlled

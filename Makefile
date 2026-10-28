@@ -161,10 +161,9 @@ docs-diff: bin/tbls
 # cmd/openapi builds the spec with dbgen.New(nil): building it only walks
 # route registration/reflection, never executes a query, so this needs no
 # live Postgres.
-# openapi-typescript is a root devDependency, not apps/web's, so `pnpm exec`
-# runs it beside the typescript ~6.0.3 pinned there: it prints its output with
-# the TypeScript compiler API (ts.factory), which typescript 7 -- the native
-# rewrite the workspace packages typecheck with -- no longer exports.
+# openapi-typescript lives in its own workspace package, tools/api-types,
+# beside the typescript 6 it prints its output with (ts.factory, which
+# typescript 7 no longer exports).
 # `set -e` is what makes a failed generation fail the target: without it the
 # recipe's exit status is `rm`'s, and ts-types-check below sees an unchanged
 # schema.ts and passes.
@@ -173,7 +172,7 @@ ts-types:
 	tmp="$$(mktemp)"; \
 	trap 'rm -f "$$tmp"' EXIT; \
 	go run ./cmd/openapi > "$$tmp"; \
-	pnpm exec openapi-typescript "$$tmp" -o apps/web/src/api/schema.ts
+	pnpm --filter @gojuggle/api-types exec openapi-typescript "$$tmp" -o "$(CURDIR)/apps/web/src/api/schema.ts"
 
 # Same restore-either-way approach as sqlc-check, here with a trap so a
 # generation that dies halfway does not leave a truncated schema.ts behind.
