@@ -55,7 +55,7 @@ export function EditGoalModal({
         milestone,
       }
       const input: UpdateGoalInput = stat
-        ? { ...keep, stat: goalStat, comparator: stat.comparator, target: Number(target) }
+        ? { ...keep, stat: goalStat, target: Number(target) }
         : { ...keep, description: description.trim() }
       return updateGoal(goal.id, input)
     },

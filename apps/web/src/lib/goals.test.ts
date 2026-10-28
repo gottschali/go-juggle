@@ -19,12 +19,8 @@ describe('goalPresets', () => {
 
   it('recognises a goal the trick already has', () => {
     const [flash] = goalPresets(3)
-    expect(
-      hasPreset([{ metric: 'catches', stat: 'best', comparator: 'gte', target: 3 }], flash),
-    ).toBe(true)
-    expect(
-      hasPreset([{ metric: 'catches', stat: 'mean', comparator: 'gte', target: 3 }], flash),
-    ).toBe(false)
+    expect(hasPreset([{ metric: 'catches', stat: 'best', target: 3 }], flash)).toBe(true)
+    expect(hasPreset([{ metric: 'catches', stat: 'mean', target: 3 }], flash)).toBe(false)
   })
 })
 
@@ -33,7 +29,6 @@ describe('goalCurrent', () => {
     ({
       metric: 'catches',
       stat: 'best',
-      comparator: 'gte',
       target: 100,
       current: 57,
       estimated: false,
@@ -51,9 +46,7 @@ describe('goalCurrent', () => {
 
   it('has nothing to show without logs, or for a custom goal', () => {
     expect(goalCurrent(goal({ current: null }))).toBeNull()
-    expect(
-      goalCurrent(goal({ metric: null, stat: null, comparator: null, target: null })),
-    ).toBeNull()
+    expect(goalCurrent(goal({ metric: null, stat: null, target: null }))).toBeNull()
   })
 })
 

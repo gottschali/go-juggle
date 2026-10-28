@@ -223,8 +223,7 @@ export function goalLines(
 ): GoalLine[] {
   const lines: GoalLine[] = []
   for (const goal of goals) {
-    if (goal.stat !== 'best' || goal.comparator !== 'gte' || goal.target == null || !goal.metric)
-      continue
+    if (goal.stat !== 'best' || goal.target == null || !goal.metric) continue
     const target =
       goal.metric === metric
         ? goal.target

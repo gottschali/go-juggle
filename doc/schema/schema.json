@@ -2246,11 +2246,6 @@
           "nullable": true
         },
         {
-          "name": "comparator",
-          "type": "comparator",
-          "nullable": true
-        },
-        {
           "name": "target",
           "type": "numeric",
           "nullable": true
@@ -2314,6 +2309,12 @@
           "name": "trick_list_id",
           "type": "uuid",
           "nullable": true
+        },
+        {
+          "name": "milestone",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
         }
       ],
       "indexes": [
@@ -2375,14 +2376,13 @@
         {
           "name": "goal_kind_check",
           "type": "CHECK",
-          "def": "CHECK ((((description IS NULL) AND (metric IS NOT NULL) AND (stat IS NOT NULL) AND (comparator IS NOT NULL) AND (target IS NOT NULL)) OR ((description IS NOT NULL) AND (metric IS NULL) AND (stat IS NULL) AND (comparator IS NULL) AND (target IS NULL) AND (window_sessions IS NULL))))",
+          "def": "CHECK ((((description IS NULL) AND (metric IS NOT NULL) AND (stat IS NOT NULL) AND (target IS NOT NULL)) OR ((description IS NOT NULL) AND (metric IS NULL) AND (stat IS NULL) AND (target IS NULL) AND (window_sessions IS NULL))))",
           "table": "public.goal",
           "referenced_table": "",
           "columns": [
             "description",
             "metric",
             "stat",
-            "comparator",
             "target",
             "window_sessions"
           ]

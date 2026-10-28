@@ -124,7 +124,7 @@ func TestTrickService_Merge(t *testing.T) {
 
 	// Goals: an equal one on each (the source's achieved and on a list),
 	// and one only the source has.
-	catches := &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 8}
+	catches := &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Target: 8}
 	if _, err := goals.Create(ctx, owner.ID, CreateGoalParams{ID: newTestUUID(t), TrickID: target.ID, Target: catches}); err != nil {
 		t.Fatalf("goal: %v", err)
 	}

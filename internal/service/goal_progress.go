@@ -178,13 +178,10 @@ func goalProgress(g dbgen.Goal, stats []dbgen.TrickStatsRow, rate float64) GoalV
 		if own != nil {
 			view.Current = numericToFloat64(own.Best)
 		}
-		// The best run of either metric, whichever is better read in the
-		// goal's own: higher for a target, lower for a limit.
+		// The best run of either metric, whichever is higher read in the
+		// goal's own.
 		if est := read(otherValue(other, dbgen.GoalStatBest)); est != nil {
-			better := view.Current == nil ||
-				(g.Comparator.Comparator == dbgen.ComparatorLte && *est < *view.Current) ||
-				(g.Comparator.Comparator != dbgen.ComparatorLte && *est > *view.Current)
-			if better {
+			if view.Current == nil || *est > *view.Current {
 				view.Current, view.Estimated = est, true
 			}
 		}
@@ -232,11 +229,8 @@ func goalProgress(g dbgen.Goal, stats []dbgen.TrickStatsRow, rate float64) GoalV
 	switch {
 	case g.AchievedAt.Valid:
 		view.Achieved = true
-	case view.Current == nil:
-	case g.Comparator.Comparator == dbgen.ComparatorGte:
+	case view.Current != nil:
 		view.Achieved = *view.Current >= target
-	case g.Comparator.Comparator == dbgen.ComparatorLte:
-		view.Achieved = *view.Current <= target
 	}
 
 	switch {
@@ -244,11 +238,8 @@ func goalProgress(g dbgen.Goal, stats []dbgen.TrickStatsRow, rate float64) GoalV
 		view.Progress = 1
 	case view.Current == nil:
 		view.Progress = 0
-	case g.Comparator.Comparator == dbgen.ComparatorGte && target > 0:
+	case target > 0:
 		view.Progress = clamp01(*view.Current / target)
-	case g.Comparator.Comparator == dbgen.ComparatorLte && *view.Current > 0:
-		// Lower is better: halfway there at twice the target.
-		view.Progress = clamp01(target / *view.Current)
 	}
 	return view
 }
@@ -374,8 +365,7 @@ func achievedSince(g dbgen.Goal, logs []dbgen.PracticeLog, rate float64) (time.T
 				current = &n
 			}
 		}
-		now := current != nil && ((g.Comparator.Comparator == dbgen.ComparatorGte && *current >= target) ||
-			(g.Comparator.Comparator == dbgen.ComparatorLte && *current <= target))
+		now := current != nil && *current >= target
 		if now && !met {
 			since = l.PerformedAt.Time
 		}

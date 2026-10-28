@@ -368,16 +368,16 @@ func TestGoalConstraints(t *testing.T) {
 	trick := createTestTrick(t, db, owner, "goal-target")
 
 	insertGoal := `
-		INSERT INTO goal (id, user_id, trick_id, metric, stat, comparator, target, created_at, created_by, updated_at, updated_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $2, $8, $2)`
+		INSERT INTO goal (id, user_id, trick_id, metric, stat, target, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $2, $7, $2)`
 
 	t.Run("removed consistency stat rejected", func(t *testing.T) {
-		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "consistency", "gte", 0.9, time.Now())
+		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "consistency", 0.9, time.Now())
 		wantPgErrorCode(t, err, invalidTextRepresentation)
 	})
 
 	t.Run("valid goal succeeds", func(t *testing.T) {
-		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "best", "gte", 100, time.Now())
+		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "best", 100, time.Now())
 		if err != nil {
 			t.Fatalf("expected valid goal to succeed, got: %v", err)
 		}

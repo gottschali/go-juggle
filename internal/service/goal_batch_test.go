@@ -27,7 +27,7 @@ func TestGoalBatchService_Set(t *testing.T) {
 	}
 
 	params := GoalBatchParams{
-		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte,
+		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest,
 		ListID: list.ID,
 		Items: []GoalBatchItem{
 			{ID: newTestUUID(t), TrickID: cascade.ID, Target: 100},
@@ -68,13 +68,13 @@ func TestGoalBatchService_Set(t *testing.T) {
 	// Someone else's list, or an item without a trick, sets nothing.
 	other := createTestUser(t, q)
 	if _, err := batches.Set(ctx, other.ID, GoalBatchParams{
-		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte,
+		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest,
 		ListID: list.ID, Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "3", Target: 1}},
 	}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("someone else's list: err = %v, want ErrNotFound", err)
 	}
 	if _, err := batches.Set(ctx, owner.ID, GoalBatchParams{
-		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte,
+		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest,
 		Items: []GoalBatchItem{{ID: newTestUUID(t), Target: 1}, {ID: newTestUUID(t), Siteswap: "531", Target: 1}},
 	}); !errors.Is(err, ErrInvalidBatch) {
 		t.Errorf("item without a trick: err = %v, want ErrInvalidBatch", err)
@@ -100,7 +100,7 @@ func TestGoalBatchService_SetCustom(t *testing.T) {
 		t.Fatalf("create list: %v", err)
 	}
 	old, err := batches.Set(ctx, owner.ID, GoalBatchParams{
-		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, ListID: list.ID,
+		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, ListID: list.ID,
 		Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "1663", Target: 8}},
 	})
 	if err != nil {

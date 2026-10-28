@@ -674,7 +674,6 @@ type Goal struct {
 	TrickID        pgtype.UUID        `json:"trick_id"`
 	Metric         NullMetric         `json:"metric"`
 	Stat           NullGoalStat       `json:"stat"`
-	Comparator     NullComparator     `json:"comparator"`
 	Target         pgtype.Numeric     `json:"target"`
 	WindowSessions pgtype.Int4        `json:"window_sessions"`
 	Deadline       pgtype.Timestamptz `json:"deadline"`
