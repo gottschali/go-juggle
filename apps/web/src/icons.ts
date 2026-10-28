@@ -127,7 +127,7 @@ export { ArrowUUpLeftIcon as UndoIcon } from '@phosphor-icons/react/dist/icons/A
 /** Ten props or more: PropCountIcon draws up to nine, and past that just "many". */
 export { AsteriskIcon as ManyPropsIcon } from '@phosphor-icons/react/dist/icons/Asterisk'
 
-// Practice plans, criteria, and spaced repetition (docs/adr/0002)
+// Practice plans, criteria, and spaced repetition
 export { ClipboardTextIcon as PlanIcon } from '@phosphor-icons/react/dist/icons/ClipboardText'
 export { QueueIcon as UpNextIcon } from '@phosphor-icons/react/dist/icons/Queue'
 export { CalendarPlusIcon as ScheduleIcon } from '@phosphor-icons/react/dist/icons/CalendarPlus'

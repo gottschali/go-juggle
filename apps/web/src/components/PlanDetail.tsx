@@ -216,7 +216,7 @@ function PlanTemplateLink({ templateId }: { templateId: string | null }) {
  * A plan's page: the day it is for, what it asks of the session, and the
  * button that starts it. A plan is a practice session that has not
  * started, so starting it keeps its id and its entries: what was planned
- * is what gets logged against (docs/adr/0002).
+ * is what gets logged against.
  */
 export function PlanDetail({
   planId,

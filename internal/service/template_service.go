@@ -18,7 +18,7 @@ import (
 var ErrInvalidTemplate = errors.New("invalid practice template")
 
 // TemplateService wraps practice_template and its entries: the blueprint
-// a recurring session is stamped out of (#119, docs/adr/0002). A template
+// a recurring session is stamped out of (#119). A template
 // mirrors a plan without the run state, so its entries are the same
 // kinds, carry the same per-entry bar, and order the same way.
 type TemplateService struct {
@@ -36,7 +36,7 @@ func NewTemplateService(db TxBeginner, q *dbgen.Queries, tricks *TrickService) *
 
 // TemplateFields is a template's metadata. Sharing templates is intended
 // but not built, so there is no visibility to set: every template is
-// private (docs/adr/0002).
+// private.
 type TemplateFields struct {
 	Name        string
 	Description *string
@@ -372,8 +372,7 @@ func (s *TemplateService) FromSession(ctx context.Context, owner, sessionID, new
 
 // FromList seeds a template from a trick list: one trick entry per item,
 // in list order, with no bars. Seeding is a conversion and not a join,
-// so the template is free to diverge from the list afterwards
-// (docs/adr/0002).
+// so the template is free to diverge from the list afterwards.
 func (s *TemplateService) FromList(ctx context.Context, owner, listID, newID pgtype.UUID, f TemplateFields) (dbgen.PracticeTemplate, error) {
 	if err := f.validate(); err != nil {
 		return dbgen.PracticeTemplate{}, err
@@ -464,7 +463,7 @@ func (s *TemplateService) SetConstraints(
 // template it came from, beyond template_id recording where it began.
 //
 // The entries' ids are server-minted, since the client asked for the
-// template and not for a list of entries (docs/adr/0002).
+// template and not for a list of entries.
 func (s *TemplateService) Stamp(
 	ctx context.Context, owner, templateID, planID pgtype.UUID, scheduledFor *time.Time,
 ) (dbgen.PracticeSession, error) {

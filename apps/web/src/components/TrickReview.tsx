@@ -51,7 +51,7 @@ const when = (iso: string) =>
  * The trick's baseline bar: what counts as having practised it. It
  * decides a plan entry's doneness when the entry carries no bar of its
  * own, and it is always the one the review grade is read against, so an
- * easy warmup override cannot stretch the intervals (docs/adr/0002).
+ * easy warmup override cannot stretch the intervals.
  */
 function CriterionSection({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
@@ -342,7 +342,7 @@ function ReviewActions({ trickId, review }: { trickId: string; review: Review })
  * The trick page's review section, collapsed by default because it is
  * machinery rather than everyday reading: the bar, the schedule, the
  * gradings behind it, and the actions. A spaced-repetition schedule that
- * cannot be examined is impossible to trust or debug (docs/adr/0002).
+ * cannot be examined is impossible to trust or debug.
  */
 export function TrickReview({ trick }: { trick: Trick }) {
   const [opened, { toggle }] = useDisclosure(false)

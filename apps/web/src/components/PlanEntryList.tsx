@@ -56,7 +56,7 @@ import { TrickPicker } from './TrickPicker'
  * One ordered entry of a plan or a template: a trick to practise, a note
  * ("stretch 5 minutes"), or a review slot the scheduler fills. The two
  * tables are separate but their entries carry the same fields, so the
- * editor below serves both (docs/adr/0002).
+ * editor below serves both.
  */
 export interface PlanListEntry {
   id: string

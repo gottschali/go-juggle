@@ -11,7 +11,7 @@ import type {
 
 /**
  * Practice templates: the blueprint a recurring session is stamped out
- * of (docs/adr/0002). Same shape as a plan and its entries, minus the
+ * of. Same shape as a plan and its entries, minus the
  * progress, since a template has no session to read logs from.
  */
 

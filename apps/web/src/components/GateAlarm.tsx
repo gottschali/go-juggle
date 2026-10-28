@@ -15,7 +15,7 @@ function ring() {
 
 /**
  * The alarm on a plan entry's duration gate: ten minutes so the warmup
- * ends, fifteen so the work on the hard pattern stops (docs/adr/0002). A
+ * ends, fifteen so the work on the hard pattern stops. A
  * total duration is the one bar whose crossing the clock can predict, so
  * it is the one that can ring: this counts the entry's remaining budget
  * down and sounds when it is up.

@@ -5,7 +5,7 @@ import { sideLabel } from './handSide'
 
 /**
  * A bar is what counts as having practiced a trick: a metric, a statistic
- * over one session's logs, a comparator, and a target (docs/adr/0002). It
+ * over one session's logs, a comparator, and a target. It
  * appears as a trick's baseline criterion and as a plan entry's override,
  * and the comparator makes it one of two different things:
  *

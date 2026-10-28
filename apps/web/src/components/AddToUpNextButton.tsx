@@ -10,7 +10,7 @@ import { achievedColor, dangerColor } from '../colors'
 /**
  * Puts a trick on the "Up next" queue: the undated plan, created on
  * first use. #136's queue needs no table of its own, so queueing a trick
- * is appending to that plan (docs/adr/0002).
+ * is appending to that plan.
  */
 export function AddToUpNextButton({
   trickId,
