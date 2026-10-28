@@ -162,3 +162,69 @@ func TestGoalService_CustomGoal(t *testing.T) {
 		t.Fatalf("UnmarkAchieved = %+v, %v; want achieved_at cleared", unticked, err)
 	}
 }
+
+// A user may have MaxOpenMilestones milestones not yet achieved; an
+// achieved one frees its place, and an achieved goal can always become one.
+func TestGoalService_MilestoneLimit(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	goals := NewGoalService(q)
+	ctx := context.Background()
+
+	owner := createTestUser(t, q)
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "milestones")))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	yes, no := true, false
+	newGoal := func(text string) dbgen.Goal {
+		t.Helper()
+		g, err := goals.Create(ctx, owner.ID, CreateGoalParams{ID: newTestUUID(t), TrickID: trick.ID, Description: &text})
+		if err != nil {
+			t.Fatalf("Create %q: %v", text, err)
+		}
+		return g
+	}
+	milestone := func(g dbgen.Goal, on *bool) (dbgen.Goal, error) {
+		return goals.Update(ctx, owner.ID, g.ID, UpdateGoalParams{Description: &g.Description.String, Milestone: on})
+	}
+
+	var open []dbgen.Goal
+	for i := range MaxOpenMilestones {
+		g, err := milestone(newGoal(string(rune('a'+i))), &yes)
+		if err != nil || !g.Milestone {
+			t.Fatalf("milestone %d = %+v, %v; want a milestone", i, g, err)
+		}
+		open = append(open, g)
+	}
+	extra := newGoal("one too many")
+	if _, err := milestone(extra, &yes); !errors.Is(err, ErrTooManyMilestones) {
+		t.Fatalf("a sixth open milestone = %v, want ErrTooManyMilestones", err)
+	}
+	// Editing a milestone without touching the flag keeps it, and making
+	// one a milestone again is no new place.
+	if g, err := milestone(open[0], nil); err != nil || !g.Milestone {
+		t.Errorf("edit without milestone = %+v, %v; want it kept", g, err)
+	}
+	if _, err := milestone(open[0], &yes); err != nil {
+		t.Errorf("an existing milestone again = %v, want no error", err)
+	}
+
+	achieved := newGoal("done already")
+	if _, err := goals.MarkAchieved(ctx, owner.ID, achieved.ID, time.Now()); err != nil {
+		t.Fatalf("MarkAchieved: %v", err)
+	}
+	if _, err := milestone(achieved, &yes); err != nil {
+		t.Errorf("an achieved goal as a milestone = %v, want no error", err)
+	}
+
+	if _, err := goals.MarkAchieved(ctx, owner.ID, open[1].ID, time.Now()); err != nil {
+		t.Fatalf("MarkAchieved: %v", err)
+	}
+	if _, err := milestone(extra, &yes); err != nil {
+		t.Fatalf("a milestone once one was achieved = %v, want no error", err)
+	}
+	if g, err := milestone(open[2], &no); err != nil || g.Milestone {
+		t.Errorf("back to a plain goal = %+v, %v", g, err)
+	}
+}

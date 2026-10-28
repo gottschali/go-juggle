@@ -25,6 +25,7 @@ type goalBody struct {
 	AchievedOn     *string       `json:"achievedOn,omitempty" doc:"When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and null while the goal is open"`
 	Side           *string       `json:"side" enum:"left,right" doc:"The hand whose logs the goal counts, null for every log"`
 	ListID         *string       `json:"listId" doc:"The list this goal belongs to, null when it stands on its trick alone"`
+	Milestone      bool          `json:"milestone" doc:"A goal that matters much more than the others; a user has at most 5 open ones"`
 	Current        *float64      `json:"current" doc:"The goal's stat over all of the user's logs, null before any log"`
 	Estimated      bool          `json:"estimated" doc:"The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203)"`
 	Progress       float64       `json:"progress" doc:"How close the goal is, from 0 to 1 (1 once achieved)"`
@@ -64,6 +65,7 @@ func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 		AchievedAt:     pgTimeOptional(g.AchievedAt),
 		Side:           handSideOptional(g.Side),
 		ListID:         pgUUIDOptional(g.TrickListID),
+		Milestone:      g.Milestone,
 		Current:        g.Current,
 		Estimated:      g.Estimated,
 		Progress:       g.Progress,
@@ -292,6 +294,7 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Description    *string `json:"description,omitempty" maxLength:"200" doc:"A custom goal's new text"`
 			WindowSessions *int32  `json:"windowSessions,omitempty"`
 			Deadline       *string `json:"deadline,omitempty" format:"date-time"`
+			Milestone      *bool   `json:"milestone,omitempty" doc:"Make the goal a milestone, or a plain goal again; omitted leaves it. Refused with 409 while the user has 5 milestones not yet achieved"`
 		}
 	}) (*struct{ Body goalBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -310,6 +313,7 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Description:    input.Body.Description,
 			WindowSessions: input.Body.WindowSessions,
 			Deadline:       deadline,
+			Milestone:      input.Body.Milestone,
 		})
 		if err != nil {
 			return nil, serviceErrStatus(err)

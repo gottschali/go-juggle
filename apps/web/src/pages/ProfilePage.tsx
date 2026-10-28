@@ -43,6 +43,7 @@ import { settingsQueries, updateSettings } from '../api/settings'
 import { statsQueries } from '../api/stats'
 import { listQueries } from '../api/lists'
 import { goalQueries } from '../api/goals'
+import { MilestoneMark } from '../components/MilestoneMark'
 import type { Goal, Settings, TrickList } from '../api/types'
 import {
   goalAchievedOn,
@@ -241,9 +242,18 @@ function ListsTab() {
 
 function GoalTrick({ goal }: { goal: Goal }) {
   return (
-    <Anchor component={Link} to={trickHref(goal.trickId)} size="sm" truncate>
-      {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
-    </Anchor>
+    <Group gap={4} wrap="nowrap" miw={0}>
+      {goal.milestone ? <MilestoneMark /> : null}
+      <Anchor
+        component={Link}
+        to={trickHref(goal.trickId)}
+        size="sm"
+        fw={goal.milestone ? 700 : undefined}
+        truncate
+      >
+        {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
+      </Anchor>
+    </Group>
   )
 }
 

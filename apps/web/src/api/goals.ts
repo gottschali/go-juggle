@@ -36,6 +36,22 @@ export type CreateGoalInput = {
 export const createGoal = async (input: CreateGoalInput): Promise<Goal> =>
   apiClient.post('goals', { json: input }).json<Goal>()
 
+/**
+ * What editing a goal may change: a stat goal's stat and target, a custom
+ * goal's text, and whether it is a milestone. The metric, and so the
+ * goal's kind, stays. The server writes the deadline and session window as
+ * sent, so pass the goal's own to keep them.
+ */
+export type UpdateGoalInput = {
+  deadline?: string
+  windowSessions?: number
+  /** Make it a milestone, or a plain goal again; omitted leaves it. */
+  milestone?: boolean
+} & (Pick<StatGoalInput, 'stat' | 'comparator' | 'target'> | CustomGoalInput)
+
+export const updateGoal = async (id: string, input: UpdateGoalInput): Promise<Goal> =>
+  apiClient.patch(`goals/${id}`, { json: input }).json<Goal>()
+
 /** Ticks a goal off, now or at achievedAt (an ISO date-time in the past). */
 export const achieveGoal = async (id: string, achievedAt?: string): Promise<Goal> =>
   apiClient.post(`goals/${id}/achieve`, achievedAt ? { json: { achievedAt } } : {}).json<Goal>()

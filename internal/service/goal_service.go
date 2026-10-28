@@ -29,6 +29,15 @@ func NewGoalService(q *dbgen.Queries) *GoalService {
 // goal nor a custom one.
 var ErrInvalidGoal = errors.New("invalid goal")
 
+// MaxOpenMilestones is how many milestones a user may have that aren't
+// achieved yet: few enough that each one still stands out. Achieved ones
+// don't count.
+const MaxOpenMilestones = 5
+
+// ErrTooManyMilestones is returned for a goal made a milestone while the
+// user already has MaxOpenMilestones open ones.
+var ErrTooManyMilestones = fmt.Errorf("you already have %d milestones you haven't achieved; achieve one, or make it a plain goal again, first", MaxOpenMilestones)
+
 // MaxGoalDescription is how long a custom goal's text may be, matching the
 // goal table's check.
 const MaxGoalDescription = 200
@@ -169,6 +178,9 @@ type UpdateGoalParams struct {
 	Description    *string
 	WindowSessions *int32
 	Deadline       *time.Time
+	// Milestone, when set, makes the goal a milestone or a plain goal
+	// again; nil leaves it as it is.
+	Milestone *bool
 }
 
 // Update edits a goal owner owns.
@@ -176,6 +188,15 @@ func (s *GoalService) Update(ctx context.Context, owner, id pgtype.UUID, p Updat
 	goal, err := s.getOwned(ctx, owner, id)
 	if err != nil {
 		return dbgen.Goal{}, err
+	}
+	milestone := goal.Milestone
+	if p.Milestone != nil {
+		if *p.Milestone && !goal.Milestone {
+			if err := s.checkMilestoneRoom(ctx, owner, goal); err != nil {
+				return dbgen.Goal{}, err
+			}
+		}
+		milestone = *p.Milestone
 	}
 	now := requiredTimestamptz(time.Now())
 	if goal.Description.Valid {
@@ -192,6 +213,7 @@ func (s *GoalService) Update(ctx context.Context, owner, id pgtype.UUID, p Updat
 			Deadline:    optionalTimestamptz(p.Deadline),
 			UpdatedAt:   now,
 			UpdatedBy:   owner,
+			Milestone:   milestone,
 		})
 		if err != nil {
 			return dbgen.Goal{}, fmt.Errorf("goal: update: %w", err)
@@ -219,6 +241,33 @@ func (s *GoalService) Update(ctx context.Context, owner, id pgtype.UUID, p Updat
 		return dbgen.Goal{}, fmt.Errorf("goal: update: %w", err)
 	}
 	return updated, nil
+}
+
+// checkMilestoneRoom returns ErrTooManyMilestones when making goal a
+// milestone would leave owner with more than MaxOpenMilestones open ones.
+// A goal already achieved never takes a place.
+func (s *GoalService) checkMilestoneRoom(ctx context.Context, owner pgtype.UUID, goal dbgen.Goal) error {
+	milestones, err := s.q.ListMilestonesByUser(ctx, owner)
+	if err != nil {
+		return fmt.Errorf("goal: list milestones: %w", err)
+	}
+	views, err := s.WithProgress(ctx, owner, append(milestones, goal))
+	if err != nil {
+		return err
+	}
+	if views[len(views)-1].Achieved {
+		return nil
+	}
+	open := 0
+	for _, v := range views[:len(views)-1] {
+		if !v.Achieved {
+			open++
+		}
+	}
+	if open >= MaxOpenMilestones {
+		return ErrTooManyMilestones
+	}
+	return nil
 }
 
 // MarkAchieved records when a goal was achieved.

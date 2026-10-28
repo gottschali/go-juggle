@@ -10,14 +10,15 @@ import { formatDuration, formatLogValue } from '../lib/duration'
 import { sessionHref, trickHref } from '../lib/routes'
 import { HandSideBadge } from './HandSide'
 import { activityAchievementColor } from '../colors'
+import { MilestoneMark } from './MilestoneMark'
 
 /** The most logs one day's details load. */
 const DAY_LIMIT = 500
 
 /**
  * One day of the activity calendar opened up: how long was juggled, the
- * goals achieved, and every log of the day, loaded only once the day is
- * picked.
+ * goals achieved (milestones in bold, with their trophy), and every log of
+ * the day, loaded only once the day is picked.
  */
 export function ActivityDay({
   date,
@@ -71,12 +72,16 @@ export function ActivityDay({
           <Stack gap={2} data-testid="activity-day-goals">
             {achievements.map(({ goal }) => (
               <Group key={goal.id} gap={6} wrap="nowrap">
-                <AchievedIcon
-                  size={14}
-                  color={activityAchievementColor}
-                  style={{ flexShrink: 0 }}
-                />
-                <Text size="sm">
+                {goal.milestone ? (
+                  <MilestoneMark />
+                ) : (
+                  <AchievedIcon
+                    size={14}
+                    color={activityAchievementColor}
+                    style={{ flexShrink: 0 }}
+                  />
+                )}
+                <Text size="sm" fw={goal.milestone ? 700 : undefined}>
                   <Anchor component={Link} to={trickHref(goal.trickId)}>
                     {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
                   </Anchor>

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, waitFor } from 'storybook/test'
-import { activity } from '../../.storybook/msw-handlers'
+import { activity, milestoneGoal } from '../../.storybook/msw-handlers'
 import { ActivityHeatmap } from './ActivityHeatmap'
 
 const year = activity()
@@ -25,6 +25,23 @@ export const AYear: Story = {
     )!
     day.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await waitFor(() => expect(canvas.getByTestId('activity-day')).toBeVisible())
+  },
+}
+
+/** A milestone reached three days ago: a larger orange dot than a plain goal's. */
+export const WithMilestone: Story = {
+  args: {
+    achievements: [
+      ...year.achievements,
+      {
+        date: new Date(Date.now() - 3 * 86_400_000).toLocaleDateString('sv'),
+        goal: milestoneGoal,
+      },
+    ],
+  },
+  play: async ({ canvasElement, canvas }) => {
+    await expect(canvasElement.querySelector('[data-milestone]')).not.toBeNull()
+    await expect(canvas.getByText('Milestone')).toBeVisible()
   },
 }
 
