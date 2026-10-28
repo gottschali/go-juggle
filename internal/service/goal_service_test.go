@@ -163,6 +163,35 @@ func TestGoalService_CustomGoal(t *testing.T) {
 	}
 }
 
+// A stat goal becomes a milestone, and an edit that leaves the flag out
+// keeps it, like a custom goal.
+func TestGoalService_StatGoalMilestone(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	goals := NewGoalService(q)
+	ctx := context.Background()
+
+	owner := createTestUser(t, q)
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("cascade"))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	target := GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 100}
+	goal, err := goals.Create(ctx, owner.ID, CreateGoalParams{ID: newTestUUID(t), TrickID: trick.ID, Target: &target})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	yes := true
+	edit := UpdateGoalParams{Stat: target.Stat, Comparator: target.Comparator, Target: 200, Milestone: &yes}
+	if g, err := goals.Update(ctx, owner.ID, goal.ID, edit); err != nil || !g.Milestone {
+		t.Fatalf("Update to a milestone = %+v, %v; want a milestone", g, err)
+	}
+	edit.Milestone, edit.Target = nil, 300
+	if g, err := goals.Update(ctx, owner.ID, goal.ID, edit); err != nil || !g.Milestone {
+		t.Errorf("edit without milestone = %+v, %v; want it kept", g, err)
+	}
+}
+
 // A user may have MaxOpenMilestones milestones not yet achieved; an
 // achieved one frees its place, and an achieved goal can always become one.
 func TestGoalService_MilestoneLimit(t *testing.T) {
