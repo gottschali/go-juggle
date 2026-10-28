@@ -187,7 +187,6 @@ const goal = (fields: Partial<Goal>): Goal => ({
   description: null,
   metric: 'catches',
   stat: 'best',
-  comparator: 'gte',
   target: 100,
   side: null,
   windowSessions: null,
@@ -240,7 +239,7 @@ describe('goalLines', () => {
     const goals = [
       goal({ stat: 'mean' }),
       goal({ stat: 'total' }),
-      goal({ metric: null, stat: null, comparator: null, target: null, description: 'x' }),
+      goal({ metric: null, stat: null, target: null, description: 'x' }),
     ]
     expect(goalLines(goals, 'catches', undefined, fit, 0)).toEqual([])
   })

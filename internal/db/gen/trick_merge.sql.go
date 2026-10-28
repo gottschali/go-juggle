@@ -114,7 +114,7 @@ func (q *Queries) DropTrickListTombstones(ctx context.Context, arg DropTrickList
 }
 
 const listLiveGoalsOfTrick = `-- name: ListLiveGoalsOfTrick :many
-SELECT id, user_id, trick_id, metric, stat, comparator, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id, milestone FROM goal
+SELECT id, user_id, trick_id, metric, stat, target, window_sessions, deadline, achieved_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, description, trick_list_id, milestone FROM goal
 WHERE trick_id = $1 AND deleted_at IS NULL
 ORDER BY achieved_at NULLS LAST, created_at
 `
@@ -136,7 +136,6 @@ func (q *Queries) ListLiveGoalsOfTrick(ctx context.Context, trickID pgtype.UUID)
 			&i.TrickID,
 			&i.Metric,
 			&i.Stat,
-			&i.Comparator,
 			&i.Target,
 			&i.WindowSessions,
 			&i.Deadline,

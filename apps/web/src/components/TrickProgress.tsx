@@ -328,7 +328,6 @@ function GoalPresets({
         trickId,
         metric: preset.metric,
         stat: preset.stat,
-        comparator: preset.comparator,
         target: preset.target,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: goalQueries.all() }),
@@ -376,7 +375,7 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
       const common = { id: uuidv7(), trickId, side: oneSided && side ? side : undefined }
       return kind === 'custom'
         ? createGoal({ ...common, description: description.trim() })
-        : createGoal({ ...common, metric, stat, comparator: 'gte', target: Number(target) })
+        : createGoal({ ...common, metric, stat, target: Number(target) })
     },
     onSuccess: () => {
       setTarget('')

@@ -349,18 +349,18 @@ func mergeNotes(ctx context.Context, q *dbgen.Queries, target pgtype.UUID, sourc
 // goalKey is what makes two goals equal: the same user asking the same
 // thing of the trick.
 type goalKey struct {
-	user                     pgtype.UUID
-	metric, stat, comparator string
-	target, description      string
-	side                     dbgen.NullHandSide
-	window                   int32
-	hasWindow, hasDeadline   bool
-	deadline                 time.Time
+	user                   pgtype.UUID
+	metric, stat           string
+	target, description    string
+	side                   dbgen.NullHandSide
+	window                 int32
+	hasWindow, hasDeadline bool
+	deadline               time.Time
 }
 
 func keyOfGoal(g dbgen.Goal) goalKey {
 	k := goalKey{
-		user: g.UserID, metric: string(g.Metric.Metric), stat: string(g.Stat.GoalStat), comparator: string(g.Comparator.Comparator),
+		user: g.UserID, metric: string(g.Metric.Metric), stat: string(g.Stat.GoalStat),
 		description: g.Description.String, side: g.Side, window: g.WindowSessions.Int32, hasWindow: g.WindowSessions.Valid,
 		hasDeadline: g.Deadline.Valid, deadline: g.Deadline.Time,
 	}

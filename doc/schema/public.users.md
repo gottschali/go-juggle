@@ -246,7 +246,6 @@ erDiagram
   uuid trick_id FK
   metric metric
   goal_stat stat
-  comparator comparator
   numeric target
   integer window_sessions
   timestamp_with_time_zone deadline
@@ -260,6 +259,7 @@ erDiagram
   hand_side side
   text description
   uuid trick_list_id FK
+  boolean milestone
 }
 "public.trick_list_follows" {
   uuid user_id FK

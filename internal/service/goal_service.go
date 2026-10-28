@@ -42,13 +42,13 @@ var ErrTooManyMilestones = fmt.Errorf("you already have %d milestones you haven'
 // goal table's check.
 const MaxGoalDescription = 200
 
-// GoalTarget is what a stat goal asks for: stat comparator target over
-// the trick's logs of metric, e.g. best >= 100 catches.
+// GoalTarget is what a stat goal asks for: stat >= target over the
+// trick's logs of metric, e.g. best >= 100 catches. A goal is always
+// something to reach, so unlike a practice bar it has no comparator.
 type GoalTarget struct {
-	Metric     dbgen.Metric
-	Stat       dbgen.GoalStat
-	Comparator dbgen.Comparator
-	Target     float64
+	Metric dbgen.Metric
+	Stat   dbgen.GoalStat
+	Target float64
 }
 
 // CreateGoalParams mirrors goal's columns. A goal is a stat goal (Target
@@ -90,7 +90,6 @@ func goalColumns(target *GoalTarget, description *string, window *int32) (dbgen.
 		}
 		cols.Metric = dbgen.NullMetric{Metric: target.Metric, Valid: true}
 		cols.Stat = dbgen.NullGoalStat{GoalStat: target.Stat, Valid: true}
-		cols.Comparator = dbgen.NullComparator{Comparator: target.Comparator, Valid: true}
 		cols.Target = n
 	}
 	return cols, nil
@@ -168,12 +167,11 @@ func (s *GoalService) ListByTrick(ctx context.Context, owner, trickID pgtype.UUI
 	return list, nil
 }
 
-// UpdateGoalParams edits an existing goal: a stat goal's stat,
-// comparator, target and window, or a custom goal's description, and
+// UpdateGoalParams edits an existing goal: a stat goal's stat, target
+// and window, or a custom goal's description, and
 // either one's deadline. The metric, and so the goal's kind, stays.
 type UpdateGoalParams struct {
 	Stat           dbgen.GoalStat
-	Comparator     dbgen.Comparator
 	Target         float64
 	Description    *string
 	WindowSessions *int32
@@ -230,7 +228,6 @@ func (s *GoalService) Update(ctx context.Context, owner, id pgtype.UUID, p Updat
 	updated, err := s.q.UpdateGoal(ctx, dbgen.UpdateGoalParams{
 		ID:             id,
 		Stat:           dbgen.NullGoalStat{GoalStat: p.Stat, Valid: true},
-		Comparator:     dbgen.NullComparator{Comparator: p.Comparator, Valid: true},
 		Target:         target,
 		WindowSessions: optionalInt4(p.WindowSessions),
 		Deadline:       optionalTimestamptz(p.Deadline),

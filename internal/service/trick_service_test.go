@@ -536,7 +536,7 @@ func TestTrickService_DeleteRemovesGoals(t *testing.T) {
 	goal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 		ID:      newTestUUID(t),
 		TrickID: trick.ID,
-		Target:  &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 100},
+		Target:  &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Target: 100},
 	})
 	if err != nil {
 		t.Fatalf("create goal: %v", err)

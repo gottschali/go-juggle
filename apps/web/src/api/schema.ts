@@ -2201,11 +2201,6 @@ export interface components {
             achievedAt: string | null;
             /** @description When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and null while the goal is open */
             achievedOn?: string;
-            /**
-             * @description Null for a custom goal
-             * @enum {string|null}
-             */
-            comparator: "gte" | "lte" | null;
             createdAt: string;
             /**
              * Format: double
@@ -2238,7 +2233,7 @@ export interface components {
              */
             side: "left" | "right" | null;
             /**
-             * @description Null for a custom goal
+             * @description A stat goal is met once the stat reaches the target; null for a custom goal
              * @enum {string|null}
              */
             stat: "best" | "mean" | "total" | null;
@@ -2538,8 +2533,6 @@ export interface components {
              * @example /api/v1/schemas/Patch-goals-by-idRequest.json
              */
             readonly $schema?: string;
-            /** @enum {string} */
-            comparator?: "gte" | "lte";
             /** Format: date-time */
             deadline?: string;
             /** @description A custom goal's new text */
@@ -2547,7 +2540,7 @@ export interface components {
             /** @description Make the goal a milestone, or a plain goal again; omitted leaves it. Refused with 409 while the user has 5 milestones not yet achieved */
             milestone?: boolean;
             /**
-             * @description A stat goal's new stat, comparator and target
+             * @description A stat goal's new stat and target
              * @enum {string}
              */
             stat?: "best" | "mean" | "total";
@@ -2855,13 +2848,11 @@ export interface components {
              * @example /api/v1/schemas/Post-goals-batchRequest.json
              */
             readonly $schema?: string;
-            /** @enum {string} */
-            comparator?: "gte" | "lte";
             items: components["schemas"]["Item"][] | null;
             /** @description A list of the user's to put every goal on; the tricks join the list */
             listId?: string;
             /**
-             * @description The stat goals' metric, with stat and comparator; omit all three for custom goals
+             * @description The stat goals' metric, with stat; omit both for custom goals
              * @enum {string}
              */
             metric?: "catches" | "duration";
@@ -2890,8 +2881,6 @@ export interface components {
              * @example /api/v1/schemas/Post-goalsRequest.json
              */
             readonly $schema?: string;
-            /** @enum {string} */
-            comparator?: "gte" | "lte";
             /** Format: date-time */
             deadline?: string;
             /** @description Instead of a stat target: a custom goal's text, which only the user ticks off */
@@ -2901,7 +2890,7 @@ export interface components {
             /** @description A list of the user's the goal belongs to; its trick joins the list */
             listId?: string;
             /**
-             * @description A stat goal's metric, with stat, comparator and target; omit all four for a custom goal
+             * @description A stat goal's metric, with stat and target; omit all three for a custom goal
              * @enum {string}
              */
             metric?: "catches" | "duration";

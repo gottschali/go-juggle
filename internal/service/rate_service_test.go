@@ -168,7 +168,7 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 
 	catchesGoal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 		ID: newTestUUID(t), TrickID: trick.ID,
-		Target: &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 200},
+		Target: &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Target: 200},
 	})
 	if err != nil {
 		t.Fatalf("create goal: %v", err)
@@ -186,7 +186,7 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 	logRun(t, logs, owner.ID, trick.ID, ptr[float64](300), nil)
 	durationGoal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 		ID: newTestUUID(t), TrickID: trick.ID,
-		Target: &GoalTarget{Metric: dbgen.MetricDuration, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 300},
+		Target: &GoalTarget{Metric: dbgen.MetricDuration, Stat: dbgen.GoalStatBest, Target: 300},
 	})
 	if err != nil {
 		t.Fatalf("create duration goal: %v", err)
@@ -235,7 +235,7 @@ func TestGoalProgress_BothWaysRunCountsOnce(t *testing.T) {
 	} {
 		goal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 			ID: newTestUUID(t), TrickID: trick.ID,
-			Target: &GoalTarget{Metric: tc.metric, Stat: dbgen.GoalStatTotal, Comparator: dbgen.ComparatorGte, Target: 1000},
+			Target: &GoalTarget{Metric: tc.metric, Stat: dbgen.GoalStatTotal, Target: 1000},
 		})
 		if err != nil {
 			t.Fatalf("create goal: %v", err)
