@@ -111,7 +111,7 @@ The session cookie is `Secure` by default. Browsers treat `http://localhost` as 
 
 ## Testing
 
-- Go: `make test`; `make test-db` for the Postgres-backed tests in `internal/db`, `internal/service`. Most files in `pkg/siteswap` have an associated `_test.go`. CI's `go-test` job runs a `postgres:17-alpine` service and sets `DATABASE_URL`, so a test that skips on a plain `make test` still runs there.
+- Go: `make test`; `make test-db` for the Postgres-backed tests in `internal/db`, `internal/service`. Each such test gets a database of its own, cloned from a template migrated once per package (`internal/db/dbtest.NewPool`), so it sees only its own rows and needs no unique names or cleanup; a package that uses it calls `dbtest.Main` from its `TestMain`. Most files in `pkg/siteswap` have an associated `_test.go`. CI's `go-test` job runs a `postgres:17-alpine` service and sets `DATABASE_URL`, so a test that skips on a plain `make test` still runs there.
 - TypeScript unit tests (vitest, one suite per workspace package) need the wasm module; `make test` builds it first.
 - Storybook: `cd apps/web && pnpm run test-storybook` runs every story (and its play function) as a vitest test in headless Chromium; `make test` does not run it, CI's `workspace` job does. Run it after adding or changing stories, or a component that has them.
 - Coverage: CI reports `pkg/siteswap` coverage on each PR (a sticky comment with the change against `main`, per file) and fails below 80%. `cmd/coverage-report` makes the report and the README badge; each push to `main` stores its profile and badge on the orphan `coverage` branch.

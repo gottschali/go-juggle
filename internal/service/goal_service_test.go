@@ -17,7 +17,7 @@ func TestGoalService_OwnershipEnforced(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "goal-target")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("goal-target"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestGoalService_SideCountsItsLogsOnly(t *testing.T) {
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "one-sided")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("one-sided"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -111,7 +111,7 @@ func TestGoalService_CustomGoal(t *testing.T) {
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "custom-goal")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("custom-goal"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -172,7 +172,7 @@ func TestGoalService_MilestoneLimit(t *testing.T) {
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "milestones")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("milestones"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}

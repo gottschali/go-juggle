@@ -19,7 +19,7 @@ func TestStatsService_SnoozeHidesSuggestions(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "stale")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("stale"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -77,7 +77,7 @@ func TestStatsService_UnsnoozeKeepsAnOptOut(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "optedout")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("optedout"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestStatsService_LapsedSnoozeLeavesTheTrickDue(t *testing.T) {
 
 	var ids []pgtype.UUID
 	for _, name := range []string{"lapsed", "running", "fresh"} {
-		trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, name)))
+		trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(name))
 		if err != nil {
 			t.Fatalf("create trick: %v", err)
 		}
@@ -177,11 +177,11 @@ func TestStatsService_QueuedTrickIsNotSuggested(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 
-	queued, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "queued")))
+	queued, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("queued"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
-	stale, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "stale")))
+	stale, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("stale"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}

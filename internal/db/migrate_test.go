@@ -1,4 +1,4 @@
-package db
+package db_test
 
 import (
 	"context"
@@ -6,8 +6,12 @@ import (
 	"os"
 	"testing"
 
+	"github.com/gottschali/go-juggle/internal/db"
+	"github.com/gottschali/go-juggle/internal/db/dbtest"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
+
+func TestMain(m *testing.M) { os.Exit(dbtest.Main(m)) }
 
 // TestMigrationVersionsUnique builds the provider without a database: goose
 // collects the embedded migrations up front and rejects two files sharing a
@@ -26,36 +30,20 @@ func TestMigrationVersionsUnique(t *testing.T) {
 		}
 	}()
 
-	if _, err := NewMigrationProvider(sqlDB); err != nil {
+	if _, err := db.NewMigrationProvider(sqlDB); err != nil {
 		t.Fatal(err)
 	}
 }
 
-// TestMigrate runs the embedded migrations against a real Postgres. It's an
-// integration test gated on DATABASE_URL (see `make db-up`), not part of
-// the normal `go test ./...` run.
+// TestMigrate checks the migrations against a real Postgres (gated on
+// DATABASE_URL, see `make test-db`). dbtest already ran them on an empty
+// database to build its template, so this one starts migrated.
 func TestMigrate(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		t.Skip("DATABASE_URL not set; run against `make db-up` to exercise this test")
-	}
+	sqlDB := openTestDB(t)
 
-	sqlDB, err := sql.Open("pgx", dsn)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	defer func() {
-		if err := sqlDB.Close(); err != nil {
-			t.Errorf("close: %v", err)
-		}
-	}()
-
-	if err := Migrate(context.Background(), sqlDB); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
 	// Running again should be a no-op, not an error: startup calls this on
 	// every boot, including when nothing changed.
-	if err := Migrate(context.Background(), sqlDB); err != nil {
+	if err := db.Migrate(context.Background(), sqlDB); err != nil {
 		t.Fatalf("Migrate (second run): %v", err)
 	}
 

@@ -17,7 +17,7 @@ func TestTrickService_OwnershipEnforced(t *testing.T) {
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
 
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "cascade")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("cascade"))
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -25,7 +25,7 @@ func TestTrickService_OwnershipEnforced(t *testing.T) {
 	// other can't even read the trick, so it doesn't exist as far as
 	// they're concerned. (A non-owner who can read it gets ErrForbidden;
 	// see TestTrickService_ReadableThroughPublicList.)
-	if _, err := tricks.Rename(ctx, other.ID, trick.ID, uniqueName(t, "hijacked")); !errors.Is(err, ErrNotFound) {
+	if _, err := tricks.Rename(ctx, other.ID, trick.ID, "hijacked"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("Rename by a non-owner = %v, want ErrNotFound", err)
 	}
 	if err := tricks.Delete(ctx, other.ID, trick.ID); !errors.Is(err, ErrNotFound) {
@@ -33,12 +33,12 @@ func TestTrickService_OwnershipEnforced(t *testing.T) {
 	}
 
 	unknown := newTestUUID(t)
-	if _, err := tricks.Rename(ctx, owner.ID, unknown, uniqueName(t, "whatever")); !errors.Is(err, ErrNotFound) {
+	if _, err := tricks.Rename(ctx, owner.ID, unknown, "whatever"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("Rename of an unknown trick = %v, want ErrNotFound", err)
 	}
 
 	// The owner's own writes should still succeed after the rejected ones.
-	newName := uniqueName(t, "reverse-cascade")
+	newName := "reverse-cascade"
 	renamed, err := tricks.Rename(ctx, owner.ID, trick.ID, newName)
 	if err != nil {
 		t.Fatalf("Rename by the owner: %v", err)
@@ -66,7 +66,7 @@ func TestTrickService_OwnershipEnforced(t *testing.T) {
 func shareOnList(t *testing.T, lists *ListService, owner, trick pgtype.UUID, visibility dbgen.ListVisibility) dbgen.TrickList {
 	t.Helper()
 	ctx := context.Background()
-	list, err := lists.Create(ctx, owner, newTestUUID(t), ListFields{Name: uniqueName(t, "list"), Visibility: visibility})
+	list, err := lists.Create(ctx, owner, newTestUUID(t), ListFields{Name: "list", Visibility: visibility})
 	if err != nil {
 		t.Fatalf("create list: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestTrickService_ReadableThroughPublicList(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	reader := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "mills-mess")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("mills-mess"))
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestTrickService_ReadableThroughPublicList(t *testing.T) {
 	}
 
 	// Reading doesn't grant writing.
-	if _, err := tricks.Rename(ctx, reader.ID, trick.ID, uniqueName(t, "hijacked")); !errors.Is(err, ErrForbidden) {
+	if _, err := tricks.Rename(ctx, reader.ID, trick.ID, "hijacked"); !errors.Is(err, ErrForbidden) {
 		t.Errorf("Rename by a reader = %v, want ErrForbidden", err)
 	}
 	if _, err := tricks.AddLink(ctx, reader.ID, trick.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.com", nil); !errors.Is(err, ErrForbidden) {
@@ -130,15 +130,15 @@ func TestTrickService_ListReadableMatchesGetReadable(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	reader := createTestUser(t, q)
-	own, err := tricks.Create(ctx, reader.ID, newTestUUID(t), named(uniqueName(t, "own")))
+	own, err := tricks.Create(ctx, reader.ID, newTestUUID(t), named("own"))
 	if err != nil {
 		t.Fatalf("Create own: %v", err)
 	}
-	shared, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "shared")))
+	shared, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("shared"))
 	if err != nil {
 		t.Fatalf("Create shared: %v", err)
 	}
-	hidden, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "hidden")))
+	hidden, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("hidden"))
 	if err != nil {
 		t.Fatalf("Create hidden: %v", err)
 	}
@@ -166,7 +166,7 @@ func TestTrickService_NamesAreScopedToOwner(t *testing.T) {
 	tricks := NewTrickService(q, pool)
 	ctx := context.Background()
 
-	name := uniqueName(t, "cascade")
+	name := "cascade"
 	a, b := createTestUser(t, q), createTestUser(t, q)
 	if _, err := tricks.Create(ctx, a.ID, newTestUUID(t), named(name)); err != nil {
 		t.Fatalf("first user's trick: %v", err)
@@ -185,12 +185,12 @@ func TestTrickService_UpdateMetadata(t *testing.T) {
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "box")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("box"))
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
-	name, desc := uniqueName(t, "box"), "Columns, sideways."
+	name, desc := "box", "Columns, sideways."
 	difficulty, props := int16(6), int16(3)
 	updated, err := tricks.Update(ctx, owner.ID, trick.ID, TrickFields{
 		Name: &name, Siteswap: "(4,2x)(2x,4)", Description: &desc, Difficulty: &difficulty, NumProps: &props,
@@ -226,7 +226,7 @@ func TestTrickService_ForkOwnTrickPicksAFreeName(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 
-	name := uniqueName(t, "half-shower")
+	name := "half-shower"
 	src, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "3"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
@@ -266,12 +266,12 @@ func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
 	forker := createTestUser(t, q)
 	difficulty := int16(5)
 	src, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{
-		Name: ptr(uniqueName(t, "mills-mess")), Siteswap: "3", Difficulty: &difficulty,
+		Name: ptr("mills-mess"), Siteswap: "3", Difficulty: &difficulty,
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	prereq, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "reverse-cascade")))
+	prereq, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("reverse-cascade"))
 	if err != nil {
 		t.Fatalf("Create prerequisite: %v", err)
 	}
@@ -333,11 +333,11 @@ func TestTrickService_ReferencesShowOnBothTricks(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 
-	mills, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "mills-mess")))
+	mills, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("mills-mess"))
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	reverse, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "reverse-cascade")))
+	reverse, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("reverse-cascade"))
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -374,7 +374,7 @@ func TestTrickService_NotesArePrivate(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	reader := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "shower")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("shower"))
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -478,15 +478,15 @@ func TestTrickService_Graph(t *testing.T) {
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
 
-	mills, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "mills-mess")))
+	mills, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("mills-mess"))
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	reverse, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "reverse-cascade")))
+	reverse, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("reverse-cascade"))
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	if _, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "unrelated"))); err != nil {
+	if _, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("unrelated")); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 	if _, err := tricks.AddReference(ctx, owner.ID, mills.ID, newTestUUID(t), reverse.ID, dbgen.RefKindPrerequisite); err != nil {
@@ -529,7 +529,7 @@ func TestTrickService_DeleteRemovesGoals(t *testing.T) {
 	lists := NewListService(q, pool)
 	owner := createTestUser(t, q)
 
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "shower")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("shower"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -542,7 +542,7 @@ func TestTrickService_DeleteRemovesGoals(t *testing.T) {
 		t.Fatalf("create goal: %v", err)
 	}
 	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
-		Name: uniqueName(t, "working on"), Visibility: dbgen.ListVisibilityPrivate,
+		Name: "working on", Visibility: dbgen.ListVisibilityPrivate,
 	})
 	if err != nil {
 		t.Fatalf("create list: %v", err)
