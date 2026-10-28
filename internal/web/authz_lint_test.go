@@ -41,6 +41,7 @@ var publicRoutes = map[string]string{
 	"GET /info/{pattern}":         "pure siteswap maths, no user data",
 	"GET /graph":                  "pure siteswap maths, no user data",
 	"GET /graph/{pattern}":        "pure siteswap maths, no user data",
+	"GET /graph/svg":              "pure siteswap maths, no user data",
 
 	// Trivia is admin-authored content keyed by siteswap pattern, shown on
 	// the Info page to everyone. Writing it is admin-only (TriviaService
