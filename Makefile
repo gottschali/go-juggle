@@ -101,26 +101,18 @@ sqlc:
 sqlc-vet:
 	$(SQLC) vet
 
-# Regenerates into a scratch copy (not the real internal/db/gen) so stale
-# files sqlc wouldn't otherwise delete on its own (e.g. a .sql.go left
-# behind after its .sql query file is removed) show up as a diff too. Pure
-# filesystem operations, no git commands, so it can't clobber whatever is
-# staged/unstaged in the working tree.
+# Regenerates in place and asks git whether anything changed. The rm
+# catches a stale file sqlc wouldn't delete on its own (a .sql.go left
+# behind after its .sql query file is removed). internal/db/gen is never
+# edited by hand, so regenerating it loses nothing; a check before the
+# change is committed fails, which is the point.
 sqlc-check:
-	@tmp="$$(mktemp -d)"; \
-	cp -r internal/db/gen "$$tmp/before"; \
-	rm -rf internal/db/gen; \
-	$(SQLC) generate >/dev/null; \
-	cp -r internal/db/gen "$$tmp/after"; \
-	rm -rf internal/db/gen; \
-	mv "$$tmp/before" internal/db/gen; \
-	if diff -rq "$$tmp/after" internal/db/gen >"$$tmp/diff.log" 2>&1; then \
-		rm -rf "$$tmp"; \
-	else \
+	rm -rf internal/db/gen
+	$(SQLC) generate
+	@if [ -n "$$(git status --porcelain -- internal/db/gen)" ]; then \
+		git status --short -- internal/db/gen >&2; \
 		echo "internal/db/gen is out of date with the schema/queries." >&2; \
 		echo "Run 'make sqlc' and commit the regenerated files." >&2; \
-		cat "$$tmp/diff.log" >&2; \
-		rm -rf "$$tmp"; \
 		exit 1; \
 	fi
 
@@ -152,8 +144,9 @@ ts-types:
 	go run ./cmd/openapi > "$$tmp"; \
 	pnpm --filter @gojuggle/api-types exec openapi-typescript "$$tmp" -o "$(CURDIR)/apps/web/src/api/schema.ts"
 
-# Same restore-either-way approach as sqlc-check, here with a trap so a
-# generation that dies halfway does not leave a truncated schema.ts behind.
+# Unlike sqlc-check, this restores schema.ts either way, since the pre-push
+# hook runs it in a working tree that may hold uncommitted changes; the trap
+# also keeps a generation that dies halfway from leaving a truncated file.
 ts-types-check:
 	@set -e; \
 	tmp="$$(mktemp -d)"; \
