@@ -42,7 +42,7 @@ func TestMigrationVersionsUnique(t *testing.T) {
 }
 
 // TestMigrate checks the migrations against a real Postgres (gated on
-// DATABASE_URL, see `make test-db`). dbtest already ran them on an empty
+// DATABASE_URL, see `make test`). dbtest already ran them on an empty
 // database to build its template, so this one starts migrated.
 func TestMigrate(t *testing.T) {
 	sqlDB := openTestDB(t)

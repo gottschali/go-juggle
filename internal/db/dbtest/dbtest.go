@@ -4,7 +4,7 @@
 // the test ends. A test sees only the rows it wrote itself, so it needs no
 // unique names and no cleanup.
 //
-// The tests are gated on DATABASE_URL (`make test-db`), and skip without
+// The tests are gated on DATABASE_URL (`make test`), and skip without
 // it. Its database is where the others are created and dropped from, so
 // its user needs CREATEDB.
 package dbtest
@@ -56,7 +56,7 @@ func Main(m *testing.M) int {
 func NewPool(t testing.TB) *pgxpool.Pool {
 	t.Helper()
 	if dsn == "" {
-		t.Skip("DATABASE_URL not set; run `make test-db` to exercise this test")
+		t.Skip("DATABASE_URL not set; run `make test` to exercise this test")
 	}
 	setup.Do(func() { errSetup = initTemplate() })
 	if errSetup != nil {

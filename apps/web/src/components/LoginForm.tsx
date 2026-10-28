@@ -24,7 +24,7 @@ export type LoginMode = 'login' | 'register'
 
 /**
  * Email/password login, with a switch to create an account. In development,
- * `make seed` creates dev@example.com / devpassword123.
+ * `go run ./cmd/devdb seed` creates dev@example.com / devpassword123.
  */
 export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }) {
   const queryClient = useQueryClient()
