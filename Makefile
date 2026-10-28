@@ -1,10 +1,16 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e clean run dev frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
+.PHONY: all generate fmt lint build test cover cover-html e2e clean run dev frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff
 
 WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
 TEST_DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle_test?sslmode=disable
-SQLC_VERSION := v1.31.1
-TBLS_VERSION := v1.95.0
+# sqlc and tbls are Go tools, each pinned in its own modfile under tools/
+# rather than in go.mod: their dependency trees (sqlc's SQL parsers, tbls'
+# drivers for every database it supports) are heavy and would drag the
+# server's own dependencies along. `go tool` builds them on first use and
+# caches the binary; bump one with
+# `go get -tool -modfile=tools/sqlc.mod github.com/sqlc-dev/sqlc/cmd/sqlc@<version>`.
+SQLC := go tool -modfile=tools/sqlc.mod sqlc
+TBLS := go tool -modfile=tools/tbls.mod tbls
 
 all: generate lint build test e2e
 
@@ -88,35 +94,23 @@ examples:
 db-up:
 	go run ./cmd/devdb up
 
-# sqlc is not go-tool-managed: its dependency tree (TiDB's SQL parser, wazero,
-# pg_query_go) is heavy enough that adding it to go.mod forces an unrelated Go
-# version bump. Install it as a pinned standalone binary instead.
-#
-# bin/sqlc is deliberately not a plain file target: make only tracks its
-# mtime, so bumping SQLC_VERSION wouldn't trigger a reinstall on its own.
-bin/sqlc:
-	@mkdir -p bin
-	@if [ ! -x bin/sqlc ] || [ "$$(bin/sqlc version 2>/dev/null)" != "$(SQLC_VERSION)" ]; then \
-		GOBIN=$(CURDIR)/bin go install github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION); \
-	fi
-
-sqlc: bin/sqlc
-	./bin/sqlc generate
+sqlc:
+	$(SQLC) generate
 
 # Local CEL lint rules declared in sqlc.yaml. Runs fully offline against the query files
-sqlc-vet: bin/sqlc
-	./bin/sqlc vet
+sqlc-vet:
+	$(SQLC) vet
 
 # Regenerates into a scratch copy (not the real internal/db/gen) so stale
 # files sqlc wouldn't otherwise delete on its own (e.g. a .sql.go left
 # behind after its .sql query file is removed) show up as a diff too. Pure
 # filesystem operations, no git commands, so it can't clobber whatever is
 # staged/unstaged in the working tree.
-sqlc-check: bin/sqlc
+sqlc-check:
 	@tmp="$$(mktemp -d)"; \
 	cp -r internal/db/gen "$$tmp/before"; \
 	rm -rf internal/db/gen; \
-	./bin/sqlc generate >/dev/null; \
+	$(SQLC) generate >/dev/null; \
 	cp -r internal/db/gen "$$tmp/after"; \
 	rm -rf internal/db/gen; \
 	mv "$$tmp/before" internal/db/gen; \
@@ -130,30 +124,14 @@ sqlc-check: bin/sqlc
 		exit 1; \
 	fi
 
-# schema docs generated straight from a live, migrated database,
-# so they can't drift from what sqlc sees. Released as a
-# standalone binary (its dependency tree pulls in drivers for every
-# database it supports -- BigQuery, Snowflake, MongoDB, ... -- `go install`
-# would be both slow and overkill), fetched the same pinned-version way as
-# bin/sqlc.
-bin/tbls:
-	@mkdir -p bin
-	@if [ ! -x bin/tbls ] || [ "$$(bin/tbls version 2>/dev/null)" != "$(TBLS_VERSION:v%=%)" ]; then \
-		tmp="$$(mktemp -d)"; \
-		curl -sL "https://github.com/k1LoW/tbls/releases/download/$(TBLS_VERSION)/tbls_$(TBLS_VERSION)_linux_amd64.tar.gz" -o "$$tmp/tbls.tar.gz"; \
-		tar -xzf "$$tmp/tbls.tar.gz" -C "$$tmp" tbls; \
-		mv "$$tmp/tbls" bin/tbls; \
-		chmod +x bin/tbls; \
-		rm -rf "$$tmp"; \
-	fi
+# Schema docs generated straight from a live, migrated database, so they
+# can't drift from what sqlc sees. Dev-only for now, no CI gate. Needs
+# Graphviz's `dot` on PATH for the ER diagram images.
+docs: db-up
+	DATABASE_URL="$(DATABASE_URL)" $(TBLS) doc --rm-dist
 
-# dev-only for now, no CI gate. Needs Graphviz's `dot` on
-# PATH for the ER diagram images.
-docs: db-up bin/tbls
-	DATABASE_URL="$(DATABASE_URL)" ./bin/tbls doc --rm-dist
-
-docs-diff: bin/tbls
-	DATABASE_URL="$(DATABASE_URL)" ./bin/tbls diff
+docs-diff:
+	DATABASE_URL="$(DATABASE_URL)" $(TBLS) diff
 
 # Frontend API types, generated from the server's own OpenAPI spec so a
 # response-shape change fails the frontend build instead of silently
