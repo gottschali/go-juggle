@@ -176,13 +176,13 @@ func TestGoalService_StatGoalMilestone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
-	target := GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 100}
+	target := GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Target: 100}
 	goal, err := goals.Create(ctx, owner.ID, CreateGoalParams{ID: newTestUUID(t), TrickID: trick.ID, Target: &target})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 	yes := true
-	edit := UpdateGoalParams{Stat: target.Stat, Comparator: target.Comparator, Target: 200, Milestone: &yes}
+	edit := UpdateGoalParams{Stat: target.Stat, Target: 200, Milestone: &yes}
 	if g, err := goals.Update(ctx, owner.ID, goal.ID, edit); err != nil || !g.Milestone {
 		t.Fatalf("Update to a milestone = %+v, %v; want a milestone", g, err)
 	}

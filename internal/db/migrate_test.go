@@ -86,7 +86,7 @@ func TestMigrationsReverse(t *testing.T) {
 	ctx := context.Background()
 	sqlDB := scratchDatabase(t, dsn)
 
-	provider, err := NewMigrationProvider(sqlDB)
+	provider, err := db.NewMigrationProvider(sqlDB)
 	if err != nil {
 		t.Fatal(err)
 	}
