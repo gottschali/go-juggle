@@ -18,7 +18,7 @@ import (
 // Those invariants hold today by convention, and a convention is exactly
 // what a new route forgets. Checking them structurally rather than by
 // calling the endpoints means the lint needs no database, so it runs in the
-// ordinary `go test ./...` CI job rather than only under `make test-db`.
+// ordinary `go test ./...` run rather than only with a DATABASE_URL.
 
 // publicRoutes are the endpoints that deliberately take no session at all.
 // Everything else must carry requireAuth (session required) or

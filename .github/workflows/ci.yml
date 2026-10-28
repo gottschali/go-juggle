@@ -87,7 +87,7 @@ jobs:
     # internal/builtin) skip without DATABASE_URL, so until now they ran
     # nowhere but a developer's machine. Image, credentials and database name
     # match cmd/devdb's container and the Makefile's TEST_DATABASE_URL, so
-    # what passes against `make test-db` passes here.
+    # what passes against `make test` passes here.
     services:
       postgres:
         image: postgres:17-alpine

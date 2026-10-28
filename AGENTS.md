@@ -52,7 +52,7 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 - `cmd/server`, `cmd/siteswap-cli` (Cobra), `cmd/devdb` (local Postgres), `cmd/openapi` (dumps the spec without a database, for `make ts-types`).
 - `apps/web/`: React 19 + Vite + Mantine + TanStack Query SPA. Builds into `static/app`. Mini apps are registered in `src/appRegistry.ts`, which holds a loader per app so each page is its own chunk; `apps/web/scripts/check-bundle-size.mjs` keeps the first load within budget. E2E tests in `apps/web/e2e/` (Playwright).
 - `packages/`: TypeScript libraries the web app builds on (the animator, JIF I/O, the audio tracker, the siteswap WASM loader); `packages/README.md` says what each one is for. Every package extends the root `tsconfig.base.json` and lints with `@gojuggle/eslint-config` (`packages/eslint-config`), adding only its own overrides.
-- `docs/adr/`: architecture decision records. Read `0001-database-foundation.md` before changing the schema or access rules.
+- `docs/adr/`: architecture decision records.
 
 ## Workflow
 
@@ -67,7 +67,7 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 ## Conventions
 
 - Before adding something, make sure it does not exist yet
-- Run `make test` and `make lint` before committing; run `make test-db` too when touching `internal/db`, `internal/service`, or `internal/web`.
+- Run `make test` and `make lint` before committing. `make test` runs the Postgres-backed tests against the test database, so `make db-up` first.
 - When extending the core library, add tests to the relevant `*_test.go` files in `pkg/siteswap/`.
 - Generated files are never edited by hand: `grammar.peg.go` (`make generate`), `internal/db/gen/` (`make sqlc`), `apps/web/src/api/schema.ts` (`make ts-types`), `static/app/`. CI fails if `internal/db/gen` or `schema.ts` is stale (`make sqlc-check`, `make ts-types-check`).
 - Frontend icons come from `apps/web/src/icons.ts` only, under semantic names (`DeleteIcon`, `PrivateIcon`, ...) (otherwise rejected by lint)
@@ -103,7 +103,7 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 
 ## Testing
 
-- Go: `make test`, `internal/service`. Each such test gets a database of its own, cloned from a template migrated once per package (`internal/db/dbtest.NewPool`), so it sees only its own rows and needs no unique names or cleanup; a package that uses it calls `dbtest.Main` from its `TestMain`. Most files in `pkg/siteswap` have an associated `_test.go`. CI's `go-test` job runs a `postgres:17-alpine` service and sets `DATABASE_URL`, so a test that skips on a plain `make test` still runs there.
+- Go: `make test`, which includes the Postgres-backed tests in `internal/db`, `internal/service` and `internal/builtin`. Each such test gets a database of its own, cloned from a template migrated once per package (`internal/db/dbtest.NewPool`), so it sees only its own rows and needs no unique names or cleanup; a package that uses it calls `dbtest.Main` from its `TestMain`. Most files in `pkg/siteswap` have an associated `_test.go`. CI's `go-test` job runs a `postgres:17-alpine` service and sets `DATABASE_URL`, so a test that skips on a plain `make test` still runs there.
 - TypeScript unit tests (vitest, one suite per workspace package) need the wasm module; `make test` builds it first.
 - Storybook: `cd apps/web && pnpm run test-storybook` runs every story (and its play function) as a vitest test in headless Chromium; `make test` does not run it, CI's `workspace` job does. Run it after adding or changing stories, or a component that has them.
 - Coverage: CI reports `pkg/siteswap` coverage on each PR (a sticky comment with the change against `main`, per file) and fails below 80%. `cmd/coverage-report` makes the report and the README badge; each push to `main` stores its profile and badge on the orphan `coverage` branch.

@@ -72,7 +72,8 @@ cd apps/web && pnpm run dev   # http://localhost:5173
 
 ```bash
 make db-up      # Postgres in a docker/podman container, dev + test databases, migrated
-go run ./cmd/db --help
+go run ./cmd/devdb seed   # test users, example tricks and lists
+go run ./cmd/devdb --help
 ```
 
 After seeding, log in as `dev@example.com` / `devpassword123` (or `test@example.com` / `testpassword123`).

@@ -16,7 +16,7 @@ import (
 func TestMain(m *testing.M) { os.Exit(dbtest.Main(m)) }
 
 // TestSeed loads the built-in data against a real Postgres (gated on
-// DATABASE_URL, see `make test-db`) and checks the lists exist, are
+// DATABASE_URL, which `make test` sets) and checks the lists exist, are
 // public, and that a second run is a no-op.
 func TestSeed(t *testing.T) {
 	ctx := context.Background()
