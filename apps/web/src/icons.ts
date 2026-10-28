@@ -120,6 +120,8 @@ export { BellSimpleZIcon as SnoozeIcon } from '@phosphor-icons/react/dist/icons/
 export { FireIcon as StreakIcon } from '@phosphor-icons/react/dist/icons/Fire'
 export { TargetIcon as GoalIcon } from '@phosphor-icons/react/dist/icons/Target'
 export { FlagIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Flag'
+/** A milestone: a goal that matters much more than the others. */
+export { TrophyIcon as MilestoneIcon } from '@phosphor-icons/react/dist/icons/Trophy'
 export { NotePencilIcon as CustomGoalIcon } from '@phosphor-icons/react/dist/icons/NotePencil'
 export { ArrowUUpLeftIcon as UndoIcon } from '@phosphor-icons/react/dist/icons/ArrowUUpLeft'
 /** Ten props or more: PropCountIcon draws up to nine, and past that just "many". */

@@ -9,6 +9,11 @@ SELECT * FROM goal WHERE id = $1 AND deleted_at IS NULL;
 -- name: ListGoalsByUser :many
 SELECT * FROM goal WHERE user_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC;
 
+-- name: ListMilestonesByUser :many
+-- A user's live milestones, achieved or not: the service reads which are
+-- still open, since a stat goal's logs can meet it without a tick.
+SELECT * FROM goal WHERE user_id = $1 AND milestone AND deleted_at IS NULL;
+
 -- name: ListGoalsByTrick :many
 SELECT * FROM goal WHERE trick_id = $1 AND user_id = $2 AND deleted_at IS NULL ORDER BY created_at DESC;
 
@@ -30,12 +35,12 @@ WHERE g.user_id = $1 AND g.deleted_at IS NULL AND t.deleted_at IS NULL AND l.del
 ORDER BY g.created_at, g.id;
 
 -- name: UpdateGoal :one
-UPDATE goal SET stat = $2, comparator = $3, target = $4, window_sessions = $5, deadline = $6, updated_at = $7, updated_by = $8
+UPDATE goal SET stat = $2, comparator = $3, target = $4, window_sessions = $5, deadline = $6, updated_at = $7, updated_by = $8, milestone = $9
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 
 -- name: UpdateCustomGoal :one
-UPDATE goal SET description = $2, deadline = $3, updated_at = $4, updated_by = $5
+UPDATE goal SET description = $2, deadline = $3, updated_at = $4, updated_by = $5, milestone = $6
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
 

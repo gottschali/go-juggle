@@ -372,7 +372,8 @@ func keyOfGoal(g dbgen.Goal) goalKey {
 
 // dedupeGoals keeps one of each set of equal goals on target, the first
 // in ListLiveGoalsOfTrick's order (achieved first), and gives it the list
-// one of the others was on when it has none itself.
+// one of the others was on when it has none itself, and the milestone
+// flag when one of them had it.
 func dedupeGoals(ctx context.Context, q *dbgen.Queries, owner, target pgtype.UUID, now pgtype.Timestamptz) error {
 	goals, err := q.ListLiveGoalsOfTrick(ctx, target)
 	if err != nil {

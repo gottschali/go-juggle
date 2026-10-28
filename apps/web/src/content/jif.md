@@ -33,14 +33,14 @@ The three-ball cascade, the siteswap 3: the hands take turns, and every throw go
 
 ## Fields
 
-| Field | What it holds |
-| --- | --- |
-| `jugglers` | Where each juggler stands (`position`) and the point they face (`lookAt`), in meters as `[x, y, z]` with y up. `[x, z]` is short for a point on the floor. |
-| `limbs` | The hands that throw and catch, each belonging to a juggler. |
-| `props` | Each prop's `type` (ball, club, ring, ...) and `color`. |
-| `throws` | One repetition of the pattern. Each throw has the beat it leaves the hand (`time`), its siteswap height in beats (`duration`), the throwing and catching limbs (`from`, `to`), and optionally the `prop` it throws and a `label`. |
-| `repetition` | The `period` in beats after which the throws repeat, and optionally which limb and which prop take over each one's throws on the next repetition (`limbPermutation`, `propPermutation`). |
-| `timeStretchFactor` | Scales time: 2 plays the pattern at half speed. 1 when left out. |
-| `meta`, `highLevelDescription` | The pattern's name, and the notation it was generated from (for example `{ "type": "vanillaSiteswap", "description": "531" }`). |
+| Field                          | What it holds                                                                                                                                                                                                                     |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jugglers`                     | Where each juggler stands (`position`) and the point they face (`lookAt`), in meters as `[x, y, z]` with y up. `[x, z]` is short for a point on the floor.                                                                        |
+| `limbs`                        | The hands that throw and catch, each belonging to a juggler.                                                                                                                                                                      |
+| `props`                        | Each prop's `type` (ball, club, ring, ...) and `color`.                                                                                                                                                                           |
+| `throws`                       | One repetition of the pattern. Each throw has the beat it leaves the hand (`time`), its siteswap height in beats (`duration`), the throwing and catching limbs (`from`, `to`), and optionally the `prop` it throws and a `label`. |
+| `repetition`                   | The `period` in beats after which the throws repeat, and optionally which limb and which prop take over each one's throws on the next repetition (`limbPermutation`, `propPermutation`).                                          |
+| `timeStretchFactor`            | Scales time: 2 plays the pattern at half speed. 1 when left out.                                                                                                                                                                  |
+| `meta`, `highLevelDescription` | The pattern's name, and the notation it was generated from (for example `{ "type": "vanillaSiteswap", "description": "531" }`).                                                                                                   |
 
 Limbs, props and jugglers are referred to by their index in their list. Beyond what the schema says, a throw's limbs and prop have to exist, and the permutations have to be permutations of all limbs and all props. Older documents may give the period as a top-level `period`; it means `repetition.period`.

@@ -239,6 +239,13 @@ export const activityPalette = [
 /** The mark on a day of the activity calendar on which a goal was achieved: gold, apart from the calendar's teal. */
 export const activityAchievementColor = themeVar('yellow.6')
 
+/**
+ * A milestone, a goal that matters much more than the others: its trophy,
+ * and its larger mark on the activity calendar. Orange, a step past the
+ * plain goals' gold.
+ */
+export const milestoneColor = themeVar('orange.6')
+
 /** The columns of a one-series chart over time (TimeBarChart), in the app's primary color. */
 export const timeSeriesColor: MantineColor = 'blue'
 

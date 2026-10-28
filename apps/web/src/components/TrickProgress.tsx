@@ -24,6 +24,7 @@ import {
   CustomGoalIcon,
   DeleteIcon,
   DurationIcon,
+  EditIcon,
   GoalIcon,
   PlateauIcon,
   PracticeLogIcon,
@@ -69,6 +70,8 @@ import { invalidateGoals } from '../lib/invalidate'
 import { HandSidePicker } from './HandSide'
 import { LogsTable } from './PracticeLogTable'
 import { GoalAchieveButton } from './GoalAchieveButton'
+import { EditGoalModal } from './EditGoalModal'
+import { MilestoneMark } from './MilestoneMark'
 import { HelpLink } from './HelpLink'
 import { JugglingLoaderSuspense } from './JugglingLoader'
 import { LogPracticeForm } from './LogPracticeForm'
@@ -221,6 +224,7 @@ function GoalRow({ goal }: { goal: Goal }) {
     mutationFn: () => deleteGoal(goal.id),
     onSuccess: invalidate,
   })
+  const [editing, setEditing] = useState(false)
 
   const { achieved } = goal
   const stat = isStatGoal(goal)
@@ -230,12 +234,13 @@ function GoalRow({ goal }: { goal: Goal }) {
     <Stack gap={4}>
       <Group justify="space-between" wrap="nowrap">
         <Group gap={6} wrap="nowrap" miw={0}>
+          {goal.milestone ? <MilestoneMark /> : null}
           {stat ? null : (
             <Tooltip label="A custom goal: only you tick it off">
               <CustomGoalIcon size={14} style={{ flexShrink: 0 }} aria-label="Custom goal" />
             </Tooltip>
           )}
-          <Text size="sm">
+          <Text size="sm" fw={goal.milestone ? 700 : undefined}>
             {goalSummary(goal)}
             {stat ? (current != null ? ` (now ${current})` : ' (no data yet)') : null}
           </Text>
@@ -274,6 +279,11 @@ function GoalRow({ goal }: { goal: Goal }) {
             </Tooltip>
           ) : null}
           <GoalListMenu goal={goal} />
+          <Tooltip label="Edit goal">
+            <ActionIcon size="sm" aria-label="Edit goal" onClick={() => setEditing(true)}>
+              <EditIcon size={14} />
+            </ActionIcon>
+          </Tooltip>
           <Tooltip label="Delete goal">
             <ActionIcon
               size="sm"
@@ -294,6 +304,7 @@ function GoalRow({ goal }: { goal: Goal }) {
           color={achieved ? achievedColor : openGoalColor}
         />
       ) : null}
+      {editing ? <EditGoalModal goal={goal} opened onClose={() => setEditing(false)} /> : null}
     </Stack>
   )
 }

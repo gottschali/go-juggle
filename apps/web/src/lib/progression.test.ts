@@ -193,6 +193,7 @@ const goal = (fields: Partial<Goal>): Goal => ({
   windowSessions: null,
   deadline: null,
   listId: null,
+  milestone: false,
   achieved: false,
   achievedAt: null,
   createdAt: at(0),

@@ -688,6 +688,7 @@ type Goal struct {
 	Side           NullHandSide       `json:"side"`
 	Description    pgtype.Text        `json:"description"`
 	TrickListID    pgtype.UUID        `json:"trick_list_id"`
+	Milestone      bool               `json:"milestone"`
 }
 
 type PlanItem struct {
