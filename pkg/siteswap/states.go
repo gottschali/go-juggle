@@ -82,7 +82,7 @@ func CmpState(a, b State) int {
 	if l1 != l2 {
 		return l1 - l2
 	}
-	for i := 0; i < l1; i++ {
+	for i := range l1 {
 		if a.Get(i) != b.Get(i) {
 			return a.Get(i) - b.Get(i)
 		}
