@@ -138,25 +138,22 @@ func (s *ReviewService) Grade(ctx context.Context, owner, trickID, eventID pgtyp
 // so the trick page can re-render from the response.
 const defaultReviewHistory = 20
 
-// GradeSession derives a grade for every trick the session logged that
-// has a baseline criterion, and moves those tricks' schedules on. It is
-// called when a session ends; calling it again changes nothing, because
-// a trick already graded from this session is skipped. That is what
-// makes it safe to retry, and to call on a session that was ended, had
-// its logs corrected, and was ended again.
+// gradeSession derives a grade for every trick owner's session logged
+// that has a baseline criterion, and moves those tricks' schedules on.
+// PracticeSessionService.End calls it in the transaction that ends the
+// session. A trick already graded from this session is skipped, so a
+// session that was ended, had its logs corrected, and was ended again
+// grades only the tricks it had not graded before.
 //
 // Only the trick's own criterion is read, never a plan entry's override:
 // an easy warmup bar must not inflate a review interval.
-func (s *ReviewService) GradeSession(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.TrickReviewEvent, error) {
-	session, err := ownedSession(ctx, s.q, owner, sessionID)
-	if err != nil {
-		return nil, err
-	}
+func gradeSession(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, session dbgen.PracticeSession) ([]dbgen.TrickReviewEvent, error) {
 	if session.Status == dbgen.SessionStatusPlanned {
 		// Nothing has been thrown yet, so there is nothing to grade.
 		return nil, nil
 	}
-	stats, err := s.q.SessionTrickStats(ctx, sessionID)
+	sessionID := session.ID
+	stats, err := q.SessionTrickStats(ctx, sessionID)
 	if err != nil {
 		return nil, fmt.Errorf("review: session stats: %w", err)
 	}
@@ -171,7 +168,7 @@ func (s *ReviewService) GradeSession(ctx context.Context, owner, sessionID pgtyp
 	if len(trickIDs) == 0 {
 		return nil, nil
 	}
-	criteria, err := s.q.ListPracticeCriteriaForTricks(ctx, dbgen.ListPracticeCriteriaForTricksParams{
+	criteria, err := q.ListPracticeCriteriaForTricks(ctx, dbgen.ListPracticeCriteriaForTricksParams{
 		UserID: owner, TrickIds: trickIDs,
 	})
 	if err != nil {
@@ -182,7 +179,7 @@ func (s *ReviewService) GradeSession(ctx context.Context, owner, sessionID pgtyp
 		// still count as practice for the staleness tier.
 		return nil, nil
 	}
-	graded, err := s.q.GradedTricksForSession(ctx, dbgen.GradedTricksForSessionParams{
+	graded, err := q.GradedTricksForSession(ctx, dbgen.GradedTricksForSessionParams{
 		UserID: owner, SessionID: sessionID,
 	})
 	if err != nil {
@@ -192,7 +189,7 @@ func (s *ReviewService) GradeSession(ctx context.Context, owner, sessionID pgtyp
 	for _, id := range graded {
 		already[id] = true
 	}
-	reviews, err := s.q.ListTrickReviewsForTricks(ctx, dbgen.ListTrickReviewsForTricksParams{
+	reviews, err := q.ListTrickReviewsForTricks(ctx, dbgen.ListTrickReviewsForTricksParams{
 		UserID: owner, TrickIds: trickIDs,
 	})
 	if err != nil {
@@ -205,55 +202,49 @@ func (s *ReviewService) GradeSession(ctx context.Context, owner, sessionID pgtyp
 
 	now := time.Now()
 	var events []dbgen.TrickReviewEvent
-	err = inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
-		for _, c := range criteria {
-			if already[c.TrickID] {
-				continue
-			}
-			row, hasRow := current[c.TrickID]
-			if hasRow && row.OptedOut {
-				// The user took this trick out of review; practising
-				// it is not an invitation to put it back.
-				continue
-			}
-			bar := barFromCriterion(c)
-			achieved, read := sessionValue(stats, c.TrickID, bar)
-			if !read {
-				// The session holds nothing this bar can read: catches
-				// against a "ten minutes in total" bar, say, or the
-				// other hand's logs for a one-sided one. Reading that
-				// as zero would grade a miss and reset the interval of
-				// a trick that was in fact practised, so it is left
-				// ungraded until a log the bar can read turns up.
-				continue
-			}
-			eventID, err := newV7()
-			if err != nil {
-				return err
-			}
-			g := grading{
-				EventID:   eventID,
-				Owner:     owner,
-				TrickID:   c.TrickID,
-				Grade:     GradeFor(achieved, bar.Target, bar.Stat, bar.Comparator),
-				Source:    dbgen.ReviewSourceDerived,
-				SessionID: &sessionID,
-				Achieved:  &achieved,
-				Target:    &bar.Target,
-			}
-			if hasRow {
-				g.Current = scheduleFromRow(row)
-			}
-			event, err := applyGrade(ctx, q, g, now)
-			if err != nil {
-				return err
-			}
-			events = append(events, event)
+	for _, c := range criteria {
+		if already[c.TrickID] {
+			continue
 		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
+		row, hasRow := current[c.TrickID]
+		if hasRow && row.OptedOut {
+			// The user took this trick out of review; practising
+			// it is not an invitation to put it back.
+			continue
+		}
+		bar := barFromCriterion(c)
+		achieved, read := sessionValue(stats, c.TrickID, bar)
+		if !read {
+			// The session holds nothing this bar can read: catches
+			// against a "ten minutes in total" bar, say, or the
+			// other hand's logs for a one-sided one. Reading that
+			// as zero would grade a miss and reset the interval of
+			// a trick that was in fact practised, so it is left
+			// ungraded until a log the bar can read turns up.
+			continue
+		}
+		eventID, err := newV7()
+		if err != nil {
+			return nil, err
+		}
+		g := grading{
+			EventID:   eventID,
+			Owner:     owner,
+			TrickID:   c.TrickID,
+			Grade:     GradeFor(achieved, bar.Target, bar.Stat, bar.Comparator),
+			Source:    dbgen.ReviewSourceDerived,
+			SessionID: &sessionID,
+			Achieved:  &achieved,
+			Target:    &bar.Target,
+		}
+		if hasRow {
+			g.Current = scheduleFromRow(row)
+		}
+		event, err := applyGrade(ctx, q, g, now)
+		if err != nil {
+			return nil, err
+		}
+		events = append(events, event)
 	}
 	return events, nil
 }

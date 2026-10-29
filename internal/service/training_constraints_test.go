@@ -139,7 +139,7 @@ func TestTrainingConstraints_SavedRoutineKeepsThem(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create plan: %v", err)
 	}
-	if _, err := NewPracticeSessionService(f.templates.q).SetConstraints(f.ctx, f.owner, plan.ID, fiveBalls()); err != nil {
+	if _, err := NewPracticeSessionService(f.templates.db, f.templates.q).SetConstraints(f.ctx, f.owner, plan.ID, fiveBalls()); err != nil {
 		t.Fatalf("SetConstraints: %v", err)
 	}
 	template, err := f.templates.FromSession(f.ctx, f.owner, plan.ID, newTestUUID(t), TemplateFields{Name: "from plan"})

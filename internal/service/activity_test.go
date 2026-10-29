@@ -58,7 +58,7 @@ func TestStatsService_ActivityTimeZones(t *testing.T) {
 		t.Fatal(err)
 	}
 	logs := NewPracticeLogService(q)
-	sessions := NewPracticeSessionService(q)
+	sessions := NewPracticeSessionService(pool, q)
 	log := func(at time.Time, metric dbgen.Metric, value float64) {
 		t.Helper()
 		if _, err := logs.Create(ctx, owner.ID, CreateLogParams{

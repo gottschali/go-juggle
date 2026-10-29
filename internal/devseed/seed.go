@@ -296,7 +296,7 @@ func (s *seeder) practiceHistory(ctx context.Context, owner pgtype.UUID, tricksB
 	}
 
 	rng := rand.New(rand.NewPCG(1, 2))
-	sessions := service.NewPracticeSessionService(s.Q)
+	sessions := service.NewPracticeSessionService(s.pool, s.Q)
 	logs := service.NewPracticeLogService(s.Q)
 	today := time.Now()
 	created := 0

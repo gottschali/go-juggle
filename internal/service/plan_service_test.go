@@ -318,7 +318,7 @@ func TestPlanService_EntriesAreOrderedAndMovable(t *testing.T) {
 
 func TestPlanService_PlansStayOutOfTheSessionHistory(t *testing.T) {
 	f := newPlanFixture(t)
-	sessions := NewPracticeSessionService(f.plans.q)
+	sessions := NewPracticeSessionService(f.plans.db, f.plans.q)
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
 	if err != nil {
 		t.Fatalf("UpNext: %v", err)
@@ -350,7 +350,7 @@ func TestPlanService_PlansStayOutOfTheSessionHistory(t *testing.T) {
 
 func TestPlanService_PlansAreNotReachableAsSessions(t *testing.T) {
 	f := newPlanFixture(t)
-	sessions := NewPracticeSessionService(f.plans.q)
+	sessions := NewPracticeSessionService(f.plans.db, f.plans.q)
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
 	if err != nil {
 		t.Fatalf("UpNext: %v", err)
@@ -377,7 +377,7 @@ func TestPlanService_PlansAreNotReachableAsSessions(t *testing.T) {
 // from its own input, so writing one must leave the other alone.
 func TestPlanService_PlanDetailsStayEditable(t *testing.T) {
 	f := newPlanFixture(t)
-	sessions := NewPracticeSessionService(f.plans.q)
+	sessions := NewPracticeSessionService(f.plans.db, f.plans.q)
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
 	if err != nil {
 		t.Fatalf("UpNext: %v", err)

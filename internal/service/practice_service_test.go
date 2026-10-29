@@ -13,8 +13,8 @@ import (
 )
 
 func TestPracticeSessionService_OwnershipEnforced(t *testing.T) {
-	q := newTestQueries(t)
-	sessions := NewPracticeSessionService(q)
+	q, pool := newTestDB(t)
+	sessions := NewPracticeSessionService(pool, q)
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
@@ -48,7 +48,7 @@ func TestPracticeSessionService_OwnershipEnforced(t *testing.T) {
 
 func TestPracticeSessionService_DeleteOnlyEmpty(t *testing.T) {
 	q, pool := newTestDB(t)
-	sessions := NewPracticeSessionService(q)
+	sessions := NewPracticeSessionService(pool, q)
 	logs := NewPracticeLogService(q)
 	tricks := NewTrickService(q, pool)
 	ctx := context.Background()
@@ -88,7 +88,7 @@ func TestPracticeSessionService_DeleteOnlyEmpty(t *testing.T) {
 
 func TestPracticeLogService_AccessEnforced(t *testing.T) {
 	q, pool := newTestDB(t)
-	sessions := NewPracticeSessionService(q)
+	sessions := NewPracticeSessionService(pool, q)
 	logs := NewPracticeLogService(q)
 	tricks := NewTrickService(q, pool)
 	ctx := context.Background()
@@ -139,8 +139,8 @@ func TestPracticeLogService_AccessEnforced(t *testing.T) {
 }
 
 func TestPracticeSessionService_PauseResume(t *testing.T) {
-	q := newTestQueries(t)
-	sessions := NewPracticeSessionService(q)
+	q, pool := newTestDB(t)
+	sessions := NewPracticeSessionService(pool, q)
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 
@@ -277,8 +277,8 @@ func TestCheckSessionTimes(t *testing.T) {
 }
 
 func TestPracticeSessionService_UpdateTimes(t *testing.T) {
-	q := newTestQueries(t)
-	sessions := NewPracticeSessionService(q)
+	q, pool := newTestDB(t)
+	sessions := NewPracticeSessionService(pool, q)
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 
@@ -384,7 +384,7 @@ func TestPracticeLogService_ListByUserPages(t *testing.T) {
 func TestPracticeSessionService_AttachLogs(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
-	sessions := NewPracticeSessionService(q)
+	sessions := NewPracticeSessionService(pool, q)
 	logs := NewPracticeLogService(q)
 	ctx := context.Background()
 

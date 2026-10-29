@@ -91,7 +91,7 @@ type suggestedTrickBody struct {
 func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	stats := service.NewStatsService(deps.Queries)
-	sessions := service.NewPracticeSessionService(deps.Queries)
+	sessions := service.NewPracticeSessionService(deps.DB, deps.Queries)
 	goals := service.NewGoalService(deps.Queries)
 
 	// Profile-level totals across all of the user's practice.
