@@ -107,6 +107,9 @@ export { WatchIcon as DurationIcon } from '@phosphor-icons/react/dist/icons/Watc
 // A trick's tempo: catches per unit of time, which converts one metric into the other.
 export { GaugeIcon as RateIcon } from '@phosphor-icons/react/dist/icons/Gauge'
 export { TimerIcon } from '@phosphor-icons/react/dist/icons/Timer'
+// A trick's progress over time (#276): its chart, and a record that has stopped moving.
+export { ChartLineUpIcon as ProgressionIcon } from '@phosphor-icons/react/dist/icons/ChartLineUp'
+export { ArrowsHorizontalIcon as PlateauIcon } from '@phosphor-icons/react/dist/icons/ArrowsHorizontal'
 // The full-screen practice timer, for logging run after run on a phone.
 export { FlowerLotusIcon as ZenIcon } from '@phosphor-icons/react/dist/icons/FlowerLotus'
 // Stepping through a session's plan, one trick at a time.
@@ -117,11 +120,14 @@ export { BellSimpleZIcon as SnoozeIcon } from '@phosphor-icons/react/dist/icons/
 export { FireIcon as StreakIcon } from '@phosphor-icons/react/dist/icons/Fire'
 export { TargetIcon as GoalIcon } from '@phosphor-icons/react/dist/icons/Target'
 export { FlagIcon as AchievedIcon } from '@phosphor-icons/react/dist/icons/Flag'
+/** A milestone: a goal that matters much more than the others. */
+export { TrophyIcon as MilestoneIcon } from '@phosphor-icons/react/dist/icons/Trophy'
 export { NotePencilIcon as CustomGoalIcon } from '@phosphor-icons/react/dist/icons/NotePencil'
 export { ArrowUUpLeftIcon as UndoIcon } from '@phosphor-icons/react/dist/icons/ArrowUUpLeft'
-export { CirclesThreeIcon as PropsIcon } from '@phosphor-icons/react/dist/icons/CirclesThree'
+/** Ten props or more: PropCountIcon draws up to nine, and past that just "many". */
+export { AsteriskIcon as ManyPropsIcon } from '@phosphor-icons/react/dist/icons/Asterisk'
 
-// Practice plans, criteria, and spaced repetition (docs/adr/0002)
+// Practice plans, criteria, and spaced repetition
 export { ClipboardTextIcon as PlanIcon } from '@phosphor-icons/react/dist/icons/ClipboardText'
 export { QueueIcon as UpNextIcon } from '@phosphor-icons/react/dist/icons/Queue'
 export { CalendarPlusIcon as ScheduleIcon } from '@phosphor-icons/react/dist/icons/CalendarPlus'

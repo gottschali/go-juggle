@@ -1,3 +1,7 @@
+---
+icon: TrickListsIcon
+---
+
 # Lists
 
 A list collects tricks in an order you choose: the tricks you are working

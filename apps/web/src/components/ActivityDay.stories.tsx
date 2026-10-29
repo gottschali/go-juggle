@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn } from 'storybook/test'
-import { activity } from '../../.storybook/msw-handlers'
+import { activity, milestoneGoal } from '../../.storybook/msw-handlers'
 import { ActivityDay } from './ActivityDay'
 
 const today = new Date()
@@ -29,6 +29,19 @@ export const WithLogs: Story = {
 
 /** A day a goal was achieved. */
 export const GoalAchieved: Story = { args: { achievements: activity().achievements } }
+
+/** A day a milestone was reached: in bold, with its trophy, apart from the plain goals. */
+export const MilestoneReached: Story = {
+  args: {
+    achievements: [
+      { date: today.toLocaleDateString('sv'), goal: milestoneGoal },
+      ...activity().achievements,
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('img', { name: 'Milestone' })).toBeVisible()
+  },
+}
 
 /** A day without practice. */
 export const NoPractice: Story = { args: { day: undefined } }

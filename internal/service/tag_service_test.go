@@ -16,12 +16,12 @@ func TestTagService_OwnershipEnforced(t *testing.T) {
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
 
-	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "warmup"), nil)
+	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), "warmup", nil)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
-	if _, err := tags.Update(ctx, other.ID, tag.ID, TagPatch{Name: ptr(uniqueName(t, "hijacked"))}); !errors.Is(err, ErrForbidden) {
+	if _, err := tags.Update(ctx, other.ID, tag.ID, TagPatch{Name: ptr("hijacked")}); !errors.Is(err, ErrForbidden) {
 		t.Errorf("Rename by a non-owner = %v, want ErrForbidden", err)
 	}
 	if err := tags.Delete(ctx, other.ID, tag.ID); !errors.Is(err, ErrForbidden) {
@@ -29,12 +29,12 @@ func TestTagService_OwnershipEnforced(t *testing.T) {
 	}
 
 	unknown := newTestUUID(t)
-	if _, err := tags.Update(ctx, owner.ID, unknown, TagPatch{Name: ptr(uniqueName(t, "whatever"))}); !errors.Is(err, ErrNotFound) {
+	if _, err := tags.Update(ctx, owner.ID, unknown, TagPatch{Name: ptr("whatever")}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("Rename of an unknown tag = %v, want ErrNotFound", err)
 	}
 
 	// The owner's own writes should still succeed after the rejected ones.
-	newName := uniqueName(t, "reverse-warmup")
+	newName := "reverse-warmup"
 	renamed, err := tags.Update(ctx, owner.ID, tag.ID, TagPatch{Name: &newName})
 	if err != nil {
 		t.Fatalf("Rename by the owner: %v", err)
@@ -64,11 +64,11 @@ func TestTagService_AssignAfterRemove(t *testing.T) {
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "back-cross")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("back-cross"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
-	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "warmup"), nil)
+	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), "warmup", nil)
 	if err != nil {
 		t.Fatalf("create tag: %v", err)
 	}
@@ -144,15 +144,15 @@ func TestTagService_Assignments(t *testing.T) {
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
 
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "cascade")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("cascade"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
-	kept, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "kept"), nil)
+	kept, err := tags.Create(ctx, owner.ID, newTestUUID(t), "kept", nil)
 	if err != nil {
 		t.Fatalf("create tag: %v", err)
 	}
-	deleted, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "deleted"), nil)
+	deleted, err := tags.Create(ctx, owner.ID, newTestUUID(t), "deleted", nil)
 	if err != nil {
 		t.Fatalf("create tag: %v", err)
 	}
@@ -197,7 +197,7 @@ func TestTagService_Color(t *testing.T) {
 
 	owner := createTestUser(t, q)
 
-	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "colored"), ptr("grape"))
+	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), "colored", ptr("grape"))
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -206,7 +206,7 @@ func TestTagService_Color(t *testing.T) {
 	}
 
 	// A patch that says nothing about the color keeps it.
-	renamed, err := tags.Update(ctx, owner.ID, tag.ID, TagPatch{Name: ptr(uniqueName(t, "still-colored"))})
+	renamed, err := tags.Update(ctx, owner.ID, tag.ID, TagPatch{Name: ptr("still-colored")})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
@@ -223,7 +223,7 @@ func TestTagService_Color(t *testing.T) {
 		t.Errorf("cleared color = %q, want none", cleared.Color.String)
 	}
 
-	if _, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "bad"), ptr("#ff0000")); !errors.Is(err, ErrInvalidTagColor) {
+	if _, err := tags.Create(ctx, owner.ID, newTestUUID(t), "bad", ptr("#ff0000")); !errors.Is(err, ErrInvalidTagColor) {
 		t.Errorf("Create with a literal color = %v, want ErrInvalidTagColor", err)
 	}
 }

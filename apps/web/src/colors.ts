@@ -134,7 +134,7 @@ export const streakOffColor: MantineColor = 'gray.5'
 /** A practice session that is paused. */
 export const pausedColor: MantineColor = 'gray.5'
 
-// Practice plans, bars, and spaced repetition (docs/adr/0002)
+// Practice plans, bars, and spaced repetition
 /** A plan: a practice session that has not started yet. */
 export const plannedColor: MantineColor = 'indigo'
 /** A plan whose scheduled day has passed unused. */
@@ -239,8 +239,32 @@ export const activityPalette = [
 /** The mark on a day of the activity calendar on which a goal was achieved: gold, apart from the calendar's teal. */
 export const activityAchievementColor = themeVar('yellow.6')
 
+/**
+ * A milestone, a goal that matters much more than the others: its trophy,
+ * and its larger mark on the activity calendar. Orange, a step past the
+ * plain goals' gold.
+ */
+export const milestoneColor = themeVar('orange.6')
+
 /** The columns of a one-series chart over time (TimeBarChart), in the app's primary color. */
 export const timeSeriesColor: MantineColor = 'blue'
+
+/**
+ * A trick's progression chart (#276): each day's best in the primary color
+ * like the other time series, the record it adds up to in teal, and the
+ * trend through them, a dashed gray, since it is a guide rather than data,
+ * and the trick's goals in a hue of their own.
+ */
+export const progressionColors = {
+  day: timeSeriesColor,
+  record: 'teal.7',
+  trend: 'gray.6',
+  /** A "best" goal's target, a line across the chart, and the day the trend reaches it. */
+  goal: 'grape.6',
+} as const satisfies Record<string, MantineColor>
+
+/** The badge on a trick whose record has stopped moving: a cue, not an alarm. */
+export const plateauColor: MantineColor = 'orange'
 
 /**
  * Throw heights on a canvas, roughly the Mantine "-5" shades the SVG graph

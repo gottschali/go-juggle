@@ -18,7 +18,7 @@ var ErrInvalidPlanItem = errors.New("invalid plan entry")
 
 // PlanService is the plan side of a practice session: a session that has
 // not started yet, and the ordered entries saying what it means to do
-// (#119, #136; docs/adr/0002). The undated plan is the "Up next" queue.
+// (#119, #136). The undated plan is the "Up next" queue.
 type PlanService struct {
 	db     TxBeginner
 	q      *dbgen.Queries
@@ -62,7 +62,7 @@ func (s *PlanService) Create(ctx context.Context, owner, id pgtype.UUID, schedul
 
 // UpNext is owner's undated plan, created if there is none. The id is
 // server-minted: the client asked to queue a trick, not to make a plan,
-// so it has no id of its own to give (docs/adr/0002).
+// so it has no id of its own to give.
 func (s *PlanService) UpNext(ctx context.Context, owner pgtype.UUID) (dbgen.PracticeSession, error) {
 	plan, err := s.q.GetUpNextSession(ctx, owner)
 	if err == nil {
@@ -460,7 +460,7 @@ func entryView(it dbgen.PlanItem, criteria map[pgtype.UUID]dbgen.PracticeCriteri
 // sessionValue folds the session's logs for a trick down to the one
 // number this bar reads, and reports whether the session holds a log the
 // bar can read at all. Logs are not attributed to entries, so two
-// entries for the same trick see the same total (docs/adr/0002).
+// entries for the same trick see the same total.
 //
 // The second return separates "practised, but not in this bar's terms"
 // from "practised and got nowhere": a gate reads both as no progress,

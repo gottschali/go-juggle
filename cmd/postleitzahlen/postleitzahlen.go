@@ -254,7 +254,7 @@ var verbose = false
 
 func main() {
 	flag.BoolVar(&verbose, "verbose", false, "print progress details")
-	csvOut := flag.String("csv-out", "./data/Siteswap-Postleitzahlen.csv", "CSV output path")
+	csvOut := flag.String("csv-out", "./cmd/postleitzahlen/data/Siteswap-Postleitzahlen.csv", "CSV output path")
 	jsonOut := flag.String("json-out", "",
 		"enriched JSON output path (e.g. ./apps/web/public/data/plz-siteswaps.json); empty skips geocoding")
 	cachePath := flag.String("cache", "./local/geoadmin-cache.json", "geo.admin.ch response cache file")
@@ -265,7 +265,7 @@ func main() {
 	fmt.Println("Found", len(siteswaps), "theoretically valid postleitzahl siteswaps out of ", 10_000-1_000)
 
 	// https://rechnerli.ch/postleitzahlen-schweiz/
-	path := "./data/Postleitzahlen-Schweiz.csv"
+	path := "./cmd/postleitzahlen/data/Postleitzahlen-Schweiz.csv"
 	postleizahlen := readSchweizerPostleitzahlen(path)
 	fmt.Println("Read", len(postleizahlen), "swiss postleitzahlen from", path)
 

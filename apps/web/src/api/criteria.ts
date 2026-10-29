@@ -8,8 +8,7 @@ import type { Bar, Criterion, CriterionSuggestion } from './types'
  * A trick's practice criterion: the recurring bar that says what counts
  * as having practiced it ("50 catches"). At most one per trick, and the
  * one spaced repetition reads its grades against, which is why a plan
- * entry's easier override cannot stretch review intervals
- * (docs/adr/0002).
+ * entry's easier override cannot stretch review intervals.
  */
 
 /** Every bar the user has set, for the places that need them all at once. */

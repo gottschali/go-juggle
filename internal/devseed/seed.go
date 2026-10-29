@@ -1,6 +1,7 @@
 // Package devseed populates a dev database with test users and example
-// tags, tricks, and lists, on top of the built-in data every deployment
-// gets (internal/builtin) — enough to poke at the trick library UI/API
+// tags, tricks, lists, practice history, goals, and a practice template,
+// on top of the built-in data every deployment gets (internal/builtin) —
+// enough to poke at the trick library UI/API
 // without data entry by hand every time. Safe to run repeatedly: every
 // insert first checks whether its row already exists.
 package devseed
@@ -20,6 +21,7 @@ import (
 	"github.com/gottschali/go-juggle/internal/service"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	// Registers the "pgx" database/sql driver Run migrates through.
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -51,7 +53,10 @@ const (
 // Seeded tricks referred to by name from more than one place.
 const (
 	trickCascade     = "3 ball cascade"
+	trickShower      = "441 shower"
+	trick531         = "531" // nameless, so known by its siteswap
 	trickBackcrosses = "Backcrosses"
+	trickBox         = "Box (multiplex)"
 )
 
 // seedFixedTags is a placeholder starter set of system tags, not a
@@ -68,11 +73,11 @@ type seedTrick struct {
 
 var seedTricks = []seedTrick{
 	{name: trickCascade, notation: "3", tags: []string{tagWarmup}},
-	{name: "441 shower", notation: "441", tags: []string{tagTechnical}},
+	{name: trickShower, notation: "441", tags: []string{tagTechnical}},
 	{name: "", notation: "531", tags: []string{tagTechnical}},
 	{name: trickBackcrosses, notation: "", tags: []string{tagTechnical}},
 	{name: "Two-count passing", notation: "", tags: []string{tagPassing}},
-	{name: "Box (multiplex)", notation: "[33]33", tags: []string{tagMultiplex}},
+	{name: trickBox, notation: "[33]33", tags: []string{tagMultiplex}},
 }
 
 // seedLists are the dev user's example lists, one private and one public,
@@ -84,11 +89,11 @@ var seedLists = []struct {
 }{
 	{
 		name: "Warmup routine", description: "What I run through before a session.", icon: "Fire",
-		visibility: dbgen.ListVisibilityPrivate, tricks: []string{trickCascade, "441 shower", "531"},
+		visibility: dbgen.ListVisibilityPrivate, tricks: []string{trickCascade, trickShower, trick531},
 	},
 	{
 		name: "Show-offs", description: "Crowd pleasers.", icon: "Star",
-		visibility: dbgen.ListVisibilityPublic, tricks: []string{"Box (multiplex)", trickBackcrosses},
+		visibility: dbgen.ListVisibilityPublic, tricks: []string{trickBox, trickBackcrosses},
 	},
 }
 
@@ -116,7 +121,7 @@ func Run(ctx context.Context, dsn string) error {
 	if err := builtin.Seed(ctx, pool, q); err != nil {
 		return err
 	}
-	s := &seeder{builtin.NewSeeder(q)}
+	s := &seeder{builtin.NewSeeder(q), pool, service.NewTrickService(q, pool)}
 
 	system, err := s.User(ctx, builtin.SystemEmail, "", true)
 	if err != nil {
@@ -158,6 +163,15 @@ func Run(ctx context.Context, dsn string) error {
 	if err := s.rates(ctx, dev.ID, tricksByName); err != nil {
 		return fmt.Errorf("seed rates: %w", err)
 	}
+	if err := s.details(ctx, dev.ID, tricksByName); err != nil {
+		return fmt.Errorf("seed trick details: %w", err)
+	}
+	if err := s.goals(ctx, dev.ID, tricksByName); err != nil {
+		return fmt.Errorf("seed goals: %w", err)
+	}
+	if err := s.templates(ctx, dev.ID, tricksByName); err != nil {
+		return fmt.Errorf("seed templates: %w", err)
+	}
 
 	log.Println("seed complete; log in as:")
 	for _, u := range TestUsers {
@@ -191,6 +205,8 @@ func (s *seeder) rates(ctx context.Context, owner pgtype.UUID, tricksByName map[
 
 type seeder struct {
 	*builtin.Seeder
+	pool   *pgxpool.Pool
+	tricks *service.TrickService
 }
 
 // devTricks seeds the dev user's example tricks and returns their ids by

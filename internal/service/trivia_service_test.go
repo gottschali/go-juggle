@@ -71,7 +71,7 @@ func TestTriviaService(t *testing.T) {
 	ctx := context.Background()
 	trivia := NewTriviaService(q)
 	user := createTestUser(t, q)
-	fields := TriviaFields{Notation: "1115", Title: uniqueName(t, "fact"), Description: ptr("about 5111")}
+	fields := TriviaFields{Notation: "1115", Title: "fact", Description: ptr("about 5111")}
 
 	if _, err := trivia.Create(ctx, user, newTestUUID(t), fields); !errors.Is(err, ErrNotAdmin) {
 		t.Fatalf("Create by a non-admin: err = %v, want ErrNotAdmin", err)
@@ -91,8 +91,8 @@ func TestTriviaService(t *testing.T) {
 		if err != nil {
 			t.Fatalf("List(%s): %v", rotation, err)
 		}
-		if !containsTrivia(rows, created) {
-			t.Errorf("List(%s) misses the fact about 1115", rotation)
+		if len(rows) != 1 || rows[0].ID != created.ID {
+			t.Errorf("List(%s) = %v, want just the fact about 1115", rotation, rows)
 		}
 	}
 
@@ -120,19 +120,17 @@ func TestTriviaService(t *testing.T) {
 }
 
 func TestTriviaService_BuiltinIsReadOnly(t *testing.T) {
-	q, pool := newTestDB(t)
+	q := newTestQueries(t)
 	ctx := context.Background()
 	admin := makeAdmin(t, q, createTestUser(t, q))
 	id := newTestUUID(t)
 	if _, err := q.UpsertBuiltinTrivia(ctx, dbgen.UpsertBuiltinTriviaParams{
 		ID: id, Notation: "531", Pattern: "531", Title: "built in",
-		BuiltinKey: pgtype.Text{String: uniqueName(t, "test"), Valid: true},
+		BuiltinKey: pgtype.Text{String: "test", Valid: true},
 		CreatedAt:  requiredTimestamptz(time.Now()), CreatedBy: admin.ID,
 	}); err != nil {
 		t.Fatalf("UpsertBuiltinTrivia: %v", err)
 	}
-	// Only this row: the shared test database holds the real built-in facts.
-	t.Cleanup(func() { _, _ = pool.Exec(ctx, "DELETE FROM siteswap_trivia WHERE id = $1", id) })
 
 	trivia := NewTriviaService(q)
 	if _, err := trivia.Update(ctx, admin, id, TriviaFields{Notation: "531", Title: "x"}); !errors.Is(err, ErrForbidden) {
@@ -141,13 +139,4 @@ func TestTriviaService_BuiltinIsReadOnly(t *testing.T) {
 	if err := trivia.Delete(ctx, admin, id); !errors.Is(err, ErrForbidden) {
 		t.Errorf("Delete of a built-in fact: err = %v, want ErrForbidden", err)
 	}
-}
-
-func containsTrivia(rows []dbgen.Trivia, want dbgen.Trivia) bool {
-	for _, r := range rows {
-		if r.ID == want.ID {
-			return true
-		}
-	}
-	return false
 }

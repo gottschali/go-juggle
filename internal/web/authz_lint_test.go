@@ -18,7 +18,7 @@ import (
 // Those invariants hold today by convention, and a convention is exactly
 // what a new route forgets. Checking them structurally rather than by
 // calling the endpoints means the lint needs no database, so it runs in the
-// ordinary `go test ./...` CI job rather than only under `make test-db`.
+// ordinary `go test ./...` run rather than only with a DATABASE_URL.
 
 // publicRoutes are the endpoints that deliberately take no session at all.
 // Everything else must carry requireAuth (session required) or
@@ -41,6 +41,7 @@ var publicRoutes = map[string]string{
 	"GET /info/{pattern}":         "pure siteswap maths, no user data",
 	"GET /graph":                  "pure siteswap maths, no user data",
 	"GET /graph/{pattern}":        "pure siteswap maths, no user data",
+	"GET /graph/svg":              "pure siteswap maths, no user data",
 
 	// Trivia is admin-authored content keyed by siteswap pattern, shown on
 	// the Info page to everyone. Writing it is admin-only (TriviaService

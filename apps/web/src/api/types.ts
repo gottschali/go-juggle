@@ -163,7 +163,7 @@ export type Metric = 'catches' | 'duration'
 export type GoalStat = 'best' | 'mean' | 'total'
 export type Comparator = 'gte' | 'lte'
 
-// Practice plans, criteria, and spaced repetition (docs/adr/0002). huma
+// Practice plans, criteria, and spaced repetition. huma
 // documents a nullable struct pointer as a plain $ref, which carries no
 // nullability, so the generated types say a bar or a schedule is always
 // there. The server sends null for an entry with no bar and for a trick

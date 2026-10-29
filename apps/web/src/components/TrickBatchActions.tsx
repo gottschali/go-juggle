@@ -129,7 +129,6 @@ function BatchGoalModal({
       const goals = await setGoalBatch({
         metric,
         stat,
-        comparator: 'gte',
         listId: list?.id,
         items: trickIds.map((trickId) => ({ id: uuidv7(), trickId, target: Number(target) })),
       })
@@ -160,8 +159,7 @@ function BatchGoalModal({
       {done ? (
         <Stack gap="sm">
           <Text size="sm">
-            Every trick now has the goal{' '}
-            {goalSummary({ metric, stat, comparator: 'gte', target: Number(target) })}
+            Every trick now has the goal {goalSummary({ metric, stat, target: Number(target) })}
             {done.listId ? (
               <>
                 , gathered on{' '}

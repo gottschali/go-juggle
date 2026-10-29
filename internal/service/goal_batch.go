@@ -28,15 +28,14 @@ type GoalBatchItem struct {
 	Description string
 }
 
-// GoalBatchParams sets one kind of goal (metric, stat, comparator) on many
+// GoalBatchParams sets one kind of goal (metric and stat) on many
 // tricks at once, each with its own target, and optionally puts every one
 // of them on a list. With Metric unset, every item is a custom goal
 // instead, with its own text.
 type GoalBatchParams struct {
-	Metric     dbgen.Metric
-	Stat       dbgen.GoalStat
-	Comparator dbgen.Comparator
-	Items      []GoalBatchItem
+	Metric dbgen.Metric
+	Stat   dbgen.GoalStat
+	Items  []GoalBatchItem
 	// ListID, when valid, is a list of the user's to put the goals on;
 	// each goal's trick joins the list if it isn't on it yet.
 	ListID pgtype.UUID
@@ -64,7 +63,7 @@ func NewGoalBatchService(q *dbgen.Queries, db TxBeginner) *GoalBatchService {
 }
 
 // Set creates the batch's goals, in item order. A trick that already has
-// an equal goal (same metric, stat, comparator, and target, no window or
+// an equal goal (same metric, stat and target, no window or
 // deadline) keeps it rather than getting a duplicate; it is returned, and
 // put on the list, like a new one.
 func (s *GoalBatchService) Set(ctx context.Context, owner pgtype.UUID, p GoalBatchParams) ([]dbgen.Goal, error) {
@@ -74,8 +73,8 @@ func (s *GoalBatchService) Set(ctx context.Context, owner pgtype.UUID, p GoalBat
 	if p.ReplaceListGoals && !p.ListID.Valid {
 		return nil, fmt.Errorf("%w: only a list's goals can be replaced", ErrInvalidBatch)
 	}
-	if !p.custom() && (p.Stat == "" || p.Comparator == "") {
-		return nil, fmt.Errorf("%w: a stat goal needs a stat and a comparator", ErrInvalidBatch)
+	if !p.custom() && p.Stat == "" {
+		return nil, fmt.Errorf("%w: a stat goal needs a stat", ErrInvalidBatch)
 	}
 	var goals []dbgen.Goal
 	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
@@ -161,7 +160,7 @@ func setGoal(
 	if p.custom() {
 		cols, err = goalColumns(nil, &item.Description, nil)
 	} else {
-		cols, err = goalColumns(&GoalTarget{Metric: p.Metric, Stat: p.Stat, Comparator: p.Comparator, Target: item.Target}, nil, nil)
+		cols, err = goalColumns(&GoalTarget{Metric: p.Metric, Stat: p.Stat, Target: item.Target}, nil, nil)
 	}
 	if err != nil {
 		return dbgen.Goal{}, err
@@ -173,7 +172,7 @@ func setGoal(
 		})
 	} else {
 		existing, err = q.FindEqualGoal(ctx, dbgen.FindEqualGoalParams{
-			UserID: owner, TrickID: trickID, Metric: cols.Metric, Stat: cols.Stat, Comparator: cols.Comparator, Target: cols.Target, Side: cols.Side,
+			UserID: owner, TrickID: trickID, Metric: cols.Metric, Stat: cols.Stat, Target: cols.Target, Side: cols.Side,
 		})
 	}
 	if err == nil {

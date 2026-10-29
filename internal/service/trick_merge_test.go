@@ -41,7 +41,7 @@ func TestTrickService_SamePatternAndDuplicates(t *testing.T) {
 		t.Errorf("new trick's siteswap = %q, want 6631", view.Siteswap)
 	}
 	// An edit keeps what it is given, e.g. a trick from before normalizing.
-	name := uniqueName(t, "PLZ 1663")
+	name := "PLZ 1663"
 	old, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name})
 	if err != nil {
 		t.Fatalf("create named: %v", err)
@@ -94,7 +94,7 @@ func TestTrickService_Merge(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create target: %v", err)
 	}
-	sourceName := uniqueName(t, "PLZ 1663")
+	sourceName := "PLZ 1663"
 	source, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &sourceName})
 	if err != nil {
 		t.Fatalf("create source: %v", err)
@@ -124,7 +124,7 @@ func TestTrickService_Merge(t *testing.T) {
 
 	// Goals: an equal one on each (the source's achieved and on a list),
 	// and one only the source has.
-	catches := &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 8}
+	catches := &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Target: 8}
 	if _, err := goals.Create(ctx, owner.ID, CreateGoalParams{ID: newTestUUID(t), TrickID: target.ID, Target: catches}); err != nil {
 		t.Fatalf("goal: %v", err)
 	}
@@ -141,7 +141,7 @@ func TestTrickService_Merge(t *testing.T) {
 		t.Fatalf("custom goal: %v", err)
 	}
 	challenge, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
-		Name: uniqueName(t, "challenge"), Visibility: dbgen.ListVisibilityPrivate,
+		Name: "challenge", Visibility: dbgen.ListVisibilityPrivate,
 	})
 	if err != nil {
 		t.Fatalf("goal list: %v", err)
@@ -151,14 +151,14 @@ func TestTrickService_Merge(t *testing.T) {
 	}
 
 	// Tags, list places, notes.
-	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), uniqueName(t, "plz"), nil)
+	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), "plz", nil)
 	if err != nil {
 		t.Fatalf("tag: %v", err)
 	}
 	if err := tags.AssignToTrick(ctx, source.ID, tag.ID, owner.ID); err != nil {
 		t.Fatalf("assign tag: %v", err)
 	}
-	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{Name: uniqueName(t, "list"), Visibility: dbgen.ListVisibilityPrivate})
+	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{Name: "list", Visibility: dbgen.ListVisibilityPrivate})
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-// Stored in the database: `make e2e-db` (and CI's e2e job) set DATABASE_URL.
-test.skip(!process.env.DATABASE_URL, 'needs the database (make e2e-db)')
+// Stored in the database: `make e2e` (and CI's e2e job) set DATABASE_URL.
+test.skip(!process.env.DATABASE_URL, 'needs the database (make e2e)')
 
 test('a visitor sends feedback from the about page', async ({ page }) => {
   await page.goto('/about')

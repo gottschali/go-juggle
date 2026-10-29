@@ -123,7 +123,7 @@ than folded into a total.
 
 Bars stay single-metric. A bar is a within-session gate whose crossing ticks a
 plan entry off, feeds the review grade, and (for a total-duration bar) rings an
-alarm the client predicts from the clock (docs/adr/0002). Those need the exact
+alarm the client predicts from the clock. Those need the exact
 reading the user is watching, not an estimate, and the log form already says
 when a log is in the metric the bar does not read.
 

@@ -3,6 +3,8 @@ module github.com/gottschali/go-juggle
 go 1.26.0
 
 require (
+	github.com/andrei-polukhin/pgdbtemplate v1.0.4
+	github.com/andrei-polukhin/pgdbtemplate-pgx v1.1.2
 	github.com/gin-contrib/gzip v1.2.8
 	github.com/gin-gonic/gin v1.12.0
 	github.com/google/go-cmp v0.7.0

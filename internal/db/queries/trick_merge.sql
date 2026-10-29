@@ -146,12 +146,13 @@ ORDER BY achieved_at NULLS LAST, created_at;
 -- name: AdoptGoalTrickList :exec
 -- Gives the kept goal the list the equal goal being dropped was on, so
 -- merging two tricks does not take a list's goal away. The kept goal's
--- own list wins when it has one.
+-- own list wins when it has one. A milestone stays one, whichever of the
+-- two it was.
 UPDATE goal k
-SET trick_list_id = d.trick_list_id
+SET trick_list_id = COALESCE(k.trick_list_id, d.trick_list_id),
+    milestone = k.milestone OR d.milestone
 FROM goal d
-WHERE k.id = sqlc.arg(goal_id)::uuid AND d.id = sqlc.arg(from_goal_id)::uuid
-  AND k.trick_list_id IS NULL AND d.trick_list_id IS NOT NULL;
+WHERE k.id = sqlc.arg(goal_id)::uuid AND d.id = sqlc.arg(from_goal_id)::uuid;
 
 -- name: ListLiveLogsOfTricks :many
 SELECT * FROM practice_log
