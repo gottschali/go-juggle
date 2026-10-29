@@ -23,7 +23,8 @@ import (
 // 4: sync, multiplex and passing patterns are prime when they are.
 // 5: and excited when they are.
 // 6: a composite one lists the prime patterns it is made of.
-const SiteswapAnalysisVersion = 6
+// 7: sync, multiplex and passing patterns have a canonical form too.
+const SiteswapAnalysisVersion = 7
 
 // siteswapAnalysis is a siteswaps row's computed columns.
 type siteswapAnalysis struct {

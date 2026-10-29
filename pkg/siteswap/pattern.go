@@ -1,6 +1,7 @@
 package siteswap
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -265,9 +266,18 @@ func (p *pattern) excited() bool {
 
 // String writes the pattern in siteswap notation, as its hands call for:
 // sync pairs for two hands a juggler, <|> for several jugglers, [] for a
-// multiplex, x for a throw to the other side and p for a pass. An
-// asterisk pattern is written out in full.
+// multiplex, x for a throw to the other side and p for a pass. A sync
+// pattern whose second half mirrors its first is written as the first
+// half and an asterisk.
 func (p *pattern) String() string {
+	if half, ok := p.starredHalf(); ok {
+		return half.writeOut() + "*"
+	}
+	return p.writeOut()
+}
+
+// writeOut is String without the asterisk: every beat written out.
+func (p *pattern) writeOut() string {
 	var sb strings.Builder
 	jugglers := p.hands / p.handsPer
 	if jugglers > 1 {
@@ -361,4 +371,165 @@ func (p *pattern) part(beats []int) *pattern {
 		}
 	}
 	return q
+}
+
+// throwingBeats are the beats the hands throw on, one per notation beat.
+func (p *pattern) throwingBeats() []int {
+	beats := make([]int, 0, p.period/p.step)
+	for t := 0; t < p.period; t += p.step {
+		beats = append(beats, t)
+	}
+	return beats
+}
+
+// beatKeys are the throws of each notation beat, to compare beats by.
+func (p *pattern) beatKeys() []string {
+	beats := p.throwingBeats()
+	keys := make([]string, len(beats))
+	for i, t := range beats {
+		keys[i] = fmt.Sprint(p.throws[t : t+p.step])
+	}
+	return keys
+}
+
+// repeated reports whether the pattern is a shorter one juggled over and
+// over, like (4,4)(4,4).
+func (p *pattern) repeated() bool {
+	keys := p.beatKeys()
+	return primitivePeriod(keys) < len(keys)
+}
+
+// reduce returns the shortest block of notation beats the pattern repeats,
+// or the pattern itself when it doesn't repeat.
+func (p *pattern) reduce() *pattern {
+	n := primitivePeriod(p.beatKeys())
+	if n == p.period/p.step {
+		return p
+	}
+	return p.part(p.throwingBeats()[:n])
+}
+
+// mirror returns the pattern with every juggler's hands swapped, a throw
+// to the right going to the left: the same pattern juggled the other way
+// round, which an asterisk adds as a pattern's second half.
+func (p *pattern) mirror() *pattern {
+	q := p.part(p.throwingBeats())
+	if p.handsPer != 2 {
+		return q
+	}
+	for t, beat := range q.throws {
+		mirrored := make([][]patternThrow, q.hands)
+		for hand, throws := range beat {
+			for i := range throws {
+				throws[i].to ^= 1
+			}
+			mirrored[hand^1] = throws
+		}
+		q.throws[t] = mirrored
+	}
+	return q
+}
+
+// starredHalf returns the first half of a sync pattern whose second half
+// mirrors it, which is the pattern written with an asterisk. A half that
+// mirrors itself, like (4,4), is a plain repeat and has no asterisk.
+func (p *pattern) starredHalf() (*pattern, bool) {
+	beats := p.throwingBeats()
+	if p.handsPer != 2 || len(beats)%2 != 0 {
+		return nil, false
+	}
+	first, second := p.part(beats[:len(beats)/2]), p.part(beats[len(beats)/2:])
+	mirrored := fmt.Sprint(first.mirror().throws)
+	if mirrored != fmt.Sprint(second.throws) || mirrored == fmt.Sprint(first.throws) {
+		return nil, false
+	}
+	return first, true
+}
+
+// sorted returns the pattern with each multiplex throw's parts in order,
+// highest first, so [34] and [43] are one throw.
+func (p *pattern) sorted() *pattern {
+	q := p.part(p.throwingBeats())
+	for _, beat := range q.throws {
+		for _, throws := range beat {
+			slices.SortFunc(throws, compareThrow)
+		}
+	}
+	return q
+}
+
+// canonical returns the pattern's canonical form: its shortest repeating
+// block in canonical rotation, as VanillaSiteswap.Normalize for vanilla.
+func (p *pattern) canonical() *pattern {
+	return p.sorted().reduce().canonicalRotation()
+}
+
+// canonicalRotation returns the rotation, by whole notation beats, that
+// starts at the lowest state and prefers higher throws where states tie,
+// as VanillaSiteswap.normalizeRotation does for vanilla. A sync pattern
+// juggled with its hands swapped is the same pattern, so its mirror's
+// rotations compete too.
+func (p *pattern) canonicalRotation() *pattern {
+	variants := []*pattern{p}
+	if p.handsPer == 2 {
+		variants = append(variants, p.mirror())
+	}
+	var best *pattern
+	var bestStates []patternState
+	for _, v := range variants {
+		beats := v.throwingBeats()
+		for k := range beats {
+			r := v.part(slices.Concat(beats[k:], beats[:k]))
+			states := r.states()
+			if best == nil || compareRotations(r, states, best, bestStates) < 0 {
+				best, bestStates = r, states
+			}
+		}
+	}
+	return best
+}
+
+// compareRotations orders two rotations of a pattern beat by beat: the
+// lower state first, then the higher throws.
+func compareRotations(a *pattern, as []patternState, b *pattern, bs []patternState) int {
+	for _, t := range a.throwingBeats() {
+		if c := compareStates(as[t], bs[t]); c != 0 {
+			return c
+		}
+		for k := range a.step {
+			for hand := range a.throws[t+k] {
+				ta, tb := a.throws[t+k][hand], b.throws[t+k][hand]
+				// more throws first: a throw before an empty hand, a
+				// multiplex before a single throw
+				if c := cmp.Compare(len(tb), len(ta)); c != 0 {
+					return c
+				}
+				if c := slices.CompareFunc(ta, tb, compareThrow); c != 0 {
+					return c
+				}
+			}
+		}
+	}
+	return 0
+}
+
+// compareStates orders states as the vanilla state's number does: hand by
+// hand, each from its furthest beat down.
+func compareStates(a, b patternState) int {
+	for hand := range a {
+		for i := len(a[hand]) - 1; i >= 0; i-- {
+			if c := cmp.Compare(a[hand][i], b[hand][i]); c != 0 {
+				return c
+			}
+		}
+	}
+	return 0
+}
+
+// compareThrow puts the higher throw first, then the one to the lower hand.
+func compareThrow(a, b patternThrow) int {
+	if c := cmp.Compare(b.height, a.height); c != 0 {
+		return c
+	}
+	return cmp.Compare(a.to, b.to)
 }

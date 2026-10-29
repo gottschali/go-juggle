@@ -202,7 +202,7 @@ func TestTrickService_UpdateMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("View: %v", err)
 	}
-	if view.Siteswap != "(4,2x)(2x,4)" || view.Description.String != desc || view.Difficulty.Int16 != 6 || view.NumProps.Int16 != 3 {
+	if view.Siteswap != "(4,2x)*" || view.Description.String != desc || view.Difficulty.Int16 != 6 || view.NumProps.Int16 != 3 {
 		t.Errorf("Update did not stick: %+v", view)
 	}
 
