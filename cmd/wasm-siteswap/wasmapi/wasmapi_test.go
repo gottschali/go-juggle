@@ -11,8 +11,8 @@ import (
 func serviceMethods() []string {
 	typ := reflect.TypeOf(service.NewSiteswapService())
 	names := make([]string, 0, typ.NumMethod())
-	for i := range typ.NumMethod() {
-		names = append(names, typ.Method(i).Name)
+	for method := range typ.Methods() {
+		names = append(names, method.Name)
 	}
 	return names
 }

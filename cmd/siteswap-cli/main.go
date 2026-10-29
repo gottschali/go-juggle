@@ -320,6 +320,9 @@ func runTransition(_ *cobra.Command, args []string) {
 				lines = append(lines, t)
 			}
 		}
+		if err := scanner.Err(); err != nil {
+			fmt.Println("Failed to read all patterns:", err)
+		}
 		args = lines
 	}
 	if len(args) == 0 {

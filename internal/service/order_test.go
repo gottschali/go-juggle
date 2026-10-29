@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 
@@ -90,9 +91,7 @@ func TestMovedPositionRespreadDoesNotCollideWithLiveKeys(t *testing.T) {
 		}
 	}
 	before := map[pgtype.UUID]string{}
-	for id, position := range table.positions {
-		before[id] = position
-	}
+	maps.Copy(before, table.positions)
 	head := table.order()[0]
 	if err := table.move(ids[len(ids)-1], nil, &head); err != nil {
 		t.Fatalf("dragging the last entry to the front: %v", err)

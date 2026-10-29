@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -463,9 +464,7 @@ func main() {
 	for chunk := range slices.Chunk(articles, 50) {
 		found, err := c.coordinates(chunk)
 		check(err)
-		for k, v := range found {
-			coords[k] = v
-		}
+		maps.Copy(coords, found)
 	}
 
 	check(os.MkdirAll(*imageDir, 0o755))
