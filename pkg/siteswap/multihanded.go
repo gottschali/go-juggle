@@ -209,10 +209,16 @@ func (s *MultiHandedSiteswap) fromParser(p parser) error {
 		s.beats[t.beat][fromHand] = append(s.beats[t.beat][fromHand], t)
 		heightAccum += int(t.height)
 	}
-	// TODO(passing)
 	s.totalHeight = heightAccum
-	if heightAccum%(totalHands*s.Period()) == 0 {
-		s.props = heightAccum / (totalHands * s.Period())
+	// Every prop is in the air for as many beats as its throws add up to,
+	// so the props of all jugglers together are the total height over the
+	// period in beats, which a sync pair counts as two (see pattern).
+	beats := s.Period()
+	if s.flags.Sync {
+		beats *= 2
+	}
+	if heightAccum%beats == 0 {
+		s.props = heightAccum / beats
 	}
 	s.init()
 	return nil
@@ -297,7 +303,6 @@ func (s *MultiHandedSiteswap) Validate() error {
 	// - check if 'p' is only used for passes
 	// - TODO check if 'x' modifier is used correctly
 	// - check that every hand catches what it throws (pattern.validate)
-	// - TODO(passing): the number of props is wrong, it averages over hands
 	// What is the interpretation of px / xp together?
 	if len(s.beats) == 0 {
 		return fmt.Errorf("siteswap cannot be empty")
