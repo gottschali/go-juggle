@@ -199,7 +199,7 @@ export default function SiteswapInfoPanel() {
               <Badge color={info.valid ? validColor : invalidColor}>
                 <Term id="valid">{info.valid ? 'Valid' : 'Invalid'}</Term>
               </Badge>
-              {info.normalized ? (
+              {info.normalized === info.notation ? (
                 <Badge variant="outline">
                   <Term id="normalized">Normalized</Term>
                 </Badge>
