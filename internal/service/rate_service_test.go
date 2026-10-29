@@ -136,8 +136,9 @@ func TestRateService_NoPatternAndPerUser(t *testing.T) {
 	if rate, err = rates.Get(ctx, owner.ID, trick.ID); err != nil || rate.Source != RateSourceRuns || rate.CatchesPerMinute != 150 {
 		t.Errorf("rate from one run = %+v, %v; want 150 from the user's own run", rate, err)
 	}
-	// The other user has logged nothing, so they get no rate from this
-	// trick at all.
+	// The other user, who can read the trick through a public list, has
+	// logged nothing, so they get no rate from this trick at all.
+	shareOnList(t, NewListService(q, pool), owner.ID, trick.ID, dbgen.ListVisibilityPublic)
 	if rate, err = rates.Get(ctx, other.ID, trick.ID); err != nil || rate.Known() {
 		t.Errorf("another user's rate = %+v, %v; want none", rate, err)
 	}

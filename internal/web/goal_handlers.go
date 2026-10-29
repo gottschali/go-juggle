@@ -135,9 +135,6 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
 		deadline, err := parseOptionalTime(input.Body.Deadline)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())

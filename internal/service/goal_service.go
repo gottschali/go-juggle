@@ -14,8 +14,7 @@ import (
 )
 
 // GoalService wraps goal CRUD, enforcing that only a goal's owner can view
-// or modify it. As with PracticeLogService, the caller verifies TrickID
-// belongs to owner before Create.
+// or modify it, and that a goal is on a trick its owner may read.
 type GoalService struct {
 	q *dbgen.Queries
 }
@@ -104,10 +103,13 @@ func goalDescription(text string) (string, error) {
 	return text, nil
 }
 
-// Create adds a goal owned by owner.
+// Create adds a goal owned by owner, on a trick owner may read.
 func (s *GoalService) Create(ctx context.Context, owner pgtype.UUID, p CreateGoalParams) (dbgen.Goal, error) {
 	cols, err := goalColumns(p.Target, p.Description, p.WindowSessions)
 	if err != nil {
+		return dbgen.Goal{}, err
+	}
+	if _, err := readableTrick(ctx, s.q, owner, p.TrickID); err != nil {
 		return dbgen.Goal{}, err
 	}
 	now := requiredTimestamptz(time.Now())

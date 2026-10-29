@@ -272,8 +272,7 @@ func trickRate(ctx context.Context, q *dbgen.Queries, owner, trickID pgtype.UUID
 }
 
 // RateService reads and sets the conversion rate between catches and
-// time for a user's tricks. Trick readability is checked by the handler
-// layer, as for the other per-user data hanging off a trick.
+// time for the tricks a user may read.
 type RateService struct {
 	q *dbgen.Queries
 }
@@ -285,6 +284,9 @@ func NewRateService(q *dbgen.Queries) *RateService {
 
 // Get resolves a trick's rate for owner.
 func (s *RateService) Get(ctx context.Context, owner, trickID pgtype.UUID) (TrickRate, error) {
+	if _, err := readableTrick(ctx, s.q, owner, trickID); err != nil {
+		return TrickRate{}, err
+	}
 	return trickRate(ctx, s.q, owner, trickID)
 }
 
@@ -296,6 +298,9 @@ var ErrRateOutOfRange = fmt.Errorf("catches per minute must be between %d and %d
 func (s *RateService) Set(ctx context.Context, owner, trickID pgtype.UUID, catchesPerMinute float64) (TrickRate, error) {
 	if catchesPerMinute < MinRate || catchesPerMinute > MaxRate {
 		return TrickRate{}, ErrRateOutOfRange
+	}
+	if _, err := readableTrick(ctx, s.q, owner, trickID); err != nil {
+		return TrickRate{}, err
 	}
 	value, err := numericFromFloat64(catchesPerMinute)
 	if err != nil {
@@ -315,6 +320,9 @@ func (s *RateService) Set(ctx context.Context, owner, trickID pgtype.UUID, catch
 // Clear drops owner's hand-set rate, falling back to their runs or the
 // pattern. Clearing a rate that was never set changes nothing.
 func (s *RateService) Clear(ctx context.Context, owner, trickID pgtype.UUID) (TrickRate, error) {
+	if _, err := readableTrick(ctx, s.q, owner, trickID); err != nil {
+		return TrickRate{}, err
+	}
 	if err := s.q.DeleteTrickRate(ctx, dbgen.DeleteTrickRateParams{UserID: owner, TrickID: trickID}); err != nil {
 		return TrickRate{}, fmt.Errorf("rate: clear: %w", err)
 	}

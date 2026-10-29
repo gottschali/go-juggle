@@ -182,12 +182,9 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
 		until, err := stats.Snooze(ctx, user.ID, trickID)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to snooze", err)
+			return nil, serviceErrStatus(err)
 		}
 		resp := &struct {
 			Body struct {
@@ -220,12 +217,9 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
 		rows, err := stats.TrickStats(ctx, user.ID, trickID)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load trick stats", err)
+			return nil, serviceErrStatus(err)
 		}
 		body := make([]metricStatsBody, len(rows))
 		for i, r := range rows {

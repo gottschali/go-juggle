@@ -173,12 +173,9 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := sessions.Get(ctx, user.ID, id); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		list, err := logs.ListBySession(ctx, id)
+		list, err := logs.ListBySession(ctx, user.ID, id)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to list session logs", err)
+			return nil, serviceErrStatus(err)
 		}
 		body := make([]practiceLogBody, len(list))
 		for i, l := range list {
@@ -390,19 +387,11 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
 		var sessionID pgtype.UUID
 		if input.Body.SessionID != nil {
-			parsed, err := parseUUID(*input.Body.SessionID)
-			if err != nil {
+			if sessionID, err = parseUUID(*input.Body.SessionID); err != nil {
 				return nil, huma.Error422UnprocessableEntity(err.Error())
 			}
-			if _, err := sessions.Get(ctx, user.ID, parsed); err != nil {
-				return nil, serviceErrStatus(err)
-			}
-			sessionID = parsed
 		}
 		performedAt, err := parseTime(input.Body.PerformedAt)
 		if err != nil {
@@ -475,11 +464,8 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			if err != nil {
 				return nil, huma.Error422UnprocessableEntity(err.Error())
 			}
-			if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
-				return nil, serviceErrStatus(err)
-			}
 			if list, err = logs.ListByTrick(ctx, user.ID, trickID, input.Limit); err != nil {
-				return nil, huma.Error500InternalServerError("failed to list trick logs", err)
+				return nil, serviceErrStatus(err)
 			}
 		}
 		body := make([]practiceLogBody, len(list))

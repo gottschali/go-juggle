@@ -78,10 +78,13 @@ func (s *TagService) ListForOwner(ctx context.Context, owner pgtype.UUID) ([]dbg
 	return tags, nil
 }
 
-// ListForTrick lists the live tags taggedBy assigned to a trick. A shared
-// trick (one on a public list) carries every reader's tags, but each user
-// only ever sees their own.
+// ListForTrick lists the live tags taggedBy assigned to a trick they can
+// read. A shared trick (one on a public list) carries every reader's
+// tags, but each user only ever sees their own.
 func (s *TagService) ListForTrick(ctx context.Context, trickID, taggedBy pgtype.UUID) ([]dbgen.Tag, error) {
+	if _, err := readableTrick(ctx, s.q, taggedBy, trickID); err != nil {
+		return nil, err
+	}
 	tags, err := s.q.ListTagsForTrick(ctx, dbgen.ListTagsForTrickParams{TrickID: trickID, TaggedBy: taggedBy})
 	if err != nil {
 		return nil, fmt.Errorf("tag: list for trick: %w", err)
@@ -99,9 +102,16 @@ func (s *TagService) Assignments(ctx context.Context, user pgtype.UUID) ([]dbgen
 	return rows, nil
 }
 
-// AssignToTrick tags a trick, or refreshes a previously removed and
-// re-added assignment (upsert on the (trick, tag, tagged_by) key).
+// AssignToTrick puts one of taggedBy's tags, or a fixed one, on a trick
+// they can read, or refreshes a previously removed and re-added
+// assignment (upsert on the (trick, tag, tagged_by) key).
 func (s *TagService) AssignToTrick(ctx context.Context, trickID, tagID, taggedBy pgtype.UUID) error {
+	if _, err := readableTrick(ctx, s.q, taggedBy, trickID); err != nil {
+		return err
+	}
+	if _, err := s.getUsable(ctx, taggedBy, tagID); err != nil {
+		return err
+	}
 	_, err := s.q.AddTrickTag(ctx, dbgen.AddTrickTagParams{
 		TrickID:   trickID,
 		TagID:     tagID,
@@ -118,6 +128,9 @@ func (s *TagService) AssignToTrick(ctx context.Context, trickID, tagID, taggedBy
 // history worth keeping, so removal is a hard delete rather than a
 // tombstone; re-assigning the same tag just inserts a fresh row.
 func (s *TagService) RemoveFromTrick(ctx context.Context, trickID, tagID, taggedBy pgtype.UUID) error {
+	if _, err := readableTrick(ctx, s.q, taggedBy, trickID); err != nil {
+		return err
+	}
 	if err := s.q.RemoveTrickTag(ctx, dbgen.RemoveTrickTagParams{
 		TrickID:  trickID,
 		TagID:    tagID,
@@ -185,6 +198,19 @@ func (s *TagService) Delete(ctx context.Context, owner, id pgtype.UUID) error {
 // getOwned fetches a tag and confirms owner owns it, returning ErrNotFound
 // or ErrForbidden as appropriate.
 func (s *TagService) getOwned(ctx context.Context, owner, id pgtype.UUID) (dbgen.Tag, error) {
+	tag, err := s.getUsable(ctx, owner, id)
+	if err != nil {
+		return dbgen.Tag{}, err
+	}
+	if tag.OwnerID != owner {
+		return dbgen.Tag{}, ErrForbidden
+	}
+	return tag, nil
+}
+
+// getUsable fetches a tag user may put on a trick: their own, or a fixed
+// (system) one, which has no owner.
+func (s *TagService) getUsable(ctx context.Context, user, id pgtype.UUID) (dbgen.Tag, error) {
 	tag, err := s.q.GetTag(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -192,7 +218,7 @@ func (s *TagService) getOwned(ctx context.Context, owner, id pgtype.UUID) (dbgen
 		}
 		return dbgen.Tag{}, fmt.Errorf("tag: get: %w", err)
 	}
-	if tag.OwnerID != owner {
+	if tag.OwnerID.Valid && tag.OwnerID != user {
 		return dbgen.Tag{}, ErrForbidden
 	}
 	return tag, nil
