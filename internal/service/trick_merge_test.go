@@ -40,7 +40,7 @@ func TestTrickService_SamePatternAndDuplicates(t *testing.T) {
 	if view, _ := tricks.View(ctx, created); view.Siteswap != "6631" {
 		t.Errorf("new trick's siteswap = %q, want 6631", view.Siteswap)
 	}
-	// An edit keeps what it is given, e.g. a trick from before normalizing.
+	// So does an edit, so both tricks share the pattern's row.
 	name := "PLZ 1663"
 	old, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name})
 	if err != nil {
@@ -57,11 +57,13 @@ func TestTrickService_SamePatternAndDuplicates(t *testing.T) {
 	if err != nil || len(same) != 2 || same[0].ID != created.ID || same[1].ID != old.ID {
 		t.Fatalf("SamePattern(6316) = %v, %v; want the siteswap-only trick, then the named one", ids(same), err)
 	}
-	if found, err := tricks.FindForSiteswap(ctx, owner.ID, "3166"); err != nil || found.ID != old.ID {
-		t.Errorf("FindForSiteswap(3166) = %v, %v; want the trick with exactly that notation", found.ID, err)
+	if old.SiteswapID != created.SiteswapID {
+		t.Errorf("edited trick's siteswap row = %v, want the canonical one, %v", old.SiteswapID, created.SiteswapID)
 	}
-	if found, err := tricks.FindForSiteswap(ctx, owner.ID, "6316"); err != nil || found.ID != created.ID {
-		t.Errorf("FindForSiteswap(6316) = %v, %v; want the canonical trick", found.ID, err)
+	for _, rotation := range []string{"3166", "6316"} {
+		if found, err := tricks.FindForSiteswap(ctx, owner.ID, rotation); err != nil || found.ID != created.ID {
+			t.Errorf("FindForSiteswap(%s) = %v, %v; want the siteswap-only trick", rotation, found.ID, err)
+		}
 	}
 
 	dups, err := tricks.Duplicates(ctx, owner.ID)

@@ -407,7 +407,7 @@ func (s *ImportService) Commit(ctx context.Context, owner pgtype.UUID, tricks []
 				if name == "" && strings.TrimSpace(t.Siteswap) == "" {
 					return fmt.Errorf("%w: a trick needs a name or a siteswap", ErrInvalidImport)
 				}
-				siteswapID, err := GetOrCreateSiteswap(ctx, q, CanonicalNotation(t.Siteswap))
+				siteswapID, err := GetOrCreateSiteswap(ctx, q, t.Siteswap)
 				if err != nil {
 					return fmt.Errorf("%w: %q: %w", ErrInvalidImport, name, err)
 				}

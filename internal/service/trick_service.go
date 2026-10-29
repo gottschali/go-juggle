@@ -91,14 +91,12 @@ type TrickView struct {
 }
 
 // Create adds a new trick owned by owner. Its siteswap is stored as the
-// pattern's canonical rotation (1663 becomes 6631), so rotations of one
-// pattern don't end up as tricks that look different; editing the trick
-// later keeps whatever notation is given.
+// pattern's canonical rotation, as GetOrCreateSiteswap stores every one.
 func (s *TrickService) Create(ctx context.Context, owner, id pgtype.UUID, f TrickFields) (dbgen.Trick, error) {
 	if f.unidentified() {
 		return dbgen.Trick{}, ErrUnidentifiedTrick
 	}
-	siteswapID, err := GetOrCreateSiteswap(ctx, s.q, CanonicalNotation(f.Siteswap))
+	siteswapID, err := GetOrCreateSiteswap(ctx, s.q, f.Siteswap)
 	if err != nil {
 		return dbgen.Trick{}, err
 	}
@@ -745,7 +743,7 @@ func trickForSiteswap(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, 
 	if trick.ID.Valid {
 		return trick, false, nil
 	}
-	siteswapID, err := GetOrCreateSiteswap(ctx, q, CanonicalNotation(notation))
+	siteswapID, err := GetOrCreateSiteswap(ctx, q, notation)
 	if err != nil {
 		return dbgen.Trick{}, false, err
 	}
@@ -771,12 +769,13 @@ func trickForSiteswap(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, 
 	return trick, true, nil
 }
 
-// GetOrCreateSiteswap returns the siteswaps row for notation, creating it
-// from the siteswap library's analysis on first use. An empty notation is
-// "no siteswap" (the zero, invalid UUID); an invalid one is
-// ErrInvalidSiteswap.
+// GetOrCreateSiteswap returns the siteswaps row for notation's canonical
+// rotation (6631 for 1663), creating it from the siteswap library's analysis
+// on first use. Every row is created here, so rotations of one pattern share
+// a row. An empty notation is "no siteswap" (the zero, invalid UUID); an
+// invalid one is ErrInvalidSiteswap.
 func GetOrCreateSiteswap(ctx context.Context, q *dbgen.Queries, notation string) (pgtype.UUID, error) {
-	notation = strings.TrimSpace(notation)
+	notation = CanonicalNotation(notation)
 	if notation == "" {
 		return pgtype.UUID{}, nil
 	}

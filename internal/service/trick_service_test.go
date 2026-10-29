@@ -436,6 +436,55 @@ func TestTrickService_NeedsNameOrSiteswap(t *testing.T) {
 	}
 }
 
+// TestGetOrCreateSiteswapStoresCanonicalRotation checks that every rotation
+// of a pattern lands on one siteswaps row, stored in canonical rotation,
+// whichever way a trick gets its siteswap.
+func TestGetOrCreateSiteswapStoresCanonicalRotation(t *testing.T) {
+	q, pool := newTestDB(t)
+	tricks := NewTrickService(q, pool)
+	ctx := context.Background()
+
+	want, err := GetOrCreateSiteswap(ctx, q, "1663")
+	if err != nil {
+		t.Fatalf("GetOrCreateSiteswap(1663): %v", err)
+	}
+	for _, rotation := range []string{"6631", " 3166 ", "6316"} {
+		got, err := GetOrCreateSiteswap(ctx, q, rotation)
+		if err != nil {
+			t.Fatalf("GetOrCreateSiteswap(%q): %v", rotation, err)
+		}
+		if got != want {
+			t.Errorf("GetOrCreateSiteswap(%q) = %v, want the row of 1663, %v", rotation, got, want)
+		}
+	}
+	ss, err := q.GetSiteswap(ctx, want)
+	if err != nil {
+		t.Fatalf("GetSiteswap: %v", err)
+	}
+	if ss.Notation != "6631" {
+		t.Errorf("stored notation = %q, want the canonical rotation 6631", ss.Notation)
+	}
+
+	// Editing a trick's siteswap stores the canonical rotation too.
+	owner := createTestUser(t, q)
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("shower"))
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	name := "shower"
+	updated, err := tricks.Update(ctx, owner.ID, trick.ID, TrickFields{Name: &name, Siteswap: "144"})
+	if err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	view, err := tricks.View(ctx, updated)
+	if err != nil {
+		t.Fatalf("View: %v", err)
+	}
+	if view.Siteswap != "441" {
+		t.Errorf("Update stored %q, want the canonical rotation 441", view.Siteswap)
+	}
+}
+
 func TestTrickService_ForSiteswap(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
