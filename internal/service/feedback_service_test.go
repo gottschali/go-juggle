@@ -10,17 +10,17 @@ import (
 )
 
 func TestFeedbackFieldsValidated(t *testing.T) {
-	f, err := FeedbackFields{Message: "  Love it  ", Email: ptr(" me@example.com "), Page: "/help"}.validated(false)
+	f, err := FeedbackFields{Message: "  Love it  ", Email: new(" me@example.com "), Page: "/help"}.validated(false)
 	if err != nil {
 		t.Fatalf("validated: %v", err)
 	}
 	if f.Message != "Love it" || f.Email == nil || *f.Email != "me@example.com" {
 		t.Errorf("got %+v; want the message and address trimmed", f)
 	}
-	if f, _ := (FeedbackFields{Message: "hi", Email: ptr("me@example.com")}).validated(true); f.Email != nil {
+	if f, _ := (FeedbackFields{Message: "hi", Email: new("me@example.com")}).validated(true); f.Email != nil {
 		t.Errorf("a signed-in sender's address = %q, want none (the account's is used)", *f.Email)
 	}
-	if f, _ := (FeedbackFields{Message: "hi", Email: ptr("  ")}).validated(false); f.Email != nil {
+	if f, _ := (FeedbackFields{Message: "hi", Email: new("  ")}).validated(false); f.Email != nil {
 		t.Errorf("a blank address = %q, want none", *f.Email)
 	}
 	if f, _ := (FeedbackFields{Message: "hi", UserAgent: strings.Repeat("x", 900)}).validated(false); len(f.UserAgent) != maxFeedbackMeta {
@@ -30,8 +30,8 @@ func TestFeedbackFieldsValidated(t *testing.T) {
 	bad := map[string]FeedbackFields{
 		"blank message":    {Message: " \n "},
 		"long message":     {Message: strings.Repeat("x", maxFeedbackMessage+1)},
-		"not an address":   {Message: "hi", Email: ptr("me at example")},
-		"overlong address": {Message: "hi", Email: ptr(strings.Repeat("x", maxFeedbackEmail) + "@x")},
+		"not an address":   {Message: "hi", Email: new("me at example")},
+		"overlong address": {Message: "hi", Email: new(strings.Repeat("x", maxFeedbackEmail) + "@x")},
 	}
 	for name, fields := range bad {
 		if _, err := fields.validated(false); !errors.Is(err, ErrInvalidFeedback) {
@@ -49,7 +49,7 @@ func TestFeedbackService_SubmitAndResolve(t *testing.T) {
 	admin := makeAdmin(t, q, createTestUser(t, q))
 
 	// A visitor without an account, and a signed-in user.
-	anon, err := feedback.Submit(ctx, dbgen.User{}, newTestUUID(t), FeedbackFields{Message: "from a visitor", Email: ptr("v@example.com"), Page: "/about"})
+	anon, err := feedback.Submit(ctx, dbgen.User{}, newTestUUID(t), FeedbackFields{Message: "from a visitor", Email: new("v@example.com"), Page: "/about"})
 	if err != nil {
 		t.Fatalf("Submit without an account: %v", err)
 	}

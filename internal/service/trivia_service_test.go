@@ -30,9 +30,9 @@ func TestTriviaFieldsValidated(t *testing.T) {
 		return TriviaFields{Notation: "1115", Title: " Bachtel is 1115 m high "}
 	}
 	f := valid()
-	f.Description = ptr("   ")
-	f.LinkURL = ptr("https://de.wikipedia.org/wiki/Bachtel")
-	f.ImagePath = ptr("mountains/bachtel.jpg")
+	f.Description = new("   ")
+	f.LinkURL = new("https://de.wikipedia.org/wiki/Bachtel")
+	f.ImagePath = new("mountains/bachtel.jpg")
 	pattern, err := f.validated()
 	if err != nil {
 		t.Fatalf("validated: %v", err)
@@ -41,21 +41,21 @@ func TestTriviaFieldsValidated(t *testing.T) {
 		t.Errorf("got pattern %q, fields %+v; want 5111, a trimmed title and no description", pattern, f)
 	}
 	f = valid()
-	f.LinkURL = ptr("/apps/plz")
+	f.LinkURL = new("/apps/plz")
 	if _, err := f.validated(); err != nil {
 		t.Errorf("a path within the app: %v", err)
 	}
 
 	bad := map[string]func(*TriviaFields){
 		"blank title":            func(f *TriviaFields) { f.Title = "  " },
-		"javascript link":        func(f *TriviaFields) { f.LinkURL = ptr("javascript:alert(1)") },
-		"protocol-relative link": func(f *TriviaFields) { f.LinkURL = ptr("//evil.example/x") },
-		"data image source":      func(f *TriviaFields) { f.ImageSource = ptr("data:text/html,hi") },
-		"path as image source":   func(f *TriviaFields) { f.ImageSource = ptr("/apps/plz") },
-		"remote image":           func(f *TriviaFields) { f.ImagePath = ptr("https://evil.example/x.png") },
-		"image outside public":   func(f *TriviaFields) { f.ImagePath = ptr("flags/../../etc/passwd.png") },
-		"absolute image path":    func(f *TriviaFields) { f.ImagePath = ptr("/flags/towns/1115.png") },
-		"not an image":           func(f *TriviaFields) { f.ImagePath = ptr("data/plz-siteswaps.json") },
+		"javascript link":        func(f *TriviaFields) { f.LinkURL = new("javascript:alert(1)") },
+		"protocol-relative link": func(f *TriviaFields) { f.LinkURL = new("//evil.example/x") },
+		"data image source":      func(f *TriviaFields) { f.ImageSource = new("data:text/html,hi") },
+		"path as image source":   func(f *TriviaFields) { f.ImageSource = new("/apps/plz") },
+		"remote image":           func(f *TriviaFields) { f.ImagePath = new("https://evil.example/x.png") },
+		"image outside public":   func(f *TriviaFields) { f.ImagePath = new("flags/../../etc/passwd.png") },
+		"absolute image path":    func(f *TriviaFields) { f.ImagePath = new("/flags/towns/1115.png") },
+		"not an image":           func(f *TriviaFields) { f.ImagePath = new("data/plz-siteswaps.json") },
 	}
 	for name, mutate := range bad {
 		f := valid()
@@ -71,7 +71,7 @@ func TestTriviaService(t *testing.T) {
 	ctx := context.Background()
 	trivia := NewTriviaService(q)
 	user := createTestUser(t, q)
-	fields := TriviaFields{Notation: "1115", Title: "fact", Description: ptr("about 5111")}
+	fields := TriviaFields{Notation: "1115", Title: "fact", Description: new("about 5111")}
 
 	if _, err := trivia.Create(ctx, user, newTestUUID(t), fields); !errors.Is(err, ErrNotAdmin) {
 		t.Fatalf("Create by a non-admin: err = %v, want ErrNotAdmin", err)

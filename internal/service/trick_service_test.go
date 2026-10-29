@@ -266,7 +266,7 @@ func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
 	forker := createTestUser(t, q)
 	difficulty := int16(5)
 	src, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{
-		Name: ptr("mills-mess"), Siteswap: "3", Difficulty: &difficulty,
+		Name: new("mills-mess"), Siteswap: "3", Difficulty: &difficulty,
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
@@ -381,7 +381,7 @@ func TestTrickService_NotesArePrivate(t *testing.T) {
 	shareOnList(t, lists, owner.ID, trick.ID, dbgen.ListVisibilityPublic)
 
 	difficulty := int16(8)
-	if _, err := tricks.SetNote(ctx, reader.ID, trick.ID, ptr("left hand is weak"), &difficulty); err != nil {
+	if _, err := tricks.SetNote(ctx, reader.ID, trick.ID, new("left hand is weak"), &difficulty); err != nil {
 		t.Fatalf("SetNote by a reader: %v", err)
 	}
 	mine, err := tricks.GetNote(ctx, reader.ID, trick.ID)
@@ -407,7 +407,7 @@ func TestTrickService_NotesArePrivate(t *testing.T) {
 		t.Errorf("a private rating overwrote the trick's difficulty: %+v", got.Difficulty)
 	}
 
-	cleared, err := tricks.SetNote(ctx, reader.ID, trick.ID, ptr("  "), nil)
+	cleared, err := tricks.SetNote(ctx, reader.ID, trick.ID, new("  "), nil)
 	if err != nil {
 		t.Fatalf("SetNote clearing: %v", err)
 	}
@@ -416,15 +416,13 @@ func TestTrickService_NotesArePrivate(t *testing.T) {
 	}
 }
 
-func ptr[T any](v T) *T { return &v }
-
 func TestTrickService_NeedsNameOrSiteswap(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 
-	if _, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: ptr("  ")}); !errors.Is(err, ErrUnidentifiedTrick) {
+	if _, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: new("  ")}); !errors.Is(err, ErrUnidentifiedTrick) {
 		t.Errorf("Create with a blank name and no siteswap = %v, want ErrUnidentifiedTrick", err)
 	}
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Siteswap: "97531"})

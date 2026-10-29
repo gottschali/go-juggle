@@ -21,7 +21,7 @@ func TestTagService_OwnershipEnforced(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	if _, err := tags.Update(ctx, other.ID, tag.ID, TagPatch{Name: ptr("hijacked")}); !errors.Is(err, ErrForbidden) {
+	if _, err := tags.Update(ctx, other.ID, tag.ID, TagPatch{Name: new("hijacked")}); !errors.Is(err, ErrForbidden) {
 		t.Errorf("Rename by a non-owner = %v, want ErrForbidden", err)
 	}
 	if err := tags.Delete(ctx, other.ID, tag.ID); !errors.Is(err, ErrForbidden) {
@@ -29,7 +29,7 @@ func TestTagService_OwnershipEnforced(t *testing.T) {
 	}
 
 	unknown := newTestUUID(t)
-	if _, err := tags.Update(ctx, owner.ID, unknown, TagPatch{Name: ptr("whatever")}); !errors.Is(err, ErrNotFound) {
+	if _, err := tags.Update(ctx, owner.ID, unknown, TagPatch{Name: new("whatever")}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("Rename of an unknown tag = %v, want ErrNotFound", err)
 	}
 
@@ -197,7 +197,7 @@ func TestTagService_Color(t *testing.T) {
 
 	owner := createTestUser(t, q)
 
-	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), "colored", ptr("grape"))
+	tag, err := tags.Create(ctx, owner.ID, newTestUUID(t), "colored", new("grape"))
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -206,7 +206,7 @@ func TestTagService_Color(t *testing.T) {
 	}
 
 	// A patch that says nothing about the color keeps it.
-	renamed, err := tags.Update(ctx, owner.ID, tag.ID, TagPatch{Name: ptr("still-colored")})
+	renamed, err := tags.Update(ctx, owner.ID, tag.ID, TagPatch{Name: new("still-colored")})
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
@@ -215,7 +215,7 @@ func TestTagService_Color(t *testing.T) {
 	}
 
 	// An empty color clears it back to the derived one.
-	cleared, err := tags.Update(ctx, owner.ID, tag.ID, TagPatch{Color: ptr("")})
+	cleared, err := tags.Update(ctx, owner.ID, tag.ID, TagPatch{Color: new("")})
 	if err != nil {
 		t.Fatalf("Update clearing the color: %v", err)
 	}
@@ -223,7 +223,7 @@ func TestTagService_Color(t *testing.T) {
 		t.Errorf("cleared color = %q, want none", cleared.Color.String)
 	}
 
-	if _, err := tags.Create(ctx, owner.ID, newTestUUID(t), "bad", ptr("#ff0000")); !errors.Is(err, ErrInvalidTagColor) {
+	if _, err := tags.Create(ctx, owner.ID, newTestUUID(t), "bad", new("#ff0000")); !errors.Is(err, ErrInvalidTagColor) {
 		t.Errorf("Create with a literal color = %v, want ErrInvalidTagColor", err)
 	}
 }

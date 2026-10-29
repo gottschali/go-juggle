@@ -175,7 +175,7 @@ func TestListService_VisibilityAndOwnership(t *testing.T) {
 	}
 
 	// Read-only to everyone but the owner.
-	if _, err := f.lists.Update(ctx, other.ID, f.list.ID, ListPatch{Name: ptr("mine now")}); !errors.Is(err, ErrForbidden) {
+	if _, err := f.lists.Update(ctx, other.ID, f.list.ID, ListPatch{Name: new("mine now")}); !errors.Is(err, ErrForbidden) {
 		t.Errorf("Update by a non-owner = %v, want ErrForbidden", err)
 	}
 	if err := f.lists.Delete(ctx, other.ID, f.list.ID); !errors.Is(err, ErrForbidden) {
@@ -214,13 +214,13 @@ func TestListService_PatchKeepsUnsetFields(t *testing.T) {
 	owner := createTestUser(t, q)
 
 	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
-		Name: "list", Description: ptr("warmups"), Icon: ptr("Fire"), Visibility: dbgen.ListVisibilityPrivate,
+		Name: "list", Description: new("warmups"), Icon: new("Fire"), Visibility: dbgen.ListVisibilityPrivate,
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
-	renamed, err := lists.Update(ctx, owner.ID, list.ID, ListPatch{Name: ptr("renamed")})
+	renamed, err := lists.Update(ctx, owner.ID, list.ID, ListPatch{Name: new("renamed")})
 	if err != nil {
 		t.Fatalf("rename: %v", err)
 	}
@@ -228,7 +228,7 @@ func TestListService_PatchKeepsUnsetFields(t *testing.T) {
 		t.Errorf("rename should keep icon and description, got %+v", renamed)
 	}
 
-	cleared, err := lists.Update(ctx, owner.ID, list.ID, ListPatch{Description: ptr("")})
+	cleared, err := lists.Update(ctx, owner.ID, list.ID, ListPatch{Description: new("")})
 	if err != nil {
 		t.Fatalf("clear description: %v", err)
 	}

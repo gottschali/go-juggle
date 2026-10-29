@@ -175,8 +175,8 @@ func TestSessionValueFoldsSides(t *testing.T) {
 		{"attempts over every side", bar(dbgen.CriterionStatCount, nil), 4},
 		// 153 catches over 4 attempts, not the mean of the three means.
 		{"mean over every side", bar(dbgen.CriterionStatMean, nil), 153.0 / 4},
-		{"best on the left only", bar(dbgen.CriterionStatBest, ptr(dbgen.HandSideLeft)), 43},
-		{"best on the right only", bar(dbgen.CriterionStatBest, ptr(dbgen.HandSideRight)), 63},
+		{"best on the left only", bar(dbgen.CriterionStatBest, new(dbgen.HandSideLeft)), 43},
+		{"best on the right only", bar(dbgen.CriterionStatBest, new(dbgen.HandSideRight)), 63},
 	} {
 		got, read := sessionValue(stats, trick, tc.bar)
 		if !read {

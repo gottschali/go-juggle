@@ -425,8 +425,6 @@ func check(err error) {
 	}
 }
 
-func ptr[T any](v T) *T { return &v }
-
 func main() {
 	out := flag.String("out", "./apps/web/public/data/mountain-siteswaps.json", "JSON output path")
 	imageDir := flag.String("images", "./apps/web/public/mountains", "thumbnail directory (served as mountains/)")
@@ -453,7 +451,7 @@ func main() {
 			Region: r.region, Massif: r.massif,
 		}
 		if r.article != "" {
-			e.Article = ptr(wikiBase + url.PathEscape(strings.ReplaceAll(r.article, " ", "_")))
+			e.Article = new(wikiBase + url.PathEscape(strings.ReplaceAll(r.article, " ", "_")))
 			articles = append(articles, r.article)
 		}
 		entries = append(entries, e)
@@ -485,7 +483,7 @@ func main() {
 		case co == nil:
 			fmt.Fprintf(os.Stderr, "WARN %s: no coordinates\n", e.Name)
 		default:
-			e.Lat, e.Lon = ptr(co.Lat), ptr(co.Lon)
+			e.Lat, e.Lon = new(co.Lat), new(co.Lon)
 		}
 		if r.imageFile == "" {
 			continue
@@ -508,8 +506,8 @@ func main() {
 		}
 		name := slug(e.Name) + ext
 		check(os.WriteFile(filepath.Join(*imageDir, name), thumb, 0o644))
-		e.Image = ptr("mountains/" + name)
-		e.ImagePage = ptr(info.DescriptionURL)
+		e.Image = new("mountains/" + name)
+		e.ImagePage = new(info.DescriptionURL)
 		// Some old uploads say "selber" ("self") before naming the uploader.
 		if a := strings.TrimPrefix(plain(info.ExtMetadata["Artist"].Value), "selber. "); a != "" {
 			e.ImageArtist = &a
