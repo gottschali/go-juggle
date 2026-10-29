@@ -40,8 +40,12 @@ type MetricStats struct {
 	LastPracticedAt pgtype.Timestamptz
 }
 
-// TrickStats returns one MetricStats per metric the trick has logs for.
+// TrickStats returns one MetricStats per metric a trick owner can read
+// has logs of theirs for.
 func (s *StatsService) TrickStats(ctx context.Context, owner, trickID pgtype.UUID) ([]MetricStats, error) {
+	if _, err := readableTrick(ctx, s.q, owner, trickID); err != nil {
+		return nil, err
+	}
 	rows, err := s.q.TrickStats(ctx, dbgen.TrickStatsParams{TrickID: trickID, UserID: owner})
 	if err != nil {
 		return nil, fmt.Errorf("stats: trick stats: %w", err)
@@ -138,6 +142,9 @@ func (s *StatsService) LeastRecentlyPracticedConstrained(
 // keeps its interval and ease, one without gets a due date and nothing
 // else.
 func (s *StatsService) Snooze(ctx context.Context, owner, trickID pgtype.UUID) (time.Time, error) {
+	if _, err := readableTrick(ctx, s.q, owner, trickID); err != nil {
+		return time.Time{}, err
+	}
 	settings, err := NewSettingsService(s.q).Get(ctx, owner)
 	if err != nil {
 		return time.Time{}, err

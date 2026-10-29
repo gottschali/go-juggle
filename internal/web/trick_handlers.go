@@ -653,12 +653,9 @@ func registerTrickRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.GetReadable(ctx, user.ID, id); err != nil {
-			return nil, serviceErrStatus(err)
-		}
 		ids, err := lists.Containing(ctx, user.ID, id)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load lists", err)
+			return nil, serviceErrStatus(err)
 		}
 		body := make([]string, len(ids))
 		for i, l := range ids {

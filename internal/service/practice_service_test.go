@@ -85,6 +85,58 @@ func TestPracticeSessionService_DeleteOnlyEmpty(t *testing.T) {
 	}
 }
 
+func TestPracticeLogService_AccessEnforced(t *testing.T) {
+	q, pool := newTestDB(t)
+	sessions := NewPracticeSessionService(q)
+	logs := NewPracticeLogService(q)
+	tricks := NewTrickService(q, pool)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	other := createTestUser(t, q)
+
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("own-trick"))
+	if err != nil {
+		t.Fatalf("create trick: %v", err)
+	}
+	privateTrick, err := tricks.Create(ctx, other.ID, newTestUUID(t), named("someone-elses-trick"))
+	if err != nil {
+		t.Fatalf("create other's trick: %v", err)
+	}
+	otherSession, err := sessions.Create(ctx, other.ID, newTestUUID(t), time.Now(), nil, nil)
+	if err != nil {
+		t.Fatalf("create other's session: %v", err)
+	}
+	logParams := func(sessionID, trickID pgtype.UUID) CreateLogParams {
+		return CreateLogParams{
+			ID: newTestUUID(t), SessionID: sessionID, TrickID: trickID,
+			Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation, Attempts: 1, PerformedAt: time.Now(),
+		}
+	}
+
+	if _, err := logs.Create(ctx, owner.ID, logParams(pgtype.UUID{}, privateTrick.ID)); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Create of a log of another user's private trick = %v, want ErrNotFound", err)
+	}
+	if _, err := logs.Create(ctx, owner.ID, logParams(otherSession.ID, trick.ID)); !errors.Is(err, ErrForbidden) {
+		t.Errorf("Create of a log in another user's session = %v, want ErrForbidden", err)
+	}
+	if _, err := logs.Create(ctx, owner.ID, logParams(newTestUUID(t), trick.ID)); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Create of a log in an unknown session = %v, want ErrNotFound", err)
+	}
+	if _, err := logs.ListBySession(ctx, owner.ID, otherSession.ID); !errors.Is(err, ErrForbidden) {
+		t.Errorf("ListBySession of another user's session = %v, want ErrForbidden", err)
+	}
+	if _, err := logs.ListByTrick(ctx, owner.ID, privateTrick.ID, 10); !errors.Is(err, ErrNotFound) {
+		t.Errorf("ListByTrick of another user's private trick = %v, want ErrNotFound", err)
+	}
+
+	if _, err := logs.Create(ctx, owner.ID, logParams(pgtype.UUID{}, trick.ID)); err != nil {
+		t.Fatalf("Create of a standalone log of an own trick: %v", err)
+	}
+	if list, err := logs.ListByTrick(ctx, owner.ID, trick.ID, 10); err != nil || len(list) != 1 {
+		t.Errorf("ListByTrick = %d logs, %v; want 1", len(list), err)
+	}
+}
+
 func TestPracticeSessionService_PauseResume(t *testing.T) {
 	q := newTestQueries(t)
 	sessions := NewPracticeSessionService(q)
@@ -266,16 +318,20 @@ func TestPracticeLogService_ListByUserPages(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("paged"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
+	trickOf := map[pgtype.UUID]pgtype.UUID{}
+	for _, user := range []dbgen.User{owner, other} {
+		trick, err := tricks.Create(ctx, user.ID, newTestUUID(t), named("paged"))
+		if err != nil {
+			t.Fatalf("create trick: %v", err)
+		}
+		trickOf[user.ID] = trick.ID
 	}
 	start := time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
 	for i := range 5 {
 		for _, user := range []dbgen.User{owner, other} {
 			v := float64(i)
 			if _, err := logs.Create(ctx, user.ID, CreateLogParams{
-				ID: newTestUUID(t), TrickID: trick.ID, Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation,
+				ID: newTestUUID(t), TrickID: trickOf[user.ID], Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation,
 				Attempts: 1, SumValue: &v, MaxValue: &v, MinValue: &v, PerformedAt: start.Add(time.Duration(i) * time.Minute),
 			}); err != nil {
 				t.Fatalf("log: %v", err)
@@ -312,16 +368,20 @@ func TestPracticeSessionService_AttachLogs(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("attach"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
+	trickOf := map[pgtype.UUID]pgtype.UUID{}
+	for _, user := range []dbgen.User{owner, other} {
+		trick, err := tricks.Create(ctx, user.ID, newTestUUID(t), named("attach"))
+		if err != nil {
+			t.Fatalf("create trick: %v", err)
+		}
+		trickOf[user.ID] = trick.ID
 	}
 	day := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
 	logAt := func(user dbgen.User, grain dbgen.Grain, at time.Time) dbgen.PracticeLog {
 		t.Helper()
 		v := 10.0
 		log, err := logs.Create(ctx, user.ID, CreateLogParams{
-			ID: newTestUUID(t), TrickID: trick.ID, Metric: dbgen.MetricCatches, Grain: grain,
+			ID: newTestUUID(t), TrickID: trickOf[user.ID], Metric: dbgen.MetricCatches, Grain: grain,
 			Attempts: 1, SumValue: &v, MaxValue: &v, MinValue: &v, PerformedAt: at,
 		})
 		if err != nil {
@@ -370,7 +430,7 @@ func TestPracticeSessionService_AttachLogs(t *testing.T) {
 	if len(attached) != 2 || attached[0].SessionID != session.ID {
 		t.Errorf("AttachLogs returned %v, want both logs in the session", ids(attached))
 	}
-	if inSession, err := logs.ListBySession(ctx, session.ID); err != nil || len(inSession) != 2 {
+	if inSession, err := logs.ListBySession(ctx, owner.ID, session.ID); err != nil || len(inSession) != 2 {
 		t.Errorf("ListBySession = %d logs, %v; want 2", len(inSession), err)
 	}
 	// Attaching again is a no-op, not an error.

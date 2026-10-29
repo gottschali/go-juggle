@@ -214,7 +214,14 @@ func (s *TrickService) Get(ctx context.Context, owner, id pgtype.UUID) (dbgen.Tr
 // public list or a list of theirs. Anything else is ErrNotFound, so a
 // private trick's existence doesn't leak.
 func (s *TrickService) GetReadable(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error) {
-	trick, err := s.q.GetTrick(ctx, id)
+	return readableTrick(ctx, s.q, user, id)
+}
+
+// readableTrick is GetReadable for the services that keep data hanging
+// off a trick (logs, goals, tags, rates, ...), which check the trick
+// before touching it.
+func readableTrick(ctx context.Context, q *dbgen.Queries, user, id pgtype.UUID) (dbgen.Trick, error) {
+	trick, err := q.GetTrick(ctx, id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return dbgen.Trick{}, ErrNotFound
@@ -224,7 +231,7 @@ func (s *TrickService) GetReadable(ctx context.Context, user, id pgtype.UUID) (d
 	if trick.OwnerID == user {
 		return trick, nil
 	}
-	readable, err := s.q.IsTrickReadable(ctx, dbgen.IsTrickReadableParams{TrickID: id, UserID: user})
+	readable, err := q.IsTrickReadable(ctx, dbgen.IsTrickReadableParams{TrickID: id, UserID: user})
 	if err != nil {
 		return dbgen.Trick{}, fmt.Errorf("trick: check access: %w", err)
 	}

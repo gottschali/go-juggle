@@ -442,8 +442,12 @@ func (s *ListService) Entries(ctx context.Context, user, id pgtype.UUID) ([]List
 	return entries, nil
 }
 
-// Containing returns the ids of owner's lists that hold a trick.
+// Containing returns the ids of owner's lists that hold a trick owner can
+// read.
 func (s *ListService) Containing(ctx context.Context, owner, trickID pgtype.UUID) ([]pgtype.UUID, error) {
+	if _, err := s.tricks.GetReadable(ctx, owner, trickID); err != nil {
+		return nil, err
+	}
 	ids, err := s.q.ListTrickListsContaining(ctx, dbgen.ListTrickListsContainingParams{UserID: owner, TrickID: trickID})
 	if err != nil {
 		return nil, fmt.Errorf("list: containing: %w", err)

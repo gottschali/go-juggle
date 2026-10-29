@@ -45,11 +45,10 @@ func toTrickRateBody(r service.TrickRate) trickRateBody {
 
 // registerRateRoutes serves the catches-per-minute rate of a trick: how a
 // duration and a catch count convert into each other (#203,
-// docs/adr/0003). Reading needs the trick readable, like its stats;
-// setting a rate of one's own is per-user data, so owning the trick is
-// not required.
+// docs/adr/0003). Every route needs the trick readable, like its stats;
+// a rate of one's own is per-user data, so owning the trick is not
+// required.
 func registerRateRoutes(api huma.API, deps Deps, auth *service.AuthService) {
-	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	rates := service.NewRateService(deps.Queries)
 
 	huma.Get(api, "/tricks/{id}/rate", func(ctx context.Context, input *struct {
@@ -59,9 +58,6 @@ func registerRateRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		trickID, err := parseUUID(input.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
-			return nil, serviceErrStatus(err)
 		}
 		rate, err := rates.Get(ctx, user.ID, trickID)
 		if err != nil {
@@ -81,9 +77,6 @@ func registerRateRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
 		}
-		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
 		rate, err := rates.Set(ctx, user.ID, trickID, input.Body.CatchesPerMinute)
 		if err != nil {
 			if errors.Is(err, service.ErrRateOutOfRange) {
@@ -101,9 +94,6 @@ func registerRateRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		trickID, err := parseUUID(input.ID)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if _, err := tricks.GetReadable(ctx, user.ID, trickID); err != nil {
-			return nil, serviceErrStatus(err)
 		}
 		rate, err := rates.Clear(ctx, user.ID, trickID)
 		if err != nil {

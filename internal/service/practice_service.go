@@ -378,18 +378,17 @@ func (s *PracticeSessionService) getOwnedIncludingPlans(ctx context.Context, own
 }
 
 // PracticeLogService wraps practice_log CRUD, enforcing that only a log's
-// owner can view or modify it. Callers are responsible for verifying that
-// TrickID (and SessionID, if set) belong to owner before calling Create --
-// the handler layer does this via TrickService/PracticeSessionService, the
-// same way tag_handlers.go verifies trick ownership before touching
-// trick_tags.
+// owner can view or modify it, that a log is of a trick its owner may read
+// (TrickService.GetReadable), and that a log goes only into a session its
+// owner owns.
 type PracticeLogService struct {
-	q *dbgen.Queries
+	q        *dbgen.Queries
+	sessions *PracticeSessionService
 }
 
 // NewPracticeLogService constructs a PracticeLogService.
 func NewPracticeLogService(q *dbgen.Queries) *PracticeLogService {
-	return &PracticeLogService{q: q}
+	return &PracticeLogService{q: q, sessions: NewPracticeSessionService(q)}
 }
 
 // CreateLogParams mirrors practice_log's hybrid-grain columns. SessionID
@@ -428,11 +427,20 @@ func checkLogShape(metric dbgen.Metric, grain dbgen.Grain, attempts int32, durat
 	return nil
 }
 
-// Create adds a practice log row owned by owner. A log the session
-// cannot take beside the ones it holds is ErrLogConflict.
+// Create adds a practice log row owned by owner, of a trick owner may read
+// and in a session (if any) owner owns. A log the session cannot take
+// beside the ones it holds is ErrLogConflict.
 func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p CreateLogParams) (dbgen.PracticeLog, error) {
 	if err := checkLogShape(p.Metric, p.Grain, p.Attempts, p.DurationSeconds); err != nil {
 		return dbgen.PracticeLog{}, err
+	}
+	if _, err := readableTrick(ctx, s.q, owner, p.TrickID); err != nil {
+		return dbgen.PracticeLog{}, err
+	}
+	if p.SessionID.Valid {
+		if _, err := s.sessions.getOwned(ctx, owner, p.SessionID); err != nil {
+			return dbgen.PracticeLog{}, err
+		}
 	}
 	sumValue, err := optionalNumericFromFloat64(p.SumValue)
 	if err != nil {
@@ -474,9 +482,12 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 	return log, nil
 }
 
-// ListBySession lists a session's live logs, in performed_at order.
-// SessionID ownership is verified by the caller (see the type doc).
-func (s *PracticeLogService) ListBySession(ctx context.Context, sessionID pgtype.UUID) ([]dbgen.PracticeLog, error) {
+// ListBySession lists the live logs of a session owner owns, in
+// performed_at order.
+func (s *PracticeLogService) ListBySession(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.PracticeLog, error) {
+	if _, err := s.sessions.getOwned(ctx, owner, sessionID); err != nil {
+		return nil, err
+	}
 	list, err := s.q.ListLogsBySession(ctx, sessionID)
 	if err != nil {
 		return nil, fmt.Errorf("practice log: list by session: %w", err)
@@ -484,8 +495,11 @@ func (s *PracticeLogService) ListBySession(ctx context.Context, sessionID pgtype
 	return list, nil
 }
 
-// ListByTrick lists a user's most recent logs for a trick.
+// ListByTrick lists owner's most recent logs for a trick owner may read.
 func (s *PracticeLogService) ListByTrick(ctx context.Context, owner, trickID pgtype.UUID, limit int32) ([]dbgen.PracticeLog, error) {
+	if _, err := readableTrick(ctx, s.q, owner, trickID); err != nil {
+		return nil, err
+	}
 	list, err := s.q.ListLogsByTrick(ctx, dbgen.ListLogsByTrickParams{TrickID: trickID, UserID: owner, Limit: limit})
 	if err != nil {
 		return nil, fmt.Errorf("practice log: list by trick: %w", err)
