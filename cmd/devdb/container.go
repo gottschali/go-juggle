@@ -48,8 +48,7 @@ func newContainer(engine, port string) (*container, error) {
 // output runs the engine with args and returns its trimmed stdout.
 func (c *container) output(args ...string) (string, error) {
 	out, err := exec.Command(c.engine, args...).Output()
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
+	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
 		return "", fmt.Errorf("%s %s: %w: %s", c.engine, strings.Join(args, " "), err, exitErr.Stderr)
 	}
 	if err != nil {
