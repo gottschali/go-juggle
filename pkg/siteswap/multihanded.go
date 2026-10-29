@@ -28,6 +28,15 @@ type MultiHandedSiteswap struct {
 
 // Dump implements [dumper]
 func (s *MultiHandedSiteswap) Dump() *Siteswap {
+	prime := false
+	if p, err := s.pattern(); err == nil {
+		prime = p.prime()
+	}
+	// A prime pattern is its own composition, as for vanilla.
+	var composition []string
+	if prime {
+		composition = []string{s.String()}
+	}
 	return &Siteswap{
 		Flags:       s.flags,
 		Notation:    s.String(),
@@ -39,13 +48,13 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 		Period:      s.Period(),
 		MaxHeight:   s.maxHeight,
 		Heights:     s.heights(),
-		IsPrime:     false,
+		IsPrime:     prime,
 		States:      s.States(),
 		IsExcited:   s.IsExcited(),
 		Normalized:  "", // TODO
 		Entry:       "",
 		Exit:        "",
-		Composition: nil,
+		Composition: composition,
 		Orbits:      nil,
 		FullOrbits:  nil,
 		Difficulty:  420.0, // TODO
@@ -96,10 +105,11 @@ func Multiplex(heights ...[]Height) *MultiHandedSiteswap {
 		normalized[i] = hs
 	}
 	s := &MultiHandedSiteswap{
-		beats:       make([][][]generalThrow, len(normalized)),
-		flags:       Flags{Multiplex: true},
-		jugglers:    1,
-		totalHeight: 0,
+		beats:        make([][][]generalThrow, len(normalized)),
+		flags:        Flags{Multiplex: true},
+		jugglers:     1,
+		jugglerHands: []int{1},
+		totalHeight:  0,
 	}
 	for i, hs := range normalized {
 		s.beats[i] = make([][]generalThrow, 1)

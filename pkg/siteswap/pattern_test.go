@@ -2,6 +2,7 @@ package siteswap
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -71,4 +72,96 @@ func mustPattern(t *testing.T, notation string) *pattern {
 		t.Fatalf("%s: %v", notation, err)
 	}
 	return p
+}
+
+// eachValidVanilla calls fn with every valid throw sequence of up to 5
+// beats with heights 0 to 6.
+func eachValidVanilla(fn func(*VanillaSiteswap)) {
+	const maxHeight = 6
+	for n := 1; n <= 5; n++ {
+		heights := make([]Height, n)
+		for {
+			if s := Vanilla(slices.Clone(heights)...); s.Validate() == nil {
+				fn(s)
+			}
+			i := 0
+			for i < n && heights[i] == maxHeight {
+				heights[i] = 0
+				i++
+			}
+			if i == n {
+				break
+			}
+			heights[i]++
+		}
+	}
+}
+
+// trimmed is a one-hand state without the empty beats at its end, as the
+// vanilla and multiplex states write it.
+func trimmed(st patternState) []int {
+	row := st[0]
+	for len(row) > 0 && row[len(row)-1] == 0 {
+		row = row[:len(row)-1]
+	}
+	return row
+}
+
+func TestPatternStatesMatchVanilla(t *testing.T) {
+	eachValidVanilla(func(s *VanillaSiteswap) {
+		p := s.pattern()
+		got := p.states()
+		for i, st := range slices.Collect(s.vanillaStates()) {
+			want := make([]int, 0)
+			for b := 0; st>>b > 0; b++ {
+				want = append(want, int(st>>b&1))
+			}
+			if !slices.Equal(trimmed(got[i]), want) {
+				t.Fatalf("%v, beat %d: state %v, vanilla %v", s.heights, i, got[i], st)
+			}
+		}
+		if p.prime() != s.Prime() {
+			t.Fatalf("%v: prime %v, vanilla %v", s.heights, p.prime(), s.Prime())
+		}
+	})
+}
+
+func TestPatternStatesMatchMultiplex(t *testing.T) {
+	compared := 0
+	for period := uint(1); period <= 4; period++ {
+		for _, ss := range GenerateMultiplexPatterns(3, period, 5, 2, nil) {
+			w, err := parse(ss.Notation)
+			if err != nil || w.m == nil || w.Validate() != nil {
+				continue // the plain patterns are checked against vanilla
+			}
+			got := mustPattern(t, ss.Notation).states()
+			for i, st := range w.m.states {
+				if !slices.Equal(trimmed(got[i]), []int(st.TrimRight())) {
+					t.Fatalf("%s, beat %d: state %v, multiplex %v", ss.Notation, i, got[i], st)
+				}
+				compared++
+			}
+		}
+	}
+	if compared == 0 {
+		t.Fatal("no multiplex states compared")
+	}
+}
+
+func TestPatternPrime(t *testing.T) {
+	for notation, want := range map[string]bool{
+		"(4,4)":                true,
+		"(4,4)(4,4)":           false,
+		"(4,2x)*":              true,
+		"(8,8)(4,4)":           true,
+		"(8,8)(4,4)(8,8)(4,4)": false,
+		"<3|3>":                true,
+		"<33|33>":              false,
+		"[33]33":               true,
+		"[33]33[33]33":         false,
+	} {
+		if got := mustPattern(t, notation).prime(); got != want {
+			t.Errorf("%s prime = %v, want %v", notation, got, want)
+		}
+	}
 }
