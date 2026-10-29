@@ -33,6 +33,16 @@ USER_AGENT = "go-juggle seed generator (+https://github.com/gottschali/go-juggle
 # Section headings on the home page, mapped to their prop count.
 SECTION_PROPS = {"Three": 3, "Four": 4, "Five": 5, "Six": 6}
 
+# Siteswaps the site gets wrong, by trick slug: the fix, or None to leave
+# the trick without one. Reported to the site's maintainer.
+SITESWAP_FIXES: dict[str, str | None] = {
+    # The asterisk is missing; Crossunder and Matt's Mess have it.
+    "3balltricks/ReverseCrossunder": "(4x,4x)(4x,0)*",
+    # (4x,2x)(4,2) collides: the left 4x and the right 2 land in the right
+    # hand together. The intended pattern is unknown.
+    "3balltricks/PendulumDrop": None,
+}
+
 
 def fetch(url: str, cache: Path | None) -> str:
     if cache is not None:
@@ -115,6 +125,9 @@ def parse_trick(slug: str, page: str, url: str) -> dict:
             prerequisites = [s for s in (slug_of(u) for u, _ in links(li, url)) if s]
         elif label.startswith("Related"):
             related = [s for s in (slug_of(u) for u, _ in links(li, url)) if s]
+
+    if slug in SITESWAP_FIXES:
+        siteswap = SITESWAP_FIXES[slug]
 
     tutorials = []
     tut_m = re.search(r'<p id="tutoriallist">(.*?)<img', content, re.S)

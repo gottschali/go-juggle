@@ -350,6 +350,8 @@ type Querier interface {
 	SetPracticeTemplateConstraints(ctx context.Context, arg SetPracticeTemplateConstraintsParams) (PracticeTemplate, error)
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetTrickReviewOptedOut(ctx context.Context, arg SetTrickReviewOptedOutParams) (TrickReview, error)
+	// Brings a built-in trick's siteswap in line with its data.
+	SetTrickSiteswap(ctx context.Context, arg SetTrickSiteswapParams) error
 	// Files a fact under its notation's canonical form again, after that changed.
 	SetTriviaPattern(ctx context.Context, arg SetTriviaPatternParams) error
 	SetUserBanned(ctx context.Context, arg SetUserBannedParams) (User, error)

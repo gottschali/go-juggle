@@ -361,23 +361,24 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 	order := make([]pgtype.UUID, 0, len(data.Tricks))
 	created, links, refs := 0, 0, 0
 	for _, t := range data.Tricks {
+		var siteswapID pgtype.UUID
+		var err error
+		if t.Siteswap != nil {
+			siteswapID, err = service.GetOrCreateSiteswap(ctx, s.Q, *t.Siteswap)
+			if errors.Is(err, service.ErrInvalidSiteswap) {
+				// The site sometimes lists alternatives ("73, 5, or
+				// ..."); keep the trick, skip the link.
+				log.Printf("%s: not linking siteswap: %v", t.Name, err)
+				siteswapID, err = pgtype.UUID{}, nil
+			}
+			if err != nil {
+				return err
+			}
+		}
 		trick, err := s.Q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{
 			OwnerID: system, Name: pgtype.Text{String: t.Name, Valid: true},
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
-			var siteswapID pgtype.UUID
-			if t.Siteswap != nil {
-				siteswapID, err = service.GetOrCreateSiteswap(ctx, s.Q, *t.Siteswap)
-				if errors.Is(err, service.ErrInvalidSiteswap) {
-					// The site sometimes lists alternatives ("73, 5, or
-					// ..."); keep the trick, skip the link.
-					log.Printf("%s: not linking siteswap: %v", t.Name, err)
-					siteswapID, err = pgtype.UUID{}, nil
-				}
-				if err != nil {
-					return err
-				}
-			}
 			props := t.Props
 			trick, err = s.Trick(ctx, system, t.Name, siteswapID, t.Difficulty, &props)
 			if err != nil {
@@ -386,6 +387,12 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			created++
 		} else if err != nil {
 			return fmt.Errorf("look up trick %q: %w", t.Name, err)
+		} else if trick.SiteswapID != siteswapID {
+			// A siteswap fixed in the data (scripts/gen-libraryofjuggling.py's
+			// SITESWAP_FIXES) replaces the one the trick was seeded with.
+			if err := s.Q.SetTrickSiteswap(ctx, dbgen.SetTrickSiteswapParams{ID: trick.ID, SiteswapID: siteswapID}); err != nil {
+				return fmt.Errorf("fix siteswap of %q: %w", t.Name, err)
+			}
 		}
 		ids[t.Slug] = trick.ID
 		order = append(order, trick.ID)
