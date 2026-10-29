@@ -19,7 +19,7 @@ func TestCatchesPerPeriod(t *testing.T) {
 		{"[54]24", 3},
 		{"(4,4)", 2},
 		{"(4,2x)(2x,4)", 4},
-		{"(4,2)(2,4)", 2},
+		{"(4,2)", 1},
 		{"(6x,4)(4,6x)", 4},
 	}
 	for _, tt := range tests {
