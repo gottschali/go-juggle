@@ -345,6 +345,54 @@ func TestPeriod(t *testing.T) {
 	}
 }
 
+func TestPrimitivePeriod(t *testing.T) {
+	tests := []struct {
+		heights []Height
+		want    int
+	}{
+		{[]Height{}, 0},
+		{[]Height{3}, 1},
+		{[]Height{3, 3}, 1},
+		{[]Height{3, 3, 3}, 1},
+		{[]Height{5, 3, 1}, 3},
+		{[]Height{5, 3, 1, 5, 3, 1}, 3},
+		{[]Height{5, 5, 5, 1}, 4},
+		{[]Height{5, 3, 1, 5, 3}, 5},       // prefix is a suffix, but no power
+		{[]Height{4, 4, 1, 4, 4, 1, 4}, 7}, // likewise, with p = 3
+	}
+	for _, test := range tests {
+		t.Run(fmt.Sprintf("%v", test.heights), func(t *testing.T) {
+			if got := primitivePeriod(test.heights); got != test.want {
+				t.Errorf("primitivePeriod(%v) = %d; want %d", test.heights, got, test.want)
+			}
+		})
+	}
+}
+
+// TestPrimitivePeriodMatchesPeriod checks primitivePeriod against period,
+// which tries every divisor, on every sequence over {0, 1, 2} of length up
+// to 8: a small alphabet gives many powers and near-powers.
+func TestPrimitivePeriodMatchesPeriod(t *testing.T) {
+	for n := range 9 {
+		v := make([]int, n)
+		for {
+			if got, want := primitivePeriod(v), period(v); got != want {
+				t.Fatalf("primitivePeriod(%v) = %d; want %d", v, got, want)
+			}
+			// next sequence in base 3, stopping after the last
+			i := 0
+			for i < n && v[i] == 2 {
+				v[i] = 0
+				i++
+			}
+			if i == n {
+				break
+			}
+			v[i]++
+		}
+	}
+}
+
 func TestLift(t *testing.T) {
 	tests := []struct {
 		name  string

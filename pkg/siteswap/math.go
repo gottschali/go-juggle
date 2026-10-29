@@ -228,6 +228,36 @@ func period(v []int) int {
 	return n
 }
 
+// primitivePeriod returns the length of the shortest block u with xs = u^k,
+// e.g. 3 for 531531 and 4 for 5551. It is 0 for the empty slice.
+//
+// It uses the KMP failure function: fail[i] is the length of the longest
+// proper prefix of xs[:i+1] that is also its suffix. Then p = n - fail[n-1]
+// is the shortest p with xs[i] == xs[i+p] for all i, and xs is a power of
+// its prefix of length p exactly when p divides n. This takes O(n) time,
+// where trying every divisor as period does is O(n * d(n)).
+func primitivePeriod[T comparable](xs []T) int {
+	n := len(xs)
+	if n == 0 {
+		return 0
+	}
+	fail := make([]int, n)
+	for i := 1; i < n; i++ {
+		k := fail[i-1]
+		for k > 0 && xs[i] != xs[k] {
+			k = fail[k-1]
+		}
+		if xs[i] == xs[k] {
+			k++
+		}
+		fail[i] = k
+	}
+	if p := n - fail[n-1]; n%p == 0 {
+		return p
+	}
+	return n
+}
+
 // lift is an iterator over the throw vectors obtained by raising skeleton (a
 // base vector whose sum is divisible by its length) to balls props: each is
 // skeleton[i] + len(skeleton)*c[i] for a lift c drawn from the cyclic
