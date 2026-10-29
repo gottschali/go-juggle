@@ -5,6 +5,7 @@ import (
 	"container/heap"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // Graph represents a (multi)-graph using an adjacency list representation.
@@ -514,10 +515,11 @@ func (g *StateGraph) Digraph() string {
 		}
 	}
 	width := float64(maxLen) * 0.13
-	s := "digraph VanillaGraph {\n"
-	s += "  rankdir=LR;\n"
-	s += "  splines=true;\n"
-	s += fmt.Sprintf("  node [shape=circle, width=%.1f, height=%.1f, fixedsize=true];\n", width, width)
+	var s strings.Builder
+	s.WriteString("digraph VanillaGraph {\n")
+	s.WriteString("  rankdir=LR;\n")
+	s.WriteString("  splines=true;\n")
+	fmt.Fprintf(&s, "  node [shape=circle, width=%.1f, height=%.1f, fixedsize=true];\n", width, width)
 	for _, from := range g.Nodes() {
 		edges := g.g.Neighbors(from)
 		for _, neighbor := range edges {
@@ -533,11 +535,11 @@ func (g *StateGraph) Digraph() string {
 				// multiplex throw: group heights in brackets, e.g. [33]
 				tss = "[" + tss + "]"
 			}
-			s += fmt.Sprintf("  \"%s\" -> \"%s\" [label=\"%s\"];\n", from, neighbor, tss)
+			fmt.Fprintf(&s, "  \"%s\" -> \"%s\" [label=\"%s\"];\n", from, neighbor, tss)
 		}
 	}
-	s += "}\n"
-	return s
+	s.WriteString("}\n")
+	return s.String()
 }
 
 // ShortestCycleVisiting finds the shortest path that visits all the given nodes at least once

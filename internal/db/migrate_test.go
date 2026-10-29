@@ -197,7 +197,7 @@ WHERE n.nspname = 'public' AND NOT tr.tgisinternal`
 func lineDiff(before, after string) string {
 	in := func(s string) map[string]bool {
 		m := map[string]bool{}
-		for _, l := range strings.Split(s, "\n") {
+		for l := range strings.SplitSeq(s, "\n") {
 			m[l] = true
 		}
 		return m

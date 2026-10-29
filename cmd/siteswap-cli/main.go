@@ -392,7 +392,7 @@ func runTransition(_ *cobra.Command, args []string) {
 	}
 
 	prev := path[0]
-	totalPattern := ""
+	var totalPattern strings.Builder
 	printed := make(map[string]bool)
 	for i, p := range path {
 		if i > 0 {
@@ -404,7 +404,7 @@ func runTransition(_ *cobra.Command, args []string) {
 				continue
 			}
 			fmt.Printf("Transition: %s\n", h)
-			totalPattern += siteswap.JoinStringer(h, "")
+			totalPattern.WriteString(siteswap.JoinStringer(h, ""))
 		}
 		prev = p
 		fmt.Println("At state: ", p)
@@ -419,13 +419,13 @@ func runTransition(_ *cobra.Command, args []string) {
 			}
 			fmt.Println("  Joined Pattern:", siteswap.JoinStringer(sss, "  "))
 			joined := siteswap.JoinStringer(sss, "")
-			totalPattern += joined
+			totalPattern.WriteString(joined)
 		}
 	}
 	fmt.Println("Number of input patterns: ", len(args))
 	fmt.Println("Transition throws: ", len(path)-1)
-	fmt.Println("Total Length: ", len(totalPattern))
-	fmt.Println("Final Pattern: ", totalPattern)
+	fmt.Println("Total Length: ", len(totalPattern.String()))
+	fmt.Println("Final Pattern: ", totalPattern.String())
 }
 
 func runGraph(_ *cobra.Command, args []string) {
