@@ -94,3 +94,34 @@ func TestGenerateSingleOrbitFilter(t *testing.T) {
 		}
 	})
 }
+
+// TestGenerateRepeatedFilter checks that repeated=only keeps exactly the
+// patterns that are a shorter one repeated (531531, 33), which the
+// canonical form shortens, and repeated=exclude the rest.
+func TestGenerateRepeatedFilter(t *testing.T) {
+	s := NewSiteswapService()
+	base := GenerateParams{Props: "3", Period: "1-6", Height: "0-5"}
+	unfiltered, err := s.GeneratePatterns(base)
+	if err != nil {
+		t.Fatalf("unfiltered: %v", err)
+	}
+
+	counts := map[string]int{}
+	for _, mode := range []string{"only", "exclude"} {
+		p := base
+		p.Filters = "repeated=" + mode
+		res, err := s.GeneratePatterns(p)
+		if err != nil {
+			t.Fatalf("repeated=%s: %v", mode, err)
+		}
+		counts[mode] = res.Count
+		for _, ss := range res.Siteswaps {
+			if shortened := ss.Normalized != ss.Notation; shortened != (mode == "only") || ss.IsRepeated != shortened {
+				t.Errorf("repeated=%s returned %s (normalized %s, repeated=%v)", mode, ss.Notation, ss.Normalized, ss.IsRepeated)
+			}
+		}
+	}
+	if counts["only"] == 0 || counts["only"]+counts["exclude"] != unfiltered.Count {
+		t.Errorf("repeated only=%d + exclude=%d, want a split of all %d", counts["only"], counts["exclude"], unfiltered.Count)
+	}
+}

@@ -30,6 +30,7 @@ type Siteswap struct {
 	MaxHeight     Height             `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws"`
 	Heights       []Height           `json:"heights,omitempty" example:"[1,4]" doc:"The distinct throw heights the pattern uses, ascending"`
 	IsPrime       bool               `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
+	IsRepeated    bool               `json:"is_repeated,omitempty" example:"false" doc:"Is the pattern a shorter one repeated, e.g., 531531"`
 	IsExcited     bool               `json:"is_excited,omitempty" example:"true" doc:"Is the pattern excited"`
 	IsSingleOrbit bool               `json:"is_single_orbit,omitempty" example:"true" doc:"Is the pattern a single orbit (monorb)"`
 	IsScramblable bool               `json:"is_scramble,omitempty" example:"false" doc:"Is each permutation of the pattern a valid siteswap"`

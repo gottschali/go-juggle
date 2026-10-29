@@ -60,6 +60,7 @@ Filter options:
     prime        - Filter by prime/composite property
     excited      - Filter by excited/ground property
     single_orbit - Filter by single-orbit (monorb) property
+    repeated     - Filter by being a shorter pattern repeated
 
   Available types:
     include  - Include all patterns (default if not specified)
@@ -89,6 +90,9 @@ Sorting options:
     Single-orbit (monorb) patterns have all beats on one orbit
     (their landing permutation is a single cycle).
 
+    Repeated patterns are a shorter one juggled over and over,
+    like 531531 or 33.
+
 Examples:
   generate -n 3 -p 4 -h -5                   # 3 props, period 4, heights up to 5
   generate -n 3 -p 3-5                  # 3 props, periods 3-5
@@ -97,6 +101,7 @@ Examples:
   generate --filter prime=only           # Only prime patterns
   generate --filter excited=exclude      # Only ground patterns (exclude excited)
   generate --filter single_orbit=only    # Only single-orbit (monorb) patterns
+  generate --filter repeated=exclude     # Leave out repeats like 531531
   generate --filter prime=only,excited=exclude  # Prime ground patterns`,
 	Run: runGenerate,
 }

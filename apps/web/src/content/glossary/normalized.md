@@ -1,4 +1,4 @@
 ---
 title: Normalized
-short: The one rotation of a siteswap taken as its standard form, so 144 and 414 are both written 441.
+short: The standard form of a siteswap, its shortest repeating part in one fixed rotation, so 144, 414 and 441441 are all written 441.
 ---
