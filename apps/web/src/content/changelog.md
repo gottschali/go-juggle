@@ -15,6 +15,7 @@ Add an entry per release at the top, e.g.
 
 ## October 2026
 
+- **A tidier generator.** Props, period and height range stay on the page; the throw heights, the prime, excited, single-orbit and repeats filters, multiplex and the result limit open from a Filters button, with a line beside it saying what they narrow the search to.
 - **Repeats count once.** A siteswap that repeats itself is the shorter pattern: 531531 is 531 and 33 is 3, so a trick saved as either is the same trick, and a siteswap's info shows the short form. The generator leaves repeats out unless you switch its Repeats filter to Include or Only.
 - **Milestones.** Make a few goals stand out: edit a goal (the pencil beside it) and switch on Milestone. You can have five you haven't reached yet. A milestone wears a trophy wherever your goals are listed, and the day you reach one gets a larger orange mark on the activity calendar. You can now edit a goal's target or text too.
 - **See a trick's progress.** The Progress button by a trick's records charts the best run of each day you practised it and the record they add up to, in catches or in time, over the last 3 months, a year, or all of it. Once there are enough days, a trend line runs on ahead: "at this rate, about 213 catches by 13 Nov". Your goals for a best run are lines across the chart, and each open one says when you'd reach it at this rate, and whether that's before its deadline. A trick whose record has stood for three weeks of practice gets a Plateau badge, a cue to practise it differently.

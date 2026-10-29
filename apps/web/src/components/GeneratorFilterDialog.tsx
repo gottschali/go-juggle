@@ -1,0 +1,113 @@
+import { Select, SimpleGrid } from '@mantine/core'
+import {
+  DEFAULT_LIMIT,
+  defaultGeneratorFilters,
+  formatLimit,
+  generatorFilterCount,
+  LIMIT_OPTIONS,
+  type GeneratorFilters,
+} from '../lib/generatorFilters'
+import { FilterDialog } from './filters/FilterDialog'
+import { FilterModeRadio } from './filters/FilterModeRadio'
+import { HeightFilter } from './filters/HeightFilter'
+import { MultiplexInput } from './MultiplexInput'
+import { Term } from './Term'
+
+interface GeneratorFilterDialogProps {
+  opened: boolean
+  onClose: () => void
+  value: GeneratorFilters
+  onChange: (value: GeneratorFilters) => void
+  /** The height range the generator searches, which the throw chips span. */
+  minHeight: number
+  maxHeight: number
+}
+
+/**
+ * The Siteswap Generator's filters: throw heights, the kinds of pattern to
+ * keep, the multiplex size and the result limit. Props, period and height
+ * range stay on the page, since every search needs them. Reset puts back
+ * the generator's defaults (prime only, no repeats, no 0 or 2), not "no
+ * filter". For filtering tricks already in a library, PatternFilterFields
+ * in the trick table's dialog is the one to use.
+ */
+export function GeneratorFilterDialog({
+  opened,
+  onClose,
+  value,
+  onChange,
+  minHeight,
+  maxHeight,
+}: GeneratorFilterDialogProps) {
+  const set = (patch: Partial<GeneratorFilters>) => onChange({ ...value, ...patch })
+  return (
+    <FilterDialog
+      opened={opened}
+      onClose={onClose}
+      title="Generator filters"
+      onReset={() => onChange(defaultGeneratorFilters)}
+      canReset={generatorFilterCount(value) > 0}
+    >
+      {/* No reset of its own: the dialog's resets the filters together. */}
+      <HeightFilter
+        min={minHeight}
+        max={maxHeight}
+        states={value.heights}
+        onSetState={(h, s) => set({ heights: { ...value.heights, [h]: s } })}
+      />
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" verticalSpacing="xs">
+        <FilterModeRadio
+          label={
+            <Term id="prime" link={false}>
+              Prime
+            </Term>
+          }
+          value={value.prime}
+          onChange={(prime) => set({ prime })}
+          inline
+        />
+        <FilterModeRadio
+          label={
+            <Term id="excited" link={false}>
+              Excited
+            </Term>
+          }
+          value={value.excited}
+          onChange={(excited) => set({ excited })}
+          inline
+        />
+        <FilterModeRadio
+          label={
+            <Term id="monorb" link={false}>
+              Single orbit
+            </Term>
+          }
+          value={value.orbit}
+          onChange={(orbit) => set({ orbit })}
+          inline
+        />
+        <FilterModeRadio
+          label={
+            <Term id="repeated" link={false}>
+              Repeats
+            </Term>
+          }
+          value={value.repeated}
+          onChange={(repeated) => set({ repeated })}
+          inline
+        />
+      </SimpleGrid>
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
+        <MultiplexInput value={value.multiplex} onChange={(multiplex) => set({ multiplex })} />
+        <Select
+          label="Result limit"
+          description="Stop the search once it has found this many patterns"
+          data={LIMIT_OPTIONS.map((v) => ({ value: v, label: formatLimit(v) }))}
+          value={value.limit}
+          onChange={(limit) => set({ limit: limit ?? DEFAULT_LIMIT })}
+          allowDeselect={false}
+        />
+      </SimpleGrid>
+    </FilterDialog>
+  )
+}
