@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 // Small heraldry icons served from apps/web/public/flags/ (populated by
-// `go run ./cmd/fetchflags` and `go run ./cmd/fetchcoats`). Missing files
+// go run ./cmd/fetchcoats`). Missing files
 // simply render nothing, so the assets are optional.
 
 function OptionalImage({ src, alt, size }: { src: string; alt: string; size: number }) {
