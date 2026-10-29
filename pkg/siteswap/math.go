@@ -211,23 +211,6 @@ func cyclicCompositions(n, e, k int, alloc bool) iter.Seq[[]int] {
 	}
 }
 
-// period returns the smallest d dividing len(v) such that rotating v left by d
-// leaves it unchanged: the length of v's repeating cycle. period of the empty
-// slice is 0.
-func period(v []int) int {
-	n := len(v)
-	if n == 0 {
-		return 0
-	}
-	r := newRotator(v)
-	for d := 1; d <= n; d++ {
-		if n%d == 0 && slices.Equal(r.Rotate(d), v) {
-			return d
-		}
-	}
-	return n
-}
-
 // primitivePeriod returns the length of the shortest block u with xs = u^k,
 // e.g. 3 for 531531 and 4 for 5551. It is 0 for the empty slice.
 //
@@ -235,7 +218,8 @@ func period(v []int) int {
 // proper prefix of xs[:i+1] that is also its suffix. Then p = n - fail[n-1]
 // is the shortest p with xs[i] == xs[i+p] for all i, and xs is a power of
 // its prefix of length p exactly when p divides n. This takes O(n) time,
-// where trying every divisor as period does is O(n * d(n)).
+// where trying every divisor, as periodBrute in the tests does, is
+// O(n * d(n)).
 func primitivePeriod[T comparable](xs []T) int {
 	n := len(xs)
 	if n == 0 {
@@ -274,7 +258,7 @@ func lift(skeleton []int, balls int) iter.Seq[[]int] {
 		if k < 0 {
 			return
 		}
-		for c := range cyclicCompositions(n, period(skeleton), k, false) {
+		for c := range cyclicCompositions(n, primitivePeriod(skeleton), k, false) {
 			out := make([]int, n)
 			for i := range out {
 				out[i] = skeleton[i] + n*c[i]

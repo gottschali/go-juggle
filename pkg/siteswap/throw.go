@@ -122,8 +122,8 @@ func (t *generalThrow) X() {
 
 // P makes the throw passing
 func (t *generalThrow) P() {
-	// TODO probably need (% jugglers) once it is known how many there are
-	// into which Hand?
+	// The juggler wraps around once their number is known (fromParser);
+	// the hand is the throw's own side unless it crosses (pattern).
 	t.passed = true
 	t.target.juggler = t.source.juggler + 1
 }
