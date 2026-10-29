@@ -57,13 +57,13 @@ func TestRateService_SourcesOverrideInOrder(t *testing.T) {
 	// Two runs measured both ways: 120 seconds and 400 catches, then 60
 	// seconds and 180. 580 catches over 180 seconds is 193.3 a minute.
 	for _, run := range []struct{ seconds, catches float64 }{{120, 400}, {60, 180}} {
-		logRun(t, logs, owner.ID, trick.ID, ptr(run.catches), ptr(run.seconds))
+		logRun(t, logs, owner.ID, trick.ID, new(run.catches), new(run.seconds))
 	}
 	// A run measured one way only says nothing about the rate, and
 	// neither does one too short to convert.
-	logRun(t, logs, owner.ID, trick.ID, ptr[float64](999), nil)
-	logRun(t, logs, owner.ID, trick.ID, nil, ptr[float64](30))
-	logRun(t, logs, owner.ID, trick.ID, ptr[float64](400), ptr[float64](4))
+	logRun(t, logs, owner.ID, trick.ID, new(999.0), nil)
+	logRun(t, logs, owner.ID, trick.ID, nil, new(30.0))
+	logRun(t, logs, owner.ID, trick.ID, new(400.0), new(4.0))
 
 	rate, err = rates.Get(ctx, owner.ID, trick.ID)
 	if err != nil {
@@ -132,7 +132,7 @@ func TestRateService_NoPatternAndPerUser(t *testing.T) {
 		t.Errorf("rate = %+v, want none for a trick with no siteswap", rate)
 	}
 
-	logRun(t, logs, owner.ID, trick.ID, ptr[float64](150), ptr[float64](60))
+	logRun(t, logs, owner.ID, trick.ID, new(150.0), new(60.0))
 	if rate, err = rates.Get(ctx, owner.ID, trick.ID); err != nil || rate.Source != RateSourceRuns || rate.CatchesPerMinute != 150 {
 		t.Errorf("rate from one run = %+v, %v; want 150 from the user's own run", rate, err)
 	}
@@ -164,7 +164,7 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 	if _, err := rates.Set(ctx, owner.ID, trick.ID, 120); err != nil {
 		t.Fatalf("Set rate: %v", err)
 	}
-	logRun(t, logs, owner.ID, trick.ID, nil, ptr[float64](120))
+	logRun(t, logs, owner.ID, trick.ID, nil, new(120.0))
 
 	catchesGoal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 		ID: newTestUUID(t), TrickID: trick.ID,
@@ -183,7 +183,7 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 
 	// The other direction: a 5-minute goal is still open on 300 catches
 	// (two and a half minutes), and the figure says so.
-	logRun(t, logs, owner.ID, trick.ID, ptr[float64](300), nil)
+	logRun(t, logs, owner.ID, trick.ID, new(300.0), nil)
 	durationGoal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 		ID: newTestUUID(t), TrickID: trick.ID,
 		Target: &GoalTarget{Metric: dbgen.MetricDuration, Stat: dbgen.GoalStatBest, Target: 300},
@@ -223,8 +223,8 @@ func TestGoalProgress_BothWaysRunCountsOnce(t *testing.T) {
 	}
 	// 60 seconds and 150 catches, then 30 seconds timed alone (60
 	// catches at 120 a minute).
-	logRun(t, logs, owner.ID, trick.ID, ptr[float64](150), ptr[float64](60))
-	logRun(t, logs, owner.ID, trick.ID, nil, ptr[float64](30))
+	logRun(t, logs, owner.ID, trick.ID, new(150.0), new(60.0))
+	logRun(t, logs, owner.ID, trick.ID, nil, new(30.0))
 
 	for _, tc := range []struct {
 		metric dbgen.Metric

@@ -51,17 +51,17 @@ func TestGoalProgress(t *testing.T) {
 		wantEstimated bool
 	}{
 		{"no logs", goal(dbgen.GoalStatBest, 100), nil, 0, 0, false, nil, false},
-		{"best halfway", goal(dbgen.GoalStatBest, 100), catches(50, 20, 90), 0, 0.5, false, ptr(50.0), false},
-		{"best reached", goal(dbgen.GoalStatBest, 100), catches(140, 20, 300), 0, 1, true, ptr(140.0), false},
-		{"mean", goal(dbgen.GoalStatMean, 40), catches(50, 20, 90), 0, 0.5, false, ptr(20.0), false},
-		{"total", goal(dbgen.GoalStatTotal, 1000), catches(50, 20, 250), 0, 0.25, false, ptr(250.0), false},
+		{"best halfway", goal(dbgen.GoalStatBest, 100), catches(50, 20, 90), 0, 0.5, false, new(50.0), false},
+		{"best reached", goal(dbgen.GoalStatBest, 100), catches(140, 20, 300), 0, 1, true, new(140.0), false},
+		{"mean", goal(dbgen.GoalStatMean, 40), catches(50, 20, 90), 0, 0.5, false, new(20.0), false},
+		{"total", goal(dbgen.GoalStatTotal, 1000), catches(50, 20, 250), 0, 0.25, false, new(250.0), false},
 		{"other metric, no rate to read it with", goal(dbgen.GoalStatBest, 60), durations(90, 90, 1), 0, 0, false, nil, false},
 		// #203: at 160 catches a minute, 90 seconds of juggling is an
 		// estimated 240 catches, which meets a 100-catch goal.
-		{"duration meets a catches goal", goal(dbgen.GoalStatBest, 100), durations(90, 90, 1), 160, 1, true, ptr(240.0), true},
+		{"duration meets a catches goal", goal(dbgen.GoalStatBest, 100), durations(90, 90, 1), 160, 1, true, new(240.0), true},
 		{"a run too short to convert is not read", goal(dbgen.GoalStatBest, 100), durations(5, 5, 1), 160, 0, false, nil, false},
-		{"the better of the two counts", goal(dbgen.GoalStatBest, 300), append(catches(260, 100, 500), durations(60, 60, 1)...), 160, 260.0 / 300, false, ptr(260.0), false},
-		{"a total adds the converted runs", goal(dbgen.GoalStatTotal, 1000), append(catches(50, 20, 250), durations(120, 120, 2)...), 160, 0.57, false, ptr(570.0), true},
+		{"the better of the two counts", goal(dbgen.GoalStatBest, 300), append(catches(260, 100, 500), durations(60, 60, 1)...), 160, 260.0 / 300, false, new(260.0), false},
+		{"a total adds the converted runs", goal(dbgen.GoalStatTotal, 1000), append(catches(50, 20, 250), durations(120, 120, 2)...), 160, 0.57, false, new(570.0), true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

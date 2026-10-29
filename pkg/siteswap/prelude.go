@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 
 	"golang.org/x/exp/constraints"
 )
@@ -65,16 +66,13 @@ func JoinStringer[T fmt.Stringer](xs []T, sep string) string {
 	if len(xs) == 0 {
 		return ""
 	}
-	result := xs[0].String()
+	var result strings.Builder
+	result.WriteString(xs[0].String())
 	for _, x := range xs[1:] {
-		result += sep + x.String()
+		result.WriteString(sep)
+		result.WriteString(x.String())
 	}
-	return result
-}
-
-// Ptr returns a pointer to the value v.
-func Ptr[T any](v T) *T {
-	return &v
+	return result.String()
 }
 
 // SortedKeys returns the keys of the map m sorted in order.
