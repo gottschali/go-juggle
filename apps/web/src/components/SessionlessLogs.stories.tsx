@@ -60,8 +60,11 @@ export const Refused: Story = {
     msw.use(
       http.post('/api/v1/practice-sessions/:id/logs', () =>
         HttpResponse.json(
-          { detail: 'a conflicting observation row already exists' },
-          { status: 422 },
+          {
+            detail:
+              'a session holds either single runs of a trick or one summary of them, not both',
+          },
+          { status: 409 },
         ),
       ),
     )
@@ -69,7 +72,9 @@ export const Refused: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole('button', { name: 'Add all to this session' }))
     await expect(
-      await canvas.findByText('a conflicting observation row already exists'),
+      await canvas.findByText(
+        'a session holds either single runs of a trick or one summary of them, not both',
+      ),
     ).toBeInTheDocument()
   },
 }

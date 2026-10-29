@@ -192,7 +192,8 @@ func toNoteBody(n dbgen.TrickNote) noteBody {
 }
 
 // serviceErrStatus maps the errors the services return to the right HTTP
-// status, so handlers don't each hand-roll this.
+// status, so handlers don't each hand-roll this. Any other error is the
+// server's fault: a 500 that does not quote it.
 func serviceErrStatus(err error) error {
 	switch {
 	case errors.Is(err, service.ErrNotFound):
@@ -204,15 +205,19 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrInvalidMerge), errors.Is(err, service.ErrInvalidLinkURL),
 		errors.Is(err, service.ErrInvalidCriterion), errors.Is(err, service.ErrInvalidPlanItem),
 		errors.Is(err, service.ErrInvalidGrade), errors.Is(err, service.ErrInvalidTemplate),
-		errors.Is(err, service.ErrInvalidConstraints):
+		errors.Is(err, service.ErrInvalidConstraints), errors.Is(err, service.ErrInvalidLog),
+		errors.Is(err, service.ErrSelfReference):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrSessionEnded), errors.Is(err, service.ErrSessionNotEmpty), errors.Is(err, service.ErrLogInOtherSession),
-		errors.Is(err, service.ErrTooManyMilestones):
+		errors.Is(err, service.ErrTooManyMilestones), errors.Is(err, service.ErrLogConflict),
+		errors.Is(err, service.ErrTrickNameTaken), errors.Is(err, service.ErrTrickSiteswapTaken),
+		errors.Is(err, service.ErrLinkExists), errors.Is(err, service.ErrReferenceExists),
+		errors.Is(err, service.ErrTagNameTaken), errors.Is(err, service.ErrTemplateNameTaken):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, service.ErrStaleNeighbours):
 		return huma.Error409Conflict("the list changed since it was loaded; reload and try again")
 	default:
-		return dbConstraintStatus(err)
+		return huma.Error500InternalServerError("unexpected error", err)
 	}
 }
 

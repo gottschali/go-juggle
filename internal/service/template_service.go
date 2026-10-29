@@ -17,6 +17,10 @@ import (
 // plan anyone could run.
 var ErrInvalidTemplate = errors.New("invalid practice template")
 
+// ErrTemplateNameTaken is returned for a name another of the owner's
+// templates already has.
+var ErrTemplateNameTaken = errors.New("you already have a template by that name")
+
 // TemplateService wraps practice_template and its entries: the blueprint
 // a recurring session is stamped out of (#119). A template
 // mirrors a plan without the run state, so its entries are the same
@@ -85,7 +89,7 @@ func (s *TemplateService) create(ctx context.Context, q *dbgen.Queries, owner, i
 		CreatedBy:   owner,
 	})
 	if err != nil {
-		return dbgen.PracticeTemplate{}, fmt.Errorf("template: create: %w", err)
+		return dbgen.PracticeTemplate{}, dbError("template: create", err)
 	}
 	return template, nil
 }
@@ -109,7 +113,7 @@ func (s *TemplateService) Update(ctx context.Context, owner, id pgtype.UUID, f T
 		UpdatedBy:   owner,
 	})
 	if err != nil {
-		return dbgen.PracticeTemplate{}, fmt.Errorf("template: update: %w", err)
+		return dbgen.PracticeTemplate{}, dbError("template: update", err)
 	}
 	return template, nil
 }

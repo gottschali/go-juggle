@@ -27,6 +27,18 @@ var (
 	// a siteswap (the tricks table's CHECK, caught early for a clear
 	// message).
 	ErrUnidentifiedTrick = errors.New("a trick needs a name, a siteswap, or both")
+	// ErrTrickNameTaken is returned for a name another of the owner's
+	// tricks already has.
+	ErrTrickNameTaken = errors.New("you already have a trick by that name")
+	// ErrTrickSiteswapTaken is returned for a trick without a name whose
+	// siteswap another of the owner's unnamed tricks already has.
+	ErrTrickSiteswapTaken = errors.New("you already have an unnamed trick with that siteswap")
+	// ErrLinkExists is returned for a link the trick already has.
+	ErrLinkExists = errors.New("the trick already has that link")
+	// ErrReferenceExists is returned for a reference the trick already makes.
+	ErrReferenceExists = errors.New("the trick already refers to that one this way")
+	// ErrSelfReference is returned for a trick referring to itself.
+	ErrSelfReference = errors.New("a trick cannot refer to itself")
 )
 
 // TxBeginner starts a transaction. *pgxpool.Pool implements it.
@@ -111,7 +123,7 @@ func (s *TrickService) Create(ctx context.Context, owner, id pgtype.UUID, f Tric
 		CreatedBy:   owner,
 	})
 	if err != nil {
-		return dbgen.Trick{}, fmt.Errorf("trick: create: %w", err)
+		return dbgen.Trick{}, dbError("trick: create", err)
 	}
 	return trick, nil
 }
@@ -234,7 +246,7 @@ func (s *TrickService) Rename(ctx context.Context, owner, id pgtype.UUID, name s
 		UpdatedBy: owner,
 	})
 	if err != nil {
-		return dbgen.Trick{}, fmt.Errorf("trick: rename: %w", err)
+		return dbgen.Trick{}, dbError("trick: rename", err)
 	}
 	return updated, nil
 }
@@ -262,7 +274,7 @@ func (s *TrickService) Update(ctx context.Context, owner, id pgtype.UUID, f Tric
 		UpdatedBy:   owner,
 	})
 	if err != nil {
-		return dbgen.Trick{}, fmt.Errorf("trick: update: %w", err)
+		return dbgen.Trick{}, dbError("trick: update", err)
 	}
 	return updated, nil
 }
@@ -430,7 +442,7 @@ func (s *TrickService) AddLink(ctx context.Context, owner, trickID, id pgtype.UU
 		CreatedBy: owner,
 	})
 	if err != nil {
-		return dbgen.TrickLink{}, fmt.Errorf("trick: add link: %w", err)
+		return dbgen.TrickLink{}, dbError("trick: add link", err)
 	}
 	return link, nil
 }
@@ -575,6 +587,9 @@ func (s *TrickService) Graph(ctx context.Context, user pgtype.UUID, everyReadabl
 // AddReference records that a trick owner owns relates to another trick
 // owner can read.
 func (s *TrickService) AddReference(ctx context.Context, owner, fromID, id, toID pgtype.UUID, kind dbgen.RefKind) (dbgen.TrickReference, error) {
+	if fromID == toID {
+		return dbgen.TrickReference{}, ErrSelfReference
+	}
 	if _, err := s.getOwned(ctx, owner, fromID); err != nil {
 		return dbgen.TrickReference{}, err
 	}
@@ -590,7 +605,7 @@ func (s *TrickService) AddReference(ctx context.Context, owner, fromID, id, toID
 		CreatedBy:   owner,
 	})
 	if err != nil {
-		return dbgen.TrickReference{}, fmt.Errorf("trick: add reference: %w", err)
+		return dbgen.TrickReference{}, dbError("trick: add reference", err)
 	}
 	return ref, nil
 }

@@ -1,13 +1,11 @@
 package service
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -102,12 +100,4 @@ func optionalDate(t *time.Time) pgtype.Date {
 	}
 	y, m, d := t.Date()
 	return pgtype.Date{Time: time.Date(y, m, d, 0, 0, 0, 0, time.UTC), Valid: true}
-}
-
-// isUniqueViolation reports whether err is Postgres rejecting a row for
-// a unique index (SQLSTATE 23505). Used where losing an insert race is a
-// normal outcome rather than an error to report.
-func isUniqueViolation(err error) bool {
-	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }

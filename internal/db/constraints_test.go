@@ -19,7 +19,7 @@ const (
 	uniqueViolation = "23505"
 	checkViolation  = "23514"
 	// raisedException is what a plain `RAISE EXCEPTION` (no explicit
-	// SQLSTATE) surfaces as -- the practice_log_guard trigger's errors.
+	// SQLSTATE) surfaces as -- the practice_log_guard trigger's owner check.
 	raisedException = "P0001"
 	// invalidTextRepresentation is what an unknown enum value surfaces as.
 	invalidTextRepresentation = "22P02"
@@ -60,6 +60,18 @@ func wantPgErrorCode(t *testing.T, err error, code string) {
 	}
 	if pgErr.Code != code {
 		t.Fatalf("expected Postgres error code %s, got %s (%v)", code, pgErr.Code, err)
+	}
+}
+
+// wantPgConstraint is wantPgErrorCode for an error that must also name the
+// constraint, which is what the service layer tells the errors apart by.
+func wantPgConstraint(t *testing.T, err error, code, constraint string) {
+	t.Helper()
+	wantPgErrorCode(t, err, code)
+	var pgErr *pgconn.PgError
+	errors.As(err, &pgErr)
+	if pgErr.ConstraintName != constraint {
+		t.Fatalf("expected constraint %s, got %q (%v)", constraint, pgErr.ConstraintName, err)
 	}
 }
 
@@ -332,7 +344,7 @@ func TestPracticeLogConstraints(t *testing.T) {
 			t.Fatalf("create summary: %v", err)
 		}
 		_, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "observation", 1, 40.0, 40.0, 40.0, time.Now())
-		wantPgErrorCode(t, err, raisedException)
+		wantPgConstraint(t, err, uniqueViolation, "practice_log_grain_conflict")
 	})
 
 	t.Run("observation then summary for the same key rejected", func(t *testing.T) {
@@ -341,7 +353,7 @@ func TestPracticeLogConstraints(t *testing.T) {
 			t.Fatalf("create observation: %v", err)
 		}
 		_, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "duration", "summary", 5, 200.0, 60.0, 20.0, time.Now())
-		wantPgErrorCode(t, err, raisedException)
+		wantPgConstraint(t, err, uniqueViolation, "practice_log_grain_conflict")
 	})
 
 	t.Run("two observations for the same key succeed", func(t *testing.T) {
