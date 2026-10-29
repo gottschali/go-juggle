@@ -165,3 +165,26 @@ func TestPatternPrime(t *testing.T) {
 		}
 	}
 }
+
+func TestPatternExcitedMatchesVanilla(t *testing.T) {
+	eachValidVanilla(func(s *VanillaSiteswap) {
+		if got, want := s.pattern().excited(), s.Excited(); got != want {
+			t.Fatalf("%v: excited %v, vanilla %v", s.heights, got, want)
+		}
+	})
+}
+
+func TestPatternExcited(t *testing.T) {
+	for notation, want := range map[string]bool{
+		"(4,4)":     false,
+		"(4,2x)*":   false, // 3 props: two ground states, one per side
+		"<3|3>":     false,
+		"[22]":      false,
+		"[54][22]2": false, // 22100: two catches a beat, filled in order
+		"[33]33":    true,  // 211, 112, 121: never 22
+	} {
+		if got := mustPattern(t, notation).excited(); got != want {
+			t.Errorf("%s excited = %v, want %v", notation, got, want)
+		}
+	}
+}

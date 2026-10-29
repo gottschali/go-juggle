@@ -167,21 +167,11 @@ func (s *MultiHandedSiteswap) Period() int {
 	return len(s.beats)
 }
 
-// IsExcited returns true if the siteswap is excited (not visiting ground state)
+// IsExcited returns true if the siteswap is excited (not visiting ground
+// state); see pattern.ground for what ground means with several hands.
 func (s *MultiHandedSiteswap) IsExcited() bool {
-	// i'm not sure if the concept of excited applies to multiplex siteswaps
-	if s.flags.Multiplex {
-		return false
-	}
-	// TODO: implement for multi-handed siteswaps
-	// i guess a similar logic will work
-	// (1,1)(1,1) would be a ground state for 2 handed 4 balls
-	if s.flags.MultiHanded() {
-		return false
-	}
-	return !slices.ContainsFunc(s.states, func(st multiplexState) bool {
-		return st.IsGroundState()
-	})
+	p, err := s.pattern()
+	return err == nil && p.excited()
 }
 
 func prefixSum(xs []int) (ps []int) {
