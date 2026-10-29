@@ -188,3 +188,63 @@ func TestPatternExcited(t *testing.T) {
 		}
 	}
 }
+
+// TestPatternString checks that a pattern writes back the notation it was
+// read from, an asterisk spelled out.
+func TestPatternString(t *testing.T) {
+	for notation, want := range map[string]string{
+		"531":             "531",
+		"501":             "501",
+		"[43]23":          "[43]23",
+		"(4,4)":           "(4,4)",
+		"(4x,4x)":         "(4x,4x)",
+		"(6x,4)(4,6x)":    "(6x,4)(4,6x)",
+		"([44],4)(4,0)":   "([44],4)(4,0)",
+		"(4,2x)*":         "(4,2x)(2x,4)",
+		"<3|3>":           "<3|3>",
+		"<4p3|3p4>":       "<4p3|3p4>",
+		"<(4p,4)|(4p,4)>": "<(4p,4)|(4p,4)>",
+	} {
+		if got := mustPattern(t, notation).String(); got != want {
+			t.Errorf("%s writes %s, want %s", notation, got, want)
+		}
+	}
+}
+
+func TestPatternCompositionMatchesVanilla(t *testing.T) {
+	eachValidVanilla(func(s *VanillaSiteswap) {
+		var got, want []string
+		for _, part := range s.pattern().composition() {
+			got = append(got, part.String())
+		}
+		for _, part := range s.Composition() {
+			want = append(want, part.String())
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("%v: composition %v, vanilla %v", s.heights, got, want)
+		}
+	})
+}
+
+func TestPatternComposition(t *testing.T) {
+	for notation, want := range map[string][]string{
+		"(4,4)":             {"(4,4)"},
+		"(4,4)(4,4)":        {"(4,4)", "(4,4)"},
+		"(0,0)(2,2)(4,4)":   {"(2,2)", "(0,0)(4,4)"},
+		"(0,2)(2,2)(2x,4x)": {"(2,2)", "(0,2)(2x,4x)"},
+		"[33]33[33]33":      {"[33]33", "[33]33"},
+		"<33|33>":           {"<3|3>", "<3|3>"},
+	} {
+		p := mustPattern(t, notation)
+		var got []string
+		for _, part := range p.composition() {
+			got = append(got, part.String())
+			if err := part.validate(); err != nil || !part.prime() {
+				t.Errorf("%s: part %s is not a valid prime pattern (%v)", notation, part, err)
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s composition = %v, want %v", notation, got, want)
+		}
+	}
+}
