@@ -324,7 +324,7 @@ func TestValidSiteswaps(t *testing.T) {
 		{
 			input:    "<3|3>",
 			jugglers: 2,
-			props:    3, // TODO(passing) 6
+			props:    6, // 3 each
 			height:   3,
 			period:   1,
 		},

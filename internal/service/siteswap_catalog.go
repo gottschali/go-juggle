@@ -19,7 +19,8 @@ import (
 //
 // 2: rows move to their pattern's canonical form (CanonicalNotation),
 // which reduces a repeat (531531 to 531) since #51.
-const SiteswapAnalysisVersion = 2
+// 3: a passing pattern counts the props of every juggler (<3|3> has 6).
+const SiteswapAnalysisVersion = 3
 
 // siteswapAnalysis is a siteswaps row's computed columns.
 type siteswapAnalysis struct {
