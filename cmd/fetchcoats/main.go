@@ -392,7 +392,7 @@ img{height:40px}
 </style>
 <h1>Coats of arms review</h1>
 <p>Wrong match? Add <code>"plz": "Qxxxx"</code> (or <code>""</code> to suppress)
-to <code>data/coats-overrides.json</code> and re-run <code>go run ./cmd/fetchcoats</code>.</p>
+to <code>cmd/fetchcoats/data/coats-overrides.json</code> and re-run <code>go run ./cmd/fetchcoats</code>.</p>
 <table><tr><th>PLZ</th><th>Town</th><th>Canton</th><th>Match</th><th>Description</th><th>Image</th><th>Note</th></tr>
 `)
 	for _, r := range rows {
@@ -424,7 +424,7 @@ func loadJSON[T any](path string, out *T) error {
 func main() {
 	input := flag.String("input", "./apps/web/public/data/plz-siteswaps.json", "PLZ dataset")
 	outDir := flag.String("out", "./apps/web/public/flags/towns", "output directory")
-	overridesPath := flag.String("overrides", "./data/coats-overrides.json",
+	overridesPath := flag.String("overrides", "./cmd/fetchcoats/data/coats-overrides.json",
 		"plz->QID override file (\"\" QID suppresses a town)")
 	cachePath := flag.String("cache", "./local/wikidata-cache.json", "resolution cache file")
 	reviewPath := flag.String("review", "./local/coats-review.html", "HTML review report")

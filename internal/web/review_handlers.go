@@ -138,7 +138,7 @@ func registerReviewRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 
 	// A schedule that cannot be examined is impossible to trust, so the
 	// trick page gets the whole of it: the state, the history, and what
-	// each grade was read from (docs/adr/0002).
+	// each grade was read from.
 	huma.Get(api, "/tricks/{id}/review", func(ctx context.Context, input *struct {
 		ID      string `path:"id"`
 		History int32  `query:"history" default:"20" minimum:"0" maximum:"200" doc:"How many gradings to return"`

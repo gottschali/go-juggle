@@ -18,6 +18,7 @@ type templateFixture struct {
 	plans     *PlanService
 	lists     *ListService
 	tricks    *TrickService
+	q         *dbgen.Queries
 	owner     pgtype.UUID
 	trick     pgtype.UUID
 	ctx       context.Context
@@ -30,7 +31,7 @@ func newTemplateFixture(t *testing.T) templateFixture {
 	ctx := context.Background()
 	user := createTestUser(t, q)
 	tricks := NewTrickService(q, pool)
-	trick, err := tricks.Create(ctx, user.ID, newTestUUID(t), named(uniqueName(t, "template")))
+	trick, err := tricks.Create(ctx, user.ID, newTestUUID(t), named("template"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -39,6 +40,7 @@ func newTemplateFixture(t *testing.T) templateFixture {
 		plans:     NewPlanService(pool, q, tricks),
 		lists:     NewListService(q, pool),
 		tricks:    tricks,
+		q:         q,
 		owner:     user.ID,
 		trick:     trick.ID,
 		ctx:       ctx,
@@ -48,7 +50,7 @@ func newTemplateFixture(t *testing.T) templateFixture {
 
 func (f templateFixture) create(name string) dbgen.PracticeTemplate {
 	f.t.Helper()
-	template, err := f.templates.Create(f.ctx, f.owner, newTestUUID(f.t), TemplateFields{Name: uniqueName(f.t, name)})
+	template, err := f.templates.Create(f.ctx, f.owner, newTestUUID(f.t), TemplateFields{Name: name})
 	if err != nil {
 		f.t.Fatalf("create template: %v", err)
 	}
@@ -204,7 +206,7 @@ func TestTemplateService_FromSessionCopiesThePlan(t *testing.T) {
 	}
 
 	template, err := f.templates.FromSession(f.ctx, f.owner, plan.ID, newTestUUID(t), TemplateFields{
-		Name: uniqueName(t, "that went well"),
+		Name: "that went well",
 	})
 	if err != nil {
 		t.Fatalf("FromSession: %v", err)
@@ -224,12 +226,12 @@ func TestTemplateService_FromSessionCopiesThePlan(t *testing.T) {
 func TestTemplateService_FromListIsOneEntryPerTrick(t *testing.T) {
 	f := newTemplateFixture(t)
 	list, err := f.lists.Create(f.ctx, f.owner, newTestUUID(t), ListFields{
-		Name: uniqueName(t, "drills"), Visibility: dbgen.ListVisibilityPrivate,
+		Name: "drills", Visibility: dbgen.ListVisibilityPrivate,
 	})
 	if err != nil {
 		t.Fatalf("create list: %v", err)
 	}
-	second, err := f.tricks.Create(f.ctx, f.owner, newTestUUID(t), named(uniqueName(t, "second")))
+	second, err := f.tricks.Create(f.ctx, f.owner, newTestUUID(t), named("second"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -240,7 +242,7 @@ func TestTemplateService_FromListIsOneEntryPerTrick(t *testing.T) {
 	}
 
 	template, err := f.templates.FromList(f.ctx, f.owner, list.ID, newTestUUID(t), TemplateFields{
-		Name: uniqueName(t, "from a list"),
+		Name: "from a list",
 	})
 	if err != nil {
 		t.Fatalf("FromList: %v", err)
@@ -298,14 +300,12 @@ func TestTemplateService_MovingAnEntryReorders(t *testing.T) {
 func TestTemplateService_OnlyTheOwnerSeesATemplate(t *testing.T) {
 	f := newTemplateFixture(t)
 	template := f.create("mine")
-	q, pool := newTestDB(t)
-	stranger := createTestUser(t, q)
-	theirs := NewTemplateService(pool, q, NewTrickService(q, pool))
+	stranger := createTestUser(t, f.q)
 
-	if _, err := theirs.Get(f.ctx, stranger.ID, template.ID); !errors.Is(err, ErrForbidden) {
+	if _, err := f.templates.Get(f.ctx, stranger.ID, template.ID); !errors.Is(err, ErrForbidden) {
 		t.Errorf("Get someone else's template = %v, want ErrForbidden", err)
 	}
-	if _, err := theirs.Stamp(f.ctx, stranger.ID, template.ID, newTestUUID(t), nil); !errors.Is(err, ErrForbidden) {
+	if _, err := f.templates.Stamp(f.ctx, stranger.ID, template.ID, newTestUUID(t), nil); !errors.Is(err, ErrForbidden) {
 		t.Errorf("Stamp someone else's template = %v, want ErrForbidden", err)
 	}
 }

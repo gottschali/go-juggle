@@ -19,7 +19,8 @@ import {
 } from '@mantine/core'
 import { matches, useForm, type TransformedValues } from '@mantine/form'
 import { useDebouncedCallback } from '@mantine/hooks'
-import { BackIcon, CopyIcon, DeleteIcon, EditIcon, PropsIcon } from '../icons'
+import { AddIcon, BackIcon, DeleteIcon, EditIcon, ForkIcon } from '../icons'
+import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -55,6 +56,7 @@ import mediaClasses from './TrickMedia.module.css'
 import { LoginButton } from './LoginButton'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { SaveToListMenu } from './SaveToListMenu'
+import { ShareButton } from './ShareButton'
 import { TrickTags } from './TrickTags'
 import { WithPatternPreview } from './PatternPreview'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
@@ -96,6 +98,38 @@ function SectionTitle({ children }: { children: string }) {
     <Text size="sm" fw={500}>
       {children}
     </Text>
+  )
+}
+
+/**
+ * A section heading with a small add button beside it, which opens the
+ * section's add form. Outside edit mode the forms stay out of the way
+ * until asked for; in edit mode they are open and the button is gone.
+ */
+function EditableSectionTitle({
+  children,
+  addLabel,
+  adding,
+  editing,
+  onToggle,
+}: {
+  children: string
+  addLabel: string
+  adding: boolean
+  editing: boolean
+  onToggle: () => void
+}) {
+  return (
+    <Group gap={4}>
+      <SectionTitle>{children}</SectionTitle>
+      {editing ? null : (
+        <Tooltip label={adding ? 'Close' : addLabel}>
+          <ActionIcon size="sm" aria-label={addLabel} onClick={onToggle}>
+            <AddIcon size={12} />
+          </ActionIcon>
+        </Tooltip>
+      )}
+    </Group>
   )
 }
 
@@ -318,33 +352,50 @@ function AddLinkForm({ trickId }: { trickId: string }) {
   )
 }
 
-/** Sources are listed as links; media (gif/image animations) render inline. */
-function TrickLinks({ trick }: { trick: Trick }) {
+/**
+ * Sources are listed as links; media (gif/image animations) render inline.
+ * Removing a link and the add form are for edit mode (or the add button),
+ * so a tap while reading cannot delete one.
+ */
+function TrickLinks({ trick, editing }: { trick: Trick; editing: boolean }) {
   const linksQuery = useQuery(trickQueries.links(trick.id))
+  const [adding, setAdding] = useState(false)
   const links = linksQuery.data ?? []
   const media = links.filter((l) => l.kind === 'media')
   const sources = links.filter((l) => l.kind === 'source')
   if (links.length === 0 && !trick.owned) return null
+  const editable = trick.owned && editing
 
   return (
     <Stack gap={4}>
-      <SectionTitle>Links</SectionTitle>
+      {trick.owned ? (
+        <EditableSectionTitle
+          addLabel="Add a link"
+          adding={adding}
+          editing={editing}
+          onToggle={() => setAdding((a) => !a)}
+        >
+          Links
+        </EditableSectionTitle>
+      ) : (
+        <SectionTitle>Links</SectionTitle>
+      )}
       {media.length > 0 ? (
         <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="xs">
           {media.map((l) => (
-            <LinkItem key={l.id} trickId={trick.id} link={l} editable={trick.owned} />
+            <LinkItem key={l.id} trickId={trick.id} link={l} editable={editable} />
           ))}
         </SimpleGrid>
       ) : null}
       {sources.map((l) => (
-        <LinkItem key={l.id} trickId={trick.id} link={l} editable={trick.owned} />
+        <LinkItem key={l.id} trickId={trick.id} link={l} editable={editable} />
       ))}
-      {links.length === 0 ? (
+      {links.length === 0 && editable ? (
         <Text size="xs" c="dimmed">
           No links yet.
         </Text>
       ) : null}
-      {trick.owned ? <AddLinkForm trickId={trick.id} /> : null}
+      {trick.owned && (editing || adding) ? <AddLinkForm trickId={trick.id} /> : null}
     </Stack>
   )
 }
@@ -442,11 +493,14 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
 /**
  * Prerequisites, variations, and related tricks, each linking to that
  * trick's page, including the tricks that name this one (the backlinks).
- * A reference can be removed by whoever owns the trick that holds it.
+ * A reference can be removed by whoever owns the trick that holds it, in
+ * edit mode only: the badges are links, and a remove button beside each
+ * was easy to hit by accident.
  */
-function TrickReferences({ trick }: { trick: Trick }) {
+function TrickReferences({ trick, editing }: { trick: Trick; editing: boolean }) {
   const queryClient = useQueryClient()
   const refsQuery = useQuery(trickQueries.references(trick.id))
+  const [adding, setAdding] = useState(false)
   const remove = useMutation({
     mutationFn: (ref: TrickReference) =>
       removeTrickReference(ref.direction === 'outgoing' ? trick.id : ref.trick.id, ref.id),
@@ -456,11 +510,22 @@ function TrickReferences({ trick }: { trick: Trick }) {
   const refs = refsQuery.data ?? []
   if (refs.length === 0 && !trick.owned) return null
   const removable = (r: TrickReference) =>
-    r.direction === 'outgoing' ? trick.owned : r.trick.owned
+    editing && (r.direction === 'outgoing' ? trick.owned : r.trick.owned)
 
   return (
     <Stack gap={4}>
-      <SectionTitle>Related tricks</SectionTitle>
+      {trick.owned ? (
+        <EditableSectionTitle
+          addLabel="Add a related trick"
+          adding={adding}
+          editing={editing}
+          onToggle={() => setAdding((a) => !a)}
+        >
+          Related tricks
+        </EditableSectionTitle>
+      ) : (
+        <SectionTitle>Related tricks</SectionTitle>
+      )}
       {referenceGroups.map(({ label, matches }) => {
         // A related pair stored both ways shows once.
         const inGroup = refs
@@ -498,12 +563,12 @@ function TrickReferences({ trick }: { trick: Trick }) {
           </Group>
         )
       })}
-      {refs.length === 0 ? (
+      {refs.length === 0 && editing ? (
         <Text size="xs" c="dimmed">
           None yet.
         </Text>
       ) : null}
-      {trick.owned ? <AddReferenceForm trickId={trick.id} /> : null}
+      {trick.owned && (editing || adding) ? <AddReferenceForm trickId={trick.id} /> : null}
     </Stack>
   )
 }
@@ -631,6 +696,27 @@ function TrickNoteSection({ trickId }: { trickId: string }) {
   return <NoteEditor trickId={trickId} saved={noteQuery.data} />
 }
 
+/**
+ * What sharing a trick sends: its name, then the siteswap and prop count
+ * and the start of its description, the bits that say what it is at a
+ * glance in a chat message.
+ */
+function trickShareContent(trick: Trick) {
+  const facts = [
+    trick.siteswap && trick.siteswap !== trick.name ? `Siteswap ${trick.siteswap}` : null,
+    trick.props != null ? `${trick.props} ${trick.props === 1 ? 'prop' : 'props'}` : null,
+    trick.difficulty != null ? `difficulty ${trick.difficulty}/10` : null,
+  ].filter(Boolean)
+  const description = trick.description?.trim()
+  const short =
+    description && description.length > 160 ? `${description.slice(0, 157)}...` : description
+  return {
+    title: trickLabel(trick),
+    text: [trickLabel(trick), facts.join(', '), short].filter(Boolean).join('\n'),
+    url: new URL(trickHref(trick.id), window.location.origin).href,
+  }
+}
+
 /** A trick's siteswap analysed locally (WASM), or nothing for a trick without one. */
 function useTrickSiteswapInfo(trick: Trick) {
   return useQuery({
@@ -640,6 +726,7 @@ function useTrickSiteswapInfo(trick: Trick) {
 }
 
 function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
+  const tagsQuery = useQuery({ ...tagQueries.forTrick(trick.id), enabled: loggedIn })
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const infoQuery = useTrickSiteswapInfo(trick)
@@ -659,7 +746,12 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
       <Group gap="xs" align="center">
         {props != null ? (
           <Tooltip label={`${props} ${props === 1 ? 'prop' : 'props'}`}>
-            <Badge size="xl" radius="sm" variant="filled" leftSection={<PropsIcon size={16} />}>
+            <Badge
+              size="xl"
+              radius="sm"
+              variant="filled"
+              leftSection={<PropCountIcon count={props} size={16} />}
+            >
               {props}
             </Badge>
           </Tooltip>
@@ -682,10 +774,12 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
           <Badge color={difficultyColor}>Difficulty {trick.difficulty}/10</Badge>
         ) : null}
         {trick.owned ? null : (
-          <Tooltip label="Shared through a public or built-in list; copy it to edit your own version">
+          <Tooltip label="Shared through a public or built-in list; fork it to edit your own version">
             <Badge color={neutralColor}>Shared</Badge>
           </Tooltip>
         )}
+        {/* The user's own tags, right after what the trick is. */}
+        {loggedIn ? <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked /> : null}
       </Group>
       {trick.description ? (
         <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
@@ -695,7 +789,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
       {trick.owned || !loggedIn ? null : (
         <Group>
           <Tooltip
-            label="Makes your own copy of this shared trick, with its links, that you can edit: rename it, change its description, link related tricks. Your notes and practice on it are yours either way."
+            label="Forks this shared trick: your own version, with its links, that you can edit: rename it, change its description, link related tricks. Your notes and practice on it are yours either way."
             multiline
             w={300}
             position="bottom-start"
@@ -703,12 +797,12 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
             <Button
               size="xs"
               variant="light"
-              leftSection={<CopyIcon size={14} />}
+              leftSection={<ForkIcon size={14} />}
               onClick={() => copy.mutate()}
               loading={copy.isPending}
               data-tour="copy-trick"
             >
-              Copy to my library
+              Fork to my library
             </Button>
           </Tooltip>
           {copy.isError ? (
@@ -736,9 +830,7 @@ function TrickSiteswap({ trick }: { trick: Trick }) {
         </Anchor>
       </Group>
       {info.valid ? (
-        <WithPatternPreview pattern={trick.siteswap}>
-          <SiteswapInfoTable info={info} />
-        </WithPatternPreview>
+        <SiteswapInfoTable info={info} />
       ) : (
         <Text size="xs" c="dimmed">
           {info.error ?? 'Not a valid siteswap.'}
@@ -795,7 +887,7 @@ function DangerZone({ trick, onDeleted }: { trick: Trick; onDeleted: () => void 
   )
 }
 
-/** The user's tags on the trick, editable like in the library. */
+/** The user's tags on the trick, editable like in the library: under the edit form, which hides the header holding them. */
 function TrickTagsSection({ trick }: { trick: Trick }) {
   const tagsQuery = useQuery(tagQueries.forTrick(trick.id))
   return (
@@ -803,13 +895,17 @@ function TrickTagsSection({ trick }: { trick: Trick }) {
       <Text size="sm" fw={500}>
         Tags
       </Text>
-      <TrickTags trick={trick} assigned={tagsQuery.data ?? []} />
+      <TrickTags trick={trick} assigned={tagsQuery.data ?? []} linked />
     </Group>
   )
 }
 
-/** Copies one of the user's own tricks, e.g. to split a trick in two, and opens the copy to edit. */
-function CopyOwnTrickButton({ trick }: { trick: Trick }) {
+/**
+ * Forks one of the user's own tricks, e.g. to split a trick in two, and
+ * opens the fork to edit. Called Fork rather than Copy, which reads as
+ * copying to the clipboard.
+ */
+function ForkOwnTrickButton({ trick }: { trick: Trick }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const copy = useMutation({
@@ -821,15 +917,15 @@ function CopyOwnTrickButton({ trick }: { trick: Trick }) {
     },
   })
   return (
-    <Tooltip label="Make a copy of this trick, with its links, to edit separately">
+    <Tooltip label="Fork this trick: a second one, with its links, to edit separately">
       <Button
         size="xs"
         variant="subtle"
-        leftSection={<CopyIcon size={14} />}
+        leftSection={<ForkIcon size={14} />}
         onClick={() => copy.mutate()}
         loading={copy.isPending}
       >
-        Copy
+        Fork
       </Button>
     </Tooltip>
   )
@@ -838,7 +934,7 @@ function CopyOwnTrickButton({ trick }: { trick: Trick }) {
 /**
  * One trick's page, at /apps/tricks/<id>: what it is (metadata, links,
  * related tricks), the user's private notes and lists, and their practice.
- * Shared tricks are read-only, with a copy action instead of edit.
+ * Shared tricks are read-only, with a fork action instead of edit.
  */
 export function TrickDetail({
   trickId,
@@ -853,7 +949,7 @@ export function TrickDetail({
   // A public trick can be read without an account; everything personal
   // (notes, practice, lists) needs one.
   const loggedIn = Boolean(useCurrentUser().data)
-  // A fresh copy opens in edit mode: it was made to be changed.
+  // A fresh fork opens in edit mode: it was made to be changed.
   const location = useLocation()
   const [editing, setEditing] = useState(() =>
     Boolean((location.state as { editing?: boolean } | null)?.editing),
@@ -870,7 +966,7 @@ export function TrickDetail({
           <Group gap="xs">
             {trick.owned && !editing ? (
               <>
-                <CopyOwnTrickButton trick={trick} />
+                <ForkOwnTrickButton trick={trick} />
                 <Button
                   size="xs"
                   variant="subtle"
@@ -882,6 +978,7 @@ export function TrickDetail({
                 </Button>
               </>
             ) : null}
+            <ShareButton size={16} content={() => trickShareContent(trick)} />
             {loggedIn ? (
               <>
                 <AddToUpNextButton trickId={trick.id} trickName={trickLabel(trick)} />
@@ -914,11 +1011,15 @@ export function TrickDetail({
           {editing ? (
             <TrickEditForm key={trick.updatedAt} trick={trick} onDone={() => setEditing(false)} />
           ) : (
-            <TrickHeader trick={trick} loggedIn={loggedIn} />
+            // The pattern animated at the top of the page: the light 2D
+            // preview the cards use, not the full animator.
+            <WithPatternPreview pattern={trick.siteswap} size={144}>
+              <TrickHeader trick={trick} loggedIn={loggedIn} />
+            </WithPatternPreview>
           )}
-          {loggedIn ? <TrickTagsSection trick={trick} /> : null}
-          <TrickLinks trick={trick} />
-          <TrickReferences trick={trick} />
+          {loggedIn && editing ? <TrickTagsSection trick={trick} /> : null}
+          <TrickLinks trick={trick} editing={editing} />
+          <TrickReferences trick={trick} editing={editing} />
           {loggedIn ? <SamePatternTricks trick={trick} /> : null}
           {loggedIn ? (
             <>

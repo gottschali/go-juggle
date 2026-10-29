@@ -14,7 +14,14 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { MergeIcon, SettingsIcon, TrickGraphIcon, UploadIcon, WarningIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { legacyResourceHref, trickHref } from '../lib/routes'
 import { errorMessage } from '../api/auth'
@@ -49,6 +56,7 @@ function TrickLibrary() {
   const [duplicatesOpened, setDuplicatesOpened] = useState(false)
   const [mergingSelected, setMergingSelected] = useState(false)
   const navigate = useNavigate()
+  const tagParam = useSearchParams()[0].get('tag')
   const [typedSiteswap] = useDebouncedValue(newSiteswap.trim(), 350)
   // The user's tricks of the typed pattern, rotations included, and the
   // rotation it will be stored as.
@@ -267,6 +275,10 @@ function TrickLibrary() {
             />
           ) : null}
           <TrickTable
+            // A tag's link (libraryHref) opens the table filtered to it; a
+            // different tag starts the filters afresh.
+            key={tagParam ?? ''}
+            initialFilter={tagParam ? { tagIds: [tagParam] } : undefined}
             rows={rows}
             renderTags={(trick, tags) => <TrickTags trick={trick} assigned={tags} />}
             selection={{ selectedIds, onChange: setSelectedIds }}
@@ -280,7 +292,7 @@ function TrickLibrary() {
         </>
       ) : tricksQuery.data ? (
         <Text size="sm" c="dimmed">
-          No tricks yet. Add one above, import your records, or copy one from a list in Trick Lists.
+          No tricks yet. Add one above, import your records, or fork one from a list in Trick Lists.
         </Text>
       ) : null}
     </Stack>

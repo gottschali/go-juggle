@@ -154,9 +154,11 @@ export function PatternPreview({
  */
 export function WithPatternPreview({
   pattern,
+  size = 112,
   children,
 }: {
   pattern: string | null
+  size?: number
   children: ReactNode
 }) {
   if (!pattern) return children
@@ -166,7 +168,7 @@ export function WithPatternPreview({
       align={{ base: 'center', sm: 'flex-start' }}
       gap="sm"
     >
-      <PatternPreview pattern={pattern} size={112} />
+      <PatternPreview pattern={pattern} size={size} />
       <Box w="100%" miw={0} style={{ flex: 1 }}>
         {children}
       </Box>

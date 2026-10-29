@@ -27,7 +27,7 @@ func newPlanFixture(t *testing.T) planFixture {
 	ctx := context.Background()
 	user := createTestUser(t, q)
 	tricks := NewTrickService(q, pool)
-	trick, err := tricks.Create(ctx, user.ID, newTestUUID(t), named(uniqueName(t, "plan")))
+	trick, err := tricks.Create(ctx, user.ID, newTestUUID(t), named("plan"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}

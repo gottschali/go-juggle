@@ -15,7 +15,7 @@ func TestWritePracticeCSV(t *testing.T) {
 	q, pool := newTestDB(t)
 	ctx := context.Background()
 	owner := createTestUser(t, q)
-	name := uniqueName(t, "Mills, \"mess\"")
+	name := "Mills, \"mess\""
 	trick, err := NewTrickService(q, pool).Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "3"})
 	if err != nil {
 		t.Fatal(err)

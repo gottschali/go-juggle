@@ -2,9 +2,14 @@ import { Anchor, Grid, Group, List, Paper, Stack, Text, ThemeIcon, Title } from 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { OnwardIcon, type Icon } from '../../icons'
+import { helpTopicOf } from '../../lib/help'
+import { HelpPreview } from '../HelpPreview'
 import { JugglingLoader, JugglingLoaderSuspense } from '../JugglingLoader'
 
-/** A link inside a section's text: in-app through the router, anything else in a new tab. */
+/**
+ * A link inside a section's text: in-app through the router, anything else
+ * in a new tab. A link to a help article previews it on hover.
+ */
 export function SectionLink({ to, children }: { to: string; children: ReactNode }) {
   if (/^https?:/.test(to)) {
     return (
@@ -14,9 +19,11 @@ export function SectionLink({ to, children }: { to: string; children: ReactNode 
     )
   }
   return (
-    <Anchor component={Link} to={to} inherit>
-      {children}
-    </Anchor>
+    <HelpPreview topic={helpTopicOf(to) ?? ''}>
+      <Anchor component={Link} to={to} inherit>
+        {children}
+      </Anchor>
+    </HelpPreview>
   )
 }
 

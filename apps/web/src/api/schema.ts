@@ -366,6 +366,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/graph/svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get graph SVG */
+        get: operations["get-graph-svg"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/graph/{pattern}": {
         parameters: {
             query?: never;
@@ -2184,11 +2201,6 @@ export interface components {
             achievedAt: string | null;
             /** @description When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and null while the goal is open */
             achievedOn?: string;
-            /**
-             * @description Null for a custom goal
-             * @enum {string|null}
-             */
-            comparator: "gte" | "lte" | null;
             createdAt: string;
             /**
              * Format: double
@@ -2208,6 +2220,8 @@ export interface components {
              * @enum {string|null}
              */
             metric: "catches" | "duration" | null;
+            /** @description A goal that matters much more than the others; a user has at most 5 open ones */
+            milestone: boolean;
             /**
              * Format: double
              * @description How close the goal is, from 0 to 1 (1 once achieved)
@@ -2219,7 +2233,7 @@ export interface components {
              */
             side: "left" | "right" | null;
             /**
-             * @description Null for a custom goal
+             * @description A stat goal is met once the stat reaches the target; null for a custom goal
              * @enum {string|null}
              */
             stat: "best" | "mean" | "total" | null;
@@ -2519,14 +2533,14 @@ export interface components {
              * @example /api/v1/schemas/Patch-goals-by-idRequest.json
              */
             readonly $schema?: string;
-            /** @enum {string} */
-            comparator?: "gte" | "lte";
             /** Format: date-time */
             deadline?: string;
             /** @description A custom goal's new text */
             description?: string;
+            /** @description Make the goal a milestone, or a plain goal again; omitted leaves it. Refused with 409 while the user has 5 milestones not yet achieved */
+            milestone?: boolean;
             /**
-             * @description A stat goal's new stat, comparator and target
+             * @description A stat goal's new stat and target
              * @enum {string}
              */
             stat?: "best" | "mean" | "total";
@@ -2834,13 +2848,11 @@ export interface components {
              * @example /api/v1/schemas/Post-goals-batchRequest.json
              */
             readonly $schema?: string;
-            /** @enum {string} */
-            comparator?: "gte" | "lte";
             items: components["schemas"]["Item"][] | null;
             /** @description A list of the user's to put every goal on; the tricks join the list */
             listId?: string;
             /**
-             * @description The stat goals' metric, with stat and comparator; omit all three for custom goals
+             * @description The stat goals' metric, with stat; omit both for custom goals
              * @enum {string}
              */
             metric?: "catches" | "duration";
@@ -2869,8 +2881,6 @@ export interface components {
              * @example /api/v1/schemas/Post-goalsRequest.json
              */
             readonly $schema?: string;
-            /** @enum {string} */
-            comparator?: "gte" | "lte";
             /** Format: date-time */
             deadline?: string;
             /** @description Instead of a stat target: a custom goal's text, which only the user ticks off */
@@ -2880,7 +2890,7 @@ export interface components {
             /** @description A list of the user's the goal belongs to; its trick joins the list */
             listId?: string;
             /**
-             * @description A stat goal's metric, with stat, comparator and target; omit all four for a custom goal
+             * @description A stat goal's metric, with stat and target; omit all three for a custom goal
              * @enum {string}
              */
             metric?: "catches" | "duration";
@@ -4845,6 +4855,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GraphJSON"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-graph-svg": {
+        parameters: {
+            query?: {
+                /** @description Number of props */
+                props?: string;
+                /** @description Maximum height of throws */
+                height?: string;
+                /** @description Multiplex number */
+                multiplex?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The state graph as SVG */
+            200: {
+                headers: {
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": string;
                 };
             };
             /** @description Error */

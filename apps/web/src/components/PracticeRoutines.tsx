@@ -14,7 +14,7 @@ import { NewTemplateModal } from './TemplateForm'
 /**
  * The user's practice routines. A routine is a `practice_template`: the
  * blueprint a recurring session is stamped out of, which is #119's
- * "practice routine" and is called that in the UI (docs/adr/0002).
+ * "practice routine" and is called that in the UI.
  */
 export function PracticeRoutines() {
   const navigate = useNavigate()

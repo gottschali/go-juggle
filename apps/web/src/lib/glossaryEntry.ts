@@ -1,6 +1,7 @@
 // The glossary's file format, read both by the app and by the build (the
 // `glossary` plugin in vite.config.ts), which fails on a malformed entry.
-// So this module imports nothing of the app's.
+// So this module imports nothing of the app's but the front matter parser,
+// which imports nothing either.
 //
 // A term is a Markdown file under src/content/glossary, named after its id:
 //
@@ -11,6 +12,8 @@
 //   ---
 //
 //   Anything below the front matter is the term's longer article.
+
+import { parseFrontMatter, type FrontMatter } from './frontMatter'
 
 /** A term as the tooltips, the search and the Lexicon need it: no article. */
 export interface GlossaryTerm {
@@ -31,7 +34,6 @@ export interface GlossaryEntry extends GlossaryTerm {
 }
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/
 const KEYS = ['title', 'aliases', 'short']
 
 /**
@@ -43,20 +45,13 @@ export function parseGlossaryEntry(id: string, source: string): GlossaryEntry {
     throw new Error(`glossary/${id}.md: ${message}`)
   }
   if (!ID.test(id)) fail('the file name must be lower-case words joined by hyphens')
-  const match = FRONT_MATTER.exec(source.replace(/\r\n/g, '\n'))
-  if (!match) fail('must start with front matter between --- lines')
-  const [, frontMatter, body] = match!
-
-  const fields = new Map<string, string>()
-  for (const line of frontMatter.split('\n')) {
-    if (line.trim() === '') continue
-    const field = /^(\w+):\s*(.*)$/.exec(line)
-    if (!field) fail(`front matter line "${line}" is not "key: value"`)
-    const [, key, value] = field!
-    if (!KEYS.includes(key)) fail(`unknown key "${key}" (allowed: ${KEYS.join(', ')})`)
-    if (fields.has(key)) fail(`"${key}" is given twice`)
-    fields.set(key, value.trim())
+  let parsed: FrontMatter
+  try {
+    parsed = parseFrontMatter(source, KEYS)
+  } catch (error) {
+    return fail((error as Error).message)
   }
+  const { fields, body } = parsed
 
   const title = fields.get('title') ?? fail('"title" is missing')
   const short = fields.get('short') ?? fail('"short" is missing')

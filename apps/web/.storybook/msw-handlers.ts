@@ -195,12 +195,12 @@ const goal = (fields: Partial<Goal>): Goal => ({
   description: 'Qualify 531 in front of the club',
   metric: null,
   stat: null,
-  comparator: null,
   target: null,
   side: null,
   windowSessions: null,
   deadline: null,
   listId: null,
+  milestone: false,
   achieved: false,
   achievedAt: null,
   current: null,
@@ -218,10 +218,18 @@ export const statGoal = goal({
   description: null,
   metric: 'catches',
   stat: 'best',
-  comparator: 'gte',
   target: 100,
   current: 42,
   progress: 0.42,
+})
+/** A milestone: the one goal on 531 that matters most, achieved last week. */
+export const milestoneGoal = goal({
+  id: '01960000-0000-7000-8000-000000000803',
+  description: 'Run 531 for the whole club show',
+  milestone: true,
+  achieved: true,
+  achievedAt: daysAgo(6),
+  progress: 1,
 })
 
 export const settings: Settings = {
@@ -527,6 +535,9 @@ export const mswHandlers = [
     HttpResponse.json({ ...practiceLogs[0], ...(await request.json()) }),
   ),
   http.patch(api('practice-logs/:id'), () => HttpResponse.json(practiceLogs[0])),
+  http.patch(api('goals/:id'), async ({ request }) =>
+    HttpResponse.json({ ...statGoal, ...((await request.json()) as Partial<Goal>) }),
+  ),
   http.get(api('tricks/least-recent'), () => HttpResponse.json(suggestedTricks)),
   http.put(api('tricks/:id/snooze'), () =>
     HttpResponse.json({ until: new Date(Date.now() + 7 * 86_400_000).toISOString() }),

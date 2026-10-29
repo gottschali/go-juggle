@@ -6,6 +6,7 @@ import { openGoalColor } from '../colors'
 import { GoalIcon, PracticeLogIcon, TrickListsIcon } from '../icons'
 import { goalSummary, sortGoals } from '../lib/goals'
 import { trickHref } from '../lib/routes'
+import { MilestoneMark } from './MilestoneMark'
 import { PracticeActivity } from './PracticeActivity'
 
 /** How many open goals the home page shows, closest to done first. */
@@ -33,14 +34,17 @@ function ClosestGoals() {
         {open.map((g) => (
           <Stack key={g.id} gap={2}>
             <Group justify="space-between" wrap="nowrap">
-              <Text size="sm" truncate>
-                <Anchor component={Link} to={trickHref(g.trickId)} inherit>
-                  {g.trick.name ?? g.trick.siteswap ?? 'Trick'}
-                </Anchor>{' '}
-                <Text span c="dimmed" inherit>
-                  {goalSummary(g)}
+              <Group gap={4} wrap="nowrap" miw={0}>
+                {g.milestone ? <MilestoneMark /> : null}
+                <Text size="sm" fw={g.milestone ? 700 : undefined} truncate>
+                  <Anchor component={Link} to={trickHref(g.trickId)} inherit>
+                    {g.trick.name ?? g.trick.siteswap ?? 'Trick'}
+                  </Anchor>{' '}
+                  <Text span c="dimmed" inherit>
+                    {goalSummary(g)}
+                  </Text>
                 </Text>
-              </Text>
+              </Group>
               <Text size="xs" c="dimmed">
                 {Math.round(g.progress * 100)}%
               </Text>

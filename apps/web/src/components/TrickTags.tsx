@@ -1,21 +1,32 @@
-import { ActionIcon, Badge, Group, Popover, Tooltip } from '@mantine/core'
+import { ActionIcon, Anchor, Badge, Group, Popover, Tooltip } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { assignTag, createTag, removeTag, tagQueries } from '../api/tags'
 import { trickLabel } from '../api/tricks'
 import type { Tag, Trick } from '../api/types'
-import { AddIcon, RemoveIcon } from '../icons'
+import { RemoveIcon, TagIcon } from '../icons'
+import { libraryHref } from '../lib/routes'
 import { tagColor } from '../lib/tagColor'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { neutralColor } from '../colors'
 
 /**
- * A trick's tags (the user's own): each removable, plus a small add button
+ * A trick's tags (the user's own): each removable, plus a small tag button
  * opening a tag picker that can create tags too. Used in the library's rows
- * and on a trick's page.
+ * and on a trick's page, where `linked` makes each tag a link to the
+ * library filtered to it.
  */
-export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }) {
+export function TrickTags({
+  trick,
+  assigned,
+  linked,
+}: {
+  trick: Trick
+  assigned: Tag[]
+  linked?: boolean
+}) {
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
   const allTagsQuery = useQuery(tagQueries.list())
@@ -60,7 +71,15 @@ export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }
             </ActionIcon>
           }
         >
-          {tag.name}
+          {linked ? (
+            <Tooltip label={`Tricks tagged ${tag.name}`}>
+              <Anchor component={Link} to={libraryHref(tag.id)} inherit c="inherit">
+                {tag.name}
+              </Anchor>
+            </Tooltip>
+          ) : (
+            tag.name
+          )}
         </Badge>
       ))}
       <Popover opened={adding} onChange={setAdding} position="bottom-start" trapFocus>
@@ -72,7 +91,7 @@ export function TrickTags({ trick, assigned }: { trick: Trick; assigned: Tag[] }
               aria-label={`Tag ${trickLabel(trick)}`}
               onClick={() => setAdding((o) => !o)}
             >
-              <AddIcon size={12} />
+              <TagIcon size={12} />
             </ActionIcon>
           </Popover.Target>
         </Tooltip>

@@ -15,8 +15,7 @@ type goalBody struct {
 	TrickID        string        `json:"trickId"`
 	Trick          goalTrickBody `json:"trick"`
 	Metric         *string       `json:"metric" enum:"catches,duration" doc:"A stat goal's metric; null for a custom goal"`
-	Stat           *string       `json:"stat" enum:"best,mean,total" doc:"Null for a custom goal"`
-	Comparator     *string       `json:"comparator" enum:"gte,lte" doc:"Null for a custom goal"`
+	Stat           *string       `json:"stat" enum:"best,mean,total" doc:"A stat goal is met once the stat reaches the target; null for a custom goal"`
 	Target         *float64      `json:"target" doc:"Null for a custom goal"`
 	Description    *string       `json:"description" doc:"A custom goal's text, ticked off by hand; null for a stat goal"`
 	WindowSessions *int32        `json:"windowSessions"`
@@ -25,6 +24,7 @@ type goalBody struct {
 	AchievedOn     *string       `json:"achievedOn,omitempty" doc:"When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and null while the goal is open"`
 	Side           *string       `json:"side" enum:"left,right" doc:"The hand whose logs the goal counts, null for every log"`
 	ListID         *string       `json:"listId" doc:"The list this goal belongs to, null when it stands on its trick alone"`
+	Milestone      bool          `json:"milestone" doc:"A goal that matters much more than the others; a user has at most 5 open ones"`
 	Current        *float64      `json:"current" doc:"The goal's stat over all of the user's logs, null before any log"`
 	Estimated      bool          `json:"estimated" doc:"The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203)"`
 	Progress       float64       `json:"progress" doc:"How close the goal is, from 0 to 1 (1 once achieved)"`
@@ -41,10 +41,10 @@ type goalTrickBody struct {
 }
 
 func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
-	var metric, stat, comparator *string
+	var metric, stat *string
 	if g.Metric.Valid {
-		m, st, c := string(g.Metric.Metric), string(g.Stat.GoalStat), string(g.Comparator.Comparator)
-		metric, stat, comparator = &m, &st, &c
+		m, st := string(g.Metric.Metric), string(g.Stat.GoalStat)
+		metric, stat = &m, &st
 	}
 	var siteswap *string
 	if trick.Siteswap != "" {
@@ -56,7 +56,6 @@ func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 		Trick:          goalTrickBody{Name: pgText(trick.Name), Siteswap: siteswap},
 		Metric:         metric,
 		Stat:           stat,
-		Comparator:     comparator,
 		Target:         pgNumeric(g.Target),
 		Description:    pgText(g.Description),
 		WindowSessions: pgInt4Optional(g.WindowSessions),
@@ -64,6 +63,7 @@ func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 		AchievedAt:     pgTimeOptional(g.AchievedAt),
 		Side:           handSideOptional(g.Side),
 		ListID:         pgUUIDOptional(g.TrickListID),
+		Milestone:      g.Milestone,
 		Current:        g.Current,
 		Estimated:      g.Estimated,
 		Progress:       g.Progress,
@@ -116,9 +116,8 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		Body struct {
 			ID             string   `json:"id" doc:"Client-generated UUIDv7"`
 			TrickID        string   `json:"trickId"`
-			Metric         string   `json:"metric,omitempty" enum:"catches,duration" doc:"A stat goal's metric, with stat, comparator and target; omit all four for a custom goal"`
+			Metric         string   `json:"metric,omitempty" enum:"catches,duration" doc:"A stat goal's metric, with stat and target; omit all three for a custom goal"`
 			Stat           string   `json:"stat,omitempty" enum:"best,mean,total"`
-			Comparator     string   `json:"comparator,omitempty" enum:"gte,lte"`
 			Target         *float64 `json:"target,omitempty"`
 			Description    *string  `json:"description,omitempty" maxLength:"200" doc:"Instead of a stat target: a custom goal's text, which only the user ticks off"`
 			WindowSessions *int32   `json:"windowSessions,omitempty"`
@@ -157,14 +156,13 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			}
 		}
 		if input.Body.Metric != "" || input.Body.Target != nil {
-			if input.Body.Metric == "" || input.Body.Stat == "" || input.Body.Comparator == "" || input.Body.Target == nil {
-				return nil, huma.Error422UnprocessableEntity("a stat goal needs a metric, stat, comparator and target")
+			if input.Body.Metric == "" || input.Body.Stat == "" || input.Body.Target == nil {
+				return nil, huma.Error422UnprocessableEntity("a stat goal needs a metric, stat and target")
 			}
 			params.Target = &service.GoalTarget{
-				Metric:     dbgen.Metric(input.Body.Metric),
-				Stat:       dbgen.GoalStat(input.Body.Stat),
-				Comparator: dbgen.Comparator(input.Body.Comparator),
-				Target:     *input.Body.Target,
+				Metric: dbgen.Metric(input.Body.Metric),
+				Stat:   dbgen.GoalStat(input.Body.Stat),
+				Target: *input.Body.Target,
 			}
 		}
 		if params.TrickListID.Valid {
@@ -192,9 +190,8 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	batches := service.NewGoalBatchService(deps.Queries, deps.DB)
 	huma.Post(api, "/goals/batch", func(ctx context.Context, input *struct {
 		Body struct {
-			Metric           string `json:"metric,omitempty" enum:"catches,duration" doc:"The stat goals' metric, with stat and comparator; omit all three for custom goals"`
+			Metric           string `json:"metric,omitempty" enum:"catches,duration" doc:"The stat goals' metric, with stat; omit both for custom goals"`
 			Stat             string `json:"stat,omitempty" enum:"best,mean,total"`
-			Comparator       string `json:"comparator,omitempty" enum:"gte,lte"`
 			ListID           string `json:"listId,omitempty" doc:"A list of the user's to put every goal on; the tricks join the list"`
 			ReplaceListGoals bool   `json:"replaceListGoals,omitempty" doc:"Take every other goal off the list (they stay on their tricks)"`
 			Items            []struct {
@@ -210,7 +207,6 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		params := service.GoalBatchParams{
 			Metric:           dbgen.Metric(input.Body.Metric),
 			Stat:             dbgen.GoalStat(input.Body.Stat),
-			Comparator:       dbgen.Comparator(input.Body.Comparator),
 			Items:            make([]service.GoalBatchItem, len(input.Body.Items)),
 			ReplaceListGoals: input.Body.ReplaceListGoals,
 		}
@@ -286,12 +282,12 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	huma.Patch(api, "/goals/{id}", func(ctx context.Context, input *struct {
 		ID   string `path:"id"`
 		Body struct {
-			Stat           string  `json:"stat,omitempty" enum:"best,mean,total" doc:"A stat goal's new stat, comparator and target"`
-			Comparator     string  `json:"comparator,omitempty" enum:"gte,lte"`
+			Stat           string  `json:"stat,omitempty" enum:"best,mean,total" doc:"A stat goal's new stat and target"`
 			Target         float64 `json:"target,omitempty"`
 			Description    *string `json:"description,omitempty" maxLength:"200" doc:"A custom goal's new text"`
 			WindowSessions *int32  `json:"windowSessions,omitempty"`
 			Deadline       *string `json:"deadline,omitempty" format:"date-time"`
+			Milestone      *bool   `json:"milestone,omitempty" doc:"Make the goal a milestone, or a plain goal again; omitted leaves it. Refused with 409 while the user has 5 milestones not yet achieved"`
 		}
 	}) (*struct{ Body goalBody }, error) {
 		user, _ := UserFromContext(ctx)
@@ -305,11 +301,11 @@ func registerGoalRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 		goal, err := goals.Update(ctx, user.ID, id, service.UpdateGoalParams{
 			Stat:           dbgen.GoalStat(input.Body.Stat),
-			Comparator:     dbgen.Comparator(input.Body.Comparator),
 			Target:         input.Body.Target,
 			Description:    input.Body.Description,
 			WindowSessions: input.Body.WindowSessions,
 			Deadline:       deadline,
+			Milestone:      input.Body.Milestone,
 		})
 		if err != nil {
 			return nil, serviceErrStatus(err)

@@ -4,9 +4,11 @@ import {
   Badge,
   Button,
   Checkbox,
+  Collapse,
   Group,
   Menu,
   NumberInput,
+  Paper,
   Popover,
   Progress,
   SegmentedControl,
@@ -22,19 +24,23 @@ import {
   CustomGoalIcon,
   DeleteIcon,
   DurationIcon,
+  EditIcon,
   GoalIcon,
+  PlateauIcon,
+  PracticeLogIcon,
+  ProgressionIcon,
   TrickListsIcon,
   UndoIcon,
 } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/auth'
 import { trickQueries } from '../api/tricks'
 import { addGoalToList, listQueries, removeGoalFromList } from '../api/lists'
 import { createGoal, deleteGoal, goalQueries, unachieveGoal } from '../api/goals'
 import { clearTrickRate, setTrickRate } from '../api/rate'
-import type { Goal, GoalStat, Metric, MetricStats, TrickRate } from '../api/types'
+import type { Goal, GoalStat, Metric, MetricStats, PracticeLog, TrickRate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
 import { formatMetricValue } from '../lib/duration'
 import {
@@ -59,16 +65,33 @@ import {
   type GoalPreset,
 } from '../lib/goals'
 import { isOneSided, type HandSide } from '../lib/handSide'
+import { dailyBests, plateau, primaryMetric } from '../lib/progression'
 import { invalidateGoals } from '../lib/invalidate'
 import { HandSidePicker } from './HandSide'
 import { LogsTable } from './PracticeLogTable'
 import { GoalAchieveButton } from './GoalAchieveButton'
+import { EditGoalModal } from './EditGoalModal'
+import { MilestoneMark } from './MilestoneMark'
 import { HelpLink } from './HelpLink'
+import { JugglingLoaderSuspense } from './JugglingLoader'
 import { LogPracticeForm } from './LogPracticeForm'
 import { ListIcon } from './ListIcon'
 import { MetricValueInput } from './MetricValueInput'
 import { NewListModal } from './ListForm'
-import { achievedColor, dangerColor, openGoalColor, warningTextColor } from '../colors'
+import {
+  accentColor,
+  achievedColor,
+  dangerColor,
+  openGoalColor,
+  plateauColor,
+  themeVar,
+  warningTextColor,
+} from '../colors'
+
+// recharts is big, so the chart loads when it is first opened.
+const TrickProgressionChart = lazy(() =>
+  import('./charts/TrickProgressionChart').then((m) => ({ default: m.TrickProgressionChart })),
+)
 
 /**
  * Which list the goal belongs to: picking one puts the goal (and its
@@ -201,6 +224,7 @@ function GoalRow({ goal }: { goal: Goal }) {
     mutationFn: () => deleteGoal(goal.id),
     onSuccess: invalidate,
   })
+  const [editing, setEditing] = useState(false)
 
   const { achieved } = goal
   const stat = isStatGoal(goal)
@@ -210,12 +234,13 @@ function GoalRow({ goal }: { goal: Goal }) {
     <Stack gap={4}>
       <Group justify="space-between" wrap="nowrap">
         <Group gap={6} wrap="nowrap" miw={0}>
+          {goal.milestone ? <MilestoneMark /> : null}
           {stat ? null : (
             <Tooltip label="A custom goal: only you tick it off">
               <CustomGoalIcon size={14} style={{ flexShrink: 0 }} aria-label="Custom goal" />
             </Tooltip>
           )}
-          <Text size="sm">
+          <Text size="sm" fw={goal.milestone ? 700 : undefined}>
             {goalSummary(goal)}
             {stat ? (current != null ? ` (now ${current})` : ' (no data yet)') : null}
           </Text>
@@ -254,6 +279,11 @@ function GoalRow({ goal }: { goal: Goal }) {
             </Tooltip>
           ) : null}
           <GoalListMenu goal={goal} />
+          <Tooltip label="Edit goal">
+            <ActionIcon size="sm" aria-label="Edit goal" onClick={() => setEditing(true)}>
+              <EditIcon size={14} />
+            </ActionIcon>
+          </Tooltip>
           <Tooltip label="Delete goal">
             <ActionIcon
               size="sm"
@@ -274,6 +304,7 @@ function GoalRow({ goal }: { goal: Goal }) {
           color={achieved ? achievedColor : openGoalColor}
         />
       ) : null}
+      {editing ? <EditGoalModal goal={goal} opened onClose={() => setEditing(false)} /> : null}
     </Stack>
   )
 }
@@ -297,7 +328,6 @@ function GoalPresets({
         trickId,
         metric: preset.metric,
         stat: preset.stat,
-        comparator: preset.comparator,
         target: preset.target,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: goalQueries.all() }),
@@ -345,7 +375,7 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
       const common = { id: uuidv7(), trickId, side: oneSided && side ? side : undefined }
       return kind === 'custom'
         ? createGoal({ ...common, description: description.trim() })
-        : createGoal({ ...common, metric, stat, comparator: 'gte', target: Number(target) })
+        : createGoal({ ...common, metric, stat, target: Number(target) })
     },
     onSuccess: () => {
       setTarget('')
@@ -357,6 +387,14 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
 
   return (
     <Group gap={4} wrap="wrap">
+      {/* Says what this row is for: it takes the same kind of value as the
+          log form above, which is easy to type into by mistake. */}
+      <Group gap={4} wrap="nowrap">
+        <GoalIcon size={14} aria-hidden />
+        <Text size="xs" fw={500}>
+          New goal
+        </Text>
+      </Group>
       <SegmentedControl
         size="xs"
         value={kind}
@@ -411,6 +449,7 @@ function CreateGoalForm({ trickId, siteswap }: { trickId: string; siteswap: stri
       <Button
         size="xs"
         variant="light"
+        leftSection={<GoalIcon size={14} />}
         onClick={() => mutation.mutate()}
         loading={mutation.isPending}
         disabled={!ready}
@@ -616,11 +655,13 @@ function perMetric(stats: MetricStats[], read: (s: MetricStats) => string | null
  */
 function TrickRecordCard({
   stats,
+  logs,
   pattern,
   patternTrickCount,
   rate,
 }: {
   stats: MetricStats[]
+  logs: PracticeLog[]
   pattern?: MetricStats[]
   patternTrickCount?: number
   rate?: TrickRate
@@ -693,11 +734,66 @@ function TrickRecordCard({
       <Text size="xs" c="dimmed">
         Last practiced: {lastPracticed ? new Date(lastPracticed).toLocaleDateString() : 'never'}
       </Text>
+      <PlateauBadge logs={logs} rate={rate} />
     </Stack>
   )
 }
 
-/** The current user's practice on one trick: quick log, records, goals, and recent logs. */
+/**
+ * A flag on a trick whose record has stood for weeks of practice without
+ * the days climbing towards it (#276): a cue to practise it differently.
+ */
+function PlateauBadge({ logs, rate }: { logs: PracticeLog[]; rate?: TrickRate }) {
+  const metric = primaryMetric(logs)
+  const flat = plateau(dailyBests(logs, metric, rate))
+  if (!flat) return null
+  return (
+    <Tooltip
+      label={`Your record of ${recordValue(metric, flat.record)} has stood since ${flat.since.toLocaleDateString()}, over ${flat.daysPractised} days of practice. Time to change how you practise it: shorter runs at a higher bar, a variation, or a break.`}
+      multiline
+      w={280}
+    >
+      <Badge
+        color={plateauColor}
+        leftSection={<PlateauIcon size={10} />}
+        style={{ alignSelf: 'flex-start' }}
+        mt={4}
+      >
+        Plateau
+      </Badge>
+    </Tooltip>
+  )
+}
+
+/** How many of a trick's logs to fetch: the history the progression chart draws. */
+const LOG_HISTORY = 500
+
+/** How many of a trick's logs show under its log form before "Show all". */
+const RECENT_LOGS = 5
+
+/** The newest few logs, under the form that adds them, with the rest a click away. */
+function RecentLogs({ logs }: { logs: PracticeLog[] }) {
+  const [all, setAll] = useState(false)
+  if (logs.length === 0) return null
+  const shown = all ? logs : logs.slice(0, RECENT_LOGS)
+  return (
+    <Stack gap={2}>
+      <LogsTable logs={shown} />
+      {logs.length > RECENT_LOGS ? (
+        <Button
+          size="compact-xs"
+          variant="subtle"
+          onClick={() => setAll((a) => !a)}
+          style={{ alignSelf: 'flex-start' }}
+        >
+          {all ? 'Show fewer' : `Show all ${logs.length} logs`}
+        </Button>
+      ) : null}
+    </Stack>
+  )
+}
+
+/** The current user's practice on one trick: quick log and its recent logs, records, and goals. */
 export function TrickProgress({
   trickId,
   props,
@@ -719,29 +815,51 @@ export function TrickProgress({
   // and used for the estimate behind each.
   const rateQuery = useQuery(trickQueries.rate(trickId))
   const goalsQuery = useQuery(goalQueries.forTrick(trickId))
-  const logsQuery = useQuery(trickQueries.logs(trickId))
+  // Enough history for the progression chart and plateau check, not just the recent logs.
+  const logsQuery = useQuery(trickQueries.logs(trickId, LOG_HISTORY))
+  const [chartOpen, setChartOpen] = useState(false)
 
   const stats = statsQuery.data ?? []
+  const logs = logsQuery.data ?? []
 
   return (
     <>
-      <Stack gap={4} data-tour="log-practice">
-        <Group gap={4}>
-          <Text size="sm" fw={500}>
-            Log practice
-          </Text>
-          <HelpLink
-            topic="practice"
-            label="What a log is, how sessions group them, and the records they add up to"
-          />
-        </Group>
-        <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
-      </Stack>
+      {/* Tinted, to tell it apart from the goal form below, which takes
+          the same kind of value. */}
+      <Paper p="sm" radius="md" bg={themeVar(accentColor, 'light')} data-tour="log-practice">
+        <Stack gap={4}>
+          <Group gap={4}>
+            <PracticeLogIcon size={16} aria-hidden />
+            <Text size="sm" fw={500}>
+              Log practice
+            </Text>
+            <HelpLink
+              topic="practice"
+              label="What a log is, how sessions group them, and the records they add up to"
+            />
+          </Group>
+          <LogPracticeForm trickId={trickId} siteswap={siteswap ?? null} />
+          <RecentLogs logs={logs} />
+        </Stack>
+      </Paper>
 
       <Stack gap={4}>
-        <Text size="sm" fw={500}>
-          Records
-        </Text>
+        <Group gap={4} justify="space-between" w={{ base: '100%', sm: 'fit-content' }}>
+          <Text size="sm" fw={500}>
+            Records
+          </Text>
+          {logs.length > 0 ? (
+            <Button
+              size="compact-xs"
+              variant={chartOpen ? 'light' : 'subtle'}
+              leftSection={<ProgressionIcon size={12} />}
+              onClick={() => setChartOpen((o) => !o)}
+              aria-expanded={chartOpen}
+            >
+              Progress
+            </Button>
+          ) : null}
+        </Group>
         {rateQuery.data ? <TrickRateLine trickId={trickId} rate={rateQuery.data} /> : null}
         {stats.length === 0 ? (
           <Text size="xs" c="dimmed">
@@ -750,11 +868,24 @@ export function TrickProgress({
         ) : (
           <TrickRecordCard
             stats={stats}
+            logs={logs}
             pattern={patternQuery.data?.stats}
             patternTrickCount={patternQuery.data?.trickCount}
             rate={rateQuery.data}
           />
         )}
+        <Collapse expanded={chartOpen}>
+          {chartOpen ? (
+            <JugglingLoaderSuspense message="Loading chart...">
+              <TrickProgressionChart
+                logs={logs}
+                rate={rateQuery.data}
+                goals={goalsQuery.data}
+                truncated={logs.length >= LOG_HISTORY}
+              />
+            </JugglingLoaderSuspense>
+          ) : null}
+        </Collapse>
       </Stack>
 
       <Stack gap={4} data-tour="goals">
@@ -772,19 +903,6 @@ export function TrickProgress({
         ))}
         <GoalPresets trickId={trickId} props={props} goals={goalsQuery.data ?? []} />
         <CreateGoalForm trickId={trickId} siteswap={siteswap ?? null} />
-      </Stack>
-
-      <Stack gap={4}>
-        <Text size="sm" fw={500}>
-          Recent logs
-        </Text>
-        {logsQuery.data && logsQuery.data.length > 0 ? (
-          <LogsTable logs={logsQuery.data} />
-        ) : (
-          <Text size="xs" c="dimmed">
-            No logs yet.
-          </Text>
-        )}
       </Stack>
     </>
   )

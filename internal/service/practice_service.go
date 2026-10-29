@@ -206,7 +206,7 @@ func checkSessionTimes(startedAt time.Time, endedAt *time.Time, now time.Time) e
 // location and the note are the two fields a session carries from the
 // moment it is planned -- CreatePlannedSession takes both -- and neither
 // needs the session to have started, so a plan's "the gym, after work"
-// stays editable right up until it is run (docs/adr/0002).
+// stays editable right up until it is run.
 func (s *PracticeSessionService) UpdateDetails(ctx context.Context, owner, id pgtype.UUID, location, note *string) (dbgen.PracticeSession, error) {
 	session, err := s.getOwnedIncludingPlans(ctx, owner, id)
 	if err != nil {

@@ -39,7 +39,7 @@ func TestRateService_SourcesOverrideInOrder(t *testing.T) {
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
-	name := uniqueName(t, "rate-5-ball")
+	name := "rate-5-ball"
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "5"})
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
@@ -119,7 +119,7 @@ func TestRateService_NoPatternAndPerUser(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "rate-no-siteswap")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("rate-no-siteswap"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -154,7 +154,7 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
-	name := uniqueName(t, "rate-goals")
+	name := "rate-goals"
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "3"})
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
@@ -168,7 +168,7 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 
 	catchesGoal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 		ID: newTestUUID(t), TrickID: trick.ID,
-		Target: &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 200},
+		Target: &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Target: 200},
 	})
 	if err != nil {
 		t.Fatalf("create goal: %v", err)
@@ -186,7 +186,7 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 	logRun(t, logs, owner.ID, trick.ID, ptr[float64](300), nil)
 	durationGoal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 		ID: newTestUUID(t), TrickID: trick.ID,
-		Target: &GoalTarget{Metric: dbgen.MetricDuration, Stat: dbgen.GoalStatBest, Comparator: dbgen.ComparatorGte, Target: 300},
+		Target: &GoalTarget{Metric: dbgen.MetricDuration, Stat: dbgen.GoalStatBest, Target: 300},
 	})
 	if err != nil {
 		t.Fatalf("create duration goal: %v", err)
@@ -213,7 +213,7 @@ func TestGoalProgress_BothWaysRunCountsOnce(t *testing.T) {
 	ctx := context.Background()
 
 	owner := createTestUser(t, q)
-	name := uniqueName(t, "rate-once")
+	name := "rate-once"
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "3"})
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
@@ -235,7 +235,7 @@ func TestGoalProgress_BothWaysRunCountsOnce(t *testing.T) {
 	} {
 		goal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 			ID: newTestUUID(t), TrickID: trick.ID,
-			Target: &GoalTarget{Metric: tc.metric, Stat: dbgen.GoalStatTotal, Comparator: dbgen.ComparatorGte, Target: 1000},
+			Target: &GoalTarget{Metric: tc.metric, Stat: dbgen.GoalStatTotal, Target: 1000},
 		})
 		if err != nil {
 			t.Fatalf("create goal: %v", err)

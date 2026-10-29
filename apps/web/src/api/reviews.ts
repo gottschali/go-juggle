@@ -3,7 +3,7 @@ import { apiClient } from './client'
 import type { DueTrick, PlanEntry, Review, ReviewGrade } from './types'
 
 /**
- * Spaced repetition (docs/adr/0002, #84): when a trick comes back
+ * Spaced repetition (#84): when a trick comes back
  * around, the gradings behind that, and the scheduler feeding a plan's
  * review slots. A trick with a criterion is graded automatically when the
  * session ends; one without, or a user who disagrees, grades by hand.

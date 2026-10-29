@@ -1,10 +1,16 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e e2e-db clean run dev frontend wasm install examples docker-build docker-run docker-push db-up db-down db-migrate db-rollback db-redo db-status db-reset db-psql db-destroy seed test-db sqlc sqlc-check sqlc-vet ts-types ts-types-check bin/sqlc hooks-install docs docs-diff bin/tbls
+.PHONY: all generate fmt lint build test cover cover-html e2e clean run dev frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff
 
 WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
 TEST_DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle_test?sslmode=disable
-SQLC_VERSION := v1.31.1
-TBLS_VERSION := v1.95.0
+# sqlc and tbls are Go tools, each pinned in its own modfile under tools/
+# rather than in go.mod: their dependency trees (sqlc's SQL parsers, tbls'
+# drivers for every database it supports) are heavy and would drag the
+# server's own dependencies along. `go tool` builds them on first use and
+# caches the binary; bump one with
+# `go get -tool -modfile=tools/sqlc.mod github.com/sqlc-dev/sqlc/cmd/sqlc@<version>`.
+SQLC := go tool -modfile=tools/sqlc.mod sqlc
+TBLS := go tool -modfile=tools/tbls.mod tbls
 
 all: generate lint build test e2e
 
@@ -26,11 +32,11 @@ build: wasm
 	pnpm run typecheck
 
 test: wasm
-	go test ./...
+	DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
 	pnpm run test
 
 cover:
-	go test -covermode=atomic -coverprofile=cover.out ./pkg/siteswap/...
+	go test -covermode=set -coverprofile=cover.out ./pkg/siteswap/...
 	go tool cover -func=cover.out | tail -n 1
 
 cover-html: cover
@@ -39,14 +45,9 @@ cover-html: cover
 
 clean:
 	rm -rf bin coverage.html cover.out
- 
-e2e: wasm
-	cd apps/web && pnpm run test:e2e
 
-# e2e with a database behind the server, the way CI's e2e job runs it: the
-# auth and trick routes exist, so /auth/me answers "not logged in" instead of
-# 404. Playwright passes its own environment on to the server it boots.
-e2e-db: wasm
+e2e: wasm db-up
+	cd apps/web && pnpm run test:e2e
 	cd apps/web && DATABASE_URL="$(TEST_DATABASE_URL)" pnpm run test:e2e
 
 run:
@@ -90,112 +91,39 @@ examples:
 
 # Database (local dev). cmd/devdb runs Postgres in a docker or podman
 # container; `go run ./cmd/devdb --help` lists everything it can do.
-DEVDB := go run ./cmd/devdb
-
 db-up:
-	$(DEVDB) up
+	go run ./cmd/devdb up
 
-db-down:
-	$(DEVDB) down
+sqlc:
+	$(SQLC) generate
 
-db-migrate:
-	$(DEVDB) migrate
+# Local CEL lint rules declared in sqlc.yaml. Runs fully offline against the query files
+sqlc-vet:
+	$(SQLC) vet
 
-db-rollback:
-	$(DEVDB) rollback
-
-db-redo:
-	$(DEVDB) redo
-
-db-status:
-	$(DEVDB) status
-
-db-reset:
-	$(DEVDB) reset
-
-db-psql:
-	$(DEVDB) psql
-
-db-destroy:
-	$(DEVDB) destroy
-
-seed:
-	$(DEVDB) seed
-
-# Go tests including the Postgres-backed ones, run against the container's
-# test database so they don't litter the dev data.
-test-db:
-	DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
-
-# sqlc is not go-tool-managed: its dependency tree (TiDB's SQL parser, wazero,
-# pg_query_go) is heavy enough that adding it to go.mod forces an unrelated Go
-# version bump. Install it as a pinned standalone binary instead.
-#
-# bin/sqlc is deliberately not a plain file target: make only tracks its
-# mtime, so bumping SQLC_VERSION wouldn't trigger a reinstall on its own.
-bin/sqlc:
-	@mkdir -p bin
-	@if [ ! -x bin/sqlc ] || [ "$$(bin/sqlc version 2>/dev/null)" != "$(SQLC_VERSION)" ]; then \
-		GOBIN=$(CURDIR)/bin go install github.com/sqlc-dev/sqlc/cmd/sqlc@$(SQLC_VERSION); \
-	fi
-
-sqlc: bin/sqlc
-	./bin/sqlc generate
-
-# Local CEL lint rules declared in sqlc.yaml (no SELECT *, no WHERE-less
-# UPDATE/DELETE). Runs fully offline against the query files, no sqlc Cloud
-# account needed.
-sqlc-vet: bin/sqlc
-	./bin/sqlc vet
-
-# Regenerates into a scratch copy (not the real internal/db/gen) so stale
-# files sqlc wouldn't otherwise delete on its own (e.g. a .sql.go left
-# behind after its .sql query file is removed) show up as a diff too. Pure
-# filesystem operations, no git commands, so it can't clobber whatever is
-# staged/unstaged in the working tree.
-sqlc-check: bin/sqlc
-	@tmp="$$(mktemp -d)"; \
-	cp -r internal/db/gen "$$tmp/before"; \
-	rm -rf internal/db/gen; \
-	./bin/sqlc generate >/dev/null; \
-	cp -r internal/db/gen "$$tmp/after"; \
-	rm -rf internal/db/gen; \
-	mv "$$tmp/before" internal/db/gen; \
-	if diff -rq "$$tmp/after" internal/db/gen >"$$tmp/diff.log" 2>&1; then \
-		rm -rf "$$tmp"; \
-	else \
+# Regenerates in place and asks git whether anything changed. The rm
+# catches a stale file sqlc wouldn't delete on its own (a .sql.go left
+# behind after its .sql query file is removed). internal/db/gen is never
+# edited by hand, so regenerating it loses nothing; a check before the
+# change is committed fails, which is the point.
+sqlc-check:
+	rm -rf internal/db/gen
+	$(SQLC) generate
+	@if [ -n "$$(git status --porcelain -- internal/db/gen)" ]; then \
+		git status --short -- internal/db/gen >&2; \
 		echo "internal/db/gen is out of date with the schema/queries." >&2; \
 		echo "Run 'make sqlc' and commit the regenerated files." >&2; \
-		cat "$$tmp/diff.log" >&2; \
-		rm -rf "$$tmp"; \
 		exit 1; \
 	fi
 
-# tbls (#88): schema docs generated straight from a live, migrated
-# database, so they can't drift from what sqlc sees. Released as a
-# standalone binary (its dependency tree pulls in drivers for every
-# database it supports -- BigQuery, Snowflake, MongoDB, ... -- `go install`
-# would be both slow and overkill), fetched the same pinned-version way as
-# bin/sqlc.
-bin/tbls:
-	@mkdir -p bin
-	@if [ ! -x bin/tbls ] || [ "$$(bin/tbls version 2>/dev/null)" != "$(TBLS_VERSION:v%=%)" ]; then \
-		tmp="$$(mktemp -d)"; \
-		curl -sL "https://github.com/k1LoW/tbls/releases/download/$(TBLS_VERSION)/tbls_$(TBLS_VERSION)_linux_amd64.tar.gz" -o "$$tmp/tbls.tar.gz"; \
-		tar -xzf "$$tmp/tbls.tar.gz" -C "$$tmp" tbls; \
-		mv "$$tmp/tbls" bin/tbls; \
-		chmod +x bin/tbls; \
-		rm -rf "$$tmp"; \
-	fi
+# Schema docs generated straight from a live, migrated database, so they
+# can't drift from what sqlc sees. Dev-only for now, no CI gate. Needs
+# Graphviz's `dot` on PATH for the ER diagram images.
+docs: db-up
+	DATABASE_URL="$(DATABASE_URL)" $(TBLS) doc --rm-dist
 
-# Requires a migrated DB (`make db-up`) reachable at
-# DATABASE_URL -- dev-only for now, no CI gate. Needs Graphviz's `dot` on
-# PATH for the ER diagram images.
-docs: bin/tbls
-	DATABASE_URL="$(DATABASE_URL)" ./bin/tbls doc --rm-dist
-
-docs-diff: bin/tbls
-	DATABASE_URL="$(DATABASE_URL)" ./bin/tbls diff
+docs-diff:
+	DATABASE_URL="$(DATABASE_URL)" $(TBLS) diff
 
 # Frontend API types, generated from the server's own OpenAPI spec so a
 # response-shape change fails the frontend build instead of silently
@@ -203,10 +131,9 @@ docs-diff: bin/tbls
 # cmd/openapi builds the spec with dbgen.New(nil): building it only walks
 # route registration/reflection, never executes a query, so this needs no
 # live Postgres.
-# openapi-typescript is a root devDependency, not apps/web's, so `pnpm exec`
-# runs it beside the typescript ~6.0.3 pinned there: it prints its output with
-# the TypeScript compiler API (ts.factory), which typescript 7 -- the native
-# rewrite the workspace packages typecheck with -- no longer exports.
+# openapi-typescript lives in its own workspace package, tools/api-types,
+# beside the typescript 6 it prints its output with (ts.factory, which
+# typescript 7 no longer exports).
 # `set -e` is what makes a failed generation fail the target: without it the
 # recipe's exit status is `rm`'s, and ts-types-check below sees an unchanged
 # schema.ts and passes.
@@ -215,10 +142,11 @@ ts-types:
 	tmp="$$(mktemp)"; \
 	trap 'rm -f "$$tmp"' EXIT; \
 	go run ./cmd/openapi > "$$tmp"; \
-	pnpm exec openapi-typescript "$$tmp" -o apps/web/src/api/schema.ts
+	pnpm --filter @gojuggle/api-types exec openapi-typescript "$$tmp" -o "$(CURDIR)/apps/web/src/api/schema.ts"
 
-# Same restore-either-way approach as sqlc-check, here with a trap so a
-# generation that dies halfway does not leave a truncated schema.ts behind.
+# Unlike sqlc-check, this restores schema.ts either way, since the pre-push
+# hook runs it in a working tree that may hold uncommitted changes; the trap
+# also keeps a generation that dies halfway from leaving a truncated file.
 ts-types-check:
 	@set -e; \
 	tmp="$$(mktemp -d)"; \
@@ -234,10 +162,11 @@ ts-types-check:
 
 # Docker targets
 docker-build:
-	docker build -t siteswap:latest .
+	docker build -t go-juggle:latest .
 
 docker-run: docker-build
-	docker run -p 8080:8080 siteswap:latest
+	docker run -p 8080:8080 go-juggle:latest
 
+# not really needed since the CI builds and pushes it
 docker-push:
-	docker push ghcr.io/gottschali/siteswap:latest
+	docker push ghcr.io/gottschali/go-juggle:latest

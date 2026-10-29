@@ -15,8 +15,7 @@ import { dangerColor, neutralColor } from '../colors'
 /**
  * Runs a routine: it is stamped into a plan for a day, which is then an
  * ordinary plan, editable before and during the session. The entries'
- * order keys are copied verbatim, so the routine's shape survives exactly
- * (docs/adr/0002).
+ * order keys are copied verbatim, so the routine's shape survives exactly.
  */
 export function StampTemplateButton({
   templateId,

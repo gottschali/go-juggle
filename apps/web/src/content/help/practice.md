@@ -1,3 +1,7 @@
+---
+icon: PracticeLogIcon
+---
+
 # Practice logs
 
 A **log** is one reading: how many catches you made, or how long you kept

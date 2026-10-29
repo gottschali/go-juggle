@@ -93,7 +93,7 @@ function DueRow({ due, onSnoozed }: { due: DueTrick; onSnoozed: () => void }) {
  * The review queue (#84): the tricks whose schedule has come due,
  * soonest first. Tricks that have never been graded have no schedule to
  * be due on and appear under "Haven't practiced in a while" instead, the
- * staleness tier of the same list (docs/adr/0002).
+ * staleness tier of the same list.
  */
 export function ReviewQueue({ limit = 5 }: { limit?: number }) {
   const queryClient = useQueryClient()

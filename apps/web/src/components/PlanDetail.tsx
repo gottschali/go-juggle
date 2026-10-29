@@ -24,7 +24,8 @@ import type { Plan } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
 import { TrainingConstraints } from './TrainingConstraints'
 import { isPlausibleDay, planIsOverdue, planTitle } from '../lib/plan'
-import { sessionHref } from '../lib/routes'
+import { sessionHref, templateHref } from '../lib/routes'
+import { templateQueries } from '../api/templates'
 import { invalidateConstraints, invalidateSessionEnd } from '../lib/invalidate'
 import { dangerColor, neutralColor, overdueColor, plannedColor } from '../colors'
 import { DeleteConfirmModal } from './DeleteConfirmModal'
@@ -190,11 +191,32 @@ export function StartPlanButton({ plan }: { plan: Plan }) {
   )
 }
 
+/** The routine a plan was stamped from, as a link back to it; nothing for a plan made by hand. */
+function PlanTemplateLink({ templateId }: { templateId: string | null }) {
+  const templateQuery = useQuery({
+    ...templateQueries.detail(templateId ?? ''),
+    enabled: templateId !== null,
+  })
+  const template = templateQuery.data
+  if (!templateId || !template) return null
+  return (
+    <Group gap={4}>
+      <TemplateIcon size={14} aria-hidden />
+      <Text size="xs" c="dimmed">
+        From the routine
+      </Text>
+      <Anchor component={Link} to={templateHref(templateId)} size="xs">
+        {template.name}
+      </Anchor>
+    </Group>
+  )
+}
+
 /**
  * A plan's page: the day it is for, what it asks of the session, and the
  * button that starts it. A plan is a practice session that has not
  * started, so starting it keeps its id and its entries: what was planned
- * is what gets logged against (docs/adr/0002).
+ * is what gets logged against.
  */
 export function PlanDetail({
   planId,
@@ -283,6 +305,7 @@ export function PlanDetail({
 
       {plan ? (
         <>
+          <PlanTemplateLink templateId={plan.templateId} />
           <ScheduleEditor plan={plan} />
           <PlanDetailsEditor key={plan.updatedAt} plan={plan} />
           <TrainingConstraints

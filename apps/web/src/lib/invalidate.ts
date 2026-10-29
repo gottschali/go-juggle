@@ -57,7 +57,7 @@ export function invalidatePracticeData(queryClient: QueryClient, trickId: string
 /**
  * Refreshes what ending a session changes: the session itself, the
  * activity calendar, and the review schedules, since the derived grading
- * runs when the session ends (docs/adr/0002).
+ * runs when the session ends.
  */
 export function invalidateSessionEnd(queryClient: QueryClient) {
   for (const queryKey of [
