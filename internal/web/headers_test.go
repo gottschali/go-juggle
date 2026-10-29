@@ -4,17 +4,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/gin-gonic/gin"
 )
 
 // TestCacheHeaders checks that only the content-hashed bundles are cached
 // for good, the rest of the app is revalidated, and the API is left alone.
 func TestCacheHeaders(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.Use(securityHeaders, cacheHeaders)
-	r.NoRoute(func(c *gin.Context) { c.Status(http.StatusOK) })
+	r := securityHeaders(cacheHeaders(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})))
 
 	for path, want := range map[string]string{
 		"/assets/index-qhgBTZu_.js": "public, max-age=31536000, immutable",
