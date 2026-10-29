@@ -28,10 +28,12 @@ type MultiHandedSiteswap struct {
 
 // Dump implements [dumper]
 func (s *MultiHandedSiteswap) Dump() *Siteswap {
-	prime := false
+	prime, repeated := false, false
+	var normalized string
 	var composition []string
 	if p, err := s.pattern(); err == nil {
-		prime = p.prime()
+		prime, repeated = p.prime(), p.repeated()
+		normalized = p.canonical().String()
 		for _, part := range p.composition() {
 			composition = append(composition, part.String())
 		}
@@ -52,9 +54,10 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 		MaxHeight:   s.maxHeight,
 		Heights:     s.heights(),
 		IsPrime:     prime,
+		IsRepeated:  repeated,
 		States:      s.States(),
 		IsExcited:   s.IsExcited(),
-		Normalized:  "", // TODO
+		Normalized:  normalized,
 		Entry:       "",
 		Exit:        "",
 		Composition: composition,

@@ -190,7 +190,7 @@ func TestPatternExcited(t *testing.T) {
 }
 
 // TestPatternString checks that a pattern writes back the notation it was
-// read from, an asterisk spelled out.
+// read from, with an asterisk where the second half mirrors the first.
 func TestPatternString(t *testing.T) {
 	for notation, want := range map[string]string{
 		"531":             "531",
@@ -198,9 +198,11 @@ func TestPatternString(t *testing.T) {
 		"[43]23":          "[43]23",
 		"(4,4)":           "(4,4)",
 		"(4x,4x)":         "(4x,4x)",
-		"(6x,4)(4,6x)":    "(6x,4)(4,6x)",
+		"(6x,4)(4,6x)":    "(6x,4)*",
 		"([44],4)(4,0)":   "([44],4)(4,0)",
-		"(4,2x)*":         "(4,2x)(2x,4)",
+		"(4,2x)*":         "(4,2x)*",
+		"(4,2x)(2x,4)":    "(4,2x)*",
+		"(4,4)(4,4)":      "(4,4)(4,4)", // a repeat, not mirrored halves
 		"<3|3>":           "<3|3>",
 		"<4p3|3p4>":       "<4p3|3p4>",
 		"<(4p,4)|(4p,4)>": "<(4p,4)|(4p,4)>",
@@ -245,6 +247,41 @@ func TestPatternComposition(t *testing.T) {
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s composition = %v, want %v", notation, got, want)
+		}
+	}
+}
+
+func TestPatternCanonicalMatchesVanilla(t *testing.T) {
+	eachValidVanilla(func(s *VanillaSiteswap) {
+		p := s.pattern()
+		if got, want := p.canonical().String(), s.Normalize().String(); got != want {
+			t.Fatalf("%v: canonical %s, vanilla %s", s.heights, got, want)
+		}
+		if got, want := p.canonicalRotation().String(), s.normalizeRotation().String(); got != want {
+			t.Fatalf("%v: canonical rotation %s, vanilla %s", s.heights, got, want)
+		}
+		if got, want := p.repeated(), s.Repeated(); got != want {
+			t.Fatalf("%v: repeated %v, vanilla %v", s.heights, got, want)
+		}
+	})
+}
+
+func TestPatternCanonical(t *testing.T) {
+	for notation, want := range map[string]string{
+		"(4,4)":                "(4,4)",
+		"(4,4)(4,4)":           "(4,4)",
+		"(8,8)(4,4)(8,8)(4,4)": "(8,8)(4,4)",
+		"(4,4)(8,8)":           "(8,8)(4,4)",
+		"(4,2x)(2x,4)":         "(4,2x)*", // the asterisk where it fits
+		"(2x,4)*":              "(4,2x)*", // the hands swapped
+		"(6x,4)*":              "(4,6x)*",
+		"[34]3[43]3":           "[43]3",
+		"3[33]3":               "[33]33",
+		"<33|33>":              "<3|3>",
+		"144144":               "441",
+	} {
+		if got := mustPattern(t, notation).canonical().String(); got != want {
+			t.Errorf("%s canonical = %s, want %s", notation, got, want)
 		}
 	}
 }

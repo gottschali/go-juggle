@@ -11,6 +11,7 @@ import (
 
 	"github.com/gottschali/go-juggle/internal/db/dbtest"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/service"
 )
 
 func TestMain(m *testing.M) { os.Exit(dbtest.Main(m)) }
@@ -169,7 +170,8 @@ func TestSeedFixesBuiltinSiteswaps(t *testing.T) {
 		t.Fatalf("second Seed: %v", err)
 	}
 
-	for name, want := range map[string]string{"Reverse Crossunder": "(4x,4x)(4x,0)*", "Pendulum Drop": ""} {
+	fixed := service.CanonicalNotation("(4x,4x)(4x,0)*")
+	for name, want := range map[string]string{"Reverse Crossunder": fixed, "Pendulum Drop": ""} {
 		var notation *string
 		if err := pool.QueryRow(ctx, `SELECT s.notation FROM tricks t LEFT JOIN siteswaps s ON s.id = t.siteswap_id
 			WHERE t.name = $1`, name).Scan(&notation); err != nil {

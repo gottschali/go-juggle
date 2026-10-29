@@ -507,34 +507,26 @@ func GenerateMultiplex(props, period uint, maxHeight Height, multiplex uint, sta
 	return sortAndCompact(swaps)
 }
 
-// canonicalMultiplexRotation returns the lexicographically smallest rotation
-// of the walk's beats, as a rebuilt siteswap.
-func canonicalMultiplexRotation(s *MultiHandedSiteswap) *MultiHandedSiteswap {
-	heights := s.BeatHeights()
-	best := s
-	bestNotation := s.String()
-	for r := 1; r < len(heights); r++ {
-		rotated := append(slices.Clone(heights[r:]), heights[:r]...)
-		candidate := Multiplex(rotated...)
-		if notation := candidate.String(); notation < bestNotation {
-			best = candidate
-			bestNotation = notation
-		}
-	}
-	return best
-}
-
 // GenerateMultiplexPatterns generates all multiplex juggling patterns:
 // rotations of the same pattern are deduplicated, each pattern is reported
-// in its canonical (lexicographically smallest) rotation.
+// in its canonical rotation (pattern.canonicalRotation), the one a plain
+// pattern among them gets from the vanilla generator too.
 //
 // TODO(#50): deduplicating after the fact is wasteful; generate each pattern
 // only once (e.g. only emit walks that are already in canonical rotation).
 func GenerateMultiplexPatterns(props, period uint, maxHeight Height, multiplex uint, startState *State) []*Siteswap {
 	res := generateMultiplexWalks(props, period, maxHeight, multiplex, startState)
-	swaps := make([]*Siteswap, len(res))
-	for i, s := range res {
-		swaps[i] = canonicalMultiplexRotation(s).Dump()
+	swaps := make([]*Siteswap, 0, len(res))
+	for _, s := range res {
+		p, err := s.pattern()
+		if err != nil {
+			continue
+		}
+		ss, err := New(p.canonicalRotation().String())
+		if err != nil {
+			continue
+		}
+		swaps = append(swaps, ss)
 	}
 	return sortAndCompact(swaps)
 }

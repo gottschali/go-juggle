@@ -11,10 +11,10 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// CanonicalNotation returns the canonical rotation of a siteswap (6631 for
-// 1663 and 3166), so every rotation of a pattern files under one notation.
-// Notations the library doesn't normalize (sync, multiplex) and invalid
-// ones come back trimmed but otherwise as they are.
+// CanonicalNotation returns the canonical form of a siteswap (6631 for
+// 1663 and 3166, 531 for 531531, (4,2x)* for (2x,4)(4,2x)), so every
+// rotation and repeat of a pattern files under one notation. Invalid ones
+// come back trimmed but otherwise as they are.
 func CanonicalNotation(notation string) string {
 	notation = strings.TrimSpace(notation)
 	if notation == "" {
