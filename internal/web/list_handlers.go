@@ -34,8 +34,8 @@ type listBody struct {
 	TotalCompletion    float64 `json:"totalCompletion" doc:"Share of the list's goals achieved, 0 to 1"`
 	RelativeCompletion float64 `json:"relativeCompletion" doc:"Mean of the goals' progress, 0 to 1"`
 	Completed          bool    `json:"completed" doc:"The list has goals and every one is achieved"`
-	CreatedAt          string  `json:"createdAt"`
-	UpdatedAt          string  `json:"updatedAt"`
+	CreatedAt          Time    `json:"createdAt"`
+	UpdatedAt          Time    `json:"updatedAt"`
 }
 
 type listRefBody struct {
@@ -62,8 +62,8 @@ func toListBody(l service.ListView, viewer pgtype.UUID, goals []goalBody) listBo
 		TotalCompletion:    l.Completion.Total,
 		RelativeCompletion: l.Completion.Relative,
 		Completed:          l.Completion.Completed(),
-		CreatedAt:          pgTime(l.CreatedAt),
-		UpdatedAt:          pgTime(l.UpdatedAt),
+		CreatedAt:          Time(l.CreatedAt),
+		UpdatedAt:          Time(l.UpdatedAt),
 	}
 }
 

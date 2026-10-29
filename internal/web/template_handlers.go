@@ -17,8 +17,8 @@ type templateBody struct {
 	Name        string                    `json:"name"`
 	Description *string                   `json:"description"`
 	Icon        *string                   `json:"icon" doc:"A Phosphor icon name, like a list's"`
-	CreatedAt   string                    `json:"createdAt"`
-	UpdatedAt   string                    `json:"updatedAt"`
+	CreatedAt   Time                      `json:"createdAt"`
+	UpdatedAt   Time                      `json:"updatedAt"`
 	Constraints *service.TrickConstraints `json:"constraints,omitempty" doc:"The training constraints (#147) its plans start with; absent for none"`
 }
 
@@ -28,8 +28,8 @@ func toTemplateBody(t dbgen.PracticeTemplate) templateBody {
 		Name:        t.Name,
 		Description: pgText(t.Description),
 		Icon:        pgText(t.Icon),
-		CreatedAt:   pgTime(t.CreatedAt),
-		UpdatedAt:   pgTime(t.UpdatedAt),
+		CreatedAt:   Time(t.CreatedAt),
+		UpdatedAt:   Time(t.UpdatedAt),
 		Constraints: toConstraints(t.Constraints),
 	}
 }

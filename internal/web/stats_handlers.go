@@ -21,11 +21,11 @@ type metricStatsBody struct {
 	TotalAttempts   int64    `json:"totalAttempts"`
 	TotalValue      *float64 `json:"totalValue" doc:"Cumulative sum of logged values (e.g. total catches); nil when no log recorded a value"`
 	Best            *float64 `json:"best"`
-	BestAt          *string  `json:"bestAt" doc:"When the best was first set"`
+	BestAt          Time     `json:"bestAt" nullable:"true" doc:"When the best was first set"`
 	Mean            *float64 `json:"mean"`
 	RecentMedian    *float64 `json:"recentMedian" doc:"The median attempt of the last ten logs: the current level, steady against a fluke; nil for the record across a pattern"`
 	LongestRun      *float64 `json:"longestRun"`
-	LastPracticedAt *string  `json:"lastPracticedAt"`
+	LastPracticedAt Time     `json:"lastPracticedAt" nullable:"true"`
 }
 
 func toMetricStatsBody(m service.MetricStats) metricStatsBody {
@@ -34,11 +34,11 @@ func toMetricStatsBody(m service.MetricStats) metricStatsBody {
 		TotalAttempts:   m.TotalAttempts,
 		TotalValue:      m.TotalValue,
 		Best:            m.Best,
-		BestAt:          pgTimeOptional(m.BestAt),
+		BestAt:          Time(m.BestAt),
 		Mean:            m.Mean,
 		RecentMedian:    m.RecentMedian,
 		LongestRun:      m.LongestRun,
-		LastPracticedAt: pgTimeOptional(m.LastPracticedAt),
+		LastPracticedAt: Time(m.LastPracticedAt),
 	}
 }
 
@@ -86,12 +86,12 @@ type patternStatsBody struct {
 
 type suggestedTrickBody struct {
 	Trick           trickBody `json:"trick"`
-	LastPracticedAt *string   `json:"lastPracticedAt"`
+	LastPracticedAt Time      `json:"lastPracticedAt" nullable:"true"`
 }
 
 // snoozeBody is when a snoozed trick comes back.
 type snoozeBody struct {
-	Until string `json:"until" doc:"When the trick comes back into the suggestions"`
+	Until Time `json:"until" doc:"When the trick comes back into the suggestions"`
 }
 
 func registerStatsRoutes(api huma.API, deps Deps, auth authenticator) {
@@ -188,7 +188,7 @@ func registerStatsRoutes(api huma.API, deps Deps, auth authenticator) {
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *idPath) (*output[snoozeBody], error) {
 		return render(func(until time.Time) snoozeBody {
-			return snoozeBody{Until: until.UTC().Format(time.RFC3339)}
+			return snoozeBody{Until: timeOf(until)}
 		})(stats.Snooze(ctx, currentUser(ctx).ID, input.ID.UUID()))
 	})
 
@@ -296,7 +296,7 @@ func registerStatsRoutes(api huma.API, deps Deps, auth authenticator) {
 		for i, r := range rows {
 			body[i] = suggestedTrickBody{
 				Trick:           toTrickBody(views[i], user.ID),
-				LastPracticedAt: pgTimeOptional(r.LastPracticedAt),
+				LastPracticedAt: Time(r.LastPracticedAt),
 			}
 		}
 		return respond(body), nil

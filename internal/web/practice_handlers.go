@@ -16,15 +16,15 @@ import (
 
 type practiceSessionBody struct {
 	ID        ID      `json:"id"`
-	StartedAt string  `json:"startedAt"`
-	EndedAt   *string `json:"endedAt"`
+	StartedAt Time    `json:"startedAt"`
+	EndedAt   Time    `json:"endedAt" nullable:"true"`
 	Location  *string `json:"location"`
 	Note      *string `json:"note"`
-	PausedAt  *string `json:"pausedAt" doc:"Set while the session is paused"`
+	PausedAt  Time    `json:"pausedAt" nullable:"true" doc:"Set while the session is paused"`
 	// Pauses already over; practiced time is endedAt - startedAt - pausedSeconds.
 	PausedSeconds int32                     `json:"pausedSeconds" doc:"Total length of the session's finished pauses"`
-	CreatedAt     string                    `json:"createdAt"`
-	UpdatedAt     string                    `json:"updatedAt"`
+	CreatedAt     Time                      `json:"createdAt"`
+	UpdatedAt     Time                      `json:"updatedAt"`
 	Constraints   *service.TrickConstraints `json:"constraints,omitempty" doc:"What the session's suggestions keep to (#147); absent for none"`
 }
 
@@ -63,14 +63,14 @@ func toConstraints(raw []byte) *service.TrickConstraints {
 func toPracticeSessionBody(s dbgen.PracticeSession) practiceSessionBody {
 	return practiceSessionBody{
 		ID:            ID(s.ID),
-		StartedAt:     pgTime(s.StartedAt),
-		EndedAt:       pgTimeOptional(s.EndedAt),
+		StartedAt:     Time(s.StartedAt),
+		EndedAt:       Time(s.EndedAt),
 		Location:      pgText(s.Location),
 		Note:          pgText(s.Note),
-		PausedAt:      pgTimeOptional(s.PausedAt),
+		PausedAt:      Time(s.PausedAt),
 		PausedSeconds: s.PausedSeconds,
-		CreatedAt:     pgTime(s.CreatedAt),
-		UpdatedAt:     pgTime(s.UpdatedAt),
+		CreatedAt:     Time(s.CreatedAt),
+		UpdatedAt:     Time(s.UpdatedAt),
 		Constraints:   toConstraints(s.Constraints),
 	}
 }
@@ -85,11 +85,11 @@ type practiceLogBody struct {
 	SumValue        *float64 `json:"sumValue"`
 	MaxValue        *float64 `json:"maxValue"`
 	MinValue        *float64 `json:"minValue"`
-	PerformedAt     string   `json:"performedAt"`
+	PerformedAt     Time     `json:"performedAt"`
 	Side            *string  `json:"side" enum:"left,right" doc:"The hand a one-sided (even period) pattern was done on, null if not said"`
 	DurationSeconds *float64 `json:"durationSeconds" doc:"On a catches log measured both ways: the time the run took, in seconds (#203); null for a log that measures one thing only"`
-	CreatedAt       string   `json:"createdAt"`
-	UpdatedAt       string   `json:"updatedAt"`
+	CreatedAt       Time     `json:"createdAt"`
+	UpdatedAt       Time     `json:"updatedAt"`
 }
 
 func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
@@ -103,11 +103,11 @@ func toPracticeLogBody(l dbgen.PracticeLog) practiceLogBody {
 		SumValue:        pgNumeric(l.SumValue),
 		MaxValue:        pgNumeric(l.MaxValue),
 		MinValue:        pgNumeric(l.MinValue),
-		PerformedAt:     pgTime(l.PerformedAt),
+		PerformedAt:     Time(l.PerformedAt),
 		Side:            handSideOptional(l.Side),
 		DurationSeconds: pgNumeric(l.DurationSeconds),
-		CreatedAt:       pgTime(l.CreatedAt),
-		UpdatedAt:       pgTime(l.UpdatedAt),
+		CreatedAt:       Time(l.CreatedAt),
+		UpdatedAt:       Time(l.UpdatedAt),
 	}
 }
 

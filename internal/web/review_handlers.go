@@ -13,21 +13,21 @@ import (
 // reviewScheduleBody is when a trick comes back around and how the
 // algorithm currently rates it.
 type reviewScheduleBody struct {
-	DueAt string `json:"dueAt"`
+	DueAt Time `json:"dueAt"`
 	// IntervalDays and Ease are null for a trick that only carries a
 	// snooze: that sets a due date without claiming to know an interval.
 	IntervalDays   *int32   `json:"intervalDays"`
 	Ease           *float64 `json:"ease"`
 	Lapses         int32    `json:"lapses"`
 	OptedOut       bool     `json:"optedOut" doc:"The user took this trick out of review"`
-	LastReviewedAt *string  `json:"lastReviewedAt"`
+	LastReviewedAt Time     `json:"lastReviewedAt" nullable:"true"`
 }
 
 // reviewEventBody is one grading, with the schedule it produced, so the
 // history stays readable after the algorithm is tuned.
 type reviewEventBody struct {
 	ID        ID     `json:"id"`
-	GradedAt  string `json:"gradedAt"`
+	GradedAt  Time   `json:"gradedAt"`
 	Grade     string `json:"grade" enum:"fail,hard,good,easy"`
 	Source    string `json:"source" enum:"derived,manual" doc:"Read from the session's logs, or given by hand"`
 	SessionID ID     `json:"sessionId" nullable:"true"`
@@ -38,7 +38,7 @@ type reviewEventBody struct {
 	Target            *float64 `json:"target"`
 	IntervalDaysAfter int32    `json:"intervalDaysAfter"`
 	EaseAfter         float64  `json:"easeAfter"`
-	DueAtAfter        string   `json:"dueAtAfter"`
+	DueAtAfter        Time     `json:"dueAtAfter"`
 }
 
 // reviewBody is the trick page's review section: the schedule and the
@@ -56,18 +56,18 @@ func toReviewBody(trickID ID, r service.Review) reviewBody {
 	body := reviewBody{TrickID: trickID, TotalGradings: r.TotalEvents}
 	if s := r.Schedule; s != nil {
 		body.Schedule = &reviewScheduleBody{
-			DueAt:          pgTime(s.DueAt),
+			DueAt:          Time(s.DueAt),
 			IntervalDays:   pgInt4Optional(s.IntervalDays),
 			Ease:           pgNumeric(s.Ease),
 			Lapses:         s.Lapses,
 			OptedOut:       s.OptedOut,
-			LastReviewedAt: pgTimeOptional(s.LastReviewedAt),
+			LastReviewedAt: Time(s.LastReviewedAt),
 		}
 	}
 	body.History = mapAll(r.Events, func(e dbgen.TrickReviewEvent) reviewEventBody {
 		return reviewEventBody{
 			ID:                ID(e.ID),
-			GradedAt:          pgTime(e.GradedAt),
+			GradedAt:          Time(e.GradedAt),
 			Grade:             string(e.Grade),
 			Source:            string(e.Source),
 			SessionID:         ID(e.SessionID),
@@ -76,7 +76,7 @@ func toReviewBody(trickID ID, r service.Review) reviewBody {
 			Target:            pgNumeric(e.Target),
 			IntervalDaysAfter: e.IntervalDaysAfter,
 			EaseAfter:         pgNumericOrZero(e.EaseAfter),
-			DueAtAfter:        pgTime(e.DueAtAfter),
+			DueAtAfter:        Time(e.DueAtAfter),
 		}
 	})
 	return body
@@ -85,11 +85,11 @@ func toReviewBody(trickID ID, r service.Review) reviewBody {
 // dueTrickBody is a trick whose review has come around.
 type dueTrickBody struct {
 	Trick          trickBody `json:"trick"`
-	DueAt          string    `json:"dueAt"`
+	DueAt          Time      `json:"dueAt"`
 	IntervalDays   *int32    `json:"intervalDays"`
 	Ease           *float64  `json:"ease"`
 	Lapses         int32     `json:"lapses"`
-	LastReviewedAt *string   `json:"lastReviewedAt"`
+	LastReviewedAt Time      `json:"lastReviewedAt" nullable:"true"`
 }
 
 func registerReviewRoutes(api huma.API, deps Deps, auth authenticator) {
@@ -138,11 +138,11 @@ func registerReviewRoutes(api huma.API, deps Deps, auth authenticator) {
 		for i, r := range rows {
 			body[i] = dueTrickBody{
 				Trick:          toTrickBody(views[i], user.ID),
-				DueAt:          pgTime(r.DueAt),
+				DueAt:          Time(r.DueAt),
 				IntervalDays:   pgInt4Optional(r.IntervalDays),
 				Ease:           pgNumeric(r.Ease),
 				Lapses:         r.Lapses,
-				LastReviewedAt: pgTimeOptional(r.LastReviewedAt),
+				LastReviewedAt: Time(r.LastReviewedAt),
 			}
 		}
 		return respond(body), nil

@@ -1881,6 +1881,7 @@ export interface components {
             toTrickId: string;
         };
         AdminFeedbackBody: {
+            /** Format: date-time */
             createdAt: string;
             /** @description The address a sender without an account left, if any */
             email: string | null;
@@ -1888,6 +1889,7 @@ export interface components {
             id: string;
             message: string;
             page: string;
+            /** Format: date-time */
             resolvedAt: string | null;
             userAgent: string;
             /** @description That account's email */
@@ -1938,12 +1940,15 @@ export interface components {
             users: number;
         };
         AdminUserBody: {
+            /** Format: date-time */
             bannedAt: string | null;
+            /** Format: date-time */
             createdAt: string;
             email: string;
             /** Format: uuid */
             id: string;
             isAdmin: boolean;
+            /** Format: date-time */
             lastSeenAt: string | null;
             /**
              * Format: int64
@@ -2391,6 +2396,7 @@ export interface components {
             total: number;
         };
         DueTrickBody: {
+            /** Format: date-time */
             dueAt: string;
             /** Format: double */
             ease: number | null;
@@ -2398,6 +2404,7 @@ export interface components {
             intervalDays: number | null;
             /** Format: int32 */
             lapses: number;
+            /** Format: date-time */
             lastReviewedAt: string | null;
             trick: components["schemas"]["TrickBody"];
         };
@@ -2566,16 +2573,24 @@ export interface components {
             readonly $schema?: string;
             /** @description Marked achieved, or the current value meets the target */
             achieved: boolean;
-            /** @description When the goal was ticked off by hand, null when it never was */
+            /**
+             * Format: date-time
+             * @description When the goal was ticked off by hand, null when it never was
+             */
             achievedAt: string | null;
-            /** @description When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and null while the goal is open */
+            /**
+             * Format: date-time
+             * @description When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and left out while the goal is open
+             */
             achievedOn?: string;
+            /** Format: date-time */
             createdAt: string;
             /**
              * Format: double
              * @description The goal's stat over all of the user's logs, null before any log
              */
             current: number | null;
+            /** Format: date-time */
             deadline: string | null;
             /** @description A custom goal's text, ticked off by hand; null for a stat goal */
             description: string | null;
@@ -2618,6 +2633,7 @@ export interface components {
             trick: components["schemas"]["GoalTrickBody"];
             /** Format: uuid */
             trickId: string;
+            /** Format: date-time */
             updatedAt: string;
             /** Format: int32 */
             windowSessions: number | null;
@@ -2832,6 +2848,7 @@ export interface components {
             builtIn: boolean;
             /** @description The list has goals and every one is achieved */
             completed: boolean;
+            /** Format: date-time */
             createdAt: string;
             description: string | null;
             /** Format: int64 */
@@ -2864,6 +2881,7 @@ export interface components {
              * @description Share of the list's goals achieved, 0 to 1
              */
             totalCompletion: number;
+            /** Format: date-time */
             updatedAt: string;
             /**
              * @description shared: anyone with the link can read it, but it is listed nowhere
@@ -2920,8 +2938,12 @@ export interface components {
         MetricStatsBody: {
             /** Format: double */
             best: number | null;
-            /** @description When the best was first set */
+            /**
+             * Format: date-time
+             * @description When the best was first set
+             */
             bestAt: string | null;
+            /** Format: date-time */
             lastPracticedAt: string | null;
             /** Format: double */
             longestRun: number | null;
@@ -2995,6 +3017,7 @@ export interface components {
              */
             difficulty: number | null;
             note: string | null;
+            /** Format: date-time */
             updatedAt: string | null;
         };
         PasswordBody: {
@@ -3075,6 +3098,7 @@ export interface components {
             readonly $schema?: string;
             /** @description What the plan's suggestions keep to (#147); absent for none */
             constraints?: components["schemas"]["TrickConstraints"];
+            /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
             id: string;
@@ -3086,6 +3110,7 @@ export interface components {
              * @description The template this plan was stamped from, if any
              */
             templateId: string | null;
+            /** Format: date-time */
             updatedAt: string;
         };
         PlanEntryBody: {
@@ -3102,6 +3127,7 @@ export interface components {
             bar: components["schemas"]["BarBody"];
             /** @description A limit that has been crossed */
             breached: boolean | null;
+            /** Format: date-time */
             completedAt: string | null;
             /** @description Ticked off: by hand, skipped, or its target reached */
             done: boolean;
@@ -3121,6 +3147,7 @@ export interface components {
             remaining: number | null;
             /** Format: double */
             ringsAt: number | null;
+            /** Format: date-time */
             skippedAt: string | null;
             /** Format: uuid */
             trickId: string | null;
@@ -3143,6 +3170,7 @@ export interface components {
             readonly $schema?: string;
             /** Format: int32 */
             attempts: number;
+            /** Format: date-time */
             createdAt: string;
             /**
              * Format: double
@@ -3157,6 +3185,7 @@ export interface components {
             metric: string;
             /** Format: double */
             minValue: number | null;
+            /** Format: date-time */
             performedAt: string;
             /** Format: uuid */
             sessionId: string | null;
@@ -3169,6 +3198,7 @@ export interface components {
             sumValue: number | null;
             /** Format: uuid */
             trickId: string;
+            /** Format: date-time */
             updatedAt: string;
         };
         PracticeSessionBody: {
@@ -3180,20 +3210,27 @@ export interface components {
             readonly $schema?: string;
             /** @description What the session's suggestions keep to (#147); absent for none */
             constraints?: components["schemas"]["TrickConstraints"];
+            /** Format: date-time */
             createdAt: string;
+            /** Format: date-time */
             endedAt: string | null;
             /** Format: uuid */
             id: string;
             location: string | null;
             note: string | null;
-            /** @description Set while the session is paused */
+            /**
+             * Format: date-time
+             * @description Set while the session is paused
+             */
             pausedAt: string | null;
             /**
              * Format: int32
              * @description Total length of the session's finished pauses
              */
             pausedSeconds: number;
+            /** Format: date-time */
             startedAt: string;
+            /** Format: date-time */
             updatedAt: string;
         };
         PreviewPracticeImportRequest: {
@@ -3300,11 +3337,13 @@ export interface components {
         ReviewEventBody: {
             /** Format: double */
             achieved: number | null;
+            /** Format: date-time */
             dueAtAfter: string;
             /** Format: double */
             easeAfter: number;
             /** @enum {string} */
             grade: "fail" | "hard" | "good" | "easy";
+            /** Format: date-time */
             gradedAt: string;
             /** Format: uuid */
             id: string;
@@ -3323,6 +3362,7 @@ export interface components {
             target: number | null;
         };
         ReviewScheduleBody: {
+            /** Format: date-time */
             dueAt: string;
             /** Format: double */
             ease: number | null;
@@ -3330,6 +3370,7 @@ export interface components {
             intervalDays: number | null;
             /** Format: int32 */
             lapses: number;
+            /** Format: date-time */
             lastReviewedAt: string | null;
             /** @description The user took this trick out of review */
             optedOut: boolean;
@@ -3630,7 +3671,10 @@ export interface components {
              * @example /api/v1/schemas/SnoozeBody.json
              */
             readonly $schema?: string;
-            /** @description When the trick comes back into the suggestions */
+            /**
+             * Format: date-time
+             * @description When the trick comes back into the suggestions
+             */
             until: string;
         };
         StampPracticeTemplateRequest: {
@@ -3700,6 +3744,7 @@ export interface components {
             practicedToday: boolean;
         };
         SuggestedTrickBody: {
+            /** Format: date-time */
             lastPracticedAt: string | null;
             trick: components["schemas"]["TrickBody"];
         };
@@ -3733,6 +3778,7 @@ export interface components {
             readonly $schema?: string;
             /** @description The training constraints (#147) its plans start with; absent for none */
             constraints?: components["schemas"]["TrickConstraints"];
+            /** Format: date-time */
             createdAt: string;
             description: string | null;
             /** @description A Phosphor icon name, like a list's */
@@ -3740,6 +3786,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** Format: date-time */
             updatedAt: string;
         };
         TemplateEntryBody: {
@@ -3769,6 +3816,7 @@ export interface components {
              * @example /api/v1/schemas/TrickBody.json
              */
             readonly $schema?: string;
+            /** Format: date-time */
             createdAt: string;
             description: string | null;
             /**
@@ -3792,6 +3840,7 @@ export interface components {
             props: number | null;
             /** @description Siteswap notation, if the trick is linked to one */
             siteswap: string | null;
+            /** Format: date-time */
             updatedAt: string;
         };
         TrickConstraints: {
@@ -4133,7 +4182,10 @@ export interface components {
              * @example /api/v1/schemas/UserOutputBody.json
              */
             readonly $schema?: string;
-            /** @description When the account was created */
+            /**
+             * Format: date-time
+             * @description When the account was created
+             */
             createdAt: string;
             /** @description User email */
             email: string;
@@ -4151,7 +4203,10 @@ export interface components {
         WeekSignupBody: {
             /** Format: int64 */
             signups: number;
-            /** @description The week's Monday, 00:00 UTC */
+            /**
+             * Format: date-time
+             * @description The week's Monday, 00:00 UTC
+             */
             week: string;
         };
     };
