@@ -63,6 +63,16 @@ func (q *Queries) CreateSiteswap(ctx context.Context, arg CreateSiteswapParams) 
 	return id, err
 }
 
+const deleteSiteswap = `-- name: DeleteSiteswap :exec
+DELETE FROM siteswaps WHERE id = $1
+`
+
+// Only for a row no trick points at any more.
+func (q *Queries) DeleteSiteswap(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteSiteswap, id)
+	return err
+}
+
 const getSiteswap = `-- name: GetSiteswap :one
 SELECT id, notation, num_props FROM siteswaps WHERE id = $1
 `
@@ -215,6 +225,21 @@ func (q *Queries) ListStaleSiteswaps(ctx context.Context, version int32) ([]List
 		return nil, err
 	}
 	return items, nil
+}
+
+const renameSiteswap = `-- name: RenameSiteswap :exec
+UPDATE siteswaps SET notation = $2 WHERE id = $1
+`
+
+type RenameSiteswapParams struct {
+	ID       pgtype.UUID `json:"id"`
+	Notation string      `json:"notation"`
+}
+
+// Moves a row to its pattern's canonical notation, while no row has it.
+func (q *Queries) RenameSiteswap(ctx context.Context, arg RenameSiteswapParams) error {
+	_, err := q.db.Exec(ctx, renameSiteswap, arg.ID, arg.Notation)
+	return err
 }
 
 const updateSiteswapAnalysis = `-- name: UpdateSiteswapAnalysis :exec

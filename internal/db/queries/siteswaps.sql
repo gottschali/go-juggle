@@ -32,3 +32,11 @@ FROM siteswaps WHERE id = ANY(sqlc.arg(ids)::uuid[]);
 
 -- name: GetSiteswap :one
 SELECT id, notation, num_props FROM siteswaps WHERE id = $1;
+
+-- name: RenameSiteswap :exec
+-- Moves a row to its pattern's canonical notation, while no row has it.
+UPDATE siteswaps SET notation = $2 WHERE id = $1;
+
+-- name: DeleteSiteswap :exec
+-- Only for a row no trick points at any more.
+DELETE FROM siteswaps WHERE id = $1;

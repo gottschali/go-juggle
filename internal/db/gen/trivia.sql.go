@@ -169,6 +169,51 @@ func (q *Queries) ListTriviaByPattern(ctx context.Context, pattern string) ([]Tr
 	return items, nil
 }
 
+const listTriviaPatterns = `-- name: ListTriviaPatterns :many
+SELECT id, notation, pattern FROM siteswap_trivia
+`
+
+type ListTriviaPatternsRow struct {
+	ID       pgtype.UUID `json:"id"`
+	Notation string      `json:"notation"`
+	Pattern  string      `json:"pattern"`
+}
+
+func (q *Queries) ListTriviaPatterns(ctx context.Context) ([]ListTriviaPatternsRow, error) {
+	rows, err := q.db.Query(ctx, listTriviaPatterns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTriviaPatternsRow{}
+	for rows.Next() {
+		var i ListTriviaPatternsRow
+		if err := rows.Scan(&i.ID, &i.Notation, &i.Pattern); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setTriviaPattern = `-- name: SetTriviaPattern :exec
+UPDATE siteswap_trivia SET pattern = $2 WHERE id = $1
+`
+
+type SetTriviaPatternParams struct {
+	ID      pgtype.UUID `json:"id"`
+	Pattern string      `json:"pattern"`
+}
+
+// Files a fact under its notation's canonical form again, after that changed.
+func (q *Queries) SetTriviaPattern(ctx context.Context, arg SetTriviaPatternParams) error {
+	_, err := q.db.Exec(ctx, setTriviaPattern, arg.ID, arg.Pattern)
+	return err
+}
+
 const updateTrivia = `-- name: UpdateTrivia :one
 UPDATE siteswap_trivia
 SET notation = $2, pattern = $3, title = $4, description = $5, link_url = $6, image_path = $7,

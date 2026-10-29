@@ -87,3 +87,12 @@ LIMIT 1;
 
 -- name: ListTricksByIDs :many
 SELECT * FROM tricks WHERE id = ANY(sqlc.arg(ids)::uuid[]);
+
+-- name: ListLiveNamelessTricksForSiteswap :many
+-- The siteswap-only tricks on a siteswap row, at most one per owner.
+SELECT id, owner_id FROM tricks
+WHERE siteswap_id = $1 AND name IS NULL AND deleted_at IS NULL;
+
+-- name: MoveTricksToSiteswap :exec
+-- Repoints every trick on one siteswap row, deleted ones too, at another.
+UPDATE tricks SET siteswap_id = sqlc.arg(to_id) WHERE siteswap_id = sqlc.arg(from_id);
