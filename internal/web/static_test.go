@@ -16,7 +16,7 @@ func TestServeApp(t *testing.T) {
 		"landing/state-graph-531-dark.webp": {Data: []byte("webp")},
 		"mountains/bachtel.jpg":             {Data: []byte("jpg")},
 	})
-	r := serveApp(files)
+	r := cacheHeaders(serveApp(files))
 
 	cases := []struct {
 		path   string
@@ -51,6 +51,10 @@ func TestServeApp(t *testing.T) {
 			}
 			if tc.body != "" && !strings.Contains(w.Body.String(), tc.body) {
 				t.Fatalf("body %q, want it to contain %q", w.Body.String(), tc.body)
+			}
+			// Not even under /assets/, whose files are otherwise kept for good.
+			if cc := w.Header().Get("Cache-Control"); tc.status == http.StatusNotFound && cc != "no-store" {
+				t.Fatalf("Cache-Control %q on a 404, want no-store", cc)
 			}
 		})
 	}
