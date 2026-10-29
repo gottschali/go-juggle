@@ -274,7 +274,9 @@ func TestPatternCanonical(t *testing.T) {
 		"(4,4)(8,8)":           "(8,8)(4,4)",
 		"(4,2x)(2x,4)":         "(4,2x)*", // the asterisk where it fits
 		"(2x,4)*":              "(4,2x)*", // the hands swapped
-		"(6x,4)*":              "(4,6x)*",
+		"(6x,4)*":              "(6x,4)*",
+		"(4,6x)*":              "(6x,4)*",        // the familiar mirror
+		"(4x,4x)(0,4x)*":       "(4x,4x)(4x,0)*", // likewise
 		"[34]3[43]3":           "[43]3",
 		"3[33]3":               "[33]33",
 		"<33|33>":              "<3|3>",
