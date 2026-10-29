@@ -17,8 +17,13 @@ func TestCanonicalNotation(t *testing.T) {
 		"6631":   "6631",
 		"144":    "441",
 		"(4,4)":  "(4,4)",
+		"531531": "531",
 		"bogus":  "bogus",
 		"":       "",
+		// sync: the mirror is the same pattern, written with an asterisk
+		"(2x,4)(4,2x)": "(4,2x)*",
+		"(4,6x)*":      "(6x,4)*",
+		"[34]3":        "[43]3",
 	} {
 		if got := CanonicalNotation(in); got != want {
 			t.Errorf("CanonicalNotation(%q) = %q, want %q", in, got, want)

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -700,33 +699,25 @@ func (s *TrickService) FindForSiteswap(ctx context.Context, owner pgtype.UUID, n
 	return trick, nil
 }
 
-// findForSiteswap looks up owner's trick for notation: one with exactly
-// that notation, else one with the pattern's canonical rotation, else
-// (a trick from before notations were normalized) any rotation. A zero
-// trick means there is none.
+// findForSiteswap looks up owner's trick for notation's pattern: every
+// siteswap is stored in its canonical form, so a rotation or a repeat of
+// notation finds it too. A zero trick means there is none.
 func findForSiteswap(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, notation string) (dbgen.Trick, error) {
-	notation = strings.TrimSpace(notation)
-	for _, n := range slices.Compact([]string{notation, CanonicalNotation(notation)}) {
-		ss, err := q.GetSiteswapByNotation(ctx, n)
-		if errors.Is(err, pgx.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return dbgen.Trick{}, fmt.Errorf("trick: look up siteswap: %w", err)
-		}
-		trick, err := q.GetOwnedTrickForSiteswap(ctx, dbgen.GetOwnedTrickForSiteswapParams{OwnerID: owner, SiteswapID: ss.ID})
-		if err == nil {
-			return trick, nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return dbgen.Trick{}, fmt.Errorf("trick: look up by siteswap: %w", err)
-		}
+	ss, err := q.GetSiteswapByNotation(ctx, CanonicalNotation(notation))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.Trick{}, nil
 	}
-	rotations, err := samePattern(ctx, q, owner, notation)
-	if err != nil || len(rotations) == 0 {
-		return dbgen.Trick{}, err
+	if err != nil {
+		return dbgen.Trick{}, fmt.Errorf("trick: look up siteswap: %w", err)
 	}
-	return rotations[0], nil
+	trick, err := q.GetOwnedTrickForSiteswap(ctx, dbgen.GetOwnedTrickForSiteswapParams{OwnerID: owner, SiteswapID: ss.ID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.Trick{}, nil
+	}
+	if err != nil {
+		return dbgen.Trick{}, fmt.Errorf("trick: look up by siteswap: %w", err)
+	}
+	return trick, nil
 }
 
 // trickForSiteswap is ForSiteswap against q, so callers can run it inside

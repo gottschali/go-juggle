@@ -253,7 +253,7 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to load the trick", err)
 		}
-		body := patternStatsBody{Pattern: service.CanonicalNotation(view.Siteswap), Tricks: []trickBody{}, Stats: []metricStatsBody{}}
+		body := patternStatsBody{Pattern: view.Siteswap, Tricks: []trickBody{}, Stats: []metricStatsBody{}}
 		if view.Siteswap == "" {
 			return &struct{ Body patternStatsBody }{Body: body}, nil
 		}
