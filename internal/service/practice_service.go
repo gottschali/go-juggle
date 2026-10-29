@@ -14,12 +14,14 @@ import (
 // PracticeSessionService wraps practice_session CRUD, enforcing that only
 // a session's owner can view or modify it.
 type PracticeSessionService struct {
-	q *dbgen.Queries
+	db TxBeginner
+	q  *dbgen.Queries
 }
 
-// NewPracticeSessionService constructs a PracticeSessionService.
-func NewPracticeSessionService(q *dbgen.Queries) *PracticeSessionService {
-	return &PracticeSessionService{q: q}
+// NewPracticeSessionService constructs a PracticeSessionService. db is
+// only used by End, to end a session and grade it atomically.
+func NewPracticeSessionService(db TxBeginner, q *dbgen.Queries) *PracticeSessionService {
+	return &PracticeSessionService{db: db, q: q}
 }
 
 // Create starts a new practice session owned by owner.
@@ -57,23 +59,37 @@ func (s *PracticeSessionService) Get(ctx context.Context, owner, id pgtype.UUID)
 	return s.getOwned(ctx, owner, id)
 }
 
-// End records a session's end time.
+// End records a session's end time and grades its tricks for review, in
+// one transaction: ending is where spaced repetition reads its grades,
+// since every log is in by now and the bar is measured over the session
+// as a whole. If grading fails the session stays open, so a retry ends
+// it as if for the first time. Ending an ended session again moves its
+// end time and grades only the tricks not yet graded from it, so a
+// session whose logs were corrected afterwards is not graded twice.
 func (s *PracticeSessionService) End(ctx context.Context, owner, id pgtype.UUID, endedAt time.Time) (dbgen.PracticeSession, error) {
-	current, err := s.getOwned(ctx, owner, id)
-	if err != nil {
-		return dbgen.PracticeSession{}, err
-	}
-	if err := checkSessionTimes(current.StartedAt.Time, &endedAt, time.Now()); err != nil {
-		return dbgen.PracticeSession{}, err
-	}
-	updated, err := s.q.EndPracticeSession(ctx, dbgen.EndPracticeSessionParams{
-		ID:        id,
-		EndedAt:   requiredTimestamptz(endedAt),
-		UpdatedAt: requiredTimestamptz(time.Now()),
-		UpdatedBy: owner,
+	var updated dbgen.PracticeSession
+	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
+		current, err := (&PracticeSessionService{q: q}).getOwned(ctx, owner, id)
+		if err != nil {
+			return err
+		}
+		if err := checkSessionTimes(current.StartedAt.Time, &endedAt, time.Now()); err != nil {
+			return err
+		}
+		updated, err = q.EndPracticeSession(ctx, dbgen.EndPracticeSessionParams{
+			ID:        id,
+			EndedAt:   requiredTimestamptz(endedAt),
+			UpdatedAt: requiredTimestamptz(time.Now()),
+			UpdatedBy: owner,
+		})
+		if err != nil {
+			return fmt.Errorf("practice session: end: %w", err)
+		}
+		_, err = gradeSession(ctx, q, owner, updated)
+		return err
 	})
 	if err != nil {
-		return dbgen.PracticeSession{}, fmt.Errorf("practice session: end: %w", err)
+		return dbgen.PracticeSession{}, err
 	}
 	return updated, nil
 }
@@ -388,7 +404,9 @@ type PracticeLogService struct {
 
 // NewPracticeLogService constructs a PracticeLogService.
 func NewPracticeLogService(q *dbgen.Queries) *PracticeLogService {
-	return &PracticeLogService{q: q, sessions: NewPracticeSessionService(q)}
+	// The log service only checks session ownership, which needs no
+	// transaction.
+	return &PracticeLogService{q: q, sessions: &PracticeSessionService{q: q}}
 }
 
 // CreateLogParams mirrors practice_log's hybrid-grain columns. SessionID

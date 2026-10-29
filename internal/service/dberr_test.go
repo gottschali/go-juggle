@@ -93,7 +93,7 @@ func TestConstraintErrors(t *testing.T) {
 // it holds.
 func TestPracticeLogErrors(t *testing.T) {
 	q, pool := newTestDB(t)
-	sessions := NewPracticeSessionService(q)
+	sessions := NewPracticeSessionService(pool, q)
 	logs := NewPracticeLogService(q)
 	tricks := NewTrickService(q, pool)
 	ctx := context.Background()

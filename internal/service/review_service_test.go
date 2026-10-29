@@ -2,10 +2,13 @@ package service
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -37,7 +40,7 @@ func newReviewFixture(t *testing.T) reviewFixture {
 		plans:    NewPlanService(pool, q, tricks),
 		criteria: NewCriterionService(q, tricks),
 		logs:     NewPracticeLogService(q),
-		sessions: NewPracticeSessionService(q),
+		sessions: NewPracticeSessionService(pool, q),
 		stats:    NewStatsService(q),
 		tricks:   tricks,
 		q:        q,
@@ -78,6 +81,16 @@ func (f reviewFixture) session() pgtype.UUID {
 		f.t.Fatalf("create session: %v", err)
 	}
 	return session.ID
+}
+
+// grade grades a session the way ending it does, without ending it.
+func (f reviewFixture) grade(session pgtype.UUID) ([]dbgen.TrickReviewEvent, error) {
+	f.t.Helper()
+	row, err := f.sessions.Get(f.ctx, f.owner, session)
+	if err != nil {
+		f.t.Fatalf("get session: %v", err)
+	}
+	return gradeSession(f.ctx, f.q, f.owner, row)
 }
 
 // log records one run of a trick in a session.
@@ -200,9 +213,9 @@ func TestReviewService_GradesASessionAgainstTheTricksOwnBar(t *testing.T) {
 	session := f.session()
 	f.log(session, f.trick, 60)
 
-	events, err := f.reviews.GradeSession(f.ctx, f.owner, session)
+	events, err := f.grade(session)
 	if err != nil {
-		t.Fatalf("GradeSession: %v", err)
+		t.Fatalf("grade: %v", err)
 	}
 	if len(events) != 1 {
 		t.Fatalf("got %d gradings, want 1", len(events))
@@ -235,13 +248,13 @@ func TestReviewService_GradingASessionTwiceChangesNothing(t *testing.T) {
 	session := f.session()
 	f.log(session, f.trick, 60)
 
-	if _, err := f.reviews.GradeSession(f.ctx, f.owner, session); err != nil {
-		t.Fatalf("GradeSession: %v", err)
+	if _, err := f.grade(session); err != nil {
+		t.Fatalf("grade: %v", err)
 	}
 	before := f.review(f.trick)
-	again, err := f.reviews.GradeSession(f.ctx, f.owner, session)
+	again, err := f.grade(session)
 	if err != nil {
-		t.Fatalf("GradeSession again: %v", err)
+		t.Fatalf("grade again: %v", err)
 	}
 	if len(again) != 0 {
 		t.Errorf("a second grading produced %d events, want none", len(again))
@@ -255,14 +268,79 @@ func TestReviewService_GradingASessionTwiceChangesNothing(t *testing.T) {
 	}
 }
 
+func TestPracticeSessionService_EndGradesTheSession(t *testing.T) {
+	f := newReviewFixture(t)
+	f.bar(f.trick, 50)
+	session := f.session()
+	f.log(session, f.trick, 60)
+
+	if _, err := f.sessions.End(f.ctx, f.owner, session, time.Now()); err != nil {
+		t.Fatalf("End: %v", err)
+	}
+	review := f.review(f.trick)
+	if review.TotalEvents != 1 || review.Events[0].SessionID != session {
+		t.Errorf("history = %+v, want one grading from the session", review.Events)
+	}
+	// Ending again, after a log is corrected say, does not grade twice.
+	if _, err := f.sessions.End(f.ctx, f.owner, session, time.Now()); err != nil {
+		t.Fatalf("End again: %v", err)
+	}
+	if got := f.review(f.trick).TotalEvents; got != 1 {
+		t.Errorf("gradings after ending twice = %d, want 1", got)
+	}
+}
+
+func TestPracticeSessionService_EndIsUndoneWhenGradingFails(t *testing.T) {
+	f := newReviewFixture(t)
+	f.bar(f.trick, 50)
+	session := f.session()
+	f.log(session, f.trick, 60)
+
+	failing := NewPracticeSessionService(failingGrades{f.sessions.db}, f.q)
+	if _, err := failing.End(f.ctx, f.owner, session, time.Now()); err == nil {
+		t.Fatal("End succeeded although grading failed")
+	}
+	row, err := f.sessions.Get(f.ctx, f.owner, session)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if row.EndedAt.Valid {
+		t.Error("the session ended although grading it failed")
+	}
+}
+
+// failingGrades begins transactions in which recording a grade fails.
+type failingGrades struct{ db TxBeginner }
+
+func (b failingGrades) Begin(ctx context.Context) (pgx.Tx, error) {
+	tx, err := b.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return failingGradesTx{tx}, nil
+}
+
+type failingGradesTx struct{ pgx.Tx }
+
+func (tx failingGradesTx) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
+	if strings.Contains(sql, "INSERT INTO trick_review_event") {
+		return failingRow{}
+	}
+	return tx.Tx.QueryRow(ctx, sql, args...)
+}
+
+type failingRow struct{}
+
+func (failingRow) Scan(...any) error { return errors.New("grading failed") }
+
 func TestReviewService_SessionWithoutABarIsNotGraded(t *testing.T) {
 	f := newReviewFixture(t)
 	session := f.session()
 	f.log(session, f.trick, 60)
 
-	events, err := f.reviews.GradeSession(f.ctx, f.owner, session)
+	events, err := f.grade(session)
 	if err != nil {
-		t.Fatalf("GradeSession: %v", err)
+		t.Fatalf("grade: %v", err)
 	}
 	if len(events) != 0 {
 		t.Errorf("got %d gradings, want none: nothing says what counts as practising this trick", len(events))
@@ -281,9 +359,9 @@ func TestReviewService_OptingOutKeepsPracticeFromRegrading(t *testing.T) {
 	session := f.session()
 	f.log(session, f.trick, 60)
 
-	events, err := f.reviews.GradeSession(f.ctx, f.owner, session)
+	events, err := f.grade(session)
 	if err != nil {
-		t.Fatalf("GradeSession: %v", err)
+		t.Fatalf("grade: %v", err)
 	}
 	if len(events) != 0 {
 		t.Errorf("an opted-out trick was graded %d times, want none", len(events))
@@ -293,9 +371,9 @@ func TestReviewService_OptingOutKeepsPracticeFromRegrading(t *testing.T) {
 	if _, err := f.reviews.SetOptedOut(f.ctx, f.owner, f.trick, false); err != nil {
 		t.Fatalf("SetOptedOut back in: %v", err)
 	}
-	events, err = f.reviews.GradeSession(f.ctx, f.owner, session)
+	events, err = f.grade(session)
 	if err != nil {
-		t.Fatalf("GradeSession after opting in: %v", err)
+		t.Fatalf("grade after opting in: %v", err)
 	}
 	if len(events) != 1 {
 		t.Errorf("got %d gradings after opting back in, want 1", len(events))

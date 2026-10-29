@@ -21,7 +21,7 @@ func TestWritePracticeCSV(t *testing.T) {
 		t.Fatal(err)
 	}
 	location := "Park"
-	session, err := NewPracticeSessionService(q).Create(ctx, owner.ID, newTestUUID(t), time.Date(2026, 5, 1, 17, 0, 0, 0, time.UTC), &location, nil)
+	session, err := NewPracticeSessionService(pool, q).Create(ctx, owner.ID, newTestUUID(t), time.Date(2026, 5, 1, 17, 0, 0, 0, time.UTC), &location, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

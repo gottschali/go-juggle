@@ -95,7 +95,7 @@ func registerReviewRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	plans := service.NewPlanService(deps.DB, deps.Queries, tricks)
 	reviews := service.NewReviewService(deps.DB, deps.Queries, tricks)
-	sessions := service.NewPracticeSessionService(deps.Queries)
+	sessions := service.NewPracticeSessionService(deps.DB, deps.Queries)
 
 	// The review queue (#84): tricks with a schedule that has come due.
 	// Tricks that have never been graded have no schedule to be due on
