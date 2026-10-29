@@ -79,7 +79,7 @@ func (t *orderTable) move(moved pgtype.UUID, after, before *pgtype.UUID) error {
 func TestMovedPositionRespreadDoesNotCollideWithLiveKeys(t *testing.T) {
 	table := newOrderTable(4)
 	ids := table.order()
-	for i := 0; i < 31; i++ {
+	for i := range 31 {
 		head := table.order()[0]
 		mover := ids[i%2]
 		if mover == head {
@@ -119,7 +119,7 @@ func TestMovedPositionRespreadDoesNotCollideWithLiveKeys(t *testing.T) {
 // Each round has to leave a usable order behind and no parked keys.
 func TestMovedPositionSurvivesRepeatedRespreads(t *testing.T) {
 	table := newOrderTable(4)
-	for i := 0; i < 200; i++ {
+	for i := range 200 {
 		head := table.order()[0]
 		last := table.order()[len(table.ids)-1]
 		if err := table.move(last, nil, &head); err != nil {
@@ -140,7 +140,7 @@ func TestMovedPositionSurvivesRepeatedRespreads(t *testing.T) {
 // keys: the moved entry sits right after the one it was dropped behind.
 func TestMovedPositionRespreadKeepsTheRequestedOrder(t *testing.T) {
 	table := newOrderTable(5)
-	for i := 0; i < 60; i++ {
+	for i := range 60 {
 		order := table.order()
 		moved := order[len(order)-1]
 		if err := table.move(moved, &order[0], &order[1]); err != nil {

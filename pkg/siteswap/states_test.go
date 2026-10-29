@@ -312,7 +312,7 @@ func Test_randomWalk(t *testing.T) {
 
 func TestEnumerateStatesLength(t *testing.T) {
 	// checks that enumerate states returns the expected number of states
-	for p := 0; p < 5; p++ {
+	for p := range 5 {
 		for h := p; h < 5; h++ {
 			states := slices.Collect(EnumerateStates(p, Height(h)))
 			numStates := len(states)
