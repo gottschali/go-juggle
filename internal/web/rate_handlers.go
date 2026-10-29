@@ -2,7 +2,7 @@ package web
 
 import (
 	"context"
-	"errors"
+	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gottschali/go-juggle/internal/service"
@@ -43,62 +43,49 @@ func toTrickRateBody(r service.TrickRate) trickRateBody {
 	}
 }
 
+var respondRate = render(toTrickRateBody)
+
 // registerRateRoutes serves the catches-per-minute rate of a trick: how a
 // duration and a catch count convert into each other (#203,
 // docs/adr/0003). Every route needs the trick readable, like its stats;
 // a rate of one's own is per-user data, so owning the trick is not
 // required.
-func registerRateRoutes(api huma.API, deps Deps, auth *service.AuthService) {
+func registerRateRoutes(api huma.API, deps Deps, auth authenticator) {
+	api = tagged(api, "Rates")
 	rates := service.NewRateService(deps.Queries)
 
-	huma.Get(api, "/tricks/{id}/rate", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{ Body trickRateBody }, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		rate, err := rates.Get(ctx, user.ID, trickID)
-		if err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{ Body trickRateBody }{Body: toTrickRateBody(rate)}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "get-trick-rate",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/rate",
+		Summary:     "Get a trick's catches-per-minute rate",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[trickRateBody], error) {
+		return respondRate(rates.Get(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
 
-	huma.Put(api, "/tricks/{id}/rate", func(ctx context.Context, input *struct {
-		ID   string `path:"id"`
+	huma.Register(api, huma.Operation{
+		OperationID: "set-trick-rate",
+		Method:      http.MethodPut,
+		Path:        "/tricks/{id}/rate",
+		Summary:     "Set the user's own rate for a trick",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
 		Body struct {
 			CatchesPerMinute float64 `json:"catchesPerMinute" minimum:"10" maximum:"1200" doc:"The user's own rate for this trick, overriding both their measured runs and the pattern"`
 		}
-	}) (*struct{ Body trickRateBody }, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		rate, err := rates.Set(ctx, user.ID, trickID, input.Body.CatchesPerMinute)
-		if err != nil {
-			if errors.Is(err, service.ErrRateOutOfRange) {
-				return nil, huma.Error422UnprocessableEntity(err.Error())
-			}
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{ Body trickRateBody }{Body: toTrickRateBody(rate)}, nil
-	}, requireAuth(api, auth))
+	}) (*output[trickRateBody], error) {
+		return respondRate(rates.Set(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.CatchesPerMinute))
+	})
 
-	huma.Delete(api, "/tricks/{id}/rate", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{ Body trickRateBody }, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		rate, err := rates.Clear(ctx, user.ID, trickID)
-		if err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{ Body trickRateBody }{Body: toTrickRateBody(rate)}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "clear-trick-rate",
+		Method:      http.MethodDelete,
+		Path:        "/tricks/{id}/rate",
+		Summary:     "Clear the user's own rate for a trick",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[trickRateBody], error) {
+		return respondRate(rates.Clear(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
 }

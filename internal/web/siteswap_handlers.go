@@ -71,9 +71,15 @@ type graphSVGOutput struct {
 // database and no account, so they are registered whether or not the
 // server has a DATABASE_URL.
 func registerSiteswapRoutes(api huma.API) {
+	api = tagged(api, "Siteswap")
 	sss := service.NewSiteswapService()
 
-	huma.Get(api, "/diagram", func(_ context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-diagram",
+		Method:      http.MethodGet,
+		Path:        "/diagram",
+		Summary:     "Get the transition diagram as text",
+	}, func(_ context.Context, input *struct {
 		Props  int `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
 		Height int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
 	}) (*diagramOutput, error) {
@@ -92,7 +98,12 @@ func registerSiteswapRoutes(api huma.API) {
 	// Structured JSON form of the transition diagram: typed cells (throws,
 	// corridors, diagonals) plus state headers, so clients can render it as a
 	// table and walk it interactively instead of parsing the ASCII /diagram.
-	huma.Get(api, "/diagram/grid", func(_ context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-diagram-grid",
+		Method:      http.MethodGet,
+		Path:        "/diagram/grid",
+		Summary:     "Get the transition diagram as a grid of cells",
+	}, func(_ context.Context, input *struct {
 		Props  int `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
 		Height int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
 	}) (*diagramGridOutput, error) {
@@ -108,7 +119,12 @@ func registerSiteswapRoutes(api huma.API) {
 
 	// Cells that a siteswap pattern traces through the transition diagram, used
 	// to highlight the pattern. The diagram is sized from the pattern's props.
-	huma.Get(api, "/diagram/path/{pattern}", func(_ context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-diagram-path",
+		Method:      http.MethodGet,
+		Path:        "/diagram/path/{pattern}",
+		Summary:     "Get the cells a pattern traces through the diagram",
+	}, func(_ context.Context, input *struct {
 		Pattern string `path:"pattern" maxLength:"256" example:"531" doc:"The siteswap pattern"`
 		Height  int    `query:"height" minimum:"1" maximum:"20" example:"5" doc:"Maximum height of throws"`
 	}) (*diagramPathOutput, error) {
@@ -119,7 +135,12 @@ func registerSiteswapRoutes(api huma.API) {
 		return &diagramPathOutput{Body: *res}, nil
 	})
 
-	huma.Get(api, "/generate", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "generate-siteswaps",
+		Method:      http.MethodGet,
+		Path:        "/generate",
+		Summary:     "Generate siteswaps",
+	}, func(ctx context.Context, input *struct {
 		Props          int    `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
 		Height         string `query:"height" doc:"Height range"`
 		Period         string `query:"period" doc:"Period range"`
@@ -152,7 +173,12 @@ func registerSiteswapRoutes(api huma.API) {
 		return resp, nil
 	})
 
-	huma.Get(api, "/info/{pattern}", func(_ context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-siteswap-info",
+		Method:      http.MethodGet,
+		Path:        "/info/{pattern}",
+		Summary:     "Analyze a siteswap",
+	}, func(_ context.Context, input *struct {
 		Pattern string `path:"pattern" maxLength:"256" example:"7441" doc:"The siteswap pattern to analyze"`
 	}) (*infoOutput, error) {
 		resp := &infoOutput{}
@@ -163,7 +189,12 @@ func registerSiteswapRoutes(api huma.API) {
 	// Structured JSON representation of the full state graph. Returns nodes
 	// (states) and labeled edges (transitions) so clients can render the graph
 	// interactively instead of consuming the pre-rendered SVG from /graph/svg.
-	huma.Get(api, "/graph", func(_ context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-state-graph",
+		Method:      http.MethodGet,
+		Path:        "/graph",
+		Summary:     "Get the state graph",
+	}, func(_ context.Context, input *struct {
 		Props     int `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
 		Height    int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
 		Multiplex int `query:"multiplex" minimum:"1" maximum:"10" default:"1" example:"1" doc:"Multiplex number"`
@@ -180,7 +211,12 @@ func registerSiteswapRoutes(api huma.API) {
 	})
 
 	// Structured JSON representation of the state graph for a specific pattern.
-	huma.Get(api, "/graph/{pattern}", func(_ context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-pattern-state-graph",
+		Method:      http.MethodGet,
+		Path:        "/graph/{pattern}",
+		Summary:     "Get a pattern's state graph",
+	}, func(_ context.Context, input *struct {
 		Pattern  string `path:"pattern" maxLength:"256" example:"531" doc:"The siteswap pattern"`
 		Compress bool   `query:"compress" example:"false" doc:"Merge parallel edges between the same pair of states"`
 	}) (*graphOutput, error) {

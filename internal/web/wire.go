@@ -20,11 +20,9 @@ import (
 // still serializing correctly at runtime — a schema/reality mismatch that
 // would only surface once something starts trusting the docs.
 //
-// pgUUID, pgText, and pgTime below centralize the conversion instead.
-
-func pgUUID(u pgtype.UUID) string {
-	return u.String()
-}
+// pgText, pgTime and the others below centralize the conversion instead.
+// A uuid is the exception: ID (id.go) is a pgtype.UUID that documents
+// itself as a uuid string, so bodies carry it as it is.
 
 // handSideOptional is a log's or goal's side as JSON, nil when unset.
 func handSideOptional(s dbgen.NullHandSide) *string {
@@ -61,16 +59,6 @@ func pgTimeOptional(t pgtype.Timestamptz) *string {
 		return nil
 	}
 	s := pgTime(t)
-	return &s
-}
-
-// pgUUIDOptional is pgUUID for a nullable uuid (practice_log.session_id),
-// so "no session" round-trips as JSON null rather than an empty string.
-func pgUUIDOptional(u pgtype.UUID) *string {
-	if !u.Valid {
-		return nil
-	}
-	s := pgUUID(u)
 	return &s
 }
 

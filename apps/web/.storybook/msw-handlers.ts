@@ -437,6 +437,8 @@ export const nothingYet = [
   http.get(api('practice-templates'), () => HttpResponse.json([])),
   http.get(api('practice-plans'), () => HttpResponse.json([])),
   http.get(api('practice-logs'), () => HttpResponse.json([])),
+  http.get(api('practice-logs/sessionless'), () => HttpResponse.json([])),
+  http.get(api('tricks/:id/logs'), () => HttpResponse.json([])),
   http.get(api('practice-reviews/due'), () => HttpResponse.json([])),
   http.get(api('stats/activity'), () =>
     HttpResponse.json({
@@ -515,11 +517,9 @@ export const mswHandlers = [
   ),
   http.patch(api('practice-sessions/:id/resume'), () => HttpResponse.json(runningSession)),
   http.patch(api('practice-sessions/:id/times'), () => HttpResponse.json(endedSession)),
-  http.get(api('practice-logs'), ({ request }) =>
-    HttpResponse.json(
-      new URL(request.url).searchParams.has('sessionless') ? sessionlessLogs : practiceLogs,
-    ),
-  ),
+  http.get(api('practice-logs'), () => HttpResponse.json(practiceLogs)),
+  http.get(api('practice-logs/sessionless'), () => HttpResponse.json(sessionlessLogs)),
+  http.get(api('tricks/:id/logs'), () => HttpResponse.json(practiceLogs)),
   http.post<{ id: string }, { logIds: string[] }>(
     api('practice-sessions/:id/logs'),
     async ({ params, request }) => {

@@ -73,6 +73,19 @@ func TestEveryRouteDeclaresItsAuth(t *testing.T) {
 	}
 }
 
+// TestCurrentUserOnlyBehindRequireAuth checks that a handler reading the
+// user with currentUser, which panics without one, is registered behind
+// requireAuth. optionalAuth may leave no user: its handlers take the
+// zero user from UserFromContext instead.
+func TestCurrentUserOnlyBehindRequireAuth(t *testing.T) {
+	for _, r := range parseRoutes(t) {
+		if r.readsUser && r.guard != "requireAuth" {
+			t.Errorf("%s: %s %s calls currentUser without requireAuth; use UserFromContext, "+
+				"or guard the route", r.pos, r.method, r.path)
+		}
+	}
+}
+
 // TestPublicRoutesAllExist keeps the allowlist honest: an entry for a route
 // that no longer exists would silently permit a future route of the same
 // name.
@@ -99,10 +112,11 @@ func TestRoutesWereFound(t *testing.T) {
 }
 
 type route struct {
-	method string
-	path   string
-	guard  string // "requireAuth", "optionalAuth", or "" for neither
-	pos    string
+	method    string
+	path      string
+	guard     string // "requireAuth", "optionalAuth", or "" for neither
+	readsUser bool   // the handler calls currentUser
+	pos       string
 }
 
 // parseRoutes finds every huma route registration in this package.
@@ -132,9 +146,10 @@ func parseRoutes(t *testing.T) []route {
 			}
 
 			r := route{
-				method: method,
-				guard:  guardIn(call.Args),
-				pos:    filepath.Base(name) + ":" + strconv.Itoa(fset.Position(call.Pos()).Line),
+				method:    method,
+				guard:     guardIn(call.Args),
+				readsUser: calls(call.Args, "currentUser"),
+				pos:       filepath.Base(name) + ":" + strconv.Itoa(fset.Position(call.Pos()).Line),
 			}
 			if sel.Sel.Name == "Register" {
 				r.method, r.path = operationMethodAndPath(call.Args[1])
@@ -185,27 +200,28 @@ func humaMethod(fn string) (string, bool) {
 
 // guardIn reports which auth middleware, if any, a registration applies.
 func guardIn(args []ast.Expr) string {
-	var found string
-	for _, arg := range args {
-		ast.Inspect(arg, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			if id, ok := call.Fun.(*ast.Ident); ok {
-				switch id.Name {
-				case "requireAuth", "optionalAuth":
-					found = id.Name
-					return false
-				}
-			}
-			return true
-		})
-		if found != "" {
-			return found
+	for _, guard := range []string{"requireAuth", "optionalAuth"} {
+		if calls(args, guard) {
+			return guard
 		}
 	}
 	return ""
+}
+
+// calls reports whether args call the package function fn anywhere.
+func calls(args []ast.Expr, fn string) bool {
+	found := false
+	for _, arg := range args {
+		ast.Inspect(arg, func(n ast.Node) bool {
+			if call, ok := n.(*ast.CallExpr); ok {
+				if id, ok := call.Fun.(*ast.Ident); ok && id.Name == fn {
+					found = true
+				}
+			}
+			return !found
+		})
+	}
+	return found
 }
 
 // operationMethodAndPath pulls Method and Path out of a huma.Operation

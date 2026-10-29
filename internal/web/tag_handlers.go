@@ -2,7 +2,7 @@ package web
 
 import (
 	"context"
-	"errors"
+	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -10,164 +10,130 @@ import (
 )
 
 type tagBody struct {
-	ID      string  `json:"id"`
+	ID      ID      `json:"id"`
 	Name    string  `json:"name"`
 	Color   *string `json:"color" doc:"The tag's palette color, null when the app derives one from its id"`
 	IsFixed bool    `json:"isFixed" doc:"System tags (owned by no user) can't be renamed or deleted"`
 }
 
 type tagAssignmentBody struct {
-	TrickID string `json:"trickId"`
-	TagID   string `json:"tagId"`
+	TrickID ID `json:"trickId"`
+	TagID   ID `json:"tagId"`
 }
 
 func toTagBody(t dbgen.Tag) tagBody {
-	return tagBody{ID: pgUUID(t.ID), Name: t.Name, Color: pgText(t.Color), IsFixed: t.IsFixed}
+	return tagBody{ID: ID(t.ID), Name: t.Name, Color: pgText(t.Color), IsFixed: t.IsFixed}
 }
 
-func registerTagRoutes(api huma.API, deps Deps, auth *service.AuthService) {
+var (
+	respondTag  = render(toTagBody)
+	respondTags = renderAll(toTagBody)
+)
+
+// trickTagPath names a tag on a trick.
+type trickTagPath struct {
+	ID    ID `path:"id"`
+	TagID ID `path:"tagId"`
+}
+
+func registerTagRoutes(api huma.API, deps Deps, auth authenticator) {
+	api = tagged(api, "Tags")
 	tags := service.NewTagService(deps.Queries)
 
-	huma.Get(api, "/tags", func(ctx context.Context, _ *struct{}) (*struct{ Body []tagBody }, error) {
-		user, _ := UserFromContext(ctx)
-		list, err := tags.ListForOwner(ctx, user.ID)
-		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to list tags", err)
-		}
-		body := make([]tagBody, len(list))
-		for i, t := range list {
-			body[i] = toTagBody(t)
-		}
-		return &struct{ Body []tagBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "list-tags",
+		Method:      http.MethodGet,
+		Path:        "/tags",
+		Summary:     "List the user's tags",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, _ *struct{}) (*output[[]tagBody], error) {
+		return respondTags(tags.ListForOwner(ctx, currentUser(ctx).ID))
+	})
 
 	// Which of the user's tags are on which tricks, all at once: for
 	// tables of tricks that show and filter by tags.
-	huma.Get(api, "/tags/assignments", func(ctx context.Context, _ *struct{}) (*struct{ Body []tagAssignmentBody }, error) {
-		user, _ := UserFromContext(ctx)
-		rows, err := tags.Assignments(ctx, user.ID)
-		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to list tag assignments", err)
-		}
-		body := make([]tagAssignmentBody, len(rows))
-		for i, r := range rows {
-			body[i] = tagAssignmentBody{TrickID: pgUUID(r.TrickID), TagID: pgUUID(r.TagID)}
-		}
-		return &struct{ Body []tagAssignmentBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "list-tag-assignments",
+		Method:      http.MethodGet,
+		Path:        "/tags/assignments",
+		Summary:     "List which tags are on which tricks",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, _ *struct{}) (*output[[]tagAssignmentBody], error) {
+		return renderAll(func(r dbgen.ListTagAssignmentsRow) tagAssignmentBody {
+			return tagAssignmentBody{TrickID: ID(r.TrickID), TagID: ID(r.TagID)}
+		})(tags.Assignments(ctx, currentUser(ctx).ID))
+	})
 
-	huma.Post(api, "/tags", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID:   "create-tag",
+		Method:        http.MethodPost,
+		Path:          "/tags",
+		Summary:       "Create a tag",
+		DefaultStatus: http.StatusCreated,
+		Middlewares:   requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
 		Body struct {
-			ID    string  `json:"id" doc:"Client-generated UUIDv7"`
+			ID    NewID   `json:"id"`
 			Name  string  `json:"name" minLength:"1" doc:"Tag name"`
 			Color *string `json:"color,omitempty" doc:"A palette color name; omitted lets the app derive one"`
 		}
-	}) (*struct{ Body tagBody }, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseNewUUID(input.Body.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		tag, err := tags.Create(ctx, user.ID, id, input.Body.Name, input.Body.Color)
-		if err != nil {
-			if errors.Is(err, service.ErrInvalidTagColor) {
-				return nil, huma.Error422UnprocessableEntity(err.Error())
-			}
-			return nil, huma.Error500InternalServerError("failed to create tag", err)
-		}
-		return &struct{ Body tagBody }{Body: toTagBody(tag)}, nil
-	}, requireAuth(api, auth))
+	}) (*output[tagBody], error) {
+		return respondTag(tags.Create(ctx, currentUser(ctx).ID, input.Body.ID.UUID(), input.Body.Name, input.Body.Color))
+	})
 
-	huma.Get(api, "/tricks/{id}/tags", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{ Body []tagBody }, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		list, err := tags.ListForTrick(ctx, trickID, user.ID)
-		if err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		body := make([]tagBody, len(list))
-		for i, t := range list {
-			body[i] = toTagBody(t)
-		}
-		return &struct{ Body []tagBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "list-trick-tags",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/tags",
+		Summary:     "List the user's tags on a trick",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[[]tagBody], error) {
+		return respondTags(tags.ListForTrick(ctx, input.ID.UUID(), currentUser(ctx).ID))
+	})
 
-	huma.Post(api, "/tricks/{id}/tags/{tagId}", func(ctx context.Context, input *struct {
-		ID    string `path:"id"`
-		TagID string `path:"tagId"`
-	}) (*struct{}, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		tagID, err := parseUUID(input.TagID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if err := tags.AssignToTrick(ctx, trickID, tagID, user.ID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{}{}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "tag-trick",
+		Method:      http.MethodPost,
+		Path:        "/tricks/{id}/tags/{tagId}",
+		Summary:     "Put a tag on a trick",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *trickTagPath) (*struct{}, error) {
+		return done(tags.AssignToTrick(ctx, input.ID.UUID(), input.TagID.UUID(), currentUser(ctx).ID))
+	})
 
-	huma.Delete(api, "/tricks/{id}/tags/{tagId}", func(ctx context.Context, input *struct {
-		ID    string `path:"id"`
-		TagID string `path:"tagId"`
-	}) (*struct{}, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		tagID, err := parseUUID(input.TagID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if err := tags.RemoveFromTrick(ctx, trickID, tagID, user.ID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{}{}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "untag-trick",
+		Method:      http.MethodDelete,
+		Path:        "/tricks/{id}/tags/{tagId}",
+		Summary:     "Take a tag off a trick",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *trickTagPath) (*struct{}, error) {
+		return done(tags.RemoveFromTrick(ctx, input.ID.UUID(), input.TagID.UUID(), currentUser(ctx).ID))
+	})
 
-	huma.Patch(api, "/tags/{id}", func(ctx context.Context, input *struct {
-		ID   string `path:"id"`
+	huma.Register(api, huma.Operation{
+		OperationID: "update-tag",
+		Method:      http.MethodPatch,
+		Path:        "/tags/{id}",
+		Summary:     "Rename or recolor a tag",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
 		Body struct {
 			Name  *string `json:"name,omitempty" minLength:"1" doc:"New tag name"`
 			Color *string `json:"color,omitempty" doc:"A palette color name; empty clears it"`
 		}
-	}) (*struct{ Body tagBody }, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		tag, err := tags.Update(ctx, user.ID, id, service.TagPatch{Name: input.Body.Name, Color: input.Body.Color})
-		if err != nil {
-			if errors.Is(err, service.ErrInvalidTagColor) {
-				return nil, huma.Error422UnprocessableEntity(err.Error())
-			}
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{ Body tagBody }{Body: toTagBody(tag)}, nil
-	}, requireAuth(api, auth))
+	}) (*output[tagBody], error) {
+		return respondTag(tags.Update(ctx, currentUser(ctx).ID, input.ID.UUID(), service.TagPatch{Name: input.Body.Name, Color: input.Body.Color}))
+	})
 
-	huma.Delete(api, "/tags/{id}", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{}, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if err := tags.Delete(ctx, user.ID, id); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{}{}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "delete-tag",
+		Method:      http.MethodDelete,
+		Path:        "/tags/{id}",
+		Summary:     "Delete a tag",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*struct{}, error) {
+		return done(tags.Delete(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
 }

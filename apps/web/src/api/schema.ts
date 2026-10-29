@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List admin feedback */
+        /** List the feedback sent in */
         get: operations["list-admin-feedback"];
         put?: never;
         post?: never;
@@ -29,11 +29,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put admin feedback by ID resolved */
-        put: operations["put-admin-feedback-by-id-resolved"];
+        /** Mark feedback resolved */
+        put: operations["resolve-feedback"];
         post?: never;
-        /** Delete admin feedback by ID resolved */
-        delete: operations["delete-admin-feedback-by-id-resolved"];
+        /** Mark feedback unresolved */
+        delete: operations["reopen-feedback"];
         options?: never;
         head?: never;
         patch?: never;
@@ -46,7 +46,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get admin stats */
+        /** Get the numbers on accounts and activity */
         get: operations["get-admin-stats"];
         put?: never;
         post?: never;
@@ -63,7 +63,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List admin users */
+        /** Search the accounts */
         get: operations["list-admin-users"];
         put?: never;
         post?: never;
@@ -81,11 +81,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put admin users by ID ban */
-        put: operations["put-admin-users-by-id-ban"];
+        /** Ban an account */
+        put: operations["ban-user"];
         post?: never;
-        /** Delete admin users by ID ban */
-        delete: operations["delete-admin-users-by-id-ban"];
+        /** Lift an account's ban */
+        delete: operations["unban-user"];
         options?: never;
         head?: never;
         patch?: never;
@@ -100,8 +100,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post admin users by ID password reset */
-        post: operations["post-admin-users-by-id-password-reset"];
+        /** Give an account a new password */
+        post: operations["reset-user-password"];
         delete?: never;
         options?: never;
         head?: never;
@@ -117,8 +117,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post auth login */
-        post: operations["post-auth-login"];
+        /** Log in */
+        post: operations["login"];
         delete?: never;
         options?: never;
         head?: never;
@@ -134,8 +134,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post auth logout */
-        post: operations["post-auth-logout"];
+        /** Log out */
+        post: operations["logout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -149,8 +149,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get auth me */
-        get: operations["get-auth-me"];
+        /** Get the logged-in user */
+        get: operations["get-current-user"];
         put?: never;
         post?: never;
         delete?: never;
@@ -168,8 +168,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post auth register */
-        post: operations["post-auth-register"];
+        /** Create an account and log in */
+        post: operations["register"];
         delete?: never;
         options?: never;
         head?: never;
@@ -183,7 +183,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get diagram */
+        /** Get the transition diagram as text */
         get: operations["get-diagram"];
         put?: never;
         post?: never;
@@ -200,7 +200,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get diagram grid */
+        /** Get the transition diagram as a grid of cells */
         get: operations["get-diagram-grid"];
         put?: never;
         post?: never;
@@ -217,8 +217,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get diagram path by pattern */
-        get: operations["get-diagram-path-by-pattern"];
+        /** Get the cells a pattern traces through the diagram */
+        get: operations["get-diagram-path"];
         put?: never;
         post?: never;
         delete?: never;
@@ -234,8 +234,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List export practice logs csv */
-        get: operations["list-export-practice-logs-csv"];
+        /** Download every practice log as CSV */
+        get: operations["export-practice-logs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -253,8 +253,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post feedback */
-        post: operations["post-feedback"];
+        /** Send feedback */
+        post: operations["send-feedback"];
         delete?: never;
         options?: never;
         head?: never;
@@ -268,8 +268,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get generate */
-        get: operations["get-generate"];
+        /** Generate siteswaps */
+        get: operations["generate-siteswaps"];
         put?: never;
         post?: never;
         delete?: never;
@@ -285,11 +285,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List goals */
+        /** List the user's goals */
         get: operations["list-goals"];
         put?: never;
-        /** Post goals */
-        post: operations["post-goals"];
+        /** Set a goal on a trick */
+        post: operations["create-goal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -305,8 +305,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post goals batch */
-        post: operations["post-goals-batch"];
+        /** Set goals on many tricks at once */
+        post: operations["set-goals-batch"];
         delete?: never;
         options?: never;
         head?: never;
@@ -323,12 +323,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete goals by ID */
-        delete: operations["delete-goals-by-id"];
+        /** Delete a goal */
+        delete: operations["delete-goal"];
         options?: never;
         head?: never;
-        /** Patch goals by ID */
-        patch: operations["patch-goals-by-id"];
+        /** Change a goal */
+        patch: operations["update-goal"];
         trace?: never;
     };
     "/goals/{id}/achieve": {
@@ -340,10 +340,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post goals by ID achieve */
-        post: operations["post-goals-by-id-achieve"];
-        /** Delete goals by ID achieve */
-        delete: operations["delete-goals-by-id-achieve"];
+        /** Tick a goal off */
+        post: operations["achieve-goal"];
+        /** Take back a goal's tick */
+        delete: operations["unachieve-goal"];
         options?: never;
         head?: never;
         patch?: never;
@@ -356,8 +356,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get graph */
-        get: operations["get-graph"];
+        /** Get the state graph */
+        get: operations["get-state-graph"];
         put?: never;
         post?: never;
         delete?: never;
@@ -390,8 +390,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get graph by pattern */
-        get: operations["get-graph-by-pattern"];
+        /** Get a pattern's state graph */
+        get: operations["get-pattern-state-graph"];
         put?: never;
         post?: never;
         delete?: never;
@@ -407,8 +407,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get health */
-        get: operations["get-health"];
+        /** Check the server is up */
+        get: operations["health"];
         put?: never;
         post?: never;
         delete?: never;
@@ -426,8 +426,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post import practice csv */
-        post: operations["post-import-practice-csv"];
+        /** Import a reviewed practice-records plan */
+        post: operations["import-practice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -443,8 +443,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post import practice csv preview */
-        post: operations["post-import-practice-csv-preview"];
+        /** Read a practice-records CSV and say what importing it would add */
+        post: operations["preview-practice-import"];
         delete?: never;
         options?: never;
         head?: never;
@@ -458,8 +458,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get info by pattern */
-        get: operations["get-info-by-pattern"];
+        /** Analyze a siteswap */
+        get: operations["get-siteswap-info"];
         put?: never;
         post?: never;
         delete?: never;
@@ -475,11 +475,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List lists */
-        get: operations["list-lists"];
+        /** List the user's library: own, followed and built-in lists */
+        get: operations["list-library"];
         put?: never;
-        /** Post lists */
-        post: operations["post-lists"];
+        /** Create a list */
+        post: operations["create-list"];
         delete?: never;
         options?: never;
         head?: never;
@@ -493,8 +493,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get lists discover */
-        get: operations["get-lists-discover"];
+        /** Search the public lists */
+        get: operations["discover-lists"];
         put?: never;
         post?: never;
         delete?: never;
@@ -510,16 +510,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get lists by ID */
-        get: operations["get-lists-by-id"];
+        /** Get a list */
+        get: operations["get-list"];
         put?: never;
         post?: never;
-        /** Delete lists by ID */
-        delete: operations["delete-lists-by-id"];
+        /** Delete a list */
+        delete: operations["delete-list"];
         options?: never;
         head?: never;
-        /** Patch lists by ID */
-        patch: operations["patch-lists-by-id"];
+        /** Change a list's details */
+        patch: operations["update-list"];
         trace?: never;
     };
     "/lists/{id}/follow": {
@@ -530,11 +530,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put lists by ID follow */
-        put: operations["put-lists-by-id-follow"];
+        /** Follow a public list */
+        put: operations["follow-list"];
         post?: never;
-        /** Delete lists by ID follow */
-        delete: operations["delete-lists-by-id-follow"];
+        /** Stop following a list */
+        delete: operations["unfollow-list"];
         options?: never;
         head?: never;
         patch?: never;
@@ -549,8 +549,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post lists by ID fork */
-        post: operations["post-lists-by-id-fork"];
+        /** Copy a list into the user's own */
+        post: operations["fork-list"];
         delete?: never;
         options?: never;
         head?: never;
@@ -565,11 +565,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put lists by ID goals by goal ID */
-        put: operations["put-lists-by-id-goals-by-goal-id"];
+        /** Put a goal on a list */
+        put: operations["add-list-goal"];
         post?: never;
-        /** Delete lists by ID goals by goal ID */
-        delete: operations["delete-lists-by-id-goals-by-goal-id"];
+        /** Take a goal off a list */
+        delete: operations["remove-list-goal"];
         options?: never;
         head?: never;
         patch?: never;
@@ -582,8 +582,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List lists by ID items */
-        get: operations["list-lists-by-id-items"];
+        /** List a list's items in order */
+        get: operations["list-list-items"];
         put?: never;
         post?: never;
         delete?: never;
@@ -600,11 +600,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put lists by ID items by trick ID */
-        put: operations["put-lists-by-id-items-by-trick-id"];
+        /** Put a trick on a list */
+        put: operations["add-list-item"];
         post?: never;
-        /** Delete lists by ID items by trick ID */
-        delete: operations["delete-lists-by-id-items-by-trick-id"];
+        /** Take a trick off a list */
+        delete: operations["remove-list-item"];
         options?: never;
         head?: never;
         patch?: never;
@@ -619,8 +619,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post lists by ID items by trick ID move */
-        post: operations["post-lists-by-id-items-by-trick-id-move"];
+        /** Move an item between two others */
+        post: operations["move-list-item"];
         delete?: never;
         options?: never;
         head?: never;
@@ -636,8 +636,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post lists by ID siteswaps */
-        post: operations["post-lists-by-id-siteswaps"];
+        /** Append patterns to a list */
+        post: operations["add-list-siteswaps"];
         delete?: never;
         options?: never;
         head?: never;
@@ -651,7 +651,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List practice criteria */
+        /** List the user's practice criteria */
         get: operations["list-practice-criteria"];
         put?: never;
         post?: never;
@@ -668,11 +668,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List practice logs */
+        /** Page through the user's logs, newest first */
         get: operations["list-practice-logs"];
         put?: never;
-        /** Post practice logs */
-        post: operations["post-practice-logs"];
+        /** Log practice */
+        post: operations["create-practice-log"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/practice-logs/sessionless": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the logs that belong to no session, oldest first */
+        get: operations["list-sessionless-logs"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -689,12 +706,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete practice logs by ID */
-        delete: operations["delete-practice-logs-by-id"];
+        /** Delete a practice log */
+        delete: operations["delete-practice-log"];
         options?: never;
         head?: never;
-        /** Patch practice logs by ID */
-        patch: operations["patch-practice-logs-by-id"];
+        /** Change a practice log */
+        patch: operations["update-practice-log"];
         trace?: never;
     };
     "/practice-plan-entries/{id}": {
@@ -707,12 +724,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete practice plan entries by ID */
-        delete: operations["delete-practice-plan-entries-by-id"];
+        /** Remove an entry from a plan */
+        delete: operations["delete-plan-entry"];
         options?: never;
         head?: never;
-        /** Patch practice plan entries by ID */
-        patch: operations["patch-practice-plan-entries-by-id"];
+        /** Change a plan entry */
+        patch: operations["update-plan-entry"];
         trace?: never;
     };
     "/practice-plan-entries/{id}/move": {
@@ -724,8 +741,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post practice plan entries by ID move */
-        post: operations["post-practice-plan-entries-by-id-move"];
+        /** Move a plan entry between two others */
+        post: operations["move-plan-entry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -741,8 +758,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post practice plan entries by ID state */
-        post: operations["post-practice-plan-entries-by-id-state"];
+        /** Tick off or skip a plan entry */
+        post: operations["set-plan-entry-state"];
         delete?: never;
         options?: never;
         head?: never;
@@ -756,11 +773,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List practice plans */
+        /** List the user's plans */
         get: operations["list-practice-plans"];
         put?: never;
-        /** Post practice plans */
-        post: operations["post-practice-plans"];
+        /** Plan a session */
+        post: operations["create-practice-plan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -774,8 +791,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get practice plans up next */
-        get: operations["get-practice-plans-up-next"];
+        /** Get the Up next queue */
+        get: operations["get-up-next-plan"];
         put?: never;
         post?: never;
         delete?: never;
@@ -794,12 +811,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete practice plans by ID */
-        delete: operations["delete-practice-plans-by-id"];
+        /** Delete a plan */
+        delete: operations["delete-practice-plan"];
         options?: never;
         head?: never;
-        /** Patch practice plans by ID */
-        patch: operations["patch-practice-plans-by-id"];
+        /** Move a plan to another day */
+        patch: operations["reschedule-practice-plan"];
         trace?: never;
     };
     "/practice-plans/{id}/start": {
@@ -811,8 +828,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post practice plans by ID start */
-        post: operations["post-practice-plans-by-id-start"];
+        /** Start a planned session */
+        post: operations["start-practice-plan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -826,8 +843,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List practice reviews due */
-        get: operations["list-practice-reviews-due"];
+        /** List the tricks due for review */
+        get: operations["list-due-reviews"];
         put?: never;
         post?: never;
         delete?: never;
@@ -843,11 +860,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List practice sessions */
+        /** List the user's practice sessions */
         get: operations["list-practice-sessions"];
         put?: never;
-        /** Post practice sessions */
-        post: operations["post-practice-sessions"];
+        /** Start a practice session */
+        post: operations["create-practice-session"];
         delete?: never;
         options?: never;
         head?: never;
@@ -861,16 +878,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get practice sessions by ID */
-        get: operations["get-practice-sessions-by-id"];
+        /** Get a practice session */
+        get: operations["get-practice-session"];
         put?: never;
         post?: never;
-        /** Delete practice sessions by ID */
-        delete: operations["delete-practice-sessions-by-id"];
+        /** Delete a practice session */
+        delete: operations["delete-practice-session"];
         options?: never;
         head?: never;
-        /** Patch practice sessions by ID */
-        patch: operations["patch-practice-sessions-by-id"];
+        /** Change a session's location or note */
+        patch: operations["update-practice-session"];
         trace?: never;
     };
     "/practice-sessions/{id}/constraints": {
@@ -881,8 +898,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put practice sessions by ID constraints */
-        put: operations["put-practice-sessions-by-id-constraints"];
+        /** Set a session's training constraints */
+        put: operations["set-session-constraints"];
         post?: never;
         delete?: never;
         options?: never;
@@ -903,8 +920,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Patch practice sessions by ID end */
-        patch: operations["patch-practice-sessions-by-id-end"];
+        /** End a practice session */
+        patch: operations["end-practice-session"];
         trace?: never;
     };
     "/practice-sessions/{id}/logs": {
@@ -914,11 +931,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List practice sessions by ID logs */
-        get: operations["list-practice-sessions-by-id-logs"];
+        /** List a session's logs */
+        get: operations["list-session-logs"];
         put?: never;
-        /** Post practice sessions by ID logs */
-        post: operations["post-practice-sessions-by-id-logs"];
+        /** Take logs made without a session into one */
+        post: operations["attach-session-logs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -938,8 +955,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Patch practice sessions by ID pause */
-        patch: operations["patch-practice-sessions-by-id-pause"];
+        /** Pause a practice session */
+        patch: operations["pause-practice-session"];
         trace?: never;
     };
     "/practice-sessions/{id}/plan": {
@@ -949,11 +966,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List practice sessions by ID plan */
-        get: operations["list-practice-sessions-by-id-plan"];
+        /** List a session's plan, with its progress */
+        get: operations["list-plan-entries"];
         put?: never;
-        /** Post practice sessions by ID plan */
-        post: operations["post-practice-sessions-by-id-plan"];
+        /** Add an entry to a session's plan */
+        post: operations["add-plan-entry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -969,8 +986,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post practice sessions by ID plan fill review slots */
-        post: operations["post-practice-sessions-by-id-plan-fill-review-slots"];
+        /** Fill a plan's review slots from the queue */
+        post: operations["fill-review-slots"];
         delete?: never;
         options?: never;
         head?: never;
@@ -986,8 +1003,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post practice sessions by ID plan sort */
-        post: operations["post-practice-sessions-by-id-plan-sort"];
+        /** Order a session's plan as a warmup */
+        post: operations["sort-plan-entries"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1007,8 +1024,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Patch practice sessions by ID resume */
-        patch: operations["patch-practice-sessions-by-id-resume"];
+        /** Resume a paused practice session */
+        patch: operations["resume-practice-session"];
         trace?: never;
     };
     "/practice-sessions/{id}/times": {
@@ -1024,8 +1041,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Patch practice sessions by ID times */
-        patch: operations["patch-practice-sessions-by-id-times"];
+        /** Correct when a session started and ended */
+        patch: operations["update-session-times"];
         trace?: never;
     };
     "/practice-template-entries/{id}": {
@@ -1038,12 +1055,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete practice template entries by ID */
-        delete: operations["delete-practice-template-entries-by-id"];
+        /** Remove an entry from a template */
+        delete: operations["delete-template-entry"];
         options?: never;
         head?: never;
-        /** Patch practice template entries by ID */
-        patch: operations["patch-practice-template-entries-by-id"];
+        /** Change a template entry */
+        patch: operations["update-template-entry"];
         trace?: never;
     };
     "/practice-template-entries/{id}/move": {
@@ -1055,8 +1072,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post practice template entries by ID move */
-        post: operations["post-practice-template-entries-by-id-move"];
+        /** Move a template entry between two others */
+        post: operations["move-template-entry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1070,11 +1087,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List practice templates */
+        /** List the user's templates */
         get: operations["list-practice-templates"];
         put?: never;
-        /** Post practice templates */
-        post: operations["post-practice-templates"];
+        /** Create a template */
+        post: operations["create-practice-template"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1088,16 +1105,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get practice templates by ID */
-        get: operations["get-practice-templates-by-id"];
+        /** Get a template */
+        get: operations["get-practice-template"];
         put?: never;
         post?: never;
-        /** Delete practice templates by ID */
-        delete: operations["delete-practice-templates-by-id"];
+        /** Delete a template */
+        delete: operations["delete-practice-template"];
         options?: never;
         head?: never;
-        /** Patch practice templates by ID */
-        patch: operations["patch-practice-templates-by-id"];
+        /** Change a template's details */
+        patch: operations["update-practice-template"];
         trace?: never;
     };
     "/practice-templates/{id}/constraints": {
@@ -1108,8 +1125,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put practice templates by ID constraints */
-        put: operations["put-practice-templates-by-id-constraints"];
+        /** Set a template's training constraints */
+        put: operations["set-template-constraints"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1124,11 +1141,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List practice templates by ID entries */
-        get: operations["list-practice-templates-by-id-entries"];
+        /** List a template's entries */
+        get: operations["list-template-entries"];
         put?: never;
-        /** Post practice templates by ID entries */
-        post: operations["post-practice-templates-by-id-entries"];
+        /** Add an entry to a template */
+        post: operations["add-template-entry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1144,8 +1161,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post practice templates by ID plan */
-        post: operations["post-practice-templates-by-id-plan"];
+        /** Plan a session from a template */
+        post: operations["stamp-practice-template"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1159,15 +1176,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get settings */
+        /** Get the user's settings */
         get: operations["get-settings"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Patch settings */
-        patch: operations["patch-settings"];
+        /** Change the user's settings */
+        patch: operations["update-settings"];
         trace?: never;
     };
     "/stats/activity": {
@@ -1177,8 +1194,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get stats activity */
-        get: operations["get-stats-activity"];
+        /** Get practice per day, the streak, and the goals achieved */
+        get: operations["get-activity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1194,7 +1211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get stats summary */
+        /** Get totals across all of the user's practice */
         get: operations["get-stats-summary"];
         put?: never;
         post?: never;
@@ -1211,11 +1228,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tags */
+        /** List the user's tags */
         get: operations["list-tags"];
         put?: never;
-        /** Post tags */
-        post: operations["post-tags"];
+        /** Create a tag */
+        post: operations["create-tag"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1229,8 +1246,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tags assignments */
-        get: operations["list-tags-assignments"];
+        /** List which tags are on which tricks */
+        get: operations["list-tag-assignments"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1249,12 +1266,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete tags by ID */
-        delete: operations["delete-tags-by-id"];
+        /** Delete a tag */
+        delete: operations["delete-tag"];
         options?: never;
         head?: never;
-        /** Patch tags by ID */
-        patch: operations["patch-tags-by-id"];
+        /** Rename or recolor a tag */
+        patch: operations["update-tag"];
         trace?: never;
     };
     "/tricks": {
@@ -1264,11 +1281,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tricks */
+        /** List the tricks the user owns or can read */
         get: operations["list-tricks"];
         put?: never;
-        /** Post tricks */
-        post: operations["post-tricks"];
+        /** Create a trick */
+        post: operations["create-trick"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1282,8 +1299,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tricks duplicates */
-        get: operations["list-tricks-duplicates"];
+        /** List the user's tricks that share a pattern */
+        get: operations["list-duplicate-tricks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1299,8 +1316,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get tricks for siteswap */
-        get: operations["get-tricks-for-siteswap"];
+        /** Find the user's trick for a siteswap */
+        get: operations["find-trick-for-siteswap"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1316,8 +1333,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get tricks graph */
-        get: operations["get-tricks-graph"];
+        /** Get the graph of references between tricks */
+        get: operations["get-trick-graph"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1333,8 +1350,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tricks least recent */
-        get: operations["list-tricks-least-recent"];
+        /** List tricks by how long ago they were practiced */
+        get: operations["list-least-recent-tricks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1350,8 +1367,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get tricks same pattern */
-        get: operations["get-tricks-same-pattern"];
+        /** List the user's tricks for a siteswap's pattern */
+        get: operations["list-same-pattern-tricks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1367,17 +1384,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get tricks by ID */
-        get: operations["get-tricks-by-id"];
-        /** Put tricks by ID */
-        put: operations["put-tricks-by-id"];
+        /** Get a trick */
+        get: operations["get-trick"];
+        /** Replace a trick's details */
+        put: operations["update-trick"];
         post?: never;
-        /** Delete tricks by ID */
-        delete: operations["delete-tricks-by-id"];
+        /** Delete a trick */
+        delete: operations["delete-trick"];
         options?: never;
         head?: never;
-        /** Patch tricks by ID */
-        patch: operations["patch-tricks-by-id"];
+        /** Rename a trick */
+        patch: operations["rename-trick"];
         trace?: never;
     };
     "/tricks/{id}/copy": {
@@ -1389,8 +1406,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post tricks by ID copy */
-        post: operations["post-tricks-by-id-copy"];
+        /** Copy a trick into the user's own */
+        post: operations["copy-trick"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1404,13 +1421,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get tricks by ID criterion */
-        get: operations["get-tricks-by-id-criterion"];
-        /** Put tricks by ID criterion */
-        put: operations["put-tricks-by-id-criterion"];
+        /** Get a trick's practice criterion */
+        get: operations["get-trick-criterion"];
+        /** Set a trick's practice criterion */
+        put: operations["set-trick-criterion"];
         post?: never;
-        /** Delete tricks by ID criterion */
-        delete: operations["delete-tricks-by-id-criterion"];
+        /** Remove a trick's practice criterion */
+        delete: operations["delete-trick-criterion"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1423,8 +1440,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get tricks by ID criterion suggestion */
-        get: operations["get-tricks-by-id-criterion-suggestion"];
+        /** Suggest a criterion from the user's logs */
+        get: operations["suggest-trick-criterion"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1440,11 +1457,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tricks by ID links */
-        get: operations["list-tricks-by-id-links"];
+        /** List a trick's links */
+        get: operations["list-trick-links"];
         put?: never;
-        /** Post tricks by ID links */
-        post: operations["post-tricks-by-id-links"];
+        /** Add a link to a trick */
+        post: operations["add-trick-link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1461,8 +1478,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete tricks by ID links by link ID */
-        delete: operations["delete-tricks-by-id-links-by-link-id"];
+        /** Remove a link from a trick */
+        delete: operations["delete-trick-link"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1475,8 +1492,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tricks by ID lists */
-        get: operations["list-tricks-by-id-lists"];
+        /** List the user's lists that hold a trick */
+        get: operations["list-lists-with-trick"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tricks/{id}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the user's latest logs of a trick */
+        get: operations["list-trick-logs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1494,8 +1528,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post tricks by ID merge */
-        post: operations["post-tricks-by-id-merge"];
+        /** Merge tricks into this one */
+        post: operations["merge-tricks"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1509,10 +1543,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get tricks by ID note */
-        get: operations["get-tricks-by-id-note"];
-        /** Put tricks by ID note */
-        put: operations["put-tricks-by-id-note"];
+        /** Get the user's private note on a trick */
+        get: operations["get-trick-note"];
+        /** Set the user's private note on a trick */
+        put: operations["set-trick-note"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1527,8 +1561,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get tricks by ID pattern */
-        get: operations["get-tricks-by-id-pattern"];
+        /** Get the record over every trick for a trick's pattern */
+        get: operations["get-trick-pattern-stats"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1544,13 +1578,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get tricks by ID rate */
-        get: operations["get-tricks-by-id-rate"];
-        /** Put tricks by ID rate */
-        put: operations["put-tricks-by-id-rate"];
+        /** Get a trick's catches-per-minute rate */
+        get: operations["get-trick-rate"];
+        /** Set the user's own rate for a trick */
+        put: operations["set-trick-rate"];
         post?: never;
-        /** Delete tricks by ID rate */
-        delete: operations["delete-tricks-by-id-rate"];
+        /** Clear the user's own rate for a trick */
+        delete: operations["clear-trick-rate"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1563,11 +1597,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tricks by ID references */
-        get: operations["list-tricks-by-id-references"];
+        /** List the references to and from a trick */
+        get: operations["list-trick-references"];
         put?: never;
-        /** Post tricks by ID references */
-        post: operations["post-tricks-by-id-references"];
+        /** Refer from a trick to another */
+        post: operations["add-trick-reference"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1584,8 +1618,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete tricks by ID references by ref ID */
-        delete: operations["delete-tricks-by-id-references-by-ref-id"];
+        /** Remove a reference from a trick */
+        delete: operations["delete-trick-reference"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1598,8 +1632,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get tricks by ID review */
-        get: operations["get-tricks-by-id-review"];
+        /** Get a trick's review schedule and history */
+        get: operations["get-trick-review"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1617,8 +1651,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post tricks by ID review grade */
-        post: operations["post-tricks-by-id-review-grade"];
+        /** Grade a trick by hand */
+        post: operations["grade-trick-review"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1633,8 +1667,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put tricks by ID review opt out */
-        put: operations["put-tricks-by-id-review-opt-out"];
+        /** Take a trick out of review, or back in */
+        put: operations["set-trick-review-opt-out"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1650,11 +1684,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put tricks by ID snooze */
-        put: operations["put-tricks-by-id-snooze"];
+        /** Hide a trick from the practice suggestions for a while */
+        put: operations["snooze-trick"];
         post?: never;
-        /** Delete tricks by ID snooze */
-        delete: operations["delete-tricks-by-id-snooze"];
+        /** Bring a snoozed trick back into the suggestions */
+        delete: operations["unsnooze-trick"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1667,8 +1701,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tricks by ID stats */
-        get: operations["list-tricks-by-id-stats"];
+        /** Get the user's stats for a trick, per metric */
+        get: operations["get-trick-stats"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1684,8 +1718,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tricks by ID tags */
-        get: operations["list-tricks-by-id-tags"];
+        /** List the user's tags on a trick */
+        get: operations["list-trick-tags"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1703,10 +1737,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post tricks by ID tags by tag ID */
-        post: operations["post-tricks-by-id-tags-by-tag-id"];
-        /** Delete tricks by ID tags by tag ID */
-        delete: operations["delete-tricks-by-id-tags-by-tag-id"];
+        /** Put a tag on a trick */
+        post: operations["tag-trick"];
+        /** Take a tag off a trick */
+        delete: operations["untag-trick"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1719,11 +1753,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List trivia */
+        /** List the facts about a pattern */
         get: operations["list-trivia"];
         put?: never;
-        /** Post trivia */
-        post: operations["post-trivia"];
+        /** Add a fact about a pattern */
+        post: operations["create-trivia"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1738,11 +1772,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put trivia by ID */
-        put: operations["put-trivia-by-id"];
+        /** Change a fact */
+        put: operations["update-trivia"];
         post?: never;
-        /** Delete trivia by ID */
-        delete: operations["delete-trivia-by-id"];
+        /** Delete a fact */
+        delete: operations["delete-trivia"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1752,6 +1786,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AchieveGoalRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AchieveGoalRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description When it was achieved, if not just now
+             */
+            achievedAt?: string;
+        };
         AchievedGoalBody: {
             /** @description Local date the goal was achieved, YYYY-MM-DD */
             date: string;
@@ -1770,6 +1817,16 @@ export interface components {
             days: components["schemas"]["DayActivityBody"][];
             streak: components["schemas"]["StreakBody"];
         };
+        AddListSiteswapsRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AddListSiteswapsRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Patterns to append, in order */
+            notations: string[] | null;
+        };
         AddSiteswapsBody: {
             /**
              * Format: uri
@@ -1785,10 +1842,49 @@ export interface components {
             /** @description Appended patterns that went in as one of the user's named tricks for that siteswap */
             reused: components["schemas"]["ReusedTrickBody"][];
         };
+        AddTrickLinkRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AddTrickLinkRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "source" | "media";
+            label?: string;
+            /** Format: uri */
+            url: string;
+        };
+        AddTrickReferenceRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AddTrickReferenceRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "variation" | "prerequisite" | "related";
+            /**
+             * Format: uuid
+             * @description The trick referred to; must be readable by the current user
+             */
+            toTrickId: string;
+        };
         AdminFeedbackBody: {
             createdAt: string;
             /** @description The address a sender without an account left, if any */
             email: string | null;
+            /** Format: uuid */
             id: string;
             message: string;
             page: string;
@@ -1845,6 +1941,7 @@ export interface components {
             bannedAt: string | null;
             createdAt: string;
             email: string;
+            /** Format: uuid */
             id: string;
             isAdmin: boolean;
             lastSeenAt: string | null;
@@ -1856,6 +1953,16 @@ export interface components {
             /** Format: int64 */
             tricks: number;
             username: string;
+        };
+        AttachSessionLogsRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AttachSessionLogsRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Logs of the user's that belong to no session */
+            logIds: string[] | null;
         };
         BarBody: {
             /**
@@ -1890,6 +1997,220 @@ export interface components {
             /** Format: double */
             value: number;
         };
+        CopyTrickRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CopyTrickRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7 for the copy
+             */
+            id: string;
+        };
+        CreateGoalInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CreateGoalInputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            deadline?: string;
+            /** @description Instead of a stat target: a custom goal's text, which only the user ticks off */
+            description?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description A list of the user's the goal belongs to; its trick joins the list
+             */
+            listId?: string;
+            /**
+             * @description A stat goal's metric, with stat and target; omit all three for a custom goal
+             * @enum {string}
+             */
+            metric?: "catches" | "duration";
+            /**
+             * @description Count only the logs on this hand
+             * @enum {string}
+             */
+            side?: "left" | "right";
+            /** @enum {string} */
+            stat?: "best" | "mean" | "total";
+            /** Format: double */
+            target?: number;
+            /** Format: uuid */
+            trickId: string;
+            /** Format: int32 */
+            windowSessions?: number;
+        };
+        CreateListRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CreateListRequest.json
+             */
+            readonly $schema?: string;
+            description?: string;
+            icon?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            name: string;
+            /**
+             * @default private
+             * @enum {string}
+             */
+            visibility: "private" | "shared" | "public";
+        };
+        CreatePracticeLogRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CreatePracticeLogRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int32 */
+            attempts: number;
+            /**
+             * Format: double
+             * @description On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)
+             */
+            durationSeconds?: number;
+            /** @enum {string} */
+            grain: "observation" | "summary";
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            /** Format: double */
+            maxValue?: number;
+            /** @enum {string} */
+            metric: "catches" | "duration";
+            /** Format: double */
+            minValue?: number;
+            /** Format: date-time */
+            performedAt: string;
+            /** Format: uuid */
+            sessionId?: string;
+            /**
+             * @description The hand a one-sided (even period) pattern was done on
+             * @enum {string}
+             */
+            side?: "left" | "right";
+            /** Format: double */
+            sumValue?: number;
+            /** Format: uuid */
+            trickId: string;
+        };
+        CreatePracticePlanRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CreatePracticePlanRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            location?: string;
+            note?: string;
+            /** @description Local day YYYY-MM-DD; omit for the Up next queue */
+            scheduledFor?: string;
+        };
+        CreatePracticeSessionRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CreatePracticeSessionRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            location?: string;
+            note?: string;
+            /** Format: date-time */
+            startedAt: string;
+        };
+        CreateTagRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CreateTagRequest.json
+             */
+            readonly $schema?: string;
+            /** @description A palette color name; omitted lets the app derive one */
+            color?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            /** @description Tag name */
+            name: string;
+        };
+        CreateTemplateInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CreateTemplateInputBody.json
+             */
+            readonly $schema?: string;
+            description?: string;
+            /**
+             * Format: uuid
+             * @description One trick entry per item of this list
+             */
+            fromListId?: string;
+            /**
+             * Format: uuid
+             * @description Copy the entries of this session's plan
+             */
+            fromSessionId?: string;
+            icon?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            name: string;
+        };
+        CreateTrickRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CreateTrickRequest.json
+             */
+            readonly $schema?: string;
+            description?: string;
+            /** Format: int32 */
+            difficulty?: number;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            /** @description Trick name; a trick needs a name, a siteswap, or both */
+            name?: string;
+            /** Format: int32 */
+            numProps?: number;
+            /** @description Siteswap notation; empty for none */
+            siteswap?: string;
+        };
         CredentialsInputBody: {
             /**
              * Format: uri
@@ -1913,8 +2234,35 @@ export interface components {
              */
             readonly $schema?: string;
             bar: components["schemas"]["BarBody"];
+            /** Format: uuid */
             id: string;
+            /** Format: uuid */
             trickId: string;
+        };
+        CriterionSuggestionBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/CriterionSuggestionBody.json
+             */
+            readonly $schema?: string;
+            /** @description Null when there is too little logged to suggest one */
+            bar: components["schemas"]["BarBody"];
+            /**
+             * Format: double
+             * @description The user's best ever, for context
+             */
+            best: number | null;
+            /**
+             * Format: int64
+             * @description How many sessions the suggestion is read from
+             */
+            sessions: number;
+            /**
+             * Format: double
+             * @description The median of their per-session bests
+             */
+            typical: number | null;
         };
         DayActivityBody: {
             /** @description Local date, YYYY-MM-DD */
@@ -2053,6 +2401,46 @@ export interface components {
             lastReviewedAt: string | null;
             trick: components["schemas"]["TrickBody"];
         };
+        EndPracticeSessionRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/EndPracticeSessionRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            endedAt: string;
+        };
+        EntryMoveBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/EntryMoveBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description The entry it goes after; null for the top
+             */
+            afterId: string | null;
+            /**
+             * Format: uuid
+             * @description The entry it goes before; null for the bottom
+             */
+            beforeId: string | null;
+        };
+        EntryUpdateBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/EntryUpdateBody.json
+             */
+            readonly $schema?: string;
+            alarm?: boolean;
+            /** @description Null clears the override, so the trick's criterion applies again */
+            bar: components["schemas"]["BarBody"];
+            note: string | null;
+        };
         ErrorDetail: {
             /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
             location?: string;
@@ -2109,7 +2497,10 @@ export interface components {
             readonly $schema?: string;
             /** @description Where to answer, for a sender without an account; ignored when signed in */
             email?: string;
-            /** @description Client-generated UUIDv7 */
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
             id: string;
             message: string;
             /** @description The app page it was sent from, e.g. /help */
@@ -2119,6 +2510,19 @@ export interface components {
             Multiplex: boolean;
             Passing: boolean;
             Sync: boolean;
+        };
+        ForkListRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ForkListRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7 for the copy
+             */
+            id: string;
         };
         GenerateResult: {
             /**
@@ -2153,41 +2557,6 @@ export interface components {
              */
             truncated?: boolean;
         };
-        "Get-tricks-by-id-criterion-suggestionResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Get-tricks-by-id-criterion-suggestionResponse.json
-             */
-            readonly $schema?: string;
-            /** @description Null when there is too little logged to suggest one */
-            bar: components["schemas"]["BarBody"];
-            /**
-             * Format: double
-             * @description The user's best ever, for context
-             */
-            best: number | null;
-            /**
-             * Format: int64
-             * @description How many sessions the suggestion is read from
-             */
-            sessions: number;
-            /**
-             * Format: double
-             * @description The median of their per-session bests
-             */
-            typical: number | null;
-        };
-        "Get-tricks-for-siteswapResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Get-tricks-for-siteswapResponse.json
-             */
-            readonly $schema?: string;
-            /** @description Absent when the user has no trick for this pattern */
-            trick?: components["schemas"]["TrickBody"];
-        };
         GoalBody: {
             /**
              * Format: uri
@@ -2212,8 +2581,12 @@ export interface components {
             description: string | null;
             /** @description The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203) */
             estimated: boolean;
+            /** Format: uuid */
             id: string;
-            /** @description The list this goal belongs to, null when it stands on its trick alone */
+            /**
+             * Format: uuid
+             * @description The list this goal belongs to, null when it stands on its trick alone
+             */
             listId: string | null;
             /**
              * @description A stat goal's metric; null for a custom goal
@@ -2243,6 +2616,7 @@ export interface components {
              */
             target: number | null;
             trick: components["schemas"]["GoalTrickBody"];
+            /** Format: uuid */
             trickId: string;
             updatedAt: string;
             /** Format: int32 */
@@ -2251,6 +2625,21 @@ export interface components {
         GoalTrickBody: {
             name: string | null;
             siteswap: string | null;
+        };
+        GradeTrickReviewRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/GradeTrickReviewRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            grade: "fail" | "hard" | "good" | "easy";
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7 for the grading
+             */
+            id: string;
         };
         GraphEdge: {
             /**
@@ -2343,6 +2732,17 @@ export interface components {
             skipped: components["schemas"]["ImportSkipBody"][];
             tricks: components["schemas"]["ImportTrickBody"][];
         };
+        ImportPracticeRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ImportPracticeRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Tag for the new tricks, created if the user has none of that name; empty for none */
+            tag?: string;
+            tricks: components["schemas"]["ImportTrickBody"][] | null;
+        };
         ImportResultBody: {
             /**
              * Format: uri
@@ -2369,7 +2769,10 @@ export interface components {
         };
         ImportTrickBody: {
             existingName?: string;
-            /** @description The user's trick the records go to; absent to create a new trick */
+            /**
+             * Format: uuid
+             * @description The user's trick the records go to; absent to create a new trick
+             */
             existingTrickId?: string;
             logs: components["schemas"]["ImportLogBody"][];
             name: string;
@@ -2383,7 +2786,10 @@ export interface components {
         Item: {
             /** @description A custom goal's text */
             description?: string;
-            /** @description Client-generated UUIDv7, used if the goal is created */
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7, used if the goal is created
+             */
             id: string;
             /** @description Instead of trickId: the user's trick for this siteswap (or a rotation of it), created if they have none */
             siteswap?: string;
@@ -2392,7 +2798,10 @@ export interface components {
              * @description A stat goal's target
              */
             target?: number;
-            /** @description The trick the goal is on */
+            /**
+             * Format: uuid
+             * @description The trick the goal is on
+             */
             trickId?: string;
         };
         LinkBody: {
@@ -2402,6 +2811,7 @@ export interface components {
              * @example /api/v1/schemas/LinkBody.json
              */
             readonly $schema?: string;
+            /** Format: uuid */
             id: string;
             /**
              * @description source: where the trick is documented or taught; media: an animation or video of it
@@ -2435,6 +2845,7 @@ export interface components {
             goals: components["schemas"]["GoalBody"][];
             /** @description A Phosphor icon name, or a single emoji shown as it is */
             icon: string | null;
+            /** Format: uuid */
             id: string;
             /** Format: int64 */
             itemCount: number;
@@ -2468,6 +2879,7 @@ export interface components {
             trick: components["schemas"]["TrickBody"];
         };
         ListRefBody: {
+            /** Format: uuid */
             id: string;
             name: string;
         };
@@ -2480,8 +2892,30 @@ export interface components {
             readonly $schema?: string;
             /** @description User email */
             email: string;
-            /** @description User id */
+            /**
+             * Format: uuid
+             * @description User id
+             */
             id: string;
+        };
+        MergeTricksRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/MergeTricksRequest.json
+             */
+            readonly $schema?: string;
+            description?: string;
+            /** Format: int32 */
+            difficulty?: number;
+            /** @description Trick name; a trick needs a name, a siteswap, or both */
+            name?: string;
+            /** Format: int32 */
+            numProps?: number;
+            /** @description Siteswap notation; empty for none */
+            siteswap?: string;
+            /** @description The tricks merged into it, deleted afterwards */
+            sources: string[] | null;
         };
         MetricStatsBody: {
             /** Format: double */
@@ -2511,6 +2945,43 @@ export interface components {
              */
             totalValue: number | null;
         };
+        MoveListItemRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/MoveListItemRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Position of the item it should follow; omit to move to the start */
+            after?: string;
+            /** @description Position of the item it should precede; omit to move to the end */
+            before?: string;
+        };
+        NewEntryBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/NewEntryBody.json
+             */
+            readonly $schema?: string;
+            /** @description Only a total-duration bar can ring */
+            alarm?: boolean;
+            /** @description This entry's own bar; omit to use the trick's criterion */
+            bar?: components["schemas"]["BarBody"];
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            /**
+             * @default trick
+             * @enum {string}
+             */
+            kind: "trick" | "note" | "review_slot";
+            note?: string;
+            /** Format: uuid */
+            trickId?: string;
+        };
         NoteBody: {
             /**
              * Format: uri
@@ -2526,211 +2997,15 @@ export interface components {
             note: string | null;
             updatedAt: string | null;
         };
-        "Patch-goals-by-idRequest": {
+        PasswordBody: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-goals-by-idRequest.json
+             * @example /api/v1/schemas/PasswordBody.json
              */
             readonly $schema?: string;
-            /** Format: date-time */
-            deadline?: string;
-            /** @description A custom goal's new text */
-            description?: string;
-            /** @description Make the goal a milestone, or a plain goal again; omitted leaves it. Refused with 409 while the user has 5 milestones not yet achieved */
-            milestone?: boolean;
-            /**
-             * @description A stat goal's new stat and target
-             * @enum {string}
-             */
-            stat?: "best" | "mean" | "total";
-            /** Format: double */
-            target?: number;
-            /** Format: int32 */
-            windowSessions?: number;
-        };
-        "Patch-lists-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-lists-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Empty clears it */
-            description?: string;
-            /** @description Empty clears it */
-            icon?: string;
-            name?: string;
-            /** @enum {string} */
-            visibility?: "private" | "shared" | "public";
-        };
-        "Patch-practice-logs-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-logs-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** Format: int32 */
-            attempts: number;
-            /**
-             * Format: double
-             * @description On a catches log: the run's time; left out, the log measures catches only
-             */
-            durationSeconds?: number;
-            /** Format: double */
-            maxValue?: number;
-            /** Format: double */
-            minValue?: number;
-            /** Format: date-time */
-            performedAt: string;
-            /** Format: double */
-            sumValue?: number;
-        };
-        "Patch-practice-plan-entries-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-plan-entries-by-idRequest.json
-             */
-            readonly $schema?: string;
-            alarm?: boolean;
-            /** @description Null clears the override, so the trick's criterion applies again */
-            bar: components["schemas"]["BarBody"];
-            note: string | null;
-        };
-        "Patch-practice-plans-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-plans-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Local day YYYY-MM-DD; null moves the plan back to the Up next queue */
-            scheduledFor: string | null;
-        };
-        "Patch-practice-sessions-by-id-endRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-sessions-by-id-endRequest.json
-             */
-            readonly $schema?: string;
-            /** Format: date-time */
-            endedAt: string;
-        };
-        "Patch-practice-sessions-by-id-pauseRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-sessions-by-id-pauseRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: date-time
-             * @description When the session was paused or resumed
-             */
-            at: string;
-        };
-        "Patch-practice-sessions-by-id-resumeRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-sessions-by-id-resumeRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: date-time
-             * @description When the session was paused or resumed
-             */
-            at: string;
-        };
-        "Patch-practice-sessions-by-id-timesRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-sessions-by-id-timesRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: date-time
-             * @description Required for an ended session, absent for a running one
-             */
-            endedAt?: string;
-            /** Format: date-time */
-            startedAt: string;
-        };
-        "Patch-practice-sessions-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-sessions-by-idRequest.json
-             */
-            readonly $schema?: string;
-            location?: string;
-            note?: string;
-        };
-        "Patch-practice-template-entries-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-template-entries-by-idRequest.json
-             */
-            readonly $schema?: string;
-            alarm?: boolean;
-            /** @description Null clears the override, so the trick's criterion applies again */
-            bar: components["schemas"]["BarBody"];
-            note: string | null;
-        };
-        "Patch-practice-templates-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-practice-templates-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Null clears it */
-            description: string | null;
-            /** @description Null clears it */
-            icon: string | null;
-            name: string;
-        };
-        "Patch-settingsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-settingsRequest.json
-             */
-            readonly $schema?: string;
-            /** @enum {string} */
-            colorScheme?: "auto" | "light" | "dark";
-            newsEmails?: boolean;
-            practiceReminders?: boolean;
-            /** Format: int32 */
-            snoozeDays?: number;
-            tourCompleted?: boolean;
-        };
-        "Patch-tags-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-tags-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @description A palette color name; empty clears it */
-            color?: string;
-            /** @description New tag name */
-            name?: string;
-        };
-        "Patch-tricks-by-idRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Patch-tricks-by-idRequest.json
-             */
-            readonly $schema?: string;
-            /** @description New trick name */
-            name: string;
+            /** @description The new password, shown only this once */
+            password: string;
         };
         PatternCondition: {
             field: string;
@@ -2770,6 +3045,19 @@ export interface components {
             /** @description The user's other tricks for this pattern */
             tricks: components["schemas"]["TrickBody"][];
         };
+        PausePracticeSessionRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/PausePracticeSessionRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description When the session was paused or resumed
+             */
+            at: string;
+        };
         PeriodConstraint: {
             /** @enum {string} */
             mode: "range" | "values";
@@ -2788,11 +3076,15 @@ export interface components {
             /** @description What the plan's suggestions keep to (#147); absent for none */
             constraints?: components["schemas"]["TrickConstraints"];
             createdAt: string;
+            /** Format: uuid */
             id: string;
             location: string | null;
             note: string | null;
             scheduledFor: string | null;
-            /** @description The template this plan was stamped from, if any */
+            /**
+             * Format: uuid
+             * @description The template this plan was stamped from, if any
+             */
             templateId: string | null;
             updatedAt: string;
         };
@@ -2815,6 +3107,7 @@ export interface components {
             done: boolean;
             /** @description The bar is this entry's own, not the trick's criterion */
             fromOverride: boolean;
+            /** Format: uuid */
             id: string;
             /** @description The bar is a budget to stay under rather than a target */
             isLimit: boolean | null;
@@ -2829,459 +3122,17 @@ export interface components {
             /** Format: double */
             ringsAt: number | null;
             skippedAt: string | null;
+            /** Format: uuid */
             trickId: string | null;
         };
-        "Post-admin-users-by-id-password-resetResponse": {
+        PositionBody: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-admin-users-by-id-password-resetResponse.json
-             */
-            readonly $schema?: string;
-            /** @description The new password, shown only this once */
-            password: string;
-        };
-        "Post-goals-batchRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-goals-batchRequest.json
-             */
-            readonly $schema?: string;
-            items: components["schemas"]["Item"][] | null;
-            /** @description A list of the user's to put every goal on; the tricks join the list */
-            listId?: string;
-            /**
-             * @description The stat goals' metric, with stat; omit both for custom goals
-             * @enum {string}
-             */
-            metric?: "catches" | "duration";
-            /** @description Take every other goal off the list (they stay on their tricks) */
-            replaceListGoals?: boolean;
-            /** @enum {string} */
-            stat?: "best" | "mean" | "total";
-        };
-        "Post-goals-by-id-achieveRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-goals-by-id-achieveRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: date-time
-             * @description When it was achieved, if not just now
-             */
-            achievedAt?: string;
-        };
-        "Post-goalsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-goalsRequest.json
-             */
-            readonly $schema?: string;
-            /** Format: date-time */
-            deadline?: string;
-            /** @description Instead of a stat target: a custom goal's text, which only the user ticks off */
-            description?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** @description A list of the user's the goal belongs to; its trick joins the list */
-            listId?: string;
-            /**
-             * @description A stat goal's metric, with stat and target; omit all three for a custom goal
-             * @enum {string}
-             */
-            metric?: "catches" | "duration";
-            /**
-             * @description Count only the logs on this hand
-             * @enum {string}
-             */
-            side?: "left" | "right";
-            /** @enum {string} */
-            stat?: "best" | "mean" | "total";
-            /** Format: double */
-            target?: number;
-            trickId: string;
-            /** Format: int32 */
-            windowSessions?: number;
-        };
-        "Post-import-practice-csv-previewRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-import-practice-csv-previewRequest.json
-             */
-            readonly $schema?: string;
-            /** @description The CSV file's contents */
-            csv: string;
-            /** @description IANA time zone the records' dates are in; UTC by default */
-            tz?: string;
-        };
-        "Post-import-practice-csvRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-import-practice-csvRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Tag for the new tricks, created if the user has none of that name; empty for none */
-            tag?: string;
-            tricks: components["schemas"]["ImportTrickBody"][] | null;
-        };
-        "Post-lists-by-id-forkRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-lists-by-id-forkRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 for the copy */
-            id: string;
-        };
-        "Post-lists-by-id-items-by-trick-id-moveRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-lists-by-id-items-by-trick-id-moveRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Position of the item it should follow; omit to move to the start */
-            after?: string;
-            /** @description Position of the item it should precede; omit to move to the end */
-            before?: string;
-        };
-        "Post-lists-by-id-items-by-trick-id-moveResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-lists-by-id-items-by-trick-id-moveResponse.json
+             * @example /api/v1/schemas/PositionBody.json
              */
             readonly $schema?: string;
             position: string;
-        };
-        "Post-lists-by-id-siteswapsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-lists-by-id-siteswapsRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Patterns to append, in order */
-            notations: string[] | null;
-        };
-        "Post-listsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-listsRequest.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            icon?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            name: string;
-            /**
-             * @default private
-             * @enum {string}
-             */
-            visibility: "private" | "shared" | "public";
-        };
-        "Post-practice-logsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-logsRequest.json
-             */
-            readonly $schema?: string;
-            /** Format: int32 */
-            attempts: number;
-            /**
-             * Format: double
-             * @description On a catches log: the time the run took as well, in seconds, for a run measured both ways (#203)
-             */
-            durationSeconds?: number;
-            /** @enum {string} */
-            grain: "observation" | "summary";
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** Format: double */
-            maxValue?: number;
-            /** @enum {string} */
-            metric: "catches" | "duration";
-            /** Format: double */
-            minValue?: number;
-            /** Format: date-time */
-            performedAt: string;
-            sessionId?: string;
-            /**
-             * @description The hand a one-sided (even period) pattern was done on
-             * @enum {string}
-             */
-            side?: "left" | "right";
-            /** Format: double */
-            sumValue?: number;
-            trickId: string;
-        };
-        "Post-practice-plan-entries-by-id-moveRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-plan-entries-by-id-moveRequest.json
-             */
-            readonly $schema?: string;
-            /** @description The entry it goes after; null for the top of the plan */
-            afterId: string | null;
-            /** @description The entry it goes before; null for the bottom */
-            beforeId: string | null;
-        };
-        "Post-practice-plan-entries-by-id-stateRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-plan-entries-by-id-stateRequest.json
-             */
-            readonly $schema?: string;
-            /** @description RFC 3339, or null to un-tick */
-            completedAt: string | null;
-            /** @description RFC 3339, or null to un-skip */
-            skippedAt: string | null;
-        };
-        "Post-practice-plans-by-id-startRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-plans-by-id-startRequest.json
-             */
-            readonly $schema?: string;
-            /** @description RFC 3339, client-supplied like every other session time */
-            startedAt: string;
-        };
-        "Post-practice-plansRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-plansRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            location?: string;
-            note?: string;
-            /** @description Local day YYYY-MM-DD; omit for the Up next queue */
-            scheduledFor?: string;
-        };
-        "Post-practice-sessions-by-id-logsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-sessions-by-id-logsRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Logs of the user's that belong to no session */
-            logIds: string[] | null;
-        };
-        "Post-practice-sessions-by-id-planRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-sessions-by-id-planRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Only a total-duration bar can ring */
-            alarm?: boolean;
-            /** @description This entry's own bar; omit to use the trick's criterion */
-            bar?: components["schemas"]["BarBody"];
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /**
-             * @default trick
-             * @enum {string}
-             */
-            kind: "trick" | "note" | "review_slot";
-            note?: string;
-            trickId?: string;
-        };
-        "Post-practice-sessionsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-sessionsRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            location?: string;
-            note?: string;
-            /** Format: date-time */
-            startedAt: string;
-        };
-        "Post-practice-template-entries-by-id-moveRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-template-entries-by-id-moveRequest.json
-             */
-            readonly $schema?: string;
-            /** @description The entry it goes after; null for the top */
-            afterId: string | null;
-            /** @description The entry it goes before; null for the bottom */
-            beforeId: string | null;
-        };
-        "Post-practice-templates-by-id-entriesRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-templates-by-id-entriesRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Only a total-duration bar can ring */
-            alarm?: boolean;
-            /** @description This entry's own bar; omit to use the trick's criterion */
-            bar?: components["schemas"]["BarBody"];
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /**
-             * @default trick
-             * @enum {string}
-             */
-            kind: "trick" | "note" | "review_slot";
-            note?: string;
-            trickId?: string;
-        };
-        "Post-practice-templates-by-id-planRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-templates-by-id-planRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 for the plan */
-            id: string;
-            /** @description Local day YYYY-MM-DD; omit for the Up next queue, which must be free */
-            scheduledFor?: string;
-        };
-        "Post-practice-templatesRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-practice-templatesRequest.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            /** @description One trick entry per item of this list */
-            fromListId?: string;
-            /** @description Copy the entries of this session's plan */
-            fromSessionId?: string;
-            icon?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            name: string;
-        };
-        "Post-tagsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tagsRequest.json
-             */
-            readonly $schema?: string;
-            /** @description A palette color name; omitted lets the app derive one */
-            color?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** @description Tag name */
-            name: string;
-        };
-        "Post-tricks-by-id-copyRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricks-by-id-copyRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 for the copy */
-            id: string;
-        };
-        "Post-tricks-by-id-linksRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricks-by-id-linksRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** @enum {string} */
-            kind: "source" | "media";
-            label?: string;
-            /** Format: uri */
-            url: string;
-        };
-        "Post-tricks-by-id-mergeRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricks-by-id-mergeRequest.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            /** Format: int32 */
-            difficulty?: number;
-            /** @description Trick name; a trick needs a name, a siteswap, or both */
-            name?: string;
-            /** Format: int32 */
-            numProps?: number;
-            /** @description Siteswap notation; empty for none */
-            siteswap?: string;
-            /** @description The tricks merged into it, deleted afterwards */
-            sources: string[] | null;
-        };
-        "Post-tricks-by-id-referencesRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricks-by-id-referencesRequest.json
-             */
-            readonly $schema?: string;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** @enum {string} */
-            kind: "variation" | "prerequisite" | "related";
-            /** @description The trick referred to; must be readable by the current user */
-            toTrickId: string;
-        };
-        "Post-tricks-by-id-review-gradeRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricks-by-id-review-gradeRequest.json
-             */
-            readonly $schema?: string;
-            /** @enum {string} */
-            grade: "fail" | "hard" | "good" | "easy";
-            /** @description Client-generated UUIDv7 for the grading */
-            id: string;
-        };
-        "Post-tricksRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Post-tricksRequest.json
-             */
-            readonly $schema?: string;
-            description?: string;
-            /** Format: int32 */
-            difficulty?: number;
-            /** @description Client-generated UUIDv7 */
-            id: string;
-            /** @description Trick name; a trick needs a name, a siteswap, or both */
-            name?: string;
-            /** Format: int32 */
-            numProps?: number;
-            /** @description Siteswap notation; empty for none */
-            siteswap?: string;
         };
         PracticeLogBody: {
             /**
@@ -3299,6 +3150,7 @@ export interface components {
              */
             durationSeconds: number | null;
             grain: string;
+            /** Format: uuid */
             id: string;
             /** Format: double */
             maxValue: number | null;
@@ -3306,6 +3158,7 @@ export interface components {
             /** Format: double */
             minValue: number | null;
             performedAt: string;
+            /** Format: uuid */
             sessionId: string | null;
             /**
              * @description The hand a one-sided (even period) pattern was done on, null if not said
@@ -3314,6 +3167,7 @@ export interface components {
             side: "left" | "right" | null;
             /** Format: double */
             sumValue: number | null;
+            /** Format: uuid */
             trickId: string;
             updatedAt: string;
         };
@@ -3328,6 +3182,7 @@ export interface components {
             constraints?: components["schemas"]["TrickConstraints"];
             createdAt: string;
             endedAt: string | null;
+            /** Format: uuid */
             id: string;
             location: string | null;
             note: string | null;
@@ -3341,81 +3196,17 @@ export interface components {
             startedAt: string;
             updatedAt: string;
         };
-        "Put-practice-sessions-by-id-constraintsRequest": {
+        PreviewPracticeImportRequest: {
             /**
              * Format: uri
              * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-practice-sessions-by-id-constraintsRequest.json
+             * @example /api/v1/schemas/PreviewPracticeImportRequest.json
              */
             readonly $schema?: string;
-            constraints?: components["schemas"]["TrickConstraints"];
-        };
-        "Put-practice-templates-by-id-constraintsRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-practice-templates-by-id-constraintsRequest.json
-             */
-            readonly $schema?: string;
-            constraints?: components["schemas"]["TrickConstraints"];
-        };
-        "Put-tricks-by-id-criterionRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-tricks-by-id-criterionRequest.json
-             */
-            readonly $schema?: string;
-            bar: components["schemas"]["BarBody"];
-            /** @description Client-generated UUIDv7, used when the bar is new */
-            id: string;
-        };
-        "Put-tricks-by-id-noteRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-tricks-by-id-noteRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: int32
-             * @description Private difficulty rating; omit to clear
-             */
-            difficulty?: number;
-            /** @description Private free-text note; blank clears it */
-            note?: string;
-        };
-        "Put-tricks-by-id-rateRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-tricks-by-id-rateRequest.json
-             */
-            readonly $schema?: string;
-            /**
-             * Format: double
-             * @description The user's own rate for this trick, overriding both their measured runs and the pattern
-             */
-            catchesPerMinute: number;
-        };
-        "Put-tricks-by-id-review-opt-outRequest": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-tricks-by-id-review-opt-outRequest.json
-             */
-            readonly $schema?: string;
-            optedOut: boolean;
-        };
-        "Put-tricks-by-id-snoozeResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example /api/v1/schemas/Put-tricks-by-id-snoozeResponse.json
-             */
-            readonly $schema?: string;
-            /** @description When the trick comes back into the suggestions */
-            until: string;
+            /** @description The CSV file's contents */
+            csv: string;
+            /** @description IANA time zone the records' dates are in; UTC by default */
+            tz?: string;
         };
         ReferenceBody: {
             /**
@@ -3423,6 +3214,7 @@ export interface components {
              * @enum {string}
              */
             direction: "outgoing" | "incoming";
+            /** Format: uuid */
             id: string;
             /** @enum {string} */
             kind: "variation" | "prerequisite" | "related";
@@ -3448,9 +3240,43 @@ export interface components {
             /** @description Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique */
             username: string;
         };
+        RenameTrickRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RenameTrickRequest.json
+             */
+            readonly $schema?: string;
+            /** @description New trick name */
+            name: string;
+        };
+        ReschedulePracticePlanRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ReschedulePracticePlanRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Local day YYYY-MM-DD; null moves the plan back to the Up next queue */
+            scheduledFor: string | null;
+        };
+        ResumePracticeSessionRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/ResumePracticeSessionRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description When the session was paused or resumed
+             */
+            at: string;
+        };
         ReusedTrickBody: {
             name: string;
             siteswap: string;
+            /** Format: uuid */
             trickId: string;
         };
         ReviewBody: {
@@ -3468,6 +3294,7 @@ export interface components {
              * @description How many gradings there are in all
              */
             totalGradings: number;
+            /** Format: uuid */
             trickId: string;
         };
         ReviewEventBody: {
@@ -3479,10 +3306,13 @@ export interface components {
             /** @enum {string} */
             grade: "fail" | "hard" | "good" | "easy";
             gradedAt: string;
+            /** Format: uuid */
             id: string;
             /** Format: int32 */
             intervalDaysAfter: number;
+            /** Format: uuid */
             logId: string | null;
+            /** Format: uuid */
             sessionId: string | null;
             /**
              * @description Read from the session's logs, or given by hand
@@ -3502,6 +3332,116 @@ export interface components {
             lapses: number;
             lastReviewedAt: string | null;
             /** @description The user took this trick out of review */
+            optedOut: boolean;
+        };
+        SetGoalsBatchRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetGoalsBatchRequest.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["Item"][] | null;
+            /**
+             * Format: uuid
+             * @description A list of the user's to put every goal on; the tricks join the list
+             */
+            listId?: string;
+            /**
+             * @description The stat goals' metric, with stat; omit both for custom goals
+             * @enum {string}
+             */
+            metric?: "catches" | "duration";
+            /** @description Take every other goal off the list (they stay on their tricks) */
+            replaceListGoals?: boolean;
+            /** @enum {string} */
+            stat?: "best" | "mean" | "total";
+        };
+        SetPlanEntryStateRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetPlanEntryStateRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description Null to un-tick
+             */
+            completedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Null to un-skip
+             */
+            skippedAt: string | null;
+        };
+        SetSessionConstraintsRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetSessionConstraintsRequest.json
+             */
+            readonly $schema?: string;
+            constraints?: components["schemas"]["TrickConstraints"];
+        };
+        SetTemplateConstraintsRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetTemplateConstraintsRequest.json
+             */
+            readonly $schema?: string;
+            constraints?: components["schemas"]["TrickConstraints"];
+        };
+        SetTrickCriterionRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetTrickCriterionRequest.json
+             */
+            readonly $schema?: string;
+            bar: components["schemas"]["BarBody"];
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7, used when the bar is new
+             */
+            id: string;
+        };
+        SetTrickNoteRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetTrickNoteRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int32
+             * @description Private difficulty rating; omit to clear
+             */
+            difficulty?: number;
+            /** @description Private free-text note; blank clears it */
+            note?: string;
+        };
+        SetTrickRateRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetTrickRateRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: double
+             * @description The user's own rate for this trick, overriding both their measured runs and the pattern
+             */
+            catchesPerMinute: number;
+        };
+        SetTrickReviewOptOutRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SetTrickReviewOptOutRequest.json
+             */
+            readonly $schema?: string;
             optedOut: boolean;
         };
         SettingsBody: {
@@ -3673,6 +3613,54 @@ export interface components {
              */
             valid: boolean;
         };
+        SiteswapTrickBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SiteswapTrickBody.json
+             */
+            readonly $schema?: string;
+            /** @description Absent when the user has no trick for this pattern */
+            trick?: components["schemas"]["TrickBody"];
+        };
+        SnoozeBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/SnoozeBody.json
+             */
+            readonly $schema?: string;
+            /** @description When the trick comes back into the suggestions */
+            until: string;
+        };
+        StampPracticeTemplateRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/StampPracticeTemplateRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7 for the plan
+             */
+            id: string;
+            /** @description Local day YYYY-MM-DD; omit for the Up next queue, which must be free */
+            scheduledFor?: string;
+        };
+        StartPracticePlanRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/StartPracticePlanRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description Client-supplied like every other session time
+             */
+            startedAt: string;
+        };
         StatsSummaryBody: {
             /**
              * Format: uri
@@ -3716,7 +3704,9 @@ export interface components {
             trick: components["schemas"]["TrickBody"];
         };
         TagAssignmentBody: {
+            /** Format: uuid */
             tagId: string;
+            /** Format: uuid */
             trickId: string;
         };
         TagBody: {
@@ -3728,6 +3718,7 @@ export interface components {
             readonly $schema?: string;
             /** @description The tag's palette color, null when the app derives one from its id */
             color: string | null;
+            /** Format: uuid */
             id: string;
             /** @description System tags (owned by no user) can't be renamed or deleted */
             isFixed: boolean;
@@ -3746,6 +3737,7 @@ export interface components {
             description: string | null;
             /** @description A Phosphor icon name, like a list's */
             icon: string | null;
+            /** Format: uuid */
             id: string;
             name: string;
             updatedAt: string;
@@ -3762,10 +3754,12 @@ export interface components {
             bar: components["schemas"]["BarBody"];
             /** @description The bar is this entry's own, not the trick's criterion */
             fromOverride: boolean;
+            /** Format: uuid */
             id: string;
             /** @enum {string} */
             kind: "trick" | "note" | "review_slot";
             note: string | null;
+            /** Format: uuid */
             trickId: string | null;
         };
         TrickBody: {
@@ -3782,6 +3776,7 @@ export interface components {
              * @description Published difficulty, 1-10
              */
             difficulty: number | null;
+            /** Format: uuid */
             id: string;
             name: string | null;
             /** Format: int32 */
@@ -3816,12 +3811,19 @@ export interface components {
             tricks: components["schemas"]["TrickBody"][];
         };
         TrickGraphEdgeBody: {
-            /** @description The trick holding the reference */
+            /**
+             * Format: uuid
+             * @description The trick holding the reference
+             */
             from: string;
+            /** Format: uuid */
             id: string;
             /** @enum {string} */
             kind: "variation" | "prerequisite" | "related";
-            /** @description The trick it refers to: from's prerequisite, variation, or related trick */
+            /**
+             * Format: uuid
+             * @description The trick it refers to: from's prerequisite, variation, or related trick
+             */
             to: string;
         };
         TrickGroupBody: {
@@ -3947,6 +3949,7 @@ export interface components {
             /** @description Loaded from the app's data, so it can't be edited or deleted */
             builtin: boolean;
             description: string | null;
+            /** Format: uuid */
             id: string;
             /** @description Who to credit for the picture */
             imageCredit: string | null;
@@ -3968,7 +3971,10 @@ export interface components {
              */
             readonly $schema?: string;
             description?: string;
-            /** @description Client-generated UUIDv7 */
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
             id: string;
             imageCredit?: string;
             imagePath?: string;
@@ -3994,6 +4000,132 @@ export interface components {
             notation: string;
             title: string;
         };
+        UpdateGoalRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UpdateGoalRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            deadline?: string;
+            /** @description A custom goal's new text */
+            description?: string;
+            /** @description Make the goal a milestone, or a plain goal again; omitted leaves it. Refused with 409 while the user has 5 milestones not yet achieved */
+            milestone?: boolean;
+            /**
+             * @description A stat goal's new stat and target
+             * @enum {string}
+             */
+            stat?: "best" | "mean" | "total";
+            /** Format: double */
+            target?: number;
+            /** Format: int32 */
+            windowSessions?: number;
+        };
+        UpdateListRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UpdateListRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Empty clears it */
+            description?: string;
+            /** @description Empty clears it */
+            icon?: string;
+            name?: string;
+            /** @enum {string} */
+            visibility?: "private" | "shared" | "public";
+        };
+        UpdatePracticeLogRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UpdatePracticeLogRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int32 */
+            attempts: number;
+            /**
+             * Format: double
+             * @description On a catches log: the run's time; left out, the log measures catches only
+             */
+            durationSeconds?: number;
+            /** Format: double */
+            maxValue?: number;
+            /** Format: double */
+            minValue?: number;
+            /** Format: date-time */
+            performedAt: string;
+            /** Format: double */
+            sumValue?: number;
+        };
+        UpdatePracticeSessionRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UpdatePracticeSessionRequest.json
+             */
+            readonly $schema?: string;
+            location?: string;
+            note?: string;
+        };
+        UpdatePracticeTemplateRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UpdatePracticeTemplateRequest.json
+             */
+            readonly $schema?: string;
+            /** @description Null clears it */
+            description: string | null;
+            /** @description Null clears it */
+            icon: string | null;
+            name: string;
+        };
+        UpdateSessionTimesRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UpdateSessionTimesRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: date-time
+             * @description Required for an ended session, absent for a running one
+             */
+            endedAt?: string;
+            /** Format: date-time */
+            startedAt: string;
+        };
+        UpdateSettingsRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UpdateSettingsRequest.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            colorScheme?: "auto" | "light" | "dark";
+            newsEmails?: boolean;
+            practiceReminders?: boolean;
+            /** Format: int32 */
+            snoozeDays?: number;
+            tourCompleted?: boolean;
+        };
+        UpdateTagRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UpdateTagRequest.json
+             */
+            readonly $schema?: string;
+            /** @description A palette color name; empty clears it */
+            color?: string;
+            /** @description New tag name */
+            name?: string;
+        };
         UserOutputBody: {
             /**
              * Format: uri
@@ -4005,7 +4137,10 @@ export interface components {
             createdAt: string;
             /** @description User email */
             email: string;
-            /** @description User id */
+            /**
+             * Format: uuid
+             * @description User id
+             */
             id: string;
             /** @description May use the admin panel */
             isAdmin: boolean;
@@ -4061,7 +4196,7 @@ export interface operations {
             };
         };
     };
-    "put-admin-feedback-by-id-resolved": {
+    "resolve-feedback": {
         parameters: {
             query?: never;
             header?: never;
@@ -4090,7 +4225,7 @@ export interface operations {
             };
         };
     };
-    "delete-admin-feedback-by-id-resolved": {
+    "reopen-feedback": {
         parameters: {
             query?: never;
             header?: never;
@@ -4181,7 +4316,7 @@ export interface operations {
             };
         };
     };
-    "put-admin-users-by-id-ban": {
+    "ban-user": {
         parameters: {
             query?: never;
             header?: never;
@@ -4210,7 +4345,7 @@ export interface operations {
             };
         };
     };
-    "delete-admin-users-by-id-ban": {
+    "unban-user": {
         parameters: {
             query?: never;
             header?: never;
@@ -4239,7 +4374,7 @@ export interface operations {
             };
         };
     };
-    "post-admin-users-by-id-password-reset": {
+    "reset-user-password": {
         parameters: {
             query?: never;
             header?: never;
@@ -4256,7 +4391,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Post-admin-users-by-id-password-resetResponse"];
+                    "application/json": components["schemas"]["PasswordBody"];
                 };
             };
             /** @description Error */
@@ -4270,7 +4405,7 @@ export interface operations {
             };
         };
     };
-    "post-auth-login": {
+    login: {
         parameters: {
             query?: never;
             header?: never;
@@ -4304,7 +4439,7 @@ export interface operations {
             };
         };
     };
-    "post-auth-logout": {
+    logout: {
         parameters: {
             query?: never;
             header?: never;
@@ -4334,7 +4469,7 @@ export interface operations {
             };
         };
     };
-    "get-auth-me": {
+    "get-current-user": {
         parameters: {
             query?: never;
             header?: never;
@@ -4361,7 +4496,7 @@ export interface operations {
             };
         };
     };
-    "post-auth-register": {
+    register: {
         parameters: {
             query?: never;
             header?: never;
@@ -4463,7 +4598,7 @@ export interface operations {
             };
         };
     };
-    "get-diagram-path-by-pattern": {
+    "get-diagram-path": {
         parameters: {
             query?: {
                 /** @description Maximum height of throws */
@@ -4498,7 +4633,7 @@ export interface operations {
             };
         };
     };
-    "list-export-practice-logs-csv": {
+    "export-practice-logs": {
         parameters: {
             query?: never;
             header?: never;
@@ -4529,7 +4664,7 @@ export interface operations {
             };
         };
     };
-    "post-feedback": {
+    "send-feedback": {
         parameters: {
             query?: never;
             header?: {
@@ -4562,7 +4697,7 @@ export interface operations {
             };
         };
     };
-    "get-generate": {
+    "generate-siteswaps": {
         parameters: {
             query?: {
                 /** @description Number of props */
@@ -4613,6 +4748,7 @@ export interface operations {
     "list-goals": {
         parameters: {
             query?: {
+                /** @description Only this trick's goals */
                 trickId?: string;
             };
             header?: never;
@@ -4641,7 +4777,7 @@ export interface operations {
             };
         };
     };
-    "post-goals": {
+    "create-goal": {
         parameters: {
             query?: never;
             header?: never;
@@ -4650,12 +4786,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-goalsRequest"];
+                "application/json": components["schemas"]["CreateGoalInputBody"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4674,7 +4810,7 @@ export interface operations {
             };
         };
     };
-    "post-goals-batch": {
+    "set-goals-batch": {
         parameters: {
             query?: never;
             header?: never;
@@ -4683,7 +4819,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-goals-batchRequest"];
+                "application/json": components["schemas"]["SetGoalsBatchRequest"];
             };
         };
         responses: {
@@ -4707,7 +4843,7 @@ export interface operations {
             };
         };
     };
-    "delete-goals-by-id": {
+    "delete-goal": {
         parameters: {
             query?: never;
             header?: never;
@@ -4736,7 +4872,7 @@ export interface operations {
             };
         };
     };
-    "patch-goals-by-id": {
+    "update-goal": {
         parameters: {
             query?: never;
             header?: never;
@@ -4747,7 +4883,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-goals-by-idRequest"];
+                "application/json": components["schemas"]["UpdateGoalRequest"];
             };
         };
         responses: {
@@ -4771,7 +4907,7 @@ export interface operations {
             };
         };
     };
-    "post-goals-by-id-achieve": {
+    "achieve-goal": {
         parameters: {
             query?: never;
             header?: never;
@@ -4782,7 +4918,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Post-goals-by-id-achieveRequest"];
+                "application/json": components["schemas"]["AchieveGoalRequest"];
             };
         };
         responses: {
@@ -4806,7 +4942,7 @@ export interface operations {
             };
         };
     };
-    "delete-goals-by-id-achieve": {
+    "unachieve-goal": {
         parameters: {
             query?: never;
             header?: never;
@@ -4837,7 +4973,7 @@ export interface operations {
             };
         };
     };
-    "get-graph": {
+    "get-state-graph": {
         parameters: {
             query?: {
                 /** @description Number of props */
@@ -4910,7 +5046,7 @@ export interface operations {
             };
         };
     };
-    "get-graph-by-pattern": {
+    "get-pattern-state-graph": {
         parameters: {
             query?: {
                 /** @description Merge parallel edges between the same pair of states */
@@ -4945,7 +5081,7 @@ export interface operations {
             };
         };
     };
-    "get-health": {
+    health: {
         parameters: {
             query?: never;
             header?: never;
@@ -4974,7 +5110,7 @@ export interface operations {
             };
         };
     };
-    "post-import-practice-csv": {
+    "import-practice": {
         parameters: {
             query?: never;
             header?: never;
@@ -4983,7 +5119,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-import-practice-csvRequest"];
+                "application/json": components["schemas"]["ImportPracticeRequest"];
             };
         };
         responses: {
@@ -5007,7 +5143,7 @@ export interface operations {
             };
         };
     };
-    "post-import-practice-csv-preview": {
+    "preview-practice-import": {
         parameters: {
             query?: never;
             header?: never;
@@ -5016,7 +5152,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-import-practice-csv-previewRequest"];
+                "application/json": components["schemas"]["PreviewPracticeImportRequest"];
             };
         };
         responses: {
@@ -5040,7 +5176,7 @@ export interface operations {
             };
         };
     };
-    "get-info-by-pattern": {
+    "get-siteswap-info": {
         parameters: {
             query?: never;
             header?: never;
@@ -5072,7 +5208,7 @@ export interface operations {
             };
         };
     };
-    "list-lists": {
+    "list-library": {
         parameters: {
             query?: never;
             header?: never;
@@ -5101,7 +5237,7 @@ export interface operations {
             };
         };
     };
-    "post-lists": {
+    "create-list": {
         parameters: {
             query?: never;
             header?: never;
@@ -5110,12 +5246,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-listsRequest"];
+                "application/json": components["schemas"]["CreateListRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5134,7 +5270,7 @@ export interface operations {
             };
         };
     };
-    "get-lists-discover": {
+    "discover-lists": {
         parameters: {
             query?: {
                 /** @description Matches list names, case-insensitively */
@@ -5170,7 +5306,7 @@ export interface operations {
             };
         };
     };
-    "get-lists-by-id": {
+    "get-list": {
         parameters: {
             query?: never;
             header?: never;
@@ -5201,102 +5337,7 @@ export interface operations {
             };
         };
     };
-    "delete-lists-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "patch-lists-by-id": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Patch-lists-by-idRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-lists-by-id-follow": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListBody"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-lists-by-id-follow": {
+    "delete-list": {
         parameters: {
             query?: never;
             header?: never;
@@ -5325,7 +5366,7 @@ export interface operations {
             };
         };
     };
-    "post-lists-by-id-fork": {
+    "update-list": {
         parameters: {
             query?: never;
             header?: never;
@@ -5336,7 +5377,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-lists-by-id-forkRequest"];
+                "application/json": components["schemas"]["UpdateListRequest"];
             };
         };
         responses: {
@@ -5360,7 +5401,102 @@ export interface operations {
             };
         };
     };
-    "put-lists-by-id-goals-by-goal-id": {
+    "follow-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "unfollow-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "fork-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForkListRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "add-list-goal": {
         parameters: {
             query?: never;
             header?: never;
@@ -5392,7 +5528,7 @@ export interface operations {
             };
         };
     };
-    "delete-lists-by-id-goals-by-goal-id": {
+    "remove-list-goal": {
         parameters: {
             query?: never;
             header?: never;
@@ -5424,7 +5560,7 @@ export interface operations {
             };
         };
     };
-    "list-lists-by-id-items": {
+    "list-list-items": {
         parameters: {
             query?: never;
             header?: never;
@@ -5455,7 +5591,7 @@ export interface operations {
             };
         };
     };
-    "put-lists-by-id-items-by-trick-id": {
+    "add-list-item": {
         parameters: {
             query?: never;
             header?: never;
@@ -5485,7 +5621,7 @@ export interface operations {
             };
         };
     };
-    "delete-lists-by-id-items-by-trick-id": {
+    "remove-list-item": {
         parameters: {
             query?: never;
             header?: never;
@@ -5515,19 +5651,16 @@ export interface operations {
             };
         };
     };
-    "post-lists-by-id-items-by-trick-id-move": {
+    "move-list-item": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-                trickId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-lists-by-id-items-by-trick-id-moveRequest"];
+                "application/json": components["schemas"]["MoveListItemRequest"];
             };
         };
         responses: {
@@ -5537,7 +5670,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Post-lists-by-id-items-by-trick-id-moveResponse"];
+                    "application/json": components["schemas"]["PositionBody"];
                 };
             };
             /** @description Error */
@@ -5551,7 +5684,7 @@ export interface operations {
             };
         };
     };
-    "post-lists-by-id-siteswaps": {
+    "add-list-siteswaps": {
         parameters: {
             query?: never;
             header?: never;
@@ -5562,7 +5695,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-lists-by-id-siteswapsRequest"];
+                "application/json": components["schemas"]["AddListSiteswapsRequest"];
             };
         };
         responses: {
@@ -5618,16 +5751,10 @@ export interface operations {
     "list-practice-logs": {
         parameters: {
             query?: {
-                /** @description Only this trick's logs; all of the user's logs without it */
-                trickId?: string;
-                /** @description Without trickId: only logs performed before this time, for the next page */
+                /** @description Only logs performed before this time */
                 before?: string;
-                /** @description With before, without sessionless: the id of the last log on the previous page, so the next page also takes the logs performed at before that sort after it */
+                /** @description With before: the last log on the previous page, so the logs performed at before that sort after it come next */
                 beforeId?: string;
-                /** @description Without trickId: only the logs that belong to no session, oldest first, performed from after up to before */
-                sessionless?: boolean;
-                /** @description With sessionless: only logs performed at or after this time */
-                after?: string;
                 limit?: number;
             };
             header?: never;
@@ -5656,7 +5783,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-logs": {
+    "create-practice-log": {
         parameters: {
             query?: never;
             header?: never;
@@ -5665,12 +5792,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-logsRequest"];
+                "application/json": components["schemas"]["CreatePracticeLogRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5689,7 +5816,42 @@ export interface operations {
             };
         };
     };
-    "delete-practice-logs-by-id": {
+    "list-sessionless-logs": {
+        parameters: {
+            query?: {
+                /** @description Only logs performed at or after this time */
+                after?: string;
+                /** @description Only logs performed before this time */
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeLogBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-practice-log": {
         parameters: {
             query?: never;
             header?: never;
@@ -5718,7 +5880,7 @@ export interface operations {
             };
         };
     };
-    "patch-practice-logs-by-id": {
+    "update-practice-log": {
         parameters: {
             query?: never;
             header?: never;
@@ -5729,7 +5891,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-practice-logs-by-idRequest"];
+                "application/json": components["schemas"]["UpdatePracticeLogRequest"];
             };
         };
         responses: {
@@ -5753,7 +5915,7 @@ export interface operations {
             };
         };
     };
-    "delete-practice-plan-entries-by-id": {
+    "delete-plan-entry": {
         parameters: {
             query?: never;
             header?: never;
@@ -5782,7 +5944,7 @@ export interface operations {
             };
         };
     };
-    "patch-practice-plan-entries-by-id": {
+    "update-plan-entry": {
         parameters: {
             query?: never;
             header?: never;
@@ -5793,7 +5955,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-practice-plan-entries-by-idRequest"];
+                "application/json": components["schemas"]["EntryUpdateBody"];
             };
         };
         responses: {
@@ -5817,7 +5979,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-plan-entries-by-id-move": {
+    "move-plan-entry": {
         parameters: {
             query?: never;
             header?: never;
@@ -5828,7 +5990,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-plan-entries-by-id-moveRequest"];
+                "application/json": components["schemas"]["EntryMoveBody"];
             };
         };
         responses: {
@@ -5852,7 +6014,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-plan-entries-by-id-state": {
+    "set-plan-entry-state": {
         parameters: {
             query?: never;
             header?: never;
@@ -5863,7 +6025,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-plan-entries-by-id-stateRequest"];
+                "application/json": components["schemas"]["SetPlanEntryStateRequest"];
             };
         };
         responses: {
@@ -5916,7 +6078,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-plans": {
+    "create-practice-plan": {
         parameters: {
             query?: never;
             header?: never;
@@ -5925,12 +6087,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-plansRequest"];
+                "application/json": components["schemas"]["CreatePracticePlanRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5949,7 +6111,7 @@ export interface operations {
             };
         };
     };
-    "get-practice-plans-up-next": {
+    "get-up-next-plan": {
         parameters: {
             query?: never;
             header?: never;
@@ -5978,7 +6140,7 @@ export interface operations {
             };
         };
     };
-    "delete-practice-plans-by-id": {
+    "delete-practice-plan": {
         parameters: {
             query?: never;
             header?: never;
@@ -6007,7 +6169,7 @@ export interface operations {
             };
         };
     };
-    "patch-practice-plans-by-id": {
+    "reschedule-practice-plan": {
         parameters: {
             query?: never;
             header?: never;
@@ -6018,7 +6180,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-practice-plans-by-idRequest"];
+                "application/json": components["schemas"]["ReschedulePracticePlanRequest"];
             };
         };
         responses: {
@@ -6042,7 +6204,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-plans-by-id-start": {
+    "start-practice-plan": {
         parameters: {
             query?: never;
             header?: never;
@@ -6053,7 +6215,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-plans-by-id-startRequest"];
+                "application/json": components["schemas"]["StartPracticePlanRequest"];
             };
         };
         responses: {
@@ -6077,7 +6239,7 @@ export interface operations {
             };
         };
     };
-    "list-practice-reviews-due": {
+    "list-due-reviews": {
         parameters: {
             query?: {
                 limit?: number;
@@ -6139,7 +6301,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-sessions": {
+    "create-practice-session": {
         parameters: {
             query?: never;
             header?: never;
@@ -6148,12 +6310,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-sessionsRequest"];
+                "application/json": components["schemas"]["CreatePracticeSessionRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6172,7 +6334,7 @@ export interface operations {
             };
         };
     };
-    "get-practice-sessions-by-id": {
+    "get-practice-session": {
         parameters: {
             query?: never;
             header?: never;
@@ -6203,7 +6365,7 @@ export interface operations {
             };
         };
     };
-    "delete-practice-sessions-by-id": {
+    "delete-practice-session": {
         parameters: {
             query?: never;
             header?: never;
@@ -6232,7 +6394,7 @@ export interface operations {
             };
         };
     };
-    "patch-practice-sessions-by-id": {
+    "update-practice-session": {
         parameters: {
             query?: never;
             header?: never;
@@ -6243,7 +6405,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-practice-sessions-by-idRequest"];
+                "application/json": components["schemas"]["UpdatePracticeSessionRequest"];
             };
         };
         responses: {
@@ -6267,7 +6429,7 @@ export interface operations {
             };
         };
     };
-    "put-practice-sessions-by-id-constraints": {
+    "set-session-constraints": {
         parameters: {
             query?: never;
             header?: never;
@@ -6278,7 +6440,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Put-practice-sessions-by-id-constraintsRequest"];
+                "application/json": components["schemas"]["SetSessionConstraintsRequest"];
             };
         };
         responses: {
@@ -6302,7 +6464,7 @@ export interface operations {
             };
         };
     };
-    "patch-practice-sessions-by-id-end": {
+    "end-practice-session": {
         parameters: {
             query?: never;
             header?: never;
@@ -6313,7 +6475,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-practice-sessions-by-id-endRequest"];
+                "application/json": components["schemas"]["EndPracticeSessionRequest"];
             };
         };
         responses: {
@@ -6337,7 +6499,7 @@ export interface operations {
             };
         };
     };
-    "list-practice-sessions-by-id-logs": {
+    "list-session-logs": {
         parameters: {
             query?: never;
             header?: never;
@@ -6368,7 +6530,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-sessions-by-id-logs": {
+    "attach-session-logs": {
         parameters: {
             query?: never;
             header?: never;
@@ -6379,7 +6541,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-sessions-by-id-logsRequest"];
+                "application/json": components["schemas"]["AttachSessionLogsRequest"];
             };
         };
         responses: {
@@ -6403,7 +6565,7 @@ export interface operations {
             };
         };
     };
-    "patch-practice-sessions-by-id-pause": {
+    "pause-practice-session": {
         parameters: {
             query?: never;
             header?: never;
@@ -6414,7 +6576,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-practice-sessions-by-id-pauseRequest"];
+                "application/json": components["schemas"]["PausePracticeSessionRequest"];
             };
         };
         responses: {
@@ -6438,7 +6600,7 @@ export interface operations {
             };
         };
     };
-    "list-practice-sessions-by-id-plan": {
+    "list-plan-entries": {
         parameters: {
             query?: never;
             header?: never;
@@ -6469,7 +6631,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-sessions-by-id-plan": {
+    "add-plan-entry": {
         parameters: {
             query?: never;
             header?: never;
@@ -6480,12 +6642,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-sessions-by-id-planRequest"];
+                "application/json": components["schemas"]["NewEntryBody"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6504,7 +6666,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-sessions-by-id-plan-fill-review-slots": {
+    "fill-review-slots": {
         parameters: {
             query?: never;
             header?: never;
@@ -6535,7 +6697,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-sessions-by-id-plan-sort": {
+    "sort-plan-entries": {
         parameters: {
             query?: never;
             header?: never;
@@ -6566,7 +6728,7 @@ export interface operations {
             };
         };
     };
-    "patch-practice-sessions-by-id-resume": {
+    "resume-practice-session": {
         parameters: {
             query?: never;
             header?: never;
@@ -6577,7 +6739,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-practice-sessions-by-id-resumeRequest"];
+                "application/json": components["schemas"]["ResumePracticeSessionRequest"];
             };
         };
         responses: {
@@ -6601,7 +6763,7 @@ export interface operations {
             };
         };
     };
-    "patch-practice-sessions-by-id-times": {
+    "update-session-times": {
         parameters: {
             query?: never;
             header?: never;
@@ -6612,7 +6774,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-practice-sessions-by-id-timesRequest"];
+                "application/json": components["schemas"]["UpdateSessionTimesRequest"];
             };
         };
         responses: {
@@ -6636,7 +6798,7 @@ export interface operations {
             };
         };
     };
-    "delete-practice-template-entries-by-id": {
+    "delete-template-entry": {
         parameters: {
             query?: never;
             header?: never;
@@ -6665,7 +6827,7 @@ export interface operations {
             };
         };
     };
-    "patch-practice-template-entries-by-id": {
+    "update-template-entry": {
         parameters: {
             query?: never;
             header?: never;
@@ -6676,7 +6838,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-practice-template-entries-by-idRequest"];
+                "application/json": components["schemas"]["EntryUpdateBody"];
             };
         };
         responses: {
@@ -6700,7 +6862,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-template-entries-by-id-move": {
+    "move-template-entry": {
         parameters: {
             query?: never;
             header?: never;
@@ -6711,7 +6873,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-template-entries-by-id-moveRequest"];
+                "application/json": components["schemas"]["EntryMoveBody"];
             };
         };
         responses: {
@@ -6764,7 +6926,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-templates": {
+    "create-practice-template": {
         parameters: {
             query?: never;
             header?: never;
@@ -6773,12 +6935,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-templatesRequest"];
+                "application/json": components["schemas"]["CreateTemplateInputBody"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6797,7 +6959,7 @@ export interface operations {
             };
         };
     };
-    "get-practice-templates-by-id": {
+    "get-practice-template": {
         parameters: {
             query?: never;
             header?: never;
@@ -6828,7 +6990,7 @@ export interface operations {
             };
         };
     };
-    "delete-practice-templates-by-id": {
+    "delete-practice-template": {
         parameters: {
             query?: never;
             header?: never;
@@ -6857,7 +7019,7 @@ export interface operations {
             };
         };
     };
-    "patch-practice-templates-by-id": {
+    "update-practice-template": {
         parameters: {
             query?: never;
             header?: never;
@@ -6868,7 +7030,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-practice-templates-by-idRequest"];
+                "application/json": components["schemas"]["UpdatePracticeTemplateRequest"];
             };
         };
         responses: {
@@ -6892,7 +7054,7 @@ export interface operations {
             };
         };
     };
-    "put-practice-templates-by-id-constraints": {
+    "set-template-constraints": {
         parameters: {
             query?: never;
             header?: never;
@@ -6903,7 +7065,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Put-practice-templates-by-id-constraintsRequest"];
+                "application/json": components["schemas"]["SetTemplateConstraintsRequest"];
             };
         };
         responses: {
@@ -6927,7 +7089,7 @@ export interface operations {
             };
         };
     };
-    "list-practice-templates-by-id-entries": {
+    "list-template-entries": {
         parameters: {
             query?: never;
             header?: never;
@@ -6958,7 +7120,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-templates-by-id-entries": {
+    "add-template-entry": {
         parameters: {
             query?: never;
             header?: never;
@@ -6969,12 +7131,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-templates-by-id-entriesRequest"];
+                "application/json": components["schemas"]["NewEntryBody"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6993,7 +7155,7 @@ export interface operations {
             };
         };
     };
-    "post-practice-templates-by-id-plan": {
+    "stamp-practice-template": {
         parameters: {
             query?: never;
             header?: never;
@@ -7004,12 +7166,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-practice-templates-by-id-planRequest"];
+                "application/json": components["schemas"]["StampPracticeTemplateRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7057,7 +7219,7 @@ export interface operations {
             };
         };
     };
-    "patch-settings": {
+    "update-settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -7066,7 +7228,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-settingsRequest"];
+                "application/json": components["schemas"]["UpdateSettingsRequest"];
             };
         };
         responses: {
@@ -7090,7 +7252,7 @@ export interface operations {
             };
         };
     };
-    "get-stats-activity": {
+    "get-activity": {
         parameters: {
             query: {
                 /** @description First day, YYYY-MM-DD */
@@ -7184,7 +7346,7 @@ export interface operations {
             };
         };
     };
-    "post-tags": {
+    "create-tag": {
         parameters: {
             query?: never;
             header?: never;
@@ -7193,12 +7355,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-tagsRequest"];
+                "application/json": components["schemas"]["CreateTagRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7217,7 +7379,7 @@ export interface operations {
             };
         };
     };
-    "list-tags-assignments": {
+    "list-tag-assignments": {
         parameters: {
             query?: never;
             header?: never;
@@ -7246,7 +7408,7 @@ export interface operations {
             };
         };
     };
-    "delete-tags-by-id": {
+    "delete-tag": {
         parameters: {
             query?: never;
             header?: never;
@@ -7275,7 +7437,7 @@ export interface operations {
             };
         };
     };
-    "patch-tags-by-id": {
+    "update-tag": {
         parameters: {
             query?: never;
             header?: never;
@@ -7286,7 +7448,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-tags-by-idRequest"];
+                "application/json": components["schemas"]["UpdateTagRequest"];
             };
         };
         responses: {
@@ -7342,7 +7504,7 @@ export interface operations {
             };
         };
     };
-    "post-tricks": {
+    "create-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -7351,12 +7513,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-tricksRequest"];
+                "application/json": components["schemas"]["CreateTrickRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7375,7 +7537,7 @@ export interface operations {
             };
         };
     };
-    "list-tricks-duplicates": {
+    "list-duplicate-tricks": {
         parameters: {
             query?: never;
             header?: never;
@@ -7404,7 +7566,7 @@ export interface operations {
             };
         };
     };
-    "get-tricks-for-siteswap": {
+    "find-trick-for-siteswap": {
         parameters: {
             query: {
                 /** @description Siteswap notation */
@@ -7422,7 +7584,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Get-tricks-for-siteswapResponse"];
+                    "application/json": components["schemas"]["SiteswapTrickBody"];
                 };
             };
             /** @description Error */
@@ -7436,7 +7598,7 @@ export interface operations {
             };
         };
     };
-    "get-tricks-graph": {
+    "get-trick-graph": {
         parameters: {
             query?: {
                 /** @description owned: relations touching the user's own tricks; readable: also those among the built-in and shared lists' tricks */
@@ -7468,7 +7630,7 @@ export interface operations {
             };
         };
     };
-    "list-tricks-least-recent": {
+    "list-least-recent-tricks": {
         parameters: {
             query?: {
                 limit?: number;
@@ -7503,7 +7665,7 @@ export interface operations {
             };
         };
     };
-    "get-tricks-same-pattern": {
+    "list-same-pattern-tricks": {
         parameters: {
             query: {
                 /** @description Siteswap notation */
@@ -7535,7 +7697,7 @@ export interface operations {
             };
         };
     };
-    "get-tricks-by-id": {
+    "get-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -7566,7 +7728,7 @@ export interface operations {
             };
         };
     };
-    "put-tricks-by-id": {
+    "update-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -7601,7 +7763,7 @@ export interface operations {
             };
         };
     };
-    "delete-tricks-by-id": {
+    "delete-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -7630,7 +7792,7 @@ export interface operations {
             };
         };
     };
-    "patch-tricks-by-id": {
+    "rename-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -7641,7 +7803,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Patch-tricks-by-idRequest"];
+                "application/json": components["schemas"]["RenameTrickRequest"];
             };
         };
         responses: {
@@ -7665,7 +7827,7 @@ export interface operations {
             };
         };
     };
-    "post-tricks-by-id-copy": {
+    "copy-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -7676,12 +7838,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-tricks-by-id-copyRequest"];
+                "application/json": components["schemas"]["CopyTrickRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7700,7 +7862,7 @@ export interface operations {
             };
         };
     };
-    "get-tricks-by-id-criterion": {
+    "get-trick-criterion": {
         parameters: {
             query?: never;
             header?: never;
@@ -7731,7 +7893,7 @@ export interface operations {
             };
         };
     };
-    "put-tricks-by-id-criterion": {
+    "set-trick-criterion": {
         parameters: {
             query?: never;
             header?: never;
@@ -7742,7 +7904,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Put-tricks-by-id-criterionRequest"];
+                "application/json": components["schemas"]["SetTrickCriterionRequest"];
             };
         };
         responses: {
@@ -7766,7 +7928,7 @@ export interface operations {
             };
         };
     };
-    "delete-tricks-by-id-criterion": {
+    "delete-trick-criterion": {
         parameters: {
             query?: never;
             header?: never;
@@ -7795,7 +7957,7 @@ export interface operations {
             };
         };
     };
-    "get-tricks-by-id-criterion-suggestion": {
+    "suggest-trick-criterion": {
         parameters: {
             query?: {
                 /** @description Suggest for one hand only; empty for both */
@@ -7815,7 +7977,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Get-tricks-by-id-criterion-suggestionResponse"];
+                    "application/json": components["schemas"]["CriterionSuggestionBody"];
                 };
             };
             /** @description Error */
@@ -7829,7 +7991,7 @@ export interface operations {
             };
         };
     };
-    "list-tricks-by-id-links": {
+    "list-trick-links": {
         parameters: {
             query?: never;
             header?: never;
@@ -7860,7 +8022,7 @@ export interface operations {
             };
         };
     };
-    "post-tricks-by-id-links": {
+    "add-trick-link": {
         parameters: {
             query?: never;
             header?: never;
@@ -7871,12 +8033,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-tricks-by-id-linksRequest"];
+                "application/json": components["schemas"]["AddTrickLinkRequest"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7895,7 +8057,7 @@ export interface operations {
             };
         };
     };
-    "delete-tricks-by-id-links-by-link-id": {
+    "delete-trick-link": {
         parameters: {
             query?: never;
             header?: never;
@@ -7925,7 +8087,7 @@ export interface operations {
             };
         };
     };
-    "list-tricks-by-id-lists": {
+    "list-lists-with-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -7956,7 +8118,40 @@ export interface operations {
             };
         };
     };
-    "post-tricks-by-id-merge": {
+    "list-trick-logs": {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeLogBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "merge-tricks": {
         parameters: {
             query?: never;
             header?: never;
@@ -7968,7 +8163,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-tricks-by-id-mergeRequest"];
+                "application/json": components["schemas"]["MergeTricksRequest"];
             };
         };
         responses: {
@@ -7992,7 +8187,7 @@ export interface operations {
             };
         };
     };
-    "get-tricks-by-id-note": {
+    "get-trick-note": {
         parameters: {
             query?: never;
             header?: never;
@@ -8023,7 +8218,7 @@ export interface operations {
             };
         };
     };
-    "put-tricks-by-id-note": {
+    "set-trick-note": {
         parameters: {
             query?: never;
             header?: never;
@@ -8034,7 +8229,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Put-tricks-by-id-noteRequest"];
+                "application/json": components["schemas"]["SetTrickNoteRequest"];
             };
         };
         responses: {
@@ -8058,7 +8253,7 @@ export interface operations {
             };
         };
     };
-    "get-tricks-by-id-pattern": {
+    "get-trick-pattern-stats": {
         parameters: {
             query?: never;
             header?: never;
@@ -8089,7 +8284,7 @@ export interface operations {
             };
         };
     };
-    "get-tricks-by-id-rate": {
+    "get-trick-rate": {
         parameters: {
             query?: never;
             header?: never;
@@ -8120,7 +8315,7 @@ export interface operations {
             };
         };
     };
-    "put-tricks-by-id-rate": {
+    "set-trick-rate": {
         parameters: {
             query?: never;
             header?: never;
@@ -8131,7 +8326,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Put-tricks-by-id-rateRequest"];
+                "application/json": components["schemas"]["SetTrickRateRequest"];
             };
         };
         responses: {
@@ -8155,7 +8350,7 @@ export interface operations {
             };
         };
     };
-    "delete-tricks-by-id-rate": {
+    "clear-trick-rate": {
         parameters: {
             query?: never;
             header?: never;
@@ -8186,7 +8381,7 @@ export interface operations {
             };
         };
     };
-    "list-tricks-by-id-references": {
+    "list-trick-references": {
         parameters: {
             query?: never;
             header?: never;
@@ -8217,7 +8412,7 @@ export interface operations {
             };
         };
     };
-    "post-tricks-by-id-references": {
+    "add-trick-reference": {
         parameters: {
             query?: never;
             header?: never;
@@ -8228,12 +8423,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-tricks-by-id-referencesRequest"];
+                "application/json": components["schemas"]["AddTrickReferenceRequest"];
             };
         };
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8250,7 +8445,7 @@ export interface operations {
             };
         };
     };
-    "delete-tricks-by-id-references-by-ref-id": {
+    "delete-trick-reference": {
         parameters: {
             query?: never;
             header?: never;
@@ -8280,7 +8475,7 @@ export interface operations {
             };
         };
     };
-    "get-tricks-by-id-review": {
+    "get-trick-review": {
         parameters: {
             query?: {
                 /** @description How many gradings to return */
@@ -8314,7 +8509,7 @@ export interface operations {
             };
         };
     };
-    "post-tricks-by-id-review-grade": {
+    "grade-trick-review": {
         parameters: {
             query?: never;
             header?: never;
@@ -8325,7 +8520,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Post-tricks-by-id-review-gradeRequest"];
+                "application/json": components["schemas"]["GradeTrickReviewRequest"];
             };
         };
         responses: {
@@ -8349,7 +8544,7 @@ export interface operations {
             };
         };
     };
-    "put-tricks-by-id-review-opt-out": {
+    "set-trick-review-opt-out": {
         parameters: {
             query?: never;
             header?: never;
@@ -8360,7 +8555,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Put-tricks-by-id-review-opt-outRequest"];
+                "application/json": components["schemas"]["SetTrickReviewOptOutRequest"];
             };
         };
         responses: {
@@ -8384,7 +8579,7 @@ export interface operations {
             };
         };
     };
-    "put-tricks-by-id-snooze": {
+    "snooze-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -8401,7 +8596,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Put-tricks-by-id-snoozeResponse"];
+                    "application/json": components["schemas"]["SnoozeBody"];
                 };
             };
             /** @description Error */
@@ -8415,7 +8610,7 @@ export interface operations {
             };
         };
     };
-    "delete-tricks-by-id-snooze": {
+    "unsnooze-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -8444,7 +8639,7 @@ export interface operations {
             };
         };
     };
-    "list-tricks-by-id-stats": {
+    "get-trick-stats": {
         parameters: {
             query?: never;
             header?: never;
@@ -8475,7 +8670,7 @@ export interface operations {
             };
         };
     };
-    "list-tricks-by-id-tags": {
+    "list-trick-tags": {
         parameters: {
             query?: never;
             header?: never;
@@ -8506,7 +8701,7 @@ export interface operations {
             };
         };
     };
-    "post-tricks-by-id-tags-by-tag-id": {
+    "tag-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -8536,7 +8731,7 @@ export interface operations {
             };
         };
     };
-    "delete-tricks-by-id-tags-by-tag-id": {
+    "untag-trick": {
         parameters: {
             query?: never;
             header?: never;
@@ -8598,7 +8793,7 @@ export interface operations {
             };
         };
     };
-    "post-trivia": {
+    "create-trivia": {
         parameters: {
             query?: never;
             header?: never;
@@ -8611,8 +8806,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description Created */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8631,7 +8826,7 @@ export interface operations {
             };
         };
     };
-    "put-trivia-by-id": {
+    "update-trivia": {
         parameters: {
             query?: never;
             header?: never;
@@ -8666,7 +8861,7 @@ export interface operations {
             };
         };
     };
-    "delete-trivia-by-id": {
+    "delete-trivia": {
         parameters: {
             query?: never;
             header?: never;

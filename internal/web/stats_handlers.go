@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"net/http"
 	"slices"
 	"time"
 
@@ -88,35 +89,50 @@ type suggestedTrickBody struct {
 	LastPracticedAt *string   `json:"lastPracticedAt"`
 }
 
-func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
+// snoozeBody is when a snoozed trick comes back.
+type snoozeBody struct {
+	Until string `json:"until" doc:"When the trick comes back into the suggestions"`
+}
+
+func registerStatsRoutes(api huma.API, deps Deps, auth authenticator) {
+	api = tagged(api, "Stats")
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	stats := service.NewStatsService(deps.Queries)
 	sessions := service.NewPracticeSessionService(deps.DB, deps.Queries)
 	goals := service.NewGoalService(deps.Queries)
 
 	// Profile-level totals across all of the user's practice.
-	huma.Get(api, "/stats/summary", func(ctx context.Context, _ *struct{}) (*struct{ Body statsSummaryBody }, error) {
-		user, _ := UserFromContext(ctx)
-		row, err := stats.GlobalStats(ctx, user.ID)
-		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load stats", err)
-		}
-		return &struct{ Body statsSummaryBody }{Body: statsSummaryBody{
-			TotalLogs:        row.TotalLogs,
-			TotalAttempts:    row.TotalAttempts,
-			TricksPracticed:  row.TricksPracticed,
-			SessionsWithLogs: row.SessionsWithLogs,
-		}}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "get-stats-summary",
+		Method:      http.MethodGet,
+		Path:        "/stats/summary",
+		Summary:     "Get totals across all of the user's practice",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, _ *struct{}) (*output[statsSummaryBody], error) {
+		return render(func(row dbgen.GlobalStatsRow) statsSummaryBody {
+			return statsSummaryBody{
+				TotalLogs:        row.TotalLogs,
+				TotalAttempts:    row.TotalAttempts,
+				TricksPracticed:  row.TricksPracticed,
+				SessionsWithLogs: row.SessionsWithLogs,
+			}
+		})(stats.GlobalStats(ctx, currentUser(ctx).ID))
+	})
 
 	// Practice per local day, for the profile's activity calendar, plus
 	// the current streak.
-	huma.Get(api, "/stats/activity", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-activity",
+		Method:      http.MethodGet,
+		Path:        "/stats/activity",
+		Summary:     "Get practice per day, the streak, and the goals achieved",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
 		From string `query:"from" required:"true" format:"date" doc:"First day, YYYY-MM-DD"`
 		To   string `query:"to" required:"true" format:"date" doc:"Last day, YYYY-MM-DD"`
 		TZ   string `query:"tz" default:"UTC" doc:"IANA time zone the days are counted in, e.g. Europe/Zurich"`
-	}) (*struct{ Body activityBody }, error) {
-		user, _ := UserFromContext(ctx)
+	}) (*output[activityBody], error) {
+		user := currentUser(ctx)
 		loc, err := time.LoadLocation(input.TZ)
 		if err != nil {
 			return nil, huma.Error422UnprocessableEntity("unknown time zone " + input.TZ)
@@ -128,22 +144,21 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		}
 		days, err := stats.Activity(ctx, user.ID, loc, from, to)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load activity", err)
+			return nil, serviceErrStatus(err)
 		}
 		streak, err := stats.Streak(ctx, user.ID, loc, time.Now())
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load streak", err)
+			return nil, serviceErrStatus(err)
 		}
 		body := activityBody{
-			Days:   make([]dayActivityBody, len(days)),
+			Days: mapAll(days, func(d service.DayActivity) dayActivityBody {
+				return dayActivityBody{Date: d.Date, Logs: d.Logs, Sessions: d.Sessions, Seconds: d.Seconds}
+			}),
 			Streak: streakBody{Current: streak.Current, Longest: streak.Longest, PracticedToday: streak.PracticedToday},
-		}
-		for i, d := range days {
-			body.Days[i] = dayActivityBody{Date: d.Date, Logs: d.Logs, Sessions: d.Sessions, Seconds: d.Seconds}
 		}
 		achievements, err := goals.Achievements(ctx, user.ID)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load achieved goals", err)
+			return nil, serviceErrStatus(err)
 		}
 		slices.SortFunc(achievements, func(a, b service.GoalAchievement) int { return a.At.Compare(b.At) })
 		var inRange []service.GoalAchievement
@@ -152,11 +167,7 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 				inRange = append(inRange, a)
 			}
 		}
-		views := make([]service.GoalView, len(inRange))
-		for i, a := range inRange {
-			views[i] = a.Goal
-		}
-		goalList, err := goalBodies(ctx, tricks, views)
+		goalList, err := goalBodies(ctx, tricks, mapAll(inRange, func(a service.GoalAchievement) service.GoalView { return a.Goal }))
 		if err != nil {
 			return nil, err
 		}
@@ -164,96 +175,70 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		for i, a := range inRange {
 			body.Achievements[i] = achievedGoalBody{Date: a.At.In(loc).Format(time.DateOnly), Goal: goalList[i]}
 		}
-		return &struct{ Body activityBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+		return respond(body), nil
+	})
 
 	// Hides a trick from the practice suggestions for the user's snooze
 	// length (a setting).
-	huma.Put(api, "/tricks/{id}/snooze", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct {
-		Body struct {
-			Until string `json:"until" doc:"When the trick comes back into the suggestions"`
-		}
-	}, error,
-	) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		until, err := stats.Snooze(ctx, user.ID, trickID)
-		if err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		resp := &struct {
-			Body struct {
-				Until string `json:"until" doc:"When the trick comes back into the suggestions"`
-			}
-		}{}
-		resp.Body.Until = until.UTC().Format(time.RFC3339)
-		return resp, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "snooze-trick",
+		Method:      http.MethodPut,
+		Path:        "/tricks/{id}/snooze",
+		Summary:     "Hide a trick from the practice suggestions for a while",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[snoozeBody], error) {
+		return render(func(until time.Time) snoozeBody {
+			return snoozeBody{Until: until.UTC().Format(time.RFC3339)}
+		})(stats.Snooze(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
 
-	huma.Delete(api, "/tricks/{id}/snooze", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{}, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if err := stats.Unsnooze(ctx, user.ID, trickID); err != nil {
-			return nil, huma.Error500InternalServerError("failed to unsnooze", err)
-		}
-		return &struct{}{}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "unsnooze-trick",
+		Method:      http.MethodDelete,
+		Path:        "/tricks/{id}/snooze",
+		Summary:     "Bring a snoozed trick back into the suggestions",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*struct{}, error) {
+		return done(stats.Unsnooze(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
 
-	huma.Get(api, "/tricks/{id}/stats", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{ Body []metricStatsBody }, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		rows, err := stats.TrickStats(ctx, user.ID, trickID)
-		if err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		body := make([]metricStatsBody, len(rows))
-		for i, r := range rows {
-			body[i] = toMetricStatsBody(r)
-		}
-		return &struct{ Body []metricStatsBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "get-trick-stats",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/stats",
+		Summary:     "Get the user's stats for a trick, per metric",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[[]metricStatsBody], error) {
+		return renderAll(toMetricStatsBody)(stats.TrickStats(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
 
 	// The user's other tricks for the same pattern, and the record over
 	// all of them together: 1663 and 6631 are the same throw sequence, so
 	// what you managed on one says something about the other.
-	huma.Get(api, "/tricks/{id}/pattern", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{ Body patternStatsBody }, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
+	huma.Register(api, huma.Operation{
+		OperationID: "get-trick-pattern-stats",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/pattern",
+		Summary:     "Get the record over every trick for a trick's pattern",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[patternStatsBody], error) {
+		user := currentUser(ctx)
+		trickID := input.ID.UUID()
 		trick, err := tricks.GetReadable(ctx, user.ID, trickID)
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
 		view, err := tricks.View(ctx, trick)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load the trick", err)
+			return nil, serviceErrStatus(err)
 		}
 		body := patternStatsBody{Pattern: view.Siteswap, Tricks: []trickBody{}, Stats: []metricStatsBody{}}
 		if view.Siteswap == "" {
-			return &struct{ Body patternStatsBody }{Body: body}, nil
+			return respond(body), nil
 		}
 		same, err := tricks.SamePattern(ctx, user.ID, view.Siteswap)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to look up the pattern's tricks", err)
+			return nil, serviceErrStatus(err)
 		}
 		ids := []pgtype.UUID{trickID}
 		others := make([]dbgen.Trick, 0, len(same))
@@ -265,48 +250,47 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			others = append(others, t)
 		}
 		if len(others) == 0 {
-			return &struct{ Body patternStatsBody }{Body: body}, nil
+			return respond(body), nil
 		}
 		if body.Tricks, err = trickBodies(ctx, tricks, user.ID, others); err != nil {
 			return nil, err
 		}
 		rows, err := stats.CombinedStats(ctx, user.ID, ids)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load the pattern's stats", err)
+			return nil, serviceErrStatus(err)
 		}
-		body.Stats = make([]metricStatsBody, len(rows))
-		for i, r := range rows {
-			body.Stats[i] = toMetricStatsBody(r)
-		}
+		body.Stats = mapAll(rows, toMetricStatsBody)
 		body.TrickCount = len(ids)
-		return &struct{ Body patternStatsBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+		return respond(body), nil
+	})
 
 	// Tricks ordered by staleness (never-logged first), for both the
 	// "what should I practice" suggestions widget (small limit) and the
 	// practice-log trick picker's least-recently-used ordering (large
 	// limit, effectively "all tricks").
-	huma.Get(api, "/tricks/least-recent", func(ctx context.Context, input *struct {
-		Limit          int32  `query:"limit" default:"5" minimum:"1" maximum:"500"`
-		ExcludeSnoozed bool   `query:"excludeSnoozed" doc:"Leave out tricks the user snoozed in their suggestions"`
-		SessionID      string `query:"sessionId" doc:"Keep to this practice session's training constraints, if it has any"`
-	}) (*struct{ Body []suggestedTrickBody }, error) {
-		user, _ := UserFromContext(ctx)
+	huma.Register(api, huma.Operation{
+		OperationID: "list-least-recent-tricks",
+		Method:      http.MethodGet,
+		Path:        "/tricks/least-recent",
+		Summary:     "List tricks by how long ago they were practiced",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		Limit          int32 `query:"limit" default:"5" minimum:"1" maximum:"500"`
+		ExcludeSnoozed bool  `query:"excludeSnoozed" doc:"Leave out tricks the user snoozed in their suggestions"`
+		SessionID      ID    `query:"sessionId" doc:"Keep to this practice session's training constraints, if it has any"`
+	}) (*output[[]suggestedTrickBody], error) {
+		user := currentUser(ctx)
 		constraints, err := sessionConstraints(ctx, sessions, user.ID, input.SessionID)
 		if err != nil {
 			return nil, err
 		}
 		rows, err := stats.LeastRecentlyPracticedConstrained(ctx, tricks, user.ID, input.Limit, input.ExcludeSnoozed, constraints)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load practice suggestions", err)
+			return nil, serviceErrStatus(err)
 		}
-		list := make([]dbgen.Trick, len(rows))
-		for i, r := range rows {
-			list[i] = r.Trick
-		}
-		views, err := tricks.Views(ctx, list)
+		views, err := tricks.Views(ctx, mapAll(rows, func(r dbgen.LeastRecentlyPracticedTricksRow) dbgen.Trick { return r.Trick }))
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load practice suggestions", err)
+			return nil, serviceErrStatus(err)
 		}
 		body := make([]suggestedTrickBody, len(rows))
 		for i, r := range rows {
@@ -315,6 +299,6 @@ func registerStatsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 				LastPracticedAt: pgTimeOptional(r.LastPracticedAt),
 			}
 		}
-		return &struct{ Body []suggestedTrickBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+		return respond(body), nil
+	})
 }
