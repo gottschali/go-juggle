@@ -3,15 +3,12 @@ package web
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"path/filepath"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/danielgtaylor/huma/v2/adapters/humagin"
-	"github.com/gin-contrib/gzip"
-	"github.com/gin-gonic/gin"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
 )
@@ -19,6 +16,7 @@ import (
 const (
 	apiPrefix    = "/api"
 	apiVersion   = "v1"
+	apiBase      = apiPrefix + "/" + apiVersion
 	manifestPath = "/manifest.webmanifest"
 )
 
@@ -27,7 +25,7 @@ const (
 // apps/web/public holds), so a new folder there needs no route here.
 var appFiles http.FileSystem = http.Dir("./static/app")
 
-// Deps bundles the optional, DB-backed dependencies SetupRoutes needs.
+// Deps bundles the optional, DB-backed dependencies NewHandler needs.
 // Queries is nil when no DATABASE_URL is configured, in which case the
 // DB-backed route groups (auth, tricks, tags, lists, ...) are not
 // registered at all — the siteswap-only endpoints work standalone.
@@ -38,52 +36,39 @@ type Deps struct {
 	DB service.TxBeginner
 }
 
-// SetupRoutes configures routes for an existing Gin engine (used by cmd/server)
-func SetupRoutes(r *gin.Engine, deps Deps) {
-	setupCommonRoutes(r, deps)
-}
-
 type healthOutput struct {
 	Body struct {
 		Status string `json:"status" example:"healthy" doc:"Service status"`
 	}
 }
 
-// setupCommonRoutes contains the common route setup logic used by both SetupRouter and SetupRoutes
-func setupCommonRoutes(r *gin.Engine, deps Deps) {
-	// Compress responses (most importantly the ~3.8 MB WASM artifact and the
-	// JS bundles). Images are already compressed, so skip them.
-	r.Use(gzip.Gzip(gzip.DefaultCompression,
-		gzip.WithExcludedExtensions([]string{".png", ".jpg", ".jpeg", ".gif", ".webp"})))
-	r.Use(securityHeaders, cacheHeaders)
+// NewHandler is the whole server: the API under /api/v1, the repository's
+// static files and the built app, behind the compression and the headers
+// every response gets (used by cmd/server and cmd/openapi).
+func NewHandler(deps Deps) http.Handler {
+	mux := http.NewServeMux()
 
 	// The repository's own static files. The built app's are served by
-	// NoRoute below, each at the path the build put it (so the service
-	// worker and the PWA icons sit at the root, where they must).
-	r.Static("/static", "./static")
-	r.StaticFile("/favicon.svg", "./static/logo01.svg")
-	r.GET(manifestPath, func(c *gin.Context) {
-		// Set explicitly: .webmanifest is not in Go's built-in MIME table.
-		c.Header("Content-Type", "application/manifest+json")
-		c.File("./static/app" + manifestPath)
+	// the catch-all below, each at the path the build put it (so the
+	// service worker and the PWA icons sit at the root, where they must).
+	mux.Handle("GET /static/", http.StripPrefix("/static", serveFiles(http.Dir("./static"))))
+	mux.HandleFunc("GET /favicon.svg", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "./static/logo01.svg")
 	})
-
-	apiGroup := r.Group(apiPrefix + "/" + apiVersion)
+	mux.HandleFunc("GET "+manifestPath, func(w http.ResponseWriter, r *http.Request) {
+		// Set explicitly: .webmanifest is not in Go's built-in MIME table.
+		w.Header().Set("Content-Type", "application/manifest+json")
+		http.ServeFile(w, r, "./static/app"+manifestPath)
+	})
 
 	// Keep internal failures (database errors and the like) out of the
 	// responses they would otherwise describe themselves in.
 	hideServerErrorDetails()
 
-	// Set up Huma API
 	cfg := huma.DefaultConfig("gojuggle-siteswap-api", apiVersion)
-	cfg.Servers = []*huma.Server{
-		{
-			URL: apiPrefix + "/" + apiVersion,
-		},
-	}
-	api := humagin.NewWithGroup(r, apiGroup, cfg)
+	cfg.Servers = []*huma.Server{{URL: apiBase}}
+	api := humago.NewWithPrefix(mux, apiBase, cfg)
 
-	// API routes with prefix
 	huma.Get(api, "/health", func(_ context.Context, _ *struct{}) (*healthOutput, error) {
 		resp := &healthOutput{}
 		resp.Body.Status = "healthy"
@@ -114,48 +99,59 @@ func setupCommonRoutes(r *gin.Engine, deps Deps) {
 		registerFeedbackRoutes(api, deps, auth)
 	}
 
-	// Register web HTML endpoints directly
-	r.GET("/", func(c *gin.Context) {
-		if !serveReactIndex(c) {
-			c.Status(404)
-		}
+	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, apiBase+"/docs", http.StatusFound)
 	})
 
-	r.GET(apiPrefix+"/"+apiVersion, func(c *gin.Context) {
-		c.Redirect(302, fmt.Sprintf("%s/%s/docs", apiPrefix, apiVersion))
-	})
+	// The least specific pattern, so it answers whatever no route above did.
+	mux.Handle("/", serveApp(appFiles))
 
-	r.NoRoute(serveApp(appFiles))
+	return recoverPanics(compress(securityHeaders(cacheHeaders(mux))))
 }
 
 // serveApp answers whatever no route did: a file of the built app at its
 // path, else the SPA's index.html for the client-side routes. A missing
 // API route or file (anything with an extension, or under /static) is a
 // 404 rather than the index, so a stale asset URL fails visibly.
-func serveApp(files http.FileSystem) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		path := c.Request.URL.Path
+func serveApp(files http.FileSystem) http.Handler {
+	server := http.FileServer(files)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.Path
 		if strings.HasPrefix(path, apiPrefix) {
-			c.Status(http.StatusNotFound)
+			http.NotFound(w, r)
 			return
 		}
-		if isAppFile(files, path) {
-			c.FileFromFS(path, files)
+		if isFile(files, path) {
+			server.ServeHTTP(w, r)
 			return
 		}
-		if filepath.Ext(path) != "" || strings.HasPrefix(path, "/static/") {
-			c.Status(http.StatusNotFound)
+		if filepath.Ext(path) != "" || strings.HasPrefix(path, "/static/") || !isFile(files, "/index.html") {
+			http.NotFound(w, r)
 			return
 		}
-		if !serveIndex(c, files) {
-			c.Status(http.StatusNotFound)
-		}
-	}
+		// The directory, not /index.html: http.FileServer redirects that to "/".
+		index := r.Clone(r.Context())
+		index.URL.Path, index.URL.RawPath = "/", ""
+		server.ServeHTTP(w, index)
+	})
 }
 
-// isAppFile reports whether path names a file (not a directory) in files.
+// serveFiles serves the files in files at their paths, and a directory as
+// a 404 rather than a listing of what is in it.
+func serveFiles(files http.FileSystem) http.Handler {
+	server := http.FileServer(files)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isFile(files, r.URL.Path) {
+			http.NotFound(w, r)
+			return
+		}
+		server.ServeHTTP(w, r)
+	})
+}
+
+// isFile reports whether path names a file (not a directory) in files.
 // http.Dir confines the lookup to its root, whatever ".." the path holds.
-func isAppFile(files http.FileSystem, path string) bool {
+func isFile(files http.FileSystem, path string) bool {
 	f, err := files.Open(path)
 	if err != nil {
 		return false
@@ -163,18 +159,4 @@ func isAppFile(files http.FileSystem, path string) bool {
 	defer func() { _ = f.Close() }()
 	info, err := f.Stat()
 	return err == nil && !info.IsDir()
-}
-
-func serveReactIndex(c *gin.Context) bool {
-	return serveIndex(c, appFiles)
-}
-
-// serveIndex answers with the SPA's index.html, if the app is built.
-func serveIndex(c *gin.Context, files http.FileSystem) bool {
-	if !isAppFile(files, "/index.html") {
-		return false
-	}
-	// The directory, not /index.html: http.FileServer redirects that to "/".
-	c.FileFromFS("/", files)
-	return true
 }

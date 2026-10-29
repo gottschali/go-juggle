@@ -1,9 +1,8 @@
 package web
 
 import (
+	"net/http"
 	"strings"
-
-	"github.com/gin-gonic/gin"
 )
 
 // contentSecurityPolicy lists what the frontend loads, and from where:
@@ -38,15 +37,17 @@ var contentSecurityPolicy = strings.Join([]string{
 // gets. HSTS only takes effect over HTTPS, so plain-HTTP local development
 // is unaffected; it leaves out includeSubDomains, as other subdomains of
 // the deployment's domain need not be ours to promise HTTPS for.
-func securityHeaders(c *gin.Context) {
-	h := c.Writer.Header()
-	h.Set("Content-Security-Policy", contentSecurityPolicy)
-	h.Set("Strict-Transport-Security", "max-age=31536000")
-	h.Set("Cross-Origin-Opener-Policy", "same-origin")
-	h.Set("X-Frame-Options", "DENY")
-	h.Set("X-Content-Type-Options", "nosniff")
-	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-	c.Next()
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", contentSecurityPolicy)
+		h.Set("Strict-Transport-Security", "max-age=31536000")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // cacheHeaders says how long a browser (and a CDN in front) may keep what
@@ -56,14 +57,16 @@ func securityHeaders(c *gin.Context) {
 // service worker, the unhashed wasm module and data) is revalidated on each
 // use, which costs a 304 rather than a stale app after a deploy. The API
 // sets its own (none, so far).
-func cacheHeaders(c *gin.Context) {
-	path := c.Request.URL.Path
-	switch {
-	case strings.HasPrefix(path, apiPrefix+"/"):
-	case strings.HasPrefix(path, "/assets/"):
-		c.Header("Cache-Control", "public, max-age=31536000, immutable")
-	default:
-		c.Header("Cache-Control", "no-cache")
-	}
-	c.Next()
+func cacheHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path := r.URL.Path
+		switch {
+		case strings.HasPrefix(path, apiPrefix+"/"):
+		case strings.HasPrefix(path, "/assets/"):
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		default:
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		next.ServeHTTP(w, r)
+	})
 }

@@ -6,12 +6,9 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
-
-	"github.com/gin-gonic/gin"
 )
 
 func TestServeApp(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	files := http.FS(fstest.MapFS{
 		"index.html":                        {Data: []byte("<!doctype html>app")},
 		"sw.js":                             {Data: []byte("// worker")},
@@ -19,8 +16,7 @@ func TestServeApp(t *testing.T) {
 		"landing/state-graph-531-dark.webp": {Data: []byte("webp")},
 		"mountains/bachtel.jpg":             {Data: []byte("jpg")},
 	})
-	r := gin.New()
-	r.NoRoute(serveApp(files))
+	r := serveApp(files)
 
 	cases := []struct {
 		path   string

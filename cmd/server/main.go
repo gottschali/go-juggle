@@ -1,5 +1,5 @@
 // Package main is the entry point for the web application.
-// Initializes the Gin router, sets up the web routes.
+// Migrates the database, loads the built-in data and serves the web routes.
 package main
 
 import (
@@ -17,7 +17,6 @@ import (
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/internal/web"
 
-	"github.com/gin-gonic/gin"
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver with database/sql
 	"github.com/joho/godotenv"
 )
@@ -48,23 +47,6 @@ func main() {
 	// Real deploys set env vars directly, so a missing file is fine.
 	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
 		log.Fatalf("Failed to load .env: %v", err)
-	}
-
-	// Set Gin to release mode for production (only if DEV is not set)
-	if os.Getenv("DEV") == "" {
-		gin.SetMode(gin.ReleaseMode)
-	}
-
-	router := gin.Default()
-
-	// Configure trusted proxies - only trust localhost for development
-	// In production, you should set this to your actual proxy IPs
-	// Only configure if not in development mode
-	if os.Getenv("DEV") == "" {
-		err := router.SetTrustedProxies([]string{"127.0.0.1"})
-		if err != nil {
-			log.Fatalf("Failed to set trusted proxies: %v", err)
-		}
 	}
 
 	deps := web.Deps{}
@@ -117,19 +99,18 @@ func main() {
 		go runSessionCleanup(ctx, service.NewAuthService(deps.Queries))
 	}
 
-	web.SetupRoutes(router, deps)
 	// PORT allows running multiple instances side by side
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
-	// gin's router.Run would use http.ListenAndServe's zero timeouts, where
-	// a connection that sends its request a byte at a time (or never
-	// finishes reading the response) holds its goroutine and socket for as
-	// long as it likes. These bound every phase instead.
+	// http.ListenAndServe would use zero timeouts, where a connection that
+	// sends its request a byte at a time (or never finishes reading the
+	// response) holds its goroutine and socket for as long as it likes.
+	// These bound every phase instead.
 	srv := &http.Server{
 		Addr:    ":" + port,
-		Handler: router,
+		Handler: web.LogRequests(web.NewHandler(deps)),
 		// Generous: the largest response is the ~3.8 MB wasm module, which
 		// a slow mobile connection may legitimately take a while over.
 		ReadHeaderTimeout: 10 * time.Second,

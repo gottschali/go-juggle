@@ -56,7 +56,7 @@ If you have any bugs, feedback or idea please also open an issue.
 The project is structured to clearly separate the core library from the web API:
 
 - The independent core library (`pkg/siteswap`) contains all parsing, validation, and utility logic.
-- The web API (using [gin-gonic](https://github.com/gin-gonic/gin)) is implemented in a separate package (`internal/web`) and entrypoint (`cmd/server`). This exposes the library functionality via REST endpoints under `/api/v1`.
+- The web API (using [huma](https://huma.rocks) on Go's `net/http`) is implemented in a separate package (`internal/web`) and entrypoint (`cmd/server`). This exposes the library functionality via REST endpoints under `/api/v1`.
 - The frontend (`apps/web/`) is a React + Vite + Mantine SPA that consumes the API. It builds into `static/app`, which the Go server serves.
 - Uses a progressive webapp such that it can be used offline.
 - The go library is shared as web assembly for reuse.

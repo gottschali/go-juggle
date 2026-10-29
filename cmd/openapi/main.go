@@ -13,21 +13,15 @@ import (
 	"net/http/httptest"
 	"os"
 
-	"github.com/gin-gonic/gin"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/web"
 )
 
 func main() {
-	gin.SetMode(gin.ReleaseMode)
-	r := gin.New()
-
 	deps := web.Deps{
 		Queries: dbgen.New(nil),
 	}
-	web.SetupRoutes(r, deps)
-
-	srv := httptest.NewServer(r)
+	srv := httptest.NewServer(web.NewHandler(deps))
 	defer srv.Close()
 
 	resp, err := http.Get(srv.URL + "/api/v1/openapi.json")
