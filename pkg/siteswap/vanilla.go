@@ -47,6 +47,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		MaxHeight:     s.Height(),
 		Heights:       distinctHeights(s.heights),
 		IsPrime:       s.Prime(),
+		IsRepeated:    s.Repeated(),
 		IsExcited:     s.Excited(),
 		IsSingleOrbit: s.IsSingleOrbit(),
 		IsScramblable: s.Scramblable(),
@@ -125,6 +126,12 @@ func (s *VanillaSiteswap) Excited() bool {
 		}
 	}
 	return true
+}
+
+// Repeated reports whether the siteswap is a shorter one juggled over and
+// over, like 531531: its canonical form (see Normalize) is shorter.
+func (s *VanillaSiteswap) Repeated() bool {
+	return primitivePeriod(s.heights) < s.Period()
 }
 
 // Prime returns true if the siteswap is prime, meaning it has no duplicate states.

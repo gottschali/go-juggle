@@ -37,10 +37,13 @@ const (
 	criteriaExcited = "excited"
 	// criteriaSingleOrbit is the name of the single-orbit (monorb) filter criteria
 	criteriaSingleOrbit = "single_orbit"
+	// criteriaRepeated is the name of the filter for a shorter pattern
+	// repeated, like 531531
+	criteriaRepeated = "repeated"
 )
 
 // validFilterCriteria lists the recognised filter criteria names.
-var validFilterCriteria = []string{criteriaPrime, criteriaExcited, criteriaSingleOrbit}
+var validFilterCriteria = []string{criteriaPrime, criteriaExcited, criteriaSingleOrbit, criteriaRepeated}
 
 // filterPrime filters based on prime property
 type filterPrime struct{}
@@ -63,6 +66,13 @@ func (oc filterSingleOrbit) Test(s *siteswap.Siteswap) bool {
 	return s.IsSingleOrbit
 }
 
+// filterRepeated filters based on being a shorter pattern repeated
+type filterRepeated struct{}
+
+func (rc filterRepeated) Test(s *siteswap.Siteswap) bool {
+	return s.IsRepeated
+}
+
 // createFilterCriteria creates a filter criteria from a string name
 func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, error) {
 	switch name {
@@ -72,6 +82,8 @@ func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, err
 		return filterExcited{}, nil
 	case criteriaSingleOrbit:
 		return filterSingleOrbit{}, nil
+	case criteriaRepeated:
+		return filterRepeated{}, nil
 	default:
 		return nil, fmt.Errorf("unknown filter criteria: %s (valid: %s)", name, strings.Join(validFilterCriteria, ", "))
 	}

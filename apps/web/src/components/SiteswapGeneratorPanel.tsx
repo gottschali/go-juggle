@@ -70,6 +70,7 @@ function parseFilterModes(filterStr: string | null): {
   prime: FilterMode
   excited: FilterMode
   orbit: FilterMode
+  repeated: FilterMode
 } {
   const modes: Partial<Record<string, FilterMode>> = {}
   for (const pair of (filterStr ?? '').split(',')) {
@@ -80,6 +81,7 @@ function parseFilterModes(filterStr: string | null): {
     prime: modes.prime ?? 'only',
     excited: modes.excited ?? 'include',
     orbit: modes.single_orbit ?? 'include',
+    repeated: modes.repeated ?? 'exclude',
   }
 }
 
@@ -120,6 +122,7 @@ export default function SiteswapGeneratorPanel() {
   const [primeFilter, setPrimeFilter] = useState<FilterMode>(initialFilterModes.prime)
   const [excitedFilter, setExcitedFilter] = useState<FilterMode>(initialFilterModes.excited)
   const [orbitFilter, setOrbitFilter] = useState<FilterMode>(initialFilterModes.orbit)
+  const [repeatedFilter, setRepeatedFilter] = useState<FilterMode>(initialFilterModes.repeated)
   const [sorters, setSorters] = useState<SortCriterion[]>(() => {
     const parsed = parseSorters(searchParams.get('sorters') ?? '')
     return parsed.length > 0 ? parsed : DEFAULT_SORTERS
@@ -158,7 +161,7 @@ export default function SiteswapGeneratorPanel() {
       period: `${periodLow}-${periodHigh}`,
       excludeHeights,
       mustHeights,
-      filter: `prime=${primeFilter},excited=${excitedFilter},single_orbit=${orbitFilter}`,
+      filter: `prime=${primeFilter},excited=${excitedFilter},single_orbit=${orbitFilter},repeated=${repeatedFilter}`,
       sorters: serializeSorters(sorters),
       multiplex: parsedMultiplex,
       limit: Number(limit),
@@ -176,6 +179,7 @@ export default function SiteswapGeneratorPanel() {
     propsValue,
     primeFilter,
     orbitFilter,
+    repeatedFilter,
     sorters,
   ])
 
@@ -364,6 +368,15 @@ export default function SiteswapGeneratorPanel() {
             }
             value={orbitFilter}
             onChange={setOrbitFilter}
+          />
+          <FilterModeRadio
+            label={
+              <Term id="repeated" link={false}>
+                Repeats
+              </Term>
+            }
+            value={repeatedFilter}
+            onChange={setRepeatedFilter}
           />
           <Select
             label="Result limit"

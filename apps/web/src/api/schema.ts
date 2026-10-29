@@ -3598,6 +3598,11 @@ export interface components {
              */
             is_prime?: boolean;
             /**
+             * @description Is the pattern a shorter one repeated, e.g., 531531
+             * @example false
+             */
+            is_repeated?: boolean;
+            /**
              * @description Is each permutation of the pattern a valid siteswap
              * @example false
              */
@@ -4572,7 +4577,7 @@ export interface operations {
                 exclude_heights?: string;
                 /** @description Comma-separated list of heights that must each appear (repeats mean required counts) */
                 must_heights?: string;
-                /** @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit. Types: include, exclude, only. */
+                /** @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated. Types: include, exclude, only. */
                 filter?: string;
                 /** @description Sorting specification */
                 sorters?: string;
