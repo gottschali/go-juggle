@@ -67,9 +67,15 @@ func NewHandler(deps Deps) http.Handler {
 
 	cfg := huma.DefaultConfig("gojuggle-siteswap-api", apiVersion)
 	cfg.Servers = []*huma.Server{{URL: apiBase}}
+	cfg.Components.Schemas = huma.NewMapRegistry("#/components/schemas/", schemaNamer)
 	api := humago.NewWithPrefix(mux, apiBase, cfg)
 
-	huma.Get(api, "/health", func(_ context.Context, _ *struct{}) (*healthOutput, error) {
+	huma.Register(api, huma.Operation{
+		OperationID: "health",
+		Method:      http.MethodGet,
+		Path:        "/health",
+		Summary:     "Check the server is up",
+	}, func(_ context.Context, _ *struct{}) (*healthOutput, error) {
 		resp := &healthOutput{}
 		resp.Body.Status = "healthy"
 		return resp, nil
@@ -85,7 +91,7 @@ func NewHandler(deps Deps) http.Handler {
 		registerTrickRoutes(api, deps, auth)
 		registerListRoutes(api, deps, auth)
 		registerTagRoutes(api, deps, auth)
-		registerPracticeRoutes(api, deps, auth)
+		registerPracticeRoutes(api, service.NewPracticeSessionService(deps.DB, deps.Queries), service.NewPracticeLogService(deps.Queries), auth)
 		registerPlanRoutes(api, deps, auth)
 		registerReviewRoutes(api, deps, auth)
 		registerTemplateRoutes(api, deps, auth)

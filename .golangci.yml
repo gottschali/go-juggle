@@ -40,6 +40,12 @@ linters:
       - path: 'internal/(service|web)/'
         linters:
           - lll
+      # Each route spells out its own path: authz_lint_test.go reads it as
+      # a literal to check the route's auth against publicRoutes.
+      - path: 'internal/web/'
+        source: '^\s*Path:'
+        linters:
+          - goconst
 
 formatters:
   enable:

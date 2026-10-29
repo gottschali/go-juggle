@@ -174,10 +174,7 @@ export type CriterionStat = Bar['stat']
 /** A trick's baseline bar: the recurring one the review grade is read against. */
 export type Criterion = Schemas['CriterionBody']
 /** What the bar on a trick would be, read from the user's own logs and never stored until they accept it. */
-export type CriterionSuggestion = Omit<
-  Schemas['Get-tricks-by-id-criterion-suggestionResponse'],
-  '$schema' | 'bar'
-> & {
+export type CriterionSuggestion = Omit<Schemas['CriterionSuggestionBody'], '$schema' | 'bar'> & {
   bar: Bar | null
 }
 /** A session that has not started: a scheduled day's plan, or the undated "Up next" queue. */

@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -23,19 +24,29 @@ func toSettingsBody(s service.Settings) settingsBody {
 	}
 }
 
-func registerSettingsRoutes(api huma.API, deps Deps, auth *service.AuthService) {
+var respondSettings = render(toSettingsBody)
+
+func registerSettingsRoutes(api huma.API, deps Deps, auth authenticator) {
+	api = tagged(api, "Settings")
 	settings := service.NewSettingsService(deps.Queries)
 
-	huma.Get(api, "/settings", func(ctx context.Context, _ *struct{}) (*struct{ Body settingsBody }, error) {
-		user, _ := UserFromContext(ctx)
-		s, err := settings.Get(ctx, user.ID)
-		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load settings", err)
-		}
-		return &struct{ Body settingsBody }{Body: toSettingsBody(s)}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "get-settings",
+		Method:      http.MethodGet,
+		Path:        "/settings",
+		Summary:     "Get the user's settings",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, _ *struct{}) (*output[settingsBody], error) {
+		return respondSettings(settings.Get(ctx, currentUser(ctx).ID))
+	})
 
-	huma.Patch(api, "/settings", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "update-settings",
+		Method:      http.MethodPatch,
+		Path:        "/settings",
+		Summary:     "Change the user's settings",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
 		Body struct {
 			PracticeReminders *bool   `json:"practiceReminders,omitempty"`
 			ColorScheme       *string `json:"colorScheme,omitempty" enum:"auto,light,dark"`
@@ -43,8 +54,7 @@ func registerSettingsRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			NewsEmails        *bool   `json:"newsEmails,omitempty"`
 			TourCompleted     *bool   `json:"tourCompleted,omitempty"`
 		}
-	}) (*struct{ Body settingsBody }, error) {
-		user, _ := UserFromContext(ctx)
+	}) (*output[settingsBody], error) {
 		patch := service.SettingsPatch{
 			PracticeReminders: input.Body.PracticeReminders, SnoozeDays: input.Body.SnoozeDays, NewsEmails: input.Body.NewsEmails,
 			TourCompleted: input.Body.TourCompleted,
@@ -53,10 +63,6 @@ func registerSettingsRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			scheme := dbgen.ColorScheme(*input.Body.ColorScheme)
 			patch.ColorScheme = &scheme
 		}
-		s, err := settings.Update(ctx, user.ID, patch)
-		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to save settings", err)
-		}
-		return &struct{ Body settingsBody }{Body: toSettingsBody(s)}, nil
-	}, requireAuth(api, auth))
+		return respondSettings(settings.Update(ctx, currentUser(ctx).ID, patch))
+	})
 }

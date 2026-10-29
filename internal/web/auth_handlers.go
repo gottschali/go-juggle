@@ -23,7 +23,7 @@ type userOutput struct {
 // userBody is an alias of an unnamed struct, so huma still names its schema
 // after the field (UserOutputBody), which the frontend's User type aliases.
 type userBody = struct {
-	ID        string `json:"id" doc:"User id"`
+	ID        ID     `json:"id" doc:"User id"`
 	Email     string `json:"email" doc:"User email"`
 	Username  string `json:"username" doc:"Public handle"`
 	IsAdmin   bool   `json:"isAdmin" doc:"May use the admin panel"`
@@ -33,7 +33,7 @@ type userBody = struct {
 type loginOutput struct {
 	SetCookie http.Cookie `header:"Set-Cookie"`
 	Body      struct {
-		ID    string `json:"id" doc:"User id"`
+		ID    ID     `json:"id" doc:"User id"`
 		Email string `json:"email" doc:"User email"`
 	}
 }
@@ -58,14 +58,21 @@ type registerInput struct {
 func loginResponse(user dbgen.User, token string) *loginOutput {
 	resp := &loginOutput{}
 	resp.SetCookie = sessionCookie(token, time.Now().Add(service.SessionTTL))
-	resp.Body.ID = pgUUID(user.ID)
+	resp.Body.ID = ID(user.ID)
 	resp.Body.Email = user.Email
 	return resp
 }
 
 // registerAuthRoutes registers the email/password auth endpoints.
 func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *service.SettingsService) {
-	huma.Post(api, "/auth/register", func(ctx context.Context, input *registerInput) (*loginOutput, error) {
+	api = tagged(api, "Auth")
+
+	huma.Register(api, huma.Operation{
+		OperationID: "register",
+		Method:      http.MethodPost,
+		Path:        "/auth/register",
+		Summary:     "Create an account and log in",
+	}, func(ctx context.Context, input *registerInput) (*loginOutput, error) {
 		user, token, err := auth.Register(ctx, input.Body.Email, input.Body.Username, input.Body.Password)
 		switch {
 		case errors.Is(err, service.ErrEmailTaken):
@@ -87,7 +94,12 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *servi
 		return loginResponse(user, token), nil
 	})
 
-	huma.Post(api, "/auth/login", func(ctx context.Context, input *credentialsInput) (*loginOutput, error) {
+	huma.Register(api, huma.Operation{
+		OperationID: "login",
+		Method:      http.MethodPost,
+		Path:        "/auth/login",
+		Summary:     "Log in",
+	}, func(ctx context.Context, input *credentialsInput) (*loginOutput, error) {
 		user, token, err := auth.Login(ctx, input.Body.Email, input.Body.Password)
 		switch {
 		case errors.Is(err, service.ErrInvalidCredentials):
@@ -108,7 +120,13 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *servi
 	// struct's shape, which would put net/http's Cookie (Domain, MaxAge,
 	// Partitioned, ...) into the public spec for what is a string on the
 	// wire. Only the value is used either way.
-	huma.Post(api, "/auth/logout", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "logout",
+		Method:      http.MethodPost,
+		Path:        "/auth/logout",
+		Summary:     "Log out",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
 		Session string `cookie:"session"`
 	}) (*logoutOutput, error) {
 		if input.Session != "" {
@@ -119,24 +137,29 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *servi
 		resp := &logoutOutput{}
 		resp.SetCookie = sessionCookie("", time.Unix(0, 0))
 		return resp, nil
-	}, requireAuth(api, auth))
+	})
 
-	huma.Get(api, "/auth/me", func(ctx context.Context, _ *struct{}) (*userOutput, error) {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-current-user",
+		Method:      http.MethodGet,
+		Path:        "/auth/me",
+		Summary:     "Get the logged-in user",
+		Middlewares: optionalAuth(auth),
+		Responses: map[string]*huma.Response{
+			"204": {Description: "Not logged in"},
+		},
+	}, func(ctx context.Context, _ *struct{}) (*userOutput, error) {
 		user, ok := UserFromContext(ctx)
 		if !ok {
 			return &userOutput{Status: http.StatusNoContent}, nil
 		}
 		return &userOutput{Status: http.StatusOK, Body: &userBody{
-			ID:        pgUUID(user.ID),
+			ID:        ID(user.ID),
 			Email:     user.Email,
 			Username:  user.Username,
 			IsAdmin:   user.Role == dbgen.UserRoleAdmin,
 			CreatedAt: pgTime(user.CreatedAt),
 		}}, nil
-	}, optionalAuth(auth), func(o *huma.Operation) {
-		o.Responses = map[string]*huma.Response{
-			"204": {Description: "Not logged in"},
-		}
 	})
 }
 

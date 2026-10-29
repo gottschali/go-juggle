@@ -2,7 +2,7 @@ package web
 
 import (
 	"context"
-	"errors"
+	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -10,7 +10,7 @@ import (
 )
 
 type triviaBody struct {
-	ID       string `json:"id"`
+	ID       ID     `json:"id"`
 	Notation string `json:"notation" doc:"The pattern as the fact has it, which may be a rotation of the one asked for"`
 	Title    string `json:"title"`
 	// Plain text, never markup.
@@ -36,7 +36,7 @@ type triviaFieldsBody struct {
 // rather than embedding triviaFieldsBody: huma's schema leaves embedded
 // fields out.
 type triviaCreateBody struct {
-	ID          string  `json:"id" doc:"Client-generated UUIDv7"`
+	ID          NewID   `json:"id"`
 	Notation    string  `json:"notation" minLength:"1" maxLength:"200" doc:"The siteswap the fact is about"`
 	Title       string  `json:"title" minLength:"1" maxLength:"200"`
 	Description *string `json:"description,omitempty" maxLength:"2000"`
@@ -55,86 +55,67 @@ func (b triviaFieldsBody) fields() service.TriviaFields {
 
 func toTriviaBody(t dbgen.Trivia) triviaBody {
 	return triviaBody{
-		ID: pgUUID(t.ID), Notation: t.Notation, Title: t.Title, Description: pgText(t.Description),
+		ID: ID(t.ID), Notation: t.Notation, Title: t.Title, Description: pgText(t.Description),
 		LinkURL: pgText(t.LinkUrl), ImagePath: pgText(t.ImagePath), ImageCredit: pgText(t.ImageCredit),
 		ImageSource: pgText(t.ImageSource), Builtin: t.BuiltinKey.Valid,
 	}
 }
 
-func triviaStatus(err error) error {
-	if errors.Is(err, service.ErrInvalidTrivia) {
-		return huma.Error422UnprocessableEntity(err.Error())
-	}
-	if errors.Is(err, service.ErrForbidden) {
-		return huma.Error403Forbidden(err.Error())
-	}
-	return adminStatus(err)
-}
+var respondTrivia = render(toTriviaBody)
 
-func registerTriviaRoutes(api huma.API, deps Deps, auth *service.AuthService) {
+func registerTriviaRoutes(api huma.API, deps Deps, auth authenticator) {
+	api = tagged(api, "Trivia")
 	trivia := service.NewTriviaService(deps.Queries)
 
 	// Public: the Info page shows trivia to everyone, signed in or not.
-	huma.Get(api, "/trivia", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "list-trivia",
+		Method:      http.MethodGet,
+		Path:        "/trivia",
+		Summary:     "List the facts about a pattern",
+	}, func(ctx context.Context, input *struct {
 		Siteswap string `query:"siteswap" required:"true" maxLength:"200" example:"5111" doc:"Facts about this pattern and its rotations"`
-	}) (*struct{ Body []triviaBody }, error) {
-		rows, err := trivia.List(ctx, input.Siteswap)
-		if err != nil {
-			return nil, triviaStatus(err)
-		}
-		body := make([]triviaBody, len(rows))
-		for i, t := range rows {
-			body[i] = toTriviaBody(t)
-		}
-		return &struct{ Body []triviaBody }{Body: body}, nil
+	}) (*output[[]triviaBody], error) {
+		return renderAll(toTriviaBody)(trivia.List(ctx, input.Siteswap))
 	})
 
-	huma.Post(api, "/trivia", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID:   "create-trivia",
+		Method:        http.MethodPost,
+		Path:          "/trivia",
+		Summary:       "Add a fact about a pattern",
+		DefaultStatus: http.StatusCreated,
+		Middlewares:   requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
 		Body triviaCreateBody
-	}) (*struct{ Body triviaBody }, error) {
-		user, _ := UserFromContext(ctx)
+	}) (*output[triviaBody], error) {
 		b := input.Body
-		id, err := parseNewUUID(b.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		t, err := trivia.Create(ctx, user, id, triviaFieldsBody{
+		return respondTrivia(trivia.Create(ctx, currentUser(ctx), b.ID.UUID(), triviaFieldsBody{
 			Notation: b.Notation, Title: b.Title, Description: b.Description, LinkURL: b.LinkURL,
 			ImagePath: b.ImagePath, ImageCredit: b.ImageCredit, ImageSource: b.ImageSource,
-		}.fields())
-		if err != nil {
-			return nil, triviaStatus(err)
-		}
-		return &struct{ Body triviaBody }{Body: toTriviaBody(t)}, nil
-	}, requireAuth(api, auth))
+		}.fields()))
+	})
 
-	huma.Put(api, "/trivia/{id}", func(ctx context.Context, input *struct {
-		ID   string `path:"id"`
+	huma.Register(api, huma.Operation{
+		OperationID: "update-trivia",
+		Method:      http.MethodPut,
+		Path:        "/trivia/{id}",
+		Summary:     "Change a fact",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
 		Body triviaFieldsBody
-	}) (*struct{ Body triviaBody }, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		t, err := trivia.Update(ctx, user, id, input.Body.fields())
-		if err != nil {
-			return nil, triviaStatus(err)
-		}
-		return &struct{ Body triviaBody }{Body: toTriviaBody(t)}, nil
-	}, requireAuth(api, auth))
+	}) (*output[triviaBody], error) {
+		return respondTrivia(trivia.Update(ctx, currentUser(ctx), input.ID.UUID(), input.Body.fields()))
+	})
 
-	huma.Delete(api, "/trivia/{id}", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{}, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if err := trivia.Delete(ctx, user, id); err != nil {
-			return nil, triviaStatus(err)
-		}
-		return &struct{}{}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "delete-trivia",
+		Method:      http.MethodDelete,
+		Path:        "/trivia/{id}",
+		Summary:     "Delete a fact",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*struct{}, error) {
+		return done(trivia.Delete(ctx, currentUser(ctx), input.ID.UUID()))
+	})
 }

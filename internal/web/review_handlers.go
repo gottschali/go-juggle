@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"net/http"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -25,12 +26,12 @@ type reviewScheduleBody struct {
 // reviewEventBody is one grading, with the schedule it produced, so the
 // history stays readable after the algorithm is tuned.
 type reviewEventBody struct {
-	ID        string  `json:"id"`
-	GradedAt  string  `json:"gradedAt"`
-	Grade     string  `json:"grade" enum:"fail,hard,good,easy"`
-	Source    string  `json:"source" enum:"derived,manual" doc:"Read from the session's logs, or given by hand"`
-	SessionID *string `json:"sessionId"`
-	LogID     *string `json:"logId"`
+	ID        ID     `json:"id"`
+	GradedAt  string `json:"gradedAt"`
+	Grade     string `json:"grade" enum:"fail,hard,good,easy"`
+	Source    string `json:"source" enum:"derived,manual" doc:"Read from the session's logs, or given by hand"`
+	SessionID ID     `json:"sessionId" nullable:"true"`
+	LogID     ID     `json:"logId" nullable:"true"`
 	// Achieved and Target are what the grade was read from, null for a
 	// manual grade.
 	Achieved          *float64 `json:"achieved"`
@@ -43,7 +44,7 @@ type reviewEventBody struct {
 // reviewBody is the trick page's review section: the schedule and the
 // gradings behind it.
 type reviewBody struct {
-	TrickID string `json:"trickId"`
+	TrickID ID `json:"trickId"`
 	// Schedule is null for a trick that has never been graded or
 	// snoozed, which is the normal state for most tricks.
 	Schedule      *reviewScheduleBody `json:"schedule"`
@@ -51,8 +52,8 @@ type reviewBody struct {
 	TotalGradings int64               `json:"totalGradings" doc:"How many gradings there are in all"`
 }
 
-func toReviewBody(trickID string, r service.Review) reviewBody {
-	body := reviewBody{TrickID: trickID, History: make([]reviewEventBody, len(r.Events)), TotalGradings: r.TotalEvents}
+func toReviewBody(trickID ID, r service.Review) reviewBody {
+	body := reviewBody{TrickID: trickID, TotalGradings: r.TotalEvents}
 	if s := r.Schedule; s != nil {
 		body.Schedule = &reviewScheduleBody{
 			DueAt:          pgTime(s.DueAt),
@@ -63,21 +64,21 @@ func toReviewBody(trickID string, r service.Review) reviewBody {
 			LastReviewedAt: pgTimeOptional(s.LastReviewedAt),
 		}
 	}
-	for i, e := range r.Events {
-		body.History[i] = reviewEventBody{
-			ID:                pgUUID(e.ID),
+	body.History = mapAll(r.Events, func(e dbgen.TrickReviewEvent) reviewEventBody {
+		return reviewEventBody{
+			ID:                ID(e.ID),
 			GradedAt:          pgTime(e.GradedAt),
 			Grade:             string(e.Grade),
 			Source:            string(e.Source),
-			SessionID:         pgUUIDOptional(e.SessionID),
-			LogID:             pgUUIDOptional(e.LogID),
+			SessionID:         ID(e.SessionID),
+			LogID:             ID(e.LogID),
 			Achieved:          pgNumeric(e.Achieved),
 			Target:            pgNumeric(e.Target),
 			IntervalDaysAfter: e.IntervalDaysAfter,
 			EaseAfter:         pgNumericOrZero(e.EaseAfter),
 			DueAtAfter:        pgTime(e.DueAtAfter),
 		}
-	}
+	})
 	return body
 }
 
@@ -91,21 +92,36 @@ type dueTrickBody struct {
 	LastReviewedAt *string   `json:"lastReviewedAt"`
 }
 
-func registerReviewRoutes(api huma.API, deps Deps, auth *service.AuthService) {
+func registerReviewRoutes(api huma.API, deps Deps, auth authenticator) {
+	api = tagged(api, "Reviews")
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 	plans := service.NewPlanService(deps.DB, deps.Queries, tricks)
 	reviews := service.NewReviewService(deps.DB, deps.Queries, tricks)
 	sessions := service.NewPracticeSessionService(deps.DB, deps.Queries)
 
+	// respondReview renders a trick's review a service call returned.
+	respondReview := func(trickID ID, r service.Review, err error) (*output[reviewBody], error) {
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(toReviewBody(trickID, r)), nil
+	}
+
 	// The review queue (#84): tricks with a schedule that has come due.
 	// Tricks that have never been graded have no schedule to be due on
 	// and come from /tricks/least-recent, the staleness tier of the same
 	// list.
-	huma.Get(api, "/practice-reviews/due", func(ctx context.Context, input *struct {
-		Limit     int32  `query:"limit" default:"10" minimum:"1" maximum:"200"`
-		SessionID string `query:"sessionId" doc:"Keep to this practice session's training constraints, if it has any"`
-	}) (*struct{ Body []dueTrickBody }, error) {
-		user, _ := UserFromContext(ctx)
+	huma.Register(api, huma.Operation{
+		OperationID: "list-due-reviews",
+		Method:      http.MethodGet,
+		Path:        "/practice-reviews/due",
+		Summary:     "List the tricks due for review",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		Limit     int32 `query:"limit" default:"10" minimum:"1" maximum:"200"`
+		SessionID ID    `query:"sessionId" doc:"Keep to this practice session's training constraints, if it has any"`
+	}) (*output[[]dueTrickBody], error) {
+		user := currentUser(ctx)
 		constraints, err := sessionConstraints(ctx, sessions, user.ID, input.SessionID)
 		if err != nil {
 			return nil, err
@@ -114,13 +130,9 @@ func registerReviewRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		list := make([]dbgen.Trick, len(rows))
-		for i, r := range rows {
-			list[i] = r.Trick
-		}
-		views, err := tricks.Views(ctx, list)
+		views, err := tricks.Views(ctx, mapAll(rows, func(r dbgen.DueTricksForReviewRow) dbgen.Trick { return r.Trick }))
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to load the review queue", err)
+			return nil, serviceErrStatus(err)
 		}
 		body := make([]dueTrickBody, len(rows))
 		for i, r := range rows {
@@ -133,84 +145,74 @@ func registerReviewRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 				LastReviewedAt: pgTimeOptional(r.LastReviewedAt),
 			}
 		}
-		return &struct{ Body []dueTrickBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+		return respond(body), nil
+	})
 
 	// A schedule that cannot be examined is impossible to trust, so the
 	// trick page gets the whole of it: the state, the history, and what
 	// each grade was read from.
-	huma.Get(api, "/tricks/{id}/review", func(ctx context.Context, input *struct {
-		ID      string `path:"id"`
-		History int32  `query:"history" default:"20" minimum:"0" maximum:"200" doc:"How many gradings to return"`
-	}) (*struct{ Body reviewBody }, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		review, err := reviews.Get(ctx, user.ID, trickID, input.History)
-		if err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{ Body reviewBody }{Body: toReviewBody(input.ID, review)}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "get-trick-review",
+		Method:      http.MethodGet,
+		Path:        "/tricks/{id}/review",
+		Summary:     "Get a trick's review schedule and history",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID      ID    `path:"id"`
+		History int32 `query:"history" default:"20" minimum:"0" maximum:"200" doc:"How many gradings to return"`
+	}) (*output[reviewBody], error) {
+		review, err := reviews.Get(ctx, currentUser(ctx).ID, input.ID.UUID(), input.History)
+		return respondReview(input.ID, review, err)
+	})
 
 	// Grading by hand: for a trick with no criterion to read a grade
 	// from, and for a user who disagrees with the derived one.
-	huma.Post(api, "/tricks/{id}/review/grade", func(ctx context.Context, input *struct {
-		ID   string `path:"id"`
+	huma.Register(api, huma.Operation{
+		OperationID: "grade-trick-review",
+		Method:      http.MethodPost,
+		Path:        "/tricks/{id}/review/grade",
+		Summary:     "Grade a trick by hand",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
 		Body struct {
-			ID    string `json:"id" doc:"Client-generated UUIDv7 for the grading"`
+			ID    NewID  `json:"id" doc:"Client-generated UUIDv7 for the grading"`
 			Grade string `json:"grade" enum:"fail,hard,good,easy"`
 		}
-	}) (*struct{ Body reviewBody }, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		eventID, err := parseNewUUID(input.Body.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		review, err := reviews.Grade(ctx, user.ID, trickID, eventID, dbgen.ReviewGrade(input.Body.Grade))
-		if err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{ Body reviewBody }{Body: toReviewBody(input.ID, review)}, nil
-	}, requireAuth(api, auth))
+	}) (*output[reviewBody], error) {
+		review, err := reviews.Grade(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.ID.UUID(), dbgen.ReviewGrade(input.Body.Grade))
+		return respondReview(input.ID, review, err)
+	})
 
 	// Opting a trick out of review, and back in. Not a tag: what a user
 	// reviews is theirs, not a property of the pattern.
-	huma.Put(api, "/tricks/{id}/review/opt-out", func(ctx context.Context, input *struct {
-		ID   string `path:"id"`
+	huma.Register(api, huma.Operation{
+		OperationID: "set-trick-review-opt-out",
+		Method:      http.MethodPut,
+		Path:        "/tricks/{id}/review/opt-out",
+		Summary:     "Take a trick out of review, or back in",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
 		Body struct {
 			OptedOut bool `json:"optedOut"`
 		}
-	}) (*struct{ Body reviewBody }, error) {
-		user, _ := UserFromContext(ctx)
-		trickID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		review, err := reviews.SetOptedOut(ctx, user.ID, trickID, input.Body.OptedOut)
-		if err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{ Body reviewBody }{Body: toReviewBody(input.ID, review)}, nil
-	}, requireAuth(api, auth))
+	}) (*output[reviewBody], error) {
+		review, err := reviews.SetOptedOut(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.OptedOut)
+		return respondReview(input.ID, review, err)
+	})
 
 	// Filling a plan's review slots from the queue: the scheduler
 	// feeding the plan, asked for rather than automatic.
-	huma.Post(api, "/practice-sessions/{id}/plan/fill-review-slots", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{ Body []planEntryBody }, error) {
-		user, _ := UserFromContext(ctx)
-		sessionID, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		filled, err := reviews.FillReviewSlots(ctx, user.ID, sessionID)
+	huma.Register(api, huma.Operation{
+		OperationID: "fill-review-slots",
+		Method:      http.MethodPost,
+		Path:        "/practice-sessions/{id}/plan/fill-review-slots",
+		Summary:     "Fill a plan's review slots from the queue",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[[]planEntryBody], error) {
+		user := currentUser(ctx)
+		filled, err := reviews.FillReviewSlots(ctx, user.ID, input.ID.UUID())
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
@@ -222,6 +224,6 @@ func registerReviewRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			}
 			body[i] = toPlanEntryBody(view)
 		}
-		return &struct{ Body []planEntryBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+		return respond(body), nil
+	})
 }

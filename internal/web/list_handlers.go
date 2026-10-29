@@ -2,7 +2,7 @@ package web
 
 import (
 	"context"
-	"errors"
+	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -11,7 +11,7 @@ import (
 )
 
 type listBody struct {
-	ID          string  `json:"id"`
+	ID          ID      `json:"id"`
 	Name        string  `json:"name"`
 	Description *string `json:"description"`
 	Icon        *string `json:"icon" doc:"A Phosphor icon name, or a single emoji shown as it is"`
@@ -39,13 +39,13 @@ type listBody struct {
 }
 
 type listRefBody struct {
-	ID   string `json:"id"`
+	ID   ID     `json:"id"`
 	Name string `json:"name"`
 }
 
 func toListBody(l service.ListView, viewer pgtype.UUID, goals []goalBody) listBody {
 	return listBody{
-		ID:                 pgUUID(l.ID),
+		ID:                 ID(l.ID),
 		Name:               l.Name,
 		Description:        pgText(l.Description),
 		Icon:               pgText(l.Icon),
@@ -71,7 +71,7 @@ func forkedFrom(l service.ListView) *listRefBody {
 	if !l.ForkedFromID.Valid || l.ForkedFromName == "" {
 		return nil
 	}
-	return &listRefBody{ID: pgUUID(l.ForkedFromID), Name: l.ForkedFromName}
+	return &listRefBody{ID: ID(l.ForkedFromID), Name: l.ForkedFromName}
 }
 
 type discoverBody struct {
@@ -86,7 +86,7 @@ type addSiteswapsBody struct {
 
 type reusedTrickBody struct {
 	Siteswap string `json:"siteswap"`
-	TrickID  string `json:"trickId"`
+	TrickID  ID     `json:"trickId"`
 	Name     string `json:"name"`
 }
 
@@ -96,14 +96,35 @@ type listEntryBody struct {
 	Goals    []goalBody `json:"goals" nullable:"false" doc:"The goals the list sets on this trick, oldest first"`
 }
 
-func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
+// positionBody is where a moved item now sorts.
+type positionBody struct {
+	Position string `json:"position"`
+}
+
+// listItemPath names an item of a list by its trick.
+type listItemPath struct {
+	ID      ID `path:"id"`
+	TrickID ID `path:"trickId"`
+}
+
+type listGoalPath struct {
+	ID     ID `path:"id"`
+	GoalID ID `path:"goalId"`
+}
+
+func registerListRoutes(api huma.API, deps Deps, auth authenticator) {
+	api = tagged(api, "Lists")
 	lists := service.NewListService(deps.Queries, deps.DB)
 	tricks := service.NewTrickService(deps.Queries, deps.DB)
 
-	// respond renders a list for the current user, re-reading it so the
-	// item count, goals and built-in flag are current.
-	respond := func(ctx context.Context, user dbgen.User, id pgtype.UUID) (*struct{ Body listBody }, error) {
-		view, err := lists.GetReadable(ctx, user.ID, id)
+	// respondList renders a list for viewer once err, from what was just
+	// done to it, is nil, re-reading it so the item count, goals and
+	// built-in flag are current.
+	respondList := func(ctx context.Context, viewer, id pgtype.UUID, err error) (*output[listBody], error) {
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		view, err := lists.GetReadable(ctx, viewer, id)
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
@@ -111,15 +132,21 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 		if err != nil {
 			return nil, err
 		}
-		return &struct{ Body listBody }{Body: toListBody(view, user.ID, goals)}, nil
+		return respond(toListBody(view, viewer, goals)), nil
 	}
 
 	// The user's library: own, followed, and built-in lists.
-	huma.Get(api, "/lists", func(ctx context.Context, _ *struct{}) (*struct{ Body []listBody }, error) {
+	huma.Register(api, huma.Operation{
+		OperationID: "list-library",
+		Method:      http.MethodGet,
+		Path:        "/lists",
+		Summary:     "List the user's library: own, followed and built-in lists",
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, _ *struct{}) (*output[[]listBody], error) {
 		user, _ := UserFromContext(ctx)
 		views, err := lists.Library(ctx, user.ID)
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to list lists", err)
+			return nil, serviceErrStatus(err)
 		}
 		body := make([]listBody, len(views))
 		for i, v := range views {
@@ -129,15 +156,21 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			}
 			body[i] = toListBody(v, user.ID, goals)
 		}
-		return &struct{ Body []listBody }{Body: body}, nil
-	}, optionalAuth(auth))
+		return respond(body), nil
+	})
 
-	huma.Get(api, "/lists/discover", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "discover-lists",
+		Method:      http.MethodGet,
+		Path:        "/lists/discover",
+		Summary:     "Search the public lists",
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, input *struct {
 		Search string `query:"q" maxLength:"100" doc:"Matches list names, case-insensitively"`
 		Sort   string `query:"sort" enum:"popular,recent" default:"popular" doc:"popular: most followers plus forks first; recent: newest first"`
 		Limit  int32  `query:"limit" minimum:"1" maximum:"100" default:"12"`
 		Offset int32  `query:"offset" minimum:"0" default:"0"`
-	}) (*struct{ Body discoverBody }, error) {
+	}) (*output[discoverBody], error) {
 		user, _ := UserFromContext(ctx)
 		views, total, err := lists.Discover(ctx, user.ID, service.DiscoverParams{
 			Search: input.Search,
@@ -146,154 +179,135 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			Offset: input.Offset,
 		})
 		if err != nil {
-			return nil, huma.Error500InternalServerError("failed to list public lists", err)
-		}
-		body := discoverBody{Lists: make([]listBody, len(views)), Total: total}
-		for i, v := range views {
-			// Someone else's list: its goals wait for its own page.
-			body.Lists[i] = toListBody(v, user.ID, []goalBody{})
-		}
-		return &struct{ Body discoverBody }{Body: body}, nil
-	}, optionalAuth(auth))
-
-	huma.Put(api, "/lists/{id}/follow", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{ Body listBody }, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if err := lists.Follow(ctx, user.ID, id); err != nil {
-			if errors.Is(err, service.ErrOwnList) || errors.Is(err, service.ErrListNotPublic) {
-				return nil, huma.Error422UnprocessableEntity(err.Error())
-			}
 			return nil, serviceErrStatus(err)
 		}
-		return respond(ctx, user, id)
-	}, requireAuth(api, auth))
+		// Someone else's list: its goals wait for its own page.
+		return respond(discoverBody{
+			Lists: mapAll(views, func(v service.ListView) listBody { return toListBody(v, user.ID, []goalBody{}) }),
+			Total: total,
+		}), nil
+	})
 
-	huma.Delete(api, "/lists/{id}/follow", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{}, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if err := lists.Unfollow(ctx, user.ID, id); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{}{}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "follow-list",
+		Method:      http.MethodPut,
+		Path:        "/lists/{id}/follow",
+		Summary:     "Follow a public list",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[listBody], error) {
+		user := currentUser(ctx)
+		return respondList(ctx, user.ID, input.ID.UUID(), lists.Follow(ctx, user.ID, input.ID.UUID()))
+	})
 
-	huma.Post(api, "/lists/{id}/fork", func(ctx context.Context, input *struct {
-		ID   string `path:"id"`
+	huma.Register(api, huma.Operation{
+		OperationID: "unfollow-list",
+		Method:      http.MethodDelete,
+		Path:        "/lists/{id}/follow",
+		Summary:     "Stop following a list",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*struct{}, error) {
+		return done(lists.Unfollow(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID:   "fork-list",
+		Method:        http.MethodPost,
+		Path:          "/lists/{id}/fork",
+		Summary:       "Copy a list into the user's own",
+		DefaultStatus: http.StatusCreated,
+		Middlewares:   requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
 		Body struct {
-			ID string `json:"id" doc:"Client-generated UUIDv7 for the copy"`
+			ID NewID `json:"id" doc:"Client-generated UUIDv7 for the copy"`
 		}
-	}) (*struct{ Body listBody }, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		newID, err := parseNewUUID(input.Body.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		fork, err := lists.Fork(ctx, user.ID, id, newID)
-		if err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return respond(ctx, user, fork.ID)
-	}, requireAuth(api, auth))
+	}) (*output[listBody], error) {
+		user := currentUser(ctx)
+		fork, err := lists.Fork(ctx, user.ID, input.ID.UUID(), input.Body.ID.UUID())
+		return respondList(ctx, user.ID, fork.ID, err)
+	})
 
-	huma.Post(api, "/lists", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID:   "create-list",
+		Method:        http.MethodPost,
+		Path:          "/lists",
+		Summary:       "Create a list",
+		DefaultStatus: http.StatusCreated,
+		Middlewares:   requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
 		Body struct {
-			ID          string  `json:"id" doc:"Client-generated UUIDv7"`
+			ID          NewID   `json:"id"`
 			Name        string  `json:"name" minLength:"1"`
 			Description *string `json:"description,omitempty"`
 			Icon        *string `json:"icon,omitempty"`
 			Visibility  string  `json:"visibility" enum:"private,shared,public" default:"private"`
 		}
-	}) (*struct{ Body listBody }, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseNewUUID(input.Body.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		list, err := lists.Create(ctx, user.ID, id, service.ListFields{
+	}) (*output[listBody], error) {
+		user := currentUser(ctx)
+		list, err := lists.Create(ctx, user.ID, input.Body.ID.UUID(), service.ListFields{
 			Name:        input.Body.Name,
 			Description: input.Body.Description,
 			Icon:        input.Body.Icon,
 			Visibility:  dbgen.ListVisibility(input.Body.Visibility),
 		})
-		if err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return respond(ctx, user, list.ID)
-	}, requireAuth(api, auth))
+		return respondList(ctx, user.ID, list.ID, err)
+	})
 
-	huma.Get(api, "/lists/{id}", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{ Body listBody }, error) {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-list",
+		Method:      http.MethodGet,
+		Path:        "/lists/{id}",
+		Summary:     "Get a list",
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, input *idPath) (*output[listBody], error) {
 		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		return respond(ctx, user, id)
-	}, optionalAuth(auth))
+		return respondList(ctx, user.ID, input.ID.UUID(), nil)
+	})
 
-	huma.Patch(api, "/lists/{id}", func(ctx context.Context, input *struct {
-		ID   string `path:"id"`
+	huma.Register(api, huma.Operation{
+		OperationID: "update-list",
+		Method:      http.MethodPatch,
+		Path:        "/lists/{id}",
+		Summary:     "Change a list's details",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
 		Body struct {
 			Name        *string `json:"name,omitempty" minLength:"1"`
 			Description *string `json:"description,omitempty" doc:"Empty clears it"`
 			Icon        *string `json:"icon,omitempty" doc:"Empty clears it"`
 			Visibility  *string `json:"visibility,omitempty" enum:"private,shared,public"`
 		}
-	}) (*struct{ Body listBody }, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
+	}) (*output[listBody], error) {
+		user := currentUser(ctx)
 		patch := service.ListPatch{Name: input.Body.Name, Description: input.Body.Description, Icon: input.Body.Icon}
 		if input.Body.Visibility != nil {
 			v := dbgen.ListVisibility(*input.Body.Visibility)
 			patch.Visibility = &v
 		}
-		if _, err := lists.Update(ctx, user.ID, id, patch); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return respond(ctx, user, id)
-	}, requireAuth(api, auth))
+		_, err := lists.Update(ctx, user.ID, input.ID.UUID(), patch)
+		return respondList(ctx, user.ID, input.ID.UUID(), err)
+	})
 
-	huma.Delete(api, "/lists/{id}", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{}, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if err := lists.Delete(ctx, user.ID, id); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{}{}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "delete-list",
+		Method:      http.MethodDelete,
+		Path:        "/lists/{id}",
+		Summary:     "Delete a list",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*struct{}, error) {
+		return done(lists.Delete(ctx, currentUser(ctx).ID, input.ID.UUID()))
+	})
 
-	huma.Get(api, "/lists/{id}/items", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{ Body []listEntryBody }, error) {
+	huma.Register(api, huma.Operation{
+		OperationID: "list-list-items",
+		Method:      http.MethodGet,
+		Path:        "/lists/{id}/items",
+		Summary:     "List a list's items in order",
+		Middlewares: optionalAuth(auth),
+	}, func(ctx context.Context, input *idPath) (*output[[]listEntryBody], error) {
 		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		entries, err := lists.Entries(ctx, user.ID, id)
+		entries, err := lists.Entries(ctx, user.ID, input.ID.UUID())
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
@@ -305,141 +319,89 @@ func registerListRoutes(api huma.API, deps Deps, auth *service.AuthService) {
 			}
 			body[i] = listEntryBody{Position: e.Position, Trick: toTrickBody(e.Trick, user.ID), Goals: goals}
 		}
-		return &struct{ Body []listEntryBody }{Body: body}, nil
-	}, optionalAuth(auth))
+		return respond(body), nil
+	})
 
-	huma.Put(api, "/lists/{id}/items/{trickId}", func(ctx context.Context, input *struct {
-		ID      string `path:"id"`
-		TrickID string `path:"trickId"`
-	}) (*struct{}, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		trickID, err := parseUUID(input.TrickID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if err := lists.AddTrick(ctx, user.ID, id, trickID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{}{}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "add-list-item",
+		Method:      http.MethodPut,
+		Path:        "/lists/{id}/items/{trickId}",
+		Summary:     "Put a trick on a list",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *listItemPath) (*struct{}, error) {
+		return done(lists.AddTrick(ctx, currentUser(ctx).ID, input.ID.UUID(), input.TrickID.UUID()))
+	})
 
-	huma.Post(api, "/lists/{id}/siteswaps", func(ctx context.Context, input *struct {
-		ID   string `path:"id"`
+	huma.Register(api, huma.Operation{
+		OperationID: "add-list-siteswaps",
+		Method:      http.MethodPost,
+		Path:        "/lists/{id}/siteswaps",
+		Summary:     "Append patterns to a list",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
 		Body struct {
 			Notations []string `json:"notations" minItems:"1" maxItems:"2000" doc:"Patterns to append, in order"`
 		}
-	}) (*struct{ Body addSiteswapsBody }, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		added, reused, err := lists.AddSiteswaps(ctx, user.ID, id, input.Body.Notations)
+	}) (*output[addSiteswapsBody], error) {
+		added, reused, err := lists.AddSiteswaps(ctx, currentUser(ctx).ID, input.ID.UUID(), input.Body.Notations)
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		body := addSiteswapsBody{Added: added, Reused: make([]reusedTrickBody, len(reused))}
-		for i, r := range reused {
-			body.Reused[i] = reusedTrickBody{Siteswap: r.Siteswap, TrickID: pgUUID(r.Trick.ID), Name: r.Trick.Name.String}
-		}
-		return &struct{ Body addSiteswapsBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+		return respond(addSiteswapsBody{Added: added, Reused: mapAll(reused, func(r service.ReusedTrick) reusedTrickBody {
+			return reusedTrickBody{Siteswap: r.Siteswap, TrickID: ID(r.Trick.ID), Name: r.Trick.Name.String}
+		})}), nil
+	})
 
-	huma.Delete(api, "/lists/{id}/items/{trickId}", func(ctx context.Context, input *struct {
-		ID      string `path:"id"`
-		TrickID string `path:"trickId"`
-	}) (*struct{}, error) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		trickID, err := parseUUID(input.TrickID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		if err := lists.RemoveTrick(ctx, user.ID, id, trickID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return &struct{}{}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "remove-list-item",
+		Method:      http.MethodDelete,
+		Path:        "/lists/{id}/items/{trickId}",
+		Summary:     "Take a trick off a list",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *listItemPath) (*struct{}, error) {
+		return done(lists.RemoveTrick(ctx, currentUser(ctx).ID, input.ID.UUID(), input.TrickID.UUID()))
+	})
 
-	huma.Post(api, "/lists/{id}/items/{trickId}/move", func(ctx context.Context, input *struct {
-		ID      string `path:"id"`
-		TrickID string `path:"trickId"`
-		Body    struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "move-list-item",
+		Method:      http.MethodPost,
+		Path:        "/lists/{id}/items/{trickId}/move",
+		Summary:     "Move an item between two others",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		listItemPath
+		Body struct {
 			After  *string `json:"after,omitempty" doc:"Position of the item it should follow; omit to move to the start"`
 			Before *string `json:"before,omitempty" doc:"Position of the item it should precede; omit to move to the end"`
 		}
-	}) (*struct {
-		Body struct {
-			Position string `json:"position"`
-		}
-	}, error,
-	) {
-		user, _ := UserFromContext(ctx)
-		id, err := parseUUID(input.ID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		trickID, err := parseUUID(input.TrickID)
-		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		position, err := lists.Move(ctx, user.ID, id, trickID, input.Body.After, input.Body.Before)
+	}) (*output[positionBody], error) {
+		position, err := lists.Move(ctx, currentUser(ctx).ID, input.ID.UUID(), input.TrickID.UUID(), input.Body.After, input.Body.Before)
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		resp := &struct {
-			Body struct {
-				Position string `json:"position"`
-			}
-		}{}
-		resp.Body.Position = position
-		return resp, nil
-	}, requireAuth(api, auth))
+		return respond(positionBody{Position: position}), nil
+	})
 
-	type listGoalPath struct {
-		ID     string `path:"id"`
-		GoalID string `path:"goalId"`
-	}
-	parseListGoalPath := func(in *listGoalPath) (pgtype.UUID, pgtype.UUID, error) {
-		id, err := parseUUID(in.ID)
-		if err != nil {
-			return id, id, huma.Error422UnprocessableEntity(err.Error())
-		}
-		goalID, err := parseUUID(in.GoalID)
-		if err != nil {
-			return id, goalID, huma.Error422UnprocessableEntity(err.Error())
-		}
-		return id, goalID, nil
-	}
+	huma.Register(api, huma.Operation{
+		OperationID: "add-list-goal",
+		Method:      http.MethodPut,
+		Path:        "/lists/{id}/goals/{goalId}",
+		Summary:     "Put a goal on a list",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *listGoalPath) (*output[listBody], error) {
+		user := currentUser(ctx)
+		return respondList(ctx, user.ID, input.ID.UUID(), lists.AddGoal(ctx, user.ID, input.ID.UUID(), input.GoalID.UUID()))
+	})
 
-	huma.Put(api, "/lists/{id}/goals/{goalId}", func(ctx context.Context, input *listGoalPath) (*struct{ Body listBody }, error) {
-		user, _ := UserFromContext(ctx)
-		id, goalID, err := parseListGoalPath(input)
-		if err != nil {
-			return nil, err
-		}
-		if err := lists.AddGoal(ctx, user.ID, id, goalID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return respond(ctx, user, id)
-	}, requireAuth(api, auth))
-
-	huma.Delete(api, "/lists/{id}/goals/{goalId}", func(ctx context.Context, input *listGoalPath) (*struct{ Body listBody }, error) {
-		user, _ := UserFromContext(ctx)
-		id, goalID, err := parseListGoalPath(input)
-		if err != nil {
-			return nil, err
-		}
-		if err := lists.RemoveGoal(ctx, user.ID, id, goalID); err != nil {
-			return nil, serviceErrStatus(err)
-		}
-		return respond(ctx, user, id)
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "remove-list-goal",
+		Method:      http.MethodDelete,
+		Path:        "/lists/{id}/goals/{goalId}",
+		Summary:     "Take a goal off a list",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *listGoalPath) (*output[listBody], error) {
+		user := currentUser(ctx)
+		return respondList(ctx, user.ID, input.ID.UUID(), lists.RemoveGoal(ctx, user.ID, input.ID.UUID(), input.GoalID.UUID()))
+	})
 }

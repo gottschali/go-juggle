@@ -2,13 +2,12 @@ package web
 
 import (
 	"context"
-	"errors"
+	"net/http"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type adminStatsBody struct {
@@ -28,7 +27,7 @@ type weekSignupBody struct {
 }
 
 type adminUserBody struct {
-	ID         string  `json:"id"`
+	ID         ID      `json:"id"`
 	Email      string  `json:"email"`
 	Username   string  `json:"username"`
 	IsAdmin    bool    `json:"isAdmin"`
@@ -40,7 +39,7 @@ type adminUserBody struct {
 }
 
 type adminFeedbackBody struct {
-	ID         string  `json:"id"`
+	ID         ID      `json:"id"`
 	Message    string  `json:"message"`
 	Email      *string `json:"email" doc:"The address a sender without an account left, if any"`
 	Username   *string `json:"username" doc:"The sender's account, if they were signed in"`
@@ -51,137 +50,119 @@ type adminFeedbackBody struct {
 	ResolvedAt *string `json:"resolvedAt"`
 }
 
-func adminStatus(err error) error {
-	if errors.Is(err, service.ErrNotAdmin) {
-		return huma.Error403Forbidden("admins only")
-	}
-	return serviceErrStatus(err)
+// passwordBody is a password the server just set.
+type passwordBody struct {
+	Password string `json:"password" doc:"The new password, shown only this once"`
 }
 
-func registerAdminRoutes(api huma.API, deps Deps, auth *service.AuthService) {
+func registerAdminRoutes(api huma.API, deps Deps, auth authenticator) {
+	api = tagged(api, "Admin")
 	admins := service.NewAdminService(deps.Queries, deps.DB)
 
-	huma.Get(api, "/admin/stats", func(ctx context.Context, _ *struct{}) (*struct{ Body adminStatsBody }, error) {
-		user, _ := UserFromContext(ctx)
-		stats, err := admins.Stats(ctx, user, time.Now())
-		if err != nil {
-			return nil, adminStatus(err)
-		}
-		body := adminStatsBody{
-			Users: stats.Total, Banned: stats.Banned, NewWeek: stats.NewWeek, NewsEmails: stats.NewsEmails,
-			ActiveDay: stats.ActiveDay, ActiveWeek: stats.ActiveWeek, ActiveMonth: stats.ActiveMonth,
-			Signups: make([]weekSignupBody, len(stats.SignupsPerWeek)),
-		}
-		for i, w := range stats.SignupsPerWeek {
-			body.Signups[i] = weekSignupBody{Week: w.Week.Format(time.RFC3339), Signups: w.Signups}
-		}
-		return &struct{ Body adminStatsBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "get-admin-stats",
+		Method:      http.MethodGet,
+		Path:        "/admin/stats",
+		Summary:     "Get the numbers on accounts and activity",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, _ *struct{}) (*output[adminStatsBody], error) {
+		return render(func(stats service.AdminStats) adminStatsBody {
+			return adminStatsBody{
+				Users: stats.Total, Banned: stats.Banned, NewWeek: stats.NewWeek, NewsEmails: stats.NewsEmails,
+				ActiveDay: stats.ActiveDay, ActiveWeek: stats.ActiveWeek, ActiveMonth: stats.ActiveMonth,
+				Signups: mapAll(stats.SignupsPerWeek, func(w service.WeekCount) weekSignupBody {
+					return weekSignupBody{Week: w.Week.Format(time.RFC3339), Signups: w.Signups}
+				}),
+			}
+		})(admins.Stats(ctx, currentUser(ctx), time.Now()))
+	})
 
-	huma.Get(api, "/admin/users", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "list-admin-users",
+		Method:      http.MethodGet,
+		Path:        "/admin/users",
+		Summary:     "Search the accounts",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
 		Search string `query:"q" maxLength:"100" doc:"Matches emails and usernames"`
 		Limit  int32  `query:"limit" minimum:"1" maximum:"500" default:"200"`
-	}) (*struct{ Body []adminUserBody }, error) {
-		user, _ := UserFromContext(ctx)
-		rows, err := admins.Users(ctx, user, input.Search, input.Limit)
-		if err != nil {
-			return nil, adminStatus(err)
-		}
-		body := make([]adminUserBody, len(rows))
-		for i, r := range rows {
-			body[i] = adminUserBody{
-				ID: pgUUID(r.ID), Email: r.Email, Username: r.Username, IsAdmin: r.Role == dbgen.UserRoleAdmin,
+	}) (*output[[]adminUserBody], error) {
+		return renderAll(func(r service.AdminUserRow) adminUserBody {
+			return adminUserBody{
+				ID: ID(r.ID), Email: r.Email, Username: r.Username, IsAdmin: r.Role == dbgen.UserRoleAdmin,
 				CreatedAt: pgTime(r.CreatedAt), LastSeenAt: pgTimeOptional(r.LastSeenAt), BannedAt: pgTimeOptional(r.BannedAt),
 				Tricks: r.Tricks, Logs: r.Logs,
 			}
-		}
-		return &struct{ Body []adminUserBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+		})(admins.Users(ctx, currentUser(ctx), input.Search, input.Limit))
+	})
 
-	setBanned := func(banned bool) func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{}, error) {
-		return func(ctx context.Context, input *struct {
-			ID string `path:"id"`
-		}) (*struct{}, error) {
-			user, _ := UserFromContext(ctx)
-			id, err := parseUUID(input.ID)
-			if err != nil {
-				return nil, huma.Error422UnprocessableEntity(err.Error())
-			}
-			if _, err := admins.SetBanned(ctx, user, id, banned); err != nil {
-				return nil, adminStatus(err)
-			}
-			return &struct{}{}, nil
-		}
+	for _, ban := range []struct {
+		id, summary string
+		method      string
+		banned      bool
+	}{
+		{"ban-user", "Ban an account", http.MethodPut, true},
+		{"unban-user", "Lift an account's ban", http.MethodDelete, false},
+	} {
+		huma.Register(api, huma.Operation{
+			OperationID: ban.id,
+			Method:      ban.method,
+			Path:        "/admin/users/{id}/ban",
+			Summary:     ban.summary,
+			Middlewares: requireAuth(api, auth),
+		}, func(ctx context.Context, input *idPath) (*struct{}, error) {
+			_, err := admins.SetBanned(ctx, currentUser(ctx), input.ID.UUID(), ban.banned)
+			return done(err)
+		})
 	}
-	huma.Put(api, "/admin/users/{id}/ban", setBanned(true), requireAuth(api, auth))
-	huma.Delete(api, "/admin/users/{id}/ban", setBanned(false), requireAuth(api, auth))
 
-	huma.Post(api, "/admin/users/{id}/password-reset", func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct {
-		Body struct {
-			Password string `json:"password" doc:"The new password, shown only this once"`
-		}
-	}, error,
-	) {
-		user, _ := UserFromContext(ctx)
-		var id pgtype.UUID
-		var err error
-		if id, err = parseUUID(input.ID); err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		}
-		password, err := admins.ResetPassword(ctx, user, id)
-		if err != nil {
-			return nil, adminStatus(err)
-		}
-		resp := &struct {
-			Body struct {
-				Password string `json:"password" doc:"The new password, shown only this once"`
-			}
-		}{}
-		resp.Body.Password = password
-		return resp, nil
-	}, requireAuth(api, auth))
+	huma.Register(api, huma.Operation{
+		OperationID: "reset-user-password",
+		Method:      http.MethodPost,
+		Path:        "/admin/users/{id}/password-reset",
+		Summary:     "Give an account a new password",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[passwordBody], error) {
+		return render(func(password string) passwordBody {
+			return passwordBody{Password: password}
+		})(admins.ResetPassword(ctx, currentUser(ctx), input.ID.UUID()))
+	})
 
-	huma.Get(api, "/admin/feedback", func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{
+		OperationID: "list-admin-feedback",
+		Method:      http.MethodGet,
+		Path:        "/admin/feedback",
+		Summary:     "List the feedback sent in",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
 		Resolved bool  `query:"resolved" doc:"Include the resolved messages too"`
 		Limit    int32 `query:"limit" minimum:"1" maximum:"500" default:"200"`
-	}) (*struct{ Body []adminFeedbackBody }, error) {
-		user, _ := UserFromContext(ctx)
-		rows, err := admins.Feedback(ctx, user, input.Resolved, input.Limit)
-		if err != nil {
-			return nil, adminStatus(err)
-		}
-		body := make([]adminFeedbackBody, len(rows))
-		for i, r := range rows {
-			body[i] = adminFeedbackBody{
-				ID: pgUUID(r.ID), Message: r.Message, Email: pgText(r.Email), Username: pgText(r.Username),
+	}) (*output[[]adminFeedbackBody], error) {
+		return renderAll(func(r service.AdminFeedbackRow) adminFeedbackBody {
+			return adminFeedbackBody{
+				ID: ID(r.ID), Message: r.Message, Email: pgText(r.Email), Username: pgText(r.Username),
 				UserEmail: pgText(r.UserEmail), Page: r.Page, UserAgent: r.UserAgent,
 				CreatedAt: pgTime(r.CreatedAt), ResolvedAt: pgTimeOptional(r.ResolvedAt),
 			}
-		}
-		return &struct{ Body []adminFeedbackBody }{Body: body}, nil
-	}, requireAuth(api, auth))
+		})(admins.Feedback(ctx, currentUser(ctx), input.Resolved, input.Limit))
+	})
 
-	setResolved := func(resolved bool) func(ctx context.Context, input *struct {
-		ID string `path:"id"`
-	}) (*struct{}, error) {
-		return func(ctx context.Context, input *struct {
-			ID string `path:"id"`
-		}) (*struct{}, error) {
-			user, _ := UserFromContext(ctx)
-			id, err := parseUUID(input.ID)
-			if err != nil {
-				return nil, huma.Error422UnprocessableEntity(err.Error())
-			}
-			if err := admins.SetFeedbackResolved(ctx, user, id, resolved); err != nil {
-				return nil, adminStatus(err)
-			}
-			return &struct{}{}, nil
-		}
+	for _, resolve := range []struct {
+		id, summary string
+		method      string
+		resolved    bool
+	}{
+		{"resolve-feedback", "Mark feedback resolved", http.MethodPut, true},
+		{"reopen-feedback", "Mark feedback unresolved", http.MethodDelete, false},
+	} {
+		huma.Register(api, huma.Operation{
+			OperationID: resolve.id,
+			Method:      resolve.method,
+			Path:        "/admin/feedback/{id}/resolved",
+			Summary:     resolve.summary,
+			Middlewares: requireAuth(api, auth),
+		}, func(ctx context.Context, input *idPath) (*struct{}, error) {
+			return done(admins.SetFeedbackResolved(ctx, currentUser(ctx), input.ID.UUID(), resolve.resolved))
+		})
 	}
-	huma.Put(api, "/admin/feedback/{id}/resolved", setResolved(true), requireAuth(api, auth))
-	huma.Delete(api, "/admin/feedback/{id}/resolved", setResolved(false), requireAuth(api, auth))
 }

@@ -21,6 +21,11 @@ var practiceCSVHeader = []string{
 	"session_id", "session_started_at", "session_location", "log_id",
 }
 
+// WriteCSV is WritePracticeCSV with the service's queries.
+func (s *PracticeLogService) WriteCSV(ctx context.Context, owner pgtype.UUID, w io.Writer) error {
+	return WritePracticeCSV(ctx, s.q, owner, w)
+}
+
 // WritePracticeCSV writes every one of owner's practice logs, with its
 // trick and session, as CSV: all their practice records in one file they
 // can take elsewhere.
