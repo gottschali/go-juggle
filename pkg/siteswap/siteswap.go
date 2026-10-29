@@ -34,7 +34,7 @@ type Siteswap struct {
 	IsSingleOrbit bool               `json:"is_single_orbit,omitempty" example:"true" doc:"Is the pattern a single orbit (monorb)"`
 	IsScramblable bool               `json:"is_scramble,omitempty" example:"false" doc:"Is each permutation of the pattern a valid siteswap"`
 	States        []State            `json:"states,omitempty" example:"[\"000\",\"100\"]" doc:"List of states in the pattern"`
-	Normalized    string             `json:"normalized,omitempty" example:"441" doc:"Normalized siteswap pattern, if the original it not, e.g., 144"`
+	Normalized    string             `json:"normalized,omitempty" example:"441" doc:"Canonical form of the pattern: its shortest repeating block in canonical rotation, e.g., 441 for 144 and 531 for 531531"`
 	Entry         string             `json:"entry,omitempty" example:"5" doc:"Entry sequence for an excited siteswap, e.g., 5 for 561"`
 	Exit          string             `json:"exit,omitempty" example:"3" doc:"Exit sequence for an excited siteswap, e.g., 3 for 561"`
 	Composition   []string           `json:"composition,omitempty" doc:"Composition of the siteswap, if not prime"`

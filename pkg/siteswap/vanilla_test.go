@@ -118,6 +118,34 @@ func TestVanillaSiteswapNormalizeRotation(t *testing.T) {
 	}
 }
 
+// TestVanillaSiteswapNormalize checks the canonical form: the shortest
+// repeating block, in canonical rotation.
+func TestVanillaSiteswapNormalize(t *testing.T) {
+	for notation, want := range map[string]string{
+		"3":         "3",
+		"33":        "3",
+		"333":       "3",
+		"531":       "531",
+		"531531":    "531",
+		"5551":      "5551",
+		"315315":    "531", // reduced, then rotated
+		"144144144": "441",
+		"5313":      "5313", // composite, but no repeat
+		"53135313":  "5313",
+		"504504":    "450",
+	} {
+		t.Run(notation, func(t *testing.T) {
+			s, err := New(notation)
+			if err != nil {
+				t.Fatalf("New(%s): %v", notation, err)
+			}
+			if s.Normalized != want {
+				t.Errorf("Normalized = %s, want %s", s.Normalized, want)
+			}
+		})
+	}
+}
+
 func TestVanillaProperties(t *testing.T) {
 	g := NewGenerator(3, 5, 7)
 	gen, err := g.Generate()

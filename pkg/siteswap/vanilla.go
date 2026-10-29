@@ -354,9 +354,22 @@ func compareBeatKeys(a, b beatKey) int {
 	return cmp.Compare(b.height, a.height)
 }
 
-// Normalize returns a normalized version of the siteswap.
+// Normalize returns the canonical form of the siteswap: its shortest
+// repeating block in canonical rotation, so 531531, 315 and 153153 all
+// become 531.
 func (s *VanillaSiteswap) Normalize() *VanillaSiteswap {
-	return s.normalizeRotation()
+	return s.reduce().normalizeRotation()
+}
+
+// reduce returns the shortest block the siteswap repeats, 531 for 531531,
+// or s itself when it does not repeat. Juggling the block over and over is
+// the same pattern.
+func (s *VanillaSiteswap) reduce() *VanillaSiteswap {
+	p := primitivePeriod(s.heights)
+	if p == s.Period() {
+		return s
+	}
+	return Vanilla(slices.Clone(s.heights[:p])...)
 }
 
 func compareVanilla(a, b *VanillaSiteswap) int {

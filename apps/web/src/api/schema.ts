@@ -3631,7 +3631,7 @@ export interface components {
              */
             name: string;
             /**
-             * @description Normalized siteswap pattern, if the original it not, e.g., 144
+             * @description Canonical form of the pattern: its shortest repeating block in canonical rotation, e.g., 441 for 144 and 531 for 531531
              * @example 441
              */
             normalized?: string;
