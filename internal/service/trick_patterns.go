@@ -27,40 +27,34 @@ func CanonicalNotation(notation string) string {
 	return s.Normalized
 }
 
-// TrickPatternGroup is the tricks of a user that share a pattern: their
-// siteswaps are rotations of Pattern.
+// TrickPatternGroup is the tricks of a user that share a pattern: the
+// siteswap Pattern, in its canonical form.
 type TrickPatternGroup struct {
 	Pattern string
 	Tricks  []dbgen.Trick
 }
 
-// ownedByPattern groups owner's tricks with a siteswap by the canonical
-// rotation of their notation, keeping GetOwnedTrickForSiteswap's order
-// (siteswap-only tricks first, then oldest) within each group.
+// ownedByPattern groups owner's tricks with a siteswap by its notation,
+// which is the pattern's canonical form, keeping GetOwnedTrickForSiteswap's
+// order (siteswap-only tricks first, then oldest) within each group.
 func ownedByPattern(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID) (map[string][]pgtype.UUID, []string, error) {
 	rows, err := q.ListOwnedSiteswapTricks(ctx, owner)
 	if err != nil {
 		return nil, nil, fmt.Errorf("trick: list siteswap tricks: %w", err)
 	}
-	canonical := map[string]string{}
 	groups := map[string][]pgtype.UUID{}
 	var order []string
 	for _, r := range rows {
-		c, ok := canonical[r.Notation]
-		if !ok {
-			c = CanonicalNotation(r.Notation)
-			canonical[r.Notation] = c
+		if _, seen := groups[r.Notation]; !seen {
+			order = append(order, r.Notation)
 		}
-		if _, seen := groups[c]; !seen {
-			order = append(order, c)
-		}
-		groups[c] = append(groups[c], r.ID)
+		groups[r.Notation] = append(groups[r.Notation], r.ID)
 	}
 	return groups, order, nil
 }
 
-// samePattern returns owner's tricks whose siteswap is a rotation of
-// notation, preferred one first.
+// samePattern returns owner's tricks with notation's pattern, a rotation
+// or repeat of it too, preferred one first.
 func samePattern(ctx context.Context, q *dbgen.Queries, owner pgtype.UUID, notation string) ([]dbgen.Trick, error) {
 	pattern := CanonicalNotation(notation)
 	if pattern == "" {
@@ -88,9 +82,9 @@ func tricksInOrder(ctx context.Context, q *dbgen.Queries, ids []pgtype.UUID) ([]
 	return tricks, nil
 }
 
-// SamePattern returns owner's tricks whose siteswap is notation or a
-// rotation of it, so adding a trick can point out the ones the user
-// already has.
+// SamePattern returns owner's tricks with notation's pattern, given as
+// any rotation or repeat of it, so adding a trick can point out the ones
+// the user already has.
 func (s *TrickService) SamePattern(ctx context.Context, owner pgtype.UUID, notation string) ([]dbgen.Trick, error) {
 	return samePattern(ctx, s.q, owner, notation)
 }
