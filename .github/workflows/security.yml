@@ -35,7 +35,6 @@ permissions:
 
 env:
   GO_VERSION: '1.26'
-  NODE_VERSION: '22'
 
 jobs:
   govulncheck:
@@ -71,13 +70,11 @@ jobs:
       # no packageManager field.
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: latest
 
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .node-version
 
       # Only critical advisories fail the build.
       #
