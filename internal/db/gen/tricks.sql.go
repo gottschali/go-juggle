@@ -396,6 +396,21 @@ func (q *Queries) MoveTricksToSiteswap(ctx context.Context, arg MoveTricksToSite
 	return err
 }
 
+const setTrickSiteswap = `-- name: SetTrickSiteswap :exec
+UPDATE tricks SET siteswap_id = $2 WHERE id = $1
+`
+
+type SetTrickSiteswapParams struct {
+	ID         pgtype.UUID `json:"id"`
+	SiteswapID pgtype.UUID `json:"siteswap_id"`
+}
+
+// Brings a built-in trick's siteswap in line with its data.
+func (q *Queries) SetTrickSiteswap(ctx context.Context, arg SetTrickSiteswapParams) error {
+	_, err := q.db.Exec(ctx, setTrickSiteswap, arg.ID, arg.SiteswapID)
+	return err
+}
+
 const softDeleteTrick = `-- name: SoftDeleteTrick :exec
 UPDATE tricks SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1
 `

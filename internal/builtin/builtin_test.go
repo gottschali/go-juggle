@@ -136,3 +136,51 @@ func TestTriviaDataIsCurrent(t *testing.T) {
 		seen[tr.Key] = true
 	}
 }
+
+// TestSeedFixesBuiltinSiteswaps checks that a siteswap fixed in the data
+// replaces the one a built-in trick was seeded with before.
+func TestSeedFixesBuiltinSiteswaps(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.NewPool(t)
+	q := dbgen.New(pool)
+	if err := Seed(ctx, pool, q); err != nil {
+		t.Fatalf("Seed: %v", err)
+	}
+	// As a database seeded before the fixes has them: Reverse Crossunder
+	// without its asterisk, Pendulum Drop with a colliding siteswap.
+	for name, notation := range map[string]string{
+		"Reverse Crossunder": "(4x,4x)(4x,0)",
+		"Pendulum Drop":      "(4x,2x)(4,2)",
+	} {
+		if _, err := pool.Exec(ctx, `WITH s AS (
+				INSERT INTO siteswaps (id, notation, num_props, period, max_throw, is_excited, is_prime,
+					is_multiplex, is_sync, is_passing, multiplex, jugglers, heights, orbits, info, analysis_version)
+				SELECT gen_random_uuid(), $2, num_props, period, max_throw, is_excited, is_prime,
+					is_multiplex, is_sync, is_passing, multiplex, jugglers, heights, orbits, info, analysis_version
+				FROM siteswaps WHERE notation = '(4x,4x)(4x,0)*' RETURNING id)
+			UPDATE tricks SET siteswap_id = (SELECT id FROM s) WHERE name = $1`, name, notation); err != nil {
+			t.Fatalf("seed %s's old siteswap: %v", name, err)
+		}
+	}
+	if _, err := pool.Exec(ctx, "DELETE FROM builtin_seed"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Seed(ctx, pool, q); err != nil {
+		t.Fatalf("second Seed: %v", err)
+	}
+
+	for name, want := range map[string]string{"Reverse Crossunder": "(4x,4x)(4x,0)*", "Pendulum Drop": ""} {
+		var notation *string
+		if err := pool.QueryRow(ctx, `SELECT s.notation FROM tricks t LEFT JOIN siteswaps s ON s.id = t.siteswap_id
+			WHERE t.name = $1`, name).Scan(&notation); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		got := "" // no siteswap
+		if notation != nil {
+			got = *notation
+		}
+		if got != want {
+			t.Errorf("%s's siteswap = %q, want %q", name, got, want)
+		}
+	}
+}
