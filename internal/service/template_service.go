@@ -606,3 +606,11 @@ func pgTextPtr(t pgtype.Text) *string {
 	}
 	return &t.String
 }
+
+// pgInt2Ptr is pgTextPtr for a smallint column.
+func pgInt2Ptr(i pgtype.Int2) *int16 {
+	if !i.Valid {
+		return nil
+	}
+	return &i.Int16
+}

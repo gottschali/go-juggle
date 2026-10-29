@@ -56,3 +56,10 @@ WHERE (siteswap_trivia.notation, siteswap_trivia.pattern, siteswap_trivia.title,
 -- Removes the built-in facts the data no longer has.
 DELETE FROM siteswap_trivia
 WHERE builtin_key IS NOT NULL AND NOT (builtin_key = ANY(sqlc.arg(keep)::text[]));
+
+-- name: ListTriviaPatterns :many
+SELECT id, notation, pattern FROM siteswap_trivia;
+
+-- name: SetTriviaPattern :exec
+-- Files a fact under its notation's canonical form again, after that changed.
+UPDATE siteswap_trivia SET pattern = $2 WHERE id = $1;

@@ -83,6 +83,8 @@ type Querier interface {
 	DeleteBuiltinTriviaExcept(ctx context.Context, keep []string) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) error
 	DeleteSession(ctx context.Context, id pgtype.UUID) error
+	// Only for a row no trick points at any more.
+	DeleteSiteswap(ctx context.Context, id pgtype.UUID) error
 	DeleteTrickLink(ctx context.Context, id pgtype.UUID) error
 	DeleteTrickLinksOf(ctx context.Context, trickID pgtype.UUID) error
 	DeleteTrickNote(ctx context.Context, arg DeleteTrickNoteParams) error
@@ -176,6 +178,8 @@ type Querier interface {
 	// keeps an achieved goal over an equal open one.
 	ListLiveGoalsOfTrick(ctx context.Context, trickID pgtype.UUID) ([]Goal, error)
 	ListLiveLogsOfTricks(ctx context.Context, trickIds []pgtype.UUID) ([]PracticeLog, error)
+	// The siteswap-only tricks on a siteswap row, at most one per owner.
+	ListLiveNamelessTricksForSiteswap(ctx context.Context, siteswapID pgtype.UUID) ([]ListLiveNamelessTricksForSiteswapRow, error)
 	ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error)
 	ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams) ([]PracticeLog, error)
 	// A page of a user's logs, newest first, from just before a time: the
@@ -266,6 +270,7 @@ type Querier interface {
 	// The facts about a pattern and its rotations: built-in ones first (in
 	// the data's order of notation), then admins' oldest first.
 	ListTriviaByPattern(ctx context.Context, pattern string) ([]Trivia, error)
+	ListTriviaPatterns(ctx context.Context) ([]ListTriviaPatternsRow, error)
 	// Transaction-scoped: concurrently starting servers (a rolling deploy)
 	// take turns loading the built-in data instead of racing on its unique
 	// indexes. The key is arbitrary but fixed.
@@ -301,9 +306,13 @@ type Querier interface {
 	// average of two schedules.
 	MoveTrickReviews(ctx context.Context, arg MoveTrickReviewsParams) error
 	MoveTrickTemplateItems(ctx context.Context, arg MoveTrickTemplateItemsParams) error
+	// Repoints every trick on one siteswap row, deleted ones too, at another.
+	MoveTricksToSiteswap(ctx context.Context, arg MoveTricksToSiteswapParams) error
 	PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error)
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
+	// Moves a row to its pattern's canonical notation, while no row has it.
+	RenameSiteswap(ctx context.Context, arg RenameSiteswapParams) error
 	// Fills a review slot with the trick the scheduler chose. The entry
 	// becomes an ordinary trick entry, which is what plan_item_trick_kind
 	// asks for and what lets the filled slot be edited like any other.
@@ -341,6 +350,8 @@ type Querier interface {
 	SetPracticeTemplateConstraints(ctx context.Context, arg SetPracticeTemplateConstraintsParams) (PracticeTemplate, error)
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetTrickReviewOptedOut(ctx context.Context, arg SetTrickReviewOptedOutParams) (TrickReview, error)
+	// Files a fact under its notation's canonical form again, after that changed.
+	SetTriviaPattern(ctx context.Context, arg SetTriviaPatternParams) error
 	SetUserBanned(ctx context.Context, arg SetUserBannedParams) (User, error)
 	SetUserPassword(ctx context.Context, arg SetUserPasswordParams) error
 	SetUserRoleByEmail(ctx context.Context, arg SetUserRoleByEmailParams) (User, error)

@@ -186,6 +186,37 @@ func (q *Queries) IsTrickReadable(ctx context.Context, arg IsTrickReadableParams
 	return readable, err
 }
 
+const listLiveNamelessTricksForSiteswap = `-- name: ListLiveNamelessTricksForSiteswap :many
+SELECT id, owner_id FROM tricks
+WHERE siteswap_id = $1 AND name IS NULL AND deleted_at IS NULL
+`
+
+type ListLiveNamelessTricksForSiteswapRow struct {
+	ID      pgtype.UUID `json:"id"`
+	OwnerID pgtype.UUID `json:"owner_id"`
+}
+
+// The siteswap-only tricks on a siteswap row, at most one per owner.
+func (q *Queries) ListLiveNamelessTricksForSiteswap(ctx context.Context, siteswapID pgtype.UUID) ([]ListLiveNamelessTricksForSiteswapRow, error) {
+	rows, err := q.db.Query(ctx, listLiveNamelessTricksForSiteswap, siteswapID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLiveNamelessTricksForSiteswapRow{}
+	for rows.Next() {
+		var i ListLiveNamelessTricksForSiteswapRow
+		if err := rows.Scan(&i.ID, &i.OwnerID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOwnedSiteswapTricks = `-- name: ListOwnedSiteswapTricks :many
 SELECT t.id, s.notation
 FROM tricks t
@@ -348,6 +379,21 @@ func (q *Queries) ListTricksByOwner(ctx context.Context, ownerID pgtype.UUID) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const moveTricksToSiteswap = `-- name: MoveTricksToSiteswap :exec
+UPDATE tricks SET siteswap_id = $1 WHERE siteswap_id = $2
+`
+
+type MoveTricksToSiteswapParams struct {
+	ToID   pgtype.UUID `json:"to_id"`
+	FromID pgtype.UUID `json:"from_id"`
+}
+
+// Repoints every trick on one siteswap row, deleted ones too, at another.
+func (q *Queries) MoveTricksToSiteswap(ctx context.Context, arg MoveTricksToSiteswapParams) error {
+	_, err := q.db.Exec(ctx, moveTricksToSiteswap, arg.ToID, arg.FromID)
+	return err
 }
 
 const softDeleteTrick = `-- name: SoftDeleteTrick :exec

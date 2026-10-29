@@ -94,18 +94,25 @@ func main() {
 
 		deps.Queries = dbgen.New(pool)
 		deps.DB = pool
+		// Catalog rows an older analysis filled; stale facts only make the
+		// trick filters a little off, so this doesn't stop the server either.
+		// It runs before the built-in lists, so they find rows already in
+		// their canonical form rather than adding a second one beside them.
+		if n, err := service.RefreshSiteswapAnalyses(ctx, pool, deps.Queries); err != nil {
+			log.Printf("Failed to refresh siteswap analyses: %v", err)
+		} else if n > 0 {
+			log.Printf("Re-analysed %d siteswaps", n)
+		}
+		if n, err := service.RefreshTriviaPatterns(ctx, deps.Queries); err != nil {
+			log.Printf("Failed to refresh trivia patterns: %v", err)
+		} else if n > 0 {
+			log.Printf("Refiled %d trivia facts", n)
+		}
 		// The built-in lists are nice to have, not load-bearing: a failure
 		// is logged and retried on the next boot rather than keeping the
 		// server down.
 		if err := builtin.Seed(ctx, pool, deps.Queries); err != nil {
 			log.Printf("Failed to load built-in lists: %v", err)
-		}
-		// Catalog rows an older analysis filled; stale facts only make the
-		// trick filters a little off, so this doesn't stop the server either.
-		if n, err := service.RefreshSiteswapAnalyses(ctx, deps.Queries); err != nil {
-			log.Printf("Failed to refresh siteswap analyses: %v", err)
-		} else if n > 0 {
-			log.Printf("Re-analysed %d siteswaps", n)
 		}
 		go runSessionCleanup(ctx, service.NewAuthService(deps.Queries))
 	}
