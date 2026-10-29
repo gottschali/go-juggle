@@ -15,7 +15,7 @@
     "@gojuggle/animator-presets": "workspace:*",
     "@gojuggle/animator-three": "workspace:*",
     "@gojuggle/siteswap-core": "workspace:*",
-    "react": "^19.3.0"
+    "react": "^19.3.1"
   },
   "devDependencies": {
     "@gojuggle/eslint-config": "workspace:*",
