@@ -468,7 +468,9 @@ func (p *pattern) canonical() *pattern {
 // starts at the lowest state and prefers higher throws where states tie,
 // as VanillaSiteswap.normalizeRotation does for vanilla. A sync pattern
 // juggled with its hands swapped is the same pattern, so its mirror's
-// rotations compete too.
+// rotations compete too. A state ties with its mirror (compareStates), so
+// between a pattern and its mirror the throws decide, the left hand's
+// first: (6x,4)* rather than (4,6x)*, the way they are usually written.
 func (p *pattern) canonicalRotation() *pattern {
 	variants := []*pattern{p}
 	if p.handsPer == 2 {
@@ -490,10 +492,10 @@ func (p *pattern) canonicalRotation() *pattern {
 }
 
 // compareRotations orders two rotations of a pattern beat by beat: the
-// lower state first, then the higher throws.
+// lower state first, then the higher throws, hand by hand.
 func compareRotations(a *pattern, as []patternState, b *pattern, bs []patternState) int {
 	for _, t := range a.throwingBeats() {
-		if c := compareStates(as[t], bs[t]); c != 0 {
+		if c := compareStates(as[t], bs[t], a.handsPer); c != 0 {
 			return c
 		}
 		for k := range a.step {
@@ -514,13 +516,36 @@ func compareRotations(a *pattern, as []patternState, b *pattern, bs []patternSta
 }
 
 // compareStates orders states as the vanilla state's number does: hand by
-// hand, each from its furthest beat down.
-func compareStates(a, b patternState) int {
-	for hand := range a {
-		for i := len(a[hand]) - 1; i >= 0; i-- {
-			if c := cmp.Compare(a[hand][i], b[hand][i]); c != 0 {
-				return c
-			}
+// hand, each from its furthest beat down. A juggler's hands count as a
+// pair in either order, so a state and its mirror tie.
+func compareStates(a, b patternState, handsPer int) int {
+	ka, kb := pairedHands(a, handsPer), pairedHands(b, handsPer)
+	for hand := range ka {
+		if c := compareCounts(ka[hand], kb[hand]); c != 0 {
+			return c
+		}
+	}
+	return 0
+}
+
+// pairedHands orders each juggler's hands of a state the same way whichever
+// side is which.
+func pairedHands(st patternState, handsPer int) patternState {
+	if handsPer == 1 {
+		return st
+	}
+	paired := slices.Clone(st)
+	for j := 0; j < len(paired); j += handsPer {
+		slices.SortFunc(paired[j:j+handsPer], compareCounts)
+	}
+	return paired
+}
+
+// compareCounts orders one hand's counts from its furthest beat down.
+func compareCounts(a, b []int) int {
+	for i := len(a) - 1; i >= 0; i-- {
+		if c := cmp.Compare(a[i], b[i]); c != 0 {
+			return c
 		}
 	}
 	return 0
