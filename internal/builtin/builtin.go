@@ -54,7 +54,7 @@ var fixedTags []string
 // threeBallSiteswaps backs the "3-ball siteswaps" built-in list: the
 // common vanilla 3-ball patterns, as siteswap-only tricks.
 var threeBallSiteswaps = []string{
-	"3", "51", "423", "441", "531", "4413", "5313", "42423", "50505", "51414",
+	"3", "51", "423", "441", "531", "4413", "5313", "42423", "50505",
 	"52512", "52440", "55500", "45141", "61251", "7131", "4440", "6316131",
 }
 
