@@ -9,6 +9,7 @@ import (
 	"io"
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -330,7 +331,7 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 		if r.Duration != nil {
 			trick.Logs = append(trick.Logs, ImportLog{Metric: dbgen.MetricDuration, Value: *r.Duration, PerformedAt: at})
 		}
-		if r.VideoURL != "" && !contains(trick.Videos, r.VideoURL) {
+		if r.VideoURL != "" && !slices.Contains(trick.Videos, r.VideoURL) {
 			trick.Videos = append(trick.Videos, r.VideoURL)
 		}
 		if r.Note != "" {
@@ -359,15 +360,6 @@ func (s *ImportService) Plan(ctx context.Context, owner pgtype.UUID, records []I
 		}
 	}
 	return plan, nil
-}
-
-func contains(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
-		}
-	}
-	return false
 }
 
 // ImportResult counts what an import added.

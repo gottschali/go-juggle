@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -230,7 +231,7 @@ func TestTrickService_Merge(t *testing.T) {
 	for _, g := range all {
 		kept = append(kept, g.ID)
 	}
-	if len(all) != 2 || !containsUUID(kept, achieved.ID) || !containsUUID(kept, custom.ID) {
+	if len(all) != 2 || !slices.Contains(kept, achieved.ID) || !slices.Contains(kept, custom.ID) {
 		t.Errorf("goals after merge = %v, want the achieved catches goal and the custom one", kept)
 	}
 	view, err := lists.GetReadable(ctx, owner.ID, challenge.ID)
@@ -249,13 +250,4 @@ func TestTrickService_Merge(t *testing.T) {
 	if err != nil || note.Note.String != noteA+"\n\n"+noteB || note.Difficulty.Int16 != 5 {
 		t.Errorf("note = %q (difficulty %d), %v; want both notes and the source's rating", note.Note.String, note.Difficulty.Int16, err)
 	}
-}
-
-func containsUUID(list []pgtype.UUID, id pgtype.UUID) bool {
-	for _, x := range list {
-		if x == id {
-			return true
-		}
-	}
-	return false
 }
