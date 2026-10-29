@@ -131,12 +131,13 @@ export const trickLabel = (trick: Pick<Trick, 'name' | 'siteswap'>): string =>
 
 /**
  * A new trick's fields from just a typed name: a name that is itself a
- * valid siteswap ("531") gets that siteswap too.
+ * valid siteswap ("531") gets that siteswap too, in its canonical
+ * rotation ("441" for "144").
  */
 export async function trickFieldsFromName(name: string): Promise<TrickInput> {
   if (!looksLikeSiteswap(name)) return { name }
   const info = await fetchSiteswapInfo(name.trim())
-  return info.valid ? { name, siteswap: name.trim() } : { name }
+  return info.valid ? { name, siteswap: info.normalized || name.trim() } : { name }
 }
 
 /** The relations between tricks: those touching the user's own ('owned'), or among every trick they can read. */
