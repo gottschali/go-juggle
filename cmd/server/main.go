@@ -18,7 +18,6 @@ import (
 	"github.com/gottschali/go-juggle/internal/web"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver with database/sql
-	"github.com/joho/godotenv"
 )
 
 // sessionCleanupInterval is deliberately coarse: expired sessions are
@@ -43,12 +42,6 @@ func runSessionCleanup(ctx context.Context, auth *service.AuthService) {
 }
 
 func main() {
-	// .env is optional and gitignored; only local dev relies on it.
-	// Real deploys set env vars directly, so a missing file is fine.
-	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
-		log.Fatalf("Failed to load .env: %v", err)
-	}
-
 	deps := web.Deps{}
 
 	// DATABASE_URL is optional: without it, the server still serves the
