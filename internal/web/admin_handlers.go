@@ -22,20 +22,20 @@ type adminStatsBody struct {
 }
 
 type weekSignupBody struct {
-	Week    string `json:"week" doc:"The week's Monday, 00:00 UTC"`
-	Signups int64  `json:"signups"`
+	Week    Time  `json:"week" doc:"The week's Monday, 00:00 UTC"`
+	Signups int64 `json:"signups"`
 }
 
 type adminUserBody struct {
-	ID         ID      `json:"id"`
-	Email      string  `json:"email"`
-	Username   string  `json:"username"`
-	IsAdmin    bool    `json:"isAdmin"`
-	CreatedAt  string  `json:"createdAt"`
-	LastSeenAt *string `json:"lastSeenAt"`
-	BannedAt   *string `json:"bannedAt"`
-	Tricks     int64   `json:"tricks"`
-	Logs       int64   `json:"logs" doc:"Practice logs"`
+	ID         ID     `json:"id"`
+	Email      string `json:"email"`
+	Username   string `json:"username"`
+	IsAdmin    bool   `json:"isAdmin"`
+	CreatedAt  Time   `json:"createdAt"`
+	LastSeenAt Time   `json:"lastSeenAt" nullable:"true"`
+	BannedAt   Time   `json:"bannedAt" nullable:"true"`
+	Tricks     int64  `json:"tricks"`
+	Logs       int64  `json:"logs" doc:"Practice logs"`
 }
 
 type adminFeedbackBody struct {
@@ -46,8 +46,8 @@ type adminFeedbackBody struct {
 	UserEmail  *string `json:"userEmail" doc:"That account's email"`
 	Page       string  `json:"page"`
 	UserAgent  string  `json:"userAgent"`
-	CreatedAt  string  `json:"createdAt"`
-	ResolvedAt *string `json:"resolvedAt"`
+	CreatedAt  Time    `json:"createdAt"`
+	ResolvedAt Time    `json:"resolvedAt" nullable:"true"`
 }
 
 // passwordBody is a password the server just set.
@@ -71,7 +71,7 @@ func registerAdminRoutes(api huma.API, deps Deps, auth authenticator) {
 				Users: stats.Total, Banned: stats.Banned, NewWeek: stats.NewWeek, NewsEmails: stats.NewsEmails,
 				ActiveDay: stats.ActiveDay, ActiveWeek: stats.ActiveWeek, ActiveMonth: stats.ActiveMonth,
 				Signups: mapAll(stats.SignupsPerWeek, func(w service.WeekCount) weekSignupBody {
-					return weekSignupBody{Week: w.Week.Format(time.RFC3339), Signups: w.Signups}
+					return weekSignupBody{Week: timeOf(w.Week), Signups: w.Signups}
 				}),
 			}
 		})(admins.Stats(ctx, currentUser(ctx), time.Now()))
@@ -90,7 +90,7 @@ func registerAdminRoutes(api huma.API, deps Deps, auth authenticator) {
 		return renderAll(func(r service.AdminUserRow) adminUserBody {
 			return adminUserBody{
 				ID: ID(r.ID), Email: r.Email, Username: r.Username, IsAdmin: r.Role == dbgen.UserRoleAdmin,
-				CreatedAt: pgTime(r.CreatedAt), LastSeenAt: pgTimeOptional(r.LastSeenAt), BannedAt: pgTimeOptional(r.BannedAt),
+				CreatedAt: Time(r.CreatedAt), LastSeenAt: Time(r.LastSeenAt), BannedAt: Time(r.BannedAt),
 				Tricks: r.Tricks, Logs: r.Logs,
 			}
 		})(admins.Users(ctx, currentUser(ctx), input.Search, input.Limit))
@@ -142,7 +142,7 @@ func registerAdminRoutes(api huma.API, deps Deps, auth authenticator) {
 			return adminFeedbackBody{
 				ID: ID(r.ID), Message: r.Message, Email: pgText(r.Email), Username: pgText(r.Username),
 				UserEmail: pgText(r.UserEmail), Page: r.Page, UserAgent: r.UserAgent,
-				CreatedAt: pgTime(r.CreatedAt), ResolvedAt: pgTimeOptional(r.ResolvedAt),
+				CreatedAt: Time(r.CreatedAt), ResolvedAt: Time(r.ResolvedAt),
 			}
 		})(admins.Feedback(ctx, currentUser(ctx), input.Resolved, input.Limit))
 	})

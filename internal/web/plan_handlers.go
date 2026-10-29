@@ -21,8 +21,8 @@ type planBody struct {
 	Location     *string                   `json:"location"`
 	Note         *string                   `json:"note"`
 	TemplateID   ID                        `json:"templateId" nullable:"true" doc:"The template this plan was stamped from, if any"`
-	CreatedAt    string                    `json:"createdAt"`
-	UpdatedAt    string                    `json:"updatedAt"`
+	CreatedAt    Time                      `json:"createdAt"`
+	UpdatedAt    Time                      `json:"updatedAt"`
 	Constraints  *service.TrickConstraints `json:"constraints,omitempty" doc:"What the plan's suggestions keep to (#147); absent for none"`
 }
 
@@ -33,8 +33,8 @@ func toPlanBody(s dbgen.PracticeSession) planBody {
 		Location:     pgText(s.Location),
 		Note:         pgText(s.Note),
 		TemplateID:   ID(s.TemplateID),
-		CreatedAt:    pgTime(s.CreatedAt),
-		UpdatedAt:    pgTime(s.UpdatedAt),
+		CreatedAt:    Time(s.CreatedAt),
+		UpdatedAt:    Time(s.UpdatedAt),
 		Constraints:  toConstraints(s.Constraints),
 	}
 }
@@ -105,8 +105,8 @@ type planEntryBody struct {
 	Breached  *bool    `json:"breached" doc:"A limit that has been crossed"`
 	Done      bool     `json:"done" doc:"Ticked off: by hand, skipped, or its target reached"`
 
-	CompletedAt *string `json:"completedAt"`
-	SkippedAt   *string `json:"skippedAt"`
+	CompletedAt Time `json:"completedAt" nullable:"true"`
+	SkippedAt   Time `json:"skippedAt" nullable:"true"`
 }
 
 func toPlanEntryBody(v service.EntryView) planEntryBody {
@@ -120,8 +120,8 @@ func toPlanEntryBody(v service.EntryView) planEntryBody {
 		Alarm:        v.Item.Alarm,
 		RingsAt:      v.RingsAt,
 		Done:         v.Done,
-		CompletedAt:  pgTimeOptional(v.Item.CompletedAt),
-		SkippedAt:    pgTimeOptional(v.Item.SkippedAt),
+		CompletedAt:  Time(v.Item.CompletedAt),
+		SkippedAt:    Time(v.Item.SkippedAt),
 	}
 	if v.Progress != nil {
 		p := *v.Progress

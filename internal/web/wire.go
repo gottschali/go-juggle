@@ -1,8 +1,10 @@
 package web
 
 import (
+	"encoding/json"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -20,9 +22,10 @@ import (
 // still serializing correctly at runtime — a schema/reality mismatch that
 // would only surface once something starts trusting the docs.
 //
-// pgText, pgTime and the others below centralize the conversion instead.
-// A uuid is the exception: ID (id.go) is a pgtype.UUID that documents
-// itself as a uuid string, so bodies carry it as it is.
+// pgText and the others below centralize the conversion instead. Uuids
+// and timestamps are the exception: ID (id.go) and Time are pgtype's types
+// documenting themselves as a uuid and a date-time string, so bodies carry
+// them as they are.
 
 // handSideOptional is a log's or goal's side as JSON, nil when unset.
 func handSideOptional(s dbgen.NullHandSide) *string {
@@ -48,18 +51,30 @@ func pgText(t pgtype.Text) *string {
 	return &t.String
 }
 
-func pgTime(t pgtype.Timestamptz) string {
-	return t.Time.Format(time.RFC3339)
+// Time is a timestamp in a response body: RFC 3339 in UTC to the second,
+// or null for none, a nullable column with nothing in it. A field that can
+// be none says so with a nullable:"true" tag.
+//
+// Every time the API sends has the one shape, so two of them compare as
+// strings the way they compare as times: the app sorts by them that way.
+// Fractional seconds would break that ("12:00:00.5Z" sorts before
+// "12:00:00Z"), and so would a server's local offset changing.
+type Time pgtype.Timestamptz
+
+// timeOf is t as a Time, for a time computed rather than read from a column.
+func timeOf(t time.Time) Time { return Time{Time: t, Valid: true} }
+
+// MarshalJSON is the time as an RFC 3339 string in UTC, or null for none.
+func (t Time) MarshalJSON() ([]byte, error) {
+	if !t.Valid {
+		return []byte("null"), nil
+	}
+	return json.Marshal(t.Time.UTC().Format(time.RFC3339))
 }
 
-// pgTimeOptional is pgTime for a nullable timestamptz (ended_at, deadline,
-// achieved_at, last_practiced_at, ...).
-func pgTimeOptional(t pgtype.Timestamptz) *string {
-	if !t.Valid {
-		return nil
-	}
-	s := pgTime(t)
-	return &s
+// Schema is a fresh schema on every call, like ID's.
+func (Time) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{Type: huma.TypeString, Format: "date-time"}
 }
 
 // pgInt4Optional converts a nullable pgtype.Int4 to *int32

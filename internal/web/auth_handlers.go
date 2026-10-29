@@ -27,7 +27,7 @@ type userBody = struct {
 	Email     string `json:"email" doc:"User email"`
 	Username  string `json:"username" doc:"Public handle"`
 	IsAdmin   bool   `json:"isAdmin" doc:"May use the admin panel"`
-	CreatedAt string `json:"createdAt" doc:"When the account was created"`
+	CreatedAt Time   `json:"createdAt" doc:"When the account was created"`
 }
 
 type loginOutput struct {
@@ -158,7 +158,7 @@ func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *servi
 			Email:     user.Email,
 			Username:  user.Username,
 			IsAdmin:   user.Role == dbgen.UserRoleAdmin,
-			CreatedAt: pgTime(user.CreatedAt),
+			CreatedAt: Time(user.CreatedAt),
 		}}, nil
 	})
 }

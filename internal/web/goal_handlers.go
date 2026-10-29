@@ -20,9 +20,9 @@ type goalBody struct {
 	Target         *float64      `json:"target" doc:"Null for a custom goal"`
 	Description    *string       `json:"description" doc:"A custom goal's text, ticked off by hand; null for a stat goal"`
 	WindowSessions *int32        `json:"windowSessions"`
-	Deadline       *string       `json:"deadline"`
-	AchievedAt     *string       `json:"achievedAt" doc:"When the goal was ticked off by hand, null when it never was"`
-	AchievedOn     *string       `json:"achievedOn,omitempty" doc:"When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and null while the goal is open"`
+	Deadline       Time          `json:"deadline" nullable:"true"`
+	AchievedAt     Time          `json:"achievedAt" nullable:"true" doc:"When the goal was ticked off by hand, null when it never was"`
+	AchievedOn     Time          `json:"achievedOn,omitzero" doc:"When the goal was achieved: the tick, or for a stat goal the log from which on its logs have met it. Only sent by GET /goals, and left out while the goal is open"`
 	Side           *string       `json:"side" enum:"left,right" doc:"The hand whose logs the goal counts, null for every log"`
 	ListID         ID            `json:"listId" nullable:"true" doc:"The list this goal belongs to, null when it stands on its trick alone"`
 	Milestone      bool          `json:"milestone" doc:"A goal that matters much more than the others; a user has at most 5 open ones"`
@@ -30,8 +30,8 @@ type goalBody struct {
 	Estimated      bool          `json:"estimated" doc:"The current value was read through the catches/time conversion: logs in the other metric, converted at the trick's rate, so the figure is an estimate (#203)"`
 	Progress       float64       `json:"progress" doc:"How close the goal is, from 0 to 1 (1 once achieved)"`
 	Achieved       bool          `json:"achieved" doc:"Marked achieved, or the current value meets the target"`
-	CreatedAt      string        `json:"createdAt"`
-	UpdatedAt      string        `json:"updatedAt"`
+	CreatedAt      Time          `json:"createdAt"`
+	UpdatedAt      Time          `json:"updatedAt"`
 }
 
 // goalTrickBody names a goal's trick, so goal lists needn't fetch every
@@ -60,8 +60,8 @@ func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 		Target:         pgNumeric(g.Target),
 		Description:    pgText(g.Description),
 		WindowSessions: pgInt4Optional(g.WindowSessions),
-		Deadline:       pgTimeOptional(g.Deadline),
-		AchievedAt:     pgTimeOptional(g.AchievedAt),
+		Deadline:       Time(g.Deadline),
+		AchievedAt:     Time(g.AchievedAt),
 		Side:           handSideOptional(g.Side),
 		ListID:         ID(g.TrickListID),
 		Milestone:      g.Milestone,
@@ -69,8 +69,8 @@ func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 		Estimated:      g.Estimated,
 		Progress:       g.Progress,
 		Achieved:       g.Achieved,
-		CreatedAt:      pgTime(g.CreatedAt),
-		UpdatedAt:      pgTime(g.UpdatedAt),
+		CreatedAt:      Time(g.CreatedAt),
+		UpdatedAt:      Time(g.UpdatedAt),
 	}
 }
 
@@ -242,14 +242,12 @@ func registerGoalRoutes(api huma.API, deps Deps, auth authenticator) {
 		if err != nil {
 			return nil, serviceErrStatus(err)
 		}
-		when := make(map[ID]string, len(achieved))
+		when := make(map[ID]Time, len(achieved))
 		for _, a := range achieved {
-			when[ID(a.Goal.ID)] = a.At.UTC().Format(time.RFC3339)
+			when[ID(a.Goal.ID)] = timeOf(a.At)
 		}
 		for i := range body {
-			if at, ok := when[body[i].ID]; ok {
-				body[i].AchievedOn = &at
-			}
+			body[i].AchievedOn = when[body[i].ID]
 		}
 		return respond(body), nil
 	})

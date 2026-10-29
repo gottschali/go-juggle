@@ -21,8 +21,8 @@ type trickBody struct {
 	NumProps    *int16        `json:"numProps"`
 	Props       *int16        `json:"props" doc:"How many props the trick takes: numProps if set, else its siteswap's prop count"`
 	Owned       bool          `json:"owned" doc:"Whether the current user owns, and so can edit, this trick"`
-	CreatedAt   string        `json:"createdAt"`
-	UpdatedAt   string        `json:"updatedAt"`
+	CreatedAt   Time          `json:"createdAt"`
+	UpdatedAt   Time          `json:"updatedAt"`
 	Pattern     *trickPattern `json:"pattern,omitempty" doc:"What the trick's siteswap is like, for filtering; absent without a siteswap"`
 }
 
@@ -101,8 +101,8 @@ func toTrickBody(t service.TrickView, viewer pgtype.UUID) trickBody {
 		Difficulty:  pgInt2Optional(t.Difficulty),
 		NumProps:    pgInt2Optional(t.NumProps),
 		Owned:       t.OwnerID == viewer,
-		CreatedAt:   pgTime(t.CreatedAt),
-		UpdatedAt:   pgTime(t.UpdatedAt),
+		CreatedAt:   Time(t.CreatedAt),
+		UpdatedAt:   Time(t.UpdatedAt),
 		Pattern:     toTrickPattern(t.Pattern),
 	}
 }
@@ -186,11 +186,11 @@ type trickGraphBody struct {
 type noteBody struct {
 	Note       *string `json:"note"`
 	Difficulty *int16  `json:"difficulty" doc:"The user's own difficulty rating, 1-10"`
-	UpdatedAt  *string `json:"updatedAt"`
+	UpdatedAt  Time    `json:"updatedAt" nullable:"true"`
 }
 
 func toNoteBody(n dbgen.TrickNote) noteBody {
-	return noteBody{Note: pgText(n.Note), Difficulty: pgInt2Optional(n.Difficulty), UpdatedAt: pgTimeOptional(n.UpdatedAt)}
+	return noteBody{Note: pgText(n.Note), Difficulty: pgInt2Optional(n.Difficulty), UpdatedAt: Time(n.UpdatedAt)}
 }
 
 var respondNote = render(toNoteBody)
