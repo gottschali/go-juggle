@@ -15,10 +15,9 @@ import (
 // values.
 var ErrInvalidGrade = errors.New("invalid review grade")
 
-// ReviewService is the storage half of spaced repetition (#84,
-// docs/adr/0002): it reads and writes trick_review and the
-// trick_review_event history, and leaves the arithmetic to NextSchedule
-// and GradeFor. A grade is recorded either by hand or derived from a
+// ReviewService is the storage half of spaced repetition (#84): it reads
+// and writes trick_review and the trick_review_event history, and leaves
+// the arithmetic to NextSchedule and GradeFor. A grade is recorded either by hand or derived from a
 // session's logs against the trick's baseline criterion.
 type ReviewService struct {
 	db     TxBeginner
@@ -76,7 +75,7 @@ func (s *ReviewService) Get(ctx context.Context, owner, trickID pgtype.UUID, his
 // Due is the tricks whose review has come around, soonest first. Tricks
 // that have never been graded have no schedule to be due on and belong
 // to StatsService.LeastRecentlyPracticed, the staleness tier of the same
-// list (docs/adr/0002).
+// list.
 func (s *ReviewService) Due(ctx context.Context, owner pgtype.UUID, at time.Time, limit int32) ([]dbgen.DueTricksForReviewRow, error) {
 	rows, err := s.q.DueTricksForReview(ctx, dbgen.DueTricksForReviewParams{
 		UserID: owner, At: requiredTimestamptz(at), RowLimit: limit,
@@ -147,7 +146,7 @@ const defaultReviewHistory = 20
 // its logs corrected, and was ended again.
 //
 // Only the trick's own criterion is read, never a plan entry's override:
-// an easy warmup bar must not inflate a review interval (docs/adr/0002).
+// an easy warmup bar must not inflate a review interval.
 func (s *ReviewService) GradeSession(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.TrickReviewEvent, error) {
 	session, err := ownedSession(ctx, s.q, owner, sessionID)
 	if err != nil {
@@ -261,7 +260,7 @@ func (s *ReviewService) GradeSession(ctx context.Context, owner, sessionID pgtyp
 
 // SetOptedOut takes a trick out of review, or puts it back. Opting out
 // is kept here rather than on the trick, because what a user reviews is
-// theirs, not a property of the pattern (docs/adr/0002).
+// theirs, not a property of the pattern.
 func (s *ReviewService) SetOptedOut(ctx context.Context, owner, trickID pgtype.UUID, optedOut bool) (Review, error) {
 	if _, err := s.tricks.GetReadable(ctx, owner, trickID); err != nil {
 		return Review{}, err
@@ -285,7 +284,7 @@ func (s *ReviewService) SetOptedOut(ctx context.Context, owner, trickID pgtype.U
 // FillReviewSlots resolves a plan's empty review slots from the review
 // queue, in order, one trick each. On demand rather than at session
 // start: the scheduler proposing entries is one thing, a plan rewriting
-// itself the moment it is opened is another (docs/adr/0002).
+// itself the moment it is opened is another.
 //
 // Tricks already named by an entry of this plan are passed over, so
 // filling the slots cannot ask for the same trick twice. A filled slot

@@ -2,7 +2,7 @@ import type { Plan, PlanEntry, TemplateEntry } from '../api/types'
 import { isoDate } from '../api/stats'
 
 /**
- * A plan is a practice session that has not started (docs/adr/0002). One
+ * A plan is a practice session that has not started. One
  * with a day is a diary entry; the one without is the "Up next" queue, of
  * which a user has exactly one.
  */
@@ -62,7 +62,7 @@ export function entryMet(entry: Pick<PlanEntry, 'done' | 'isLimit' | 'breached'>
 /**
  * How much of a plan has been achieved: the share of its entries whose
  * bar was met. Derived on every read rather than stored, so correcting a
- * log afterwards corrects the score (docs/adr/0002).
+ * log afterwards corrects the score.
  */
 export function planScore(entries: Pick<PlanEntry, 'done' | 'isLimit' | 'breached'>[]): {
   met: number

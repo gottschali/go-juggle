@@ -1,8 +1,10 @@
 import { Typography } from '@mantine/core'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { helpTopicOf } from '../lib/help'
 import { renderMarkdown, type MarkdownOptions } from '../lib/markdown'
+import { HelpPreview } from './HelpPreview'
 import classes from './MarkdownContent.module.css'
 import { Term } from './Term'
 
@@ -13,7 +15,7 @@ import { Term } from './Term'
  * it, except links to files the server serves (/jif/schema.json).
  * Headings carry anchors (lib/markdown), and the page scrolls to the one
  * the URL's hash names. Glossary words become a Term each, with its
- * tooltip.
+ * tooltip, and links to help articles preview them (HelpPreview).
  */
 export function MarkdownContent({
   markdown,
@@ -30,20 +32,23 @@ export function MarkdownContent({
       ),
     [markdown, ownTerm, math],
   )
-  // The marked words (<span data-term>) are rendered into as Terms, before
-  // the first paint, so the plain word never shows on its own.
+  // The marked words (<span data-term>) and help links (<span
+  // data-help-link>) are rendered into as Terms and HelpPreviews, before
+  // the first paint, so the plain text never shows on its own.
   const contentRef = useRef<HTMLDivElement>(null)
-  const [terms, setTerms] = useState<{ element: HTMLElement; id: string; text: string }[]>([])
+  const [marked, setMarked] = useState<{ element: HTMLElement; text: string }[]>([])
   useLayoutEffect(() => {
-    const elements = [...(contentRef.current?.querySelectorAll<HTMLElement>('[data-term]') ?? [])]
-    setTerms(
+    const elements = [
+      ...(contentRef.current?.querySelectorAll<HTMLElement>('[data-term], [data-help-link]') ?? []),
+    ]
+    setMarked(
       elements.map((element) => {
-        // Once only: the effect may run again (StrictMode) on a span the Term now fills.
+        // Once only: the effect may run again (StrictMode) on a span React now fills.
         if (element.dataset.text === undefined) {
           element.dataset.text = element.textContent ?? ''
           element.textContent = ''
         }
-        return { element, id: element.dataset.term!, text: element.dataset.text }
+        return { element, text: element.dataset.text }
       }),
     )
   }, [html])
@@ -76,9 +81,20 @@ export function MarkdownContent({
         onClick={onClick}
         dangerouslySetInnerHTML={{ __html: html }}
       />
-      {terms.map(({ element, id, text }, index) =>
-        createPortal(<Term id={id}>{text}</Term>, element, index),
-      )}
+      {marked.map(({ element, text }, index) => {
+        const { term, helpLink } = element.dataset
+        return createPortal(
+          term ? (
+            <Term id={term}>{text}</Term>
+          ) : (
+            <HelpPreview topic={helpTopicOf(helpLink!) ?? ''}>
+              <Link to={helpLink!}>{text}</Link>
+            </HelpPreview>
+          ),
+          element,
+          index,
+        )
+      })}
     </Typography>
   )
 }

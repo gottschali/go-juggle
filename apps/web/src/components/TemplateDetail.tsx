@@ -38,7 +38,7 @@ import { TrainingConstraints } from './TrainingConstraints'
 /**
  * A routine's page: its entries in the order the session runs them, each
  * with the bar it asks for. The same editor as a plan's, minus the
- * progress: a routine has no session to read logs from (docs/adr/0002).
+ * progress: a routine has no session to read logs from.
  */
 export function TemplateDetail({
   templateId,

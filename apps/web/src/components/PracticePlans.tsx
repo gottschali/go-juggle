@@ -130,7 +130,7 @@ function NewPlanButton() {
  * The plans waiting to be practised: the days in the diary, overdue
  * first, and the undated "Up next" queue at the end. A plan is a session
  * that has not started, which is what makes "pick a planned session when
- * you start logging" possible (docs/adr/0002).
+ * you start logging" possible.
  */
 export function PracticePlans() {
   const plansQuery = useQuery(planQueries.list())

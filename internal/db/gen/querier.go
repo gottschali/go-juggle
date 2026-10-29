@@ -31,7 +31,8 @@ type Querier interface {
 	AdminUserCounts(ctx context.Context) (AdminUserCountsRow, error)
 	// Gives the kept goal the list the equal goal being dropped was on, so
 	// merging two tricks does not take a list's goal away. The kept goal's
-	// own list wins when it has one.
+	// own list wins when it has one. A milestone stays one, whichever of the
+	// two it was.
 	AdoptGoalTrickList(ctx context.Context, arg AdoptGoalTrickListParams) error
 	// Moves sessionless logs into a session, in one statement so either all
 	// of them go or none do (practice_log_guard can refuse one). Logs that
@@ -183,6 +184,9 @@ type Querier interface {
 	// Every live log of a user with its trick and session, oldest first: the
 	// rows of the practice CSV export.
 	ListLogsForExport(ctx context.Context, userID pgtype.UUID) ([]ListLogsForExportRow, error)
+	// A user's live milestones, achieved or not: the service reads which are
+	// still open, since a stat goal's logs can meet it without a tick.
+	ListMilestonesByUser(ctx context.Context, userID pgtype.UUID) ([]Goal, error)
 	// The owner's live tricks that have a siteswap, with its notation, in
 	// GetOwnedTrickForSiteswap's order of preference: finding the tricks that
 	// share a pattern (rotations included) needs every notation at hand.

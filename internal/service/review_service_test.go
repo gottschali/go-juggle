@@ -51,7 +51,7 @@ func newReviewFixture(t *testing.T) reviewFixture {
 
 func (f reviewFixture) newTrick(prefix string) pgtype.UUID {
 	f.t.Helper()
-	trick, err := f.tricks.Create(f.ctx, f.owner, newTestUUID(f.t), named(uniqueName(f.t, prefix)))
+	trick, err := f.tricks.Create(f.ctx, f.owner, newTestUUID(f.t), named(prefix))
 	if err != nil {
 		f.t.Fatalf("create trick: %v", err)
 	}

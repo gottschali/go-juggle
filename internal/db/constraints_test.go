@@ -1,18 +1,17 @@
-package db
+package db_test
 
 import (
-	"context"
 	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/gottschali/go-juggle/internal/db/dbtest"
 	"github.com/jackc/pgx/v5/pgconn"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5/stdlib"
 )
 
 // Postgres error codes (SQLSTATE) exercised below.
@@ -28,22 +27,12 @@ const (
 
 func openTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		t.Skip("DATABASE_URL not set; run against `make db-up` to exercise this test")
-	}
-	sqlDB, err := sql.Open("pgx", dsn)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
+	sqlDB := stdlib.OpenDBFromPool(dbtest.NewPool(t))
 	t.Cleanup(func() {
 		if err := sqlDB.Close(); err != nil {
 			t.Errorf("close: %v", err)
 		}
 	})
-	if err := Migrate(context.Background(), sqlDB); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
 	return sqlDB
 }
 
@@ -139,7 +128,7 @@ func TestTrickConstraints(t *testing.T) {
 	owner := createTestUser(t, db)
 
 	t.Run("duplicate live name rejected", func(t *testing.T) {
-		name := "cascade-" + newUUID(t)
+		name := "cascade"
 		createTestTrick(t, db, owner, name)
 		_, err := db.Exec(`
 			INSERT INTO tricks (id, owner_id, name, created_at, created_by, updated_at, updated_by)
@@ -170,7 +159,7 @@ func TestTrickConstraints(t *testing.T) {
 	})
 
 	t.Run("same name for a different owner allowed", func(t *testing.T) {
-		name := "shared-" + newUUID(t)
+		name := "shared"
 		createTestTrick(t, db, owner, name)
 		createTestTrick(t, db, createTestUser(t, db), name)
 	})
@@ -178,7 +167,7 @@ func TestTrickConstraints(t *testing.T) {
 	t.Run("difficulty outside 1-10 rejected", func(t *testing.T) {
 		_, err := db.Exec(`
 			INSERT INTO tricks (id, owner_id, name, difficulty, created_at, created_by, updated_at, updated_by)
-			VALUES ($1, $2, $3, 11, $4, $2, $4, $2)`, newUUID(t), owner, "hard-"+newUUID(t), time.Now())
+			VALUES ($1, $2, $3, 11, $4, $2, $4, $2)`, newUUID(t), owner, "hard", time.Now())
 		wantPgErrorCode(t, err, checkViolation)
 	})
 
@@ -186,7 +175,7 @@ func TestTrickConstraints(t *testing.T) {
 		now := time.Now()
 		_, err := db.Exec(`
 			INSERT INTO tricks (id, owner_id, name, created_at, created_by, updated_at, updated_by, deleted_at)
-			VALUES ($1, $2, $3, $4, $2, $4, $2, $4)`, newUUID(t), owner, "solo-"+newUUID(t), now)
+			VALUES ($1, $2, $3, $4, $2, $4, $2, $4)`, newUUID(t), owner, "solo", now)
 		wantPgErrorCode(t, err, checkViolation)
 	})
 
@@ -194,7 +183,7 @@ func TestTrickConstraints(t *testing.T) {
 		now := time.Now()
 		_, err := db.Exec(`
 			INSERT INTO tricks (id, owner_id, name, created_at, created_by, updated_at, updated_by, deleted_by)
-			VALUES ($1, $2, $3, $4, $2, $4, $2, $2)`, newUUID(t), owner, "solo2-"+newUUID(t), now)
+			VALUES ($1, $2, $3, $4, $2, $4, $2, $2)`, newUUID(t), owner, "solo2", now)
 		wantPgErrorCode(t, err, checkViolation)
 	})
 }
@@ -203,8 +192,8 @@ func TestTrickListItemConstraints(t *testing.T) {
 	db := openTestDB(t)
 	owner := createTestUser(t, db)
 	list := createTestTrickList(t, db, owner)
-	trickA := createTestTrick(t, db, owner, "a-"+newUUID(t))
-	trickB := createTestTrick(t, db, owner, "b-"+newUUID(t))
+	trickA := createTestTrick(t, db, owner, "a")
+	trickB := createTestTrick(t, db, owner, "b")
 
 	insertItem := `
 		INSERT INTO trick_list_items (trick_list_id, trick_id, position, created_at, created_by, updated_at, updated_by)
@@ -224,7 +213,7 @@ func TestTrickListItemConstraints(t *testing.T) {
 		if _, err := db.Exec(insertItem, list, trickB, "shared-pos", now, owner); err != nil {
 			t.Fatalf("create item: %v", err)
 		}
-		trickC := createTestTrick(t, db, owner, "c-"+newUUID(t))
+		trickC := createTestTrick(t, db, owner, "c")
 		_, err := db.Exec(insertItem, list, trickC, "shared-pos", now, owner)
 		wantPgErrorCode(t, err, uniqueViolation)
 	})
@@ -239,7 +228,7 @@ func TestTagConstraints(t *testing.T) {
 		VALUES ($1, $2, $3, $4, $5, $2, $5, $2)`
 
 	t.Run("duplicate (owner, name) among live tags rejected", func(t *testing.T) {
-		name := "warmup-" + newUUID(t)
+		name := "warmup"
 		now := time.Now()
 		if _, err := db.Exec(insertTag, newUUID(t), owner, name, false, now); err != nil {
 			t.Fatalf("create tag: %v", err)
@@ -250,7 +239,7 @@ func TestTagConstraints(t *testing.T) {
 
 	t.Run("fixed tag with non-null owner rejected", func(t *testing.T) {
 		now := time.Now()
-		_, err := db.Exec(insertTag, newUUID(t), owner, "fixed-"+newUUID(t), true, now)
+		_, err := db.Exec(insertTag, newUUID(t), owner, "fixed", true, now)
 		wantPgErrorCode(t, err, checkViolation)
 	})
 
@@ -258,10 +247,10 @@ func TestTagConstraints(t *testing.T) {
 		// Proves the upsert actually works at runtime, not just that it
 		// compiles: a hard-deleted trick_tags row must not permanently
 		// block re-adding the same tag.
-		trick := createTestTrick(t, db, owner, "tagtarget-"+newUUID(t))
+		trick := createTestTrick(t, db, owner, "tagtarget")
 		tag := newUUID(t)
 		now := time.Now()
-		if _, err := db.Exec(insertTag, tag, owner, "fav-"+newUUID(t), false, now); err != nil {
+		if _, err := db.Exec(insertTag, tag, owner, "fav", false, now); err != nil {
 			t.Fatalf("create tag: %v", err)
 		}
 
@@ -288,8 +277,8 @@ func TestTagConstraints(t *testing.T) {
 func TestTrickReferenceConstraints(t *testing.T) {
 	db := openTestDB(t)
 	owner := createTestUser(t, db)
-	trickA := createTestTrick(t, db, owner, "ref-a-"+newUUID(t))
-	trickB := createTestTrick(t, db, owner, "ref-b-"+newUUID(t))
+	trickA := createTestTrick(t, db, owner, "ref-a")
+	trickB := createTestTrick(t, db, owner, "ref-b")
 
 	insertRef := `
 		INSERT INTO trick_references (id, from_trick_id, to_trick_id, kind, created_at, created_by)
@@ -313,7 +302,7 @@ func TestTrickReferenceConstraints(t *testing.T) {
 func TestPracticeLogConstraints(t *testing.T) {
 	db := openTestDB(t)
 	owner := createTestUser(t, db)
-	trick := createTestTrick(t, db, owner, "log-target-"+newUUID(t))
+	trick := createTestTrick(t, db, owner, "log-target")
 
 	// id, user_id, session_id, trick_id, metric, grain, attempts, sum_value,
 	// max_value, min_value, performed_at (reused for created_at/
@@ -376,19 +365,19 @@ func TestPracticeLogConstraints(t *testing.T) {
 func TestGoalConstraints(t *testing.T) {
 	db := openTestDB(t)
 	owner := createTestUser(t, db)
-	trick := createTestTrick(t, db, owner, "goal-target-"+newUUID(t))
+	trick := createTestTrick(t, db, owner, "goal-target")
 
 	insertGoal := `
-		INSERT INTO goal (id, user_id, trick_id, metric, stat, comparator, target, created_at, created_by, updated_at, updated_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $2, $8, $2)`
+		INSERT INTO goal (id, user_id, trick_id, metric, stat, target, created_at, created_by, updated_at, updated_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $2, $7, $2)`
 
 	t.Run("removed consistency stat rejected", func(t *testing.T) {
-		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "consistency", "gte", 0.9, time.Now())
+		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "consistency", 0.9, time.Now())
 		wantPgErrorCode(t, err, invalidTextRepresentation)
 	})
 
 	t.Run("valid goal succeeds", func(t *testing.T) {
-		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "best", "gte", 100, time.Now())
+		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "best", 100, time.Now())
 		if err != nil {
 			t.Fatalf("expected valid goal to succeed, got: %v", err)
 		}
@@ -398,7 +387,7 @@ func TestGoalConstraints(t *testing.T) {
 func TestTrickLinkConstraints(t *testing.T) {
 	db := openTestDB(t)
 	owner := createTestUser(t, db)
-	trick := createTestTrick(t, db, owner, "linked-"+newUUID(t))
+	trick := createTestTrick(t, db, owner, "linked")
 
 	insertLink := `
 		INSERT INTO trick_links (id, trick_id, kind, url, created_at, created_by)
@@ -410,7 +399,7 @@ func TestTrickLinkConstraints(t *testing.T) {
 	})
 
 	t.Run("duplicate (trick, kind, url) rejected", func(t *testing.T) {
-		url := "https://example.com/" + newUUID(t)
+		url := "https://example.com/cascade"
 		if _, err := db.Exec(insertLink, newUUID(t), trick, "media", url, time.Now(), owner); err != nil {
 			t.Fatalf("create link: %v", err)
 		}
@@ -422,7 +411,7 @@ func TestTrickLinkConstraints(t *testing.T) {
 func TestTrickNoteConstraints(t *testing.T) {
 	db := openTestDB(t)
 	owner := createTestUser(t, db)
-	trick := createTestTrick(t, db, owner, "noted-"+newUUID(t))
+	trick := createTestTrick(t, db, owner, "noted")
 
 	_, err := db.Exec(`
 		INSERT INTO trick_notes (user_id, trick_id, difficulty, created_at, updated_at)
@@ -486,7 +475,7 @@ func TestPlanItemConstraints(t *testing.T) {
 	db := openTestDB(t)
 	owner := createTestUser(t, db)
 	session := createTestPracticeSession(t, db, owner)
-	trick := createTestTrick(t, db, owner, "plan-"+newUUID(t))
+	trick := createTestTrick(t, db, owner, "plan")
 
 	t.Run("a bar is all four columns or none", func(t *testing.T) {
 		if err := insertPlanItem(t, db, session, trick, nil, nil, nil, nil, false); err != nil {

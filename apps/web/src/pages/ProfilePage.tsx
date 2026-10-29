@@ -43,6 +43,7 @@ import { settingsQueries, updateSettings } from '../api/settings'
 import { statsQueries } from '../api/stats'
 import { listQueries } from '../api/lists'
 import { goalQueries } from '../api/goals'
+import { MilestoneMark } from '../components/MilestoneMark'
 import type { Goal, Settings, TrickList } from '../api/types'
 import {
   goalAchievedOn,
@@ -63,6 +64,7 @@ import { PracticePlans } from '../components/PracticePlans'
 import { PracticeRoutines } from '../components/PracticeRoutines'
 import { RequireSession } from '../components/RequireSession'
 import { ListGroup } from '../components/TrickListsPanel'
+import { HelpPreview } from '../components/HelpPreview'
 import { ListIcon } from '../components/ListIcon'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { helpHref, listHref, trickHref } from '../lib/routes'
@@ -240,9 +242,18 @@ function ListsTab() {
 
 function GoalTrick({ goal }: { goal: Goal }) {
   return (
-    <Anchor component={Link} to={trickHref(goal.trickId)} size="sm" truncate>
-      {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
-    </Anchor>
+    <Group gap={4} wrap="nowrap" miw={0}>
+      {goal.milestone ? <MilestoneMark /> : null}
+      <Anchor
+        component={Link}
+        to={trickHref(goal.trickId)}
+        size="sm"
+        fw={goal.milestone ? 700 : undefined}
+        truncate
+      >
+        {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
+      </Anchor>
+    </Group>
   )
 }
 
@@ -376,9 +387,11 @@ function PracticeTab() {
           Practice Log
         </Anchor>
         , or read{' '}
-        <Anchor component={Link} to={helpHref('plans')}>
-          what plans and routines are
-        </Anchor>
+        <HelpPreview topic="plans">
+          <Anchor component={Link} to={helpHref('plans')}>
+            what plans and routines are
+          </Anchor>
+        </HelpPreview>
         .
       </Text>
     </Stack>

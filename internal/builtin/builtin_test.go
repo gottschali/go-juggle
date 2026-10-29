@@ -3,46 +3,26 @@ package builtin
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 
-	"github.com/gottschali/go-juggle/internal/db"
+	"github.com/gottschali/go-juggle/internal/db/dbtest"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
-	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
+func TestMain(m *testing.M) { os.Exit(dbtest.Main(m)) }
+
 // TestSeed loads the built-in data against a real Postgres (gated on
-// DATABASE_URL, see `make test-db`) and checks the lists exist, are
+// DATABASE_URL, which `make test` sets) and checks the lists exist, are
 // public, and that a second run is a no-op.
 func TestSeed(t *testing.T) {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		t.Skip("DATABASE_URL not set; run against `make db-up` to exercise this test")
-	}
 	ctx := context.Background()
-	migrationDB, err := sql.Open("pgx", dsn)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	if err := db.Migrate(ctx, migrationDB); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	_ = migrationDB.Close()
-	pool, err := db.NewPool(ctx, dsn)
-	if err != nil {
-		t.Fatalf("pool: %v", err)
-	}
-	t.Cleanup(pool.Close)
+	pool := dbtest.NewPool(t)
 	q := dbgen.New(pool)
 
-	// Forget any earlier run so this one actually loads.
-	if _, err := pool.Exec(ctx, "DELETE FROM builtin_seed WHERE name = $1", seedName); err != nil {
-		t.Fatalf("reset checksum: %v", err)
-	}
 	if err := Seed(ctx, pool, q); err != nil {
 		t.Fatalf("Seed: %v", err)
 	}

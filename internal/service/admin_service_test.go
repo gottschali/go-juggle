@@ -67,8 +67,8 @@ func TestAdminService_BanAndResetPassword(t *testing.T) {
 	admins := NewAdminService(q, pool)
 	admin := makeAdmin(t, q, createTestUser(t, q))
 
-	email := testEmail(t)
-	user, token, err := auth.Register(ctx, email, testUsername(t), "correct horse")
+	email := "ada@example.test"
+	user, token, err := auth.Register(ctx, email, "adalovelace", "correct horse")
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}

@@ -9,7 +9,6 @@
 | trick_id | uuid |  | false |  | [public.tricks](public.tricks.md) |  |
 | metric | metric |  | true |  |  |  |
 | stat | goal_stat |  | true |  |  |  |
-| comparator | comparator |  | true |  |  |  |
 | target | numeric |  | true |  |  |  |
 | window_sessions | integer |  | true |  |  |  |
 | deadline | timestamp with time zone |  | true |  |  |  |
@@ -23,6 +22,7 @@
 | side | hand_side |  | true |  |  |  |
 | description | text |  | true |  |  |  |
 | trick_list_id | uuid |  | true |  | [public.trick_lists](public.trick_lists.md) |  |
+| milestone | boolean | false | false |  |  |  |
 
 ## Constraints
 
@@ -30,7 +30,7 @@
 | ---- | ---- | ---------- |
 | goal_check | CHECK | CHECK (((deleted_at IS NULL) = (deleted_by IS NULL))) |
 | goal_description_check | CHECK | CHECK (((char_length(btrim(description)) >= 1) AND (char_length(btrim(description)) <= 200))) |
-| goal_kind_check | CHECK | CHECK ((((description IS NULL) AND (metric IS NOT NULL) AND (stat IS NOT NULL) AND (comparator IS NOT NULL) AND (target IS NOT NULL)) OR ((description IS NOT NULL) AND (metric IS NULL) AND (stat IS NULL) AND (comparator IS NULL) AND (target IS NULL) AND (window_sessions IS NULL)))) |
+| goal_kind_check | CHECK | CHECK ((((description IS NULL) AND (metric IS NOT NULL) AND (stat IS NOT NULL) AND (target IS NOT NULL)) OR ((description IS NOT NULL) AND (metric IS NULL) AND (stat IS NULL) AND (target IS NULL) AND (window_sessions IS NULL)))) |
 | goal_created_by_fkey | FOREIGN KEY | FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE |
 | goal_deleted_by_fkey | FOREIGN KEY | FOREIGN KEY (deleted_by) REFERENCES users(id) ON DELETE CASCADE |
 | goal_updated_by_fkey | FOREIGN KEY | FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE CASCADE |
@@ -66,7 +66,6 @@ erDiagram
   uuid trick_id FK
   metric metric
   goal_stat stat
-  comparator comparator
   numeric target
   integer window_sessions
   timestamp_with_time_zone deadline
@@ -80,6 +79,7 @@ erDiagram
   hand_side side
   text description
   uuid trick_list_id FK
+  boolean milestone
 }
 "public.users" {
   uuid id

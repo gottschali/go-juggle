@@ -474,7 +474,6 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
         listId: list.id,
         metric,
         stat,
-        comparator: 'gte',
         target: Number(target),
       }),
     onSuccess: () => {

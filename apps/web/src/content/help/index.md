@@ -1,3 +1,7 @@
+---
+icon: HelpIcon
+---
+
 # Help
 
 What the things in Go Juggle are and what they are for. Short pages, in

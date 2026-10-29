@@ -34,7 +34,6 @@ const customGoal = (description: string, achieved: boolean): Goal =>
     description,
     metric: null,
     stat: null,
-    comparator: null,
     target: null,
     achieved,
   }) as unknown as Goal
@@ -47,7 +46,6 @@ const catchGoal = (siteswap: string, achieved: boolean, achievedAt: string | nul
     description: null,
     metric: 'catches',
     stat: 'best',
-    comparator: 'gte',
     target: 4,
     achieved,
     achievedAt,

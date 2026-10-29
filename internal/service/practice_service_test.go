@@ -57,7 +57,7 @@ func TestPracticeSessionService_DeleteOnlyEmpty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "session-trick")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("session-trick"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -146,7 +146,7 @@ func TestPracticeLogService_OwnershipEnforced(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "log-target")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("log-target"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -266,7 +266,7 @@ func TestPracticeLogService_ListByUserPages(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "paged")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("paged"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}
@@ -312,7 +312,7 @@ func TestPracticeSessionService_AttachLogs(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
-	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(uniqueName(t, "attach")))
+	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("attach"))
 	if err != nil {
 		t.Fatalf("create trick: %v", err)
 	}

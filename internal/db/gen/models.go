@@ -674,7 +674,6 @@ type Goal struct {
 	TrickID        pgtype.UUID        `json:"trick_id"`
 	Metric         NullMetric         `json:"metric"`
 	Stat           NullGoalStat       `json:"stat"`
-	Comparator     NullComparator     `json:"comparator"`
 	Target         pgtype.Numeric     `json:"target"`
 	WindowSessions pgtype.Int4        `json:"window_sessions"`
 	Deadline       pgtype.Timestamptz `json:"deadline"`
@@ -688,6 +687,7 @@ type Goal struct {
 	Side           NullHandSide       `json:"side"`
 	Description    pgtype.Text        `json:"description"`
 	TrickListID    pgtype.UUID        `json:"trick_list_id"`
+	Milestone      bool               `json:"milestone"`
 }
 
 type PlanItem struct {

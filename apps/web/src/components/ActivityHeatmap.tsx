@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { isoDate } from '../api/stats'
 import type { AchievedGoal, DayActivity } from '../api/types'
 import { formatDuration } from '../lib/duration'
-import { activityAchievementColor, activityPalette } from '../colors'
+import { activityAchievementColor, activityPalette, milestoneColor } from '../colors'
 import { ActivityDay } from './ActivityDay'
 
 const CELL = 12
@@ -13,6 +13,9 @@ const LEFT = 28 // room for weekday labels
 const TOP = 16 // room for month labels
 
 const levelColors = activityPalette
+/** The radius of the dot on a day a goal was achieved, and of the larger one for a milestone. */
+const GOAL_DOT = 2.5
+const MILESTONE_DOT = 4.5
 
 /** 0 for no practice; 1-4 by time practiced, a day with logs but no time counting as 1. */
 function activityLevel(day: DayActivity | undefined): number {
@@ -41,9 +44,14 @@ const dayFormat = new Intl.DateTimeFormat(undefined, {
 })
 const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short' })
 
-function describe(date: Date, day: DayActivity | undefined, achieved: number): string {
+function describe(date: Date, day: DayActivity | undefined, achieved: AchievedGoal[]): string {
   const when = dayFormat.format(date)
-  const goals = achieved > 0 ? `, ${achieved} ${achieved === 1 ? 'goal' : 'goals'} achieved` : ''
+  const milestones = achieved.filter((a) => a.goal.milestone).length
+  const plain = achieved.length - milestones
+  const goals =
+    (milestones > 0
+      ? `, ${milestones} ${milestones === 1 ? 'milestone' : 'milestones'} reached`
+      : '') + (plain > 0 ? `, ${plain} ${plain === 1 ? 'goal' : 'goals'} achieved` : '')
   if (!day) return `${when}: no practice${goals}`
   const parts = []
   if (day.logs > 0) parts.push(`${day.logs} ${day.logs === 1 ? 'log' : 'logs'}`)
@@ -56,7 +64,7 @@ function describe(date: Date, day: DayActivity | undefined, achieved: number): s
  * A GitHub-style calendar of practice: one square per day, a column per
  * week (Monday on top), shaded by how long was practiced. `weeks` columns
  * end with the week holding `end`. A day on which a goal was achieved has
- * a gold dot. Clicking a day opens it below: the time juggled, its logs,
+ * a gold dot, one on which a milestone was a larger orange one. Clicking a day opens it below: the time juggled, its logs,
  * and the goals achieved.
  */
 export function ActivityHeatmap({
@@ -125,19 +133,21 @@ export function ActivityHeatmap({
           data-date={key}
           data-level={activityLevel(day)}
         >
-          <title>{describe(date, day, achieved.length)}</title>
+          <title>{describe(date, day, achieved)}</title>
         </rect>,
       )
       if (achieved.length > 0) {
+        const milestone = achieved.some((a) => a.goal.milestone)
         cells.push(
           <circle
             key={`${w}-${dow}-goal`}
             cx={LEFT + w * STEP + CELL / 2}
             cy={TOP + dow * STEP + CELL / 2}
-            r={2.5}
-            fill={activityAchievementColor}
+            r={milestone ? MILESTONE_DOT : GOAL_DOT}
+            fill={milestone ? milestoneColor : activityAchievementColor}
             pointerEvents="none"
             data-achieved={key}
+            data-milestone={milestone || undefined}
           />,
         )
       }
@@ -191,14 +201,25 @@ export function ActivityHeatmap({
         <Text size="xs" c="dimmed">
           More
         </Text>
-        {achievements.length > 0 ? (
+        {achievements.some((a) => !a.goal.milestone) ? (
           <>
             <svg width={CELL} height={CELL} aria-hidden style={{ marginLeft: 8 }}>
               <rect width={CELL} height={CELL} rx={2} fill={levelColors[0]} />
-              <circle cx={CELL / 2} cy={CELL / 2} r={2.5} fill={activityAchievementColor} />
+              <circle cx={CELL / 2} cy={CELL / 2} r={GOAL_DOT} fill={activityAchievementColor} />
             </svg>
             <Text size="xs" c="dimmed">
               Goal achieved
+            </Text>
+          </>
+        ) : null}
+        {achievements.some((a) => a.goal.milestone) ? (
+          <>
+            <svg width={CELL} height={CELL} aria-hidden style={{ marginLeft: 8 }}>
+              <rect width={CELL} height={CELL} rx={2} fill={levelColors[0]} />
+              <circle cx={CELL / 2} cy={CELL / 2} r={MILESTONE_DOT} fill={milestoneColor} />
+            </svg>
+            <Text size="xs" c="dimmed">
+              Milestone
             </Text>
           </>
         ) : null}
