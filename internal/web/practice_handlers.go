@@ -20,8 +20,7 @@ import (
 // status, so a bad quick-log submission comes back as a 422 with the
 // database's own message instead of an opaque 500.
 func dbConstraintStatus(err error) error {
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 		switch pgErr.Code {
 		case "23505": // unique_violation
 			return huma.Error409Conflict(pgErr.Message)
