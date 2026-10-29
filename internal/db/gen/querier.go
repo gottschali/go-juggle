@@ -182,8 +182,10 @@ type Querier interface {
 	ListLiveNamelessTricksForSiteswap(ctx context.Context, siteswapID pgtype.UUID) ([]ListLiveNamelessTricksForSiteswapRow, error)
 	ListLogsBySession(ctx context.Context, sessionID pgtype.UUID) ([]PracticeLog, error)
 	ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams) ([]PracticeLog, error)
-	// A page of a user's logs, newest first, from just before a time: the
-	// profile's table of every log.
+	// A page of a user's logs, newest first, from just before a cursor: the
+	// profile's table of every log. The cursor is the (performed_at, id) of
+	// the last log on the previous page, since logs can share a time; the nil
+	// UUID as before_id takes every log before the time.
 	ListLogsByUser(ctx context.Context, arg ListLogsByUserParams) ([]PracticeLog, error)
 	// Every live log of a user with its trick and session, oldest first: the
 	// rows of the practice CSV export.

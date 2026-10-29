@@ -275,21 +275,30 @@ func (q *Queries) ListLogsByTrick(ctx context.Context, arg ListLogsByTrickParams
 
 const listLogsByUser = `-- name: ListLogsByUser :many
 SELECT id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds FROM practice_log
-WHERE user_id = $1 AND deleted_at IS NULL AND performed_at < $2
+WHERE user_id = $1 AND deleted_at IS NULL
+  AND (performed_at, id) < ($2::timestamptz, $3::uuid)
 ORDER BY performed_at DESC, id DESC
-LIMIT $3
+LIMIT $4
 `
 
 type ListLogsByUserParams struct {
-	UserID      pgtype.UUID        `json:"user_id"`
-	PerformedAt pgtype.Timestamptz `json:"performed_at"`
-	Limit       int32              `json:"limit"`
+	UserID   pgtype.UUID        `json:"user_id"`
+	Before   pgtype.Timestamptz `json:"before"`
+	BeforeID pgtype.UUID        `json:"before_id"`
+	RowLimit int32              `json:"row_limit"`
 }
 
-// A page of a user's logs, newest first, from just before a time: the
-// profile's table of every log.
+// A page of a user's logs, newest first, from just before a cursor: the
+// profile's table of every log. The cursor is the (performed_at, id) of
+// the last log on the previous page, since logs can share a time; the nil
+// UUID as before_id takes every log before the time.
 func (q *Queries) ListLogsByUser(ctx context.Context, arg ListLogsByUserParams) ([]PracticeLog, error) {
-	rows, err := q.db.Query(ctx, listLogsByUser, arg.UserID, arg.PerformedAt, arg.Limit)
+	rows, err := q.db.Query(ctx, listLogsByUser,
+		arg.UserID,
+		arg.Before,
+		arg.BeforeID,
+		arg.RowLimit,
+	)
 	if err != nil {
 		return nil, err
 	}

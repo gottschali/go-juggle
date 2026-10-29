@@ -5622,6 +5622,8 @@ export interface operations {
                 trickId?: string;
                 /** @description Without trickId: only logs performed before this time, for the next page */
                 before?: string;
+                /** @description With before, without sessionless: the id of the last log on the previous page, so the next page also takes the logs performed at before that sort after it */
+                beforeId?: string;
                 /** @description Without trickId: only the logs that belong to no session, oldest first, performed from after up to before */
                 sessionless?: boolean;
                 /** @description With sessionless: only logs performed at or after this time */

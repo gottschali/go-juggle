@@ -20,12 +20,15 @@ ORDER BY performed_at DESC
 LIMIT $3;
 
 -- name: ListLogsByUser :many
--- A page of a user's logs, newest first, from just before a time: the
--- profile's table of every log.
+-- A page of a user's logs, newest first, from just before a cursor: the
+-- profile's table of every log. The cursor is the (performed_at, id) of
+-- the last log on the previous page, since logs can share a time; the nil
+-- UUID as before_id takes every log before the time.
 SELECT * FROM practice_log
-WHERE user_id = $1 AND deleted_at IS NULL AND performed_at < $2
+WHERE user_id = sqlc.arg(user_id) AND deleted_at IS NULL
+  AND (performed_at, id) < (sqlc.arg(before)::timestamptz, sqlc.arg(before_id)::uuid)
 ORDER BY performed_at DESC, id DESC
-LIMIT $3;
+LIMIT sqlc.arg(row_limit);
 
 -- name: UpdateLog :one
 UPDATE practice_log
