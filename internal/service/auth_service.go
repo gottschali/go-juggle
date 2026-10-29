@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -79,14 +78,7 @@ func (s *AuthService) Register(ctx context.Context, email, username, password st
 		PasswordHash: pgtype.Text{String: hash, Valid: true},
 	})
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			if pgErr.ConstraintName == "users_username_unique_idx" {
-				return dbgen.User{}, "", ErrUsernameTaken
-			}
-			return dbgen.User{}, "", ErrEmailTaken
-		}
-		return dbgen.User{}, "", fmt.Errorf("auth: create user: %w", err)
+		return dbgen.User{}, "", dbError("auth: create user", err)
 	}
 	token, err := s.newSession(ctx, user.ID)
 	if err != nil {

@@ -26,6 +26,10 @@ func NewTagService(q *dbgen.Queries) *TagService {
 // ErrInvalidTagColor rejects a color that is not a palette name.
 var ErrInvalidTagColor = errors.New("a tag color is a palette name, lowercase letters only")
 
+// ErrTagNameTaken is returned for a name another of the owner's tags
+// already has.
+var ErrTagNameTaken = errors.New("you already have a tag by that name")
+
 // checkTagColor accepts the palette names the frontend offers (blue,
 // grape, ...). The set itself is the frontend's, which falls back to the
 // color derived from the tag's id for a name it does not know; the server
@@ -60,7 +64,7 @@ func (s *TagService) Create(ctx context.Context, owner, id pgtype.UUID, name str
 		CreatedBy: owner,
 	})
 	if err != nil {
-		return dbgen.Tag{}, fmt.Errorf("tag: create: %w", err)
+		return dbgen.Tag{}, dbError("tag: create", err)
 	}
 	return tag, nil
 }
@@ -157,7 +161,7 @@ func (s *TagService) Update(ctx context.Context, owner, id pgtype.UUID, p TagPat
 		UpdatedBy: owner,
 	})
 	if err != nil {
-		return dbgen.Tag{}, fmt.Errorf("tag: update: %w", err)
+		return dbgen.Tag{}, dbError("tag: update", err)
 	}
 	return updated, nil
 }

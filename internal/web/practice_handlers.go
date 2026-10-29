@@ -3,33 +3,14 @@ package web
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-// dbConstraintStatus maps a *pgconn.PgError from a CHECK/unique violation
-// or the practice_log_guard trigger's RAISE EXCEPTION (no explicit
-// SQLSTATE, so Postgres reports it as P0001) to a client-actionable HTTP
-// status, so a bad quick-log submission comes back as a 422 with the
-// database's own message instead of an opaque 500.
-func dbConstraintStatus(err error) error {
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
-		switch pgErr.Code {
-		case "23505": // unique_violation
-			return huma.Error409Conflict(pgErr.Message)
-		case "23514", "P0001": // check_violation, practice_log_guard's RAISE EXCEPTION
-			return huma.Error422UnprocessableEntity(pgErr.Message)
-		}
-	}
-	return huma.Error500InternalServerError("unexpected error", err)
-}
 
 type practiceSessionBody struct {
 	ID        string  `json:"id"`
@@ -442,7 +423,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			DurationSeconds: input.Body.DurationSeconds,
 		})
 		if err != nil {
-			return nil, dbConstraintStatus(err)
+			return nil, serviceErrStatus(err)
 		}
 		return &struct{ Body practiceLogBody }{Body: toPracticeLogBody(log)}, nil
 	}, requireAuth(api, auth))
@@ -537,10 +518,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 			DurationSeconds: input.Body.DurationSeconds,
 		})
 		if err != nil {
-			if errors.Is(err, service.ErrNotFound) || errors.Is(err, service.ErrForbidden) {
-				return nil, serviceErrStatus(err)
-			}
-			return nil, dbConstraintStatus(err)
+			return nil, serviceErrStatus(err)
 		}
 		return &struct{ Body practiceLogBody }{Body: toPracticeLogBody(log)}, nil
 	}, requireAuth(api, auth))

@@ -297,13 +297,17 @@ func (s *PracticeSessionService) Delete(ctx context.Context, owner, id pgtype.UU
 // what attaching is for.
 var ErrLogInOtherSession = errors.New("practice log already belongs to another session")
 
+// ErrLogConflict is returned for a log practice_log_guard refuses: for one
+// trick and measure, a session (or the practice outside of any) holds
+// either single runs or one summary.
+var ErrLogConflict = errors.New("a session holds either single runs of a trick or one summary of them, not both")
+
 // AttachLogs moves logs owner made without a session into session id,
 // for practice logged before the session was started. Every log must be
 // owner's; one already in this session is skipped, one in another
 // session is ErrLogInOtherSession. All of them go in or none do, and a
 // log the session cannot take (a summary beside its observations of the
-// same trick, practice_log_guard) surfaces as the *pgconn.PgError.
-// Returns the logs that were attached.
+// same trick) is ErrLogConflict. Returns the logs that were attached.
 func (s *PracticeSessionService) AttachLogs(ctx context.Context, owner, id pgtype.UUID, logIDs []pgtype.UUID) ([]dbgen.PracticeLog, error) {
 	if _, err := s.getOwned(ctx, owner, id); err != nil {
 		return nil, err
@@ -337,7 +341,7 @@ func (s *PracticeSessionService) AttachLogs(ctx context.Context, owner, id pgtyp
 		Ids:       toAttach,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("practice session: attach logs: %w", err)
+		return nil, dbError("practice session: attach logs", err)
 	}
 	return attached, nil
 }
@@ -409,10 +413,27 @@ type CreateLogParams struct {
 	DurationSeconds *float64
 }
 
-// Create adds a practice log row owned by owner. Constraint/trigger
-// violations (bad grain, mixed grain, denorm mismatch, ...) surface as the
-// underlying *pgconn.PgError; the handler layer maps those to 422s.
+// ErrInvalidLog wraps why a log's values were refused.
+var ErrInvalidLog = errors.New("invalid practice log")
+
+// checkLogShape mirrors practice_log's CHECK constraints on how a log's
+// values fit together, for a clear message before the write.
+func checkLogShape(metric dbgen.Metric, grain dbgen.Grain, attempts int32, durationSeconds *float64) error {
+	if grain == dbgen.GrainObservation && attempts != 1 {
+		return fmt.Errorf("%w: a single run is one attempt", ErrInvalidLog)
+	}
+	if durationSeconds != nil && metric != dbgen.MetricCatches {
+		return fmt.Errorf("%w: only a catches log records the run's time as well", ErrInvalidLog)
+	}
+	return nil
+}
+
+// Create adds a practice log row owned by owner. A log the session
+// cannot take beside the ones it holds is ErrLogConflict.
 func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p CreateLogParams) (dbgen.PracticeLog, error) {
+	if err := checkLogShape(p.Metric, p.Grain, p.Attempts, p.DurationSeconds); err != nil {
+		return dbgen.PracticeLog{}, err
+	}
 	sumValue, err := optionalNumericFromFloat64(p.SumValue)
 	if err != nil {
 		return dbgen.PracticeLog{}, fmt.Errorf("practice log: sum_value: %w", err)
@@ -448,7 +469,7 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 		DurationSeconds: durationSeconds,
 	})
 	if err != nil {
-		return dbgen.PracticeLog{}, fmt.Errorf("practice log: create: %w", err)
+		return dbgen.PracticeLog{}, dbError("practice log: create", err)
 	}
 	return log, nil
 }
@@ -510,7 +531,11 @@ func (s *PracticeLogService) ListSessionless(ctx context.Context, owner pgtype.U
 
 // Update edits a log owner owns.
 func (s *PracticeLogService) Update(ctx context.Context, owner, id pgtype.UUID, p UpdateLogParams) (dbgen.PracticeLog, error) {
-	if _, err := s.getOwned(ctx, owner, id); err != nil {
+	current, err := s.getOwned(ctx, owner, id)
+	if err != nil {
+		return dbgen.PracticeLog{}, err
+	}
+	if err := checkLogShape(current.Metric, current.Grain, p.Attempts, p.DurationSeconds); err != nil {
 		return dbgen.PracticeLog{}, err
 	}
 	sumValue, err := optionalNumericFromFloat64(p.SumValue)
@@ -541,7 +566,7 @@ func (s *PracticeLogService) Update(ctx context.Context, owner, id pgtype.UUID, 
 		DurationSeconds: durationSeconds,
 	})
 	if err != nil {
-		return dbgen.PracticeLog{}, fmt.Errorf("practice log: update: %w", err)
+		return dbgen.PracticeLog{}, dbError("practice log: update", err)
 	}
 	return updated, nil
 }
