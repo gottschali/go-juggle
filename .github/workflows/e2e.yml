@@ -28,7 +28,6 @@ concurrency:
 
 env:
   GO_VERSION: '1.26'
-  NODE_VERSION: '22'
 
 jobs:
   e2e:
@@ -73,13 +72,11 @@ jobs:
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
-        with:
-          version: latest
 
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .node-version
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
 
