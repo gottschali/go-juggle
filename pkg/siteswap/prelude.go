@@ -24,8 +24,8 @@ func Sum[T constraints.Integer | constraints.Float](xs []T) (sum T) {
 // FindRightMostIndex returns the rightmost index of the value v in the slice xs.
 // If the value is not found, it returns -1.
 func FindRightMostIndex[T comparable](xs []T, v T) int {
-	for i := len(xs) - 1; i >= 0; i-- {
-		if xs[i] == v {
+	for i, x := range slices.Backward(xs) {
+		if x == v {
 			return i
 		}
 	}

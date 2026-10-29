@@ -543,8 +543,8 @@ func pairedHands(st patternState, handsPer int) patternState {
 
 // compareCounts orders one hand's counts from its furthest beat down.
 func compareCounts(a, b []int) int {
-	for i := len(a) - 1; i >= 0; i-- {
-		if c := cmp.Compare(a[i], b[i]); c != 0 {
+	for i, v := range slices.Backward(a) {
+		if c := cmp.Compare(v, b[i]); c != 0 {
 			return c
 		}
 	}
