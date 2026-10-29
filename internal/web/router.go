@@ -118,7 +118,7 @@ func serveApp(files http.FileSystem) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
 		if strings.HasPrefix(path, apiPrefix) {
-			http.NotFound(w, r)
+			notFound(w, r)
 			return
 		}
 		if isFile(files, path) {
@@ -126,7 +126,7 @@ func serveApp(files http.FileSystem) http.Handler {
 			return
 		}
 		if filepath.Ext(path) != "" || strings.HasPrefix(path, "/static/") || !isFile(files, "/index.html") {
-			http.NotFound(w, r)
+			notFound(w, r)
 			return
 		}
 		// The directory, not /index.html: http.FileServer redirects that to "/".
@@ -142,11 +142,20 @@ func serveFiles(files http.FileSystem) http.Handler {
 	server := http.FileServer(files)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !isFile(files, r.URL.Path) {
-			http.NotFound(w, r)
+			notFound(w, r)
 			return
 		}
 		server.ServeHTTP(w, r)
 	})
+}
+
+// notFound answers a file that is not there. cacheHeaders has already
+// chosen the header for the path, and under /assets/ that says keep it
+// for a year: a 404 kept that long would outlive the deploy that adds
+// the file.
+func notFound(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	http.NotFound(w, r)
 }
 
 // isFile reports whether path names a file (not a directory) in files.
