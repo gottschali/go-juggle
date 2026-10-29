@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"slices"
@@ -308,8 +309,9 @@ func TestPracticeSessionService_UpdateTimes(t *testing.T) {
 	}
 }
 
-// A user's logs page newest first, each page starting before the last
-// one's oldest log, and never include another user's.
+// A user's logs page newest first, each page starting after the last
+// one's oldest log, and never include another user's. Logs sharing a time
+// across a page boundary are all listed.
 func TestPracticeLogService_ListByUserPages(t *testing.T) {
 	q, pool := newTestDB(t)
 	tricks := NewTrickService(q, pool)
@@ -332,30 +334,50 @@ func TestPracticeLogService_ListByUserPages(t *testing.T) {
 			v := float64(i)
 			if _, err := logs.Create(ctx, user.ID, CreateLogParams{
 				ID: newTestUUID(t), TrickID: trickOf[user.ID], Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation,
-				Attempts: 1, SumValue: &v, MaxValue: &v, MinValue: &v, PerformedAt: start.Add(time.Duration(i) * time.Minute),
+				Attempts: 1, SumValue: &v, MaxValue: &v, MinValue: &v, PerformedAt: start.Add(time.Duration(i/2) * time.Minute),
 			}); err != nil {
 				t.Fatalf("log: %v", err)
 			}
 		}
 	}
 
-	first, err := logs.ListByUser(ctx, owner.ID, start.Add(time.Hour), 3)
-	if err != nil {
-		t.Fatalf("ListByUser: %v", err)
-	}
-	second, err := logs.ListByUser(ctx, owner.ID, first[len(first)-1].PerformedAt.Time, 3)
-	if err != nil {
-		t.Fatalf("ListByUser (second page): %v", err)
+	// Pages of two split both pairs of logs sharing a minute (0, 0, 1, 1, 2).
+	var all []dbgen.PracticeLog
+	before, beforeID := start.Add(time.Hour), pgtype.UUID{}
+	for {
+		page, err := logs.ListByUser(ctx, owner.ID, before, beforeID, 2)
+		if err != nil {
+			t.Fatalf("ListByUser: %v", err)
+		}
+		if len(page) == 0 {
+			break
+		}
+		all = append(all, page...)
+		last := page[len(page)-1]
+		before, beforeID = last.PerformedAt.Time, last.ID
 	}
 	var minutes []int
-	for _, l := range append(first, second...) {
+	for i, l := range all {
 		if l.UserID != owner.ID {
 			t.Errorf("got another user's log %v", l.ID)
 		}
+		if i > 0 && l.PerformedAt.Time.Equal(all[i-1].PerformedAt.Time) &&
+			bytes.Compare(l.ID.Bytes[:], all[i-1].ID.Bytes[:]) >= 0 {
+			t.Errorf("logs %v and %v at the same time out of order", all[i-1].ID, l.ID)
+		}
 		minutes = append(minutes, l.PerformedAt.Time.Minute())
 	}
-	if want := []int{4, 3, 2, 1, 0}; !slices.Equal(minutes, want) {
+	if want := []int{2, 1, 1, 0, 0}; !slices.Equal(minutes, want) {
 		t.Errorf("minutes = %v, want %v", minutes, want)
+	}
+
+	// A time alone takes only the logs before it.
+	page, err := logs.ListByUser(ctx, owner.ID, start.Add(time.Minute), pgtype.UUID{}, 10)
+	if err != nil {
+		t.Fatalf("ListByUser (time only): %v", err)
+	}
+	if len(page) != 2 {
+		t.Errorf("logs before minute 1 = %d, want 2", len(page))
 	}
 }
 

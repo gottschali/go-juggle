@@ -420,6 +420,7 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 	huma.Get(api, "/practice-logs", func(ctx context.Context, input *struct {
 		TrickID     string `query:"trickId" doc:"Only this trick's logs; all of the user's logs without it"`
 		Before      string `query:"before" format:"date-time" doc:"Without trickId: only logs performed before this time, for the next page"`
+		BeforeID    string `query:"beforeId" doc:"With before, without sessionless: the id of the last log on the previous page, so the next page also takes the logs performed at before that sort after it"`
 		Sessionless bool   `query:"sessionless" doc:"Without trickId: only the logs that belong to no session, oldest first, performed from after up to before"`
 		After       string `query:"after" format:"date-time" doc:"With sessionless: only logs performed at or after this time"`
 		Limit       int32  `query:"limit" default:"50" minimum:"1" maximum:"500"`
@@ -455,8 +456,16 @@ func registerPracticeRoutes(api huma.API, deps Deps, auth *service.AuthService) 
 				}
 				before = parsed
 			}
+			var beforeID pgtype.UUID
+			if input.BeforeID != "" {
+				parsed, err := parseUUID(input.BeforeID)
+				if err != nil {
+					return nil, huma.Error422UnprocessableEntity(err.Error())
+				}
+				beforeID = parsed
+			}
 			var err error
-			if list, err = logs.ListByUser(ctx, user.ID, before, input.Limit); err != nil {
+			if list, err = logs.ListByUser(ctx, user.ID, before, beforeID, input.Limit); err != nil {
 				return nil, huma.Error500InternalServerError("failed to list logs", err)
 			}
 		} else {
