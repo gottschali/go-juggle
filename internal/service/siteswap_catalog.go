@@ -21,7 +21,8 @@ import (
 // which reduces a repeat (531531 to 531) since #51.
 // 3: a passing pattern counts the props of every juggler (<3|3> has 6).
 // 4: sync, multiplex and passing patterns are prime when they are.
-const SiteswapAnalysisVersion = 4
+// 5: and excited when they are.
+const SiteswapAnalysisVersion = 5
 
 // siteswapAnalysis is a siteswaps row's computed columns.
 type siteswapAnalysis struct {

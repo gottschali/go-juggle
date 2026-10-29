@@ -19,6 +19,8 @@ import (
 type pattern struct {
 	period int
 	hands  int
+	// step is how many beats apart the hands throw: 2 for sync, else 1.
+	step int
 	// throws[beat][hand] are the props thrown there: several for a
 	// multiplex, none for an empty hand.
 	throws [][][]patternThrow
@@ -31,7 +33,7 @@ type patternThrow struct {
 }
 
 func newPattern(period, hands int) *pattern {
-	p := &pattern{period: period, hands: hands, throws: make([][][]patternThrow, period)}
+	p := &pattern{period: period, hands: hands, step: 1, throws: make([][][]patternThrow, period)}
 	for t := range p.throws {
 		p.throws[t] = make([][]patternThrow, hands)
 	}
@@ -86,6 +88,7 @@ func (s *MultiHandedSiteswap) pattern() (*pattern, error) {
 		return hand
 	}
 	p := newPattern(len(s.beats)*scale*halves, hands)
+	p.step = scale
 	for i, beat := range s.beats {
 		for _, handThrows := range beat {
 			for _, t := range handThrows {
@@ -201,6 +204,57 @@ func (p *pattern) prime() bool {
 			return false
 		}
 		seen[key] = true
+	}
+	return true
+}
+
+// multiplex is the most props a hand throws at once: 1 without multiplex.
+func (p *pattern) multiplex() int {
+	m := 1
+	for _, beat := range p.throws {
+		for _, throws := range beat {
+			m = max(m, len(throws))
+		}
+	}
+	return m
+}
+
+// ground reports whether a state's props land as early as they can: each
+// hand catches up to the pattern's multiplex size on every beat it throws
+// on, and the props fill those catches in time order, none landing while
+// an earlier catch is left free. With one hand and no multiplex that is
+// the vanilla ground state, 111. For multiplex the notion is loose: 22 is
+// the ground state of four props in a duplex pattern, 211 is not.
+func (p *pattern) ground(st patternState) bool {
+	free := false // an earlier catch was left free
+	for i := range st[0] {
+		total := 0
+		for _, counts := range st {
+			total += counts[i]
+		}
+		if i%p.step != 0 {
+			if total > 0 {
+				return false
+			}
+			continue
+		}
+		if total > 0 && free {
+			return false
+		}
+		if total < p.hands*p.multiplex() {
+			free = true
+		}
+	}
+	return true
+}
+
+// excited reports whether the pattern never passes through a ground state
+// on a beat its hands throw on.
+func (p *pattern) excited() bool {
+	for t, st := range p.states() {
+		if t%p.step == 0 && p.ground(st) {
+			return false
+		}
 	}
 	return true
 }

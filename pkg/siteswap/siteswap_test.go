@@ -280,6 +280,7 @@ func TestValidSiteswaps(t *testing.T) {
 			states:      multiplexStates("211", "112", "121"),
 			prime:       true,
 			composition: []string{"[33]33"},
+			excited:     true, // never 22, the duplex ground state of 4 props
 		},
 		{
 			input:       "[55]",
@@ -312,6 +313,7 @@ func TestValidSiteswaps(t *testing.T) {
 			states:      multiplexStates("211", "11101", "1201"),
 			prime:       true,
 			composition: []string{"[53]22"},
+			excited:     true, // never 22, the duplex ground state of 4 props
 		},
 		{
 			input:       "[43]23",
@@ -322,6 +324,7 @@ func TestValidSiteswaps(t *testing.T) {
 			states:      multiplexStates("211", "1111", "121"),
 			prime:       true,
 			composition: []string{"[43]23"},
+			excited:     true, // never 22, the duplex ground state of 4 props
 		},
 		{
 			input:       "[54][22]2",
