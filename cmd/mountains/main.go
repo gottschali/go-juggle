@@ -356,7 +356,7 @@ func cellValue(cell string) string {
 // that don't start with "|" continue the previous cell.
 func splitCells(rowText string) []string {
 	var cells []string
-	for _, line := range strings.Split(rowText, "\n") {
+	for line := range strings.SplitSeq(rowText, "\n") {
 		if !strings.HasPrefix(line, "|") {
 			if len(cells) > 0 {
 				cells[len(cells)-1] += "\n" + line
