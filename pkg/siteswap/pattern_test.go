@@ -126,28 +126,6 @@ func TestPatternStatesMatchVanilla(t *testing.T) {
 	})
 }
 
-func TestPatternStatesMatchMultiplex(t *testing.T) {
-	compared := 0
-	for period := uint(1); period <= 4; period++ {
-		for _, ss := range GenerateMultiplexPatterns(3, period, 5, 2, nil) {
-			w, err := parse(ss.Notation)
-			if err != nil || w.m == nil || w.Validate() != nil {
-				continue // the plain patterns are checked against vanilla
-			}
-			got := mustPattern(t, ss.Notation).states()
-			for i, st := range w.m.states {
-				if !slices.Equal(trimmed(got[i]), []int(st.TrimRight())) {
-					t.Fatalf("%s, beat %d: state %v, multiplex %v", ss.Notation, i, got[i], st)
-				}
-				compared++
-			}
-		}
-	}
-	if compared == 0 {
-		t.Fatal("no multiplex states compared")
-	}
-}
-
 func TestPatternPrime(t *testing.T) {
 	for notation, want := range map[string]bool{
 		"(4,4)":                true,

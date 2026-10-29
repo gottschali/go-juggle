@@ -269,8 +269,9 @@ func generateFunc(props, period uint, allowedHeights, must []Height, yield func(
 // already their own greatest rotation picks one permutation per rotation class,
 // and lifting each base to props (adding multiples of the period,
 // quotiented by the base's rotational symmetry) yields every pattern of that
-// class exactly once. Results are filtered to allowedHeights, canonicalised to
-// the greatest rotation, and sorted by notation.
+// class exactly once. Results are filtered to allowedHeights, put in the
+// canonical rotation (normalizeRotation) as generate's are, and sorted by
+// notation.
 //
 // It produces the same set of patterns (up to rotation) as generate; the two
 // can be benchmarked against each other to pick the faster path per parameters.

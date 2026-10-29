@@ -323,6 +323,23 @@ func TestCyclicCompositionsMatchesBruteForce(t *testing.T) {
 	}
 }
 
+// periodBrute is the reference for primitivePeriod: the smallest d dividing len(v) such that rotating v left by d
+// leaves it unchanged: the length of v's repeating cycle. period of the empty
+// slice is 0.
+func periodBrute(v []int) int {
+	n := len(v)
+	if n == 0 {
+		return 0
+	}
+	r := newRotator(v)
+	for d := 1; d <= n; d++ {
+		if n%d == 0 && slices.Equal(r.Rotate(d), v) {
+			return d
+		}
+	}
+	return n
+}
+
 func TestPeriod(t *testing.T) {
 	tests := []struct {
 		v    []int
@@ -338,8 +355,8 @@ func TestPeriod(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("%v", test.v), func(t *testing.T) {
-			if got := period(test.v); got != test.want {
-				t.Errorf("period(%v) = %d; want %d", test.v, got, test.want)
+			if got := primitivePeriod(test.v); got != test.want {
+				t.Errorf("primitivePeriod(%v) = %d; want %d", test.v, got, test.want)
 			}
 		})
 	}
@@ -369,14 +386,14 @@ func TestPrimitivePeriod(t *testing.T) {
 	}
 }
 
-// TestPrimitivePeriodMatchesPeriod checks primitivePeriod against period,
-// which tries every divisor, on every sequence over {0, 1, 2} of length up
+// TestPrimitivePeriodMatchesPeriod checks primitivePeriod against
+// periodBrute, which tries every divisor, on every sequence over {0, 1, 2} of length up
 // to 8: a small alphabet gives many powers and near-powers.
 func TestPrimitivePeriodMatchesPeriod(t *testing.T) {
 	for n := range 9 {
 		v := make([]int, n)
 		for {
-			if got, want := primitivePeriod(v), period(v); got != want {
+			if got, want := primitivePeriod(v), periodBrute(v); got != want {
 				t.Fatalf("primitivePeriod(%v) = %d; want %d", v, got, want)
 			}
 			// next sequence in base 3, stopping after the last
@@ -470,7 +487,7 @@ func TestLift(t *testing.T) {
 			}
 			// count equals the number of lift necklaces.
 			k := balls - Sum(skel)/n
-			classes := len(slices.Collect(cyclicCompositions(n, period(skel), k, true)))
+			classes := len(slices.Collect(cyclicCompositions(n, primitivePeriod(skel), k, true)))
 			if k < 0 {
 				classes = 0
 			}

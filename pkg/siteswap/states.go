@@ -501,18 +501,6 @@ func NewMultiplexState(s string) (State, error) {
 	return st.Normalize(), nil
 }
 
-func (st multiplexState) IsGroundState() bool {
-	p := st.Props()
-	counted := 0
-	for _, v := range st {
-		if v != 1 {
-			return false
-		}
-		counted++
-	}
-	return counted == p
-}
-
 func (st multiplexState) InBase(base int) (n int) {
 	multiplier := 1
 	for i := range st.TrimRight() {

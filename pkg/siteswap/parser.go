@@ -75,8 +75,6 @@ func parse(notation string) (parseWrapper, error) {
 	if err := t.fromParser(p); err != nil {
 		return parseWrapper{}, fmt.Errorf("failed to initialize siteswap: %w", err)
 	}
-	// TODO: throws need post processing for handling targets
-	// and number of jugglers
 	return parseWrapper{common: t, m: t}, nil
 }
 
@@ -86,9 +84,4 @@ type Flags struct {
 	Sync      bool
 	Passing   bool
 	asterisk  bool
-}
-
-// MultiHanded return true if multiple hands are used in the siteswap.
-func (s *Flags) MultiHanded() bool {
-	return s.Sync || s.Passing
 }

@@ -8,31 +8,31 @@ import (
 	"strings"
 )
 
-// MultiHandedSiteswap represents a multi-handed (more than one hand) siteswap
-// For single-handed siteswaps, use VanillaSiteswap
-// TODO: currently it is only partially implemented
-// not clear if multiplex should be separate type
+// MultiHandedSiteswap is a siteswap in any notation but plain vanilla:
+// multiplex, sync, passing. It keeps the notation as written; what the
+// pattern is (valid, prime, excited, its states, composition and canonical
+// form) comes from its pattern, which every notation compiles to. For a
+// plain vanilla siteswap, use VanillaSiteswap.
 type MultiHandedSiteswap struct {
 	props     int
 	maxHeight Height
-	// Add fields as necessary to represent a siteswap
+	// beats[beat][hand] are the throws, as written: one per notation beat,
+	// the hands of every juggler one after another.
 	beats [][][]generalThrow
-	// true iff the siteswap contains multiplex throws
+	// flags are the notation's kind: multiplex, sync, passing, asterisk.
 	flags Flags
-	// number of jugglers in the siteswap
+	// jugglers is the number of jugglers, jugglerHands each one's hands.
 	jugglers     int
-	states       []multiplexState
 	jugglerHands []int
-	totalHeight  int
 }
 
 // Dump implements [dumper]
 func (s *MultiHandedSiteswap) Dump() *Siteswap {
-	prime, repeated := false, false
+	prime, repeated, excited := false, false, false
 	var normalized string
 	var composition []string
 	if p, err := s.pattern(); err == nil {
-		prime, repeated = p.prime(), p.repeated()
+		prime, repeated, excited = p.prime(), p.repeated(), p.excited()
 		normalized = p.canonical().String()
 		for _, part := range p.composition() {
 			composition = append(composition, part.String())
@@ -56,7 +56,7 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 		IsPrime:     prime,
 		IsRepeated:  repeated,
 		States:      s.States(),
-		IsExcited:   s.IsExcited(),
+		IsExcited:   excited,
 		Normalized:  normalized,
 		Entry:       "",
 		Exit:        "",
@@ -71,21 +71,15 @@ func (s *MultiHandedSiteswap) Dump() *Siteswap {
 	}
 }
 
-// minimal common initialization
+// init finds the highest throw.
 func (s *MultiHandedSiteswap) init() {
-	heightAccum := 0
 	for _, beat := range s.beats {
 		for _, handThrows := range beat {
 			for _, t := range handThrows {
-				if t.height > s.maxHeight {
-					s.maxHeight = t.height
-				}
-				heightAccum += int(t.height)
+				s.maxHeight = max(s.maxHeight, t.height)
 			}
 		}
 	}
-	// TODO(passing)
-	s.totalHeight = heightAccum
 }
 
 // Multiplex creates a multiplex siteswap from the given heights
@@ -115,33 +109,18 @@ func Multiplex(heights ...[]Height) *MultiHandedSiteswap {
 		flags:        Flags{Multiplex: true},
 		jugglers:     1,
 		jugglerHands: []int{1},
-		totalHeight:  0,
 	}
+	total := 0
 	for i, hs := range normalized {
 		s.beats[i] = make([][]generalThrow, 1)
 		for _, h := range hs {
-			if h > s.maxHeight {
-				s.maxHeight = h
-			}
 			s.beats[i][0] = append(s.beats[i][0], generalThrow{height: h})
-			s.totalHeight += int(h)
+			total += int(h)
 		}
 	}
-	s.props = s.totalHeight / s.Period()
+	s.props = total / s.Period()
+	s.init()
 	return s
-}
-
-// BeatHeights returns the throw heights per beat (single juggler).
-func (s *MultiHandedSiteswap) BeatHeights() [][]Height {
-	heights := make([][]Height, len(s.beats))
-	for i, beat := range s.beats {
-		for _, handThrows := range beat {
-			for _, t := range handThrows {
-				heights[i] = append(heights[i], t.height)
-			}
-		}
-	}
-	return heights
 }
 
 // find the multiplex number
@@ -188,13 +167,9 @@ func prefixSum(xs []int) (ps []int) {
 	return
 }
 
-// Add throws of a hand to the current beat in the siteswap.
-// Helper for the parser
+// fromParser fills the siteswap from what the parser read: the throws of
+// hand i of juggler j go to beats[beat][prefixSum(p.hands)[j] + i].
 func (s *MultiHandedSiteswap) fromParser(p parser) error {
-	// initialize [][]throws   beat, hand
-	// hands of multiple jugglers come after each other
-	// throws of hand i of juggler j are at ts[beat][prefixSum(p.hands)[j] + i]
-	// not really ideal structure but likely to be changed
 	numJugglers := p.juggler
 	s.jugglers = numJugglers
 	s.flags = p.flags
@@ -215,7 +190,6 @@ func (s *MultiHandedSiteswap) fromParser(p parser) error {
 		s.beats[t.beat][fromHand] = append(s.beats[t.beat][fromHand], t)
 		heightAccum += int(t.height)
 	}
-	s.totalHeight = heightAccum
 	// Every prop is in the air for as many beats as its throws add up to,
 	// so the props of all jugglers together are the total height over the
 	// period in beats, which a sync pair counts as two (see pattern).
@@ -304,12 +278,11 @@ func (s MultiHandedSiteswap) String() string {
 	return sb.String()
 }
 
-// Validate implements [validator]
+// Validate implements [validator]: the throws are in range, a pass only
+// in a passing pattern, and every hand catches what it throws
+// (pattern.validate), which also catches an x sending a prop to a hand
+// that has nothing to throw.
 func (s *MultiHandedSiteswap) Validate() error {
-	// - check if 'p' is only used for passes
-	// - TODO check if 'x' modifier is used correctly
-	// - check that every hand catches what it throws (pattern.validate)
-	// What is the interpretation of px / xp together?
 	if len(s.beats) == 0 {
 		return fmt.Errorf("siteswap cannot be empty")
 	}
@@ -336,117 +309,24 @@ func (s *MultiHandedSiteswap) Validate() error {
 			return fmt.Errorf("juggler %d has no hands", juggler)
 		}
 	}
-	// Every hand catching what it throws implies the average test, and
-	// holds for passing too, where averaging over the hands doesn't.
 	p, err := s.pattern()
 	if err != nil {
 		return err
 	}
-	if err := p.validate(); err != nil {
-		return err
-	}
-	// As a temporary workaround
-	if !s.flags.MultiHanded() {
-		states, err := s.getStates()
-		if err != nil {
-			return fmt.Errorf("failed to get states: %w", err)
-		}
-		s.states = states
-	} else {
-		s.states = []multiplexState{}
-	}
-	return nil
+	return p.validate()
 }
 
-func (s *MultiHandedSiteswap) getStates() ([]multiplexState, error) {
-	if s.flags.MultiHanded() {
-		return nil, fmt.Errorf("states not implemented for synchronous, or passing siteswaps")
-	}
-	initial := s.initializeState()
-	visited, err := s.iterate(initial)
-	if err != nil {
-		return nil, fmt.Errorf("failed to iterate states: %w", err)
-	}
-	return visited, nil
-}
-
-// MaxPeriod is the maximum number of states for the states iterator.
-// limit this as a performance safety measure.
-const maxPeriod = 10_000
-
-func (s *MultiHandedSiteswap) iterate(st multiplexState) (visited []multiplexState, err error) {
-	visited = make([]multiplexState, 0, 100)
-	initialState := slices.Clone(st)
-	current := initialState.Clone()
-	if initialState.Props() != s.props {
-		return nil, fmt.Errorf("invalid initial state: %v", initialState)
-	}
-	visited = append(visited, initialState)
-	i := 0
-	for _, b := range s.beats {
-		for _, handThrows := range b {
-			if i >= maxPeriod {
-				return nil, fmt.Errorf("siteswap exceeded maximum period of %d states", maxPeriod)
-			}
-			// Convert []generalThrow to []Throw
-			convertedThrows := make([]Throw, len(handThrows))
-			for idx, gt := range handThrows {
-				convertedThrows[idx] = Throw(gt)
-			}
-			newSt, err := current.Transition(convertedThrows...)
-			if err != nil {
-				return nil, err
-			}
-			visited = append(visited, newSt.(multiplexState))
-			current = newSt.(multiplexState)
-			i++
-		}
-	}
-	if !StatesEqual(current, initialState) {
-		return nil, fmt.Errorf("siteswap did not return to initial state: %v != %v", current, initialState)
-	}
-	return visited[:len(visited)-1], nil
-}
-
-func (s *MultiHandedSiteswap) initializeState() multiplexState {
-	st := make(multiplexState, s.maxHeight)
-	thrown := 0
-	l := s.Period()
-	// go backwards through thea beats until each prop is thrown
-	for i := -1; i >= -int(s.maxHeight)-1; i-- {
-		b := s.beats[((i%l)+l)%l]
-		for _, handThrows := range b {
-			for _, throw := range handThrows {
-				if throw.Height() <= 0 {
-					continue
-				}
-				t := i + int(throw.Height())
-				if t < 0 || t >= len(st) {
-					continue
-				}
-				st[t]++
-				thrown++
-				if thrown >= s.props {
-					return st
-				}
-			}
-		}
-	}
-	return st
-}
-
-func (s *MultiHandedSiteswap) multiplexState() (sts []multiplexState) {
-	if s.states == nil {
-		states, _ := s.getStates()
-		s.states = states
-	}
-	return append(sts, s.states...)
-}
-
-// States returns an all states visited by the siteswap
+// States returns the states the siteswap passes through when it has one
+// hand, a multiplex: how many props land on each coming beat. With more
+// hands a state has a row per hand (pattern.states), which State has no
+// room for, so there are none.
 func (s *MultiHandedSiteswap) States() (sts []State) {
-	for _, st := range s.multiplexState() {
-		sts = append(sts, State(st))
+	p, err := s.pattern()
+	if err != nil || p.hands != 1 {
+		return nil
+	}
+	for _, st := range p.states() {
+		sts = append(sts, multiplexState(st[0]).TrimRight())
 	}
 	return sts
 }
