@@ -29,13 +29,16 @@ type MultiHandedSiteswap struct {
 // Dump implements [dumper]
 func (s *MultiHandedSiteswap) Dump() *Siteswap {
 	prime := false
+	var composition []string
 	if p, err := s.pattern(); err == nil {
 		prime = p.prime()
-	}
-	// A prime pattern is its own composition, as for vanilla.
-	var composition []string
-	if prime {
-		composition = []string{s.String()}
+		for _, part := range p.composition() {
+			composition = append(composition, part.String())
+		}
+		if prime {
+			// as written, an asterisk pattern too
+			composition = []string{s.String()}
+		}
 	}
 	return &Siteswap{
 		Flags:       s.flags,

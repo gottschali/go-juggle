@@ -2,6 +2,7 @@ package siteswap
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -21,6 +22,8 @@ type pattern struct {
 	hands  int
 	// step is how many beats apart the hands throw: 2 for sync, else 1.
 	step int
+	// handsPer is each juggler's hands: 2 for sync, else 1.
+	handsPer int
 	// throws[beat][hand] are the props thrown there: several for a
 	// multiplex, none for an empty hand.
 	throws [][][]patternThrow
@@ -33,7 +36,7 @@ type patternThrow struct {
 }
 
 func newPattern(period, hands int) *pattern {
-	p := &pattern{period: period, hands: hands, step: 1, throws: make([][][]patternThrow, period)}
+	p := &pattern{period: period, hands: hands, step: 1, handsPer: 1, throws: make([][][]patternThrow, period)}
 	for t := range p.throws {
 		p.throws[t] = make([][]patternThrow, hands)
 	}
@@ -89,6 +92,7 @@ func (s *MultiHandedSiteswap) pattern() (*pattern, error) {
 	}
 	p := newPattern(len(s.beats)*scale*halves, hands)
 	p.step = scale
+	p.handsPer = scale // checked above: sync jugglers have 2 hands, async 1
 	for i, beat := range s.beats {
 		for _, handThrows := range beat {
 			for _, t := range handThrows {
@@ -257,4 +261,104 @@ func (p *pattern) excited() bool {
 		}
 	}
 	return true
+}
+
+// String writes the pattern in siteswap notation, as its hands call for:
+// sync pairs for two hands a juggler, <|> for several jugglers, [] for a
+// multiplex, x for a throw to the other side and p for a pass. An
+// asterisk pattern is written out in full.
+func (p *pattern) String() string {
+	var sb strings.Builder
+	jugglers := p.hands / p.handsPer
+	if jugglers > 1 {
+		sb.WriteString("<")
+	}
+	for j := range jugglers {
+		if j > 0 {
+			sb.WriteString("|")
+		}
+		for t := 0; t < p.period; t += p.step {
+			if p.handsPer == 1 {
+				p.writeThrowsAt(&sb, t, j)
+				continue
+			}
+			sb.WriteString("(")
+			p.writeThrowsAt(&sb, t, 2*j)
+			sb.WriteString(",")
+			p.writeThrowsAt(&sb, t, 2*j+1)
+			sb.WriteString(")")
+		}
+	}
+	if jugglers > 1 {
+		sb.WriteString(">")
+	}
+	return sb.String()
+}
+
+// writeThrowsAt writes what hand throws on beat t: 0 for nothing, a
+// multiplex in brackets.
+func (p *pattern) writeThrowsAt(sb *strings.Builder, t, hand int) {
+	throws := p.throws[t][hand]
+	if len(throws) == 0 {
+		sb.WriteString("0")
+		return
+	}
+	if len(throws) > 1 {
+		sb.WriteString("[")
+	}
+	for _, th := range throws {
+		sb.WriteString(th.height.String())
+		if p.handsPer == 2 && th.to%2 != hand%2 {
+			sb.WriteString("x")
+		}
+		if th.to/p.handsPer != hand/p.handsPer {
+			sb.WriteString("p")
+		}
+	}
+	if len(throws) > 1 {
+		sb.WriteString("]")
+	}
+}
+
+// composition splits the pattern into prime patterns where it passes
+// through a state twice, as VanillaSiteswap.Composition does: walking the
+// period, a state seen before closes the stretch since then, which is
+// taken out as a part. Only a beat the hands throw on starts a part, so a
+// sync part is made of whole pairs. A prime pattern is its own one part.
+func (p *pattern) composition() []*pattern {
+	states := p.states()
+	var parts []*pattern
+	var beats []int
+	var keys []string
+	seen := map[string]bool{}
+	for t := 0; t < p.period; t += p.step {
+		key := fmt.Sprint([][]int(states[t]))
+		if seen[key] {
+			j := slices.Index(keys, key)
+			for _, k := range keys[j+1:] {
+				delete(seen, k)
+			}
+			parts = append(parts, p.part(beats[j:]))
+			beats, keys = beats[:j], keys[:j]
+		}
+		seen[key] = true
+		beats = append(beats, t)
+		keys = append(keys, key)
+	}
+	return append(parts, p.part(beats))
+}
+
+// part is the pattern of the given throwing beats of p, in order, each
+// with the beats after it up to the next throwing one.
+func (p *pattern) part(beats []int) *pattern {
+	q := newPattern(len(beats)*p.step, p.hands)
+	q.step, q.handsPer = p.step, p.handsPer
+	for i, t := range beats {
+		for k := range p.step {
+			for hand, throws := range p.throws[t+k] {
+				q.throws[i*p.step+k][hand] = slices.Clone(throws)
+			}
+		}
+	}
+	return q
 }
