@@ -15,29 +15,39 @@ func TestSiteswapValidation(t *testing.T) {
 		input string
 		valid bool
 	}{
-		{"3a", false},     // average
-		{"a3", false},     // average
-		{"54", false},     // average / collision
-		{"543", false},    // collision
-		{"332", false},    // average / collision
-		{"3324", false},   // collision
-		{"(3,2x)", false}, // average
-		// {"(4,4x)", true},       // TODO: sync validation
-		// {"<(4,4)|2|1>", false}, // TODO: passing validation
-		// {"<(4,4)|3>", false},   // TODO: passing validation
-		{"", false},         // empty input
-		{"(3,3)", true},     // sync pattern
-		{"[33]33", true},    // multiplex
-		{"[33]3", false},    // multiplex
-		{"(4x,4)", true},    // sync with cross
-		{"(4p,4)", false},   // pass in non-passing
-		{"(4,4p)", false},   // pass in non-passing
-		{"<3|3>", true},     // passing pattern
-		{"<3|3|3>", true},   // passing with 3 jugglers
-		{"<3|3|3|3>", true}, // passing with 4 jugglers
-		{"(b,b)", true},     // sync with throw height 11
-		{"(o,o)", true},     // sync with max allowed throw height
-		{"(p,p)", false},    // throw height above max
+		{"3a", false},                   // average
+		{"a3", false},                   // average
+		{"54", false},                   // average / collision
+		{"543", false},                  // collision
+		{"332", false},                  // average / collision
+		{"3324", false},                 // collision
+		{"(3,2x)", false},               // average
+		{"(4,4x)", false},               // both land in the left hand
+		{"(4x,4)", false},               // both land in the right hand
+		{"(3,3)", false},                // odd: lands between sync beats
+		{"(b,b)", false},                // odd
+		{"(4,2)(2,4)", false},           // collision
+		{"(6,6)(4,4)(2,2)", false},      // collision
+		{"(8,8)(8,8)(4,4)(4,4)", false}, // collision
+		{"<(4,4)|2|1>", false},          // sync and async jugglers mixed
+		{"<(4,4)|3>", false},            // sync and async jugglers mixed
+		{"", false},                     // empty input
+		{"(4,4)", true},                 // sync pattern
+		{"(4x,4x)", true},               // sync crossing
+		{"(4,2x)(2x,4)", true},          // sync
+		{"(4,2x)*", true},               // sync, the other half mirrored
+		{"(6x,4)*", true},               // sync, the other half mirrored
+		{"<4p3|3p4>", true},             // passing that fails the average test per hand
+		{"[33]33", true},                // multiplex
+		{"[33]3", false},                // multiplex
+		{"(4p,4)", false},               // pass in non-passing
+		{"(4,4p)", false},               // pass in non-passing
+		{"<3|3>", true},                 // passing pattern
+		{"<3|3|3>", true},               // passing with 3 jugglers
+		{"<3|3|3|3>", true},             // passing with 4 jugglers
+		{"(a,a)", true},                 // sync with throw height 10
+		{"(o,o)", true},                 // sync with max allowed throw height
+		{"(p,p)", false},                // throw height above max
 	}
 
 	for _, tc := range cases {
@@ -319,10 +329,10 @@ func TestValidSiteswaps(t *testing.T) {
 			period:   1,
 		},
 		{
-			input:    "(3,3)",
+			input:    "(4,4)",
 			jugglers: 1,
-			props:    3,
-			height:   3,
+			props:    4,
+			height:   4,
 			period:   1,
 		},
 		{
@@ -558,7 +568,7 @@ func TestSiteswapHeights(t *testing.T) {
 		{"b97531", []siteswap.Height{1, 3, 5, 7, 9, 11}},
 		{"[33]33", []siteswap.Height{3}},
 		{"[43]23", []siteswap.Height{2, 3, 4}},
-		{"(4x,4)", []siteswap.Height{4}},
+		{"(4x,4x)", []siteswap.Height{4}},
 		{"(4,2x)(2x,4)", []siteswap.Height{2, 4}},
 		{"<3|3>", []siteswap.Height{3}},
 	}

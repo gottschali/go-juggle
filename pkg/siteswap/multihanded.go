@@ -296,11 +296,8 @@ func (s MultiHandedSiteswap) String() string {
 func (s *MultiHandedSiteswap) Validate() error {
 	// - check if 'p' is only used for passes
 	// - TODO check if 'x' modifier is used correctly
-	// - check number of balls
-	// - TODO check if the pattern is valid
-	// - TODO(passing)
-	// 	 - average tests can fail for passing siteswaps without passes, e.g., <(4,4)|3>
-	//   - so also number of props is wrong
+	// - check that every hand catches what it throws (pattern.validate)
+	// - TODO(passing): the number of props is wrong, it averages over hands
 	// What is the interpretation of px / xp together?
 	if len(s.beats) == 0 {
 		return fmt.Errorf("siteswap cannot be empty")
@@ -323,17 +320,19 @@ func (s *MultiHandedSiteswap) Validate() error {
 	if !s.flags.Passing && s.jugglers > 1 {
 		return fmt.Errorf("non-passing siteswap cannot have more than 1 juggler, got %d", s.jugglers)
 	}
-	totalHands := 0
 	for juggler, highestHandIdx := range s.jugglerHands {
 		if highestHandIdx < 0 {
 			return fmt.Errorf("juggler %d has no hands", juggler)
 		}
-		totalHands += highestHandIdx
 	}
-	// TODO(passing)
-	if s.totalHeight%(totalHands*s.Period()) != 0 {
-		avg := float64(s.totalHeight) / float64(totalHands*s.Period())
-		return fmt.Errorf("invalid siteswap: average test failed %f", avg)
+	// Every hand catching what it throws implies the average test, and
+	// holds for passing too, where averaging over the hands doesn't.
+	p, err := s.pattern()
+	if err != nil {
+		return err
+	}
+	if err := p.validate(); err != nil {
+		return err
 	}
 	// As a temporary workaround
 	if !s.flags.MultiHanded() {
