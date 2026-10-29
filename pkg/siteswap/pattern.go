@@ -1,6 +1,9 @@
 package siteswap
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // pattern is any siteswap as throws in time: the one model every notation
 // compiles to, so an analysis written against it holds for all of them.
@@ -134,4 +137,70 @@ func (p *pattern) validate() error {
 		}
 	}
 	return nil
+}
+
+// patternState is where the props in the air land: for every hand, how
+// many land on each coming beat, the current one first. With one hand and
+// no multiplex it is the vanilla state, a count of 0 or 1 per beat.
+type patternState [][]int
+
+func (st patternState) String() string {
+	hands := make([]string, len(st))
+	for h, counts := range st {
+		hands[h] = strings.Trim(strings.Join(strings.Fields(fmt.Sprint(counts)), ""), "[]")
+	}
+	return strings.Join(hands, "|")
+}
+
+// maxHeight is the highest throw, how far ahead a state reaches.
+func (p *pattern) maxHeight() int {
+	h := 0
+	for _, beat := range p.throws {
+		for _, throws := range beat {
+			for _, th := range throws {
+				h = max(h, int(th.height))
+			}
+		}
+	}
+	return h
+}
+
+// states returns the state before the throws of each beat. As the pattern
+// has been juggled forever, a beat's state is read off the throws of the
+// beats before it: one made k beats ago with height h lands h - k beats
+// from now.
+func (p *pattern) states() []patternState {
+	height := p.maxHeight()
+	states := make([]patternState, p.period)
+	for t := range states {
+		st := make(patternState, p.hands)
+		for h := range st {
+			st[h] = make([]int, height)
+		}
+		for k := 1; k <= height; k++ {
+			for _, throws := range p.throws[((t-k)%p.period+p.period)%p.period] {
+				for _, th := range throws {
+					if int(th.height) >= k {
+						st[th.to][int(th.height)-k]++
+					}
+				}
+			}
+		}
+		states[t] = st
+	}
+	return states
+}
+
+// prime reports whether the pattern passes through no state twice in a
+// period, so it is no two shorter patterns joined at a shared state.
+func (p *pattern) prime() bool {
+	seen := map[string]bool{}
+	for _, st := range p.states() {
+		key := fmt.Sprint([][]int(st))
+		if seen[key] {
+			return false
+		}
+		seen[key] = true
+	}
+	return true
 }

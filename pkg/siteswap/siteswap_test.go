@@ -102,7 +102,7 @@ func TestValidSiteswaps(t *testing.T) {
 		prime       bool
 		str         string
 		states      []siteswap.State
-		composition []*siteswap.VanillaSiteswap
+		composition []string
 		// TODO: orbits
 		entry string
 	}{
@@ -116,7 +116,7 @@ func TestValidSiteswaps(t *testing.T) {
 			excited:     false,
 			prime:       true,
 			states:      vanillaStates("111"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(3)},
+			composition: []string{"3"},
 		},
 		{
 			input:       "33",
@@ -128,7 +128,7 @@ func TestValidSiteswaps(t *testing.T) {
 			excited:     false,
 			prime:       false,
 			states:      vanillaStates("111", "111"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(3), siteswap.Vanilla(3)},
+			composition: []string{"3", "3"},
 		},
 		{
 			input:       "4",
@@ -140,7 +140,7 @@ func TestValidSiteswaps(t *testing.T) {
 			excited:     false,
 			prime:       true,
 			states:      vanillaStates("1111"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(4)},
+			composition: []string{"4"},
 		},
 		{
 			input:       "5",
@@ -152,7 +152,7 @@ func TestValidSiteswaps(t *testing.T) {
 			excited:     false,
 			prime:       true,
 			states:      vanillaStates("11111"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(5)},
+			composition: []string{"5"},
 		},
 		{
 			input:       "51",
@@ -165,7 +165,7 @@ func TestValidSiteswaps(t *testing.T) {
 			entry:       "4",
 			prime:       true,
 			states:      vanillaStates("1101", "10101"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(5, 1)},
+			composition: []string{"51"},
 		},
 		{
 			input:       "441",
@@ -176,7 +176,7 @@ func TestValidSiteswaps(t *testing.T) {
 			excited:     false,
 			prime:       true,
 			states:      vanillaStates("111", "1101", "1011"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(4, 4, 1)},
+			composition: []string{"441"},
 		},
 		{
 			input:       "5561623",
@@ -187,7 +187,7 @@ func TestValidSiteswaps(t *testing.T) {
 			excited:     false,
 			prime:       false,
 			states:      vanillaStates("1111", "11101", "11011", "101101", "11101", "110101", "11101"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(5, 6, 1), siteswap.Vanilla(6, 2), siteswap.Vanilla(5, 3)},
+			composition: []string{"561", "62", "53"},
 		},
 		{
 			input:       "73",
@@ -199,7 +199,7 @@ func TestValidSiteswaps(t *testing.T) {
 			entry:       "6",
 			prime:       true,
 			states:      vanillaStates("111101", "1110101"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(7, 3)},
+			composition: []string{"73"},
 		},
 		{
 			input:       "561",
@@ -211,7 +211,7 @@ func TestValidSiteswaps(t *testing.T) {
 			entry:       "5",
 			prime:       true,
 			states:      vanillaStates("11101", "11011", "101101"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(5, 6, 1)},
+			composition: []string{"561"},
 		},
 		{
 			input:       "741",
@@ -223,7 +223,7 @@ func TestValidSiteswaps(t *testing.T) {
 			entry:       "5",
 			prime:       true,
 			states:      vanillaStates("11101", "1101001", "101101"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(7, 4, 1)},
+			composition: []string{"741"},
 		},
 		{
 			input:       "771",
@@ -235,7 +235,7 @@ func TestValidSiteswaps(t *testing.T) {
 			entry:       "66",
 			prime:       true,
 			states:      vanillaStates("111011", "1101101", "1011011"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(7, 7, 1)},
+			composition: []string{"771"},
 		},
 		{
 			input:       "774",
@@ -246,7 +246,7 @@ func TestValidSiteswaps(t *testing.T) {
 			excited:     false,
 			prime:       true,
 			states:      vanillaStates("111111", "1111101", "1111011"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(7, 7, 4)},
+			composition: []string{"774"},
 		},
 		{
 			input:       "723",
@@ -258,7 +258,7 @@ func TestValidSiteswaps(t *testing.T) {
 			entry:       "5",
 			prime:       true,
 			states:      vanillaStates("11101", "1101001", "111001"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(7, 2, 3)},
+			composition: []string{"723"},
 		},
 		{
 			input:       "753",
@@ -269,15 +269,17 @@ func TestValidSiteswaps(t *testing.T) {
 			excited:     false,
 			prime:       true,
 			states:      multiplexStates("11111", "1111001", "111011"),
-			composition: []*siteswap.VanillaSiteswap{siteswap.Vanilla(7, 5, 3)},
+			composition: []string{"753"},
 		},
 		{
-			input:    "[33]33",
-			jugglers: 1,
-			props:    4,
-			height:   3,
-			period:   3,
-			states:   multiplexStates("211", "112", "121"),
+			input:       "[33]33",
+			jugglers:    1,
+			props:       4,
+			height:      3,
+			period:      3,
+			states:      multiplexStates("211", "112", "121"),
+			prime:       true,
+			composition: []string{"[33]33"},
 		},
 		{
 			input:       "[55]",
@@ -287,6 +289,8 @@ func TestValidSiteswaps(t *testing.T) {
 			height:      5,
 			period:      1,
 			states:      multiplexStates("22222"),
+			prime:       true,
+			composition: []string{"[55]"},
 		},
 		{
 			input:       "[333]",
@@ -296,51 +300,65 @@ func TestValidSiteswaps(t *testing.T) {
 			height:      3,
 			period:      1,
 			states:      multiplexStates("333"),
+			prime:       true,
+			composition: []string{"[333]"},
 		},
 		{
-			input:    "[53]22",
-			jugglers: 1,
-			props:    4,
-			height:   5,
-			period:   3,
-			states:   multiplexStates("211", "11101", "1201"),
+			input:       "[53]22",
+			jugglers:    1,
+			props:       4,
+			height:      5,
+			period:      3,
+			states:      multiplexStates("211", "11101", "1201"),
+			prime:       true,
+			composition: []string{"[53]22"},
 		},
 		{
-			input:    "[43]23",
-			jugglers: 1,
-			props:    4,
-			height:   4,
-			period:   3,
-			states:   multiplexStates("211", "1111", "121"),
+			input:       "[43]23",
+			jugglers:    1,
+			props:       4,
+			height:      4,
+			period:      3,
+			states:      multiplexStates("211", "1111", "121"),
+			prime:       true,
+			composition: []string{"[43]23"},
 		},
 		{
-			input:    "[54][22]2",
-			jugglers: 1,
-			props:    5,
-			height:   5,
-			period:   3,
-			states:   multiplexStates("2210", "21011", "1211"),
+			input:       "[54][22]2",
+			jugglers:    1,
+			props:       5,
+			height:      5,
+			period:      3,
+			states:      multiplexStates("2210", "21011", "1211"),
+			prime:       true,
+			composition: []string{"[54][22]2"},
 		},
 		{
-			input:    "<3|3>",
-			jugglers: 2,
-			props:    6, // 3 each
-			height:   3,
-			period:   1,
+			input:       "<3|3>",
+			jugglers:    2,
+			props:       6, // 3 each
+			height:      3,
+			period:      1,
+			prime:       true,
+			composition: []string{"<3|3>"},
 		},
 		{
-			input:    "(4,4)",
-			jugglers: 1,
-			props:    4,
-			height:   4,
-			period:   1,
+			input:       "(4,4)",
+			jugglers:    1,
+			props:       4,
+			height:      4,
+			period:      1,
+			prime:       true,
+			composition: []string{"(4,4)"},
 		},
 		{
-			input:    "(o,o)",
-			jugglers: 1,
-			props:    24,
-			height:   24,
-			period:   1,
+			input:       "(o,o)",
+			jugglers:    1,
+			props:       24,
+			height:      24,
+			period:      1,
+			prime:       true,
+			composition: []string{"(o,o)"},
 		},
 	}
 
@@ -378,7 +396,7 @@ func TestValidSiteswaps(t *testing.T) {
 				t.Errorf("Composition length mismatch for %v: expected %d, got %d", s, len(tc.composition), len(comp))
 			} else {
 				for i := range comp {
-					if comp[i] != tc.composition[i].String() {
+					if comp[i] != tc.composition[i] {
 						t.Errorf("Composition[%d] mismatch for %v: expected %v, got %v", i, s, tc.composition[i], comp[i])
 					}
 				}

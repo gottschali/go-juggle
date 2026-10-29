@@ -125,3 +125,32 @@ func TestGenerateRepeatedFilter(t *testing.T) {
 		t.Errorf("repeated only=%d + exclude=%d, want a split of all %d", counts["only"], counts["exclude"], unfiltered.Count)
 	}
 }
+
+// TestGenerateMultiplexPrimeOnly checks that prime=only, the generator
+// page's default, keeps the prime multiplex patterns rather than none.
+func TestGenerateMultiplexPrimeOnly(t *testing.T) {
+	s := NewSiteswapService()
+	base := GenerateParams{Props: "3", Period: "1-3", Height: "0-5", Multiplex: "2"}
+	all, err := s.GeneratePatterns(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base.Filters = "prime=only"
+	primes, err := s.GeneratePatterns(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	multiplex := 0
+	for _, ss := range primes.Siteswaps {
+		if !ss.IsPrime {
+			t.Errorf("prime=only returned the composite %s", ss.Notation)
+		}
+		if ss.Flags.Multiplex {
+			multiplex++
+		}
+	}
+	if multiplex == 0 || primes.Count >= all.Count {
+		t.Errorf("prime=only kept %d of %d patterns, %d of them multiplex; want some multiplex, not all patterns",
+			primes.Count, all.Count, multiplex)
+	}
+}
