@@ -5,7 +5,6 @@ import {
   Group,
   Paper,
   ScrollArea,
-  Select,
   SimpleGrid,
   Stack,
   Text,
@@ -14,6 +13,7 @@ import {
 import {
   CopyIcon,
   DoneIcon,
+  FilterIcon,
   ListViewIcon,
   PrintIcon,
   SaveToListIcon,
@@ -28,14 +28,20 @@ import { useGeneratorStream } from '../hooks/useGeneratorStream'
 import { throwToChar } from '../lib/siteswapNotation'
 import { FilterRange } from './filters/FilterRange'
 import { FilterSearch } from './filters/FilterSearch'
-import { HEIGHT_EXCLUDE, HeightFilter } from './filters/HeightFilter'
-import type { HeightState } from './filters/HeightFilter'
 import { heightStatesToParams, paramsToHeightStates } from '../lib/heightStates'
+import {
+  defaultGeneratorFilters,
+  formatLimit,
+  generatorFilterCount,
+  generatorFilterSpec,
+  generatorFilterSummary,
+  LIMIT_OPTIONS,
+  parseGeneratorFilterSpec,
+  type GeneratorFilters,
+} from '../lib/generatorFilters'
+import { GeneratorFilterDialog } from './GeneratorFilterDialog'
 import { SiteswapLink } from './SiteswapLink'
-import { MultiplexInput } from './MultiplexInput'
 import { compilePatternQuery } from '../lib/search'
-import type { FilterMode } from '../lib/patternFilter'
-import { FilterModeRadio } from './filters/FilterModeRadio'
 import { JugglingLoader } from './JugglingLoader'
 import { PropsBallPicker } from './PropsBallPicker'
 import { ShareButton } from './ShareButton'
@@ -49,39 +55,22 @@ import { SaveSiteswapsToListModal } from './SaveSiteswapsToListModal'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import classes from './SiteswapGeneratorPanel.module.css'
 import { dangerColor, infoColor, warningColor } from '../colors'
-import { Term } from './Term'
 
 type ViewMode = 'list' | 'table'
 
-/**
- * How many patterns a run collects before it gives up. The search space grows
- * fast enough that a few clicks on the period slider can ask for millions of
- * patterns; the default caps that at a number a browser can still show, and
- * the result says so when it bites.
- */
-const LIMIT_OPTIONS = ['1000', '10000', '100000', '0']
-const DEFAULT_LIMIT = '10000'
-
-const formatLimit = (limit: string) =>
-  limit === '0' ? 'No limit' : Number(limit).toLocaleString('en-US').replace(/,/g, ' ')
-
-/** Reads the `prime=only,excited=include,...` filter spec back into per-field modes. */
-function parseFilterModes(filterStr: string | null): {
-  prime: FilterMode
-  excited: FilterMode
-  orbit: FilterMode
-  repeated: FilterMode
-} {
-  const modes: Partial<Record<string, FilterMode>> = {}
-  for (const pair of (filterStr ?? '').split(',')) {
-    const [key, val] = pair.split('=')
-    if (key && (val === 'include' || val === 'exclude' || val === 'only')) modes[key] = val
-  }
+/** The generator's filters as the address bar carries them; defaults where it doesn't. */
+function filtersFromSearchParams(params: URLSearchParams): GeneratorFilters {
+  const exclude = params.get('exclude')
+  const must = params.get('must')
+  const limit = params.get('limit')
   return {
-    prime: modes.prime ?? 'only',
-    excited: modes.excited ?? 'include',
-    orbit: modes.single_orbit ?? 'include',
-    repeated: modes.repeated ?? 'exclude',
+    ...parseGeneratorFilterSpec(params.get('filter')),
+    heights:
+      exclude === null && must === null
+        ? defaultGeneratorFilters.heights
+        : paramsToHeightStates(exclude ?? '', must ?? ''),
+    multiplex: params.get('multiplex') ?? defaultGeneratorFilters.multiplex,
+    limit: limit !== null && LIMIT_OPTIONS.includes(limit) ? limit : defaultGeneratorFilters.limit,
   }
 }
 
@@ -94,7 +83,6 @@ function parseRangeParam(value: string | null, fallback: [number, number]): [num
 
 export default function SiteswapGeneratorPanel() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const initialFilterModes = useMemo(() => parseFilterModes(searchParams.get('filter')), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [propsValue, setPropsValue] = useState(() => {
     const p = Number(searchParams.get('props'))
@@ -106,23 +94,10 @@ export default function SiteswapGeneratorPanel() {
   const [periodRange, setPeriodRange] = useState<[number, number]>(() =>
     parseRangeParam(searchParams.get('period'), [1, 5]),
   )
-  const [heightStates, setHeightStates] = useState<Record<number, HeightState>>(() => {
-    const exclude = searchParams.get('exclude')
-    const must = searchParams.get('must')
-    if (exclude === null && must === null) return { 0: HEIGHT_EXCLUDE, 2: HEIGHT_EXCLUDE }
-    return paramsToHeightStates(exclude ?? '', must ?? '')
-  })
-  const [multiplex, setMultiplex] = useState<number | string>(
-    () => searchParams.get('multiplex') ?? 1,
+  const [filters, setFilters] = useState<GeneratorFilters>(() =>
+    filtersFromSearchParams(searchParams),
   )
-  const [limit, setLimit] = useState<string>(() => {
-    const value = searchParams.get('limit')
-    return value !== null && LIMIT_OPTIONS.includes(value) ? value : DEFAULT_LIMIT
-  })
-  const [primeFilter, setPrimeFilter] = useState<FilterMode>(initialFilterModes.prime)
-  const [excitedFilter, setExcitedFilter] = useState<FilterMode>(initialFilterModes.excited)
-  const [orbitFilter, setOrbitFilter] = useState<FilterMode>(initialFilterModes.orbit)
-  const [repeatedFilter, setRepeatedFilter] = useState<FilterMode>(initialFilterModes.repeated)
+  const [filtersOpened, setFiltersOpened] = useState(false)
   const [sorters, setSorters] = useState<SortCriterion[]>(() => {
     const parsed = parseSorters(searchParams.get('sorters') ?? '')
     return parsed.length > 0 ? parsed : DEFAULT_SORTERS
@@ -139,7 +114,10 @@ export default function SiteswapGeneratorPanel() {
   // changes can't leave heightRange briefly infeasible.
   const heightHigh = Math.max(rawHeightHigh, propsValue)
   const [periodLow, periodHigh] = periodRange
-  const parsedMultiplex = Number(multiplex)
+  const parsedMultiplex = Number(filters.multiplex)
+  const { limit } = filters
+  const filterCount = generatorFilterCount(filters)
+  const filterSummary = generatorFilterSummary(filters)
 
   const hasValidInputs =
     Number.isFinite(parsedMultiplex) &&
@@ -153,7 +131,7 @@ export default function SiteswapGeneratorPanel() {
   const currentParams = useMemo(() => {
     if (!hasValidInputs) return null
 
-    const { excludeHeights, mustHeights } = heightStatesToParams(heightStates)
+    const { excludeHeights, mustHeights } = heightStatesToParams(filters.heights)
 
     return {
       props: propsValue,
@@ -161,15 +139,14 @@ export default function SiteswapGeneratorPanel() {
       period: `${periodLow}-${periodHigh}`,
       excludeHeights,
       mustHeights,
-      filter: `prime=${primeFilter},excited=${excitedFilter},single_orbit=${orbitFilter},repeated=${repeatedFilter}`,
+      filter: generatorFilterSpec(filters),
       sorters: serializeSorters(sorters),
       multiplex: parsedMultiplex,
       limit: Number(limit),
     } satisfies GenerateParams
   }, [
     hasValidInputs,
-    heightStates,
-    excitedFilter,
+    filters,
     heightHigh,
     heightLow,
     limit,
@@ -177,9 +154,6 @@ export default function SiteswapGeneratorPanel() {
     periodHigh,
     periodLow,
     propsValue,
-    primeFilter,
-    orbitFilter,
-    repeatedFilter,
     sorters,
   ])
 
@@ -324,82 +298,45 @@ export default function SiteswapGeneratorPanel() {
             thumbLabels={['Shortest period', 'Longest period']}
             description="Capped at 11 while generation runs on a single core - raise once it's faster."
           />
-          <MultiplexInput value={multiplex} onChange={setMultiplex} />
-        </SimpleGrid>
-
-        <HeightFilter
-          min={heightLow}
-          max={heightHigh}
-          states={heightStates}
-          onSetState={(h, s) => setHeightStates((prev) => ({ ...prev, [h]: s }))}
-          onReset={() => setHeightStates({})}
-        />
-
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-          <FilterModeRadio
-            label={
-              <>
-                <Term id="prime" link={false}>
-                  Prime
-                </Term>{' '}
-                filter
-              </>
-            }
-            value={primeFilter}
-            onChange={setPrimeFilter}
-          />
-          <FilterModeRadio
-            label={
-              <>
-                <Term id="excited" link={false}>
-                  Excited
-                </Term>{' '}
-                filter
-              </>
-            }
-            value={excitedFilter}
-            onChange={setExcitedFilter}
-          />
-          <FilterModeRadio
-            label={
-              <Term id="monorb" link={false}>
-                Single orbit
-              </Term>
-            }
-            value={orbitFilter}
-            onChange={setOrbitFilter}
-          />
-          <FilterModeRadio
-            label={
-              <Term id="repeated" link={false}>
-                Repeats
-              </Term>
-            }
-            value={repeatedFilter}
-            onChange={setRepeatedFilter}
-          />
-          <Select
-            label="Result limit"
-            description="Stop the search once it has found this many patterns"
-            data={LIMIT_OPTIONS.map((value) => ({ value, label: formatLimit(value) }))}
-            value={limit}
-            onChange={(value) => setLimit(value ?? DEFAULT_LIMIT)}
-            allowDeselect={false}
-          />
         </SimpleGrid>
 
         <SortOrderInput value={sorters} onChange={setSorters} />
 
-        <Group justify="flex-end">
-          {running ? (
-            <Button variant="default" onClick={stop}>
-              Stop
+        <Group justify="space-between" align="center" wrap="wrap">
+          <Group gap="xs" wrap="nowrap" miw={0}>
+            <Button
+              variant={filterCount > 0 ? 'light' : 'default'}
+              leftSection={<FilterIcon size={14} />}
+              onClick={() => setFiltersOpened(true)}
+            >
+              {filterCount > 0 ? `Filters (${filterCount})` : 'Filters'}
             </Button>
-          ) : null}
-          <Button type="submit" disabled={!currentParams || running}>
-            Generate patterns
-          </Button>
+            {filterSummary.length > 0 ? (
+              <Text size="xs" c="dimmed">
+                {filterSummary.join(' · ')}
+              </Text>
+            ) : null}
+          </Group>
+          <Group gap="xs" ml="auto">
+            {running ? (
+              <Button variant="default" onClick={stop}>
+                Stop
+              </Button>
+            ) : null}
+            <Button type="submit" disabled={!currentParams || running}>
+              Generate patterns
+            </Button>
+          </Group>
         </Group>
+
+        <GeneratorFilterDialog
+          opened={filtersOpened}
+          onClose={() => setFiltersOpened(false)}
+          value={filters}
+          onChange={setFilters}
+          minHeight={heightLow}
+          maxHeight={heightHigh}
+        />
 
         {running ? (
           <JugglingLoader
