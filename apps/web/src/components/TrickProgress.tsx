@@ -35,7 +35,6 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { errorMessage } from '../api/auth'
 import { trickQueries } from '../api/tricks'
 import { addGoalToList, listQueries, removeGoalFromList } from '../api/lists'
 import { createGoal, deleteGoal, goalQueries, unachieveGoal } from '../api/goals'
@@ -78,6 +77,7 @@ import { LogPracticeForm } from './LogPracticeForm'
 import { ListIcon } from './ListIcon'
 import { MetricValueInput } from './MetricValueInput'
 import { NewListModal } from './ListForm'
+import { errorMessage } from '../api/auth'
 import {
   accentColor,
   achievedColor,
@@ -87,6 +87,7 @@ import {
   themeVar,
   warningTextColor,
 } from '../colors'
+import { ErrorText } from './ErrorAlert'
 
 // recharts is big, so the chart loads when it is first opened.
 const TrickProgressionChart = lazy(() =>
@@ -102,23 +103,20 @@ function GoalListMenu({ goal }: { goal: Goal }) {
   const queryClient = useQueryClient()
   const listsQuery = useQuery(listQueries.list())
   const [creating, setCreating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const lists = (listsQuery.data ?? []).filter((l) => l.owned)
   const on = lists.find((l) => l.id === goal.listId)
   const move = useMutation({
-    meta: { tourEvent: 'goal-listed' },
+    meta: { tourEvent: 'goal-listed', showsError: true },
     mutationFn: ({ listId, add }: { listId: string; add: boolean }) =>
       add ? addGoalToList(listId, goal.id) : removeGoalFromList(listId, goal.id),
     onSuccess: () => {
-      setError(null)
       invalidateGoals(queryClient)
     },
-    onError: async (err) => setError(await errorMessage(err)),
   })
 
   return (
     <>
-      <Menu position="bottom-end" closeOnItemClick={false} onClose={() => setError(null)}>
+      <Menu position="bottom-end" closeOnItemClick={false} onClose={() => move.reset()}>
         <Tooltip label={on ? `On ${on.name}` : 'Put this goal on a list'}>
           <Menu.Target>
             <ActionIcon
@@ -147,11 +145,7 @@ function GoalListMenu({ goal }: { goal: Goal }) {
               </Menu.Item>
             )
           })}
-          {error ? (
-            <Text size="xs" c={dangerColor} px="sm" maw={220}>
-              {error}
-            </Text>
-          ) : null}
+          <ErrorText error={move.error} px="sm" maw={220} />
           {on ? (
             <>
               <Menu.Divider />
@@ -624,7 +618,7 @@ function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickRate }) 
             </Group>
             {save.isError ? (
               <Text size="xs" c={dangerColor}>
-                {(save.error as Error).message}
+                {errorMessage(save.error)}
               </Text>
             ) : null}
           </Stack>

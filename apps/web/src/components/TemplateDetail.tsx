@@ -1,6 +1,5 @@
 import {
   ActionIcon,
-  Alert,
   Button,
   Group,
   Loader,
@@ -13,7 +12,6 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { BackIcon, DeleteIcon, EditIcon } from '../icons'
-import { errorMessage } from '../api/auth'
 import {
   addTemplateEntry,
   deleteTemplate,
@@ -34,6 +32,7 @@ import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
 import { StampTemplateButton } from './StampTemplateButton'
 import { TemplateForm } from './TemplateForm'
 import { TrainingConstraints } from './TrainingConstraints'
+import { ErrorAlert } from './ErrorAlert'
 
 /**
  * A routine's page: its entries in the order the session runs them, each
@@ -55,17 +54,15 @@ export function TemplateDetail({
   const entriesQuery = useQuery(templateQueries.entries(templateId))
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const template = templateQuery.data
 
   const save = useMutation({
     mutationFn: (fields: TemplateFields) => updateTemplate(templateId, fields),
     onSuccess: () => {
-      setError(null)
       setEditing(false)
       queryClient.invalidateQueries({ queryKey: templateQueries.all() })
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   const remove = async () => {
@@ -117,11 +114,7 @@ export function TemplateDetail({
         ) : null}
       </Group>
 
-      {templateQuery.error ? (
-        <Alert color={dangerColor} title="Unable to load this routine">
-          {(templateQuery.error as Error).message}
-        </Alert>
-      ) : null}
+      <ErrorAlert error={templateQuery.error} title="Unable to load this routine" />
 
       {template?.description ? <Text size="sm">{template.description}</Text> : null}
 
@@ -159,7 +152,7 @@ export function TemplateDetail({
               }}
               submitLabel="Save"
               pending={save.isPending}
-              error={error}
+              error={save.error}
               onSubmit={(fields) => save.mutate(fields)}
             />
           </Modal>

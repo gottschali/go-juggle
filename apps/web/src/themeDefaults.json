@@ -1,6 +1,6 @@
 {
   "ActionIcon": { "variant": "subtle" },
-  "Alert": { "variant": "light" },
+  "Alert": { "variant": "light", "closeButtonLabel": "Dismiss" },
   "Badge": { "variant": "light" },
   "Card": { "withBorder": true },
   "Drawer": { "closeButtonProps": { "aria-label": "Close" } },

@@ -14,7 +14,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { achieveGoal, setGoalBatch } from '../api/goals'
 import { createList } from '../api/lists'
 import { trickQueries } from '../api/tricks'
@@ -24,7 +24,7 @@ import { invalidateGoals } from '../lib/invalidate'
 import { listHref, trickHref } from '../lib/routes'
 import { challengeGoalKey, challengeGoalText, type ChallengeStats } from '../lib/siteswapChallenge'
 import { uuidv7 } from '../lib/uuid'
-import { achievedColor, dangerColor, partialColor, partialTextColor } from '../colors'
+import { achievedColor, partialColor, partialTextColor } from '../colors'
 import { GoalAchieveButton } from './GoalAchieveButton'
 import { LoginButton } from './LoginButton'
 
@@ -71,6 +71,8 @@ function useStartChallenge(challenge: SiteswapChallenge) {
       invalidateGoals(queryClient)
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
+    // In the confirmation, or under the bar once that is closed.
+    meta: { showsError: true },
   })
 }
 
@@ -109,18 +111,13 @@ export function ChallengeBar({
   const { spec, entries, stats, list, loggedIn, legacyGoals } = challenge
   const [confirming, setConfirming] = useState(false)
   const start = useStartChallenge(challenge)
-  const [error, setError] = useState<string | null>(null)
   // Entries the challenge has no goal for yet, e.g. after the dataset grew.
   const missing = list ? entries.filter((e) => !challenge.goal(e.key)).length : entries.length
   const legacy = legacyGoals.length
 
   const run = () =>
     start.mutate(undefined, {
-      onSuccess: () => {
-        setConfirming(false)
-        setError(null)
-      },
-      onError: async (err) => setError(await errorMessage(err)),
+      onSuccess: () => setConfirming(false),
     })
 
   return (
@@ -197,10 +194,8 @@ export function ChallengeBar({
           )}
         </Group>
       )}
-      {error && !confirming ? (
-        <Alert color={dangerColor} mt="xs" title="Could not update the challenge">
-          {error}
-        </Alert>
+      {!confirming ? (
+        <ErrorAlert error={start.error} mt="xs" title="Could not update the challenge" />
       ) : null}
 
       <Modal
@@ -218,11 +213,7 @@ export function ChallengeBar({
             your trick library and to the list. Practice doesn't complete these goals: tick each one
             off by hand once you have done it, here or on the trick's page.
           </Text>
-          {error ? (
-            <Alert color={dangerColor} title="Could not start the challenge">
-              {error}
-            </Alert>
-          ) : null}
+          <ErrorAlert error={start.error} title="Could not start the challenge" />
           <Group justify="flex-end">
             <Button variant="default" onClick={() => setConfirming(false)}>
               Cancel

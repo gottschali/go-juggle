@@ -1,10 +1,9 @@
-import { Alert, Button, Group, Modal, Radio, Stack, Table, Text } from '@mantine/core'
+import { Button, Group, Modal, Radio, Stack, Table, Text } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { mergeTricks, trickLabel } from '../api/tricks'
 import type { Trick } from '../api/types'
-import { dangerColor } from '../colors'
 import { MergeIcon } from '../icons'
 import {
   conflictingFields,
@@ -42,7 +41,6 @@ export function MergeTricksModal({
   const [keepId, setKeepId] = useState(() => defaultKeep(tricks).id)
   const keep = tricks.find((t) => t.id === keepId) ?? tricks[0]
   const [picks, setPicks] = useState(() => defaultPicks(tricks, keep, pattern))
-  const [error, setError] = useState<string | null>(null)
   const conflicts = conflictingFields(tricks)
 
   const merge = useMutation({
@@ -53,13 +51,12 @@ export function MergeTricksModal({
         mergedInput(picks),
       ),
     onSuccess: (merged) => {
-      setError(null)
       // Everything about the merged tricks moved: logs, goals, lists, tags, ...
       queryClient.invalidateQueries()
       onMerged?.(merged)
       onClose()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   const pickKeep = (id: string) => {
@@ -147,11 +144,7 @@ export function MergeTricksModal({
           </Table.Tbody>
         </Table>
 
-        {error ? (
-          <Alert color={dangerColor} title="Could not merge">
-            {error}
-          </Alert>
-        ) : null}
+        <ErrorAlert error={merge.error} title="Could not merge" />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
             Cancel

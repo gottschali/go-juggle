@@ -1,5 +1,4 @@
 import {
-  Alert,
   Anchor,
   Button,
   Group,
@@ -15,7 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { setGoalBatch } from '../api/goals'
 import { assignTag, createTag, tagQueries } from '../api/tags'
 import { createList, listQueries } from '../api/lists'
@@ -27,7 +26,6 @@ import { listHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
 import { CreatableSelect } from './CreatableSelect'
 import { MetricValueInput } from './MetricValueInput'
-import { dangerColor } from '../colors'
 
 /** Runs fn over items a few at a time, so a big batch doesn't open hundreds of requests at once. */
 async function inChunks<T>(items: T[], fn: (item: T) => Promise<unknown>, size = 8) {
@@ -113,7 +111,6 @@ function BatchGoalModal({
   const [listChoice, setListChoice] = useState<ListChoice>(listId ? 'existing' : 'none')
   const [pickedList, setPickedList] = useState<string | null>(listId ?? null)
   const [listName, setListName] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ goals: number; listId?: string; listName?: string } | null>(
     null,
   )
@@ -135,16 +132,15 @@ function BatchGoalModal({
       return { goals: goals.length, listId: list?.id, listName: list?.name }
     },
     onSuccess: (result) => {
-      setError(null)
       setDone(result)
       invalidateGoals(queryClient)
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   const close = () => {
     setDone(null)
-    setError(null)
+    save.reset()
     onClose()
   }
   const listMissing =
@@ -244,11 +240,7 @@ function BatchGoalModal({
           <Text size="xs" c="dimmed">
             A trick that already has this goal keeps it instead of getting a second one.
           </Text>
-          {error ? (
-            <Alert color={dangerColor} title="Could not set the goals">
-              {error}
-            </Alert>
-          ) : null}
+          <ErrorAlert error={save.error} title="Could not set the goals" />
           <Group justify="flex-end">
             <Button variant="default" onClick={close}>
               Cancel

@@ -1,21 +1,10 @@
-import {
-  Alert,
-  Button,
-  Group,
-  Modal,
-  NumberInput,
-  Select,
-  Stack,
-  Switch,
-  Text,
-  TextInput,
-} from '@mantine/core'
+import { Button, Group, Modal, NumberInput, Select, Stack, Switch, TextInput } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { updateGoal, type UpdateGoalInput } from '../api/goals'
 import type { Goal, GoalStat } from '../api/types'
-import { dangerColor, milestoneColor } from '../colors'
+import { milestoneColor } from '../colors'
 import { MilestoneIcon } from '../icons'
 import { isStatGoal, MAX_GOAL_DESCRIPTION } from '../lib/goals'
 import { invalidateGoals } from '../lib/invalidate'
@@ -45,7 +34,6 @@ export function EditGoalModal({
   const [target, setTarget] = useState<number | ''>(stat?.target ?? '')
   const [description, setDescription] = useState(goal.description ?? '')
   const [milestone, setMilestone] = useState(goal.milestone)
-  const [error, setError] = useState<string | null>(null)
 
   const save = useMutation({
     mutationFn: () => {
@@ -61,10 +49,9 @@ export function EditGoalModal({
     },
     onSuccess: () => {
       invalidateGoals(queryClient)
-      setError(null)
       onClose()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   const ready = stat ? target !== '' && Number(target) > 0 : description.trim() !== ''
@@ -118,11 +105,7 @@ export function EditGoalModal({
           }
           description={`A goal that matters much more than the others. You can have ${MAX_OPEN_MILESTONES} you haven't achieved yet.`}
         />
-        {error ? (
-          <Alert color={dangerColor} p="xs" title="Could not save">
-            <Text size="xs">{error}</Text>
-          </Alert>
-        ) : null}
+        <ErrorAlert error={save.error} title="Could not save" compact />
         <Group gap="xs" justify="flex-end">
           <Button size="xs" variant="subtle" onClick={onClose}>
             Cancel

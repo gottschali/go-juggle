@@ -17,17 +17,26 @@ const FAILURE_MS = 8000
 
 /** Says that something failed, and why: the server's reason, or the error's. */
 export async function notifyFailure(err: unknown, title = 'Something went wrong'): Promise<void> {
-  const [{ notifications }, message] = await Promise.all([
-    import('@mantine/notifications'),
-    errorMessage(err),
-  ])
-  notifications.show({
+  // A namespace, not `const { notifications } = await import(...)`: with
+  // that destructuring, Rolldown splits some 40 modules the entry shares
+  // with lazy chunks out of the entry chunk, 20 KiB more on the first load.
+  const toasts = await import('@mantine/notifications')
+  toasts.notifications.show({
     color: dangerColor,
     title,
-    message,
+    message: errorMessage(err),
     icon: createElement(WarningIcon, { size: 18 }),
     autoClose: FAILURE_MS,
   })
+}
+
+/**
+ * The failure of whichever of these mutations ran last, or null when it
+ * has not failed: for one `ErrorAlert` shared by several actions.
+ */
+export function latestError(...mutations: { error: unknown; submittedAt: number }[]): unknown {
+  const last = mutations.reduce((a, b) => (b.submittedAt > a.submittedAt ? b : a))
+  return last.error
 }
 
 /** The parts of a mutation the cache's error handler looks at. */

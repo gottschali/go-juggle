@@ -164,7 +164,6 @@ function TagManageRow({ tag }: { tag: Tag }) {
 function AddTagForm({ existing }: { existing: Tag[] }) {
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const trimmed = name.trim()
   const taken = existing.some((t) => t.name.toLowerCase() === trimmed.toLowerCase())
 
@@ -172,10 +171,9 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
     mutationFn: () => createTag(uuidv7(), trimmed),
     onSuccess: () => {
       setName('')
-      setError(null)
       queryClient.invalidateQueries({ queryKey: tagQueries.all() })
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -192,7 +190,13 @@ function AddTagForm({ existing }: { existing: Tag[] }) {
           aria-label="New tag name"
           value={name}
           onChange={(e) => setName(e.currentTarget.value)}
-          error={taken ? 'There is already a tag with this name' : error}
+          error={
+            taken
+              ? 'There is already a tag with this name'
+              : create.error
+                ? errorMessage(create.error)
+                : null
+          }
           flex={1}
         />
         <Button

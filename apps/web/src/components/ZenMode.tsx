@@ -32,6 +32,7 @@ import { TimerSettingsFields } from './DurationTimer'
 import { HandSidePicker } from './HandSide'
 import { TrickPicker } from './TrickPicker'
 import classes from './ZenMode.module.css'
+import { errorMessage } from '../api/auth'
 
 /**
  * Keeps the screen on while mounted: a phone propped up against a wall
@@ -342,7 +343,7 @@ function ZenPractice({ sessionId, startEntryId }: ZenPracticeProps) {
             mih={22}
             aria-live="polite"
           >
-            {log.isError ? (log.error as Error).message : logged ? `Logged ${logged}.` : ''}
+            {log.isError ? errorMessage(log.error) : logged ? `Logged ${logged}.` : ''}
           </Text>
         </Stack>
       )}

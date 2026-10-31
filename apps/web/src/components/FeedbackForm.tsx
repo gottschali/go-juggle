@@ -3,9 +3,9 @@ import { isEmail, useForm } from '@mantine/form'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { sendFeedback } from '../api/feedback'
-import { achievedColor, dangerColor } from '../colors'
+import { achievedColor } from '../colors'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { uuidv7 } from '../lib/uuid'
 
@@ -21,7 +21,6 @@ export function FeedbackForm() {
   const { pathname } = useLocation()
   const signedIn = Boolean(useCurrentUser().data)
   const [sent, setSent] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const form = useForm({
     mode: 'uncontrolled',
     initialValues: { message: '', email: '' },
@@ -45,11 +44,10 @@ export function FeedbackForm() {
         page: pathname,
       }),
     onSuccess: () => {
-      setError(null)
       setSent(true)
       form.reset()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   if (sent) {
@@ -97,11 +95,7 @@ export function FeedbackForm() {
             Send feedback
           </Button>
         </Group>
-        {error ? (
-          <Alert color={dangerColor} title="Not sent">
-            {error}
-          </Alert>
-        ) : null}
+        <ErrorAlert error={mutation.error} title="Not sent" />
       </Stack>
     </form>
   )

@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react'
 import { tagQueries } from '../api/tags'
 import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 import type { TrickConstraints } from '../api/types'
-import { dangerColor } from '../colors'
 import { FilterIcon } from '../icons'
 import { looseOptionsFilter } from '../lib/search'
 import { constraintsToFilter, describeFilter, filterToConstraints } from '../lib/trickConstraints'
@@ -19,6 +18,7 @@ import { FilterDialog } from './filters/FilterDialog'
 import { FilterRange } from './filters/FilterRange'
 import { HelpLink } from './HelpLink'
 import { PatternFilterFields } from './filters/PatternFilterFields'
+import { ErrorText } from './ErrorAlert'
 
 /** The prop counts a constraint offers: a solo juggler's range. */
 const PROP_OPTIONS = Array.from({ length: 12 }, (_, i) => String(i + 1))
@@ -113,7 +113,7 @@ function TrainingConstraintsDialog({
   onSave: (filter: TrickFilter) => Promise<void>
 }) {
   const [draft, setDraft] = useState(initial)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [saving, setSaving] = useState(false)
   const tagsQuery = useQuery(tagQueries.list())
   // The same read as the trick pickers, so the height chips reach the
@@ -126,7 +126,7 @@ function TrainingConstraintsDialog({
     try {
       await onSave(draft)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the constraints')
+      setError(err)
     } finally {
       setSaving(false)
     }
@@ -177,11 +177,7 @@ function TrainingConstraintsDialog({
         onChange={(pattern) => set({ pattern })}
         maxHeight={maxHeight}
       />
-      {error ? (
-        <Text size="sm" c={dangerColor}>
-          {error}
-        </Text>
-      ) : null}
+      <ErrorText error={error} size="sm" />
     </FilterDialog>
   )
 }

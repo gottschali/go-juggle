@@ -16,10 +16,10 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarIcon, ExcludeIcon, MoveDownIcon, MoveUpIcon, ReviewIcon, SnoozeIcon } from '../icons'
-import { errorMessage } from '../api/auth'
+import { ErrorText } from './ErrorAlert'
+import { latestError } from '../lib/notify'
 import { criterionQueries, deleteTrickCriterion, setTrickCriterion } from '../api/criteria'
 import { snoozeTrick } from '../api/practice'
 import { planQueries } from '../api/plans'
@@ -34,6 +34,7 @@ import { uuidv7 } from '../lib/uuid'
 import { dangerColor, dueColor, neutralColor, overdueColor, reviewGradeColors } from '../colors'
 import { BarBadge, BarEditor } from './BarEditor'
 import { HelpLink } from './HelpLink'
+import { errorMessage } from '../api/auth'
 
 const grades: ReviewGrade[] = ['fail', 'hard', 'good', 'easy']
 
@@ -61,7 +62,6 @@ function CriterionSection({ trick }: { trick: Trick }) {
     ...criterionQueries.suggestion(trick.id),
     enabled: criterionQuery.isSuccess && criterion === null,
   })
-  const [error, setError] = useState<string | null>(null)
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: criterionQueries.all() })
     queryClient.invalidateQueries({ queryKey: planQueries.all() })
@@ -71,15 +71,14 @@ function CriterionSection({ trick }: { trick: Trick }) {
     // to be a v7, so a fresh one is sent every time.
     mutationFn: (bar: Bar) => setTrickCriterion(trick.id, uuidv7(), bar),
     onSuccess: () => {
-      setError(null)
       refresh()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
   const remove = useMutation({
     mutationFn: () => deleteTrickCriterion(trick.id),
     onSuccess: refresh,
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   const suggestion = suggestionQuery.data
@@ -138,7 +137,7 @@ function CriterionSection({ trick }: { trick: Trick }) {
         presets={barPresets(trick.props)}
         withLimit={false}
         pending={save.isPending || remove.isPending}
-        error={error}
+        error={latestError(save, remove)}
         saveLabel={criterion ? 'Save the bar' : 'Set the bar'}
         onSave={(bar) => save.mutate(bar)}
         onClear={criterion ? () => remove.mutate() : undefined}
@@ -249,7 +248,6 @@ function HistoryRow({ event }: { event: ReviewEvent }) {
 function ReviewActions({ trickId, review }: { trickId: string; review: Review }) {
   const queryClient = useQueryClient()
   const key = reviewQueries.forTrick(trickId).queryKey
-  const [error, setError] = useState<string | null>(null)
   const refresh = (updated?: Review) => {
     if (updated) queryClient.setQueryData(key, updated)
     queryClient.invalidateQueries({ queryKey: reviewQueries.all() })
@@ -258,15 +256,14 @@ function ReviewActions({ trickId, review }: { trickId: string; review: Review })
   const grade = useMutation({
     mutationFn: (g: ReviewGrade) => gradeTrick(trickId, uuidv7(), g),
     onSuccess: (updated) => {
-      setError(null)
       refresh(updated)
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
   const optOut = useMutation({
     mutationFn: (optedOut: boolean) => setReviewOptedOut(trickId, optedOut),
     onSuccess: (updated) => refresh(updated),
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
   const snooze = useMutation({
     mutationFn: () => snoozeTrick(trickId),
@@ -274,7 +271,7 @@ function ReviewActions({ trickId, review }: { trickId: string; review: Review })
       queryClient.invalidateQueries({ queryKey: key })
       refresh()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -329,11 +326,7 @@ function ReviewActions({ trickId, review }: { trickId: string; review: Review })
           />
         </Tooltip>
       </Group>
-      {error ? (
-        <Text size="xs" c={dangerColor}>
-          {error}
-        </Text>
-      ) : null}
+      <ErrorText error={latestError(grade, optOut, snooze)} />
     </Stack>
   )
 }
@@ -376,7 +369,7 @@ export function TrickReview({ trick }: { trick: Trick }) {
             <Loader />
           ) : reviewQuery.error ? (
             <Alert color={dangerColor} title="Unable to load the review">
-              {(reviewQuery.error as Error).message}
+              {errorMessage(reviewQuery.error)}
             </Alert>
           ) : review ? (
             <Stack gap="md">

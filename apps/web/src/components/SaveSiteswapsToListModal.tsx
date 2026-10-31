@@ -12,7 +12,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { trickQueries } from '../api/tricks'
 import { addSiteswapsToList, createList, listQueries, type ListFields } from '../api/lists'
 import type { ReusedTrick } from '../api/types'
@@ -20,7 +20,7 @@ import { uuidv7 } from '../lib/uuid'
 import { ListForm } from './ListForm'
 import { ListIcon } from './ListIcon'
 import { listHref, trickHref } from '../lib/routes'
-import { dangerColor, infoColor } from '../colors'
+import { infoColor } from '../colors'
 
 /** The most patterns one save sends; the API caps a batch at this size. */
 export const MAX_SAVED_SITESWAPS = 2000
@@ -52,7 +52,6 @@ export function SaveSiteswapsToListModal({
   const own = (listsQuery.data ?? []).filter((l) => l.owned)
   const [target, setTarget] = useState<'new' | 'existing'>('new')
   const [listId, setListId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<{
     listId: string
     listName: string
@@ -75,17 +74,16 @@ export function SaveSiteswapsToListModal({
       return { listId: id!, listName, added, reused }
     },
     onSuccess: (result) => {
-      setError(null)
       setSaved(result)
       queryClient.invalidateQueries({ queryKey: listQueries.all() })
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   const close = () => {
     setSaved(null)
-    setError(null)
+    save.reset()
     onClose()
   }
   const saveLabel = `Save ${batch.length} ${batch.length === 1 ? 'pattern' : 'patterns'}`
@@ -153,7 +151,7 @@ export function SaveSiteswapsToListModal({
               initial={{ name: defaultName, description: defaultDescription }}
               submitLabel={saveLabel}
               pending={save.isPending}
-              error={error}
+              error={save.error}
               onSubmit={(fields) => save.mutate(fields)}
             />
           ) : (
@@ -173,11 +171,7 @@ export function SaveSiteswapsToListModal({
                   </Group>
                 )}
               />
-              {error ? (
-                <Alert color={dangerColor} title="Could not save">
-                  {error}
-                </Alert>
-              ) : null}
+              <ErrorAlert error={save.error} title="Could not save" />
               <Group justify="flex-end">
                 <Button
                   onClick={() => save.mutate(undefined)}

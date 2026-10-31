@@ -1,12 +1,12 @@
 import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { endPracticeSession, practiceQueries } from '../api/practice'
 import type { PracticeSession } from '../api/types'
 import { invalidateSessionEnd } from '../lib/invalidate'
 import { fromLocalInput, sessionTimesProblem, toLocalInput } from '../lib/practiceSession'
-import { dangerColor, warningColor } from '../colors'
+import { warningColor } from '../colors'
 
 interface EndSessionDialogProps {
   session: PracticeSession
@@ -31,7 +31,6 @@ export function EndSessionDialog({
 }: EndSessionDialogProps) {
   const queryClient = useQueryClient()
   const [end, setEnd] = useState(() => toLocalInput(suggestedEnd.toISOString()))
-  const [error, setError] = useState<string | null>(null)
   const problem = sessionTimesProblem(new Date(session.startedAt), fromLocalInput(end))
   const started = new Date(session.startedAt).toLocaleString([], {
     dateStyle: 'full',
@@ -46,7 +45,7 @@ export function EndSessionDialog({
       onClose()
       onEnded?.()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -74,11 +73,7 @@ export function EndSessionDialog({
             <Text size="xs">{problem}</Text>
           </Alert>
         ) : null}
-        {error ? (
-          <Alert color={dangerColor} p="xs" title="Could not end the session">
-            <Text size="xs">{error}</Text>
-          </Alert>
-        ) : null}
+        <ErrorAlert error={save.error} title="Could not end the session" compact />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={onClose}>
             Cancel

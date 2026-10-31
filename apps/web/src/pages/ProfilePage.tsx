@@ -74,6 +74,7 @@ import { AppVersionSettings } from '../components/AppVersionSettings'
 import { resetTourProgress } from '../lib/tour'
 import { invalidateSession } from '../lib/invalidate'
 import { accentColor, achievedColor, dangerColor } from '../colors'
+import { errorMessage } from '../api/auth'
 
 /** A number with its label; with to, the whole tile links to where the number comes from. */
 function StatTile({ label, value, to }: { label: string; value: ReactNode; to?: string }) {
@@ -485,7 +486,7 @@ function SettingsTab() {
           />
           {update.isError ? (
             <Text size="xs" c={dangerColor}>
-              Could not save: {(update.error as Error).message}
+              Could not save: {errorMessage(update.error)}
             </Text>
           ) : null}
         </Stack>

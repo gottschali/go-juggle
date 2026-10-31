@@ -1,10 +1,9 @@
-import { Alert, Button, Group, Modal, NumberInput, Stack, Text, TextInput } from '@mantine/core'
+import { Button, Group, Modal, NumberInput, Stack, Text, TextInput } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { practiceQueries, updatePracticeLog } from '../api/practice'
 import type { PracticeLog } from '../api/types'
-import { dangerColor } from '../colors'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { fromLocalInput, toLocalInput } from '../lib/practiceSession'
 import { DurationInput } from './DurationInput'
@@ -29,7 +28,6 @@ export function EditLogModal({
   // leaves a log of catches alone.
   const [seconds, setSeconds] = useState<number | ''>(log.durationSeconds ?? '')
   const [at, setAt] = useState(toLocalInput(log.performedAt))
-  const [error, setError] = useState<string | null>(null)
 
   const save = useMutation({
     mutationFn: () => {
@@ -52,10 +50,9 @@ export function EditLogModal({
           queryKey: practiceQueries.sessionLogs(log.sessionId).queryKey,
         })
       invalidatePracticeData(queryClient, log.trickId)
-      setError(null)
       onClose()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -93,11 +90,7 @@ export function EditLogModal({
             This log belongs to a session, which keeps its own times.
           </Text>
         ) : null}
-        {error ? (
-          <Alert color={dangerColor} p="xs" title="Could not save">
-            <Text size="xs">{error}</Text>
-          </Alert>
-        ) : null}
+        <ErrorAlert error={save.error} title="Could not save" compact />
         <Group gap="xs" justify="flex-end">
           <Button size="xs" variant="subtle" onClick={onClose}>
             Cancel

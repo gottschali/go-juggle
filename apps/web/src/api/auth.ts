@@ -33,7 +33,7 @@ export const logout = async (): Promise<void> => {
  * The server's message for a failed request (huma's problem+json `detail`),
  * falling back to the HTTP status text.
  */
-export const errorMessage = async (err: unknown): Promise<string> => {
+export const errorMessage = (err: unknown): string => {
   if (err instanceof HTTPError) {
     // ky parses the body into `data` itself and consumes the response doing
     // it, so reading `err.response` here would throw; `data` is the string

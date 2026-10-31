@@ -6,6 +6,7 @@ import { applyUpdate, checkForUpdate, type UpdateCheck } from '../lib/appUpdate'
 import { BuildInfo } from './BuildInfo'
 import { staticPages } from '../lib/routes'
 import { dangerColor } from '../colors'
+import { errorMessage } from '../api/auth'
 
 const messages: Record<UpdateCheck, string> = {
   available: 'A newer version is ready. Reloading into it...',
@@ -51,7 +52,7 @@ export function AppVersionSettings() {
         ) : null}
         {check.isError ? (
           <Text size="xs" c={dangerColor}>
-            Could not check for updates: {(check.error as Error).message}
+            Could not check for updates: {errorMessage(check.error)}
           </Text>
         ) : null}
         <Group gap="sm">

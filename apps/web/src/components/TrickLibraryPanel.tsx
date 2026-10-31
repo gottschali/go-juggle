@@ -24,7 +24,7 @@ import {
 } from 'react-router-dom'
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { legacyResourceHref, trickHref } from '../lib/routes'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { ALL_TRICKS_LIMIT, createTrick, trickLabel, trickQueries } from '../api/tricks'
 import { useTrickAutofill } from '../hooks/useTrickAutofill'
 import { emitTourEvent } from '../lib/tour'
@@ -48,7 +48,6 @@ function TrickLibrary() {
   const queryClient = useQueryClient()
   const [newTrickName, setNewTrickName] = useState('')
   const [newSiteswap, setNewSiteswap] = useState('')
-  const [createError, setCreateError] = useState<string | null>(null)
   const [manageTagsOpened, setManageTagsOpened] = useState(false)
   const [importing, setImporting] = useState(false)
   const [graphOpened, setGraphOpened] = useState(false)
@@ -87,7 +86,7 @@ function TrickLibrary() {
   }, [tricksQuery.data, recencyQuery.data])
 
   const createMutation = useMutation({
-    meta: { tourEvent: 'trick-created' },
+    meta: { tourEvent: 'trick-created', showsError: true },
     mutationFn: () =>
       createTrick(uuidv7(), {
         name: newTrickName.trim() || undefined,
@@ -96,12 +95,10 @@ function TrickLibrary() {
     onSuccess: (trick) => {
       setNewTrickName('')
       setNewSiteswap('')
-      setCreateError(null)
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
       // A new trick is mostly a name: open it to fill in the rest.
       navigate(trickHref(trick.id))
     },
-    onError: async (err) => setCreateError(await errorMessage(err)),
   })
 
   return (
@@ -220,11 +217,7 @@ function TrickLibrary() {
           Saved as {samePattern.pattern}, the same pattern rotated.
         </Text>
       ) : null}
-      {createError ? (
-        <Alert color={dangerColor} title="Could not add trick">
-          {createError}
-        </Alert>
-      ) : null}
+      <ErrorAlert error={createMutation.error} title="Could not add trick" />
 
       {tricksQuery.isLoading ? (
         <Group gap="xs">

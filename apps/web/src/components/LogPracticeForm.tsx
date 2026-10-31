@@ -15,6 +15,7 @@ import { TrickPicker } from './TrickPicker'
 import { uuidv7 } from '../lib/uuid'
 import { dangerColor } from '../colors'
 import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
+import { errorMessage } from '../api/auth'
 
 interface LogPracticeFormProps {
   /** Fixes the trick (e.g. opened from a trick's detail page). Omit to show a trick picker. */
@@ -192,7 +193,7 @@ export function LogPracticeForm({
       ) : null}
       {mutation.isError ? (
         <Text size="xs" c={dangerColor}>
-          {(mutation.error as Error).message}
+          {errorMessage(mutation.error)}
         </Text>
       ) : null}
     </Stack>

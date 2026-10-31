@@ -18,7 +18,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { commitPracticeImport, previewPracticeImport } from '../api/importing'
 import { statsQueries } from '../api/stats'
 import { tagQueries } from '../api/tags'
@@ -27,7 +27,7 @@ import { trickQueries } from '../api/tricks'
 import type { ImportPlan, ImportResult, ImportTrick } from '../api/types'
 import { UploadIcon } from '../icons'
 import { formatMetricValue } from '../lib/duration'
-import { achievedColor, dangerColor, neutralColor, warningColor } from '../colors'
+import { achievedColor, neutralColor, warningColor } from '../colors'
 
 /** One trick of the plan as the user reviews it: whether to import it, and its name and siteswap as edited. */
 interface ReviewRow {
@@ -70,15 +70,13 @@ function UploadStep({
   onPlanned: (plan: ImportPlan) => void
 }) {
   const [file, setFile] = useState<File | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const preview = useMutation({
     mutationFn: async (f: File) =>
       previewPracticeImport(await f.text(), Intl.DateTimeFormat().resolvedOptions().timeZone),
     onSuccess: (plan) => {
-      setError(null)
       onPlanned(plan)
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -110,11 +108,7 @@ function UploadStep({
         value={tag}
         onChange={(e) => onTagChange(e.currentTarget.value)}
       />
-      {error ? (
-        <Alert color={dangerColor} title="Could not read the file">
-          {error}
-        </Alert>
-      ) : null}
+      <ErrorAlert error={preview.error} title="Could not read the file" />
       <Group justify="flex-end">
         <Button
           onClick={() => file && preview.mutate(file)}
@@ -143,7 +137,6 @@ function ReviewStep({
   onBack: () => void
   onImported: (result: ImportResult) => void
 }) {
-  const [error, setError] = useState<string | null>(null)
   const update = (i: number, patch: Partial<ReviewRow>) =>
     onRowsChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   const chosen = rows.filter((r) => r.include)
@@ -163,7 +156,7 @@ function ReviewStep({
         tag.trim(),
       ),
     onSuccess: onImported,
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -272,11 +265,7 @@ function ReviewStep({
           </Table.Tbody>
         </Table>
       </ScrollArea.Autosize>
-      {error ? (
-        <Alert color={dangerColor} title="Could not import">
-          {error}
-        </Alert>
-      ) : null}
+      <ErrorAlert error={commit.error} title="Could not import" />
       <Group justify="space-between">
         <Button variant="default" onClick={onBack}>
           Back

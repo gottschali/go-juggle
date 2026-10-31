@@ -24,7 +24,7 @@ import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert, ErrorText } from './ErrorAlert'
 import { listQueries } from '../api/lists'
 import { tagQueries } from '../api/tags'
 import { siteswapQueries } from '../api/siteswap'
@@ -67,6 +67,7 @@ import { TrickReview } from './TrickReview'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { trickHref } from '../lib/routes'
 import { dangerColor, difficultyColor, neutralColor, themeVar } from '../colors'
+import { errorMessage } from '../api/auth'
 
 const siteswapHref = (pattern: string) => `/apps/info?pattern=${encodeURIComponent(pattern)}`
 
@@ -136,7 +137,6 @@ function EditableSectionTitle({
 /** Edits every field of an owned trick at once (the API replaces them all). */
 function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) {
   const queryClient = useQueryClient()
-  const [error, setError] = useState<string | null>(null)
   // Controlled, unlike the app's other forms: the name and the siteswap
   // fill each other in as the user types (useTrickAutofill), and an
   // uncontrolled input would remount, losing focus, on every fill.
@@ -169,14 +169,13 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
   })
 
   const mutation = useMutation({
-    meta: { tourEvent: 'trick-updated' },
+    meta: { tourEvent: 'trick-updated', showsError: true },
     mutationFn: (fields: TransformedValues<typeof form>) => updateTrick(trick.id, fields),
     onSuccess: (updated) => {
       queryClient.setQueryData(trickQueries.detail(trick.id).queryKey, updated)
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
       onDone()
     },
-    onError: async (err) => setError(await errorMessage(err)),
   })
 
   return (
@@ -200,11 +199,7 @@ function TrickEditForm({ trick, onDone }: { trick: Trick; onDone: () => void }) 
             onChange={(v) => form.setFieldValue('numProps', typeof v === 'number' ? v : '')}
           />
         </Group>
-        {error ? (
-          <Alert color={dangerColor} title="Could not save trick">
-            {error}
-          </Alert>
-        ) : null}
+        <ErrorAlert error={mutation.error} title="Could not save trick" />
         <Group gap="xs">
           <Button size="xs" type="submit" loading={mutation.isPending}>
             Save
@@ -277,7 +272,6 @@ function LinkItem({
 
 function AddLinkForm({ trickId }: { trickId: string }) {
   const queryClient = useQueryClient()
-  const [error, setError] = useState<string | null>(null)
   const form = useForm({
     mode: 'uncontrolled',
     initialValues: { kind: 'source' as LinkKind, url: '', label: '' },
@@ -297,10 +291,9 @@ function AddLinkForm({ trickId }: { trickId: string }) {
     onSuccess: () => {
       // The kind stays: links often come in a run of one kind.
       form.setValues({ url: '', label: '' })
-      setError(null)
       queryClient.invalidateQueries({ queryKey: trickQueries.links(trickId).queryKey })
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -342,11 +335,7 @@ function AddLinkForm({ trickId }: { trickId: string }) {
             Add link
           </Button>
         </Group>
-        {error ? (
-          <Text size="xs" c={dangerColor}>
-            {error}
-          </Text>
-        ) : null}
+        <ErrorText error={add.error} />
       </Stack>
     </form>
   )
@@ -418,7 +407,6 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
   const tricksQuery = useQuery(trickQueries.readable())
   const [relation, setRelation] = useState(relationOptions[0])
   const [target, setTarget] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
 
   const add = useMutation({
     mutationFn: (otherId: string) =>
@@ -427,10 +415,9 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
         : addTrickReference(trickId, { id: uuidv7(), toTrickId: otherId, kind: relation.kind }),
     onSuccess: () => {
       setTarget(null)
-      setError(null)
       queryClient.invalidateQueries({ queryKey: trickQueries.all() })
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   const options = (tricksQuery.data ?? [])
@@ -481,11 +468,7 @@ function AddReferenceForm({ trickId }: { trickId: string }) {
           Add
         </Button>
       </Group>
-      {error ? (
-        <Text size="xs" c={dangerColor}>
-          {error}
-        </Text>
-      ) : null}
+      <ErrorText error={add.error} />
     </Stack>
   )
 }
@@ -807,7 +790,7 @@ function TrickHeader({ trick, loggedIn }: { trick: Trick; loggedIn: boolean }) {
           </Tooltip>
           {copy.isError ? (
             <Text size="xs" c={dangerColor}>
-              {(copy.error as Error).message}
+              {errorMessage(copy.error)}
             </Text>
           ) : null}
         </Group>
@@ -994,7 +977,7 @@ export function TrickDetail({
       {trickQuery.error ? (
         loggedIn ? (
           <Alert color={dangerColor} title="Unable to load trick">
-            {(trickQuery.error as Error).message}
+            {errorMessage(trickQuery.error)}
           </Alert>
         ) : (
           <Alert color={neutralColor} title="This trick isn't public">
