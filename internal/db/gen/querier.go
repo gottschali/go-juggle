@@ -37,6 +37,8 @@ type Querier interface {
 	// own list wins when it has one. A milestone stays one, whichever of the
 	// two it was.
 	AdoptGoalTrickList(ctx context.Context, arg AdoptGoalTrickListParams) error
+	// Every browser whose user wants announcements pushed (the default).
+	AnnouncementPushSubscriptions(ctx context.Context) ([]PushSubscription, error)
 	// Moves sessionless logs into a session, in one statement so either all
 	// of them go or none do (practice_log_guard can refuse one). Logs that
 	// are someone else's, deleted, or already in a session are left alone.
@@ -46,6 +48,9 @@ type Querier interface {
 	// the caller, not here: a trick entry's doneness comes from the
 	// session's logs, which this table cannot see.
 	CarryPlanItemsForward(ctx context.Context, arg CarryPlanItemsForwardParams) ([]PlanItem, error)
+	// The announcements published since the last sweep and still live,
+	// marked pushed in the same statement so none is pushed twice.
+	ClaimAnnouncementsToPush(ctx context.Context, now pgtype.Timestamptz) ([]Announcement, error)
 	// Takes every goal but keep off a list; the goals themselves stay on
 	// their tricks.
 	ClearTrickListGoals(ctx context.Context, arg ClearTrickListGoalsParams) error
@@ -87,6 +92,9 @@ type Querier interface {
 	// Removes the built-in facts the data no longer has.
 	DeleteBuiltinTriviaExcept(ctx context.Context, keep []string) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) error
+	DeleteOwnPushSubscription(ctx context.Context, arg DeleteOwnPushSubscriptionParams) (int64, error)
+	// A subscription the push service says is gone (404 or 410).
+	DeletePushSubscription(ctx context.Context, id pgtype.UUID) error
 	DeleteSession(ctx context.Context, id pgtype.UUID) error
 	// Only for a row no trick points at any more.
 	DeleteSiteswap(ctx context.Context, id pgtype.UUID) error
@@ -156,6 +164,9 @@ type Querier interface {
 	// Which tricks a session has already produced grades for, so grading it
 	// twice is a no-op instead of a second push of every interval.
 	GradedTricksForSession(ctx context.Context, arg GradedTricksForSessionParams) ([]pgtype.UUID, error)
+	// Whether Postgres knows the time zone: the sweep computes each user's
+	// local day with it, and an unknown one would fail the whole sweep.
+	IsTimeZone(ctx context.Context, name string) (bool, error)
 	// A user can read a trick they own, or any trick on a live list that is
 	// public or theirs. Writing stays owner-only; this only gates reads (and
 	// the per-user data hanging off a trick: notes, logs, goals, tags).
@@ -285,6 +296,7 @@ type Querier interface {
 	// the data's order of notation), then admins' oldest first.
 	ListTriviaByPattern(ctx context.Context, pattern string) ([]Trivia, error)
 	ListTriviaPatterns(ctx context.Context) ([]ListTriviaPatternsRow, error)
+	ListUserPushSubscriptions(ctx context.Context, userID pgtype.UUID) ([]PushSubscription, error)
 	// Transaction-scoped: concurrently starting servers (a rolling deploy)
 	// take turns loading the built-in data instead of racing on its unique
 	// indexes. The key is arbitrary but fixed.
@@ -325,6 +337,13 @@ type Querier interface {
 	PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error)
 	// Records only go up: each is the larger of the stored and the given value.
 	RaiseGameRecords(ctx context.Context, arg RaiseGameRecordsParams) (GameRecord, error)
+	// The users to remind now: push reminders on, their local time in the
+	// reminder hour or the one after (a sweep missed while the server was
+	// down still sends), not reminded yet this local day, and a browser to
+	// push to. With what the reminder would say: the tricks due, how many of
+	// them became due since the last reminder, and whether they practised
+	// today. Due as DueTricksForReview counts it.
+	RemindersDue(ctx context.Context, now pgtype.Timestamptz) ([]RemindersDueRow, error)
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
 	// Moves a row to its pattern's canonical notation, while no row has it.
@@ -364,6 +383,7 @@ type Querier interface {
 	// A session's constraints for training, planned or running; NULL clears them.
 	SetPracticeSessionConstraints(ctx context.Context, arg SetPracticeSessionConstraintsParams) (PracticeSession, error)
 	SetPracticeTemplateConstraints(ctx context.Context, arg SetPracticeTemplateConstraintsParams) (PracticeTemplate, error)
+	SetReminded(ctx context.Context, arg SetRemindedParams) error
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetTrickReviewOptedOut(ctx context.Context, arg SetTrickReviewOptedOutParams) (TrickReview, error)
 	// Brings a built-in trick's siteswap in line with its data.
@@ -477,6 +497,10 @@ type Querier interface {
 	// One live criterion per (user, trick), so setting it again edits the
 	// one that is there. The partial unique index is the conflict target.
 	UpsertPracticeCriterion(ctx context.Context, arg UpsertPracticeCriterionParams) (PracticeCriterion, error)
+	// A browser subscribing, or renewing its subscription on a visit. An
+	// endpoint another account had (a shared computer, signed in to another
+	// account since) moves to this one.
+	UpsertPushSubscription(ctx context.Context, arg UpsertPushSubscriptionParams) (PushSubscription, error)
 	UpsertTrickNote(ctx context.Context, arg UpsertTrickNoteParams) (TrickNote, error)
 	// Setting a rate again moves it; there is only ever one per (user, trick).
 	UpsertTrickRate(ctx context.Context, arg UpsertTrickRateParams) (TrickRate, error)

@@ -660,6 +660,7 @@ type Announcement struct {
 	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
 	CreatedBy pgtype.UUID        `json:"created_by"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	PushedAt  pgtype.Timestamptz `json:"pushed_at"`
 }
 
 type AnnouncementDismissal struct {
@@ -849,6 +850,16 @@ type PracticeTemplateItem struct {
 	UpdatedBy  pgtype.UUID        `json:"updated_by"`
 	DeletedAt  pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy  pgtype.UUID        `json:"deleted_by"`
+}
+
+type PushSubscription struct {
+	ID         pgtype.UUID        `json:"id"`
+	UserID     pgtype.UUID        `json:"user_id"`
+	Endpoint   string             `json:"endpoint"`
+	P256dh     string             `json:"p256dh"`
+	Auth       string             `json:"auth"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	LastSeenAt pgtype.Timestamptz `json:"last_seen_at"`
 }
 
 type Session struct {
@@ -1056,4 +1067,9 @@ type UserSetting struct {
 	SnoozeDays        int32              `json:"snooze_days"`
 	NewsEmails        bool               `json:"news_emails"`
 	TourCompleted     bool               `json:"tour_completed"`
+	PushReminders     bool               `json:"push_reminders"`
+	ReminderHour      int16              `json:"reminder_hour"`
+	TimeZone          string             `json:"time_zone"`
+	PushAnnouncements bool               `json:"push_announcements"`
+	RemindedAt        pgtype.Timestamptz `json:"reminded_at"`
 }

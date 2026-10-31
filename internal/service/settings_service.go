@@ -24,11 +24,27 @@ type Settings struct {
 	// TourCompleted is whether the user finished or dismissed the guided
 	// tour; a new account takes it once.
 	TourCompleted bool
+	// PushReminders is whether to push a daily reminder to the user's
+	// browsers (#224), at ReminderHour (0-23) in TimeZone.
+	PushReminders bool
+	ReminderHour  int16
+	// TimeZone is the user's IANA time zone, as the browser reports it.
+	TimeZone string
+	// PushAnnouncements is whether to push the admins' announcements to
+	// the user's browsers too.
+	PushAnnouncements bool
 }
+
+// ErrInvalidSettings is returned for a reminder hour outside 0-23 or a
+// time zone Postgres does not know.
+var ErrInvalidSettings = errors.New("invalid settings")
 
 // DefaultSettings are the settings of a user who never changed any.
 func DefaultSettings() Settings {
-	return Settings{ColorScheme: dbgen.ColorSchemeAuto, SnoozeDays: 30}
+	return Settings{
+		ColorScheme: dbgen.ColorSchemeAuto, SnoozeDays: 30,
+		ReminderHour: 18, TimeZone: "UTC", PushAnnouncements: true,
+	}
 }
 
 // SettingsPatch changes some settings; nil leaves one as it is.
@@ -38,6 +54,10 @@ type SettingsPatch struct {
 	SnoozeDays        *int32
 	NewsEmails        *bool
 	TourCompleted     *bool
+	PushReminders     *bool
+	ReminderHour      *int16
+	TimeZone          *string
+	PushAnnouncements *bool
 }
 
 // SettingsService reads and writes the current user's settings.
@@ -53,7 +73,8 @@ func NewSettingsService(q *dbgen.Queries) *SettingsService {
 func settingsFromRow(row dbgen.UserSetting) Settings {
 	return Settings{
 		PracticeReminders: row.PracticeReminders, ColorScheme: row.ColorScheme, SnoozeDays: row.SnoozeDays, NewsEmails: row.NewsEmails,
-		TourCompleted: row.TourCompleted,
+		TourCompleted: row.TourCompleted, PushReminders: row.PushReminders, ReminderHour: row.ReminderHour,
+		TimeZone: row.TimeZone, PushAnnouncements: row.PushAnnouncements,
 	}
 }
 
@@ -90,6 +111,28 @@ func (s *SettingsService) Update(ctx context.Context, user pgtype.UUID, p Settin
 	if p.TourCompleted != nil {
 		current.TourCompleted = *p.TourCompleted
 	}
+	if p.PushReminders != nil {
+		current.PushReminders = *p.PushReminders
+	}
+	if p.ReminderHour != nil {
+		if *p.ReminderHour < 0 || *p.ReminderHour > 23 {
+			return Settings{}, fmt.Errorf("%w: the reminder hour is not 0 to 23", ErrInvalidSettings)
+		}
+		current.ReminderHour = *p.ReminderHour
+	}
+	if p.TimeZone != nil && *p.TimeZone != current.TimeZone {
+		known, err := s.q.IsTimeZone(ctx, *p.TimeZone)
+		if err != nil {
+			return Settings{}, fmt.Errorf("settings: time zone: %w", err)
+		}
+		if !known {
+			return Settings{}, fmt.Errorf("%w: unknown time zone %q", ErrInvalidSettings, *p.TimeZone)
+		}
+		current.TimeZone = *p.TimeZone
+	}
+	if p.PushAnnouncements != nil {
+		current.PushAnnouncements = *p.PushAnnouncements
+	}
 	row, err := s.q.UpsertUserSettings(ctx, dbgen.UpsertUserSettingsParams{
 		UserID:            user,
 		PracticeReminders: current.PracticeReminders,
@@ -97,6 +140,10 @@ func (s *SettingsService) Update(ctx context.Context, user pgtype.UUID, p Settin
 		SnoozeDays:        current.SnoozeDays,
 		NewsEmails:        current.NewsEmails,
 		TourCompleted:     current.TourCompleted,
+		PushReminders:     current.PushReminders,
+		ReminderHour:      current.ReminderHour,
+		TimeZone:          current.TimeZone,
+		PushAnnouncements: current.PushAnnouncements,
 		UpdatedAt:         requiredTimestamptz(time.Now()),
 	})
 	if err != nil {

@@ -16,12 +16,17 @@ type settingsBody struct {
 	SnoozeDays        int32  `json:"snoozeDays" doc:"How many days snoozing a practice suggestion hides it"`
 	NewsEmails        bool   `json:"newsEmails" doc:"Email the user about news such as new features; never shared with third parties"`
 	TourCompleted     bool   `json:"tourCompleted" doc:"Whether the user finished or dismissed the guided tour of the app; false shows it"`
+	PushReminders     bool   `json:"pushReminders" doc:"Push a daily reminder to the browsers the user turned notifications on in: tricks newly due for review, or with practiceReminders a day without practice yet"`
+	ReminderHour      int16  `json:"reminderHour" minimum:"0" maximum:"23" doc:"The hour of the day, in timeZone, the push reminder is sent at"`
+	TimeZone          string `json:"timeZone" doc:"The user's IANA time zone, which the app sends from the browser"`
+	PushAnnouncements bool   `json:"pushAnnouncements" doc:"Push the admins' announcements to the user's browsers too"`
 }
 
 func toSettingsBody(s service.Settings) settingsBody {
 	return settingsBody{
 		PracticeReminders: s.PracticeReminders, ColorScheme: string(s.ColorScheme), SnoozeDays: s.SnoozeDays, NewsEmails: s.NewsEmails,
-		TourCompleted: s.TourCompleted,
+		TourCompleted: s.TourCompleted, PushReminders: s.PushReminders, ReminderHour: s.ReminderHour,
+		TimeZone: s.TimeZone, PushAnnouncements: s.PushAnnouncements,
 	}
 }
 
@@ -60,11 +65,16 @@ func registerSettingsRoutes(api huma.API, settings settingsService, auth authent
 			SnoozeDays        *int32  `json:"snoozeDays,omitempty" minimum:"1" maximum:"365"`
 			NewsEmails        *bool   `json:"newsEmails,omitempty"`
 			TourCompleted     *bool   `json:"tourCompleted,omitempty"`
+			PushReminders     *bool   `json:"pushReminders,omitempty"`
+			ReminderHour      *int16  `json:"reminderHour,omitempty" minimum:"0" maximum:"23"`
+			TimeZone          *string `json:"timeZone,omitempty" maxLength:"64"`
+			PushAnnouncements *bool   `json:"pushAnnouncements,omitempty"`
 		}
 	}) (*output[settingsBody], error) {
 		patch := service.SettingsPatch{
 			PracticeReminders: input.Body.PracticeReminders, SnoozeDays: input.Body.SnoozeDays, NewsEmails: input.Body.NewsEmails,
-			TourCompleted: input.Body.TourCompleted,
+			TourCompleted: input.Body.TourCompleted, PushReminders: input.Body.PushReminders, ReminderHour: input.Body.ReminderHour,
+			TimeZone: input.Body.TimeZone, PushAnnouncements: input.Body.PushAnnouncements,
 		}
 		if input.Body.ColorScheme != nil {
 			scheme := dbgen.ColorScheme(*input.Body.ColorScheme)

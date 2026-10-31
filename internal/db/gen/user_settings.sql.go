@@ -12,7 +12,7 @@ import (
 )
 
 const getUserSettings = `-- name: GetUserSettings :one
-SELECT user_id, practice_reminders, updated_at, color_scheme, snooze_days, news_emails, tour_completed FROM user_settings WHERE user_id = $1
+SELECT user_id, practice_reminders, updated_at, color_scheme, snooze_days, news_emails, tour_completed, push_reminders, reminder_hour, time_zone, push_announcements, reminded_at FROM user_settings WHERE user_id = $1
 `
 
 func (q *Queries) GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error) {
@@ -26,21 +26,31 @@ func (q *Queries) GetUserSettings(ctx context.Context, userID pgtype.UUID) (User
 		&i.SnoozeDays,
 		&i.NewsEmails,
 		&i.TourCompleted,
+		&i.PushReminders,
+		&i.ReminderHour,
+		&i.TimeZone,
+		&i.PushAnnouncements,
+		&i.RemindedAt,
 	)
 	return i, err
 }
 
 const upsertUserSettings = `-- name: UpsertUserSettings :one
-INSERT INTO user_settings (user_id, practice_reminders, color_scheme, snooze_days, news_emails, tour_completed, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO user_settings (user_id, practice_reminders, color_scheme, snooze_days, news_emails, tour_completed,
+    push_reminders, reminder_hour, time_zone, push_announcements, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (user_id) DO UPDATE
     SET practice_reminders = excluded.practice_reminders,
         color_scheme = excluded.color_scheme,
         snooze_days = excluded.snooze_days,
         news_emails = excluded.news_emails,
         tour_completed = excluded.tour_completed,
+        push_reminders = excluded.push_reminders,
+        reminder_hour = excluded.reminder_hour,
+        time_zone = excluded.time_zone,
+        push_announcements = excluded.push_announcements,
         updated_at = excluded.updated_at
-RETURNING user_id, practice_reminders, updated_at, color_scheme, snooze_days, news_emails, tour_completed
+RETURNING user_id, practice_reminders, updated_at, color_scheme, snooze_days, news_emails, tour_completed, push_reminders, reminder_hour, time_zone, push_announcements, reminded_at
 `
 
 type UpsertUserSettingsParams struct {
@@ -50,6 +60,10 @@ type UpsertUserSettingsParams struct {
 	SnoozeDays        int32              `json:"snooze_days"`
 	NewsEmails        bool               `json:"news_emails"`
 	TourCompleted     bool               `json:"tour_completed"`
+	PushReminders     bool               `json:"push_reminders"`
+	ReminderHour      int16              `json:"reminder_hour"`
+	TimeZone          string             `json:"time_zone"`
+	PushAnnouncements bool               `json:"push_announcements"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 }
 
@@ -61,6 +75,10 @@ func (q *Queries) UpsertUserSettings(ctx context.Context, arg UpsertUserSettings
 		arg.SnoozeDays,
 		arg.NewsEmails,
 		arg.TourCompleted,
+		arg.PushReminders,
+		arg.ReminderHour,
+		arg.TimeZone,
+		arg.PushAnnouncements,
 		arg.UpdatedAt,
 	)
 	var i UserSetting
@@ -72,6 +90,11 @@ func (q *Queries) UpsertUserSettings(ctx context.Context, arg UpsertUserSettings
 		&i.SnoozeDays,
 		&i.NewsEmails,
 		&i.TourCompleted,
+		&i.PushReminders,
+		&i.ReminderHour,
+		&i.TimeZone,
+		&i.PushAnnouncements,
+		&i.RemindedAt,
 	)
 	return i, err
 }
