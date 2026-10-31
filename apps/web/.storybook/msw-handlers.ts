@@ -239,7 +239,18 @@ export const settings: Settings = {
   practiceReminders: true,
   snoozeDays: 7,
   tourCompleted: true,
+  pushReminders: true,
+  reminderHour: 18,
+  timeZone: 'UTC',
+  pushAnnouncements: true,
 }
+
+/** The server's push key (RFC 8291's example key): push can be turned on. */
+export const pushKey =
+  'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
+
+/** A server without a push key: the profile has no notifications section. */
+export const withoutPush = http.get(api('push/key'), () => HttpResponse.json({ publicKey: null }))
 
 /** Some practice on most days of the last year, more lately, and a goal achieved last week. */
 export const activity = (practicedToday = true): Activity => {
@@ -587,6 +598,13 @@ export const mswHandlers = [
   ),
   http.get(api('practice-criteria'), () => HttpResponse.json(criteria)),
   http.get(api('settings'), () => HttpResponse.json(settings)),
+  http.patch(api('settings'), async ({ request }) =>
+    HttpResponse.json({ ...settings, ...((await request.json()) as Partial<Settings>) }),
+  ),
+  http.get(api('push/key'), () => HttpResponse.json({ publicKey: pushKey })),
+  http.put(api('push/subscriptions'), noContent),
+  http.delete(api('push/subscriptions'), noContent),
+  http.post(api('push/test'), () => HttpResponse.json({ sent: 2 })),
   http.get(api('stats/activity'), () => HttpResponse.json(activity())),
   http.get(api('practice-reviews/due'), () => HttpResponse.json(dueTricks)),
   http.post(api('goals/:id/achieve'), () =>

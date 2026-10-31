@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { adminQueries } from './admin'
 import { announcementQueries } from './announcements'
 import { authQueries } from './auth'
+import { pushQueries } from './push'
 import { criterionQueries } from './criteria'
 import { goalQueries } from './goals'
 import { listQueries } from './lists'
@@ -38,6 +39,7 @@ const domains = {
   ],
   announcements: [announcementQueries.all(), announcementQueries.live()],
   auth: [authQueries.all(), authQueries.me()],
+  push: [pushQueries.all(), pushQueries.key()],
   criteria: [
     criterionQueries.all(),
     criterionQueries.list(),

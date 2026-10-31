@@ -37,6 +37,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { logout } from '../api/auth'
+import { PushSettings } from '../components/PushSettings'
+import { usePushDevice } from '../hooks/usePushDevice'
+import { forgetSubscription } from '../lib/push'
 import { apiUrl } from '../api/client'
 import { trickLabel, trickQueries } from '../api/tricks'
 import { settingsQueries, updateSettings } from '../api/settings'
@@ -411,6 +414,7 @@ function SettingsTab() {
   })
   const { setColorScheme } = useMantineColorScheme()
   const meQuery = useCurrentUser()
+  const pushDevice = usePushDevice()
   const settings = settingsQuery.data
   if (!settings) return <Loader />
   return (
@@ -491,6 +495,12 @@ function SettingsTab() {
           ) : null}
         </Stack>
       </Paper>
+      <PushSettings
+        device={pushDevice}
+        settings={settings}
+        saving={update.isPending}
+        onChange={(patch) => update.mutate(patch)}
+      />
       <Paper p="md" radius="md">
         <Stack gap="sm">
           <Title order={5}>Email</Title>
@@ -535,7 +545,11 @@ function AccountSettings() {
   const queryClient = useQueryClient()
   const me = useCurrentUser().data
   const logoutMutation = useMutation({
-    mutationFn: logout,
+    // This browser stops getting the account's notifications first.
+    mutationFn: async () => {
+      await forgetSubscription()
+      await logout()
+    },
     onSuccess: () => invalidateSession(queryClient),
   })
   return (
