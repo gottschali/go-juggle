@@ -68,7 +68,7 @@ func (q *Queries) AdminListAnnouncements(ctx context.Context, rowLimit int32) ([
 const createAnnouncement = `-- name: CreateAnnouncement :one
 INSERT INTO announcement (id, title, body, link, publish_at, expires_at, created_by, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, title, body, link, publish_at, expires_at, created_by, created_at
+RETURNING id, title, body, link, publish_at, expires_at, created_by, created_at, pushed_at
 `
 
 type CreateAnnouncementParams struct {
@@ -103,6 +103,7 @@ func (q *Queries) CreateAnnouncement(ctx context.Context, arg CreateAnnouncement
 		&i.ExpiresAt,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.PushedAt,
 	)
 	return i, err
 }
@@ -141,7 +142,7 @@ func (q *Queries) DismissAnnouncement(ctx context.Context, arg DismissAnnounceme
 }
 
 const listLiveAnnouncements = `-- name: ListLiveAnnouncements :many
-SELECT a.id, a.title, a.body, a.link, a.publish_at, a.expires_at, a.created_by, a.created_at
+SELECT a.id, a.title, a.body, a.link, a.publish_at, a.expires_at, a.created_by, a.created_at, a.pushed_at
 FROM announcement a
 WHERE a.publish_at <= $1
   AND (a.expires_at IS NULL OR a.expires_at > $1)
@@ -178,6 +179,7 @@ func (q *Queries) ListLiveAnnouncements(ctx context.Context, arg ListLiveAnnounc
 			&i.ExpiresAt,
 			&i.CreatedBy,
 			&i.CreatedAt,
+			&i.PushedAt,
 		); err != nil {
 			return nil, err
 		}

@@ -47,6 +47,19 @@ func TestSettingsService_DefaultsAndUpdate(t *testing.T) {
 	off := false
 	got = must.OK(settings.Update(ctx, user.ID, SettingsPatch{TourCompleted: &off}))(t)
 	require.False(t, got.TourCompleted, "rerun of the tour = %+v, %v; want it pending again", got, err)
+	// Push reminders: the hour and the time zone are checked, the time
+	// zone against the ones Postgres knows, which the sweep needs.
+	hour, zone := int16(7), "Europe/Zurich"
+	got = must.OK(settings.Update(ctx, user.ID, SettingsPatch{PushReminders: &on, ReminderHour: &hour, TimeZone: &zone}))(t)
+	assert.True(t, got.PushReminders, "push reminders on")
+	assert.Equal(t, int16(7), got.ReminderHour)
+	assert.Equal(t, zone, got.TimeZone)
+	assert.True(t, got.PushAnnouncements, "announcements on by default")
+	badHour, badZone := int16(24), "Mars/Olympus_Mons"
+	_, err = settings.Update(ctx, user.ID, SettingsPatch{ReminderHour: &badHour})
+	require.ErrorIs(t, err, ErrInvalidSettings, "hour 24")
+	_, err = settings.Update(ctx, user.ID, SettingsPatch{TimeZone: &badZone})
+	require.ErrorIs(t, err, ErrInvalidSettings, "an unknown time zone")
 	// Settings are per user.
 	other, _ := settings.Get(ctx, createTestUser(t, q).ID)
 	assert.False(t, other.PracticeReminders, "another user's settings changed too")

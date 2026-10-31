@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/internal/webpush"
 )
 
 const (
@@ -34,6 +35,9 @@ type Deps struct {
 	// DB starts the transactions a few operations need (moving a list
 	// item, forking a trick). The pool behind Queries.
 	DB service.TxBeginner
+	// VAPID is the key web push is sent with (#224); nil without one, and
+	// then the server pushes nothing.
+	VAPID *webpush.VAPID
 }
 
 type healthOutput struct {
@@ -112,6 +116,7 @@ func NewHandler(deps Deps) http.Handler {
 		registerTriviaRoutes(api, service.NewTriviaService(deps.Queries), auth)
 		registerFeedbackRoutes(api, service.NewFeedbackService(deps.Queries), auth)
 		registerAnnouncementRoutes(api, service.NewAnnouncementService(deps.Queries), auth)
+		registerPushRoutes(api, deps, auth)
 	}
 
 	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {

@@ -50,6 +50,10 @@ var publicRoutes = map[string]string{
 	"GET /graph/{pattern}":        "pure siteswap maths, no user data",
 	"GET /graph/svg":              "pure siteswap maths, no user data",
 
+	// The server's public VAPID key: public by design (every browser that
+	// subscribes is handed it), and no user data.
+	"GET /push/key": "the public half of the push key, the same for everybody",
+
 	// Trivia is admin-authored content keyed by siteswap pattern, shown on
 	// the Info page to everyone. Writing it is admin-only (TriviaService
 	// checks IsAdmin) and the wire body carries no author, so the read is

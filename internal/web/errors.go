@@ -36,7 +36,8 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrRateOutOfRange), errors.Is(err, service.ErrOwnList),
 		errors.Is(err, service.ErrListNotPublic), errors.Is(err, service.ErrInvalidImport),
 		errors.Is(err, service.ErrInvalidFeedback), errors.Is(err, service.ErrInvalidTrivia),
-		errors.Is(err, service.ErrInvalidAnnouncement):
+		errors.Is(err, service.ErrInvalidAnnouncement), errors.Is(err, service.ErrInvalidSettings),
+		errors.Is(err, service.ErrInvalidPushSubscription):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrSessionEnded), errors.Is(err, service.ErrSessionNotEmpty), errors.Is(err, service.ErrLogInOtherSession),
 		errors.Is(err, service.ErrTooManyMilestones), errors.Is(err, service.ErrLogConflict),
@@ -44,6 +45,8 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrLinkExists), errors.Is(err, service.ErrReferenceExists),
 		errors.Is(err, service.ErrTagNameTaken), errors.Is(err, service.ErrTemplateNameTaken):
 		return huma.Error409Conflict(err.Error())
+	case errors.Is(err, service.ErrPushDisabled):
+		return huma.Error503ServiceUnavailable(err.Error())
 	case errors.Is(err, service.ErrStaleNeighbours):
 		return huma.Error409Conflict("the list changed since it was loaded; reload and try again")
 	default:
