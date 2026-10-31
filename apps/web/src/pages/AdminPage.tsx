@@ -371,16 +371,12 @@ function sender(f: AdminFeedback): string {
 function Feedback() {
   const queryClient = useQueryClient()
   const [showResolved, setShowResolved] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const feedbackQuery = useQuery(adminQueries.feedback(showResolved))
   const resolve = useMutation({
     mutationFn: ({ id, resolved }: { id: string; resolved: boolean }) =>
       setFeedbackResolved(id, resolved),
-    onSuccess: () => {
-      setError(null)
-      void queryClient.invalidateQueries({ queryKey: adminQueries.all() })
-    },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { errorTitle: 'Could not change the message' },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: adminQueries.all() }),
   })
   const feedback = feedbackQuery.data ?? []
 
@@ -396,10 +392,8 @@ function Feedback() {
           onChange={(e) => setShowResolved(e.currentTarget.checked)}
         />
       </Group>
-      {error || feedbackQuery.error ? (
-        <Alert color={dangerColor} withCloseButton onClose={() => setError(null)}>
-          {error ?? (feedbackQuery.error as Error).message}
-        </Alert>
+      {feedbackQuery.error ? (
+        <Alert color={dangerColor}>{(feedbackQuery.error as Error).message}</Alert>
       ) : null}
       {feedbackQuery.isSuccess && feedback.length === 0 ? (
         <Text size="sm" c="dimmed">

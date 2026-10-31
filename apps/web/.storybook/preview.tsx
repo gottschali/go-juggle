@@ -1,16 +1,19 @@
 // The same stylesheets, in the same order, as src/main.tsx.
 import '@mantine/core/styles.layer.css'
+import '@mantine/notifications/styles.layer.css'
 import '@mantine/spotlight/styles.layer.css'
 import 'mantine-datatable/styles.layer.css'
 import '../src/index.css'
 import { MantineProvider, mergeThemeOverrides } from '@mantine/core'
+import { Notifications } from '@mantine/notifications'
 import type { Preview } from '@storybook/react-vite'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mswLoader } from 'msw-storybook-addon/csf3'
 import { useState, type ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { cssVariablesResolver } from '../src/colors'
 import { ActiveSessionContext } from '../src/context/activeSession'
+import { reportMutationError } from '../src/lib/notify'
 import { theme } from '../src/theme'
 import { mswHandlers } from './msw-handlers'
 
@@ -24,12 +27,18 @@ const storyTheme = mergeThemeOverrides(theme, { respectReducedMotion: true })
 
 /**
  * The provider tree of src/main.tsx, with a fresh query cache per story and
- * no retries. The router starts at `route` (a story's `parameters.route`), '/'
+ * no retries; a failed mutation shows its notification, as in the app. The router starts at `route` (a story's `parameters.route`), '/'
  * by default; a list is the history so far, ending at the current page.
  */
 function Providers({ route, children }: { route?: string | string[]; children: ReactNode }) {
   const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+    () =>
+      new QueryClient({
+        mutationCache: new MutationCache({
+          onError: (error, _variables, _context, mutation) => reportMutationError(error, mutation),
+        }),
+        defaultOptions: { queries: { retry: false } },
+      }),
   )
   return (
     <QueryClientProvider client={queryClient}>
@@ -38,6 +47,7 @@ function Providers({ route, children }: { route?: string | string[]; children: R
         defaultColorScheme="auto"
         cssVariablesResolver={cssVariablesResolver}
       >
+        <Notifications limit={3} />
         <MemoryRouter initialEntries={[route ?? '/'].flat()} initialIndex={Infinity}>
           {children}
         </MemoryRouter>

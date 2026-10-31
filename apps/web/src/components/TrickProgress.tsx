@@ -483,6 +483,8 @@ function TrickRateLine({ trickId, rate }: { trickId: string; rate: TrickRate }) 
   }
   const save = useMutation({
     mutationFn: () => setTrickRate(trickId, draftPerMinute!),
+    // The error shows beside the editor, which keeps the draft.
+    meta: { showsError: true },
     onSuccess: () => {
       setEditing(false)
       invalidate()
