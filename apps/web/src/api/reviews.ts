@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { apiClient } from './client'
-import type { DueTrick, PlanEntry, Review, ReviewGrade } from './types'
+import type { DueCount, DueTrick, PlanEntry, Review, ReviewGrade } from './types'
 
 /**
  * Spaced repetition (#84): when a trick comes back
@@ -19,6 +19,10 @@ export const fetchDueReviews = async (limit = 10, sessionId?: string): Promise<D
   apiClient
     .get('practice-reviews/due', { searchParams: { limit, ...(sessionId ? { sessionId } : {}) } })
     .json<DueTrick[]>()
+
+/** How many tricks the review queue holds: the number on the app icon's badge (#104). */
+export const fetchDueCount = async (): Promise<DueCount> =>
+  apiClient.get('practice-reviews/due-count').json<DueCount>()
 
 /** A trick's schedule and the gradings behind it, newest first. */
 export const fetchTrickReview = async (trickId: string, history = 20): Promise<Review> =>
@@ -56,6 +60,7 @@ export const reviewQueries = {
       queryKey: [...key, 'due', limit, sessionId ?? null],
       queryFn: () => fetchDueReviews(limit, sessionId),
     }),
+  dueCount: () => queryOptions({ queryKey: [...key, 'due-count'], queryFn: fetchDueCount }),
   forTrick: (trickId: string, history = 20) =>
     queryOptions({
       queryKey: [...key, 'trick', trickId, history],

@@ -46,6 +46,11 @@ func (f *reviewFakes) DueConstrained(_ context.Context, _ pgtype.UUID, _ time.Ti
 	return []dbgen.DueTricksForReviewRow{{Trick: dbgen.Trick{ID: mustID(testTrick)}, Lapses: 2}}, f.err
 }
 
+func (f *reviewFakes) DueCount(_ context.Context, _ pgtype.UUID, _ time.Time) (int64, error) {
+	f.record("DueCount")
+	return 3, f.err
+}
+
 func (f *reviewFakes) Grade(_ context.Context, _, trickID, eventID pgtype.UUID, grade dbgen.ReviewGrade) (service.Review, error) {
 	f.record("Grade", trickID, eventID, grade)
 	return f.review(), f.err

@@ -1,22 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { settingsQueries } from '../api/settings'
 import { isoDate, statsQueries } from '../api/stats'
 import { useCurrentUser } from './useCurrentUser'
 
 const DISMISSED_KEY = 'practice-reminder-dismissed'
-
-// The app icon badge (Badging API): only installed PWAs show it, and not
-// every browser has it, so both calls are best effort.
-type BadgingNavigator = Navigator & {
-  setAppBadge?: (n?: number) => Promise<void>
-  clearAppBadge?: () => Promise<void>
-}
-const badge = navigator as BadgingNavigator
-const setBadge = (on: boolean) => {
-  const call = on ? badge.setAppBadge?.(1) : badge.clearAppBadge?.()
-  call?.catch(() => {})
-}
 
 const readDismissed = (): string | null => {
   try {
@@ -27,18 +15,15 @@ const readDismissed = (): string | null => {
 }
 
 /**
- * The practice reminder (#104, before spaced repetition exists): with
- * reminders on in the user's settings, a day without practice yet is a
- * reminder (dismissable for the day) and a badge on the installed app's
- * icon; both go away once something is logged.
- *
- * `streak` is the current streak while the reminder shows, else null.
+ * Whether today still wants practice: signed in, practice reminders on
+ * in the settings, and nothing logged yet today. `known` is false until
+ * that can be told (still loading, or reminders off); `streak` is the
+ * current streak once read.
  */
-export function usePracticeReminder(): { streak: number | null; dismiss: () => void } {
+export function usePracticeDue(): { due: boolean; known: boolean; streak: number | undefined } {
   const loggedIn = Boolean(useCurrentUser().data)
   const settingsQuery = useQuery({ ...settingsQueries.current(), enabled: loggedIn })
   const enabled = loggedIn && settingsQuery.data?.practiceReminders === true
-  const today = isoDate(new Date())
   const todayQuery = useQuery({
     ...statsQueries.activity(new Date(), new Date()),
     enabled,
@@ -46,13 +31,26 @@ export function usePracticeReminder(): { streak: number | null; dismiss: () => v
     // without a reload.
     refetchInterval: 30 * 60 * 1000,
   })
-  const [dismissed, setDismissed] = useState(readDismissed)
   const streak = todayQuery.data?.streak
-  const due = enabled && streak !== undefined && !streak.practicedToday
+  return {
+    due: enabled && streak !== undefined && !streak.practicedToday,
+    known: settingsQuery.isSuccess && (!enabled || todayQuery.isSuccess),
+    streak: streak?.current,
+  }
+}
 
-  useEffect(() => {
-    setBadge(due)
-  }, [due])
+/**
+ * The practice reminder in the header's bell: a day that still wants
+ * practice (`usePracticeDue`) is a reminder, dismissable for the day,
+ * that goes away once something is logged. The app icon's badge says the
+ * same (`useAppBadge`).
+ *
+ * `streak` is the current streak while the reminder shows, else null.
+ */
+export function usePracticeReminder(): { streak: number | null; dismiss: () => void } {
+  const { due, streak } = usePracticeDue()
+  const today = isoDate(new Date())
+  const [dismissed, setDismissed] = useState(readDismissed)
 
   const dismiss = () => {
     try {
@@ -63,5 +61,5 @@ export function usePracticeReminder(): { streak: number | null; dismiss: () => v
     setDismissed(today)
   }
 
-  return { streak: due && dismissed !== today ? streak.current : null, dismiss }
+  return { streak: due && dismissed !== today ? (streak ?? 0) : null, dismiss }
 }

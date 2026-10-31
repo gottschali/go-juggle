@@ -11,6 +11,30 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countDueTricksForReview = `-- name: CountDueTricksForReview :one
+SELECT COUNT(*)::bigint
+FROM trick_review r
+JOIN tricks t ON t.id = r.trick_id AND t.deleted_at IS NULL
+WHERE r.user_id = $1
+  AND NOT r.opted_out
+  AND r.interval_days IS NOT NULL
+  AND r.due_at <= $2
+`
+
+type CountDueTricksForReviewParams struct {
+	UserID pgtype.UUID        `json:"user_id"`
+	At     pgtype.Timestamptz `json:"at"`
+}
+
+// How many tricks DueTricksForReview would list without a limit: the
+// number on the app icon's badge (#104).
+func (q *Queries) CountDueTricksForReview(ctx context.Context, arg CountDueTricksForReviewParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countDueTricksForReview, arg.UserID, arg.At)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countTrickReviewEvents = `-- name: CountTrickReviewEvents :one
 SELECT COUNT(*)::bigint FROM trick_review_event WHERE user_id = $1 AND trick_id = $2
 `

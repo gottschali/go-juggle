@@ -35,6 +35,7 @@ import { SearchButton } from './components/SearchButton'
 import { HeaderNotifications } from './components/NotificationsMenu'
 import { useEdgeSwipe } from './hooks/useEdgeSwipe'
 import { useIsMobile } from './hooks/useIsMobile'
+import { useAppBadge } from './hooks/useAppBadge'
 import { renewSubscription } from './lib/push'
 
 // The search palette, Ctrl+K included, is a chunk of its own, fetched as the
@@ -116,6 +117,7 @@ function App() {
   useEffect(() => {
     if (userId) renewSubscription().catch(() => {})
   }, [userId])
+  useAppBadge()
 
   return (
     <ActiveSessionProvider>

@@ -298,12 +298,15 @@ func TestReviewService_DueIsTheGradedTricksOnly(t *testing.T) {
 	}
 	assert.True(t, sawDue, "a trick whose interval ran out should be due")
 	assert.False(t, sawSnoozed, "a snooze is a due date without a schedule, so it belongs to the staleness tier, not the review queue")
+	// The badge's count is the same queue, without a limit.
+	assert.EqualValues(t, len(rows), must.OK(f.reviews.DueCount(f.ctx, f.owner, time.Now()))(t), "DueCount")
 
 	must.OK(f.reviews.SetOptedOut(f.ctx, f.owner, f.trick, true))(t, "SetOptedOut")
 	rows = must.OK(f.reviews.Due(f.ctx, f.owner, time.Now(), 10))(t, "Due after opting out")
 	for _, r := range rows {
 		assert.NotEqual(t, f.trick, r.Trick.ID, "an opted-out trick should never be due")
 	}
+	assert.EqualValues(t, len(rows), must.OK(f.reviews.DueCount(f.ctx, f.owner, time.Now()))(t), "DueCount after opting out")
 }
 
 func TestReviewService_SnoozedTrickGradesAsAFirstGrade(t *testing.T) {

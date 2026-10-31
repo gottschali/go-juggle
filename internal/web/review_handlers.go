@@ -83,6 +83,11 @@ func toReviewBody(trickID ID, r service.Review) reviewBody {
 	return body
 }
 
+// dueCountBody is how many tricks are due for review.
+type dueCountBody struct {
+	Due int64 `json:"due"`
+}
+
 // dueTrickBody is a trick whose review has come around.
 type dueTrickBody struct {
 	Trick          trickBody `json:"trick"`
@@ -97,6 +102,7 @@ type dueTrickBody struct {
 type reviewService interface {
 	Get(ctx context.Context, owner, trickID pgtype.UUID, historyLimit int32) (service.Review, error)
 	DueConstrained(ctx context.Context, owner pgtype.UUID, at time.Time, limit int32, c *service.TrickConstraints) ([]dbgen.DueTricksForReviewRow, error)
+	DueCount(ctx context.Context, owner pgtype.UUID, at time.Time) (int64, error)
 	Grade(ctx context.Context, owner, trickID, eventID pgtype.UUID, grade dbgen.ReviewGrade) (service.Review, error)
 	SetOptedOut(ctx context.Context, owner, trickID pgtype.UUID, optedOut bool) (service.Review, error)
 	FillReviewSlots(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.PlanItem, error)
@@ -158,6 +164,23 @@ func registerReviewRoutes(api huma.API, reviews reviewService, tricks trickViews
 			}
 		}
 		return respond(body), nil
+	})
+
+	// The size of the queue, without the tricks: the number on the
+	// installed app's icon (#104), which the page and the service worker
+	// (#226) both ask for.
+	huma.Register(api, huma.Operation{
+		OperationID: "count-due-reviews",
+		Method:      http.MethodGet,
+		Path:        "/practice-reviews/due-count",
+		Summary:     "Count the tricks due for review",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, _ *struct{}) (*output[dueCountBody], error) {
+		n, err := reviews.DueCount(ctx, currentUser(ctx).ID, time.Now())
+		if err != nil {
+			return nil, serviceErrStatus(err)
+		}
+		return respond(dueCountBody{Due: n}), nil
 	})
 
 	// A schedule that cannot be examined is impossible to trust, so the

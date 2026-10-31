@@ -86,6 +86,17 @@ func (s *ReviewService) Due(ctx context.Context, owner pgtype.UUID, at time.Time
 	return rows, nil
 }
 
+// DueCount is how many tricks Due would list without a limit.
+func (s *ReviewService) DueCount(ctx context.Context, owner pgtype.UUID, at time.Time) (int64, error) {
+	n, err := s.q.CountDueTricksForReview(ctx, dbgen.CountDueTricksForReviewParams{
+		UserID: owner, At: requiredTimestamptz(at),
+	})
+	if err != nil {
+		return 0, fmt.Errorf("review: due count: %w", err)
+	}
+	return n, nil
+}
+
 // DueConstrained is Due kept to a session's training constraints (#147):
 // the first limit due tricks that fit, rather than the first limit due.
 func (s *ReviewService) DueConstrained(

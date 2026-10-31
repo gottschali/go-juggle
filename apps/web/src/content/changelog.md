@@ -7,6 +7,7 @@ Add an entry per release at the top, e.g.
 
 ## October 2026
 
+- **Reviews on the app's icon.** Installed on a phone or a computer, Go Juggle's icon shows how many tricks are due for review. With practice reminders on and nothing due, it shows a 1 on a day you haven't practiced yet.
 - **Notifications while the app is closed.** Turn them on under Profile → Settings → Reminders and notifications, in each browser you want them in. You choose an hour for a daily notification, sent only when tricks fall due for review (or, with practice reminders on, on a day you haven't practiced yet), and whether announcements come too. On an iPhone or iPad, add Go Juggle to your Home Screen first.
 - **Training constraints.** Keep a session to the tricks that fit today: at most five balls, nothing above a 5, only patterns with a 4 in them. Its review slots, the suggestions, the review queue and the trick pickers keep to them, and you can still log any trick. A routine carries its constraints into every plan made from it. See [training constraints](/help/constraints).
 - **Filter your tricks by pattern.** The trick library's Advanced filters: period (a range or specific periods, even or odd), the height range, the throw heights a pattern must use or leave out, async, sync, multiplex or passing, prime and excited, the multiplex size, and conditions on anything else about the pattern. Sync and multiplex tricks filter like any other.

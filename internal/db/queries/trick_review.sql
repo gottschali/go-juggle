@@ -55,6 +55,17 @@ WHERE r.user_id = sqlc.arg(user_id)
 ORDER BY r.due_at, t.difficulty NULLS LAST, t.num_props NULLS LAST
 LIMIT sqlc.arg(row_limit);
 
+-- name: CountDueTricksForReview :one
+-- How many tricks DueTricksForReview would list without a limit: the
+-- number on the app icon's badge (#104).
+SELECT COUNT(*)::bigint
+FROM trick_review r
+JOIN tricks t ON t.id = r.trick_id AND t.deleted_at IS NULL
+WHERE r.user_id = sqlc.arg(user_id)
+  AND NOT r.opted_out
+  AND r.interval_days IS NOT NULL
+  AND r.due_at <= sqlc.arg(at);
+
 -- name: CreateTrickReviewEvent :one
 INSERT INTO trick_review_event (id, user_id, trick_id, graded_at, grade, source, log_id, session_id, achieved, target, interval_days_after, ease_after, due_at_after, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
