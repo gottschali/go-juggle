@@ -15,6 +15,7 @@ Add an entry per release at the top, e.g.
 
 ## October 2026
 
+- **Announcements.** News about Go Juggle, like a new feature or planned downtime, shows in the bell at the top of the page until you dismiss it. Signed in, a dismissed announcement stays dismissed on all your devices.
 - **Failures say so.** When something you do can't be saved, a message in the corner says what didn't happen and why. Many actions used to fail without a word.
 - **A tidier generator.** Props, period and height range stay on the page; the throw heights, the prime, excited, single-orbit and repeats filters, multiplex and the result limit open from a Filters button, with a line beside it saying what they narrow the search to.
 - **Repeats count once.** A siteswap that repeats itself is the shorter pattern: 531531 is 531 and 33 is 3, so a trick saved as either is the same trick, and a siteswap's info shows the short form. The generator leaves repeats out unless you switch its Repeats filter to Include or Only.

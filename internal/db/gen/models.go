@@ -651,6 +651,23 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 	return string(ns.UserRole), nil
 }
 
+type Announcement struct {
+	ID        pgtype.UUID        `json:"id"`
+	Title     string             `json:"title"`
+	Body      string             `json:"body"`
+	Link      pgtype.Text        `json:"link"`
+	PublishAt pgtype.Timestamptz `json:"publish_at"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+	CreatedBy pgtype.UUID        `json:"created_by"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type AnnouncementDismissal struct {
+	UserID         pgtype.UUID        `json:"user_id"`
+	AnnouncementID pgtype.UUID        `json:"announcement_id"`
+	DismissedAt    pgtype.Timestamptz `json:"dismissed_at"`
+}
+
 type BuiltinSeed struct {
 	Name      string             `json:"name"`
 	Checksum  string             `json:"checksum"`

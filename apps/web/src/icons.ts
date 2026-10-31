@@ -80,8 +80,10 @@ export { CheckCircleIcon as ValidIcon } from '@phosphor-icons/react/dist/icons/C
 export { CheckCircleIcon as CompletedIcon } from '@phosphor-icons/react/dist/icons/CheckCircle'
 export { SealWarningIcon as InvalidIcon } from '@phosphor-icons/react/dist/icons/SealWarning'
 export { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
-/** The header's bell: notices waiting to be seen (a new version, a practice reminder). */
+/** The header's bell: notices waiting to be seen (a new version, a practice reminder, an announcement). */
 export { BellIcon as NotificationsIcon } from '@phosphor-icons/react/dist/icons/Bell'
+/** News the admins announced to everyone, in the header's notifications. */
+export { MegaphoneIcon as AnnouncementIcon } from '@phosphor-icons/react/dist/icons/Megaphone'
 export { ShieldCheckIcon as PrivacyIcon } from '@phosphor-icons/react/dist/icons/ShieldCheck'
 export { FlaskIcon as ExperimentalIcon } from '@phosphor-icons/react/dist/icons/Flask'
 

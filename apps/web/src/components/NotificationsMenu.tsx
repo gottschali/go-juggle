@@ -1,7 +1,5 @@
 import {
   ActionIcon,
-  Anchor,
-  Button,
   Divider,
   Group,
   Indicator,
@@ -9,146 +7,70 @@ import {
   Popover,
   Stack,
   Text,
-  ThemeIcon,
   Tooltip,
 } from '@mantine/core'
-import { Fragment, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { infoColor, notificationColor, streakColor } from '../colors'
+import { Fragment, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { notificationColor } from '../colors'
 import { useIsMobile } from '../hooks/useIsMobile'
-import { usePracticeReminder } from '../hooks/usePracticeReminder'
-import { useUpdateReady } from '../hooks/useUpdateReady'
-import { NotificationsIcon, ResetIcon, StreakIcon } from '../icons'
-import { applyUpdate } from '../lib/appUpdate'
+import { useNotices } from '../hooks/useNotices'
+import { NotificationsIcon } from '../icons'
+import type { Notice } from './notices'
 
 /** One notice in the list: an icon, what it says, and what can be done about it. */
-function Notice({
-  icon,
-  title,
-  children,
-  actions,
-}: {
-  icon: ReactNode
-  title: string
-  children: ReactNode
-  actions: ReactNode
-}) {
+function NoticeItem({ notice }: { notice: Notice }) {
   return (
     <Group align="flex-start" wrap="nowrap" gap="sm">
-      {icon}
-      <Stack gap={6} style={{ flex: 1 }}>
+      {notice.icon}
+      <Stack gap={6} style={{ flex: 1, minWidth: 0 }}>
         <Text size="sm" fw={600}>
-          {title}
+          {notice.title}
         </Text>
         <Text size="sm" component="div">
-          {children}
+          {notice.body}
         </Text>
-        <Group gap="xs">{actions}</Group>
+        <Group gap="xs">{notice.actions}</Group>
       </Stack>
     </Group>
   )
 }
 
 export type NotificationsMenuProps = {
-  /** A newer version is downloaded and waiting. */
-  updateReady: boolean
-  onReload: () => void
-  onDismissUpdate: () => void
-  /** The current streak while the practice reminder shows, else null. */
-  reminderStreak: number | null
-  onDismissReminder: () => void
+  /** What is waiting, in the order to list it; `notices.tsx` builds each kind. */
+  notices: Notice[]
 }
 
 /**
  * The header's bell: shown only while something is waiting (a new
- * version, a practice reminder), with their count on it, and the notices
- * with their actions behind it, in a popover (a bottom sheet on phones).
- * It replaces banners above the page, which took the page's space. Renders
- * nothing when there is nothing to say; `HeaderNotifications` wires it to
- * the app.
+ * version, a practice reminder, an announcement), with their count on it,
+ * and the notices with their actions behind it, in a popover (a bottom
+ * sheet on phones). It replaces banners above the page, which took the
+ * page's space. Renders nothing when there is nothing to say;
+ * `HeaderNotifications` wires it to the app. For a message about something
+ * that just happened (a save that failed), use a toast (`lib/notify.ts`)
+ * instead: those go away on their own.
  */
-export function NotificationsMenu({
-  updateReady,
-  onReload,
-  onDismissUpdate,
-  reminderStreak,
-  onDismissReminder,
-}: NotificationsMenuProps) {
+export function NotificationsMenu({ notices }: NotificationsMenuProps) {
   const [opened, setOpened] = useState(false)
   const mobile = useIsMobile()
   const close = () => setOpened(false)
 
-  const notices: { key: string; node: ReactNode }[] = []
-  if (updateReady)
-    notices.push({
-      key: 'update',
-      node: (
-        <Notice
-          icon={
-            <ThemeIcon variant="light" color={infoColor} radius="xl">
-              <ResetIcon size={16} />
-            </ThemeIcon>
-          }
-          title="A new version of Go Juggle is ready"
-          actions={
-            <>
-              <Button size="xs" leftSection={<ResetIcon size={14} />} onClick={onReload}>
-                Reload
-              </Button>
-              <Button size="xs" variant="default" onClick={onDismissUpdate}>
-                Later
-              </Button>
-            </>
-          }
-        >
-          Reload to switch to it. Anything unsaved on this page would be lost.
-        </Notice>
-      ),
-    })
-  if (reminderStreak !== null)
-    notices.push({
-      key: 'reminder',
-      node: (
-        <Notice
-          icon={
-            <ThemeIcon variant="light" color={streakColor} radius="xl">
-              <StreakIcon size={16} weight="fill" />
-            </ThemeIcon>
-          }
-          title={
-            reminderStreak > 0
-              ? `Keep your ${reminderStreak}-day streak going`
-              : 'Time to practice?'
-          }
-          actions={
-            <Button size="xs" variant="default" onClick={onDismissReminder}>
-              Dismiss for today
-            </Button>
-          }
-        >
-          You haven&apos;t practiced yet today.{' '}
-          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a router link (to, not href): Enter fires its click */}
-          <Anchor component={Link} to="/apps/practice-log" size="sm" onClick={close}>
-            Log a practice
-          </Anchor>{' '}
-          or count a run with the{' '}
-          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a router link (to, not href): Enter fires its click */}
-          <Anchor component={Link} to="/apps/audio" size="sm" onClick={close}>
-            Audio Counter
-          </Anchor>
-          .
-        </Notice>
-      ),
-    })
+  // Following a link in a notice goes to another page: the list closes.
+  const { pathname } = useLocation()
+  const [openedOn, setOpenedOn] = useState(pathname)
+  if (openedOn !== pathname) {
+    setOpenedOn(pathname)
+    setOpened(false)
+  }
 
   if (notices.length === 0) return null
   const label = `Notifications (${notices.length})`
   const list = (
     <Stack gap="sm">
-      {notices.map(({ key, node }, i) => (
-        <Fragment key={key}>
+      {notices.map((notice, i) => (
+        <Fragment key={notice.key}>
           {i > 0 ? <Divider /> : null}
-          {node}
+          <NoticeItem notice={notice} />
         </Fragment>
       ))}
     </Stack>
@@ -180,17 +102,7 @@ export function NotificationsMenu({
   )
 }
 
-/** The bell in the app's header, fed by the update watcher and the practice reminder. */
+/** The bell in the app's header, with everything `useNotices` gathers. */
 export function HeaderNotifications() {
-  const update = useUpdateReady()
-  const reminder = usePracticeReminder()
-  return (
-    <NotificationsMenu
-      updateReady={update.ready}
-      onReload={() => void applyUpdate()}
-      onDismissUpdate={update.dismiss}
-      reminderStreak={reminder.streak}
-      onDismissReminder={reminder.dismiss}
-    />
-  )
+  return <NotificationsMenu notices={useNotices()} />
 }

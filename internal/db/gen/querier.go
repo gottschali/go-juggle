@@ -17,6 +17,9 @@ type Querier interface {
 	ActiveDays(ctx context.Context, arg ActiveDaysParams) ([]pgtype.Date, error)
 	AddTrickListItem(ctx context.Context, arg AddTrickListItemParams) (TrickListItem, error)
 	AddTrickTag(ctx context.Context, arg AddTrickTagParams) (TrickTag, error)
+	// Every announcement, the latest to publish first, with its author and
+	// how many readers have dismissed it.
+	AdminListAnnouncements(ctx context.Context, rowLimit int32) ([]AdminListAnnouncementsRow, error)
 	// Feedback newest first, the open ones only unless include_resolved, with
 	// the sender's account where there is one.
 	AdminListFeedback(ctx context.Context, arg AdminListFeedbackParams) ([]AdminListFeedbackRow, error)
@@ -51,6 +54,7 @@ type Querier interface {
 	// what the target already has stays, the source's copy is dropped.
 	CopyTrickTagsTo(ctx context.Context, arg CopyTrickTagsToParams) error
 	CountTrickReviewEvents(ctx context.Context, arg CountTrickReviewEventsParams) (int64, error)
+	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (Announcement, error)
 	CreateFeedback(ctx context.Context, arg CreateFeedbackParams) (Feedback, error)
 	CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, error)
 	CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error)
@@ -79,6 +83,7 @@ type Querier interface {
 	// is whichever is larger of the ended sessions' lengths and the logged
 	// durations, since a session usually contains its duration logs.
 	DailyActivity(ctx context.Context, arg DailyActivityParams) ([]DailyActivityRow, error)
+	DeleteAnnouncement(ctx context.Context, id pgtype.UUID) (int64, error)
 	// Removes the built-in facts the data no longer has.
 	DeleteBuiltinTriviaExcept(ctx context.Context, keep []string) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) error
@@ -95,6 +100,9 @@ type Querier interface {
 	DeleteTrivia(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteUser(ctx context.Context, id pgtype.UUID) error
 	DeleteUserSessions(ctx context.Context, userID pgtype.UUID) error
+	// Dismissing one already dismissed, or gone, is not an error: either way
+	// the reader no longer sees it.
+	DismissAnnouncement(ctx context.Context, arg DismissAnnouncementParams) error
 	// The target's deleted items in the lists the source is live in, which
 	// would otherwise block moving the source's item there (the key is
 	// (list, trick), tombstones included).
@@ -174,6 +182,9 @@ type Querier interface {
 	// A user's library: their own lists, the public lists they follow, and the
 	// built-in ones, own first. is_built_in marks the system account's lists.
 	ListLibraryTrickLists(ctx context.Context, userID pgtype.UUID) ([]ListLibraryTrickListsRow, error)
+	// The announcements published by now and not yet expired, newest first,
+	// leaving out those the user dismissed (none for a visitor: a null user).
+	ListLiveAnnouncements(ctx context.Context, arg ListLiveAnnouncementsParams) ([]Announcement, error)
 	// Every user's live goals on a trick, achieved ones first, so merging
 	// keeps an achieved goal over an equal open one.
 	ListLiveGoalsOfTrick(ctx context.Context, trickID pgtype.UUID) ([]Goal, error)

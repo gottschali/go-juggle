@@ -53,6 +53,8 @@ export const neutralColor: MantineColor = 'gray'
 export const notificationColor: MantineColor = 'red'
 /** Information: a notice that needs no action. */
 export const infoColor: MantineColor = 'blue'
+/** News the admins announced, in the header's notifications. */
+export const announcementColor: MantineColor = 'grape'
 /** A highlighted value or the selected item, in the app's accent. */
 export const accentColor: MantineColor = 'blue'
 /** The text shade of warningColor, readable on the page (see readableTextVariables). */

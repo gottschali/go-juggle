@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/admin/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List every announcement: scheduled, live and expired */
+        get: operations["list-admin-announcements"];
+        put?: never;
+        /** Announce something to everyone using the app */
+        post: operations["create-announcement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/announcements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw an announcement */
+        delete: operations["delete-announcement"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/feedback": {
         parameters: {
             query?: never;
@@ -102,6 +137,40 @@ export interface paths {
         put?: never;
         /** Give an account a new password */
         post: operations["reset-user-password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the announcements showing now */
+        get: operations["list-announcements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/announcements/{id}/dismissed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Dismiss an announcement on every device */
+        put: operations["dismiss-announcement"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1880,6 +1949,26 @@ export interface components {
              */
             toTrickId: string;
         };
+        AdminAnnouncementBody: {
+            /** @description The admin who wrote it, unless the account is gone */
+            author: string | null;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: int64
+             * @description How many signed-in readers dismissed it
+             */
+            dismissals: number;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: uuid */
+            id: string;
+            link: string | null;
+            /** Format: date-time */
+            publishAt: string;
+            title: string;
+        };
         AdminFeedbackBody: {
             /** Format: date-time */
             createdAt: string;
@@ -1958,6 +2047,52 @@ export interface components {
             /** Format: int64 */
             tricks: number;
             username: string;
+        };
+        AnnouncementBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AnnouncementBody.json
+             */
+            readonly $schema?: string;
+            /** @description Plain text; may be empty when the title says it all */
+            body: string;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description Where Read more goes: a path in the app or an http(s) URL */
+            link: string | null;
+            /** Format: date-time */
+            publishAt: string;
+            title: string;
+        };
+        AnnouncementCreateBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/AnnouncementCreateBody.json
+             */
+            readonly $schema?: string;
+            body: string;
+            /**
+             * Format: date-time
+             * @description When it stops showing; never if left out
+             */
+            expiresAt?: string;
+            /**
+             * Format: uuid
+             * @description Client-generated UUIDv7
+             */
+            id: string;
+            /** @description A path in the app (/changelog) or an http(s) URL */
+            link?: string;
+            /**
+             * Format: date-time
+             * @description When it starts showing; now if left out
+             */
+            publishAt?: string;
+            title: string;
         };
         AttachSessionLogsRequest: {
             /**
@@ -4218,6 +4353,99 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "list-admin-announcements": {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAnnouncementBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "create-announcement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementCreateBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-announcement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "list-admin-feedback": {
         parameters: {
             query?: {
@@ -4448,6 +4676,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PasswordBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "dismiss-announcement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

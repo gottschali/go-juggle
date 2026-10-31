@@ -29,6 +29,7 @@ import {
   type AdminUser,
 } from '../api/admin'
 import { errorMessage } from '../api/auth'
+import { AdminAnnouncements } from '../components/AdminAnnouncements'
 import { TimeBarChart } from '../components/charts/TimeBarChart'
 import { ResponsiveDataTable } from '../components/ResponsiveDataTable'
 import { useCurrentUser } from '../hooks/useCurrentUser'
@@ -437,7 +438,8 @@ function Feedback() {
 }
 
 /**
- * The admin panel: account statistics, feedback, and actions on accounts.
+ * The admin panel: account statistics, feedback, announcements, and
+ * actions on accounts.
  * Only for admins; the API refuses everyone else too.
  */
 export default function AdminPage() {
@@ -459,6 +461,7 @@ export default function AdminPage() {
       </Group>
       <Stats />
       <Feedback />
+      <AdminAnnouncements />
       <Users selfId={me.id} />
     </Stack>
   )
