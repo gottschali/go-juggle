@@ -5,7 +5,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/google/go-cmp/cmp"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -15,10 +18,7 @@ import (
 func primeViaGenerator(t *testing.T, params GenerateParams) []string {
 	t.Helper()
 	params.Filters = ""
-	res, err := NewSiteswapService().GeneratePatterns(params)
-	if err != nil {
-		t.Fatalf("GeneratePatterns(%+v): %v", params, err)
-	}
+	res := must.OK(NewSiteswapService().GeneratePatterns(params))(t, "GeneratePatterns(%+v)", params)
 	notations := make([]string, 0, len(res.Siteswaps))
 	for _, ss := range res.Siteswaps {
 		if ss.IsPrime {
@@ -31,20 +31,13 @@ func primeViaGenerator(t *testing.T, params GenerateParams) []string {
 
 func generatedNotations(t *testing.T, params GenerateParams) []string {
 	t.Helper()
-	res, err := NewSiteswapService().GeneratePatterns(params)
-	if err != nil {
-		t.Fatalf("GeneratePatterns(%+v): %v", params, err)
-	}
+	res := must.OK(NewSiteswapService().GeneratePatterns(params))(t, "GeneratePatterns(%+v)", params)
 	notations := make([]string, 0, len(res.Siteswaps))
 	for _, ss := range res.Siteswaps {
-		if !ss.IsPrime {
-			t.Errorf("prime-only search returned the composite pattern %s", ss.Notation)
-		}
+		assert.True(t, ss.IsPrime, "prime-only search returned the composite pattern %s", ss.Notation)
 		notations = append(notations, ss.Notation)
 	}
-	if res.Count != len(res.Siteswaps) {
-		t.Errorf("Count = %d, but %d siteswaps returned", res.Count, len(res.Siteswaps))
-	}
+	assert.Equal(t, len(res.Siteswaps), res.Count)
 	slices.Sort(notations)
 	return notations
 }
@@ -76,13 +69,9 @@ func TestPrimeOnlyMatchesGenerator(t *testing.T) {
 			params := tc.params
 			params.Filters = "prime=only"
 			want := primeViaGenerator(t, tc.params)
-			if len(want) == 0 {
-				t.Fatal("the reference found no prime patterns, so this case proves nothing")
-			}
+			require.NotEmpty(t, want, "the reference found no prime patterns, so this case proves nothing")
 			got := generatedNotations(t, params)
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("prime patterns differ (-generator +service):\n%s", diff)
-			}
+			assert.Equal(t, want, got)
 		})
 	}
 }
@@ -104,14 +93,12 @@ func TestPrimeOnlyFindsNothing(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if want := primeViaGenerator(t, tc.params); len(want) != 0 {
-				t.Fatalf("the reference found %v, so this is not an empty case", want)
-			}
+			want := primeViaGenerator(t, tc.params)
+			require.Empty(t, want)
 			params := tc.params
 			params.Filters = "prime=only"
-			if got := generatedNotations(t, params); len(got) != 0 {
-				t.Errorf("expected no patterns, got %v", got)
-			}
+			got := generatedNotations(t, params)
+			assert.Empty(t, got)
 		})
 	}
 }
@@ -139,16 +126,12 @@ func TestPrimeOnlyWithOtherFilters(t *testing.T) {
 				}
 			}
 			slices.Sort(want)
-			if len(want) == 0 {
-				t.Fatal("the reference found no patterns, so this case proves nothing")
-			}
+			require.NotEmpty(t, want, "the reference found no patterns, so this case proves nothing")
 
 			params := base
 			params.Filters = tc.filters
 			got := generatedNotations(t, params)
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("filtered patterns differ (-generator +service):\n%s", diff)
-			}
+			assert.Equal(t, want, got)
 		})
 	}
 }
@@ -156,10 +139,7 @@ func TestPrimeOnlyWithOtherFilters(t *testing.T) {
 func primeViaGeneratorFull(t *testing.T, params GenerateParams) []*siteswap.Siteswap {
 	t.Helper()
 	params.Filters = ""
-	res, err := NewSiteswapService().GeneratePatterns(params)
-	if err != nil {
-		t.Fatalf("GeneratePatterns(%+v): %v", params, err)
-	}
+	res := must.OK(NewSiteswapService().GeneratePatterns(params))(t, "GeneratePatterns(%+v)", params)
 	var prime []*siteswap.Siteswap
 	for _, ss := range res.Siteswaps {
 		if ss.IsPrime {
@@ -199,14 +179,9 @@ func TestPrimeSearchRouting(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			filters, err := ParseFilter(tc.filters)
-			if err != nil {
-				t.Fatalf("ParseFilter(%q): %v", tc.filters, err)
-			}
+			filters := must.OK(ParseFilter(tc.filters))(t, "ParseFilter(%q)", tc.filters)
 			_, got := primeSearchFor(tc.props, tc.maxHeight, tc.minPeriod, tc.maxPeriod, allowed, filters)
-			if got != tc.want {
-				t.Errorf("primeSearchFor(...) = %v, want %v", got, tc.want)
-			}
+			assert.Equal(t, tc.want, got)
 		})
 	}
 }
@@ -214,10 +189,7 @@ func TestPrimeSearchRouting(t *testing.T) {
 // TestPrimeSearchRoutingRejectsBadParams checks that impossible parameters stay
 // with the generator, which owns the error messages for them.
 func TestPrimeSearchRoutingRejectsBadParams(t *testing.T) {
-	filters, err := ParseFilter("prime=only")
-	if err != nil {
-		t.Fatalf("ParseFilter: %v", err)
-	}
+	filters := must.OK(ParseFilter("prime=only"))(t, "ParseFilter")
 	for _, tc := range []struct {
 		props     int
 		maxHeight siteswap.Height
@@ -228,9 +200,8 @@ func TestPrimeSearchRoutingRejectsBadParams(t *testing.T) {
 		{3, siteswap.MaxThrowHeight + 1},
 	} {
 		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
-			if _, ok := primeSearchFor(tc.props, tc.maxHeight, 6, 6, nil, filters); ok {
-				t.Error("expected the generator to handle these parameters")
-			}
+			_, ok := primeSearchFor(tc.props, tc.maxHeight, 6, 6, nil, filters)
+			assert.False(t, ok, "expected the generator to handle these parameters")
 		})
 	}
 }

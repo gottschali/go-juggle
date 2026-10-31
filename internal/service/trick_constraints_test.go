@@ -2,10 +2,14 @@ package service
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
 	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // constraintsCases is testdata/trick_constraints_cases.json, which
@@ -46,13 +50,9 @@ type constraintsCases struct {
 func loadConstraintsCases(t *testing.T) constraintsCases {
 	t.Helper()
 	raw, err := os.ReadFile("testdata/trick_constraints_cases.json")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	var cases constraintsCases
-	if err := json.Unmarshal(raw, &cases); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, json.Unmarshal(raw, &cases))
 	return cases
 }
 
@@ -84,9 +84,7 @@ func TestTrickConstraintsSharedCases(t *testing.T) {
 			slices.Sort(kept)
 			want := slices.Clone(tc.Keep)
 			slices.Sort(want)
-			if !slices.Equal(kept, want) {
-				t.Errorf("kept %v, want %v", kept, want)
-			}
+			assert.Equal(t, want, kept)
 		})
 	}
 }
@@ -100,9 +98,7 @@ func TestPatternFieldsMatchTheSharedList(t *testing.T) {
 	slices.Sort(keys)
 	want := slices.Clone(cases.Fields)
 	slices.Sort(want)
-	if !slices.Equal(keys, want) {
-		t.Errorf("patternFields = %v, shared list = %v", keys, want)
-	}
+	assert.Equal(t, want, keys)
 }
 
 func TestTrickConstraintsValidate(t *testing.T) {
@@ -110,21 +106,19 @@ func TestTrickConstraintsValidate(t *testing.T) {
 		Difficulty: []int{1, 10},
 		Pattern:    PatternConstraints{Period: PeriodConstraint{Mode: "range", Range: []int{1, 12}, Parity: "any"}},
 	}
-	if err := base.Validate(); err != nil {
-		t.Fatalf("valid constraints: %v", err)
-	}
+	err := base.Validate()
+	require.NoError(t, err, "valid constraints")
 	bad := []func(c *TrickConstraints){
 		func(c *TrickConstraints) { c.Pattern.Modes = map[string]string{"period": "only"} },
 		func(c *TrickConstraints) { c.Pattern.Modes = map[string]string{"prime": "maybe"} },
 		func(c *TrickConstraints) { c.Pattern.Heights = map[string]string{"x": "must"} },
 		func(c *TrickConstraints) { c.Pattern.Custom = []PatternCondition{{Field: "nope", Op: "=", Value: 1}} },
 	}
-	for i, mutate := range bad {
+	for _, mutate := range bad {
 		c := base
 		mutate(&c)
-		if err := c.Validate(); !errors.Is(err, ErrInvalidConstraints) {
-			t.Errorf("case %d: Validate = %v, want ErrInvalidConstraints", i, err)
-		}
+		err := c.Validate()
+		require.ErrorIs(t, err, ErrInvalidConstraints)
 	}
 }
 
@@ -133,17 +127,14 @@ func TestConstraintsJSONStoresNoneAsNull(t *testing.T) {
 		Period: PeriodConstraint{Mode: "range", Range: []int{1, 12}, Parity: "any"},
 		Modes:  map[string]string{"prime": "include"},
 	}}
-	if raw, err := constraintsJSON(&none); err != nil || raw != nil {
-		t.Errorf("constraints that keep nothing out = %s, %v; want NULL", raw, err)
-	}
+	raw, err := constraintsJSON(&none)
+	require.NoError(t, err)
+	assert.Nil(t, raw, "constraints that keep nothing out = %s, %v; want NULL", raw, err)
 	some := none
 	some.Props = []int{3}
-	raw, err := constraintsJSON(&some)
-	if err != nil || raw == nil {
-		t.Fatalf("constraintsJSON = %s, %v", raw, err)
-	}
+	raw = must.OK(constraintsJSON(&some))(t, "constraintsJSON = %s", raw)
+	require.NotNil(t, raw, "constraintsJSON = %s, %v", raw, err)
 	back, err := ParseConstraints(raw)
-	if err != nil || !slices.Equal(back.Props, []int{3}) {
-		t.Errorf("round trip = %+v, %v", back, err)
-	}
+	require.NoError(t, err, "round trip = %+v", back)
+	assert.Equal(t, []int{3}, back.Props, "round trip = %+v, %v", back, err)
 }

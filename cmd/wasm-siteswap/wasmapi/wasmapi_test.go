@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/gottschali/go-juggle/internal/service"
 )
 
@@ -46,8 +48,6 @@ func TestDeclaredMethodsExist(t *testing.T) {
 		}
 	}
 	for method := range ServerOnly {
-		if !methods[method] {
-			t.Errorf("wasmapi.ServerOnly lists service method %s, which does not exist", method)
-		}
+		assert.True(t, methods[method])
 	}
 }

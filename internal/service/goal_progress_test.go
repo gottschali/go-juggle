@@ -5,16 +5,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func num(t *testing.T, f float64) pgtype.Numeric {
 	t.Helper()
-	n, err := numericFromFloat64(f)
-	if err != nil {
-		t.Fatal(err)
-	}
+	n := must.OK(numericFromFloat64(f))(t)
 	return n
 }
 
@@ -66,49 +66,45 @@ func TestGoalProgress(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := goalProgress(tt.goal, tt.stats, tt.rate)
-			if math.Abs(got.Progress-tt.wantProgress) > 1e-9 || got.Achieved != tt.wantAchieved {
-				t.Errorf("progress, achieved = %v, %v; want %v, %v", got.Progress, got.Achieved, tt.wantProgress, tt.wantAchieved)
-			}
+			assert.LessOrEqual(t, math.Abs(got.Progress-tt.wantProgress), 1e-9, "progress, achieved = %v, %v; want %v, %v", got.Progress, got.Achieved, tt.wantProgress, tt.wantAchieved)
+			assert.Equal(t, tt.wantAchieved, got.Achieved, "progress, achieved = %v, %v; want %v, %v", got.Progress, got.Achieved, tt.wantProgress, tt.wantAchieved)
 			if (got.Current == nil) != (tt.wantCurrent == nil) || (got.Current != nil && *got.Current != *tt.wantCurrent) {
 				t.Errorf("current = %v, want %v", got.Current, tt.wantCurrent)
 			}
-			if got.Estimated != tt.wantEstimated {
-				t.Errorf("estimated = %v, want %v", got.Estimated, tt.wantEstimated)
-			}
+			assert.Equal(t, tt.wantEstimated, got.Estimated)
 		})
 	}
 
 	// Marked achieved by hand counts even without a log backing it.
 	marked := goal(dbgen.GoalStatBest, 100)
 	marked.AchievedAt = pgtype.Timestamptz{Valid: true}
-	if got := goalProgress(marked, nil, 0); !got.Achieved || got.Progress != 1 {
-		t.Errorf("marked achieved = %+v, want achieved with progress 1", got)
-	}
+	got := goalProgress(marked, nil, 0)
+	assert.True(t, got.Achieved)
+	assert.InDelta(t, 1, got.Progress, 1e-9)
 
 	// A custom goal ignores the logs: only ticking it off achieves it.
 	custom := dbgen.Goal{Description: pgtype.Text{String: "PLZ Challenge 1663", Valid: true}}
-	if got := goalProgress(custom, catches(1000, 500, 5000), 0); got.Achieved || got.Progress != 0 || got.Current != nil {
-		t.Errorf("custom goal with logs = %+v, want open with no current value", got)
-	}
+	got = goalProgress(custom, catches(1000, 500, 5000), 0)
+	assert.False(t, got.Achieved)
+	assert.InDelta(t, 0, got.Progress, 1e-9)
+	assert.Nil(t, got.Current)
 	custom.AchievedAt = pgtype.Timestamptz{Valid: true}
-	if got := goalProgress(custom, nil, 0); !got.Achieved || got.Progress != 1 {
-		t.Errorf("ticked custom goal = %+v, want achieved with progress 1", got)
-	}
+	got = goalProgress(custom, nil, 0)
+	assert.True(t, got.Achieved)
+	assert.InDelta(t, 1, got.Progress, 1e-9)
 }
 
 // The example from the projects feature: two goals of 100 catches, with
 // 140 and 50 caught, are half complete in total but 75% of the way there.
 func TestGoalCompletion(t *testing.T) {
 	c := goalCompletion([]GoalView{{Achieved: true, Progress: 1}, {Progress: 0.5}})
-	if c.Total != 0.5 || c.Relative != 0.75 || c.Completed() {
-		t.Errorf("completion = %+v (completed %v), want total 0.5, relative 0.75, not completed", c, c.Completed())
-	}
-	if done := goalCompletion([]GoalView{{Achieved: true, Progress: 1}}); !done.Completed() {
-		t.Errorf("all goals achieved should complete the project: %+v", done)
-	}
-	if empty := goalCompletion(nil); empty.Completed() {
-		t.Error("a project without goals isn't completed")
-	}
+	assert.InDelta(t, 0.5, c.Total, 1e-9, "completion = %+v (completed %v), want total 0.5, relative 0.75, not completed", c, c.Completed())
+	assert.InDelta(t, 0.75, c.Relative, 1e-9, "completion = %+v (completed %v), want total 0.5, relative 0.75, not completed", c, c.Completed())
+	assert.False(t, c.Completed())
+	done := goalCompletion([]GoalView{{Achieved: true, Progress: 1}})
+	assert.True(t, done.Completed())
+	empty := goalCompletion(nil)
+	assert.False(t, empty.Completed(), "a project without goals isn't completed")
 }
 
 func TestAchievedSince(t *testing.T) {
@@ -142,9 +138,8 @@ func TestAchievedSince(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, ok := achievedSince(tt.goal, logs, 0)
-			if ok != tt.wantOK || !got.Equal(tt.want) {
-				t.Errorf("achievedSince = %v, %v; want %v, %v", got, ok, tt.want, tt.wantOK)
-			}
+			assert.Equal(t, tt.wantOK, ok, "achievedSince = %v, %v; want %v, %v", got, ok, tt.want, tt.wantOK)
+			assert.True(t, got.Equal(tt.want), "achievedSince = %v, %v; want %v, %v", got, ok, tt.want, tt.wantOK)
 		})
 	}
 }
@@ -171,10 +166,9 @@ func TestAchievedSinceOtherMetric(t *testing.T) {
 		log(2, dbgen.MetricDuration, 8),
 		log(3, dbgen.MetricDuration, 60),
 	}
-	if got, ok := achievedSince(goal, logs, 160); !ok || !got.Equal(day(3)) {
-		t.Errorf("achievedSince with a rate = %v, %v; want %v, true", got, ok, day(3))
-	}
-	if _, ok := achievedSince(goal, logs, 0); ok {
-		t.Error("without a rate the duration logs say nothing about a catches goal")
-	}
+	got, ok := achievedSince(goal, logs, 160)
+	assert.True(t, ok, "achievedSince with a rate = %v, %v; want %v, true", got, ok, day(3))
+	assert.True(t, got.Equal(day(3)), "achievedSince with a rate = %v, %v; want %v, true", got, ok, day(3))
+	_, ok = achievedSince(goal, logs, 0)
+	assert.False(t, ok, "without a rate the duration logs say nothing about a catches goal")
 }

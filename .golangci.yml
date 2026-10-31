@@ -21,6 +21,7 @@ linters:
     - unconvert
     - whitespace
     - modernize
+    - testifylint
   exclusions:
     warn-unused: true
     generated: lax

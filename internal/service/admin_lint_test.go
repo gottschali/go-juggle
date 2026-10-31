@@ -8,6 +8,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // adminMethodsWithoutRoleCheck are methods on AdminService that do not need
@@ -23,10 +27,7 @@ var adminMethodsWithoutRoleCheck = map[string]string{}
 // AdminService gates itself on IsAdmin.
 func TestAdminServiceMethodsCheckRole(t *testing.T) {
 	methods := adminServiceMethods(t)
-	if len(methods) == 0 {
-		t.Fatal("found no AdminService methods: the AST walk in this file has " +
-			"probably stopped matching how they are declared")
-	}
+	require.NotEmpty(t, methods)
 	for name, checks := range methods {
 		reason, exempt := adminMethodsWithoutRoleCheck[name]
 		switch {
@@ -160,23 +161,16 @@ func isQueryReceiver(e ast.Expr) bool {
 func parsePackageFiles(t *testing.T, fset *token.FileSet) map[string]*ast.File {
 	t.Helper()
 	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatalf("read package directory: %v", err)
-	}
+	require.NoError(t, err, "read package directory")
 	files := map[string]*ast.File{}
 	for _, e := range entries {
 		name := e.Name()
 		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(fset, name, nil, 0)
-		if err != nil {
-			t.Fatalf("parse %s: %v", name, err)
-		}
+		file := must.OK(parser.ParseFile(fset, name, nil, 0))(t, "parse %s", name)
 		files[name] = file
 	}
-	if len(files) == 0 {
-		t.Fatal("no Go files found to lint")
-	}
+	require.NotEmpty(t, files, "no Go files found to lint")
 	return files
 }

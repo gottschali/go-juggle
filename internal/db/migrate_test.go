@@ -12,8 +12,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/gottschali/go-juggle/internal/db"
 	"github.com/gottschali/go-juggle/internal/db/dbtest"
+	"github.com/gottschali/go-juggle/internal/must"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
@@ -27,18 +31,12 @@ func TestMain(m *testing.M) { os.Exit(dbtest.Main(m)) }
 func TestMigrationVersionsUnique(t *testing.T) {
 	// sql.Open doesn't connect, so no Postgres is needed here.
 	sqlDB, err := sql.Open("pgx", "")
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
+	require.NoError(t, err, "open")
 	defer func() {
-		if err := sqlDB.Close(); err != nil {
-			t.Errorf("close: %v", err)
-		}
+		require.NoError(t, sqlDB.Close(), "close")
 	}()
 
-	if _, err := db.NewMigrationProvider(sqlDB); err != nil {
-		t.Fatal(err)
-	}
+	must.OK(db.NewMigrationProvider(sqlDB))(t)
 }
 
 // TestMigrate checks the migrations against a real Postgres (gated on
@@ -49,9 +47,8 @@ func TestMigrate(t *testing.T) {
 
 	// Running again should be a no-op, not an error: startup calls this on
 	// every boot, including when nothing changed.
-	if err := db.Migrate(context.Background(), sqlDB); err != nil {
-		t.Fatalf("Migrate (second run): %v", err)
-	}
+	err := db.Migrate(context.Background(), sqlDB)
+	require.NoError(t, err, "Migrate (second run)")
 
 	wantTables := []string{
 		"users", "sessions",
@@ -63,12 +60,8 @@ func TestMigrate(t *testing.T) {
 	const q = `SELECT count(*) FROM information_schema.tables WHERE table_name = $1`
 	for _, table := range wantTables {
 		var count int
-		if err := sqlDB.QueryRow(q, table).Scan(&count); err != nil {
-			t.Fatalf("verify %s exists: %v", table, err)
-		}
-		if count != 1 {
-			t.Errorf("expected table %s to exist after migration, got count=%d", table, count)
-		}
+		require.NoError(t, sqlDB.QueryRow(q, table).Scan(&count), "verify %s exists", table)
+		assert.Equal(t, 1, count, "expected table %s to exist after migration, got count=%d", table, count)
 	}
 }
 
@@ -87,24 +80,15 @@ func TestMigrationsReverse(t *testing.T) {
 	sqlDB := scratchDatabase(t, dsn)
 
 	provider, err := db.NewMigrationProvider(sqlDB)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	for _, source := range provider.ListSources() {
 		before := schemaSnapshot(t, sqlDB)
-		if _, err := provider.UpByOne(ctx); err != nil {
-			t.Fatalf("up %s: %v", filepath.Base(source.Path), err)
-		}
-		if _, err := provider.Down(ctx); err != nil {
-			t.Fatalf("down %s: %v", filepath.Base(source.Path), err)
-		}
-		if after := schemaSnapshot(t, sqlDB); after != before {
-			t.Fatalf("%s: Down does not undo Up; the schema differs:\n%s",
-				filepath.Base(source.Path), lineDiff(before, after))
-		}
-		if _, err := provider.UpByOne(ctx); err != nil {
-			t.Fatalf("up %s again after its down: %v", filepath.Base(source.Path), err)
-		}
+		_, err := provider.UpByOne(ctx)
+		require.NoError(t, err, "up %s", filepath.Base(source.Path))
+		must.OK(provider.Down(ctx))(t, "down %s", filepath.Base(source.Path))
+		after := schemaSnapshot(t, sqlDB)
+		require.Equal(t, before, after, "%s: Down does not undo Up; the schema differs:\n%s", filepath.Base(source.Path), lineDiff(before, after))
+		must.OK(provider.UpByOne(ctx))(t, "up %s again after its down", filepath.Base(source.Path))
 	}
 }
 
@@ -113,30 +97,19 @@ func TestMigrationsReverse(t *testing.T) {
 func scratchDatabase(t *testing.T, dsn string) *sql.DB {
 	t.Helper()
 	admin, err := sql.Open("pgx", dsn)
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
+	require.NoError(t, err, "open")
 	t.Cleanup(func() { _ = admin.Close() })
 
 	name := fmt.Sprintf("juggle_migrations_%d", time.Now().UnixNano())
-	if _, err := admin.Exec("CREATE DATABASE " + name); err != nil {
-		t.Fatalf("create %s: %v", name, err)
-	}
+	must.OK(admin.Exec("CREATE DATABASE "+name))(t, "create %s", name)
 	t.Cleanup(func() {
-		if _, err := admin.Exec("DROP DATABASE " + name + " WITH (FORCE)"); err != nil {
-			t.Errorf("drop %s: %v", name, err)
-		}
+		must.OK(admin.Exec("DROP DATABASE "+name+" WITH (FORCE)"))(t, "drop %s", name)
 	})
 
 	u, err := url.Parse(dsn)
-	if err != nil {
-		t.Fatalf("parse DATABASE_URL: %v", err)
-	}
+	require.NoError(t, err, "parse DATABASE_URL")
 	u.Path = "/" + name
-	db, err := sql.Open("pgx", u.String())
-	if err != nil {
-		t.Fatalf("open %s: %v", name, err)
-	}
+	db := must.OK(sql.Open("pgx", u.String()))(t, "open %s", name)
 	t.Cleanup(func() { _ = db.Close() })
 	return db
 }
@@ -174,21 +147,15 @@ SELECT format('trigger %s', pg_get_triggerdef(tr.oid))
 FROM pg_trigger tr JOIN pg_class c ON c.oid = tr.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND NOT tr.tgisinternal`
 	rows, err := db.Query(q)
-	if err != nil {
-		t.Fatalf("snapshot schema: %v", err)
-	}
+	require.NoError(t, err, "snapshot schema")
 	defer func() { _ = rows.Close() }()
 	var lines []string
 	for rows.Next() {
 		var line string
-		if err := rows.Scan(&line); err != nil {
-			t.Fatalf("snapshot schema: %v", err)
-		}
+		require.NoError(t, rows.Scan(&line), "snapshot schema")
 		lines = append(lines, line)
 	}
-	if err := rows.Err(); err != nil {
-		t.Fatalf("snapshot schema: %v", err)
-	}
+	require.NoError(t, rows.Err(), "snapshot schema")
 	sort.Strings(lines)
 	return strings.Join(lines, "\n")
 }

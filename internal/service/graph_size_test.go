@@ -6,6 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -34,14 +39,11 @@ func TestGraphSizeGuard(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := siteswap.NumStates(tt.props, siteswap.Height(tt.height)); got != tt.states {
-				t.Errorf("NumStates(%d, %d) = %d, want %d", tt.props, tt.height, got, tt.states)
-			}
+			got := siteswap.NumStates(tt.props, siteswap.Height(tt.height))
+			assert.Equal(t, tt.states, got, "NumStates(%d, %d) = %d, want %d", tt.props, tt.height, got, tt.states)
 			err := checkGraphSize(tt.props, siteswap.Height(tt.height), tt.multiplex)
-			if rejected := errors.Is(err, ErrGraphTooLarge); rejected != tt.wantRejected {
-				t.Errorf("checkGraphSize(%d, %d, %d): rejected = %v, want %v (err = %v)",
-					tt.props, tt.height, tt.multiplex, rejected, tt.wantRejected, err)
-			}
+			rejected := errors.Is(err, ErrGraphTooLarge)
+			assert.Equal(t, tt.wantRejected, rejected, "checkGraphSize(%d, %d, %d): rejected = %v, want %v (err = %v)", tt.props, tt.height, tt.multiplex, rejected, tt.wantRejected, err)
 		})
 	}
 }
@@ -65,10 +67,8 @@ func TestDiagramSizeGuard(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := checkDiagramSize(tt.props, siteswap.Height(tt.height))
-			if rejected := errors.Is(err, ErrGraphTooLarge); rejected != tt.wantRejected {
-				t.Errorf("checkDiagramSize(%d, %d): rejected = %v, want %v (err = %v)",
-					tt.props, tt.height, rejected, tt.wantRejected, err)
-			}
+			rejected := errors.Is(err, ErrGraphTooLarge)
+			assert.Equal(t, tt.wantRejected, rejected, "checkDiagramSize(%d, %d): rejected = %v, want %v (err = %v)", tt.props, tt.height, rejected, tt.wantRejected, err)
 		})
 	}
 }
@@ -97,45 +97,31 @@ func TestBoundedEndpointsApplyTheGuard(t *testing.T) {
 	const okProps, okHeight = "3", "5"
 
 	t.Run("MakeGraphJSONBounded", func(t *testing.T) {
-		if _, err := s.MakeGraphJSONBounded(tooBigProps, tooBigHeight, "1"); !errors.Is(err, ErrGraphTooLarge) {
-			t.Errorf("oversized: err = %v, want ErrGraphTooLarge", err)
-		}
-		if _, err := s.MakeGraphJSONBounded(okProps, okHeight, "1"); err != nil {
-			t.Errorf("ordinary: err = %v, want nil", err)
-		}
+		_, err := s.MakeGraphJSONBounded(tooBigProps, tooBigHeight, "1")
+		require.ErrorIs(t, err, ErrGraphTooLarge)
+		must.OK(s.MakeGraphJSONBounded(okProps, okHeight, "1"))(t)
 	})
 	t.Run("MakeDiagramGridBounded", func(t *testing.T) {
-		if _, err := s.MakeDiagramGridBounded(tooBigProps, tooBigHeight); !errors.Is(err, ErrGraphTooLarge) {
-			t.Errorf("oversized: err = %v, want ErrGraphTooLarge", err)
-		}
-		if _, err := s.MakeDiagramGridBounded(okProps, okHeight); err != nil {
-			t.Errorf("ordinary: err = %v, want nil", err)
-		}
+		_, err := s.MakeDiagramGridBounded(tooBigProps, tooBigHeight)
+		require.ErrorIs(t, err, ErrGraphTooLarge)
+		must.OK(s.MakeDiagramGridBounded(okProps, okHeight))(t)
 	})
 	t.Run("MakeDiagramBounded", func(t *testing.T) {
-		if _, err := s.MakeDiagramBounded(DiagramParams{Props: tooBigProps, Height: tooBigHeight}); !errors.Is(err, ErrGraphTooLarge) {
-			t.Errorf("oversized: err = %v, want ErrGraphTooLarge", err)
-		}
-		if _, err := s.MakeDiagramBounded(DiagramParams{Props: okProps, Height: okHeight}); err != nil {
-			t.Errorf("ordinary: err = %v, want nil", err)
-		}
+		_, err := s.MakeDiagramBounded(DiagramParams{Props: tooBigProps, Height: tooBigHeight})
+		require.ErrorIs(t, err, ErrGraphTooLarge)
+		must.OK(s.MakeDiagramBounded(DiagramParams{Props: okProps, Height: okHeight}))(t)
 	})
 	t.Run("MakeDiagramPathBounded", func(t *testing.T) {
 		// The state count comes from the pattern's prop count: 'a' is a
 		// throw of 10, so this is a 10-prop pattern.
-		if _, err := s.MakeDiagramPathBounded("aaaaaaaaaa", tooBigHeight); !errors.Is(err, ErrGraphTooLarge) {
-			t.Errorf("oversized: err = %v, want ErrGraphTooLarge", err)
-		}
-		if _, err := s.MakeDiagramPathBounded("531", okHeight); err != nil {
-			t.Errorf("ordinary: err = %v, want nil", err)
-		}
+		_, err := s.MakeDiagramPathBounded("aaaaaaaaaa", tooBigHeight)
+		require.ErrorIs(t, err, ErrGraphTooLarge)
+		must.OK(s.MakeDiagramPathBounded("531", okHeight))(t)
 	})
 	t.Run("MakeGraphSVG", func(t *testing.T) {
 		// Refused before graphviz is reached, so this needs no dot binary.
 		_, err := s.MakeGraphSVG(context.Background(), "", tooBigProps, tooBigHeight, "1", false)
-		if !errors.Is(err, ErrGraphTooLarge) {
-			t.Errorf("oversized: err = %v, want ErrGraphTooLarge", err)
-		}
+		require.ErrorIs(t, err, ErrGraphTooLarge)
 	})
 }
 
@@ -154,9 +140,7 @@ func TestGenerateHonoursCancellation(t *testing.T) {
 		Height: "0-20",
 		Period: "1-12",
 	})
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("err = %v, want context.Canceled", err)
-	}
+	require.ErrorIs(t, err, context.Canceled)
 }
 
 // TestGenerateHonoursDeadline is the same for a deadline that expires
@@ -172,10 +156,7 @@ func TestGenerateHonoursDeadline(t *testing.T) {
 		Height: "0-20",
 		Period: "1-12",
 	})
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("err = %v, want context.DeadlineExceeded", err)
-	}
-	if elapsed := time.Since(start); elapsed > 10*time.Second {
-		t.Errorf("search took %v to notice the deadline", elapsed)
-	}
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	elapsed := time.Since(start)
+	assert.LessOrEqual(t, elapsed, 10*time.Second)
 }

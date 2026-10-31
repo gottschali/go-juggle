@@ -3,6 +3,11 @@ package siteswap
 import (
 	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // TSP Tests
@@ -21,10 +26,7 @@ func TestTSP(t *testing.T) {
 	g.AddEdge("B", "A", 4) // Direct B->A
 	g.AddEdge("C", "B", 1) // Direct C->B with low cost
 
-	path, err := g.tsp()
-	if err != nil {
-		t.Fatalf("TSP failed: %v", err)
-	}
+	path := must.OK(g.tsp())(t, "TSP failed")
 
 	t.Logf("TSP path: %v", path)
 
@@ -33,9 +35,7 @@ func TestTSP(t *testing.T) {
 		t.Errorf("Path too short: %v", path)
 	}
 
-	if path[0] != path[len(path)-1] {
-		t.Errorf("Path doesn't return to start: first=%v, last=%v", path[0], path[len(path)-1])
-	}
+	assert.Equal(t, path[len(path)-1], path[0])
 
 	// Check that all nodes are visited
 	visited := make(map[string]bool)
@@ -45,9 +45,7 @@ func TestTSP(t *testing.T) {
 
 	expectedNodes := []string{"A", "B", "C"}
 	for _, node := range expectedNodes {
-		if !visited[node] {
-			t.Errorf("Node %s not visited in path %v", node, path)
-		}
+		assert.True(t, visited[node], "Node %s not visited in path %v", node, path)
 	}
 }
 
@@ -55,15 +53,12 @@ func TestTSPSingleNode(t *testing.T) {
 	g := NewWeightedGraph[string]()
 	g.AddEdge("A", "A", 0) // self-loop
 
-	path, err := g.tsp()
-	if err != nil {
-		t.Fatalf("TSP failed for single node: %v", err)
-	}
+	path := must.OK(g.tsp())(t, "TSP failed for single node")
 
 	expected := []string{"A", "A"}
-	if len(path) != 2 || path[0] != "A" || path[1] != "A" {
-		t.Errorf("Expected %v, got %v", expected, path)
-	}
+	assert.Len(t, path, 2, "Expected %v, got %v", expected, path)
+	assert.Equal(t, "A", path[0], "Expected %v, got %v", expected, path)
+	assert.Equal(t, "A", path[1], "Expected %v, got %v", expected, path)
 }
 
 func TestTSPDisconnected(t *testing.T) {
@@ -73,9 +68,7 @@ func TestTSPDisconnected(t *testing.T) {
 	g.label("C") // Add C to the graph but no edges
 
 	_, err := g.tsp()
-	if err == nil {
-		t.Error("Expected error for disconnected graph")
-	}
+	require.Error(t, err, "Expected error for disconnected graph")
 }
 
 // Dijkstra Tests
@@ -102,21 +95,13 @@ func TestDijkstra(t *testing.T) {
 	}
 
 	for node, expected := range expectedDist {
-		if dist[node] != expected {
-			t.Errorf("Distance to %s: expected %d, got %d", node, expected, dist[node])
-		}
+		assert.Equal(t, expected, dist[node])
 	}
 
 	// Check predecessors for path reconstruction
-	if prev["B"] != "A" {
-		t.Errorf("Predecessor of B: expected A, got %v", prev["B"])
-	}
-	if prev["C"] != "B" {
-		t.Errorf("Predecessor of C: expected B, got %v", prev["C"])
-	}
-	if prev["D"] != "C" {
-		t.Errorf("Predecessor of D: expected C, got %v", prev["D"])
-	}
+	assert.Equal(t, "A", prev["B"])
+	assert.Equal(t, "B", prev["C"])
+	assert.Equal(t, "C", prev["D"])
 }
 
 func TestDijkstraDisconnected(t *testing.T) {
@@ -129,15 +114,9 @@ func TestDijkstraDisconnected(t *testing.T) {
 	dist, _ := g.Dijkstra("A")
 
 	// Check that unreachable nodes have distance -1
-	if dist["A"] != 0 {
-		t.Errorf("Distance to A: expected 0, got %d", dist["A"])
-	}
-	if dist["B"] != 1 {
-		t.Errorf("Distance to B: expected 1, got %d", dist["B"])
-	}
-	if dist["C"] != -1 {
-		t.Errorf("Distance to unreachable C: expected -1, got %d", dist["C"])
-	}
+	assert.Equal(t, 0, dist["A"])
+	assert.Equal(t, 1, dist["B"])
+	assert.Equal(t, -1, dist["C"])
 }
 
 func TestDijkstraSingleNode(t *testing.T) {
@@ -146,14 +125,10 @@ func TestDijkstraSingleNode(t *testing.T) {
 
 	dist, prev := g.Dijkstra("A")
 
-	if dist["A"] != 0 {
-		t.Errorf("Distance to self: expected 0, got %d", dist["A"])
-	}
+	assert.Equal(t, 0, dist["A"])
 
 	// prev["A"] should be zero value (empty string for string type)
-	if prev["A"] != "" {
-		t.Errorf("Predecessor of start node: expected empty, got %v", prev["A"])
-	}
+	assert.Empty(t, prev["A"])
 }
 
 func TestDijkstraWithSelfLoop(t *testing.T) {
@@ -165,116 +140,71 @@ func TestDijkstraWithSelfLoop(t *testing.T) {
 	dist, prev := g.Dijkstra("A")
 
 	// Distance to A should be 0 (starting point), not 5 (self-loop)
-	if dist["A"] != 0 {
-		t.Errorf("Distance to A: expected 0, got %d", dist["A"])
-	}
-	if dist["B"] != 2 {
-		t.Errorf("Distance to B: expected 2, got %d", dist["B"])
-	}
+	assert.Equal(t, 0, dist["A"])
+	assert.Equal(t, 2, dist["B"])
 
 	// Check that we don't use the self-loop
-	if prev["A"] != "" {
-		t.Errorf("Predecessor of start node: expected empty, got %v", prev["A"])
-	}
+	assert.Empty(t, prev["A"])
 }
 
 // JSON representation tests
 
 func TestStateGraphJSONForPattern(t *testing.T) {
-	ss, err := New("531")
-	if err != nil {
-		t.Fatalf("failed to parse pattern: %v", err)
-	}
+	ss := must.OK(New("531"))(t, "failed to parse pattern")
 	g := NewStateGraph(ss)
 	jg := g.JSON()
 
 	// The 531 pattern visits 3 distinct states with 3 transitions between them.
-	if len(jg.Nodes) != 3 {
-		t.Fatalf("expected 3 nodes for 531, got %d: %+v", len(jg.Nodes), jg.Nodes)
-	}
-	if len(jg.Edges) != 3 {
-		t.Fatalf("expected 3 edges for 531, got %d: %+v", len(jg.Edges), jg.Edges)
-	}
+	require.Len(t, jg.Nodes, 3)
+	require.Len(t, jg.Edges, 3)
 
 	for _, n := range jg.Nodes {
-		if n.ID == "" {
-			t.Errorf("node has empty ID: %+v", n)
-		}
-		if n.Label != n.ID {
-			t.Errorf("node label should default to ID: %+v", n)
-		}
-		if n.Props != 3 {
-			t.Errorf("expected 3 props per state for 531, got %d on %s", n.Props, n.ID)
-		}
+		assert.NotEmpty(t, n.ID)
+		assert.Equal(t, n.ID, n.Label)
+		assert.Equal(t, 3, n.Props, "expected 3 props per state for 531, got %d on %s", n.Props, n.ID)
 	}
 
 	wantLabels := []string{"5", "3", "1"}
 	gotLabels := make([]string, 0, len(jg.Edges))
 	for _, e := range jg.Edges {
-		if e.From == "" || e.To == "" {
-			t.Errorf("edge has empty endpoint: %+v", e)
-		}
-		if len(e.Throws) == 0 {
-			t.Errorf("edge has no throws: %+v", e)
-		}
+		assert.NotEmpty(t, e.From)
+		assert.NotEmpty(t, e.To)
+		assert.NotEmpty(t, e.Throws)
 		gotLabels = append(gotLabels, e.Label)
 	}
 	slices.Sort(wantLabels)
 	slices.Sort(gotLabels)
-	if !slices.Equal(wantLabels, gotLabels) {
-		t.Errorf("edge labels mismatch: want %v, got %v", wantLabels, gotLabels)
-	}
+	assert.Equal(t, wantLabels, gotLabels)
 }
 
 func TestStateGraphJSONFullGraph(t *testing.T) {
 	g := NewFullGraph(3, Height(5), 1)
 	jg := g.JSON()
 
-	if len(jg.Nodes) == 0 {
-		t.Fatal("expected non-empty nodes for full graph 3 props, height 5")
-	}
-	if len(jg.Edges) == 0 {
-		t.Fatal("expected non-empty edges for full graph 3 props, height 5")
-	}
+	require.NotEmpty(t, jg.Nodes, "expected non-empty nodes for full graph 3 props, height 5")
+	require.NotEmpty(t, jg.Edges, "expected non-empty edges for full graph 3 props, height 5")
 
 	nodeIDs := map[string]bool{}
 	for _, n := range jg.Nodes {
 		nodeIDs[n.ID] = true
-		if n.Props != 3 {
-			t.Errorf("expected 3 props per state, got %d on %s", n.Props, n.ID)
-		}
+		assert.Equal(t, 3, n.Props, "expected 3 props per state, got %d on %s", n.Props, n.ID)
 	}
 	for _, e := range jg.Edges {
-		if !nodeIDs[e.From] {
-			t.Errorf("edge references unknown source: %s", e.From)
-		}
-		if !nodeIDs[e.To] {
-			t.Errorf("edge references unknown target: %s", e.To)
-		}
-		if e.Label == "" {
-			t.Errorf("edge has empty label: %+v", e)
-		}
+		assert.True(t, nodeIDs[e.From])
+		assert.True(t, nodeIDs[e.To])
+		assert.NotEmpty(t, e.Label)
 	}
 }
 
 func TestStateGraphJSONCompressed(t *testing.T) {
-	ss, err := New("441")
-	if err != nil {
-		t.Fatalf("failed to parse pattern: %v", err)
-	}
+	ss := must.OK(New("441"))(t, "failed to parse pattern")
 	g := NewStateGraph(ss)
 	uncompressed := g.JSON()
 	g.CompressEdges()
 	compressed := g.JSON()
 
-	if len(compressed.Edges) > len(uncompressed.Edges) {
-		t.Errorf("compressed graph should not have more edges than uncompressed: %d vs %d",
-			len(compressed.Edges), len(uncompressed.Edges))
-	}
-	if len(compressed.Nodes) != len(uncompressed.Nodes) {
-		t.Errorf("compression should not change node count: %d vs %d",
-			len(compressed.Nodes), len(uncompressed.Nodes))
-	}
+	assert.LessOrEqual(t, len(compressed.Edges), len(uncompressed.Edges))
+	assert.Len(t, compressed.Nodes, len(uncompressed.Nodes))
 }
 
 func TestDijkstraMultipleEdges(t *testing.T) {
@@ -288,7 +218,5 @@ func TestDijkstraMultipleEdges(t *testing.T) {
 	dist, _ := g.Dijkstra("A")
 
 	// Should find the shortest edge A->B (weight 1)
-	if dist["B"] != 1 {
-		t.Errorf("Distance to B: expected 1, got %d", dist["B"])
-	}
+	assert.Equal(t, 1, dist["B"])
 }

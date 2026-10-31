@@ -4,6 +4,11 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 var graphParams = []struct {
@@ -18,10 +23,7 @@ func forEachGraph(t *testing.T, f func(t *testing.T, g *primeGraph)) {
 	t.Helper()
 	for _, p := range graphParams {
 		t.Run(fmt.Sprintf("%d_%d", p.props, p.maxHeight), func(t *testing.T) {
-			g, err := newPrimeGraph(p.props, p.maxHeight, nil)
-			if err != nil {
-				t.Fatalf("newPrimeGraph(%d, %d): %v", p.props, p.maxHeight, err)
-			}
+			g := must.OK(newPrimeGraph(p.props, p.maxHeight, nil))(t, "newPrimeGraph(%d, %d)", p.props, p.maxHeight)
 			f(t, g)
 		})
 	}
@@ -29,24 +31,15 @@ func forEachGraph(t *testing.T, f func(t *testing.T, g *primeGraph)) {
 
 func TestPrimeGraphStates(t *testing.T) {
 	forEachGraph(t, func(t *testing.T, g *primeGraph) {
-		if want := choose(g.height, g.props); g.numStates != want {
-			t.Errorf("numStates = %d, want C(%d,%d) = %d", g.numStates, g.height, g.props, want)
-		}
-		if got := g.states[1]; got != groundState(uint(g.props)) {
-			t.Errorf("state 1 = %s, want the ground state %s", got, groundState(uint(g.props)))
-		}
-		if !slices.IsSorted(g.states[1 : g.numStates+1]) {
-			t.Error("states are not in ascending order")
-		}
+		want := choose(g.height, g.props)
+		assert.Equal(t, want, g.numStates, "numStates = %d, want C(%d,%d) = %d", g.numStates, g.height, g.props, want)
+		got := g.states[1]
+		assert.Equal(t, groundState(uint(g.props)), got)
+		assert.True(t, slices.IsSorted(g.states[1:g.numStates+1]), "states are not in ascending order")
 		for i := 1; i <= g.numStates; i++ {
-			if got := g.states[i].Props(); got != g.props {
-				t.Fatalf("state %d (%s) holds %d objects, want %d",
-					i, g.stateString(i), got, g.props)
-			}
-			if g.statenum(g.states[i]) != i {
-				t.Fatalf("statenum(%s) = %d, want %d",
-					g.stateString(i), g.statenum(g.states[i]), i)
-			}
+			got := g.states[i].Props()
+			require.Equal(t, g.props, got, "state %d (%s) holds %d objects, want %d", i, g.stateString(i), got, g.props)
+			require.Equal(t, i, g.statenum(g.states[i]), "statenum(%s) = %d, want %d", g.stateString(i), g.statenum(g.states[i]), i)
 		}
 	})
 }
@@ -56,20 +49,16 @@ func TestPrimeGraphShiftOps(t *testing.T) {
 	forEachGraph(t, func(t *testing.T, g *primeGraph) {
 		for i := 1; i <= g.numStates; i++ {
 			s := g.states[i]
-			if got := g.downstream(g.upstream(s)); got != s {
-				t.Fatalf("downstream(upstream(%s)) = %s", s, got)
-			}
+			got := g.downstream(g.upstream(s))
+			require.Equal(t, s, got)
 			// applying the rotation `height` times returns to the start
 			r := s
 			for range g.height {
 				r = g.upstream(r)
 			}
-			if r != s {
-				t.Fatalf("%d upstream steps from %s reached %s", g.height, s, r)
-			}
-			if got := g.upstream(s).Props(); got != g.props {
-				t.Fatalf("upstream(%s) holds %d objects, want %d", s, got, g.props)
-			}
+			require.Equal(t, s, r, "%d upstream steps from %s reached %s", g.height, s, r)
+			gotProps := g.upstream(s).Props()
+			require.Equal(t, g.props, gotProps)
 		}
 	})
 }
@@ -97,36 +86,28 @@ func TestPrimeGraphShiftCycles(t *testing.T) {
 			periods = append(periods, period)
 		}
 
-		if len(periods) != g.numCycles {
-			t.Fatalf("numCycles = %d, want %d", g.numCycles, len(periods))
-		}
+		require.Len(t, periods, g.numCycles)
 		short := 0
 		for _, p := range periods {
 			if p < g.height {
 				short++
 			}
 		}
-		if short != g.numShortCycles {
-			t.Errorf("numShortCycles = %d, want %d", g.numShortCycles, short)
-		}
+		assert.Equal(t, g.numShortCycles, short)
 
 		// the graph numbers cycles differently, so compare the partitions
 		mapping := make(map[int]int)
 		for i := 1; i <= g.numStates; i++ {
 			mine, theirs := orbitOf[g.states[i]], g.cycleNum[i]
-			if theirs < 0 || theirs >= g.numCycles {
-				t.Fatalf("state %d has cycle number %d", i, theirs)
-			}
+			require.GreaterOrEqual(t, theirs, 0)
+			require.Less(t, theirs, g.numCycles)
 			if prev, ok := mapping[mine]; ok {
-				if prev != theirs {
-					t.Fatalf("states of one orbit are in cycles %d and %d", prev, theirs)
-				}
+				require.Equal(t, theirs, prev)
 			} else {
 				mapping[mine] = theirs
 			}
-			if got, want := g.cyclePeriod[theirs], periods[mine]; got != want {
-				t.Fatalf("cycle of state %d has period %d, want %d", i, got, want)
-			}
+			got, want := g.cyclePeriod[theirs], periods[mine]
+			require.Equal(t, want, got, "cycle of state %d has period %d, want %d", i, got, want)
 		}
 	})
 }
@@ -140,9 +121,7 @@ func TestPrimeGraphEdges(t *testing.T) {
 			seen := make(map[Height]bool)
 			for col, to := range g.outMatrix[i] {
 				v := g.outThrowVal[i][col]
-				if v > Height(g.height) {
-					t.Fatalf("state %d has a throw of %d, above the max of %d", i, v, g.height)
-				}
+				require.LessOrEqual(t, v, Height(g.height))
 				if seen[v] {
 					t.Fatalf("state %d lists throw %d twice", i, v)
 				}
@@ -152,14 +131,8 @@ func TestPrimeGraphEdges(t *testing.T) {
 						i, g.outThrowVal[i])
 				}
 
-				next, err := from.Transition(v)
-				if err != nil {
-					t.Fatalf("state %s throw %d is in the graph but invalid: %v", from, v, err)
-				}
-				if next.(VanillaState) != g.states[to] {
-					t.Fatalf("state %s throw %d leads to %s, graph says %s",
-						from, v, next, g.states[to])
-				}
+				next := must.OK(from.Transition(v))(t, "state %s throw %d is in the graph but invalid", from, v)
+				require.Equal(t, g.states[to], next.(VanillaState), "state %s throw %d leads to %s, graph says %s", from, v, next, g.states[to])
 			}
 
 			// and no valid throw is missing
@@ -167,14 +140,9 @@ func TestPrimeGraphEdges(t *testing.T) {
 				if _, err := from.Transition(v); err != nil {
 					continue
 				}
-				if !seen[v] {
-					t.Fatalf("state %s is missing the valid throw %d", from, v)
-				}
+				require.True(t, seen[v], "state %s is missing the valid throw %d", from, v)
 			}
-			if g.outDegree[i] != len(g.outMatrix[i]) {
-				t.Fatalf("state %d: outDegree %d but %d edges",
-					i, g.outDegree[i], len(g.outMatrix[i]))
-			}
+			require.Equal(t, len(g.outMatrix[i]), g.outDegree[i])
 		}
 	})
 }
@@ -185,10 +153,7 @@ func TestPrimeGraphMaxStartStateUsable(t *testing.T) {
 	forEachGraph(t, func(t *testing.T, g *primeGraph) {
 		for i := 1; i <= g.numStates; i++ {
 			// a state is never usable from a start state above it
-			if g.maxStartStateUsable[i] > i {
-				t.Fatalf("state %d is claimed usable from start state %d",
-					i, g.maxStartStateUsable[i])
-			}
+			require.LessOrEqual(t, g.maxStartStateUsable[i], i)
 		}
 
 		// recompute the whole table the way jprime does, from scratch for
@@ -203,10 +168,8 @@ func TestPrimeGraphMaxStartStateUsable(t *testing.T) {
 			}
 			g.updateUsableStates(usable)
 			for i := 1; i <= g.numStates; i++ {
-				if want, got := usable[i], start <= g.maxStartStateUsable[i]; want != got {
-					t.Fatalf("start %d, state %d: usable = %v, table says %v",
-						start, i, want, got)
-				}
+				want, got := usable[i], start <= g.maxStartStateUsable[i]
+				require.Equal(t, want, got, "start %d, state %d: usable = %v, table says %v", start, i, want, got)
 			}
 		}
 	})
@@ -218,10 +181,7 @@ func TestPrimeGraphValidateFullGraph(t *testing.T) {
 	forEachGraph(t, func(t *testing.T, g *primeGraph) {
 		before := slices.Clone(g.states)
 		g.validate()
-		if !slices.Equal(before, g.states) {
-			t.Errorf("validate() changed a full graph: %d states left of %d",
-				g.numStates, len(before)-1)
-		}
+		assert.Equal(t, g.states, before, "validate() changed a full graph: %d states left of %d", g.numStates, len(before)-1)
 	})
 }
 
@@ -234,23 +194,17 @@ func TestPrimeGraphValidateRestricted(t *testing.T) {
 	for v := 1; v < 5; v++ {
 		exclude[v] = true
 	}
-	g, err := newPrimeGraph(3, 5, exclude)
-	if err != nil {
-		t.Fatalf("newPrimeGraph: %v", err)
-	}
+	g := must.OK(newPrimeGraph(3, 5, exclude))(t, "newPrimeGraph")
 	g.validate()
 
 	for i := 1; i <= g.numStates; i++ {
-		if g.outDegree[i] == 0 {
-			t.Fatalf("state %d survived validate() with no out-edges", i)
-		}
+		require.NotEqual(t, 0, g.outDegree[i])
 	}
 	states := slices.Clone(g.states)
 	numStates := g.numStates
 	g.validate()
-	if g.numStates != numStates || !slices.Equal(states, g.states) {
-		t.Errorf("validate() is not idempotent: %d states then %d", numStates, g.numStates)
-	}
+	assert.Equal(t, numStates, g.numStates)
+	assert.Equal(t, g.states, states, "validate() is not idempotent: %d states then %d", numStates, g.numStates)
 }
 
 // TestPrimeGraphExcludeStates checks the property the marking search depends
@@ -263,32 +217,17 @@ func TestPrimeGraphExcludeStates(t *testing.T) {
 			for name, list := range map[string][]int{"tail": tail[i], "head": head[i]} {
 				prev := i
 				for _, sn := range list {
-					if sn <= prev {
-						t.Fatalf("state %d %s exclusions are not increasing: %v",
-							i, name, list)
-					}
+					require.Greater(t, sn, prev, "state %d %s exclusions are not increasing: %v", i, name, list)
 					prev = sn
 				}
 			}
 			for _, sn := range tail[i] {
-				if !g.states[sn].isBitSet(g.height - 1) {
-					t.Fatalf("state %d tail excludes %s, which does not end full",
-						i, g.stateString(sn))
-				}
-				if g.cycleNum[sn] != g.cycleNum[i] {
-					t.Fatalf("state %d tail excludes %s from another shift cycle",
-						i, g.stateString(sn))
-				}
+				require.True(t, g.states[sn].isBitSet(g.height-1), "state %d tail excludes %s, which does not end full", i, g.stateString(sn))
+				require.Equal(t, g.cycleNum[i], g.cycleNum[sn], "state %d tail excludes %s from another shift cycle", i, g.stateString(sn))
 			}
 			for _, sn := range head[i] {
-				if g.states[sn].isBitSet(0) {
-					t.Fatalf("state %d head excludes %s, which does not start empty",
-						i, g.stateString(sn))
-				}
-				if g.cycleNum[sn] != g.cycleNum[i] {
-					t.Fatalf("state %d head excludes %s from another shift cycle",
-						i, g.stateString(sn))
-				}
+				require.False(t, g.states[sn].isBitSet(0), "state %d head excludes %s, which does not start empty", i, g.stateString(sn))
+				require.Equal(t, g.cycleNum[i], g.cycleNum[sn], "state %d head excludes %s from another shift cycle", i, g.stateString(sn))
 			}
 		}
 	})
@@ -315,10 +254,7 @@ func TestPrimeWorkerMarkingInit(t *testing.T) {
 				if w.used[i] != 1 {
 					continue
 				}
-				if start <= g.maxStartStateUsable[i] {
-					t.Fatalf("start %d: state %s is marked off but is reachable",
-						start, g.stateString(i))
-				}
+				require.Greater(t, start, g.maxStartStateUsable[i], "start %d: state %s is marked off but is reachable", start, g.stateString(i))
 				dead++
 			}
 
@@ -326,10 +262,7 @@ func TestPrimeWorkerMarkingInit(t *testing.T) {
 			for _, d := range w.deadStates {
 				total += d
 			}
-			if total != dead {
-				t.Fatalf("start %d: %d dead states counted by cycle, %d marked",
-					start, total, dead)
-			}
+			require.Equal(t, dead, total, "start %d: %d dead states counted by cycle, %d marked", start, total, dead)
 		}
 	})
 }
@@ -361,16 +294,9 @@ func TestPrimeWorkerMarkUnmark(t *testing.T) {
 				w.markHead(i)
 				w.unmarkHead(i)
 
-				if !slices.Equal(used, w.used) {
-					t.Fatalf("start %d, state %d: marking changed used[]", start, i)
-				}
-				if !slices.Equal(deadStates, w.deadStates) {
-					t.Fatalf("start %d, state %d: marking changed deadStates[]", start, i)
-				}
-				if maxPossible != w.maxPossible {
-					t.Fatalf("start %d, state %d: maxPossible %d, want %d",
-						start, i, w.maxPossible, maxPossible)
-				}
+				require.Equal(t, w.used, used, "start %d, state %d: marking changed used[]", start, i)
+				require.Equal(t, w.deadStates, deadStates, "start %d, state %d: marking changed deadStates[]", start, i)
+				require.Equal(t, w.maxPossible, maxPossible, "start %d, state %d: maxPossible %d, want %d", start, i, w.maxPossible, maxPossible)
 			}
 		}
 	})
@@ -395,9 +321,8 @@ func TestPrimePeriodBounds(t *testing.T) {
 	forEachGraph(t, func(t *testing.T, g *primeGraph) {
 		bounds := g.primePeriodBounds()
 		for start := 1; start <= g.numStates; start++ {
-			if want := g.primePeriodBound(start); bounds[start] != want {
-				t.Fatalf("start %d: bound %d, want %d", start, bounds[start], want)
-			}
+			want := g.primePeriodBound(start)
+			require.Equal(t, want, bounds[start])
 		}
 	})
 }

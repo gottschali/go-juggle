@@ -4,6 +4,9 @@ import (
 	"math"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/gottschali/go-juggle/internal/service"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
@@ -53,9 +56,7 @@ func TestParseRange(t *testing.T) {
 			mi, ma, err := service.ParseRange(tt.input)
 
 			if tt.shouldError {
-				if err == nil {
-					t.Errorf("parseRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
-				}
+				require.Error(t, err, "parseRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
 				return
 			}
 
@@ -64,10 +65,8 @@ func TestParseRange(t *testing.T) {
 				return
 			}
 
-			if mi != tt.expectedMin || ma != tt.expectedMax {
-				t.Errorf("parseRange(%q) = (%d, %d), expected (%d, %d)",
-					tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
-			}
+			assert.Equal(t, tt.expectedMin, mi, "parseRange(%q) = (%d, %d), expected (%d, %d)", tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
+			assert.Equal(t, tt.expectedMax, ma, "parseRange(%q) = (%d, %d), expected (%d, %d)", tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
 		})
 	}
 }
@@ -97,9 +96,7 @@ func TestParsePeriodRange(t *testing.T) {
 			mi, ma, err := service.ParsePeriodRange(tt.input)
 
 			if tt.shouldError {
-				if err == nil {
-					t.Errorf("parsePeriodRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
-				}
+				require.Error(t, err, "parsePeriodRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
 				return
 			}
 
@@ -108,10 +105,8 @@ func TestParsePeriodRange(t *testing.T) {
 				return
 			}
 
-			if mi != tt.expectedMin || ma != tt.expectedMax {
-				t.Errorf("parsePeriodRange(%q) = (%d, %d), expected (%d, %d)",
-					tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
-			}
+			assert.Equal(t, tt.expectedMin, mi, "parsePeriodRange(%q) = (%d, %d), expected (%d, %d)", tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
+			assert.Equal(t, tt.expectedMax, ma, "parsePeriodRange(%q) = (%d, %d), expected (%d, %d)", tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
 		})
 	}
 }
@@ -138,9 +133,7 @@ func TestParseBoundedRange(t *testing.T) {
 			mi, ma, err := service.ParseBoundedRange(tt.input, tt.minAllowed, tt.maxAllowed)
 
 			if tt.shouldError {
-				if err == nil {
-					t.Errorf("ParseBoundedRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
-				}
+				require.Error(t, err, "ParseBoundedRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
 				return
 			}
 
@@ -149,10 +142,8 @@ func TestParseBoundedRange(t *testing.T) {
 				return
 			}
 
-			if mi != tt.expectedMin || ma != tt.expectedMax {
-				t.Errorf("ParseBoundedRange(%q) = (%d, %d), expected (%d, %d)",
-					tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
-			}
+			assert.Equal(t, tt.expectedMin, mi, "ParseBoundedRange(%q) = (%d, %d), expected (%d, %d)", tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
+			assert.Equal(t, tt.expectedMax, ma, "ParseBoundedRange(%q) = (%d, %d), expected (%d, %d)", tt.input, mi, ma, tt.expectedMin, tt.expectedMax)
 		})
 	}
 }
@@ -191,9 +182,7 @@ func TestParseHeightList(t *testing.T) {
 			result, err := service.ParseHeightList(tt.input)
 
 			if tt.shouldError {
-				if err == nil {
-					t.Errorf("parseHeightList(%q) expected error, got %v", tt.input, result)
-				}
+				require.Error(t, err, "parseHeightList(%q) expected error, got %v", tt.input, result)
 				return
 			}
 
@@ -209,10 +198,7 @@ func TestParseHeightList(t *testing.T) {
 			}
 
 			for i, v := range result {
-				if v != tt.expected[i] {
-					t.Errorf("parseHeightList(%q)[%d] = %d, expected %d",
-						tt.input, i, v, tt.expected[i])
-				}
+				assert.Equal(t, tt.expected[i], v, "parseHeightList(%q)[%d] = %d, expected %d", tt.input, i, v, tt.expected[i])
 			}
 		})
 	}
@@ -239,9 +225,7 @@ func TestParseEntryExit(t *testing.T) {
 			r1, r2, r3, err := service.ParseEntryExit(tt.input)
 			result := []string{r1, r2, r3}
 			if tt.shouldError {
-				if err == nil {
-					t.Errorf("ParseEntryExit(%q) expected error, got %v", tt.input, result)
-				}
+				require.Error(t, err, "ParseEntryExit(%q) expected error, got %v", tt.input, result)
 				return
 			}
 
@@ -257,10 +241,7 @@ func TestParseEntryExit(t *testing.T) {
 			}
 
 			for i, v := range result {
-				if v != tt.expected[i] {
-					t.Errorf("ParseEntryExit(%q)[%d] = %s, expected %s",
-						tt.input, i, v, tt.expected[i])
-				}
+				assert.Equal(t, tt.expected[i], v, "ParseEntryExit(%q)[%d] = %s, expected %s", tt.input, i, v, tt.expected[i])
 			}
 		})
 	}

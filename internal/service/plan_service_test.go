@@ -2,11 +2,14 @@ package service
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -27,10 +30,7 @@ func newPlanFixture(t *testing.T) planFixture {
 	ctx := context.Background()
 	user := createTestUser(t, q)
 	tricks := NewTrickService(q, pool)
-	trick, err := tricks.Create(ctx, user.ID, newTestUUID(t), named("plan"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	trick := must.OK(tricks.Create(ctx, user.ID, newTestUUID(t), named("plan")))(t, "create trick")
 	return planFixture{
 		plans:    NewPlanService(pool, q, tricks),
 		criteria: NewCriterionService(q, tricks),
@@ -50,7 +50,7 @@ func (f planFixture) log(session pgtype.UUID, metric dbgen.Metric, attempts int3
 		grain = dbgen.GrainSummary
 	}
 	sum := value * float64(attempts)
-	if _, err := f.logs.Create(f.ctx, f.owner, CreateLogParams{
+	must.OK(f.logs.Create(f.ctx, f.owner, CreateLogParams{
 		ID:          newTestUUID(f.t),
 		SessionID:   session,
 		TrickID:     f.trick,
@@ -61,21 +61,14 @@ func (f planFixture) log(session pgtype.UUID, metric dbgen.Metric, attempts int3
 		MaxValue:    &value,
 		MinValue:    &value,
 		PerformedAt: time.Now(),
-	}); err != nil {
-		f.t.Fatalf("log: %v", err)
-	}
+	}))(f.t, "log")
 }
 
 // entry reads back the single entry of a plan with its progress.
 func (f planFixture) entry(session pgtype.UUID) EntryView {
 	f.t.Helper()
-	views, err := f.plans.Entries(f.ctx, f.owner, session)
-	if err != nil {
-		f.t.Fatalf("Entries: %v", err)
-	}
-	if len(views) != 1 {
-		f.t.Fatalf("got %d entries, want 1", len(views))
-	}
+	views := must.OK(f.plans.Entries(f.ctx, f.owner, session))(f.t, "Entries")
+	require.Len(f.t, views, 1)
 	return views[0]
 }
 
@@ -83,23 +76,12 @@ func TestPlanService_UpNextIsOneUndatedPlan(t *testing.T) {
 	f := newPlanFixture(t)
 
 	first, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
-	if first.Status != dbgen.SessionStatusPlanned {
-		t.Errorf("status = %s, want planned", first.Status)
-	}
+	require.NoError(t, err, "UpNext")
+	assert.Equal(t, dbgen.SessionStatusPlanned, first.Status)
 	// A plan has not happened, so it must not look like practice.
-	if first.StartedAt.Valid {
-		t.Error("a plan should have no started_at")
-	}
-	again, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext again: %v", err)
-	}
-	if again.ID != first.ID {
-		t.Error("UpNext should return the same queue, not make a second one")
-	}
+	assert.False(t, first.StartedAt.Valid, "a plan should have no started_at")
+	again := must.OK(f.plans.UpNext(f.ctx, f.owner))(t, "UpNext again")
+	assert.Equal(t, first.ID, again.ID, "UpNext should return the same queue, not make a second one")
 }
 
 func TestPlanService_RepsGate(t *testing.T) {
@@ -119,44 +101,35 @@ func TestPlanService_RepsGate(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newPlanFixture(t)
 			plan, err := f.plans.UpNext(f.ctx, f.owner)
-			if err != nil {
-				t.Fatalf("UpNext: %v", err)
-			}
-			if _, err := f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
+			require.NoError(t, err, "UpNext")
+			must.OK(f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
 				Kind:    dbgen.PlanItemKindTrick,
 				TrickID: &f.trick,
 				Bar: &Bar{
 					Metric: dbgen.MetricCatches, Stat: dbgen.CriterionStatCount,
 					Comparator: dbgen.ComparatorGte, Target: 10,
 				},
-			}); err != nil {
-				t.Fatalf("AddEntry: %v", err)
-			}
+			}))(t, "AddEntry")
 
-			if v := f.entry(plan.ID); v.Done || v.Progress.Achieved != 0 || v.Progress.Remaining != 10 {
-				t.Errorf("an untouched gate = %+v, want 0 of 10 and not done", v.Progress)
-			}
+			v := f.entry(plan.ID)
+			assert.False(t, v.Done, "an untouched gate = %+v, want 0 of 10 and not done", v.Progress)
+			assert.InDelta(t, 0, v.Progress.Achieved, 1e-9)
+			assert.InDelta(t, 10, v.Progress.Remaining, 1e-9)
 
-			started, err := f.plans.Start(f.ctx, f.owner, plan.ID, time.Now())
-			if err != nil {
-				t.Fatalf("Start: %v", err)
-			}
+			started := must.OK(f.plans.Start(f.ctx, f.owner, plan.ID, time.Now()))(t, "Start")
 			for i, attempts := range tc.attempts {
 				f.log(started.ID, dbgen.MetricCatches, attempts, 30)
 				if i == len(tc.attempts)-1 {
 					break
 				}
-				if f.entry(plan.ID).Done {
-					t.Fatalf("the gate closed early, after %d of 10 attempts", i+1)
-				}
+				require.False(t, f.entry(plan.ID).Done, "the gate closed early, after %d of 10 attempts", i+1)
 			}
-			v := f.entry(plan.ID)
-			if !v.Done || v.Progress.Achieved != 10 || v.Progress.Remaining != 0 {
-				t.Errorf("after ten attempts = %+v, want done with nothing remaining", v.Progress)
-			}
-			if v.Progress.Limit || v.Progress.Breached {
-				t.Error("a gte gate is a target, not a limit")
-			}
+			v = f.entry(plan.ID)
+			assert.True(t, v.Done, "after ten attempts = %+v, want done with nothing remaining", v.Progress)
+			assert.InDelta(t, 10, v.Progress.Achieved, 1e-9)
+			assert.InDelta(t, 0, v.Progress.Remaining, 1e-9)
+			assert.False(t, v.Progress.Limit, "a gte gate is a target, not a limit")
+			assert.False(t, v.Progress.Breached, "a gte gate is a target, not a limit")
 		})
 	}
 }
@@ -164,11 +137,9 @@ func TestPlanService_RepsGate(t *testing.T) {
 func TestPlanService_DurationLimitIsABudget(t *testing.T) {
 	f := newPlanFixture(t)
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
+	require.NoError(t, err, "UpNext")
 	// "at most 15 minutes of 7 ball", ringing when the budget is up.
-	if _, err := f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
+	must.OK(f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
 		Kind:    dbgen.PlanItemKindTrick,
 		TrickID: &f.trick,
 		Alarm:   true,
@@ -176,95 +147,69 @@ func TestPlanService_DurationLimitIsABudget(t *testing.T) {
 			Metric: dbgen.MetricDuration, Stat: dbgen.CriterionStatTotal,
 			Comparator: dbgen.ComparatorLte, Target: 900,
 		},
-	}); err != nil {
-		t.Fatalf("AddEntry: %v", err)
-	}
-	started, err := f.plans.Start(f.ctx, f.owner, plan.ID, time.Now())
-	if err != nil {
-		t.Fatalf("Start: %v", err)
-	}
+	}))(t, "AddEntry")
+	started := must.OK(f.plans.Start(f.ctx, f.owner, plan.ID, time.Now()))(t, "Start")
 
 	// The point of the target/limit split: a budget is respected from
 	// the start, and respecting it must not tick the entry off.
 	v := f.entry(plan.ID)
-	if !v.Progress.Met || v.Done {
-		t.Errorf("an untouched limit = %+v, want met but not done", v.Progress)
-	}
-	if v.RingsAt == nil || *v.RingsAt != 900 {
-		t.Errorf("RingsAt = %v, want the 900 second budget", v.RingsAt)
-	}
+	assert.True(t, v.Progress.Met)
+	assert.False(t, v.Done, "an untouched limit = %+v, want met but not done", v.Progress)
+	assert.NotNil(t, v.RingsAt)
+	assert.InDelta(t, 900, *v.RingsAt, 1e-9)
 
 	f.log(started.ID, dbgen.MetricDuration, 1, 300)
-	if v := f.entry(plan.ID); !v.Progress.Met || v.Progress.Remaining != 600 {
-		t.Errorf("five minutes in = %+v, want 600 seconds left", v.Progress)
-	}
+	v = f.entry(plan.ID)
+	assert.True(t, v.Progress.Met)
+	assert.InDelta(t, 600, v.Progress.Remaining, 1e-9)
 
 	f.log(started.ID, dbgen.MetricDuration, 1, 700)
 	v = f.entry(plan.ID)
-	if v.Progress.Met || !v.Progress.Breached {
-		t.Errorf("over budget = %+v, want breached", v.Progress)
-	}
-	if v.Done {
-		t.Error("a breached limit is over, not achieved")
-	}
-	if v.Progress.Remaining != 0 {
-		t.Errorf("remaining = %v, want no budget left", v.Progress.Remaining)
-	}
+	assert.False(t, v.Progress.Met)
+	assert.True(t, v.Progress.Breached)
+	assert.False(t, v.Done, "a breached limit is over, not achieved")
+	assert.InDelta(t, 0, v.Progress.Remaining, 1e-9)
 }
 
 func TestPlanService_OverrideBeatsTheTricksCriterion(t *testing.T) {
 	f := newPlanFixture(t)
 	// The trick's baseline: 50 catches in a run.
-	if _, err := f.criteria.Set(f.ctx, f.owner, newTestUUID(t), f.trick, Bar{
+	_, err := f.criteria.Set(f.ctx, f.owner, newTestUUID(t), f.trick, Bar{
 		Metric: dbgen.MetricCatches, Stat: dbgen.CriterionStatBest,
 		Comparator: dbgen.ComparatorGte, Target: 50,
-	}); err != nil {
-		t.Fatalf("Set criterion: %v", err)
-	}
+	})
+	require.NoError(t, err, "Set criterion")
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
+	require.NoError(t, err, "UpNext")
 	item, err := f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
 		Kind: dbgen.PlanItemKindTrick, TrickID: &f.trick,
 	})
-	if err != nil {
-		t.Fatalf("AddEntry: %v", err)
-	}
+	require.NoError(t, err, "AddEntry")
 	started, err := f.plans.Start(f.ctx, f.owner, plan.ID, time.Now())
-	if err != nil {
-		t.Fatalf("Start: %v", err)
-	}
+	require.NoError(t, err, "Start")
 
 	// With no override, the entry inherits the trick's bar.
 	v := f.entry(plan.ID)
-	if v.Bar == nil || v.FromOverride || v.Bar.Target != 50 {
-		t.Fatalf("inherited bar = %+v (override=%v), want the trick's 50", v.Bar, v.FromOverride)
-	}
+	require.NotNil(t, v.Bar, "inherited bar = %+v (override=%v), want the trick's 50", v.Bar, v.FromOverride)
+	require.False(t, v.FromOverride, "inherited bar = %+v (override=%v), want the trick's 50", v.Bar, v.FromOverride)
+	require.InDelta(t, 50, v.Bar.Target, 1e-9, "inherited bar = %+v (override=%v), want the trick's 50", v.Bar, v.FromOverride)
 	f.log(started.ID, dbgen.MetricCatches, 1, 20)
-	if f.entry(plan.ID).Done {
-		t.Error("20 catches should not meet a bar of 50")
-	}
+	assert.False(t, f.entry(plan.ID).Done, "20 catches should not meet a bar of 50")
 
 	// An easy warmup bar on this entry: 20 is enough here.
-	if _, err := f.plans.UpdateEntry(f.ctx, f.owner, item.ID, nil, &Bar{
+	must.OK(f.plans.UpdateEntry(f.ctx, f.owner, item.ID, nil, &Bar{
 		Metric: dbgen.MetricCatches, Stat: dbgen.CriterionStatBest,
 		Comparator: dbgen.ComparatorGte, Target: 20,
-	}, false); err != nil {
-		t.Fatalf("UpdateEntry: %v", err)
-	}
+	}, false))(t, "UpdateEntry")
 	v = f.entry(plan.ID)
-	if !v.FromOverride || !v.Done {
-		t.Errorf("with a warmup override = %+v (override=%v), want done", v.Progress, v.FromOverride)
-	}
+	assert.True(t, v.FromOverride, "with a warmup override = %+v (override=%v), want done", v.Progress, v.FromOverride)
+	assert.True(t, v.Done, "with a warmup override = %+v (override=%v), want done", v.Progress, v.FromOverride)
 }
 
 func TestPlanService_RejectsAnAlarmWithoutADurationGate(t *testing.T) {
 	f := newPlanFixture(t)
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
+	require.NoError(t, err, "UpNext")
 	_, err = f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
 		Kind: dbgen.PlanItemKindTrick, TrickID: &f.trick, Alarm: true,
 		Bar: &Bar{
@@ -272,104 +217,70 @@ func TestPlanService_RejectsAnAlarmWithoutADurationGate(t *testing.T) {
 			Comparator: dbgen.ComparatorGte, Target: 10,
 		},
 	})
-	if !errors.Is(err, ErrInvalidPlanItem) {
-		t.Errorf("err = %v, want ErrInvalidPlanItem: nothing predicts the tenth catch from the clock", err)
-	}
+	require.ErrorIs(t, err, ErrInvalidPlanItem)
 }
 
 func TestPlanService_EntriesAreOrderedAndMovable(t *testing.T) {
 	f := newPlanFixture(t)
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
+	require.NoError(t, err, "UpNext")
 	var ids []pgtype.UUID
 	for _, text := range []string{"stretch", "warm up", "cool down"} {
-		item, err := f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
+		item := must.OK(f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
 			Kind: dbgen.PlanItemKindNote, Note: &text,
-		})
-		if err != nil {
-			t.Fatalf("AddEntry %q: %v", text, err)
-		}
+		}))(t, "AddEntry %q", text)
 		ids = append(ids, item.ID)
 	}
 	order := func() []pgtype.UUID {
-		views, err := f.plans.Entries(f.ctx, f.owner, plan.ID)
-		if err != nil {
-			t.Fatalf("Entries: %v", err)
-		}
+		views := must.OK(f.plans.Entries(f.ctx, f.owner, plan.ID))(t, "Entries")
 		out := make([]pgtype.UUID, len(views))
 		for i, v := range views {
 			out[i] = v.Item.ID
 		}
 		return out
 	}
-	if got := order(); got[0] != ids[0] || got[2] != ids[2] {
-		t.Fatalf("entries should come back in the order they were appended, got %v", got)
-	}
+	got := order()
+	require.Equal(t, ids[0], got[0])
+	require.Equal(t, ids[2], got[2])
 	// Move the last entry to the front.
-	if _, err := f.plans.MoveEntry(f.ctx, f.owner, ids[2], nil, &ids[0]); err != nil {
-		t.Fatalf("MoveEntry: %v", err)
-	}
-	if got := order(); got[0] != ids[2] {
-		t.Errorf("after the move the cool down should be first, got %v", got)
-	}
+	must.OK(f.plans.MoveEntry(f.ctx, f.owner, ids[2], nil, &ids[0]))(t, "MoveEntry")
+	got = order()
+	assert.Equal(t, ids[2], got[0])
 }
 
 func TestPlanService_PlansStayOutOfTheSessionHistory(t *testing.T) {
 	f := newPlanFixture(t)
 	sessions := NewPracticeSessionService(f.plans.db, f.plans.q)
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
+	require.NoError(t, err, "UpNext")
 	list, err := sessions.List(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("List sessions: %v", err)
-	}
+	require.NoError(t, err, "List sessions")
 	for _, s := range list {
-		if s.ID == plan.ID {
-			t.Fatal("a plan should not appear in the session history until it starts")
-		}
+		require.NotEqual(t, plan.ID, s.ID, "a plan should not appear in the session history until it starts")
 	}
-	if _, err := f.plans.Start(f.ctx, f.owner, plan.ID, time.Now()); err != nil {
-		t.Fatalf("Start: %v", err)
-	}
-	list, err = sessions.List(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("List sessions: %v", err)
-	}
+	must.OK(f.plans.Start(f.ctx, f.owner, plan.ID, time.Now()))(t, "Start")
+	list = must.OK(sessions.List(f.ctx, f.owner))(t, "List sessions")
 	var found bool
 	for _, s := range list {
 		found = found || s.ID == plan.ID
 	}
-	if !found {
-		t.Error("a started plan should appear in the session history")
-	}
+	assert.True(t, found, "a started plan should appear in the session history")
 }
 
 func TestPlanService_PlansAreNotReachableAsSessions(t *testing.T) {
 	f := newPlanFixture(t)
 	sessions := NewPracticeSessionService(f.plans.db, f.plans.q)
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
+	require.NoError(t, err, "UpNext")
 	// started_at is NULL on a plan, so rendering one as a session would
 	// show the zero date. The session endpoints do not serve plans.
-	if _, err := sessions.Get(f.ctx, f.owner, plan.ID); !errors.Is(err, ErrNotFound) {
-		t.Errorf("Get a plan as a session = %v, want ErrNotFound", err)
-	}
-	if _, err := sessions.End(f.ctx, f.owner, plan.ID, time.Now()); !errors.Is(err, ErrNotFound) {
-		t.Errorf("End a plan = %v, want ErrNotFound", err)
-	}
+	_, err = sessions.Get(f.ctx, f.owner, plan.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = sessions.End(f.ctx, f.owner, plan.ID, time.Now())
+	require.ErrorIs(t, err, ErrNotFound)
 	started, err := f.plans.Start(f.ctx, f.owner, plan.ID, time.Now())
-	if err != nil {
-		t.Fatalf("Start: %v", err)
-	}
-	if _, err := sessions.Get(f.ctx, f.owner, started.ID); err != nil {
-		t.Errorf("Get a started plan = %v, want it to be an ordinary session now", err)
-	}
+	require.NoError(t, err, "Start")
+	must.OK(sessions.Get(f.ctx, f.owner, started.ID))(t)
 }
 
 // Where and what a session is meant to be are set when it is planned, so
@@ -379,40 +290,21 @@ func TestPlanService_PlanDetailsStayEditable(t *testing.T) {
 	f := newPlanFixture(t)
 	sessions := NewPracticeSessionService(f.plans.db, f.plans.q)
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
+	require.NoError(t, err, "UpNext")
 
 	gym := "the gym"
 	withLocation, err := sessions.UpdateDetails(f.ctx, f.owner, plan.ID, &gym, nil)
-	if err != nil {
-		t.Fatalf("set a plan's location: %v", err)
-	}
-	if withLocation.Location.String != gym {
-		t.Errorf("location = %q, want %q", withLocation.Location.String, gym)
-	}
+	require.NoError(t, err, "set a plan's location")
+	assert.Equal(t, gym, withLocation.Location.String)
 
 	warmups := "five minutes of warmups first"
 	withNote, err := sessions.UpdateDetails(f.ctx, f.owner, plan.ID, nil, &warmups)
-	if err != nil {
-		t.Fatalf("set a plan's note: %v", err)
-	}
-	if withNote.Note.String != warmups {
-		t.Errorf("note = %q, want %q", withNote.Note.String, warmups)
-	}
-	if withNote.Location.String != gym {
-		t.Errorf("location = %q after saving only the note, want the %q it was set to", withNote.Location.String, gym)
-	}
+	require.NoError(t, err, "set a plan's note")
+	assert.Equal(t, warmups, withNote.Note.String)
+	assert.Equal(t, gym, withNote.Location.String)
 
 	empty := ""
-	cleared, err := sessions.UpdateDetails(f.ctx, f.owner, plan.ID, &empty, nil)
-	if err != nil {
-		t.Fatalf("clear a plan's location: %v", err)
-	}
-	if cleared.Location.Valid {
-		t.Errorf("location = %q, want an empty one to clear it", cleared.Location.String)
-	}
-	if cleared.Note.String != warmups {
-		t.Error("clearing the location took the note with it")
-	}
+	cleared := must.OK(sessions.UpdateDetails(f.ctx, f.owner, plan.ID, &empty, nil))(t, "clear a plan's location")
+	assert.False(t, cleared.Location.Valid, "location = %q, want an empty one to clear it", cleared.Location.String)
+	assert.Equal(t, warmups, cleared.Note.String, "clearing the location took the note with it")
 }

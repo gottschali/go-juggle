@@ -6,6 +6,11 @@ import (
 	"math/rand"
 	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // naiveLeastRotationIndex is the O(n^2) reference implementation:
@@ -39,9 +44,8 @@ func TestLeastRotationIndex(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := leastRotationIndex(tt.xs, cmp.Compare); got != tt.want {
-				t.Errorf("leastRotationIndex(%v) = %d; want %d", tt.xs, got, tt.want)
-			}
+			got := leastRotationIndex(tt.xs, cmp.Compare)
+			assert.Equal(t, tt.want, got, "leastRotationIndex(%v) = %d; want %d", tt.xs, got, tt.want)
 		})
 	}
 }
@@ -77,12 +81,9 @@ func TestNormalizeRotationInvariant(t *testing.T) {
 		r := newRotator(heights)
 		for i := range heights {
 			got := Vanilla(slices.Clone(r.Rotate(i))...).normalizeRotation()
-			if !slices.Equal(got.heights, want.heights) {
-				t.Errorf("normalizeRotation of rotation %d of %v = %v; want %v", i, heights, got.heights, want.heights)
-			}
-			if ok, _ := got.isRotationNormalized(); !ok {
-				t.Errorf("isRotationNormalized() = false after normalizing rotation %d of %v", i, heights)
-			}
+			assert.Equal(t, want.heights, got.heights)
+			ok, _ := got.isRotationNormalized()
+			assert.True(t, ok, "isRotationNormalized() = false after normalizing rotation %d of %v", i, heights)
 		}
 	}
 }
@@ -114,10 +115,7 @@ func naiveRotationNormalizedIndex(s *VanillaSiteswap) int {
 // the previous exhaustive one on all rotations of all generated patterns.
 func TestIsRotationNormalizedMatchesNaive(t *testing.T) {
 	g := NewGenerator(4, 6, 7)
-	gen, err := g.Generate()
-	if err != nil {
-		t.Fatalf("Generate() returned error: %v", err)
-	}
+	gen := must.OK(g.Generate())(t, "Generate() returned error")
 	patterns := make([][]Height, 0, len(gen))
 	for _, s := range gen {
 		patterns = append(patterns, s.heights)
@@ -129,9 +127,7 @@ func TestIsRotationNormalizedMatchesNaive(t *testing.T) {
 			s := Vanilla(slices.Clone(r.Rotate(i))...)
 			want := naiveRotationNormalizedIndex(s)
 			_, got := s.isRotationNormalized()
-			if got != want {
-				t.Fatalf("isRotationNormalized(%v) index = %d; want %d", s.heights, got, want)
-			}
+			require.Equal(t, want, got, "isRotationNormalized(%v) index = %d; want %d", s.heights, got, want)
 		}
 	}
 }
@@ -146,9 +142,8 @@ func TestLeastRotationIndexMatchesNaive(t *testing.T) {
 			xs[i] = rng.Intn(3)
 		}
 		want := naiveLeastRotationIndex(xs, cmp.Compare)
-		if got := leastRotationIndex(xs, cmp.Compare); got != want {
-			t.Fatalf("leastRotationIndex(%v) = %d; want %d", xs, got, want)
-		}
+		got := leastRotationIndex(xs, cmp.Compare)
+		require.Equal(t, want, got, "leastRotationIndex(%v) = %d; want %d", xs, got, want)
 	}
 }
 
@@ -159,9 +154,7 @@ func benchmarkKeys(b *testing.B, period int) []beatKey {
 	reps := 4
 	pad := period/reps - 3
 	s := Vanilla(longComposite(pad, reps)...)
-	if err := s.Validate(); err != nil {
-		b.Fatalf("Validate() returned error: %v", err)
-	}
+	require.NoError(b, s.Validate(), "Validate() returned error")
 	keys := make([]beatKey, s.Period())
 	for i, st := range s.states {
 		keys[i] = beatKey{state: st, height: s.heights[i]}

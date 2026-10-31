@@ -6,7 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -20,14 +24,9 @@ func TestStatsService_SnoozeHidesSuggestions(t *testing.T) {
 	owner := createTestUser(t, q)
 
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("stale"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 	suggested := func(excludeSnoozed bool) bool {
-		rows, err := stats.LeastRecentlyPracticed(ctx, owner.ID, 500, excludeSnoozed)
-		if err != nil {
-			t.Fatalf("LeastRecentlyPracticed: %v", err)
-		}
+		rows := must.OK(stats.LeastRecentlyPracticed(ctx, owner.ID, 500, excludeSnoozed))(t, "LeastRecentlyPracticed")
 		for _, r := range rows {
 			if r.Trick.ID == trick.ID {
 				return true
@@ -35,34 +34,20 @@ func TestStatsService_SnoozeHidesSuggestions(t *testing.T) {
 		}
 		return false
 	}
-	if !suggested(true) {
-		t.Fatal("a never practiced trick isn't suggested")
-	}
+	require.True(t, suggested(true), "a never practiced trick isn't suggested")
 
 	week := int32(7)
-	if _, err := settings.Update(ctx, owner.ID, SettingsPatch{SnoozeDays: &week}); err != nil {
-		t.Fatalf("settings: %v", err)
-	}
+	must.OK(settings.Update(ctx, owner.ID, SettingsPatch{SnoozeDays: &week}))(t, "settings")
 	until, err := stats.Snooze(ctx, owner.ID, trick.ID)
-	if err != nil {
-		t.Fatalf("Snooze: %v", err)
-	}
-	if d := time.Until(until); d < 6*24*time.Hour || d > 8*24*time.Hour {
-		t.Errorf("snoozed until %v, want a week from now", until)
-	}
-	if suggested(true) {
-		t.Error("a snoozed trick is still suggested")
-	}
-	if !suggested(false) {
-		t.Error("a snoozed trick is left out where snoozes don't apply (the trick picker)")
-	}
+	require.NoError(t, err, "Snooze")
+	d := time.Until(until)
+	assert.GreaterOrEqual(t, d, 6*24*time.Hour, "snoozed until %v, want a week from now", until)
+	assert.LessOrEqual(t, d, 8*24*time.Hour, "snoozed until %v, want a week from now", until)
+	assert.False(t, suggested(true), "a snoozed trick is still suggested")
+	assert.True(t, suggested(false), "a snoozed trick is left out where snoozes don't apply (the trick picker)")
 
-	if err := stats.Unsnooze(ctx, owner.ID, trick.ID); err != nil {
-		t.Fatalf("Unsnooze: %v", err)
-	}
-	if !suggested(true) {
-		t.Error("an unsnoozed trick isn't suggested again")
-	}
+	require.NoError(t, stats.Unsnooze(ctx, owner.ID, trick.ID), "Unsnooze")
+	assert.True(t, suggested(true), "an unsnoozed trick isn't suggested again")
 }
 
 // A snooze and an opt-out live in the same row, and on a never-graded
@@ -78,31 +63,16 @@ func TestStatsService_UnsnoozeKeepsAnOptOut(t *testing.T) {
 	owner := createTestUser(t, q)
 
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("optedout"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
-	if _, err := reviews.SetOptedOut(ctx, owner.ID, trick.ID, true); err != nil {
-		t.Fatalf("SetOptedOut: %v", err)
-	}
-	if _, err := stats.Snooze(ctx, owner.ID, trick.ID); err != nil {
-		t.Fatalf("Snooze: %v", err)
-	}
-	if err := stats.Unsnooze(ctx, owner.ID, trick.ID); err != nil {
-		t.Fatalf("Unsnooze: %v", err)
-	}
+	require.NoError(t, err, "create trick")
+	must.OK(reviews.SetOptedOut(ctx, owner.ID, trick.ID, true))(t, "SetOptedOut")
+	must.OK(stats.Snooze(ctx, owner.ID, trick.ID))(t, "Snooze")
+	require.NoError(t, stats.Unsnooze(ctx, owner.ID, trick.ID), "Unsnooze")
 
-	review, err := q.GetTrickReview(ctx, dbgen.GetTrickReviewParams{UserID: owner.ID, TrickID: trick.ID})
-	if err != nil {
-		t.Fatalf("the review row is gone, and the opt-out with it: %v", err)
-	}
-	if !review.OptedOut {
-		t.Error("undoing a snooze put an opted-out trick back into review")
-	}
+	review := must.OK(q.GetTrickReview(ctx, dbgen.GetTrickReviewParams{UserID: owner.ID, TrickID: trick.ID}))(t, "the review row is gone, and the opt-out with it")
+	assert.True(t, review.OptedOut, "undoing a snooze put an opted-out trick back into review")
 	// The snooze itself is lifted: an ungraded row has no interval to
 	// fall back on, so the trick is simply due again.
-	if review.DueAt.Time.After(time.Now()) {
-		t.Errorf("due_at = %v, want the snooze lifted to now or earlier", review.DueAt.Time)
-	}
+	assert.False(t, review.DueAt.Time.After(time.Now()))
 }
 
 // trick_snoozes was pruned of expired rows, because a snooze whose
@@ -119,52 +89,36 @@ func TestStatsService_LapsedSnoozeLeavesTheTrickDue(t *testing.T) {
 
 	var ids []pgtype.UUID
 	for _, name := range []string{"lapsed", "running", "fresh"} {
-		trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named(name))
-		if err != nil {
-			t.Fatalf("create trick: %v", err)
-		}
+		trick := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), named(name)))(t, "create trick")
 		ids = append(ids, trick.ID)
 	}
 	now := time.Now()
 	for i, due := range []time.Time{now.Add(-time.Hour), now.Add(time.Hour)} {
-		if _, err := q.SnoozeTrick(ctx, dbgen.SnoozeTrickParams{
+		must.OK(q.SnoozeTrick(ctx, dbgen.SnoozeTrickParams{
 			UserID: owner.ID, TrickID: ids[i], DueAt: requiredTimestamptz(due), CreatedAt: requiredTimestamptz(now.AddDate(0, -1, 0)),
-		}); err != nil {
-			t.Fatalf("seed snooze: %v", err)
-		}
+		}))(t, "seed snooze")
 	}
 
-	if _, err := stats.Snooze(ctx, owner.ID, ids[2]); err != nil {
-		t.Fatalf("Snooze: %v", err)
-	}
+	_, err := stats.Snooze(ctx, owner.ID, ids[2])
+	require.NoError(t, err, "Snooze")
 
 	// Every row is still there: snoozing one trick does not tidy up
 	// another's schedule.
 	rows, err := pool.Query(ctx, "SELECT trick_id FROM trick_review WHERE user_id = $1 ORDER BY due_at", owner.ID)
-	if err != nil {
-		t.Fatalf("list reviews: %v", err)
-	}
+	require.NoError(t, err, "list reviews")
 	left, err := pgx.CollectRows(rows, pgx.RowTo[pgtype.UUID])
-	if err != nil {
-		t.Fatalf("list reviews: %v", err)
-	}
-	if !slices.Equal(left, ids) {
-		t.Errorf("review rows = %v, want all three %v", left, ids)
-	}
+	require.NoError(t, err, "list reviews")
+	assert.Equal(t, ids, left)
 
-	suggested, err := stats.LeastRecentlyPracticed(ctx, owner.ID, 500, true)
-	if err != nil {
-		t.Fatalf("LeastRecentlyPracticed: %v", err)
-	}
+	suggested := must.OK(stats.LeastRecentlyPracticed(ctx, owner.ID, 500, true))(t, "LeastRecentlyPracticed")
 	var seen []pgtype.UUID
 	for _, r := range suggested {
 		if slices.Contains(ids, r.Trick.ID) {
 			seen = append(seen, r.Trick.ID)
 		}
 	}
-	if want := ids[:1]; !slices.Equal(seen, want) {
-		t.Errorf("suggested = %v, want only the lapsed one %v", seen, want)
-	}
+	want := ids[:1]
+	assert.Equal(t, want, seen)
 }
 
 // A trick the user has queued needs no suggesting: they have already
@@ -178,50 +132,31 @@ func TestStatsService_QueuedTrickIsNotSuggested(t *testing.T) {
 	owner := createTestUser(t, q)
 
 	queued, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("queued"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 	stale, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("stale"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 
 	upNext, err := plans.UpNext(ctx, owner.ID)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
-	if _, err := plans.AddEntry(ctx, owner.ID, upNext.ID, newTestUUID(t), PlanEntry{
+	require.NoError(t, err, "UpNext")
+	must.OK(plans.AddEntry(ctx, owner.ID, upNext.ID, newTestUUID(t), PlanEntry{
 		Kind: dbgen.PlanItemKindTrick, TrickID: &queued.ID,
-	}); err != nil {
-		t.Fatalf("AddEntry: %v", err)
-	}
+	}))(t, "AddEntry")
 
 	suggested, err := stats.LeastRecentlyPracticed(ctx, owner.ID, 500, true)
-	if err != nil {
-		t.Fatalf("LeastRecentlyPracticed: %v", err)
-	}
+	require.NoError(t, err, "LeastRecentlyPracticed")
 	var sawQueued, sawStale bool
 	for _, r := range suggested {
 		sawQueued = sawQueued || r.Trick.ID == queued.ID
 		sawStale = sawStale || r.Trick.ID == stale.ID
 	}
-	if sawQueued {
-		t.Error("a trick waiting in the queue was suggested again")
-	}
-	if !sawStale {
-		t.Error("a trick nobody queued should still be suggested")
-	}
+	assert.False(t, sawQueued, "a trick waiting in the queue was suggested again")
+	assert.True(t, sawStale, "a trick nobody queued should still be suggested")
 
 	// The log form's picker wants every trick, queued or not.
-	all, err := stats.LeastRecentlyPracticed(ctx, owner.ID, 500, false)
-	if err != nil {
-		t.Fatalf("LeastRecentlyPracticed without the filter: %v", err)
-	}
+	all := must.OK(stats.LeastRecentlyPracticed(ctx, owner.ID, 500, false))(t, "LeastRecentlyPracticed without the filter")
 	found := false
 	for _, r := range all {
 		found = found || r.Trick.ID == queued.ID
 	}
-	if !found {
-		t.Error("the picker should still offer a queued trick")
-	}
+	assert.True(t, found, "the picker should still offer a queued trick")
 }

@@ -2,38 +2,37 @@ package service
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func TestWeekStartAndFillWeeks(t *testing.T) {
 	// 2026-10-07 is a Wednesday; its week starts Monday the 5th.
 	wed := time.Date(2026, 10, 7, 15, 0, 0, 0, time.UTC)
-	if got, want := weekStart(wed), time.Date(2026, 10, 5, 0, 0, 0, 0, time.UTC); !got.Equal(want) {
-		t.Errorf("weekStart(%v) = %v, want %v", wed, got, want)
-	}
-	if got := weekStart(time.Date(2026, 10, 11, 23, 0, 0, 0, time.UTC)); got.Day() != 5 {
-		t.Errorf("a Sunday belongs to the week before: got %v", got)
-	}
+	got, want := weekStart(wed), time.Date(2026, 10, 5, 0, 0, 0, 0, time.UTC)
+	assert.True(t, got.Equal(want), "weekStart(%v) = %v, want %v", wed, got, want)
+	got = weekStart(time.Date(2026, 10, 11, 23, 0, 0, 0, time.UTC))
+	assert.Equal(t, 5, got.Day())
 	first := time.Date(2026, 9, 21, 0, 0, 0, 0, time.UTC)
 	weeks := fillWeeks(first, time.Date(2026, 10, 5, 0, 0, 0, 0, time.UTC), []dbgen.AdminSignupsPerWeekRow{
 		{Week: pgtype.Timestamptz{Time: time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC), Valid: true}, Signups: 4},
 	})
-	if len(weeks) != 3 || weeks[0].Signups != 0 || weeks[1].Signups != 4 || weeks[2].Signups != 0 {
-		t.Errorf("fillWeeks = %+v, want 0, 4, 0", weeks)
-	}
+	assert.Len(t, weeks, 3)
+	assert.EqualValues(t, 0, weeks[0].Signups)
+	assert.EqualValues(t, 4, weeks[1].Signups)
+	assert.EqualValues(t, 0, weeks[2].Signups)
 }
 
 func makeAdmin(t *testing.T, q *dbgen.Queries, user dbgen.User) dbgen.User {
 	t.Helper()
-	admin, err := q.SetUserRoleByEmail(context.Background(), dbgen.SetUserRoleByEmailParams{Email: user.Email, Role: dbgen.UserRoleAdmin})
-	if err != nil {
-		t.Fatalf("make admin: %v", err)
-	}
+	admin := must.OK(q.SetUserRoleByEmail(context.Background(), dbgen.SetUserRoleByEmailParams{Email: user.Email, Role: dbgen.UserRoleAdmin}))(t, "make admin")
 	return admin
 }
 
@@ -43,21 +42,15 @@ func TestAdminService_StatsNeedAnAdmin(t *testing.T) {
 	admins := NewAdminService(q, pool)
 	user := createTestUser(t, q)
 
-	if _, err := admins.Stats(ctx, user, time.Now()); !errors.Is(err, ErrNotAdmin) {
-		t.Fatalf("Stats by a non-admin: err = %v, want ErrNotAdmin", err)
-	}
+	_, err := admins.Stats(ctx, user, time.Now())
+	require.ErrorIs(t, err, ErrNotAdmin)
 	admin := makeAdmin(t, q, user)
-	stats, err := admins.Stats(ctx, admin, time.Now())
-	if err != nil {
-		t.Fatalf("Stats: %v", err)
-	}
-	if stats.Total < 1 || stats.NewWeek < 1 || len(stats.SignupsPerWeek) != 52 {
-		t.Errorf("stats = %+v, want this user counted and 52 weeks", stats.AdminUserCountsRow)
-	}
+	stats := must.OK(admins.Stats(ctx, admin, time.Now()))(t, "Stats")
+	assert.GreaterOrEqual(t, stats.Total, int64(1))
+	assert.GreaterOrEqual(t, stats.NewWeek, int64(1))
+	assert.Len(t, stats.SignupsPerWeek, 52)
 	last := stats.SignupsPerWeek[len(stats.SignupsPerWeek)-1]
-	if last.Signups < 1 {
-		t.Errorf("this week's sign-ups = %d, want at least this test's user", last.Signups)
-	}
+	assert.GreaterOrEqual(t, last.Signups, int64(1))
 }
 
 func TestAdminService_BanAndResetPassword(t *testing.T) {
@@ -69,46 +62,28 @@ func TestAdminService_BanAndResetPassword(t *testing.T) {
 
 	email := "ada@example.test"
 	user, token, err := auth.Register(ctx, email, "adalovelace", "correct horse")
-	if err != nil {
-		t.Fatalf("Register: %v", err)
-	}
-	if _, err := auth.Authenticate(ctx, token); err != nil {
-		t.Fatalf("Authenticate: %v", err)
-	}
+	require.NoError(t, err, "Register")
+	must.OK(auth.Authenticate(ctx, token))(t, "Authenticate")
 
-	if _, err := admins.SetBanned(ctx, user, admin.ID, true); !errors.Is(err, ErrNotAdmin) {
-		t.Errorf("a non-admin banning: err = %v, want ErrNotAdmin", err)
-	}
-	if _, err := admins.SetBanned(ctx, admin, admin.ID, true); !errors.Is(err, ErrForbidden) {
-		t.Errorf("an admin banning themselves: err = %v, want ErrForbidden", err)
-	}
-	if _, err := admins.SetBanned(ctx, admin, user.ID, true); err != nil {
-		t.Fatalf("SetBanned: %v", err)
-	}
-	if _, err := auth.Authenticate(ctx, token); !errors.Is(err, ErrUnauthenticated) {
-		t.Errorf("a banned user's session: err = %v, want ErrUnauthenticated", err)
-	}
-	if _, _, err := auth.Login(ctx, email, "correct horse"); !errors.Is(err, ErrBanned) {
-		t.Errorf("a banned user logging in: err = %v, want ErrBanned", err)
-	}
-	if _, _, err := auth.Login(ctx, email, "wrong password"); !errors.Is(err, ErrInvalidCredentials) {
-		t.Errorf("a wrong password for a banned user: err = %v, want ErrInvalidCredentials", err)
-	}
-	if _, err := admins.SetBanned(ctx, admin, user.ID, false); err != nil {
-		t.Fatalf("unban: %v", err)
-	}
-	if _, _, err := auth.Login(ctx, email, "correct horse"); err != nil {
-		t.Errorf("logging in after the ban was lifted: %v", err)
-	}
+	_, err = admins.SetBanned(ctx, user, admin.ID, true)
+	require.ErrorIs(t, err, ErrNotAdmin)
+	_, err = admins.SetBanned(ctx, admin, admin.ID, true)
+	require.ErrorIs(t, err, ErrForbidden)
+	must.OK(admins.SetBanned(ctx, admin, user.ID, true))(t, "SetBanned")
+	_, err = auth.Authenticate(ctx, token)
+	require.ErrorIs(t, err, ErrUnauthenticated)
+	_, _, err = auth.Login(ctx, email, "correct horse")
+	require.ErrorIs(t, err, ErrBanned)
+	_, _, err = auth.Login(ctx, email, "wrong password")
+	require.ErrorIs(t, err, ErrInvalidCredentials)
+	must.OK(admins.SetBanned(ctx, admin, user.ID, false))(t, "unban")
+	_, _, err = auth.Login(ctx, email, "correct horse")
+	require.NoError(t, err, "logging in after the ban was lifted")
 
 	password, err := admins.ResetPassword(ctx, admin, user.ID)
-	if err != nil {
-		t.Fatalf("ResetPassword: %v", err)
-	}
-	if _, _, err := auth.Login(ctx, email, "correct horse"); !errors.Is(err, ErrInvalidCredentials) {
-		t.Errorf("the old password after a reset: err = %v, want ErrInvalidCredentials", err)
-	}
-	if _, _, err := auth.Login(ctx, email, password); err != nil {
-		t.Errorf("the new password: %v", err)
-	}
+	require.NoError(t, err, "ResetPassword")
+	_, _, err = auth.Login(ctx, email, "correct horse")
+	require.ErrorIs(t, err, ErrInvalidCredentials)
+	_, _, err = auth.Login(ctx, email, password)
+	require.NoError(t, err, "the new password")
 }

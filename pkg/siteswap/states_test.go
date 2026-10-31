@@ -6,6 +6,11 @@ import (
 	"iter"
 	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // State implementations must marshal to their canonical string representation so
@@ -14,13 +19,9 @@ import (
 // marshal as a raw int array ([3,3]), crashing the siteswap info miniapp.
 func TestStateMarshalJSON(t *testing.T) {
 	vanilla, err := NewVanillaState("011")
-	if err != nil {
-		t.Fatalf("NewVanillaState error: %v", err)
-	}
+	require.NoError(t, err, "NewVanillaState error")
 	multiplex, err := NewMultiplexState("33")
-	if err != nil {
-		t.Fatalf("NewMultiplexState error: %v", err)
-	}
+	require.NoError(t, err, "NewMultiplexState error")
 
 	tests := []struct {
 		name  string
@@ -32,13 +33,8 @@ func TestStateMarshalJSON(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := json.Marshal(tt.state)
-			if err != nil {
-				t.Fatalf("json.Marshal(%v) error: %v", tt.state, err)
-			}
-			if string(got) != tt.want {
-				t.Errorf("json.Marshal(%v) = %s, want %s", tt.state, got, tt.want)
-			}
+			got := must.OK(json.Marshal(tt.state))(t, "json.Marshal(%v) error", tt.state)
+			assert.Equal(t, tt.want, string(got), "json.Marshal(%v) = %s, want %s", tt.state, got, tt.want)
 		})
 	}
 }
@@ -60,15 +56,10 @@ func TestVanillaStates(t *testing.T) {
 
 	for _, tc := range tt {
 		t.Run("", func(t *testing.T) {
-			if got := tc.state.String(); got != tc.expected {
-				t.Errorf("vanillaState(%d).String() = %q, want %q", tc.state, got, tc.expected)
-			}
-			if !StatesEqual(tc.state, tc.state) {
-				t.Errorf("vanillaState(%d).Equal(Clone()) = false, want true", tc.state)
-			}
-			if !StatesEqual(tc.state.Normalize(), tc.state) {
-				t.Errorf("vanillaState(%d).Normalize() = %v, want %v", tc.state, tc.state.Normalize(), tc.state)
-			}
+			got := tc.state.String()
+			assert.Equal(t, tc.expected, got, "vanillaState(%d).String() = %q, want %q", tc.state, got, tc.expected)
+			assert.True(t, StatesEqual(tc.state, tc.state))
+			assert.True(t, StatesEqual(tc.state.Normalize(), tc.state))
 			gotState, err := NewVanillaState(tc.state.String())
 			if err != nil {
 				t.Errorf("NewVanillaState(%q) returned error: %v", tc.state.String(), err)
@@ -82,9 +73,7 @@ func TestVanillaStates(t *testing.T) {
 		invalidInputs := []string{"x", "-", "?", "2", "109"}
 		for _, input := range invalidInputs {
 			_, err := NewVanillaState(input)
-			if err == nil {
-				t.Errorf("NewVanillaState(%q) should fail, but got no error", input)
-			}
+			require.Error(t, err, "NewVanillaState(%q) should fail, but got no error", input)
 		}
 	})
 
@@ -101,13 +90,8 @@ func TestVanillaStates(t *testing.T) {
 			{"10000", 1},
 		}
 		for _, tc := range validCases {
-			got, err := NewVanillaState(tc.input)
-			if err != nil {
-				t.Errorf("NewVanillaState(%q) returned error: %v", tc.input, err)
-			}
-			if got != tc.expected {
-				t.Errorf("NewVanillaState(%q) = %v, want %v", tc.input, got, tc.expected)
-			}
+			got := must.OK(NewVanillaState(tc.input))(t, "NewVanillaState(%q) returned error", tc.input)
+			assert.Equal(t, tc.expected, got, "NewVanillaState(%q) = %v, want %v", tc.input, got, tc.expected)
 		}
 	})
 }
@@ -136,16 +120,9 @@ func TestVanillaSiteswapTransition(t *testing.T) {
 	for _, tc := range validCases {
 		t.Run("valid_"+tc.start, func(t *testing.T) {
 			startState, err := NewVanillaState(tc.start)
-			if err != nil {
-				t.Fatalf("NewVanillaState(%q) error: %v", tc.start, err)
-			}
-			gotState, err := startState.Transition(tc.throw)
-			if err != nil {
-				t.Fatalf("Transition(%q, %v) error: %v", tc.start, tc.throw, err)
-			}
-			if gotState.String() != tc.expected {
-				t.Errorf("Transition(%q, %v) = %q, want %q", tc.start, tc.throw, gotState.String(), tc.expected)
-			}
+			require.NoError(t, err, "NewVanillaState(%q) error", tc.start)
+			gotState := must.OK(startState.Transition(tc.throw))(t, "Transition(%q, %v) error", tc.start, tc.throw)
+			assert.Equal(t, tc.expected, gotState.String(), "Transition(%q, %v) = %q, want %q", tc.start, tc.throw, gotState.String(), tc.expected)
 		})
 	}
 
@@ -166,13 +143,9 @@ func TestVanillaSiteswapTransition(t *testing.T) {
 	for _, tc := range invalidCases {
 		t.Run("invalid_"+tc.start, func(t *testing.T) {
 			startState, err := NewVanillaState(tc.start)
-			if err != nil {
-				t.Fatalf("NewVanillaState(%q) error: %v", tc.start, err)
-			}
+			require.NoError(t, err, "NewVanillaState(%q) error", tc.start)
 			_, err = startState.Transition(tc.throw)
-			if err == nil {
-				t.Errorf("Transition(%q, %v) should fail, but got no error", tc.start, tc.throw)
-			}
+			require.Error(t, err, "Transition(%q, %v) should fail, but got no error", tc.start, tc.throw)
 		})
 	}
 }
@@ -215,13 +188,8 @@ func TestMultiplexStateTransition(t *testing.T) {
 
 	for _, tc := range validCases {
 		t.Run("valid_"+tc.start.String(), func(t *testing.T) {
-			got, err := tc.start.Transition(tc.throws...)
-			if err != nil {
-				t.Fatalf("Transition(%v, %v) error: %v", tc.start, tc.throws, err)
-			}
-			if !StatesEqual(got, tc.expected) {
-				t.Errorf("Transition(%v, %v) = %v, want %v", tc.start, tc.throws, got, tc.expected)
-			}
+			got := must.OK(tc.start.Transition(tc.throws...))(t, "Transition(%v, %v) error", tc.start, tc.throws)
+			assert.True(t, StatesEqual(got, tc.expected), "Transition(%v, %v) = %v, want %v", tc.start, tc.throws, got, tc.expected)
 		})
 	}
 
@@ -257,13 +225,9 @@ func TestStateProps(t *testing.T) {
 
 	for _, tc := range vanillaCases {
 		t.Run("vanilla_"+tc.input, func(t *testing.T) {
-			state, err := NewVanillaState(tc.input)
-			if err != nil {
-				t.Fatalf("NewVanillaState(%q) error: %v", tc.input, err)
-			}
-			if got := state.Props(); got != tc.expected {
-				t.Errorf("vanillaState(%q).Props() = %d, want %d", tc.input, got, tc.expected)
-			}
+			state := must.OK(NewVanillaState(tc.input))(t, "NewVanillaState(%q) error", tc.input)
+			got := state.Props()
+			assert.Equal(t, tc.expected, got, "vanillaState(%q).Props() = %d, want %d", tc.input, got, tc.expected)
 		})
 	}
 
@@ -281,9 +245,8 @@ func TestStateProps(t *testing.T) {
 
 	for _, tc := range multiplexCases {
 		t.Run("multiplex_"+tc.state.String(), func(t *testing.T) {
-			if got := tc.state.Props(); got != tc.expected {
-				t.Errorf("multiplexState(%v).Props() = %d, want %d", tc.state, got, tc.expected)
-			}
+			got := tc.state.Props()
+			assert.Equal(t, tc.expected, got, "multiplexState(%v).Props() = %d, want %d", tc.state, got, tc.expected)
 		})
 	}
 }
@@ -421,9 +384,7 @@ func TestPrevious(t *testing.T) {
 				if i >= len(tc.expectedPrevious) {
 					break
 				}
-				if prev.String() != tc.expectedPrevious[i] {
-					t.Errorf("Expected previous state %d to be %s, got %s", i, tc.expectedPrevious[i], prev.String())
-				}
+				assert.Equal(t, tc.expectedPrevious[i], prev.String())
 			}
 		})
 	}
@@ -450,24 +411,15 @@ func TestTransitionBetween(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("%s_to_%s", tt.from, tt.to), func(t *testing.T) {
 			from, err := NewVanillaState(tt.from)
-			if err != nil {
-				t.Fatalf("NewVanillaState(%q) error: %v", tt.from, err)
-			}
-			to, err := NewVanillaState(tt.to)
-			if err != nil {
-				t.Fatalf("NewVanillaState(%q) error: %v", tt.to, err)
-			}
+			require.NoError(t, err, "NewVanillaState(%q) error", tt.from)
+			to := must.OK(NewVanillaState(tt.to))(t, "NewVanillaState(%q) error", tt.to)
 			got := TransitionBetween(from, to)
-			if len(got) != len(tt.expected) {
-				t.Errorf("Expected %d throws, got %d", len(tt.expected), len(got))
-			}
+			assert.Len(t, got, len(tt.expected))
 			for i, throw := range got {
 				if i >= len(tt.expected) {
 					break
 				}
-				if throw != tt.expected[i] {
-					t.Errorf("Expected throw %d to be %d, got %d", i, tt.expected[i], throw)
-				}
+				assert.Equal(t, tt.expected[i], throw)
 			}
 		})
 	}
@@ -486,17 +438,10 @@ func TestAdjacent(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.state, func(t *testing.T) {
 			state, err := NewVanillaState(tt.state)
-			if err != nil {
-				t.Fatalf("NewVanillaState(%q) error: %v", tt.state, err)
-			}
-			next, err := NewVanillaState(tt.next)
-			if err != nil {
-				t.Fatalf("NewVanillaState(%q) error: %v", tt.next, err)
-			}
+			require.NoError(t, err, "NewVanillaState(%q) error", tt.state)
+			next := must.OK(NewVanillaState(tt.next))(t, "NewVanillaState(%q) error", tt.next)
 			got, _ := Adjacent(state, next)
-			if !slices.Equal(got, tt.expected) {
-				t.Errorf("AdjacentStates(%q) = %v, want %v", tt.state, got, tt.expected)
-			}
+			assert.Equal(t, tt.expected, got, "AdjacentStates(%q) = %v, want %v", tt.state, got, tt.expected)
 		})
 	}
 }

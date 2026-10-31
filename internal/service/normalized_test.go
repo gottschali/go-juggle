@@ -3,6 +3,9 @@ package service
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -27,17 +30,10 @@ func TestGeneratedPatternsAreNormalized(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			res, err := NewSiteswapService().GeneratePatterns(tc.params)
-			if err != nil {
-				t.Fatalf("GeneratePatterns(%+v): %v", tc.params, err)
-			}
-			if len(res.Siteswaps) == 0 {
-				t.Fatal("no patterns generated, so this case proves nothing")
-			}
+			require.NoError(t, err, "GeneratePatterns(%+v)", tc.params)
+			require.NotEmpty(t, res.Siteswaps, "no patterns generated, so this case proves nothing")
 			for _, ss := range res.Siteswaps {
-				parsed, err := siteswap.New(ss.Notation)
-				if err != nil {
-					t.Fatalf("generated %s does not parse: %v", ss.Notation, err)
-				}
+				parsed := must.OK(siteswap.New(ss.Notation))(t, "generated %s does not parse", ss.Notation)
 				// a repeat (531531, 33) is kept as generated, for the
 				// repeated filter; anything else is its canonical form
 				if !parsed.IsRepeated && parsed.Normalized != ss.Notation {

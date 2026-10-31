@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
@@ -69,18 +71,12 @@ func TestErrorDetails(t *testing.T) {
 				body = map[string]any{"count": 5}
 			}
 			resp := api.Post("/echo", body)
-			if resp.Code != tc.status {
-				t.Fatalf("status = %d, want %d: %s", resp.Code, tc.status, resp.Body.String())
-			}
+			require.Equal(t, tc.status, resp.Code, "status = %d, want %d: %s", resp.Code, tc.status, resp.Body.String())
 			for _, s := range tc.says {
-				if !strings.Contains(resp.Body.String(), s) {
-					t.Errorf("body should say %q: %s", s, resp.Body.String())
-				}
+				assert.Contains(t, resp.Body.String(), s)
 			}
 			for _, s := range tc.hides {
-				if strings.Contains(resp.Body.String(), s) {
-					t.Errorf("body leaks %q: %s", s, resp.Body.String())
-				}
+				assert.NotContains(t, resp.Body.String(), s)
 			}
 		})
 	}
@@ -110,12 +106,9 @@ func TestServiceErrStatus(t *testing.T) {
 	} {
 		t.Run(tc.err.Error(), func(t *testing.T) {
 			var got huma.StatusError
-			if !errors.As(serviceErrStatus(tc.err), &got) {
-				t.Fatalf("not a status error")
-			}
-			if got.GetStatus() != tc.status || !strings.Contains(got.Error(), tc.says) {
-				t.Errorf("= %d %q, want %d saying %q", got.GetStatus(), got.Error(), tc.status, tc.says)
-			}
+			require.ErrorAs(t, serviceErrStatus(tc.err), &got, "not a status error")
+			assert.Equal(t, tc.status, got.GetStatus(), "= %d %q, want %d saying %q", got.GetStatus(), got.Error(), tc.status, tc.says)
+			assert.Contains(t, got.Error(), tc.says, "= %d %q, want %d saying %q", got.GetStatus(), got.Error(), tc.status, tc.says)
 		})
 	}
 }

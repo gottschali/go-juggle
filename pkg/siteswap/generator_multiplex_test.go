@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 // Independent reference implementation for counting multiplex juggling
@@ -156,9 +158,7 @@ func TestGenerateMultiplexPatterns(t *testing.T) {
 				t.Run(fmt.Sprintf("period=%d", period), func(t *testing.T) {
 					maxHeight := Height(tc.props * uint(period))
 					res := GenerateMultiplexPatterns(tc.props, uint(period), maxHeight, tc.multiplex, nil)
-					if len(res) != expectedLen {
-						t.Errorf("expected %d multiplex juggling patterns, got %d", expectedLen, len(res))
-					}
+					assert.Len(t, res, expectedLen)
 				})
 			}
 		})
@@ -186,9 +186,7 @@ func TestGenerateMultiplexMatchesReference(t *testing.T) {
 				maxHeight := tc.props * period
 				want := refCountSequences(tc.props, tc.multiplex, period, maxHeight)
 				got := GenerateMultiplex(uint(tc.props), uint(period), Height(maxHeight), uint(tc.multiplex), nil)
-				if len(got) != want {
-					t.Errorf("expected %d multiplex juggling sequences, got %d", want, len(got))
-				}
+				assert.Len(t, got, want)
 			})
 		}
 	}

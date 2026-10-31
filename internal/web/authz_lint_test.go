@@ -9,6 +9,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // This file is a lint, not a behaviour test: it reads the package's own
@@ -95,9 +100,7 @@ func TestPublicRoutesAllExist(t *testing.T) {
 		found[r.method+" "+r.path] = true
 	}
 	for key := range publicRoutes {
-		if !found[key] {
-			t.Errorf("publicRoutes lists %q, which no longer exists; remove the entry", key)
-		}
+		assert.True(t, found[key])
 	}
 }
 
@@ -105,10 +108,8 @@ func TestPublicRoutesAllExist(t *testing.T) {
 // turning the two lints above into no-ops.
 func TestRoutesWereFound(t *testing.T) {
 	const atLeast = 50
-	if n := len(parseRoutes(t)); n < atLeast {
-		t.Fatalf("found only %d routes, expected at least %d: the AST walk in this file "+
-			"has probably stopped matching how routes are registered", n, atLeast)
-	}
+	n := len(parseRoutes(t))
+	require.GreaterOrEqual(t, n, atLeast)
 }
 
 type route struct {
@@ -273,23 +274,16 @@ func stringLit(e ast.Expr) string {
 func parsePackageFiles(t *testing.T, fset *token.FileSet) map[string]*ast.File {
 	t.Helper()
 	entries, err := os.ReadDir(".")
-	if err != nil {
-		t.Fatalf("read package directory: %v", err)
-	}
+	require.NoError(t, err, "read package directory")
 	files := map[string]*ast.File{}
 	for _, e := range entries {
 		name := e.Name()
 		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		file, err := parser.ParseFile(fset, name, nil, 0)
-		if err != nil {
-			t.Fatalf("parse %s: %v", name, err)
-		}
+		file := must.OK(parser.ParseFile(fset, name, nil, 0))(t, "parse %s", name)
 		files[name] = file
 	}
-	if len(files) == 0 {
-		t.Fatal("no Go files found to lint")
-	}
+	require.NotEmpty(t, files, "no Go files found to lint")
 	return files
 }

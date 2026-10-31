@@ -4,7 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/google/go-cmp/cmp"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -13,13 +16,10 @@ import (
 func streamed(t *testing.T, params GenerateParams) ([][]*siteswap.Siteswap, *GenerateResult) {
 	t.Helper()
 	var batches [][]*siteswap.Siteswap
-	res, err := NewSiteswapService().GeneratePatternsStream(params, func(batch []*siteswap.Siteswap) bool {
+	res := must.OK(NewSiteswapService().GeneratePatternsStream(params, func(batch []*siteswap.Siteswap) bool {
 		batches = append(batches, batch)
 		return true
-	})
-	if err != nil {
-		t.Fatalf("GeneratePatternsStream(%+v): %v", params, err)
-	}
+	}))(t, "GeneratePatternsStream(%+v)", params)
 	return batches, res
 }
 
@@ -60,32 +60,17 @@ func TestStreamMatchesCollected(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			want, err := NewSiteswapService().GeneratePatterns(tt.params)
-			if err != nil {
-				t.Fatalf("GeneratePatterns(%+v): %v", tt.params, err)
-			}
+			want := must.OK(NewSiteswapService().GeneratePatterns(tt.params))(t, "GeneratePatterns(%+v)", tt.params)
 			batches, res := streamed(t, tt.params)
 
-			if res.Count != want.Count {
-				t.Errorf("streamed Count = %d, collected = %d", res.Count, want.Count)
-			}
-			if len(res.Siteswaps) != 0 {
-				t.Errorf("streamed result carries %d siteswaps; they belong in the batches",
-					len(res.Siteswaps))
-			}
+			assert.Equal(t, want.Count, res.Count)
+			assert.Empty(t, res.Siteswaps)
 
 			gotNotations := notationsOf(flatten(batches))
 			wantNotations := notationsOf(want.Siteswaps)
-			if diff := cmp.Diff(slices.Sorted(slices.Values(wantNotations)),
-				slices.Sorted(slices.Values(gotNotations))); diff != "" {
-				t.Errorf("streamed patterns differ from collected ones (-want +got):\n%s", diff)
-			}
-			if diff := cmp.Diff(wantNotations, res.Order); diff != "" {
-				t.Errorf("Order differs from the collected sort order (-want +got):\n%s", diff)
-			}
-			if want.Reason != res.Reason {
-				t.Errorf("streamed Reason = %q, collected = %q", res.Reason, want.Reason)
-			}
+			assert.Equal(t, slices.Sorted(slices.Values(wantNotations)), slices.Sorted(slices.Values(gotNotations)))
+			assert.Equal(t, wantNotations, res.Order)
+			assert.Equal(t, want.Reason, res.Reason)
 		})
 	}
 }
@@ -95,19 +80,11 @@ func TestStreamMatchesCollected(t *testing.T) {
 func TestStreamEmitsMultipleBatches(t *testing.T) {
 	params := GenerateParams{Props: "3", Period: "1-7", Height: "0-7"}
 	batches, res := streamed(t, params)
-	if res.Count <= streamBatchSize {
-		t.Fatalf("test needs more than %d results to see batching, got %d", streamBatchSize, res.Count)
-	}
-	if len(batches) < 2 {
-		t.Errorf("got %d batch(es) for %d patterns, want them split up", len(batches), res.Count)
-	}
+	require.Greater(t, res.Count, streamBatchSize)
+	assert.GreaterOrEqual(t, len(batches), 2, "got %d batch(es) for %d patterns, want them split up", len(batches), res.Count)
 	for i, batch := range batches {
-		if len(batch) == 0 {
-			t.Errorf("batch %d is empty", i)
-		}
-		if len(batch) > streamBatchSize {
-			t.Errorf("batch %d holds %d patterns, over the %d limit", i, len(batch), streamBatchSize)
-		}
+		assert.NotEmpty(t, batch, "batch %d is empty", i)
+		assert.LessOrEqual(t, len(batch), streamBatchSize)
 	}
 }
 
@@ -124,37 +101,23 @@ func TestGenerateLimit(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			unlimited, err := NewSiteswapService().GeneratePatterns(tt.params)
-			if err != nil {
-				t.Fatalf("GeneratePatterns(%+v): %v", tt.params, err)
-			}
-			if unlimited.Count < 10 {
-				t.Fatalf("test needs a bigger result set, got %d", unlimited.Count)
-			}
-			if unlimited.Truncated {
-				t.Error("an unlimited generation reported itself truncated")
-			}
+			require.NoError(t, err, "GeneratePatterns(%+v)", tt.params)
+			require.GreaterOrEqual(t, unlimited.Count, 10)
+			assert.False(t, unlimited.Truncated, "an unlimited generation reported itself truncated")
 
 			limited := tt.params
 			limited.Limit = 7
-			res, err := NewSiteswapService().GeneratePatterns(limited)
-			if err != nil {
-				t.Fatalf("GeneratePatterns(%+v): %v", limited, err)
-			}
-			if res.Count != 7 || len(res.Siteswaps) != 7 {
-				t.Errorf("limit 7 gave Count %d and %d siteswaps", res.Count, len(res.Siteswaps))
-			}
-			if !res.Truncated {
-				t.Error("a generation cut short by the limit did not report Truncated")
-			}
+			res := must.OK(NewSiteswapService().GeneratePatterns(limited))(t, "GeneratePatterns(%+v)", limited)
+			assert.Equal(t, 7, res.Count, "limit 7 gave Count %d and %d siteswaps", res.Count, len(res.Siteswaps))
+			assert.Len(t, res.Siteswaps, 7, "limit 7 gave Count %d and %d siteswaps", res.Count, len(res.Siteswaps))
+			assert.True(t, res.Truncated, "a generation cut short by the limit did not report Truncated")
 			// Everything it did return still has to be a genuine result.
 			want := make(map[string]bool, unlimited.Count)
 			for _, ss := range unlimited.Siteswaps {
 				want[ss.Notation] = true
 			}
 			for _, ss := range res.Siteswaps {
-				if !want[ss.Notation] {
-					t.Errorf("limited run returned %s, which the full run did not", ss.Notation)
-				}
+				assert.True(t, want[ss.Notation])
 			}
 		})
 	}
@@ -164,20 +127,11 @@ func TestGenerateLimit(t *testing.T) {
 func TestGenerateLimitAboveResultSet(t *testing.T) {
 	params := GenerateParams{Props: "3", Period: "3", Height: "0-5"}
 	full, err := NewSiteswapService().GeneratePatterns(params)
-	if err != nil {
-		t.Fatalf("GeneratePatterns(%+v): %v", params, err)
-	}
+	require.NoError(t, err, "GeneratePatterns(%+v)", params)
 	params.Limit = full.Count + 1
-	res, err := NewSiteswapService().GeneratePatterns(params)
-	if err != nil {
-		t.Fatalf("GeneratePatterns(%+v): %v", params, err)
-	}
-	if res.Count != full.Count {
-		t.Errorf("Count = %d with a limit above the result set, want %d", res.Count, full.Count)
-	}
-	if res.Truncated {
-		t.Error("reported Truncated although every pattern was generated")
-	}
+	res := must.OK(NewSiteswapService().GeneratePatterns(params))(t, "GeneratePatterns(%+v)", params)
+	assert.Equal(t, full.Count, res.Count)
+	assert.False(t, res.Truncated, "reported Truncated although every pattern was generated")
 }
 
 // A consumer that stops reading stops the search, and still gets a coherent
@@ -189,33 +143,22 @@ func TestStreamStopsWhenConsumerDeclines(t *testing.T) {
 		received = append(received, batch...)
 		return false // one batch is enough
 	})
-	if err != nil {
-		t.Fatalf("GeneratePatternsStream(%+v): %v", params, err)
-	}
-	if len(received) == 0 {
-		t.Fatal("no patterns arrived before the stop")
-	}
-	if res.Count != len(received) {
-		t.Errorf("Count = %d after stopping, but %d patterns arrived", res.Count, len(received))
-	}
-	if diff := cmp.Diff(slices.Sorted(slices.Values(notationsOf(received))),
-		slices.Sorted(slices.Values(res.Order))); diff != "" {
-		t.Errorf("Order does not cover exactly what arrived (-received +order):\n%s", diff)
-	}
+	require.NoError(t, err, "GeneratePatternsStream(%+v)", params)
+	require.NotEmpty(t, received, "no patterns arrived before the stop")
+	assert.Equal(t, len(received), res.Count)
+	assert.Equal(t, slices.Sorted(slices.Values(notationsOf(received))), slices.Sorted(slices.Values(res.Order)))
 }
 
 func TestGeneratePatternsStreamRejectsNilEmit(t *testing.T) {
-	if _, err := NewSiteswapService().GeneratePatternsStream(
+	_, err := NewSiteswapService().GeneratePatternsStream(
 		GenerateParams{Props: "3", Period: "3", Height: "0-5"}, nil,
-	); err == nil {
-		t.Error("GeneratePatternsStream(nil) returned no error")
-	}
+	)
+	assert.Error(t, err, "GeneratePatternsStream(nil) returned no error")
 }
 
 func TestGenerateRejectsNegativeLimit(t *testing.T) {
-	if _, err := NewSiteswapService().GeneratePatterns(
+	_, err := NewSiteswapService().GeneratePatterns(
 		GenerateParams{Props: "3", Period: "3", Height: "0-5", Limit: -1},
-	); err == nil {
-		t.Error("a negative limit was accepted")
-	}
+	)
+	assert.Error(t, err, "a negative limit was accepted")
 }

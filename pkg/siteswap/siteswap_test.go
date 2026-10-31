@@ -4,9 +4,12 @@ import (
 	"encoding/csv"
 	"os"
 	"path/filepath"
-	"slices"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -372,84 +375,53 @@ func TestValidSiteswaps(t *testing.T) {
 				t.Errorf("expected valid for %q, got error: %v", tc.input, err)
 				return
 			}
-			if s.Jugglers != tc.jugglers {
-				t.Errorf("Jugglers: expected %d, got %d", tc.jugglers, s.Jugglers)
-			}
-			if s.Props != tc.props {
-				t.Errorf("Props: expected %d, got %d", tc.props, s.Props)
-			}
-			if s.MaxHeight != tc.height {
-				t.Errorf("Height: expected %d, got %d", tc.height, s.MaxHeight)
-			}
-			if s.Period != tc.period {
-				t.Errorf("Period: expected %d, got %d", tc.period, s.Period)
-			}
-			if s.IsExcited != tc.excited {
-				t.Errorf("Excited: expected %v, got %v", tc.excited, s.IsExcited)
-			}
-			if s.IsPrime != tc.prime {
-				t.Errorf("Prime: expected %v, got %v", tc.prime, s.IsPrime)
-			}
+			assert.Equal(t, tc.jugglers, s.Jugglers)
+			assert.Equal(t, tc.props, s.Props)
+			assert.Equal(t, tc.height, s.MaxHeight)
+			assert.Equal(t, tc.period, s.Period)
+			assert.Equal(t, tc.excited, s.IsExcited)
+			assert.Equal(t, tc.prime, s.IsPrime)
 			entry := s.Entry
-			if entry != tc.entry {
-				t.Errorf("Entry: expected %q, got %q", tc.entry, entry)
-			}
+			assert.Equal(t, tc.entry, entry)
 			comp := s.Composition
 			if len(comp) != len(tc.composition) {
 				t.Errorf("Composition length mismatch for %v: expected %d, got %d", s, len(tc.composition), len(comp))
 			} else {
 				for i := range comp {
-					if comp[i] != tc.composition[i] {
-						t.Errorf("Composition[%d] mismatch for %v: expected %v, got %v", i, s, tc.composition[i], comp[i])
-					}
+					assert.Equal(t, tc.composition[i], comp[i])
 				}
 				if s.IsPrime {
-					if len(comp) != 1 {
-						t.Errorf("Expected single composition for %q, got %d", tc.input, len(comp))
-					}
+					assert.Len(t, comp, 1, "Expected single composition for %q, got %d", tc.input, len(comp))
 				}
 			}
 			expectedStr := tc.str
 			if expectedStr == "" {
 				expectedStr = tc.input
 			}
-			if s.String() != expectedStr {
-				t.Errorf("String: expected %q, got %q", expectedStr, s.String())
-			}
+			assert.Equal(t, expectedStr, s.String())
 			idx := 0
 			for _, state := range s.States {
 				if idx >= len(tc.states) {
 					t.Errorf("Too many states for %q, expected %d, got %d", tc.input, len(tc.states), s.Period)
 					break
 				}
-				if !siteswap.StatesEqual(state, tc.states[idx]) {
-					t.Errorf("State %d: expected %q, got %q", idx, tc.states[idx], state.String())
-				}
+				assert.True(t, siteswap.StatesEqual(state, tc.states[idx]), "State %d: expected %q, got %q", idx, tc.states[idx], state.String())
 				idx++
 			}
-			if idx < len(tc.states) {
-				t.Errorf("Not enough states for %q, expected %d, got %d", tc.input, len(tc.states), idx)
-			}
+			assert.GreaterOrEqual(t, idx, len(tc.states), "Not enough states for %q, expected %d, got %d", tc.input, len(tc.states), idx)
 		})
 	}
 }
 
 func TestParsingSuite(t *testing.T) {
 	files, err := filepath.Glob("testdata/*.csv")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	for _, file := range files {
 		t.Run(file, func(t *testing.T) {
 			f, err := os.Open(file)
-			if err != nil {
-				t.Fatalf("failed to read file %s: %v", file, err)
-			}
+			require.NoError(t, err, "failed to read file %s", file)
 			defer func() {
-				err := f.Close()
-				if err != nil {
-					t.Errorf("failed to close file %s: %v", file, err)
-				}
+				require.NoError(t, f.Close(), "failed to close file %s", file)
 			}()
 			reader := csv.NewReader(f)
 			reader.Comma = ';'
@@ -459,9 +431,7 @@ func TestParsingSuite(t *testing.T) {
 				if record == nil {
 					break
 				}
-				if err != nil {
-					t.Errorf("failed to read record from %s: %v", file, err)
-				}
+				require.NoError(t, err, "failed to read record from %s", file)
 				if len(record) < 1 {
 					t.Errorf("record in %v has not enough fields: %v", file, record)
 					continue
@@ -473,9 +443,7 @@ func TestParsingSuite(t *testing.T) {
 					t.Errorf("%v:%v failed to parse input %s: %v", file, line, siteSwapInput, err)
 					continue
 				}
-				if result.String() != siteSwapInput {
-					t.Errorf("%v:%v expected %s, got %s", file, line, siteSwapInput, result.String())
-				}
+				assert.Equal(t, siteSwapInput, result.String(), "%v:%v expected %s, got %s", file, line, siteSwapInput, result.String())
 			}
 		})
 	}
@@ -569,12 +537,8 @@ func TestLongPrimeSiteswaps(t *testing.T) {
 				t.Errorf("expected valid for %q, got error: %v", tc.input, err)
 				return
 			}
-			if s.Props != tc.props {
-				t.Errorf("Props: expected %d, got %d", tc.props, s.Props)
-			}
-			if !s.IsPrime {
-				t.Errorf("Expected prime for %q, got composite", tc.input)
-			}
+			assert.Equal(t, tc.props, s.Props)
+			assert.True(t, s.IsPrime, "Expected prime for %q, got composite", tc.input)
 		})
 	}
 }
@@ -594,12 +558,7 @@ func TestSiteswapHeights(t *testing.T) {
 		{"<3|3>", []siteswap.Height{3}},
 	}
 	for _, c := range cases {
-		s, err := siteswap.New(c.input)
-		if err != nil {
-			t.Fatalf("New(%q): %v", c.input, err)
-		}
-		if !slices.Equal(s.Heights, c.want) {
-			t.Errorf("Heights(%q) = %v, want %v", c.input, s.Heights, c.want)
-		}
+		s := must.OK(siteswap.New(c.input))(t, "New(%q)", c.input)
+		assert.Equal(t, c.want, s.Heights, "Heights(%q) = %v, want %v", c.input, s.Heights, c.want)
 	}
 }

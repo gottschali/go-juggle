@@ -5,6 +5,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/stretchr/testify/require"
 )
 
 // TestCompress checks that text and the wasm module are compressed and
@@ -27,9 +31,8 @@ func TestCompress(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/", nil)
 		req.Header.Set("Accept-Encoding", "gzip")
 		h.ServeHTTP(w, req)
-		if got := w.Header().Get("Content-Encoding"); got != want {
-			t.Errorf("%s: Content-Encoding = %q, want %q", contentType, got, want)
-		}
+		got := w.Header().Get("Content-Encoding")
+		assert.Equal(t, want, got, "%s: Content-Encoding = %q, want %q", contentType, got, want)
 	}
 }
 
@@ -39,7 +42,5 @@ func TestRecoverPanics(t *testing.T) {
 	}))
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
-	if w.Code != http.StatusInternalServerError {
-		t.Fatalf("status %d, want 500", w.Code)
-	}
+	require.Equal(t, http.StatusInternalServerError, w.Code)
 }

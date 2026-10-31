@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 // TestCacheHeaders checks that only the content-hashed bundles are cached
@@ -23,11 +25,8 @@ func TestCacheHeaders(t *testing.T) {
 	} {
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
-		if got := w.Header().Get("Cache-Control"); got != want {
-			t.Errorf("%s: Cache-Control = %q, want %q", path, got, want)
-		}
-		if w.Header().Get("Content-Security-Policy") == "" {
-			t.Errorf("%s: no Content-Security-Policy", path)
-		}
+		got := w.Header().Get("Cache-Control")
+		assert.Equal(t, want, got, "%s: Cache-Control = %q, want %q", path, got, want)
+		assert.NotEmpty(t, w.Header().Get("Content-Security-Policy"), "%s: no Content-Security-Policy", path)
 	}
 }

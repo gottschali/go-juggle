@@ -4,6 +4,9 @@ import (
 	"math"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 )
 
@@ -24,9 +27,8 @@ func TestEstimatedCatches(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, ok := EstimatedCatches(tt.seconds, tt.rate)
-			if ok != tt.wantOK || math.Abs(got-tt.want) > 1e-9 {
-				t.Errorf("EstimatedCatches(%v, %v) = %v, %v; want %v, %v", tt.seconds, tt.rate, got, ok, tt.want, tt.wantOK)
-			}
+			assert.Equal(t, tt.wantOK, ok, "EstimatedCatches(%v, %v) = %v, %v; want %v, %v", tt.seconds, tt.rate, got, ok, tt.want, tt.wantOK)
+			assert.LessOrEqual(t, math.Abs(got-tt.want), 1e-9, "EstimatedCatches(%v, %v) = %v, %v; want %v, %v", tt.seconds, tt.rate, got, ok, tt.want, tt.wantOK)
 		})
 	}
 }
@@ -35,45 +37,40 @@ func TestEstimatedSeconds(t *testing.T) {
 	// 320 catches at 160 a minute is two minutes, and the round trip
 	// comes back where it started.
 	seconds, ok := EstimatedSeconds(320, 160)
-	if !ok || seconds != 120 {
-		t.Fatalf("EstimatedSeconds(320, 160) = %v, %v; want 120, true", seconds, ok)
-	}
-	if catches, ok := EstimatedCatches(seconds, 160); !ok || catches != 320 {
-		t.Errorf("round trip = %v, %v; want 320, true", catches, ok)
-	}
+	require.True(t, ok, "EstimatedSeconds(320, 160) = %v, %v; want 120, true", seconds, ok)
+	require.InDelta(t, 120, seconds, 1e-9, "EstimatedSeconds(320, 160) = %v, %v; want 120, true", seconds, ok)
+	catches, ok := EstimatedCatches(seconds, 160)
+	assert.True(t, ok, "round trip = %v, %v; want 320, true", catches, ok)
+	assert.InDelta(t, 320, catches, 1e-9, "round trip = %v, %v; want 320, true", catches, ok)
 	// Too few catches to work out to a run worth converting.
-	if _, ok := EstimatedSeconds(20, 160); ok {
-		t.Error("20 catches is under the floor read as a duration, want no conversion")
-	}
-	if _, ok := EstimatedSeconds(320, 0); ok {
-		t.Error("without a rate there is no conversion")
-	}
+	_, ok = EstimatedSeconds(20, 160)
+	assert.False(t, ok, "20 catches is under the floor read as a duration, want no conversion")
+	_, ok = EstimatedSeconds(320, 0)
+	assert.False(t, ok, "without a rate there is no conversion")
 }
 
 func TestConvertMetric(t *testing.T) {
 	// The same metric passes through untouched, floor and all: nothing is
 	// being estimated.
-	if got, ok := ConvertMetric(dbgen.MetricDuration, dbgen.MetricDuration, 3, 0); !ok || got != 3 {
-		t.Errorf("same metric = %v, %v; want 3, true", got, ok)
-	}
-	if got, ok := ConvertMetric(dbgen.MetricDuration, dbgen.MetricCatches, 60, 160); !ok || got != 160 {
-		t.Errorf("60s at 160/min = %v, %v; want 160, true", got, ok)
-	}
-	if got, ok := ConvertMetric(dbgen.MetricCatches, dbgen.MetricDuration, 160, 160); !ok || got != 60 {
-		t.Errorf("160 catches at 160/min = %v, %v; want 60, true", got, ok)
-	}
+	got, ok := ConvertMetric(dbgen.MetricDuration, dbgen.MetricDuration, 3, 0)
+	assert.True(t, ok, "same metric = %v, %v; want 3, true", got, ok)
+	assert.InDelta(t, 3, got, 1e-9, "same metric = %v, %v; want 3, true", got, ok)
+	got, ok = ConvertMetric(dbgen.MetricDuration, dbgen.MetricCatches, 60, 160)
+	assert.True(t, ok, "60s at 160/min = %v, %v; want 160, true", got, ok)
+	assert.InDelta(t, 160, got, 1e-9, "60s at 160/min = %v, %v; want 160, true", got, ok)
+	got, ok = ConvertMetric(dbgen.MetricCatches, dbgen.MetricDuration, 160, 160)
+	assert.True(t, ok, "160 catches at 160/min = %v, %v; want 60, true", got, ok)
+	assert.InDelta(t, 60, got, 1e-9, "160 catches at 160/min = %v, %v; want 60, true", got, ok)
 }
 
 func TestPatternRate(t *testing.T) {
 	// The library's model, reached through the service: a 5-ball cascade
 	// runs faster than a 3-ball one.
 	three, five := PatternRate("3"), PatternRate("5")
-	if three <= 0 || five <= three {
-		t.Errorf("rates = %v, %v; want both set with 5 faster than 3", three, five)
-	}
+	assert.Positive(t, three, "rates = %v, %v; want both set with 5 faster than 3", three, five)
+	assert.Greater(t, five, three)
 	for _, notation := range []string{"", "nonsense", "987"} {
-		if got := PatternRate(notation); got != 0 {
-			t.Errorf("PatternRate(%q) = %v, want 0", notation, got)
-		}
+		got := PatternRate(notation)
+		assert.InDelta(t, 0, got, 1e-9, "PatternRate(%q) = %v, want 0", notation, got)
 	}
 }

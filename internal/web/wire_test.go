@@ -5,16 +5,19 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // TestTimeJSON checks every time goes out in the one shape the app sorts
 // by as a string: RFC 3339 in UTC to the second, or null for none.
 func TestTimeJSON(t *testing.T) {
 	zurich, err := time.LoadLocation("Europe/Zurich")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	for _, tc := range []struct {
 		name string
 		time Time
@@ -26,13 +29,8 @@ func TestTimeJSON(t *testing.T) {
 		{"none", Time(pgtype.Timestamptz{}), `null`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := json.Marshal(tc.time)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if string(got) != tc.want {
-				t.Errorf("= %s, want %s", got, tc.want)
-			}
+			got := must.OK(json.Marshal(tc.time))(t)
+			assert.Equal(t, tc.want, string(got))
 		})
 	}
 }

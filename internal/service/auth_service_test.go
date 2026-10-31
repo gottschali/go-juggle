@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 )
@@ -17,38 +19,28 @@ func TestAuthService_RegisterAndLogin(t *testing.T) {
 	username := "adalovelace"
 
 	registered, _, err := auth.Register(ctx, email, username, "correct horse")
-	if err != nil {
-		t.Fatalf("Register: %v", err)
-	}
-	if !registered.PasswordHash.Valid || registered.PasswordHash.String == "correct horse" {
-		t.Fatal("Register should store a hash, not the plaintext password")
-	}
+	require.NoError(t, err, "Register")
+	require.True(t, registered.PasswordHash.Valid, "Register should store a hash, not the plaintext password")
+	require.NotEqual(t, "correct horse", registered.PasswordHash.String, "Register should store a hash, not the plaintext password")
 
-	if _, _, err := auth.Register(ctx, email, "gracehopper", "another password"); !errors.Is(err, ErrEmailTaken) {
-		t.Errorf("second Register with the same email = %v, want ErrEmailTaken", err)
-	}
+	_, _, err = auth.Register(ctx, email, "gracehopper", "another password")
+	require.ErrorIs(t, err, ErrEmailTaken)
 
 	user, token, err := auth.Login(ctx, email, "correct horse")
-	if err != nil {
-		t.Fatalf("Login: %v", err)
-	}
-	if user.ID != registered.ID || token == "" {
-		t.Errorf("Login returned user %v (token %q), want %v", user.ID, token, registered.ID)
-	}
+	require.NoError(t, err, "Login")
+	assert.Equal(t, registered.ID, user.ID, "Login returned user %v (token %q), want %v", user.ID, token, registered.ID)
+	assert.NotEmpty(t, token, "Login returned user %v (token %q), want %v", user.ID, token, registered.ID)
 
 	// Email lookups are case-insensitive (citext).
-	if _, _, err := auth.Login(ctx, strings.ToUpper(email), "correct horse"); err != nil {
-		t.Errorf("Login with an upper-cased email: %v", err)
-	}
+	_, _, err = auth.Login(ctx, strings.ToUpper(email), "correct horse")
+	require.NoError(t, err, "Login with an upper-cased email")
 
 	// A wrong password and an unknown email fail identically, so a caller
 	// can't tell which accounts exist.
-	if _, _, err := auth.Login(ctx, email, "wrong password"); !errors.Is(err, ErrInvalidCredentials) {
-		t.Errorf("Login with a wrong password = %v, want ErrInvalidCredentials", err)
-	}
-	if _, _, err := auth.Login(ctx, "nobody@example.test", "correct horse"); !errors.Is(err, ErrInvalidCredentials) {
-		t.Errorf("Login with an unknown email = %v, want ErrInvalidCredentials", err)
-	}
+	_, _, err = auth.Login(ctx, email, "wrong password")
+	require.ErrorIs(t, err, ErrInvalidCredentials)
+	_, _, err = auth.Login(ctx, "nobody@example.test", "correct horse")
+	require.ErrorIs(t, err, ErrInvalidCredentials)
 }
 
 func TestAuthService_RegisterChecksUsernames(t *testing.T) {
@@ -58,16 +50,13 @@ func TestAuthService_RegisterChecksUsernames(t *testing.T) {
 
 	username := "adalovelace"
 	user, _, err := auth.Register(ctx, "ada@example.test", username, "correct horse")
-	if err != nil || user.Username != username {
-		t.Fatalf("Register = %+v, %v; want username %q", user, err, username)
-	}
+	require.NoError(t, err)
+	require.Equal(t, username, user.Username, "Register = %+v, %v; want username %q", user, err, username)
 	// Taken case-insensitively.
-	if _, _, err := auth.Register(ctx, "grace@example.test", strings.ToUpper(username), "correct horse"); !errors.Is(err, ErrUsernameTaken) {
-		t.Errorf("Register with a taken username = %v, want ErrUsernameTaken", err)
-	}
-	if _, _, err := auth.Register(ctx, "grace@example.test", "no", "correct horse"); !errors.Is(err, ErrInvalidUsername) {
-		t.Errorf("Register with a too short username = %v, want ErrInvalidUsername", err)
-	}
+	_, _, err = auth.Register(ctx, "grace@example.test", strings.ToUpper(username), "correct horse")
+	require.ErrorIs(t, err, ErrUsernameTaken)
+	_, _, err = auth.Register(ctx, "grace@example.test", "no", "correct horse")
+	require.ErrorIs(t, err, ErrInvalidUsername)
 }
 
 func TestAuthService_RegisterRejectsWeakPasswords(t *testing.T) {
@@ -76,9 +65,8 @@ func TestAuthService_RegisterRejectsWeakPasswords(t *testing.T) {
 	ctx := context.Background()
 
 	for _, pw := range []string{"", "short", strings.Repeat("x", MaxPasswordLength+1)} {
-		if _, _, err := auth.Register(ctx, "ada@example.test", "adalovelace", pw); !errors.Is(err, ErrWeakPassword) {
-			t.Errorf("Register with a %d-byte password = %v, want ErrWeakPassword", len(pw), err)
-		}
+		_, _, err := auth.Register(ctx, "ada@example.test", "adalovelace", pw)
+		require.ErrorIs(t, err, ErrWeakPassword, "Register with a %d-byte password = %v, want ErrWeakPassword", len(pw), err)
 	}
 }
 
@@ -95,12 +83,9 @@ func TestAuthService_PasswordlessAccountsCantLogIn(t *testing.T) {
 		Email:    "ada@example.test",
 		Username: "adalovelace",
 	})
-	if err != nil {
-		t.Fatalf("CreateUser: %v", err)
-	}
-	if _, _, err := auth.Login(ctx, user.Email, ""); !errors.Is(err, ErrInvalidCredentials) {
-		t.Errorf("Login to a passwordless account = %v, want ErrInvalidCredentials", err)
-	}
+	require.NoError(t, err, "CreateUser")
+	_, _, err = auth.Login(ctx, user.Email, "")
+	require.ErrorIs(t, err, ErrInvalidCredentials)
 }
 
 func TestAuthService_AuthenticateRoundTrip(t *testing.T) {
@@ -109,21 +94,14 @@ func TestAuthService_AuthenticateRoundTrip(t *testing.T) {
 	ctx := context.Background()
 
 	user, token, err := auth.Register(ctx, "ada@example.test", "adalovelace", "correct horse")
-	if err != nil {
-		t.Fatalf("Register: %v", err)
-	}
+	require.NoError(t, err, "Register")
 
 	got, err := auth.Authenticate(ctx, token)
-	if err != nil {
-		t.Fatalf("Authenticate: %v", err)
-	}
-	if got.ID != user.ID {
-		t.Errorf("Authenticate returned user %v, want %v", got.ID, user.ID)
-	}
+	require.NoError(t, err, "Authenticate")
+	assert.Equal(t, user.ID, got.ID)
 
-	if _, err := auth.Authenticate(ctx, "not-a-real-token"); !errors.Is(err, ErrUnauthenticated) {
-		t.Errorf("Authenticate with a bogus token = %v, want ErrUnauthenticated", err)
-	}
+	_, err = auth.Authenticate(ctx, "not-a-real-token")
+	require.ErrorIs(t, err, ErrUnauthenticated)
 }
 
 func TestAuthService_Logout(t *testing.T) {
@@ -132,18 +110,11 @@ func TestAuthService_Logout(t *testing.T) {
 	ctx := context.Background()
 
 	_, token, err := auth.Register(ctx, "ada@example.test", "adalovelace", "correct horse")
-	if err != nil {
-		t.Fatalf("Register: %v", err)
-	}
-	if err := auth.Logout(ctx, token); err != nil {
-		t.Fatalf("Logout: %v", err)
-	}
-	if _, err := auth.Authenticate(ctx, token); !errors.Is(err, ErrUnauthenticated) {
-		t.Errorf("Authenticate after Logout = %v, want ErrUnauthenticated", err)
-	}
+	require.NoError(t, err, "Register")
+	require.NoError(t, auth.Logout(ctx, token), "Logout")
+	_, err = auth.Authenticate(ctx, token)
+	require.ErrorIs(t, err, ErrUnauthenticated)
 	// Logging out an already-gone session should be a no-op, not an error:
 	// double-clicking a logout button shouldn't surface an error.
-	if err := auth.Logout(ctx, token); err != nil {
-		t.Errorf("second Logout should be a no-op, got: %v", err)
-	}
+	require.NoError(t, auth.Logout(ctx, token), "second Logout should be a no-op, got")
 }

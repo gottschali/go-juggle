@@ -12,7 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/google/go-cmp/cmp"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // smallGraphs are (objects, max throw) pairs whose prime patterns are few
@@ -46,13 +49,9 @@ func bruteForcePrimes(t *testing.T, props int, maxHeight Height, maxPeriod int) 
 	seen := make(map[string]struct{})
 	for period := 1; period <= maxPeriod; period++ {
 		all, err := NewGenerator(props, period, maxHeight).Generate()
-		if err != nil {
-			t.Fatalf("Generate(%d, %d, %d): %v", props, period, maxHeight, err)
-		}
+		require.NoError(t, err, "Generate(%d, %d, %d)", props, period, maxHeight)
 		for _, ss := range all {
-			if err := ss.Validate(); err != nil {
-				t.Fatalf("generated %s is not a valid siteswap: %v", ss, err)
-			}
+			require.NoError(t, ss.Validate(), "generated %s is not a valid siteswap", ss)
 			if !ss.Prime() {
 				continue
 			}
@@ -66,18 +65,14 @@ func bruteForcePrimes(t *testing.T, props int, maxHeight Height, maxPeriod int) 
 // canonical form as bruteForcePrimes.
 func searchedPrimes(t *testing.T, s PrimeSearch) []string {
 	t.Helper()
-	res, err := s.Run()
-	if err != nil {
-		t.Fatalf("Run(): %v", err)
-	}
+	res := must.OK(s.Run())(t, "Run()")
 	got := make([]string, 0, len(res.Patterns))
 	for _, ss := range res.Patterns {
 		got = append(got, ss.normalizeRotation().String())
 	}
 	slices.Sort(got)
-	if dup := firstDuplicate(got); dup != "" {
-		t.Errorf("search returned %q more than once", dup)
-	}
+	dup := firstDuplicate(got)
+	assert.Empty(t, dup)
 	return got
 }
 
@@ -96,9 +91,7 @@ func TestPrimeSearchMatchesGenerator(t *testing.T) {
 			want := bruteForcePrimes(t, tc.props, tc.maxHeight, tc.maxPeriod)
 			got := searchedPrimes(t, NewPrimeSearch(tc.props, tc.maxHeight).
 				WithPeriodRange(1, tc.maxPeriod))
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("prime patterns differ (-generator +search):\n%s", diff)
-			}
+			assert.Equal(t, want, got)
 		})
 	}
 }
@@ -111,30 +104,19 @@ func TestPrimeSearchCountsMatchGenerator(t *testing.T) {
 			want := make([]uint64, tc.maxPeriod+1)
 			for period := 1; period <= tc.maxPeriod; period++ {
 				all, err := NewGenerator(tc.props, period, tc.maxHeight).Generate()
-				if err != nil {
-					t.Fatalf("Generate: %v", err)
-				}
+				require.NoError(t, err, "Generate")
 				for _, ss := range all {
-					if err := ss.Validate(); err != nil {
-						t.Fatalf("generated %s is not a valid siteswap: %v", ss, err)
-					}
+					require.NoError(t, ss.Validate(), "generated %s is not a valid siteswap", ss)
 					if ss.Prime() {
 						want[period]++
 					}
 				}
 			}
 
-			res, err := NewPrimeSearch(tc.props, tc.maxHeight).
-				WithPeriodRange(1, tc.maxPeriod).WithCountOnly().Run()
-			if err != nil {
-				t.Fatalf("Run(): %v", err)
-			}
-			if len(res.Patterns) != 0 {
-				t.Errorf("count only search returned %d patterns", len(res.Patterns))
-			}
-			if diff := cmp.Diff(want, res.Counts[:tc.maxPeriod+1]); diff != "" {
-				t.Errorf("counts by period differ (-generator +search):\n%s", diff)
-			}
+			res := must.OK(NewPrimeSearch(tc.props, tc.maxHeight).
+				WithPeriodRange(1, tc.maxPeriod).WithCountOnly().Run())(t, "Run()")
+			assert.Empty(t, res.Patterns)
+			assert.Equal(t, want, res.Counts[:tc.maxPeriod+1])
 		})
 	}
 }
@@ -145,20 +127,14 @@ func TestPrimeSearchAlgorithmsAgree(t *testing.T) {
 	for _, tc := range smallGraphs {
 		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
 			bound := NewPrimeSearch(tc.props, tc.maxHeight)
-			res, err := bound.WithCountOnly().Run()
-			if err != nil {
-				t.Fatalf("Run(): %v", err)
-			}
+			res := must.OK(bound.WithCountOnly().Run())(t, "Run()")
 
 			for minPeriod := 1; minPeriod <= res.Bound; minPeriod++ {
 				base := NewPrimeSearch(tc.props, tc.maxHeight).
 					WithPeriodRange(minPeriod, res.Bound)
 				plain := searchedPrimes(t, base.WithAlgorithm(PrimeAlgorithmNormal))
 				marking := searchedPrimes(t, base.WithAlgorithm(PrimeAlgorithmMarking))
-				if diff := cmp.Diff(plain, marking); diff != "" {
-					t.Fatalf("minPeriod %d: marking differs from plain (-plain +marking):\n%s",
-						minPeriod, diff)
-				}
+				require.Equal(t, plain, marking, "minPeriod %d: marking differs from plain ", minPeriod)
 			}
 		})
 	}
@@ -172,29 +148,20 @@ func TestPrimeSearchPatternsArePrime(t *testing.T) {
 		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
 			res, err := NewPrimeSearch(tc.props, tc.maxHeight).
 				WithPeriodRange(2, tc.maxPeriod).Run()
-			if err != nil {
-				t.Fatalf("Run(): %v", err)
-			}
-			if len(res.Patterns) == 0 {
-				t.Fatal("no patterns found")
-			}
+			require.NoError(t, err, "Run()")
+			require.NotEmpty(t, res.Patterns, "no patterns found")
 			for _, ss := range res.Patterns {
 				if err := ss.Validate(); err != nil {
 					t.Errorf("%s is not a valid siteswap: %v", ss, err)
 					continue
 				}
-				if !ss.Prime() {
-					t.Errorf("%s is not prime", ss)
-				}
-				if ss.Props() != tc.props {
-					t.Errorf("%s has %d props, want %d", ss, ss.Props(), tc.props)
-				}
-				if p := ss.Period(); p < 2 || p > tc.maxPeriod {
-					t.Errorf("%s has period %d, outside [2, %d]", ss, p, tc.maxPeriod)
-				}
-				if h := ss.Height(); h > tc.maxHeight {
-					t.Errorf("%s has throw %d above max height %d", ss, h, tc.maxHeight)
-				}
+				assert.True(t, ss.Prime())
+				assert.Equal(t, tc.props, ss.Props())
+				p := ss.Period()
+				assert.GreaterOrEqual(t, p, 2, "%s has period %d, outside [2, %d]", ss, p, tc.maxPeriod)
+				assert.LessOrEqual(t, p, tc.maxPeriod, "%s has period %d, outside [2, %d]", ss, p, tc.maxPeriod)
+				h := ss.Height()
+				assert.LessOrEqual(t, h, tc.maxHeight, "%s has throw %d above max height %d", ss, h, tc.maxHeight)
 			}
 		})
 	}
@@ -206,18 +173,12 @@ func TestPrimeSearchPatternsArePrime(t *testing.T) {
 func TestPrimeSearchCanonicalRotation(t *testing.T) {
 	for _, tc := range smallGraphs {
 		t.Run(fmt.Sprintf("%d_%d", tc.props, tc.maxHeight), func(t *testing.T) {
-			res, err := NewPrimeSearch(tc.props, tc.maxHeight).
-				WithPeriodRange(1, tc.maxPeriod).WithDualGraph(false).Run()
-			if err != nil {
-				t.Fatalf("Run(): %v", err)
-			}
+			res := must.OK(NewPrimeSearch(tc.props, tc.maxHeight).
+				WithPeriodRange(1, tc.maxPeriod).WithDualGraph(false).Run())(t, "Run()")
 			for _, ss := range res.Patterns {
 				states := ss.VStates()
 				lowest := slices.Min(states)
-				if states[0] != lowest {
-					t.Errorf("%s starts at state %s, but %s is lower",
-						ss, states[0], lowest)
-				}
+				assert.Equal(t, lowest, states[0], "%s starts at state %s, but %s is lower", ss, states[0], lowest)
 			}
 		})
 	}
@@ -231,19 +192,13 @@ func TestPrimeSearchGroundMode(t *testing.T) {
 			ground := searchedPrimes(t, base.WithGroundMode(PrimeGroundOnly))
 			excited := searchedPrimes(t, base.WithGroundMode(PrimeExcitedOnly))
 
-			if diff := cmp.Diff(all, slices.Sorted(slices.Values(append(ground, excited...)))); diff != "" {
-				t.Errorf("ground and excited do not partition all patterns (-all +split):\n%s", diff)
-			}
+			assert.Equal(t, all, slices.Sorted(slices.Values(append(ground, excited...))))
 
 			for _, ss := range mustPatterns(t, base.WithGroundMode(PrimeGroundOnly)) {
-				if ss.Excited() {
-					t.Errorf("%s is excited but was found in ground mode", ss)
-				}
+				assert.False(t, ss.Excited())
 			}
 			for _, ss := range mustPatterns(t, base.WithGroundMode(PrimeExcitedOnly)) {
-				if !ss.Excited() {
-					t.Errorf("%s is a ground pattern but was found in excited mode", ss)
-				}
+				assert.True(t, ss.Excited())
 			}
 		})
 	}
@@ -251,10 +206,7 @@ func TestPrimeSearchGroundMode(t *testing.T) {
 
 func mustPatterns(t *testing.T, s PrimeSearch) []*VanillaSiteswap {
 	t.Helper()
-	res, err := s.Run()
-	if err != nil {
-		t.Fatalf("Run(): %v", err)
-	}
+	res := must.OK(s.Run())(t, "Run()")
 	return res.Patterns
 }
 
@@ -277,19 +229,13 @@ func TestPrimeSearchWithHeights(t *testing.T) {
 	}
 	slices.Sort(want)
 
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("restricted heights differ (-filtered +searched):\n%s", diff)
-	}
-	if len(got) == 0 {
-		t.Fatal("expected some patterns with heights 0,1,4,5")
-	}
+	assert.Equal(t, want, got)
+	require.NotEmpty(t, got, "expected some patterns with heights 0,1,4,5")
 
 	// excluded throws have to be remapped when the dual graph is searched
 	viaDual := searchedPrimes(t, NewPrimeSearch(3, 5).WithHeights(heights).
 		WithPeriodRange(1, 8).WithDualGraph(true))
-	if diff := cmp.Diff(got, viaDual); diff != "" {
-		t.Errorf("dual search with restricted heights differs (-direct +dual):\n%s", diff)
-	}
+	assert.Equal(t, got, viaDual)
 }
 
 func TestPrimeSearchKnownPatterns(t *testing.T) {
@@ -312,22 +258,17 @@ func TestPrimeSearchKnownPatterns(t *testing.T) {
 			got := searchedPrimes(t, NewPrimeSearch(tc.props, tc.maxHeight).WithPeriod(tc.period))
 			want := slices.Clone(tc.want)
 			slices.Sort(want)
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("patterns differ (-want +got):\n%s", diff)
-			}
+			assert.Equal(t, want, got)
 		})
 	}
 }
 
 func TestPrimeSearchPeriodRange(t *testing.T) {
-	res, err := NewPrimeSearch(3, 5).WithPeriodRange(4, 6).Run()
-	if err != nil {
-		t.Fatalf("Run(): %v", err)
-	}
+	res := must.OK(NewPrimeSearch(3, 5).WithPeriodRange(4, 6).Run())(t, "Run()")
 	for _, ss := range res.Patterns {
-		if p := ss.Period(); p < 4 || p > 6 {
-			t.Errorf("%s has period %d, outside [4, 6]", ss, p)
-		}
+		p := ss.Period()
+		assert.GreaterOrEqual(t, p, 4, "%s has period %d, outside [4, 6]", ss, p)
+		assert.LessOrEqual(t, p, 6, "%s has period %d, outside [4, 6]", ss, p)
 	}
 
 	// the same patterns must show up when searching each period separately
@@ -338,9 +279,7 @@ func TestPrimeSearchPeriodRange(t *testing.T) {
 	slices.Sort(separate)
 
 	combined := searchedPrimes(t, NewPrimeSearch(3, 5).WithPeriodRange(4, 6))
-	if diff := cmp.Diff(separate, combined); diff != "" {
-		t.Errorf("per period and combined searches differ (-separate +combined):\n%s", diff)
-	}
+	assert.Equal(t, separate, combined)
 }
 
 func TestPrimeSearchValidation(t *testing.T) {
@@ -358,9 +297,8 @@ func TestPrimeSearchValidation(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := tc.search.Run(); err == nil {
-				t.Error("expected an error")
-			}
+			_, err := tc.search.Run()
+			assert.Error(t, err, "expected an error")
 		})
 	}
 }
@@ -379,13 +317,8 @@ func TestPrimeSearchEmptyResult(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			res, err := tc.search.Run()
-			if err != nil {
-				t.Fatalf("Run(): %v", err)
-			}
-			if len(res.Patterns) != 0 {
-				t.Errorf("expected no patterns, got %v", res.Patterns)
-			}
+			res := must.OK(tc.search.Run())(t, "Run()")
+			assert.Empty(t, res.Patterns)
 		})
 	}
 }
@@ -412,9 +345,7 @@ type jprimeRun struct {
 func parseJprimeRun(t *testing.T, path string) jprimeRun {
 	t.Helper()
 	f, err := os.Open(path)
-	if err != nil {
-		t.Fatalf("open %s: %v", path, err)
-	}
+	require.NoError(t, err, "open %s", path)
 	defer func() { _ = f.Close() }()
 
 	run := jprimeRun{countsByName: make(map[int]uint64)}
@@ -427,9 +358,7 @@ func parseJprimeRun(t *testing.T, path string) jprimeRun {
 		}
 		if inCounts {
 			period, count, ok := strings.Cut(line, ",")
-			if !ok {
-				t.Fatalf("%s: malformed counts line %q", path, line)
-			}
+			require.True(t, ok, "%s: malformed counts line %q", path, line)
 			run.countsByName[atoi(t, period)] = uint64(atoi(t, count))
 			continue
 		}
@@ -471,12 +400,8 @@ func parseJprimeRun(t *testing.T, path string) jprimeRun {
 			run.nodes = uint64(atoi(t, strings.Fields(line)[2]))
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		t.Fatalf("read %s: %v", path, err)
-	}
-	if run.props == 0 {
-		t.Fatalf("%s: no command line found", path)
-	}
+	require.NoError(t, scanner.Err(), "read %s", path)
+	require.NotEqual(t, 0, run.props, "%s: no command line found", path)
 	return run
 }
 
@@ -493,10 +418,7 @@ func (r jprimeRun) allowedHeights() []Height {
 
 func atoi(t *testing.T, s string) int {
 	t.Helper()
-	n, err := strconv.Atoi(strings.TrimSpace(s))
-	if err != nil {
-		t.Fatalf("parse %q: %v", s, err)
-	}
+	n := must.OK(strconv.Atoi(strings.TrimSpace(s)))(t, "parse %q", s)
 	return n
 }
 
@@ -519,12 +441,8 @@ func TestPrimeSearchAgainstJprime(t *testing.T) {
 			splits[workers] = replayJprimeRuns(t, workers)
 		})
 	}
-	if splits[1] != 0 {
-		t.Errorf("a single worker split its work %d times", splits[1])
-	}
-	if splits[16] == 0 {
-		t.Error("16 workers never split work between them, so splitting went untested")
-	}
+	assert.Equal(t, 0, splits[1])
+	assert.NotEqual(t, 0, splits[16], "16 workers never split work between them, so splitting went untested")
 }
 
 // replayJprimeRuns checks every jprime run with the given number of workers,
@@ -533,12 +451,8 @@ func replayJprimeRuns(t *testing.T, workers int) int {
 	t.Helper()
 	splits := 0
 	files, err := filepath.Glob(filepath.Join("testdata", "jprime", "*_count.txt"))
-	if err != nil {
-		t.Fatalf("glob: %v", err)
-	}
-	if len(files) == 0 {
-		t.Fatal("no jprime golden files found")
-	}
+	require.NoError(t, err, "glob")
+	require.NotEmpty(t, files, "no jprime golden files found")
 
 	for _, path := range files {
 		name := filepath.Base(path)
@@ -551,23 +465,12 @@ func replayJprimeRuns(t *testing.T, workers int) int {
 			}
 
 			graph, err := newPrimeGraph(run.props, run.maxHeight, nil)
-			if err != nil {
-				t.Fatalf("newPrimeGraph: %v", err)
-			}
-			if graph.numStates != run.states {
-				t.Errorf("states = %d, want %d", graph.numStates, run.states)
-			}
-			if graph.numCycles != run.shiftCycles {
-				t.Errorf("shift cycles = %d, want %d", graph.numCycles, run.shiftCycles)
-			}
-			if graph.numShortCycles != run.shortCycles {
-				t.Errorf("short cycles = %d, want %d", graph.numShortCycles, run.shortCycles)
-			}
+			require.NoError(t, err, "newPrimeGraph")
+			assert.Equal(t, run.states, graph.numStates)
+			assert.Equal(t, run.shiftCycles, graph.numCycles)
+			assert.Equal(t, run.shortCycles, graph.numShortCycles)
 
-			res, err := search.Run()
-			if err != nil {
-				t.Fatalf("Run(): %v", err)
-			}
+			res := must.OK(search.Run())(t, "Run()")
 			// jprime derives its period bound from the unrestricted graph, so
 			// it is only comparable when no throw values were excluded; ours
 			// comes from the graph actually searched and can be tighter.
@@ -577,21 +480,12 @@ func replayJprimeRuns(t *testing.T, workers int) int {
 
 			var total uint64
 			for period, count := range res.Counts {
-				if count != run.countsByName[period] {
-					t.Errorf("period %d: count = %d, want %d",
-						period, count, run.countsByName[period])
-				}
+				assert.Equal(t, run.countsByName[period], count)
 				total += count
 			}
-			if total != run.patterns {
-				t.Errorf("total patterns = %d, want %d", total, run.patterns)
-			}
-			if res.Nodes != run.nodes {
-				t.Errorf("nodes completed = %d, want %d", res.Nodes, run.nodes)
-			}
-			if res.Workers != workers {
-				t.Errorf("workers = %d, want %d", res.Workers, workers)
-			}
+			assert.Equal(t, run.patterns, total)
+			assert.Equal(t, run.nodes, res.Nodes)
+			assert.Equal(t, workers, res.Workers)
 			splits += res.Splits
 		})
 	}
@@ -610,9 +504,7 @@ func TestPrimeSearchDualGraphAgrees(t *testing.T) {
 			base := NewPrimeSearch(tc.props, tc.maxHeight).WithPeriodRange(1, tc.maxPeriod)
 			direct := searchedPrimes(t, base.WithDualGraph(false))
 			viaDual := searchedPrimes(t, base.WithDualGraph(true))
-			if diff := cmp.Diff(direct, viaDual); diff != "" {
-				t.Errorf("dual search differs (-direct +dual):\n%s", diff)
-			}
+			assert.Equal(t, direct, viaDual)
 		})
 	}
 }
@@ -647,31 +539,20 @@ func TestPrimeSearchWithPatternFunc(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/workers=%d", tt.name, workers), func(t *testing.T) {
 				search := tt.search.WithWorkers(workers)
 				want, err := search.Search()
-				if err != nil {
-					t.Fatalf("Search(): %v", err)
-				}
+				require.NoError(t, err, "Search()")
 				var got []*VanillaSiteswap
-				res, err := search.WithPatternFunc(func(p *VanillaSiteswap) bool {
+				res := must.OK(search.WithPatternFunc(func(p *VanillaSiteswap) bool {
 					got = append(got, p)
 					return true
-				}).Run()
-				if err != nil {
-					t.Fatalf("Run() with a pattern func: %v", err)
-				}
-				if res.Stopped {
-					t.Error("the search reported itself stopped although the callback never declined")
-				}
-				if len(res.Patterns) != 0 {
-					t.Errorf("Run() collected %d patterns although they were streamed", len(res.Patterns))
-				}
+				}).Run())(t, "Run() with a pattern func")
+				assert.False(t, res.Stopped, "the search reported itself stopped although the callback never declined")
+				assert.Empty(t, res.Patterns)
 				wantNotations, gotNotations := notationsOfPatterns(want), notationsOfPatterns(got)
 				if workers > 1 {
 					slices.Sort(wantNotations)
 					slices.Sort(gotNotations)
 				}
-				if diff := cmp.Diff(wantNotations, gotNotations); diff != "" {
-					t.Errorf("streamed patterns differ (-want +got):\n%s", diff)
-				}
+				assert.Equal(t, wantNotations, gotNotations)
 			})
 		}
 	}
@@ -683,29 +564,18 @@ func TestPrimeSearchWithPatternFunc(t *testing.T) {
 func TestPrimeSearchPatternFuncStops(t *testing.T) {
 	const want = 3
 	full, err := NewPrimeSearch(4, 8).WithPeriodRange(1, 10).WithWorkers(1).Run()
-	if err != nil {
-		t.Fatalf("Run(): %v", err)
-	}
+	require.NoError(t, err, "Run()")
 	for _, workers := range []int{1, 4} {
 		t.Run(fmt.Sprintf("workers=%d", workers), func(t *testing.T) {
 			var got int
-			res, err := NewPrimeSearch(4, 8).WithPeriodRange(1, 10).WithWorkers(workers).
+			res := must.OK(NewPrimeSearch(4, 8).WithPeriodRange(1, 10).WithWorkers(workers).
 				WithPatternFunc(func(*VanillaSiteswap) bool {
 					got++
 					return got < want
-				}).Run()
-			if err != nil {
-				t.Fatalf("Run(): %v", err)
-			}
-			if got != want {
-				t.Errorf("the callback saw %d patterns after declining at %d", got, want)
-			}
-			if !res.Stopped {
-				t.Error("Stopped is not set although the callback declined")
-			}
-			if res.Nodes >= full.Nodes {
-				t.Errorf("the stopped search visited %d nodes, no fewer than the full %d", res.Nodes, full.Nodes)
-			}
+				}).Run())(t, "Run()")
+			assert.Equal(t, want, got)
+			assert.True(t, res.Stopped, "Stopped is not set although the callback declined")
+			assert.Less(t, res.Nodes, full.Nodes)
 		})
 	}
 }
@@ -726,23 +596,12 @@ func TestPrimeSearchWorkersKeepOrder(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			want, err := tt.search.WithWorkers(1).Run()
-			if err != nil {
-				t.Fatalf("Run(): %v", err)
-			}
+			require.NoError(t, err, "Run()")
 			for _, workers := range []int{2, 5, 16} {
-				got, err := tt.search.WithWorkers(workers).Run()
-				if err != nil {
-					t.Fatalf("Run() with %d workers: %v", workers, err)
-				}
-				if diff := cmp.Diff(notationsOfPatterns(want.Patterns), notationsOfPatterns(got.Patterns)); diff != "" {
-					t.Errorf("%d workers found different patterns (-1 worker +%d):\n%s", workers, workers, diff)
-				}
-				if diff := cmp.Diff(want.Counts, got.Counts); diff != "" {
-					t.Errorf("%d workers counted differently (-1 worker +%d):\n%s", workers, workers, diff)
-				}
-				if got.Nodes != want.Nodes {
-					t.Errorf("%d workers completed %d nodes, 1 worker %d", workers, got.Nodes, want.Nodes)
-				}
+				got := must.OK(tt.search.WithWorkers(workers).Run())(t, "Run() with %d workers", workers)
+				assert.Equal(t, notationsOfPatterns(want.Patterns), notationsOfPatterns(got.Patterns), "%d workers found different patterns", workers)
+				assert.Equal(t, want.Counts, got.Counts, "%d workers counted differently", workers)
+				assert.Equal(t, want.Nodes, got.Nodes, "%d workers completed %d nodes, 1 worker %d", workers, got.Nodes, want.Nodes)
 			}
 		})
 	}
@@ -750,11 +609,7 @@ func TestPrimeSearchWorkersKeepOrder(t *testing.T) {
 
 // The default is a worker per CPU the Go runtime may use.
 func TestPrimeSearchDefaultWorkers(t *testing.T) {
-	res, err := NewPrimeSearch(3, 5).Run()
-	if err != nil {
-		t.Fatalf("Run(): %v", err)
-	}
-	if want := runtime.GOMAXPROCS(0); res.Workers != want {
-		t.Errorf("workers = %d, want GOMAXPROCS = %d", res.Workers, want)
-	}
+	res := must.OK(NewPrimeSearch(3, 5).Run())(t, "Run()")
+	want := runtime.GOMAXPROCS(0)
+	assert.Equal(t, want, res.Workers)
 }

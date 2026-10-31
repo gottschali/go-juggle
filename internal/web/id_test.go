@@ -4,7 +4,12 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 func TestIDParsing(t *testing.T) {
@@ -33,21 +38,18 @@ func TestIDParsing(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var id ID
-			if err := id.UnmarshalText([]byte(tc.text)); (err == nil) != tc.id {
-				t.Errorf("ID: accepted = %v, want %v (%v)", err == nil, tc.id, err)
-			}
+			err := id.UnmarshalText([]byte(tc.text))
+			assert.Equal(t, tc.id, (err == nil))
 			// NewID parses like ID, then its resolver, which huma runs on
 			// the parsed request, checks the version.
 			var newID NewID
-			err := newID.UnmarshalText([]byte(tc.text))
+			err = newID.UnmarshalText([]byte(tc.text))
 			if err == nil {
 				if errs := newID.Resolve(nil, huma.NewPathBuffer([]byte("body.id"), 0)); len(errs) > 0 {
 					err = errs[0]
 				}
 			}
-			if (err == nil) != tc.newID {
-				t.Errorf("NewID: accepted = %v, want %v (%v)", err == nil, tc.newID, err)
-			}
+			assert.Equal(t, tc.newID, (err == nil))
 		})
 	}
 }
@@ -60,17 +62,11 @@ func TestIDJSON(t *testing.T) {
 		ID   ID `json:"id"`
 		None ID `json:"none"`
 	}
-	if err := json.Unmarshal([]byte(`{"id":"`+v7+`"}`), &body); err != nil {
-		t.Fatal(err)
-	}
-	if !body.ID.Valid || body.None.Valid {
-		t.Fatalf("id parsed as %+v, none as %+v", body.ID, body.None)
-	}
-	out, err := json.Marshal(body)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := `{"id":"` + v7 + `","none":null}`; string(out) != want {
-		t.Errorf("marshalled %s, want %s", out, want)
-	}
+	err := json.Unmarshal([]byte(`{"id":"`+v7+`"}`), &body)
+	require.NoError(t, err)
+	require.True(t, body.ID.Valid, "id parsed as %+v, none as %+v", body.ID, body.None)
+	require.False(t, body.None.Valid, "id parsed as %+v, none as %+v", body.ID, body.None)
+	out := must.OK(json.Marshal(body))(t)
+	want := `{"id":"` + v7 + `","none":null}`
+	assert.Equal(t, want, string(out))
 }

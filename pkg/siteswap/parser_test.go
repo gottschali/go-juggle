@@ -2,6 +2,8 @@ package siteswap
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestParseThrow(t *testing.T) {
@@ -32,9 +34,7 @@ func TestParseThrow(t *testing.T) {
 				t.Errorf("ParseThrow() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
-			if got != tt.want {
-				t.Errorf("ParseThrow() = %v, want %v", got, tt.want)
-			}
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }
@@ -120,9 +120,7 @@ func TestParseSimple(t *testing.T) {
 		t.Run("parse: "+tc.input, func(t *testing.T) {
 			result, err := parse(tc.input)
 			ok := err == nil
-			if ok == tc.parserErr {
-				t.Errorf("%v expects error %v, got err %v", result, tc.parserErr, err)
-			}
+			assert.NotEqual(t, tc.parserErr, ok, "%v expects error %v, got err %v", result, tc.parserErr, err)
 		})
 	}
 }

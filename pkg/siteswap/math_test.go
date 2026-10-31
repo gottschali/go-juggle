@@ -5,6 +5,10 @@ import (
 	"math/rand/v2"
 	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/stretchr/testify/assert"
 )
 
 // maxRotationBrute is the O(n^2) reference: the lexicographically greatest
@@ -39,9 +43,8 @@ func TestMaxRotation(t *testing.T) {
 	for _, a := range fixed {
 		t.Run(fmt.Sprintf("%v", a), func(t *testing.T) {
 			got := maxRotation(a)
-			if want := maxRotationBrute(a); !slices.Equal(got, want) {
-				t.Errorf("maxRotation(%v) = %v; want %v", a, got, want)
-			}
+			want := maxRotationBrute(a)
+			assert.Equal(t, want, got)
 		})
 	}
 
@@ -52,9 +55,8 @@ func TestMaxRotation(t *testing.T) {
 		for i := range a {
 			a[i] = rng.IntN(3) // small alphabet -> lots of ties/periodicity
 		}
-		if got, want := maxRotation(a), maxRotationBrute(a); !slices.Equal(got, want) {
-			t.Fatalf("maxRotation(%v) = %v; want %v", a, got, want)
-		}
+		got, want := maxRotation(a), maxRotationBrute(a)
+		require.Equal(t, want, got)
 	}
 }
 
@@ -74,9 +76,7 @@ func TestFactorial(t *testing.T) {
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("factorial(%d)", test.n), func(t *testing.T) {
 			result := factorial(test.n)
-			if result != test.expected {
-				t.Errorf("expected %d, got %d", test.expected, result)
-			}
+			assert.Equal(t, test.expected, result)
 		})
 	}
 }
@@ -101,9 +101,7 @@ func TestChoose(t *testing.T) {
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("choose(%d,%d)", test.n, test.k), func(t *testing.T) {
 			result := choose(test.n, test.k)
-			if result != test.expected {
-				t.Errorf("expected %d, got %d", test.expected, result)
-			}
+			assert.Equal(t, test.expected, result)
 		})
 	}
 }
@@ -124,12 +122,8 @@ func TestPermutations(t *testing.T) {
 			// |perms| = n!
 			expectedCount := factorial(test.n)
 			t.Logf("perms: %v", perms)
-			if len(perms) != expectedCount {
-				t.Errorf("expected %d permutations, got %d", expectedCount, len(perms))
-			}
-			if hasDuplicateSlices(perms) {
-				t.Errorf("expected no duplicate permutations, but found duplicates")
-			}
+			assert.Len(t, perms, expectedCount)
+			assert.False(t, hasDuplicateSlices(perms), "expected no duplicate permutations, but found duplicates")
 		})
 	}
 }
@@ -148,9 +142,8 @@ func TestGCD(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("gcd(%d,%d)", test.a, test.b), func(t *testing.T) {
-			if result := gcd(test.a, test.b); result != test.expected {
-				t.Errorf("expected %d, got %d", test.expected, result)
-			}
+			result := gcd(test.a, test.b)
+			assert.Equal(t, test.expected, result)
 		})
 	}
 }
@@ -173,9 +166,8 @@ func TestEulerPhi(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("eulerPhi(%d)", test.m), func(t *testing.T) {
-			if result := eulerPhi(test.m); result != test.expected {
-				t.Errorf("expected %d, got %d", test.expected, result)
-			}
+			result := eulerPhi(test.m)
+			assert.Equal(t, test.expected, result)
 		})
 	}
 }
@@ -204,9 +196,8 @@ func TestCountNecklaces(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("countNecklaces(%d,%d)", test.n, test.k), func(t *testing.T) {
-			if result := countNecklaces(test.n, test.k); result != test.expected {
-				t.Errorf("expected %d, got %d", test.expected, result)
-			}
+			result := countNecklaces(test.n, test.k)
+			assert.Equal(t, test.expected, result)
 		})
 	}
 }
@@ -230,9 +221,7 @@ func TestCyclicCompositionsExamples(t *testing.T) {
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("cyclicCompositions(%d,%d,%d)", test.n, test.e, test.k), func(t *testing.T) {
 			got := slices.Collect(cyclicCompositions(test.n, test.e, test.k, true))
-			if !slices.EqualFunc(got, test.want, slices.Equal) {
-				t.Errorf("expected %v, got %v", test.want, got)
-			}
+			assert.True(t, slices.EqualFunc(got, test.want, slices.Equal))
 		})
 	}
 }
@@ -303,19 +292,14 @@ func TestCyclicCompositionsMatchesBruteForce(t *testing.T) {
 					got := slices.Collect(cyclicCompositions(n, e, k, true))
 					slices.SortFunc(got, slices.Compare)
 					t.Logf("cyclicCompositions(%d,%d,%d) = %v", n, e, k, got)
-					if hasDuplicateSlices(got) {
-						t.Errorf("cyclicCompositions(%d,%d,%d) yielded duplicate classes", n, e, k)
-					}
-					if want := cyclicCompositionsBrute(n, e, k); !slices.EqualFunc(got, want, slices.Equal) {
-						t.Errorf("cyclicCompositions(%d,%d,%d) = %v; brute force = %v", n, e, k, got, want)
-					}
+					assert.False(t, hasDuplicateSlices(got), "cyclicCompositions(%d,%d,%d) yielded duplicate classes", n, e, k)
+					want := cyclicCompositionsBrute(n, e, k)
+					assert.True(t, slices.EqualFunc(got, want, slices.Equal), "cyclicCompositions(%d,%d,%d) = %v; brute force = %v", n, e, k, got, want)
 					// e=1 is the full-rotation count from last turn (note arg order:
 					// countNecklaces takes (sum, parts)).
 					if e == 1 {
-						if want := countNecklaces(k, n); len(got) != want {
-							t.Errorf("cyclicCompositions(%d,1,%d) yielded %d classes; countNecklaces(%d,%d) = %d",
-								n, k, len(got), k, n, want)
-						}
+						want := countNecklaces(k, n)
+						assert.Len(t, got, want, "cyclicCompositions(%d,1,%d) yielded %d classes; countNecklaces(%d,%d) = %d", n, k, len(got), k, n, want)
 					}
 				})
 			}
@@ -355,9 +339,8 @@ func TestPeriod(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("%v", test.v), func(t *testing.T) {
-			if got := primitivePeriod(test.v); got != test.want {
-				t.Errorf("primitivePeriod(%v) = %d; want %d", test.v, got, test.want)
-			}
+			got := primitivePeriod(test.v)
+			assert.Equal(t, test.want, got, "primitivePeriod(%v) = %d; want %d", test.v, got, test.want)
 		})
 	}
 }
@@ -379,9 +362,8 @@ func TestPrimitivePeriod(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("%v", test.heights), func(t *testing.T) {
-			if got := primitivePeriod(test.heights); got != test.want {
-				t.Errorf("primitivePeriod(%v) = %d; want %d", test.heights, got, test.want)
-			}
+			got := primitivePeriod(test.heights)
+			assert.Equal(t, test.want, got, "primitivePeriod(%v) = %d; want %d", test.heights, got, test.want)
 		})
 	}
 }
@@ -393,9 +375,8 @@ func TestPrimitivePeriodMatchesPeriod(t *testing.T) {
 	for n := range 9 {
 		v := make([]int, n)
 		for {
-			if got, want := primitivePeriod(v), periodBrute(v); got != want {
-				t.Fatalf("primitivePeriod(%v) = %d; want %d", v, got, want)
-			}
+			got, want := primitivePeriod(v), periodBrute(v)
+			require.Equal(t, want, got, "primitivePeriod(%v) = %d; want %d", v, got, want)
 			// next sequence in base 3, stopping after the last
 			i := 0
 			for i < n && v[i] == 2 {
@@ -454,9 +435,7 @@ func TestLift(t *testing.T) {
 			got := slices.Collect(lift(test.skel, test.balls))
 			slices.SortFunc(got, slices.Compare)
 			slices.SortFunc(test.want, slices.Compare)
-			if !slices.EqualFunc(got, test.want, slices.Equal) {
-				t.Errorf("lift(%v, %d) = %v; want %v", test.skel, test.balls, got, test.want)
-			}
+			assert.True(t, slices.EqualFunc(got, test.want, slices.Equal), "lift(%v, %d) = %v; want %v", test.skel, test.balls, got, test.want)
 		})
 	}
 
@@ -472,17 +451,12 @@ func TestLift(t *testing.T) {
 		for balls := 0; balls <= 6; balls++ {
 			n := len(skel)
 			lifts := slices.Collect(lift(skel, balls))
-			if hasDuplicateSlices(slices.Clone(lifts)) {
-				t.Errorf("lift(%v, %d) produced duplicates", skel, balls)
-			}
+			assert.False(t, hasDuplicateSlices(slices.Clone(lifts)), "lift(%v, %d) produced duplicates", skel, balls)
 			for _, p := range lifts {
-				if Sum(p) != balls*n {
-					t.Errorf("lift(%v, %d): pattern %v has %d balls", skel, balls, p, Sum(p)/n)
-				}
+				assert.Equal(t, balls*n, Sum(p), "lift(%v, %d): pattern %v has %d balls", skel, balls, p, Sum(p)/n)
 				for i := range p {
-					if p[i] < skel[i] || (p[i]-skel[i])%n != 0 {
-						t.Errorf("lift(%v, %d): pattern %v is not skeleton + n*c", skel, balls, p)
-					}
+					assert.GreaterOrEqual(t, p[i], skel[i], "lift(%v, %d): pattern %v is not skeleton + n*c", skel, balls, p)
+					assert.Equal(t, 0, (p[i]-skel[i])%n, "lift(%v, %d): pattern %v is not skeleton + n*c", skel, balls, p)
 				}
 			}
 			// count equals the number of lift necklaces.
@@ -491,9 +465,7 @@ func TestLift(t *testing.T) {
 			if k < 0 {
 				classes = 0
 			}
-			if len(lifts) != classes {
-				t.Errorf("lift(%v, %d) yielded %d patterns; want %d", skel, balls, len(lifts), classes)
-			}
+			assert.Len(t, lifts, classes, "lift(%v, %d) yielded %d patterns; want %d", skel, balls, len(lifts), classes)
 		}
 	}
 }

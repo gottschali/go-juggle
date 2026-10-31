@@ -1,6 +1,12 @@
 package siteswap
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/gottschali/go-juggle/internal/must"
+)
 
 func TestNames(t *testing.T) {
 	for _, tc := range []struct {
@@ -42,14 +48,9 @@ func TestNames(t *testing.T) {
 		{"(6x,6x)", "6 ball wimpy"},
 	} {
 		t.Run(tc.notation, func(t *testing.T) {
-			s, err := New(tc.notation)
-			if err != nil {
-				t.Errorf("unexpected parse error: %s", err)
-			}
+			s := must.OK(New(tc.notation))(t)
 			got := s.Name
-			if tc.name != got {
-				t.Errorf("expected name %s, got %s", tc.name, got)
-			}
+			assert.Equal(t, tc.name, got)
 		})
 	}
 }

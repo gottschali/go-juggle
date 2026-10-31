@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/gottschali/go-juggle/internal/db/dbtest"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -38,23 +39,17 @@ func named(name string) TrickFields {
 
 func newTestUUID(t *testing.T) pgtype.UUID {
 	t.Helper()
-	id, err := uuid.NewRandom()
-	if err != nil {
-		t.Fatalf("uuid: %v", err)
-	}
+	id := must.OK(uuid.NewRandom())(t, "uuid")
 	return pgtype.UUID{Bytes: id, Valid: true}
 }
 
 func createTestUser(t *testing.T, q *dbgen.Queries) dbgen.User {
 	t.Helper()
 	id := newTestUUID(t)
-	user, err := q.CreateUser(context.Background(), dbgen.CreateUserParams{
+	user := must.OK(q.CreateUser(context.Background(), dbgen.CreateUserParams{
 		ID:       id,
 		Email:    fmt.Sprintf("%x@example.test", id.Bytes),
 		Username: fmt.Sprintf("u%x", id.Bytes[8:]),
-	})
-	if err != nil {
-		t.Fatalf("create user: %v", err)
-	}
+	}))(t, "create user")
 	return user
 }
