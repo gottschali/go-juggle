@@ -18,7 +18,6 @@ import {
   SiteswapInfoIcon,
   SiteswapToolsIcon,
   StateGraphIcon,
-  TrainerIcon,
   TrickLibraryIcon,
   TrickListsIcon,
   SiteswapGameIcon,
@@ -207,15 +206,15 @@ export const practiceApps: AppMeta[] = [
     load: () => import('./components/TrickListsPanel'),
   },
   {
-    id: 'trainer',
-    label: 'Siteswap Trainer',
-    navLabel: 'Trainer',
-    to: '/apps/trainer',
-    Icon: TrainerIcon,
-    description: 'Practise a pattern as a sliding reel of throws.',
+    id: 'game',
+    label: 'Siteswap Game',
+    navLabel: 'Game',
+    to: '/apps/game',
+    Icon: SiteswapGameIcon,
+    description: 'Key in a siteswap throw by throw, against the clock.',
     pageDescription:
-      'Practise a pattern as a sliding reel of throws with adjustable tempo and an optional metronome.',
-    load: () => import('./components/SiteswapTrainerPanel'),
+      'Key in each throw of a siteswap before its beat is up: nine levels, freestyle that collects the patterns you find, or any siteswap you choose, once or on a loop. With a metronome, hints and the state graph.',
+    load: () => import('./components/SiteswapGamePanel'),
   },
 ]
 
@@ -249,17 +248,6 @@ export const devApps: AppMeta[] = [
       '3D juggler animation engine prototype: the development harness for the animator packages.',
     load: () => import('./components/PatternAnimatorHarness'),
     fullBleed: true,
-  },
-  {
-    id: 'game',
-    label: 'Siteswap Game (proto)',
-    navLabel: 'Siteswap Game',
-    to: '/apps/game',
-    Icon: SiteswapGameIcon,
-    description: 'Key in a siteswap throw by throw, against the clock.',
-    pageDescription:
-      'A port of an old Java game: key in each throw of a siteswap before its beat is up, through nine levels or in freestyle.',
-    load: () => import('./components/SiteswapGamePanel'),
   },
   {
     id: 'plz',

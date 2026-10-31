@@ -676,8 +676,8 @@ function PracticeLogPitch() {
       title="Practice with a plan"
       actions={
         <Group gap="xs">
-          <Button component={Link} to="/apps/trainer" variant="light">
-            Try the Siteswap Trainer
+          <Button component={Link} to="/apps/game" variant="light">
+            Try the Siteswap Game
           </Button>
         </Group>
       }

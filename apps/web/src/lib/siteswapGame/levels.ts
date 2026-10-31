@@ -14,11 +14,13 @@ export interface GameLevel {
   beatSeconds: number
   /** The props every chunk of the level is juggled with. */
   props: number
+  /** The highest throw among the level's chunks. */
+  maxHeight: number
   /** Valid siteswaps of `props` props, joined at random into the level's pattern. */
   chunks: string[]
 }
 
-const LEVEL_DATA: Omit<GameLevel, 'number' | 'props'>[] = [
+const LEVEL_DATA: Omit<GameLevel, 'number' | 'props' | 'maxHeight'>[] = [
   {
     name: 'Noob',
     beatSeconds: 1,
@@ -357,7 +359,17 @@ export const LEVELS: GameLevel[] = LEVEL_DATA.map((level, i) => ({
   // Level n is juggled with n + 2 props: the first chunk is the plain
   // fountain of that many props (3, 4, 5, ... b).
   props: propsOf(level.chunks[0]),
+  maxHeight: Math.max(...level.chunks.flatMap((c) => [...c].map((ch) => throwHeight(ch) ?? 0))),
 }))
+
+/**
+ * How much help a level starts with, easing off as the levels go up:
+ * 3 only the throws the walk allows can be keyed, 2 those are highlighted,
+ * 1 the time to the next throw is marked, 0 nothing.
+ */
+export type Assist = 0 | 1 | 2 | 3
+export const levelAssist = (level: GameLevel): Assist =>
+  ([3, 3, 2, 2, 1, 1, 0, 0, 0] as const)[level.number - 1]
 
 /** A random source returning a float in [0, 1), so tests can pass a seeded one. */
 export type Random = () => number

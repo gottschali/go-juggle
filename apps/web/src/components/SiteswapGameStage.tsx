@@ -1,4 +1,4 @@
-import { neutralColor, themeVar } from '../colors'
+import { accentColor, neutralColor, themeVar } from '../colors'
 import { propColor } from '../lib/orbitColors'
 import { highestThrow, type GameState } from '../lib/siteswapGame/engine'
 import {
@@ -13,6 +13,8 @@ interface SiteswapGameStageProps {
   state: GameState
   /** Time in beats since the first throw; the balls are drawn where it puts them. */
   beat: number
+  /** The hand that throws next, drawn in the accent color so a swipe knows where to start. */
+  activeHand?: 0 | 1
   /** The tallest throw the stage should have room for, when more than the state's own. */
   minHeight?: number
 }
@@ -25,7 +27,12 @@ const BALL_RADIUS_CM = 3.8
  * and a beat clock with the animator's hand paths, ballistic flights and body
  * model. Only draws: the game's clock and keys live in the panel.
  */
-export function SiteswapGameStage({ state, beat, minHeight = 5 }: SiteswapGameStageProps) {
+export function SiteswapGameStage({
+  state,
+  beat,
+  activeHand,
+  minHeight = 5,
+}: SiteswapGameStageProps) {
   const beatSeconds = physicsBeatSeconds(Math.max(highestThrow(state), minHeight))
   const outline = themeVar(neutralColor, 'light-color')
   const [shoulderA, shoulderB] = FIGURE.shoulders
@@ -46,7 +53,17 @@ export function SiteswapGameStage({ state, beat, minHeight = 5 }: SiteswapGameSt
         <circle cx={FIGURE.head.x} cy={FIGURE.head.z} r={FIGURE.head.radius} />
         {[0, 1].map((hand) => {
           const { x, z } = handPosition(hand)
-          return <circle key={hand} cx={x} cy={z} r={4.5} />
+          const active = hand === activeHand
+          return (
+            <circle
+              key={hand}
+              cx={x}
+              cy={z}
+              r={4.5}
+              stroke={active ? themeVar(accentColor) : undefined}
+              strokeWidth={active ? 3 : undefined}
+            />
+          )
         })}
         {state.flights.map((flight) => {
           const { x, z } = ballPosition(flight, beat, beatSeconds)

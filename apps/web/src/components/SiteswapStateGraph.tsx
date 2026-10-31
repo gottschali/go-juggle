@@ -41,6 +41,11 @@ export interface SiteswapStateGraphProps {
    * trailing zeros, since the graph pads states to its height.
    */
   highlightState?: string | null
+  /**
+   * Draw the graph without selection, even with no `patternView`: just the
+   * highlighted `highlightState` in it.
+   */
+  readOnly?: boolean
   /** Throw heights to hide from the graph (client-side filter). */
   excludeHeights?: number[]
   /**
@@ -90,6 +95,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       patternView,
       condensed,
       highlightState,
+      readOnly,
       excludeHeights,
       hideDeadEnds = true,
       data,
@@ -143,7 +149,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       [renderGraph],
     )
 
-    const isPatternView = Boolean(patternView)
+    const isPatternView = Boolean(patternView) || Boolean(readOnly)
 
     const highlightNodeId = useMemo(() => {
       if (!highlightState) return null

@@ -1,31 +1,69 @@
-// The rules of the Siteswap Game, as a pure state machine with no clock and
-// no DOM: the game calls `step` once per beat with the throw the player keyed
-// in, and gets back the next state, or the reason the run ended.
+// The rules of the Siteswap Game: a run is a walk on the siteswap state graph.
 //
-// A vanilla siteswap is juggled one throw per beat, one hand at a time. A
-// ball thrown with height h on beat n comes down on beat n + h and must be
-// thrown again then. A beat with no ball coming down is a 0. The run ends if
+// A state says which upcoming beats a ball lands on, and a throw is an edge
+// out of it (see pkg/siteswap's VanillaState.Transition). The graph itself,
+// every state of N props up to a height and every throw between them, comes
+// from the Go library over WASM (fetchGraphJSON), and a pattern's start state
+// from walkPattern, so this module only steps through them: no landing
+// arithmetic of its own, and a graph with multiplex throws walks the same way.
+//
+// `step` is called once per beat with the throw the player keyed in. A throw is
+// valid exactly when the current state has an edge for it; the run ends when
 //   - no key came in time ("too-slow"),
-//   - the key is not the throw the level asks for ("wrong-throw"),
-//   - a ball comes down and the player throws a 0 ("dropped"),
-//   - the player throws with nothing in the hand ("no-ball"), or
-//   - two balls come down on the same beat ("collision").
-// Those are the original Java game's rules. The notation facts (what a valid
-// siteswap is) live in the Go engine; this only plays a pattern out.
+//   - the key is not the throw a level or pattern asks for ("wrong-throw"),
+//   - the hand is empty ("no-ball"), or holds a ball that was not thrown
+//     ("dropped"), or the landing beat is taken ("collision"): no edge, or
+//   - the throw is higher than the graph goes ("too-high").
 
-export const THROW_CHARS = '0123456789abcdefghijklmnopqrstuvwxyz'
+import type { StateEdge, StateGraphData } from '../siteswapStateGraph'
+import { walkPattern } from '../siteswapStateGraph'
+import { parseVanillaThrows, throwToChar } from '../siteswapNotation'
+import { canonicalRotation } from '../siteswapExplorer'
 
 /** The height a key stands for: '7' is 7, 'a' is 10, ... 'z' is 35. */
 export function throwHeight(char: string): number | null {
-  const height = THROW_CHARS.indexOf(char.toLowerCase())
-  return char.length === 1 && height >= 0 ? height : null
+  return char.length === 1 ? (parseVanillaThrows(char)?.[0] ?? null) : null
 }
 
-export function throwChar(height: number): string {
-  return THROW_CHARS[height]
+/** A state graph indexed for walking. */
+export interface WalkGraph {
+  props: number
+  /** The highest throw in the graph. */
+  maxHeight: number
+  data: StateGraphData
+  /** The throw of `height` out of a state: keyed `${stateId}:${height}`. */
+  edges: Map<string, StateEdge>
+  out: Map<string, StateEdge[]>
+  into: Map<string, StateEdge[]>
 }
 
-/** A ball in the air (or about to be). */
+export function indexGraph(data: StateGraphData, props: number, maxHeight: number): WalkGraph {
+  const edges = new Map<string, StateEdge>()
+  const out = new Map<string, StateEdge[]>()
+  const into = new Map<string, StateEdge[]>()
+  for (const edge of data.edges) {
+    edges.set(`${edge.source}:${edge.meta!.height}`, edge)
+    out.set(edge.source, [...(out.get(edge.source) ?? []), edge])
+    into.set(edge.target, [...(into.get(edge.target) ?? []), edge])
+  }
+  return { props, maxHeight, data, edges, out, into }
+}
+
+/** The state of a juggler who has just picked up `props` props: every beat has one landing. */
+export const groundState = (props: number): string => '1'.repeat(props)
+
+/** The throws that can be made from a state, lowest first. */
+export function validHeights(graph: WalkGraph, state: string): number[] {
+  return (graph.out.get(state) ?? []).map((e) => e.meta!.height).sort((a, b) => a - b)
+}
+
+/** What a level or pattern asks for: these throws, once or forever. */
+export interface Requirement {
+  throws: number[]
+  loop: boolean
+}
+
+/** A ball in the air (or about to be), for drawing. */
 export interface Flight {
   id: number
   /** The beat it was thrown on; negative for a ball already up when play begins. */
@@ -34,7 +72,8 @@ export interface Flight {
   landBeat: number
 }
 
-export type GameOverReason = 'too-slow' | 'wrong-throw' | 'dropped' | 'no-ball' | 'collision'
+export type GameOverReason =
+  'too-slow' | 'wrong-throw' | 'dropped' | 'no-ball' | 'collision' | 'too-high'
 
 export const GAME_OVER_TEXT: Record<GameOverReason, string> = {
   'too-slow': 'Too slow',
@@ -42,102 +81,153 @@ export const GAME_OVER_TEXT: Record<GameOverReason, string> = {
   dropped: 'A ball came down and you did not throw it',
   'no-ball': 'No ball to throw',
   collision: 'Two balls came down at once',
+  'too-high': 'That throw is higher than this game goes',
 }
 
 export type GameStatus = 'ready' | 'playing' | 'over' | 'complete'
+
+/** The states visited since the walk last closed a loop, and the throws between them. */
+export interface Trail {
+  states: string[]
+  throws: number[]
+}
 
 export interface GameState {
   status: GameStatus
   /** Throws made so far, which is also the number of the beat now due. */
   beat: number
+  /** The state of the props now. */
+  state: string
   flights: Flight[]
   /** The throws made, as keys. */
   history: string
-  /** What the level asks for, throw by throw; null in freestyle. */
-  required: string | null
+  required: Requirement | null
   reason: GameOverReason | null
+  trail: Trail
+  /** Prime patterns the walk has closed, as siteswaps in canonical rotation, in the order found. */
+  discovered: string[]
 }
 
-/** Balls already in the air as the pattern begins: those the pattern's past throws bring down. */
-function levelStartFlights(pattern: string): Flight[] {
-  const flights: Flight[] = []
-  const highest = Math.max(...[...pattern].map((c) => throwHeight(c) ?? 0))
-  let id = 0
-  for (let beat = -highest; beat < 0; beat++) {
-    const height = throwHeight(pattern[((beat % pattern.length) + pattern.length) % pattern.length])
-    if (height !== null && height > 0 && beat + height >= 0) {
-      flights.push({ id: id++, throwBeat: beat, landBeat: beat + height })
-    }
+/** The throw a level or pattern asks for on `beat`, if any. */
+export function requiredAt(required: Requirement | null, beat: number): number | undefined {
+  if (!required) return undefined
+  return required.throws[required.loop ? beat % required.throws.length : beat]
+}
+
+/** Balls already up as play begins, in one per beat order: the soonest to land was thrown first. */
+function startFlights(state: string): Flight[] {
+  const landings = [...state].flatMap((c, beat) => (c === '1' ? [beat] : []))
+  return landings.map((landBeat, i) => ({
+    id: i,
+    throwBeat: i - landings.length,
+    landBeat,
+  }))
+}
+
+/**
+ * A new run. With a requirement it starts where that pattern's walk starts;
+ * without, freestyle, from the ground state. Null if the graph cannot trace
+ * the pattern (it has too low a height, say).
+ */
+export function createGame(graph: WalkGraph, required: Requirement | null): GameState | null {
+  let start = groundState(graph.props)
+  if (required) {
+    const walk = walkPattern(required.throws.map(throwToChar).join(''), graph.data)
+    if (!walk) return null
+    start = walk.stateIds[0]
   }
-  return flights
-}
-
-/** A level: play exactly this pattern through. */
-export function createLevelGame(pattern: string): GameState {
   return {
     status: 'ready',
     beat: 0,
-    flights: levelStartFlights(pattern),
+    state: start,
+    flights: startFlights(start),
     history: '',
-    required: pattern,
+    required,
     reason: null,
+    trail: { states: [start], throws: [] },
+    discovered: [],
   }
 }
 
-/** Freestyle: any throw the player likes, starting with `props` balls coming down one per beat. */
-export function createFreestyleGame(props: number): GameState {
-  const flights = Array.from({ length: props }, (_, i) => ({
-    id: i,
-    throwBeat: i - 3,
-    landBeat: i,
-  }))
-  return { status: 'ready', beat: 0, flights, history: '', required: null, reason: null }
-}
-
-const over = (state: GameState, reason: GameOverReason): GameState => ({
-  ...state,
+const over = (game: GameState, reason: GameOverReason): GameState => ({
+  ...game,
   status: 'over',
   reason,
 })
+
+/** Why a state has no throw of `height`. */
+function whyNot(graph: WalkGraph, state: string, height: number): GameOverReason {
+  if (height > graph.maxHeight) return 'too-high'
+  if (state[0] !== '1') return 'no-ball'
+  return height === 0 ? 'dropped' : 'collision'
+}
+
+/**
+ * Extends a walk by a throw; when it lands on a state the trail already passed
+ * through, the loop it closed is a prime pattern (no state repeats within it),
+ * and the trail goes on from that state.
+ */
+export function extendTrail(
+  trail: Trail,
+  height: number,
+  to: string,
+): { trail: Trail; loop: number[] | null } {
+  const at = trail.states.indexOf(to)
+  if (at < 0) {
+    return {
+      trail: { states: [...trail.states, to], throws: [...trail.throws, height] },
+      loop: null,
+    }
+  }
+  const loop = [...trail.throws.slice(at), height]
+  return {
+    trail: { states: trail.states.slice(0, at + 1), throws: trail.throws.slice(0, at) },
+    loop,
+  }
+}
+
+export const patternName = (throws: number[]): string =>
+  canonicalRotation(throws).map(throwToChar).join('')
 
 /**
  * Plays the beat now due. `key` is the throw the player keyed in for it, or
  * null if they let the beat pass.
  */
-export function step(state: GameState, key: string | null): GameState {
-  if (state.status === 'over' || state.status === 'complete') return state
-  // Two balls arriving together is a collision whatever the player does.
-  const landing = state.flights.filter((f) => f.landBeat === state.beat)
-  if (landing.length > 1) return over(state, 'collision')
+export function step(graph: WalkGraph, game: GameState, key: string | null): GameState {
+  if (game.status === 'over' || game.status === 'complete') return game
   const height = key === null ? null : throwHeight(key)
-  if (height === null) return over(state, 'too-slow')
-  if (state.required !== null && key?.toLowerCase() !== state.required[state.beat]) {
-    return over(state, 'wrong-throw')
-  }
-  if (landing.length === 0 && height > 0) return over(state, 'no-ball')
-  if (landing.length === 1 && height === 0) return over(state, 'dropped')
+  if (height === null) return over(game, 'too-slow')
+  if (height !== (requiredAt(game.required, game.beat) ?? height)) return over(game, 'wrong-throw')
 
-  const flights = state.flights.filter((f) => f.landBeat !== state.beat)
-  if (height > 0) {
-    flights.push({ id: landing[0].id, throwBeat: state.beat, landBeat: state.beat + height })
+  const edge = graph.edges.get(`${game.state}:${height}`)
+  if (!edge) return over(game, whyNot(graph, game.state, height))
+
+  const flights = game.flights.filter((f) => f.landBeat !== game.beat)
+  const landing = game.flights.find((f) => f.landBeat === game.beat)
+  if (landing && height > 0) {
+    flights.push({ id: landing.id, throwBeat: game.beat, landBeat: game.beat + height })
   }
-  const beat = state.beat + 1
-  const history = state.history + throwChar(height)
-  const done = state.required !== null && beat >= state.required.length
+  const walked = extendTrail(game.trail, height, edge.target)
+  const found = walked.loop ? patternName(walked.loop) : null
+  const beat = game.beat + 1
+  const finished =
+    game.required !== null && !game.required.loop && beat >= game.required.throws.length
   return {
-    ...state,
-    status: done ? 'complete' : 'playing',
+    ...game,
+    status: finished ? 'complete' : 'playing',
     beat,
+    state: edge.target,
     flights,
-    history,
+    history: game.history + throwToChar(height),
+    trail: walked.trail,
+    discovered:
+      found && !game.discovered.includes(found) ? [...game.discovered, found] : game.discovered,
   }
 }
 
-/** The largest throw height anywhere in the state: the pattern's, or the flights'. */
-export function highestThrow(state: GameState): number {
-  const fromPattern = state.required
-    ? Math.max(...[...state.required].map((c) => throwHeight(c) ?? 0))
-    : 0
-  const fromFlights = Math.max(0, ...state.flights.map((f) => f.landBeat - f.throwBeat))
+/** The largest throw height anywhere in the game: the pattern's, or the flights'. */
+export function highestThrow(game: GameState): number {
+  const fromPattern = game.required ? Math.max(0, ...game.required.throws) : 0
+  const fromFlights = Math.max(0, ...game.flights.map((f) => f.landBeat - f.throwBeat))
   return Math.max(fromPattern, fromFlights)
 }

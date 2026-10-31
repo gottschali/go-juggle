@@ -202,7 +202,7 @@ export { GraphIcon as StateGraphIcon } from '@phosphor-icons/react/dist/icons/Gr
 export { MapTrifoldIcon as DiagramIcon } from '@phosphor-icons/react/dist/icons/MapTrifold'
 export { GridNineIcon as MatrixIcon } from '@phosphor-icons/react/dist/icons/GridNine'
 export { SwapIcon as ExplorerIcon } from '@phosphor-icons/react/dist/icons/Swap'
-export { MetronomeIcon as TrainerIcon } from '@phosphor-icons/react/dist/icons/Metronome'
+export { InfinityIcon } from '@phosphor-icons/react/dist/icons/Infinity'
 export { MicrophoneIcon as AudioCounterIcon } from '@phosphor-icons/react/dist/icons/Microphone'
 export { CardsThreeIcon as JugglingCardsIcon } from '@phosphor-icons/react/dist/icons/CardsThree'
 export { BookBookmarkIcon as LexiconIcon } from '@phosphor-icons/react/dist/icons/BookBookmark'
