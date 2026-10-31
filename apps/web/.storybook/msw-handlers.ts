@@ -1,5 +1,6 @@
 import { http, HttpResponse, passthrough } from 'msw'
-import type { AdminFeedback, AdminStats, AdminUser } from '../src/api/admin'
+import type { AdminAnnouncement, AdminFeedback, AdminStats, AdminUser } from '../src/api/admin'
+import type { Announcement } from '../src/api/announcements'
 import type {
   Activity,
   Criterion,
@@ -430,6 +431,48 @@ export const feedbackMessages: AdminFeedback[] = [
   },
 ]
 
+/** An admin's announcement of a new feature, with a page of the app to read more on. */
+export const exampleAnnouncement: Announcement = {
+  id: '01960000-0000-7000-8000-0000000000a1',
+  title: 'Practice reminders on your phone',
+  body: 'Go Juggle can now remind you to practise, even with the app closed.',
+  link: '/changelog',
+  publishAt: when,
+  expiresAt: null,
+}
+
+/** The admin page's announcements: one scheduled, one live, one expired. */
+export const adminAnnouncements: AdminAnnouncement[] = [
+  {
+    id: '01960000-0000-7000-8000-0000000000a2',
+    title: 'Planned downtime on Sunday',
+    body: 'The server is down for an upgrade from 8:00 to 9:00 UTC.',
+    link: null,
+    publishAt: '2099-01-01T00:00:00Z',
+    expiresAt: '2099-01-08T00:00:00Z',
+    author: 'storybook',
+    createdAt: when,
+    dismissals: 0,
+  },
+  { ...exampleAnnouncement, author: 'storybook', createdAt: when, dismissals: 12 },
+  {
+    id: '01960000-0000-7000-8000-0000000000a3',
+    title: 'Welcome to the new practice log',
+    body: '',
+    link: 'https://example.com/blog/practice-log',
+    publishAt: '2025-06-01T00:00:00Z',
+    expiresAt: '2025-07-01T00:00:00Z',
+    author: null,
+    createdAt: '2025-06-01T00:00:00Z',
+    dismissals: 40,
+  },
+]
+
+/** An announcement is showing: the header's bell lists it. */
+export const withAnnouncement = http.get(api('announcements'), () =>
+  HttpResponse.json([exampleAnnouncement]),
+)
+
 /** A signed-in user without tags, lists, routines, plans or practice yet. */
 export const nothingYet = [
   http.get(api('tags'), () => HttpResponse.json([])),
@@ -557,6 +600,11 @@ export const mswHandlers = [
 
   http.post(api('feedback'), noContent),
 
+  // None by default, so a story's header has no bell unless it asks
+  // for one (withAnnouncement).
+  http.get(api('announcements'), () => HttpResponse.json([])),
+  http.put(api('announcements/:id/dismissed'), noContent),
+
   http.get(api('admin/stats'), () => HttpResponse.json(adminStats)),
   http.get(api('admin/users'), () => HttpResponse.json(adminUsers)),
   http.get(api('admin/feedback'), ({ request }) =>
@@ -568,4 +616,7 @@ export const mswHandlers = [
   ),
   http.put(api('admin/feedback/:id/resolved'), noContent),
   http.delete(api('admin/feedback/:id/resolved'), noContent),
+  http.get(api('admin/announcements'), () => HttpResponse.json(adminAnnouncements)),
+  http.post(api('admin/announcements'), () => HttpResponse.json(exampleAnnouncement)),
+  http.delete(api('admin/announcements/:id'), noContent),
 ]
