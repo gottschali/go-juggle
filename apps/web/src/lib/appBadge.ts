@@ -1,7 +1,7 @@
 // The installed app's icon badge (Badging API). Only an installed PWA
 // shows one, and not every browser has the API, so this is best effort.
 // The service worker sets the same badge while the app is closed
-// (public/push-sw.js).
+// (public/push-sw.js on a push, public/badge-sw.js on a periodic sync).
 
 type BadgingNavigator = Navigator & {
   setAppBadge?: (n?: number) => Promise<void>
@@ -20,7 +20,7 @@ export function setBadgeCount(n: number): void {
  * day that still wants practice (practice reminders on, nothing logged
  * yet); else 0, and 0 signed out. Each input is null while it is unknown,
  * and so is the answer when it depends on one: the badge then stays as
- * the service worker left it.
+ * the service worker left it. public/badge-sw.js counts the same way.
  */
 export function badgeCount(state: {
   signedIn: boolean | null
