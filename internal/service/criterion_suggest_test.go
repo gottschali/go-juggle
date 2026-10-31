@@ -3,6 +3,8 @@ package service
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 )
 
@@ -26,10 +28,8 @@ func TestPreferredSuggestion(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := preferredSuggestion(tc.sessions, tc.metric, tc.bestSessions, tc.bestMetric); got != tc.want {
-				t.Errorf("preferredSuggestion(%d, %s, %d, %s) = %v, want %v",
-					tc.sessions, tc.metric, tc.bestSessions, tc.bestMetric, got, tc.want)
-			}
+			got := preferredSuggestion(tc.sessions, tc.metric, tc.bestSessions, tc.bestMetric)
+			assert.Equal(t, tc.want, got, "preferredSuggestion(%d, %s, %d, %s) = %v, want %v", tc.sessions, tc.metric, tc.bestSessions, tc.bestMetric, got, tc.want)
 		})
 	}
 }
@@ -51,9 +51,7 @@ func TestPreferredSuggestionIsAntisymmetric(t *testing.T) {
 			}
 			forward := preferredSuggestion(a.sessions, a.metric, b.sessions, b.metric)
 			backward := preferredSuggestion(b.sessions, b.metric, a.sessions, a.metric)
-			if forward == backward {
-				t.Errorf("%v vs %v: both orders answered %v, so the pick depends on the row order", a, b, forward)
-			}
+			assert.NotEqual(t, backward, forward)
 		}
 	}
 }

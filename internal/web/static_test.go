@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestServeApp(t *testing.T) {
@@ -46,9 +48,7 @@ func TestServeApp(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/", nil)
 			req.URL.Path = tc.path
 			r.ServeHTTP(w, req)
-			if w.Code != tc.status {
-				t.Fatalf("status %d, want %d", w.Code, tc.status)
-			}
+			require.Equal(t, tc.status, w.Code)
 			if tc.body != "" && !strings.Contains(w.Body.String(), tc.body) {
 				t.Fatalf("body %q, want it to contain %q", w.Body.String(), tc.body)
 			}

@@ -1,9 +1,13 @@
 package siteswap
 
 import (
-	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // TestPatternValidateMatchesVanilla checks pattern.validate against the
@@ -16,9 +20,8 @@ func TestPatternValidateMatchesVanilla(t *testing.T) {
 		for {
 			s := Vanilla(heights...)
 			want := s.Validate() == nil
-			if got := s.pattern().validate() == nil; got != want {
-				t.Fatalf("%v: pattern says valid %v, vanilla %v", heights, got, want)
-			}
+			got := s.pattern().validate() == nil
+			require.Equal(t, want, got, "%v: pattern says valid %v, vanilla %v", heights, got, want)
 			i := 0
 			for i < n && heights[i] == maxHeight {
 				heights[i] = 0
@@ -35,9 +38,7 @@ func TestPatternValidateMatchesVanilla(t *testing.T) {
 func TestPatternValidateGeneratedMultiplex(t *testing.T) {
 	for period := uint(1); period <= 4; period++ {
 		for _, ss := range GenerateMultiplexPatterns(3, period, 5, 2, nil) {
-			if err := mustPattern(t, ss.Notation).validate(); err != nil {
-				t.Errorf("generated %s: %v", ss.Notation, err)
-			}
+			require.NoError(t, mustPattern(t, ss.Notation).validate(), "generated %s", ss.Notation)
 		}
 	}
 }
@@ -52,25 +53,18 @@ func TestPatternAsterisk(t *testing.T) {
 		"([44],2)(2,0)*": "([44],2)(2,0)(2,[44])(0,2)",
 	} {
 		a, b := mustPattern(t, starred), mustPattern(t, spelled)
-		if !reflect.DeepEqual(a, b) {
-			t.Errorf("%s = %+v, want %s = %+v", starred, a, spelled, b)
-		}
+		assert.Equal(t, b, a, "%s = %+v, want %s = %+v", starred, a, spelled, b)
 	}
 }
 
 func mustPattern(t *testing.T, notation string) *pattern {
 	t.Helper()
 	w, err := parse(notation)
-	if err != nil {
-		t.Fatalf("parse(%s): %v", notation, err)
-	}
+	require.NoError(t, err, "parse(%s)", notation)
 	if w.v != nil {
 		return w.v.pattern()
 	}
-	p, err := w.m.pattern()
-	if err != nil {
-		t.Fatalf("%s: %v", notation, err)
-	}
+	p := must.OK(w.m.pattern())(t, "%s", notation)
 	return p
 }
 
@@ -116,13 +110,9 @@ func TestPatternStatesMatchVanilla(t *testing.T) {
 			for b := 0; st>>b > 0; b++ {
 				want = append(want, int(st>>b&1))
 			}
-			if !slices.Equal(trimmed(got[i]), want) {
-				t.Fatalf("%v, beat %d: state %v, vanilla %v", s.heights, i, got[i], st)
-			}
+			require.Equal(t, want, trimmed(got[i]), "%v, beat %d: state %v, vanilla %v", s.heights, i, got[i], st)
 		}
-		if p.prime() != s.Prime() {
-			t.Fatalf("%v: prime %v, vanilla %v", s.heights, p.prime(), s.Prime())
-		}
+		require.Equal(t, s.Prime(), p.prime(), "%v: prime %v, vanilla %v", s.heights, p.prime(), s.Prime())
 	})
 }
 
@@ -138,17 +128,15 @@ func TestPatternPrime(t *testing.T) {
 		"[33]33":               true,
 		"[33]33[33]33":         false,
 	} {
-		if got := mustPattern(t, notation).prime(); got != want {
-			t.Errorf("%s prime = %v, want %v", notation, got, want)
-		}
+		got := mustPattern(t, notation).prime()
+		assert.Equal(t, want, got, "%s prime = %v, want %v", notation, got, want)
 	}
 }
 
 func TestPatternExcitedMatchesVanilla(t *testing.T) {
 	eachValidVanilla(func(s *VanillaSiteswap) {
-		if got, want := s.pattern().excited(), s.Excited(); got != want {
-			t.Fatalf("%v: excited %v, vanilla %v", s.heights, got, want)
-		}
+		got, want := s.pattern().excited(), s.Excited()
+		require.Equal(t, want, got, "%v: excited %v, vanilla %v", s.heights, got, want)
 	})
 }
 
@@ -161,9 +149,8 @@ func TestPatternExcited(t *testing.T) {
 		"[54][22]2": false, // 22100: two catches a beat, filled in order
 		"[33]33":    true,  // 211, 112, 121: never 22
 	} {
-		if got := mustPattern(t, notation).excited(); got != want {
-			t.Errorf("%s excited = %v, want %v", notation, got, want)
-		}
+		got := mustPattern(t, notation).excited()
+		assert.Equal(t, want, got, "%s excited = %v, want %v", notation, got, want)
 	}
 }
 
@@ -185,9 +172,8 @@ func TestPatternString(t *testing.T) {
 		"<4p3|3p4>":       "<4p3|3p4>",
 		"<(4p,4)|(4p,4)>": "<(4p,4)|(4p,4)>",
 	} {
-		if got := mustPattern(t, notation).String(); got != want {
-			t.Errorf("%s writes %s, want %s", notation, got, want)
-		}
+		got := mustPattern(t, notation).String()
+		assert.Equal(t, want, got, "%s writes %s, want %s", notation, got, want)
 	}
 }
 
@@ -200,9 +186,7 @@ func TestPatternCompositionMatchesVanilla(t *testing.T) {
 		for _, part := range s.Composition() {
 			want = append(want, part.String())
 		}
-		if !slices.Equal(got, want) {
-			t.Fatalf("%v: composition %v, vanilla %v", s.heights, got, want)
-		}
+		require.Equal(t, want, got, "%v: composition %v, vanilla %v", s.heights, got, want)
 	})
 }
 
@@ -219,28 +203,23 @@ func TestPatternComposition(t *testing.T) {
 		var got []string
 		for _, part := range p.composition() {
 			got = append(got, part.String())
-			if err := part.validate(); err != nil || !part.prime() {
-				t.Errorf("%s: part %s is not a valid prime pattern (%v)", notation, part, err)
-			}
+			err := part.validate()
+			require.NoError(t, err)
+			assert.True(t, part.prime(), "%s: part %s is not a valid prime pattern (%v)", notation, part, err)
 		}
-		if !slices.Equal(got, want) {
-			t.Errorf("%s composition = %v, want %v", notation, got, want)
-		}
+		assert.Equal(t, want, got, "%s composition = %v, want %v", notation, got, want)
 	}
 }
 
 func TestPatternCanonicalMatchesVanilla(t *testing.T) {
 	eachValidVanilla(func(s *VanillaSiteswap) {
 		p := s.pattern()
-		if got, want := p.canonical().String(), s.Normalize().String(); got != want {
-			t.Fatalf("%v: canonical %s, vanilla %s", s.heights, got, want)
-		}
-		if got, want := p.canonicalRotation().String(), s.normalizeRotation().String(); got != want {
-			t.Fatalf("%v: canonical rotation %s, vanilla %s", s.heights, got, want)
-		}
-		if got, want := p.repeated(), s.Repeated(); got != want {
-			t.Fatalf("%v: repeated %v, vanilla %v", s.heights, got, want)
-		}
+		got, want := p.canonical().String(), s.Normalize().String()
+		require.Equal(t, want, got, "%v: canonical %s, vanilla %s", s.heights, got, want)
+		got, want = p.canonicalRotation().String(), s.normalizeRotation().String()
+		require.Equal(t, want, got, "%v: canonical rotation %s, vanilla %s", s.heights, got, want)
+		gotR, wantR := p.repeated(), s.Repeated()
+		require.Equal(t, wantR, gotR, "%v: repeated %v, vanilla %v", s.heights, gotR, wantR)
 	})
 }
 
@@ -260,8 +239,7 @@ func TestPatternCanonical(t *testing.T) {
 		"<33|33>":              "<3|3>",
 		"144144":               "441",
 	} {
-		if got := mustPattern(t, notation).canonical().String(); got != want {
-			t.Errorf("%s canonical = %s, want %s", notation, got, want)
-		}
+		got := mustPattern(t, notation).canonical().String()
+		assert.Equal(t, want, got, "%s canonical = %s, want %s", notation, got, want)
 	}
 }

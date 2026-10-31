@@ -4,7 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -18,10 +22,7 @@ func TestPlanService_SortEntriesWarmsUpFirst(t *testing.T) {
 	trick := func(name string, props int16) dbgen.Trick {
 		t.Helper()
 		n := name
-		created, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &n, NumProps: &props})
-		if err != nil {
-			t.Fatalf("create %s: %v", name, err)
-		}
+		created := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &n, NumProps: &props}))(t, "create %s", name)
 		return created
 	}
 	five := trick("five-ball", 5)
@@ -30,14 +31,11 @@ func TestPlanService_SortEntriesWarmsUpFirst(t *testing.T) {
 	// A five-ball trick that needs the seven-ball one: the prerequisite
 	// outranks the prop count.
 	needsSeven := trick("after-seven", 5)
-	if _, err := tricks.AddReference(ctx, owner.ID, needsSeven.ID, newTestUUID(t), seven.ID, dbgen.RefKindPrerequisite); err != nil {
-		t.Fatalf("AddReference: %v", err)
-	}
+	_, err := tricks.AddReference(ctx, owner.ID, needsSeven.ID, newTestUUID(t), seven.ID, dbgen.RefKindPrerequisite)
+	require.NoError(t, err, "AddReference")
 
 	plan, err := plans.Create(ctx, owner.ID, newTestUUID(t), nil, nil, nil)
-	if err != nil {
-		t.Fatalf("Create plan: %v", err)
-	}
+	require.NoError(t, err, "Create plan")
 	note := "stretch"
 	var added []pgtype.UUID
 	for _, e := range []PlanEntry{
@@ -47,41 +45,27 @@ func TestPlanService_SortEntriesWarmsUpFirst(t *testing.T) {
 		{Kind: dbgen.PlanItemKindTrick, TrickID: &five.ID},
 		{Kind: dbgen.PlanItemKindTrick, TrickID: &three.ID},
 	} {
-		item, err := plans.AddEntry(ctx, owner.ID, plan.ID, newTestUUID(t), e)
-		if err != nil {
-			t.Fatalf("AddEntry: %v", err)
-		}
+		item := must.OK(plans.AddEntry(ctx, owner.ID, plan.ID, newTestUUID(t), e))(t, "AddEntry")
 		added = append(added, item.ID)
 	}
 
-	sorted, err := plans.SortEntries(ctx, owner.ID, plan.ID)
-	if err != nil {
-		t.Fatalf("SortEntries: %v", err)
-	}
+	sorted := must.OK(plans.SortEntries(ctx, owner.ID, plan.ID))(t, "SortEntries")
 
 	var order []pgtype.UUID
 	for _, it := range sorted {
 		if it.Kind == dbgen.PlanItemKindNote {
 			// The note held the second place and keeps it.
-			if it.ID != added[1] {
-				t.Errorf("the note moved: %v", it.ID)
-			}
+			assert.Equal(t, added[1], it.ID)
 			continue
 		}
 		order = append(order, it.TrickID)
 	}
 	want := []pgtype.UUID{three.ID, five.ID, seven.ID, needsSeven.ID}
 	for i, id := range want {
-		if i >= len(order) {
-			t.Fatalf("only %d trick entries came back, want %d", len(order), len(want))
-		}
-		if order[i] != id {
-			t.Fatalf("order = %v, want three, five, seven, then the trick needing seven", order)
-		}
+		require.Less(t, i, len(order), "only %d trick entries came back, want %d", len(order), len(want))
+		require.Equal(t, id, order[i])
 	}
-	if len(sorted) != 5 {
-		t.Errorf("sorting returned %d entries, want the 5 the plan has", len(sorted))
-	}
+	assert.Len(t, sorted, 5)
 }
 
 func TestWarmupOrderSurvivesAPrerequisiteCycle(t *testing.T) {
@@ -99,10 +83,6 @@ func TestWarmupOrderSurvivesAPrerequisiteCycle(t *testing.T) {
 		{FromTrickID: b, ToTrickID: a, Kind: dbgen.RefKindPrerequisite},
 	}
 	order := warmupOrder(views, edges)
-	if len(order) != 3 {
-		t.Fatalf("order = %v, want every trick exactly once", order)
-	}
-	if order[0] != loose {
-		t.Errorf("order = %v, want the three-ball trick first", order)
-	}
+	require.Len(t, order, 3)
+	assert.Equal(t, loose, order[0])
 }

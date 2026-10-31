@@ -2,30 +2,29 @@ package service
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 func TestFeedbackFieldsValidated(t *testing.T) {
 	f, err := FeedbackFields{Message: "  Love it  ", Email: new(" me@example.com "), Page: "/help"}.validated(false)
-	if err != nil {
-		t.Fatalf("validated: %v", err)
-	}
-	if f.Message != "Love it" || f.Email == nil || *f.Email != "me@example.com" {
-		t.Errorf("got %+v; want the message and address trimmed", f)
-	}
-	if f, _ := (FeedbackFields{Message: "hi", Email: new("me@example.com")}).validated(true); f.Email != nil {
-		t.Errorf("a signed-in sender's address = %q, want none (the account's is used)", *f.Email)
-	}
-	if f, _ := (FeedbackFields{Message: "hi", Email: new("  ")}).validated(false); f.Email != nil {
-		t.Errorf("a blank address = %q, want none", *f.Email)
-	}
-	if f, _ := (FeedbackFields{Message: "hi", UserAgent: strings.Repeat("x", 900)}).validated(false); len(f.UserAgent) != maxFeedbackMeta {
-		t.Errorf("user agent of %d characters, want it cut to %d", len(f.UserAgent), maxFeedbackMeta)
-	}
+	require.NoError(t, err, "validated")
+	assert.Equal(t, "Love it", f.Message)
+	assert.NotNil(t, f.Email)
+	assert.Equal(t, "me@example.com", *f.Email)
+	f, _ = (FeedbackFields{Message: "hi", Email: new("me@example.com")}).validated(true)
+	assert.Nil(t, f.Email)
+	f, _ = (FeedbackFields{Message: "hi", Email: new("  ")}).validated(false)
+	assert.Nil(t, f.Email)
+	f, _ = (FeedbackFields{Message: "hi", UserAgent: strings.Repeat("x", 900)}).validated(false)
+	assert.Len(t, f.UserAgent, maxFeedbackMeta)
 
 	bad := map[string]FeedbackFields{
 		"blank message":    {Message: " \n "},
@@ -34,9 +33,8 @@ func TestFeedbackFieldsValidated(t *testing.T) {
 		"overlong address": {Message: "hi", Email: new(strings.Repeat("x", maxFeedbackEmail) + "@x")},
 	}
 	for name, fields := range bad {
-		if _, err := fields.validated(false); !errors.Is(err, ErrInvalidFeedback) {
-			t.Errorf("%s: err = %v, want ErrInvalidFeedback", name, err)
-		}
+		_, err := fields.validated(false)
+		require.ErrorIs(t, err, ErrInvalidFeedback, "%s: err = %v, want ErrInvalidFeedback", name, err)
 	}
 }
 
@@ -50,29 +48,19 @@ func TestFeedbackService_SubmitAndResolve(t *testing.T) {
 
 	// A visitor without an account, and a signed-in user.
 	anon, err := feedback.Submit(ctx, dbgen.User{}, newTestUUID(t), FeedbackFields{Message: "from a visitor", Email: new("v@example.com"), Page: "/about"})
-	if err != nil {
-		t.Fatalf("Submit without an account: %v", err)
-	}
+	require.NoError(t, err, "Submit without an account")
 	signed, err := feedback.Submit(ctx, user, newTestUUID(t), FeedbackFields{Message: "from a user", Page: "/help"})
-	if err != nil {
-		t.Fatalf("Submit signed in: %v", err)
-	}
-	if anon.UserID.Valid || !signed.UserID.Valid {
-		t.Errorf("senders = %v, %v; want none, then the user", anon.UserID, signed.UserID)
-	}
+	require.NoError(t, err, "Submit signed in")
+	assert.False(t, anon.UserID.Valid, "senders = %v, %v; want none, then the user", anon.UserID, signed.UserID)
+	assert.True(t, signed.UserID.Valid, "senders = %v, %v; want none, then the user", anon.UserID, signed.UserID)
 
-	if _, err := admins.Feedback(ctx, user, false, 100); !errors.Is(err, ErrNotAdmin) {
-		t.Errorf("Feedback by a non-admin: err = %v, want ErrNotAdmin", err)
-	}
-	if err := admins.SetFeedbackResolved(ctx, user, signed.ID, true); !errors.Is(err, ErrNotAdmin) {
-		t.Errorf("SetFeedbackResolved by a non-admin: err = %v, want ErrNotAdmin", err)
-	}
+	_, err = admins.Feedback(ctx, user, false, 100)
+	require.ErrorIs(t, err, ErrNotAdmin)
+	err = admins.SetFeedbackResolved(ctx, user, signed.ID, true)
+	require.ErrorIs(t, err, ErrNotAdmin)
 
 	listed := func(includeResolved bool) map[string]AdminFeedbackRow {
-		rows, err := admins.Feedback(ctx, admin, includeResolved, 500)
-		if err != nil {
-			t.Fatalf("Feedback: %v", err)
-		}
+		rows := must.OK(admins.Feedback(ctx, admin, includeResolved, 500))(t, "Feedback")
 		byMessage := map[string]AdminFeedbackRow{}
 		for _, r := range rows {
 			byMessage[r.Message] = r
@@ -80,20 +68,15 @@ func TestFeedbackService_SubmitAndResolve(t *testing.T) {
 		return byMessage
 	}
 	open := listed(false)
-	if open["from a user"].Username.String != user.Username || !open["from a visitor"].Email.Valid {
-		t.Errorf("open feedback = %+v; want the user's name and the visitor's address", open)
-	}
+	assert.Equal(t, user.Username, open["from a user"].Username.String)
+	assert.True(t, open["from a visitor"].Email.Valid)
 
-	if err := admins.SetFeedbackResolved(ctx, admin, signed.ID, true); err != nil {
-		t.Fatalf("SetFeedbackResolved: %v", err)
-	}
-	if _, ok := listed(false)["from a user"]; ok {
-		t.Error("a resolved message is still listed as open")
-	}
-	if r, ok := listed(true)["from a user"]; !ok || !r.ResolvedAt.Valid {
-		t.Errorf("with resolved ones: %+v, %v; want it, resolved", r, ok)
-	}
-	if err := admins.SetFeedbackResolved(ctx, admin, newTestUUID(t), true); !errors.Is(err, ErrNotFound) {
-		t.Errorf("resolving a missing message: err = %v, want ErrNotFound", err)
-	}
+	require.NoError(t, admins.SetFeedbackResolved(ctx, admin, signed.ID, true), "SetFeedbackResolved")
+	_, ok := listed(false)["from a user"]
+	assert.False(t, ok, "a resolved message is still listed as open")
+	r, ok := listed(true)["from a user"]
+	assert.True(t, ok, "with resolved ones: %+v, %v; want it, resolved", r, ok)
+	assert.True(t, r.ResolvedAt.Valid, "with resolved ones: %+v, %v; want it, resolved", r, ok)
+	err = admins.SetFeedbackResolved(ctx, admin, newTestUUID(t), true)
+	require.ErrorIs(t, err, ErrNotFound)
 }

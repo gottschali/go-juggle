@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/gottschali/go-juggle/internal/fracindex"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -86,31 +88,22 @@ func TestMovedPositionRespreadDoesNotCollideWithLiveKeys(t *testing.T) {
 		if mover == head {
 			mover = ids[(i+1)%2]
 		}
-		if err := table.move(mover, nil, &head); err != nil {
-			t.Fatalf("drag %d to the front: %v", i, err)
-		}
+		require.NoError(t, table.move(mover, nil, &head), "drag %d to the front", i)
 	}
 	before := map[pgtype.UUID]string{}
 	maps.Copy(before, table.positions)
 	head := table.order()[0]
-	if err := table.move(ids[len(ids)-1], nil, &head); err != nil {
-		t.Fatalf("dragging the last entry to the front: %v", err)
-	}
+	require.NoError(t, table.move(ids[len(ids)-1], nil, &head), "dragging the last entry to the front")
 	moved := 0
 	for id, position := range table.positions {
 		if before[id] != position {
 			moved++
 		}
-		if strings.HasPrefix(position, "~") {
-			t.Fatalf("a temporary key was left behind: %q", position)
-		}
+		require.False(t, strings.HasPrefix(position, "~"))
 	}
-	if moved < 2 {
-		t.Fatalf("expected the move to respread the whole collection, %d row(s) changed", moved)
-	}
-	if got, want := table.order()[0], ids[len(ids)-1]; got != want {
-		t.Fatalf("the moved entry is not at the front")
-	}
+	require.GreaterOrEqual(t, moved, 2)
+	got, want := table.order()[0], ids[len(ids)-1]
+	require.Equal(t, want, got, "the moved entry is not at the front")
 }
 
 // Dragging the last entry to the front over and over exhausts the head's
@@ -121,16 +114,11 @@ func TestMovedPositionSurvivesRepeatedRespreads(t *testing.T) {
 	for i := range 200 {
 		head := table.order()[0]
 		last := table.order()[len(table.ids)-1]
-		if err := table.move(last, nil, &head); err != nil {
-			t.Fatalf("round %d: move to the front: %v", i, err)
-		}
-		if got := table.order()[0]; got != last {
-			t.Fatalf("round %d: the moved entry is not at the front", i)
-		}
+		require.NoError(t, table.move(last, nil, &head), "round %d: move to the front", i)
+		got := table.order()[0]
+		require.Equal(t, last, got, "round %d: the moved entry is not at the front", i)
 		for _, position := range table.positions {
-			if strings.HasPrefix(position, "~") {
-				t.Fatalf("round %d: a temporary key was left behind: %q", i, position)
-			}
+			require.False(t, strings.HasPrefix(position, "~"))
 		}
 	}
 }
@@ -142,11 +130,8 @@ func TestMovedPositionRespreadKeepsTheRequestedOrder(t *testing.T) {
 	for i := range 60 {
 		order := table.order()
 		moved := order[len(order)-1]
-		if err := table.move(moved, &order[0], &order[1]); err != nil {
-			t.Fatalf("round %d: %v", i, err)
-		}
-		if got := table.order()[1]; got != moved {
-			t.Fatalf("round %d: the entry dropped behind the first is not second", i)
-		}
+		require.NoError(t, table.move(moved, &order[0], &order[1]), "round %d", i)
+		got := table.order()[1]
+		require.Equal(t, moved, got, "round %d: the entry dropped behind the first is not second", i)
 	}
 }

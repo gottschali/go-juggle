@@ -2,11 +2,14 @@ package service
 
 import (
 	"context"
-	"slices"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 func TestStreak(t *testing.T) {
@@ -35,16 +38,14 @@ func TestStreak(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := streak(tt.days, today.Format(dateLayout)); got != tt.want {
-				t.Errorf("streak = %+v, want %+v", got, tt.want)
-			}
+			got := streak(tt.days, today.Format(dateLayout))
+			assert.Equal(t, tt.want, got)
 		})
 	}
 
 	// Across a month boundary.
-	if got := streak([]string{"2026-10-01", "2026-09-30", "2026-09-29"}, "2026-10-01"); got.Current != 3 {
-		t.Errorf("streak across months = %+v, want current 3", got)
-	}
+	got := streak([]string{"2026-10-01", "2026-09-30", "2026-09-29"}, "2026-10-01")
+	assert.Equal(t, 3, got.Current)
 }
 
 // Days are counted in the user's time zone: a log just before midnight
@@ -54,58 +55,40 @@ func TestStatsService_ActivityTimeZones(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 	trick, _, err := NewTrickService(q, pool).ForSiteswap(ctx, owner.ID, "3")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	logs := NewPracticeLogService(q)
 	sessions := NewPracticeSessionService(pool, q)
 	log := func(at time.Time, metric dbgen.Metric, value float64) {
 		t.Helper()
-		if _, err := logs.Create(ctx, owner.ID, CreateLogParams{
+		must.OK(logs.Create(ctx, owner.ID, CreateLogParams{
 			ID: newTestUUID(t), TrickID: trick.ID, Metric: metric, Grain: dbgen.GrainObservation,
 			Attempts: 1, SumValue: &value, MaxValue: &value, MinValue: &value, PerformedAt: at,
-		}); err != nil {
-			t.Fatalf("log: %v", err)
-		}
+		}))(t, "log")
 	}
 	log(time.Date(2026, 3, 10, 23, 30, 0, 0, time.UTC), dbgen.MetricCatches, 30)
 	log(time.Date(2026, 3, 12, 12, 0, 0, 0, time.UTC), dbgen.MetricDuration, 120)
 	session, err := sessions.Create(ctx, owner.ID, newTestUUID(t), time.Date(2026, 3, 12, 11, 0, 0, 0, time.UTC), nil, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := sessions.End(ctx, owner.ID, session.ID, time.Date(2026, 3, 12, 11, 45, 0, 0, time.UTC)); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
+	must.OK(sessions.End(ctx, owner.ID, session.ID, time.Date(2026, 3, 12, 11, 45, 0, 0, time.UTC)))(t)
 
 	stats := NewStatsService(q)
 	zurich, err := time.LoadLocation("Europe/Zurich")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	from, to := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 3, 31, 0, 0, 0, 0, time.UTC)
 	got, err := stats.Activity(ctx, owner.ID, zurich, from, to)
-	if err != nil {
-		t.Fatalf("Activity: %v", err)
-	}
+	require.NoError(t, err, "Activity")
 	want := []DayActivity{
 		{Date: "2026-03-11", Logs: 1},
 		// The 45-minute session outweighs the 2 logged minutes inside it.
 		{Date: "2026-03-12", Logs: 1, Sessions: 1, Seconds: 45 * 60},
 	}
-	if !slices.Equal(got, want) {
-		t.Errorf("Activity in Zurich = %+v, want %+v", got, want)
-	}
+	assert.Equal(t, want, got)
 	inUTC, err := stats.Activity(ctx, owner.ID, time.UTC, from, to)
-	if err != nil || len(inUTC) != 2 || inUTC[0].Date != "2026-03-10" {
-		t.Errorf("Activity in UTC = %+v, %v; want the first log on 2026-03-10", inUTC, err)
-	}
+	require.NoError(t, err)
+	assert.Len(t, inUTC, 2, "Activity in UTC = %+v, %v; want the first log on 2026-03-10", inUTC, err)
+	assert.Equal(t, "2026-03-10", inUTC[0].Date, "Activity in UTC = %+v, %v; want the first log on 2026-03-10", inUTC, err)
 
-	st, err := stats.Streak(ctx, owner.ID, zurich, time.Date(2026, 3, 13, 9, 0, 0, 0, zurich))
-	if err != nil {
-		t.Fatalf("Streak: %v", err)
-	}
-	if want := (Streak{Current: 2, Longest: 2}); st != want {
-		t.Errorf("Streak = %+v, want %+v", st, want)
-	}
+	st := must.OK(stats.Streak(ctx, owner.ID, zurich, time.Date(2026, 3, 13, 9, 0, 0, 0, zurich)))(t, "Streak")
+	wantStreak := Streak{Current: 2, Longest: 2}
+	assert.Equal(t, wantStreak, st)
 }

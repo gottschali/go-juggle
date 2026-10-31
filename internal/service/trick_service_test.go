@@ -2,10 +2,13 @@ package service
 
 import (
 	"context"
-	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -18,46 +21,31 @@ func TestTrickService_OwnershipEnforced(t *testing.T) {
 	other := createTestUser(t, q)
 
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("cascade"))
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
+	require.NoError(t, err, "Create")
 
 	// other can't even read the trick, so it doesn't exist as far as
 	// they're concerned. (A non-owner who can read it gets ErrForbidden;
 	// see TestTrickService_ReadableThroughPublicList.)
-	if _, err := tricks.Rename(ctx, other.ID, trick.ID, "hijacked"); !errors.Is(err, ErrNotFound) {
-		t.Errorf("Rename by a non-owner = %v, want ErrNotFound", err)
-	}
-	if err := tricks.Delete(ctx, other.ID, trick.ID); !errors.Is(err, ErrNotFound) {
-		t.Errorf("Delete by a non-owner = %v, want ErrNotFound", err)
-	}
+	_, err = tricks.Rename(ctx, other.ID, trick.ID, "hijacked")
+	require.ErrorIs(t, err, ErrNotFound)
+	err = tricks.Delete(ctx, other.ID, trick.ID)
+	require.ErrorIs(t, err, ErrNotFound)
 
 	unknown := newTestUUID(t)
-	if _, err := tricks.Rename(ctx, owner.ID, unknown, "whatever"); !errors.Is(err, ErrNotFound) {
-		t.Errorf("Rename of an unknown trick = %v, want ErrNotFound", err)
-	}
+	_, err = tricks.Rename(ctx, owner.ID, unknown, "whatever")
+	require.ErrorIs(t, err, ErrNotFound)
 
 	// The owner's own writes should still succeed after the rejected ones.
 	newName := "reverse-cascade"
 	renamed, err := tricks.Rename(ctx, owner.ID, trick.ID, newName)
-	if err != nil {
-		t.Fatalf("Rename by the owner: %v", err)
-	}
-	if !renamed.Name.Valid || renamed.Name.String != newName {
-		t.Errorf("Rename did not stick: got %+v, want %q", renamed.Name, newName)
-	}
-	if err := tricks.Delete(ctx, owner.ID, trick.ID); err != nil {
-		t.Fatalf("Delete by the owner: %v", err)
-	}
+	require.NoError(t, err, "Rename by the owner")
+	assert.True(t, renamed.Name.Valid, "Rename did not stick: got %+v, want %q", renamed.Name, newName)
+	assert.Equal(t, newName, renamed.Name.String)
+	require.NoError(t, tricks.Delete(ctx, owner.ID, trick.ID), "Delete by the owner")
 
-	list, err := tricks.List(ctx, owner.ID)
-	if err != nil {
-		t.Fatalf("List: %v", err)
-	}
+	list := must.OK(tricks.List(ctx, owner.ID))(t, "List")
 	for _, tr := range list {
-		if tr.ID == trick.ID {
-			t.Error("deleted trick still appears in List")
-		}
+		assert.NotEqual(t, trick.ID, tr.ID, "deleted trick still appears in List")
 	}
 }
 
@@ -67,12 +55,8 @@ func shareOnList(t *testing.T, lists *ListService, owner, trick pgtype.UUID, vis
 	t.Helper()
 	ctx := context.Background()
 	list, err := lists.Create(ctx, owner, newTestUUID(t), ListFields{Name: "list", Visibility: visibility})
-	if err != nil {
-		t.Fatalf("create list: %v", err)
-	}
-	if err := lists.AddTrick(ctx, owner, list.ID, trick); err != nil {
-		t.Fatalf("add trick to list: %v", err)
-	}
+	require.NoError(t, err, "create list")
+	require.NoError(t, lists.AddTrick(ctx, owner, list.ID, trick), "add trick to list")
 	return list
 }
 
@@ -85,40 +69,29 @@ func TestTrickService_ReadableThroughPublicList(t *testing.T) {
 	owner := createTestUser(t, q)
 	reader := createTestUser(t, q)
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("mills-mess"))
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
+	require.NoError(t, err, "Create")
 
-	if _, err := tricks.GetReadable(ctx, reader.ID, trick.ID); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("GetReadable of an unshared trick = %v, want ErrNotFound", err)
-	}
+	_, err = tricks.GetReadable(ctx, reader.ID, trick.ID)
+	require.ErrorIs(t, err, ErrNotFound)
 
 	// A private list grants no one else access.
 	private := shareOnList(t, lists, owner.ID, trick.ID, dbgen.ListVisibilityPrivate)
-	if _, err := tricks.GetReadable(ctx, reader.ID, trick.ID); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("GetReadable via a private list = %v, want ErrNotFound", err)
-	}
+	_, err = tricks.GetReadable(ctx, reader.ID, trick.ID)
+	require.ErrorIs(t, err, ErrNotFound)
 
 	public := shareOnList(t, lists, owner.ID, trick.ID, dbgen.ListVisibilityPublic)
-	if _, err := tricks.GetReadable(ctx, reader.ID, trick.ID); err != nil {
-		t.Fatalf("GetReadable via a public list: %v", err)
-	}
+	must.OK(tricks.GetReadable(ctx, reader.ID, trick.ID))(t, "GetReadable via a public list")
 
 	// Reading doesn't grant writing.
-	if _, err := tricks.Rename(ctx, reader.ID, trick.ID, "hijacked"); !errors.Is(err, ErrForbidden) {
-		t.Errorf("Rename by a reader = %v, want ErrForbidden", err)
-	}
-	if _, err := tricks.AddLink(ctx, reader.ID, trick.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.com", nil); !errors.Is(err, ErrForbidden) {
-		t.Errorf("AddLink by a reader = %v, want ErrForbidden", err)
-	}
+	_, err = tricks.Rename(ctx, reader.ID, trick.ID, "hijacked")
+	require.ErrorIs(t, err, ErrForbidden)
+	_, err = tricks.AddLink(ctx, reader.ID, trick.ID, newTestUUID(t), dbgen.LinkKindSource, "https://example.com", nil)
+	require.ErrorIs(t, err, ErrForbidden)
 
 	// Access goes away with the list.
-	if err := lists.Delete(ctx, owner.ID, public.ID); err != nil {
-		t.Fatalf("delete public list: %v", err)
-	}
-	if _, err := tricks.GetReadable(ctx, reader.ID, trick.ID); !errors.Is(err, ErrNotFound) {
-		t.Errorf("GetReadable after the public list is deleted = %v, want ErrNotFound", err)
-	}
+	require.NoError(t, lists.Delete(ctx, owner.ID, public.ID), "delete public list")
+	_, err = tricks.GetReadable(ctx, reader.ID, trick.ID)
+	require.ErrorIs(t, err, ErrNotFound)
 	_ = private
 }
 
@@ -131,31 +104,21 @@ func TestTrickService_ListReadableMatchesGetReadable(t *testing.T) {
 	owner := createTestUser(t, q)
 	reader := createTestUser(t, q)
 	own, err := tricks.Create(ctx, reader.ID, newTestUUID(t), named("own"))
-	if err != nil {
-		t.Fatalf("Create own: %v", err)
-	}
+	require.NoError(t, err, "Create own")
 	shared, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("shared"))
-	if err != nil {
-		t.Fatalf("Create shared: %v", err)
-	}
+	require.NoError(t, err, "Create shared")
 	hidden, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("hidden"))
-	if err != nil {
-		t.Fatalf("Create hidden: %v", err)
-	}
+	require.NoError(t, err, "Create hidden")
 	shareOnList(t, lists, owner.ID, shared.ID, dbgen.ListVisibilityPublic)
 	shareOnList(t, lists, owner.ID, hidden.ID, dbgen.ListVisibilityPrivate)
 
-	readable, err := tricks.ListReadable(ctx, reader.ID)
-	if err != nil {
-		t.Fatalf("ListReadable: %v", err)
-	}
+	readable := must.OK(tricks.ListReadable(ctx, reader.ID))(t, "ListReadable")
 	got := map[pgtype.UUID]bool{}
 	for _, tr := range readable {
 		got[tr.ID] = true
 	}
-	if !got[own.ID] || !got[shared.ID] {
-		t.Errorf("ListReadable is missing the reader's own trick or the publicly listed one")
-	}
+	assert.True(t, got[own.ID], "ListReadable is missing the reader's own trick or the publicly listed one")
+	assert.True(t, got[shared.ID], "ListReadable is missing the reader's own trick or the publicly listed one")
 	if got[hidden.ID] {
 		t.Errorf("ListReadable includes a trick only on another user's private list")
 	}
@@ -168,15 +131,11 @@ func TestTrickService_NamesAreScopedToOwner(t *testing.T) {
 
 	name := "cascade"
 	a, b := createTestUser(t, q), createTestUser(t, q)
-	if _, err := tricks.Create(ctx, a.ID, newTestUUID(t), named(name)); err != nil {
-		t.Fatalf("first user's trick: %v", err)
-	}
-	if _, err := tricks.Create(ctx, b.ID, newTestUUID(t), named(name)); err != nil {
-		t.Fatalf("second user's trick with the same name: %v", err)
-	}
-	if _, err := tricks.Create(ctx, a.ID, newTestUUID(t), named(name)); err == nil {
-		t.Error("the same user reusing a live trick name should fail")
-	}
+	_, err := tricks.Create(ctx, a.ID, newTestUUID(t), named(name))
+	require.NoError(t, err, "first user's trick")
+	must.OK(tricks.Create(ctx, b.ID, newTestUUID(t), named(name)))(t, "second user's trick with the same name")
+	_, err = tricks.Create(ctx, a.ID, newTestUUID(t), named(name))
+	assert.Error(t, err, "the same user reusing a live trick name should fail")
 }
 
 func TestTrickService_UpdateMetadata(t *testing.T) {
@@ -186,38 +145,29 @@ func TestTrickService_UpdateMetadata(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("box"))
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
+	require.NoError(t, err, "Create")
 
 	name, desc := "box", "Columns, sideways."
 	difficulty, props := int16(6), int16(3)
 	updated, err := tricks.Update(ctx, owner.ID, trick.ID, TrickFields{
 		Name: &name, Siteswap: "(4,2x)(2x,4)", Description: &desc, Difficulty: &difficulty, NumProps: &props,
 	})
-	if err != nil {
-		t.Fatalf("Update: %v", err)
-	}
+	require.NoError(t, err, "Update")
 	view, err := tricks.View(ctx, updated)
-	if err != nil {
-		t.Fatalf("View: %v", err)
-	}
-	if view.Siteswap != "(4,2x)*" || view.Description.String != desc || view.Difficulty.Int16 != 6 || view.NumProps.Int16 != 3 {
-		t.Errorf("Update did not stick: %+v", view)
-	}
+	require.NoError(t, err, "View")
+	assert.Equal(t, "(4,2x)*", view.Siteswap)
+	assert.Equal(t, desc, view.Description.String)
+	assert.EqualValues(t, 6, view.Difficulty.Int16)
+	assert.EqualValues(t, 3, view.NumProps.Int16)
 
-	if _, err := tricks.Update(ctx, owner.ID, trick.ID, TrickFields{Name: &name, Siteswap: "not a siteswap"}); !errors.Is(err, ErrInvalidSiteswap) {
-		t.Errorf("Update with an invalid siteswap = %v, want ErrInvalidSiteswap", err)
-	}
+	_, err = tricks.Update(ctx, owner.ID, trick.ID, TrickFields{Name: &name, Siteswap: "not a siteswap"})
+	require.ErrorIs(t, err, ErrInvalidSiteswap)
 
 	// Clearing the siteswap leaves a name-only trick.
-	cleared, err := tricks.Update(ctx, owner.ID, trick.ID, TrickFields{Name: &name})
-	if err != nil {
-		t.Fatalf("Update clearing fields: %v", err)
-	}
-	if cleared.SiteswapID.Valid || cleared.Description.Valid || cleared.Difficulty.Valid {
-		t.Errorf("Update should clear unset fields, got %+v", cleared)
-	}
+	cleared := must.OK(tricks.Update(ctx, owner.ID, trick.ID, TrickFields{Name: &name}))(t, "Update clearing fields")
+	assert.False(t, cleared.SiteswapID.Valid)
+	assert.False(t, cleared.Description.Valid)
+	assert.False(t, cleared.Difficulty.Valid)
 }
 
 func TestTrickService_ForkOwnTrickPicksAFreeName(t *testing.T) {
@@ -228,32 +178,19 @@ func TestTrickService_ForkOwnTrickPicksAFreeName(t *testing.T) {
 
 	name := "half-shower"
 	src, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "3"})
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
+	require.NoError(t, err, "Create")
 	for _, want := range []string{name + " (copy)", name + " (copy 2)"} {
-		fork, err := tricks.Fork(ctx, owner.ID, src.ID, newTestUUID(t))
-		if err != nil {
-			t.Fatalf("Fork: %v", err)
-		}
-		if fork.Name.String != want || fork.SiteswapID != src.SiteswapID {
-			t.Errorf("copy = %q (siteswap %v), want %q with the original's siteswap", fork.Name.String, fork.SiteswapID, want)
-		}
+		fork := must.OK(tricks.Fork(ctx, owner.ID, src.ID, newTestUUID(t)))(t, "Fork")
+		assert.Equal(t, want, fork.Name.String, "copy = %q (siteswap %v), want %q with the original's siteswap", fork.Name.String, fork.SiteswapID, want)
+		assert.Equal(t, src.SiteswapID, fork.SiteswapID, "copy = %q (siteswap %v), want %q with the original's siteswap", fork.Name.String, fork.SiteswapID, want)
 	}
 
 	// A nameless trick takes the free nameless slot if there is one, and
 	// is named after its siteswap otherwise.
 	bare, _, err := tricks.ForSiteswap(ctx, owner.ID, "531")
-	if err != nil {
-		t.Fatalf("ForSiteswap: %v", err)
-	}
-	fork, err := tricks.Fork(ctx, owner.ID, bare.ID, newTestUUID(t))
-	if err != nil {
-		t.Fatalf("Fork nameless: %v", err)
-	}
-	if fork.Name.String != "531 (copy)" {
-		t.Errorf("copy of a nameless trick = %q, want \"531 (copy)\"", fork.Name.String)
-	}
+	require.NoError(t, err, "ForSiteswap")
+	fork := must.OK(tricks.Fork(ctx, owner.ID, bare.ID, newTestUUID(t)))(t, "Fork nameless")
+	assert.Equal(t, "531 (copy)", fork.Name.String)
 }
 
 func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
@@ -268,63 +205,39 @@ func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
 	src, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{
 		Name: new("mills-mess"), Siteswap: "3", Difficulty: &difficulty,
 	})
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
+	require.NoError(t, err, "Create")
 	prereq, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("reverse-cascade"))
-	if err != nil {
-		t.Fatalf("Create prerequisite: %v", err)
-	}
-	if _, err := tricks.AddLink(ctx, owner.ID, src.ID, newTestUUID(t), dbgen.LinkKindMedia, "https://example.com/mills.gif", nil); err != nil {
-		t.Fatalf("AddLink: %v", err)
-	}
-	if _, err := tricks.AddReference(ctx, owner.ID, src.ID, newTestUUID(t), prereq.ID, dbgen.RefKindPrerequisite); err != nil {
-		t.Fatalf("AddReference: %v", err)
-	}
+	require.NoError(t, err, "Create prerequisite")
+	must.OK(tricks.AddLink(ctx, owner.ID, src.ID, newTestUUID(t), dbgen.LinkKindMedia, "https://example.com/mills.gif", nil))(t, "AddLink")
+	must.OK(tricks.AddReference(ctx, owner.ID, src.ID, newTestUUID(t), prereq.ID, dbgen.RefKindPrerequisite))(t, "AddReference")
 
-	if _, err := tricks.Fork(ctx, forker.ID, src.ID, newTestUUID(t)); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("Fork of an unreadable trick = %v, want ErrNotFound", err)
-	}
+	_, err = tricks.Fork(ctx, forker.ID, src.ID, newTestUUID(t))
+	require.ErrorIs(t, err, ErrNotFound)
 	shareOnList(t, lists, owner.ID, src.ID, dbgen.ListVisibilityPublic)
 
 	fork, err := tricks.Fork(ctx, forker.ID, src.ID, newTestUUID(t))
-	if err != nil {
-		t.Fatalf("Fork: %v", err)
-	}
-	if fork.OwnerID != forker.ID || fork.Name != src.Name || fork.SiteswapID != src.SiteswapID || fork.Difficulty != src.Difficulty {
-		t.Errorf("Fork = %+v, want a copy of %+v owned by the forker", fork, src)
-	}
+	require.NoError(t, err, "Fork")
+	assert.Equal(t, forker.ID, fork.OwnerID, "Fork = %+v, want a copy of %+v owned by the forker", fork, src)
+	assert.Equal(t, src.Name, fork.Name)
+	assert.Equal(t, src.SiteswapID, fork.SiteswapID)
+	assert.Equal(t, src.Difficulty, fork.Difficulty)
 	links, err := tricks.ListLinks(ctx, forker.ID, fork.ID)
-	if err != nil {
-		t.Fatalf("ListLinks: %v", err)
-	}
-	if len(links) != 1 || links[0].Url != "https://example.com/mills.gif" {
-		t.Errorf("fork's links = %+v, want the original's one link", links)
-	}
+	require.NoError(t, err, "ListLinks")
+	assert.Len(t, links, 1)
+	assert.Equal(t, "https://example.com/mills.gif", links[0].Url)
 	refs, err := tricks.ListReferences(ctx, forker.ID, fork.ID)
-	if err != nil {
-		t.Fatalf("ListReferences: %v", err)
-	}
-	if len(refs) != 0 {
-		t.Errorf("fork's references = %+v, want none", refs)
-	}
+	require.NoError(t, err, "ListReferences")
+	assert.Empty(t, refs)
 
 	// The original's reference points at a trick the forker can't read,
 	// so it's hidden from them even on the original.
-	refs, err = tricks.ListReferences(ctx, forker.ID, src.ID)
-	if err != nil {
-		t.Fatalf("ListReferences on the original: %v", err)
-	}
-	if len(refs) != 0 {
-		t.Errorf("references to unreadable tricks should be hidden, got %+v", refs)
-	}
-	refs, err = tricks.ListReferences(ctx, owner.ID, src.ID)
-	if err != nil {
-		t.Fatalf("ListReferences as the owner: %v", err)
-	}
-	if len(refs) != 1 || refs[0].Target.ID != prereq.ID || refs[0].Kind != dbgen.RefKindPrerequisite || refs[0].Incoming {
-		t.Errorf("owner's references = %+v, want the prerequisite", refs)
-	}
+	refs = must.OK(tricks.ListReferences(ctx, forker.ID, src.ID))(t, "ListReferences on the original")
+	assert.Empty(t, refs)
+	refs = must.OK(tricks.ListReferences(ctx, owner.ID, src.ID))(t, "ListReferences as the owner")
+	assert.Len(t, refs, 1)
+	assert.Equal(t, prereq.ID, refs[0].Target.ID)
+	assert.Equal(t, dbgen.RefKindPrerequisite, refs[0].Kind)
+	assert.False(t, refs[0].Incoming)
 }
 
 func TestTrickService_ReferencesShowOnBothTricks(t *testing.T) {
@@ -334,35 +247,26 @@ func TestTrickService_ReferencesShowOnBothTricks(t *testing.T) {
 	owner := createTestUser(t, q)
 
 	mills, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("mills-mess"))
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
+	require.NoError(t, err, "Create")
 	reverse, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("reverse-cascade"))
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
+	require.NoError(t, err, "Create")
 	ref, err := tricks.AddReference(ctx, owner.ID, mills.ID, newTestUUID(t), reverse.ID, dbgen.RefKindPrerequisite)
-	if err != nil {
-		t.Fatalf("AddReference: %v", err)
-	}
+	require.NoError(t, err, "AddReference")
 
 	// The prerequisite sees it as a backlink.
 	refs, err := tricks.ListReferences(ctx, owner.ID, reverse.ID)
-	if err != nil {
-		t.Fatalf("ListReferences: %v", err)
-	}
-	if len(refs) != 1 || !refs[0].Incoming || refs[0].Target.ID != mills.ID || refs[0].Kind != dbgen.RefKindPrerequisite {
-		t.Fatalf("prerequisite's references = %+v, want an incoming prerequisite from the mills mess", refs)
-	}
+	require.NoError(t, err, "ListReferences")
+	require.Len(t, refs, 1)
+	require.True(t, refs[0].Incoming)
+	require.Equal(t, mills.ID, refs[0].Target.ID)
+	require.Equal(t, dbgen.RefKindPrerequisite, refs[0].Kind)
 
 	// Removing it (through the trick that holds it) removes both sides.
-	if err := tricks.RemoveReference(ctx, owner.ID, mills.ID, ref.ID); err != nil {
-		t.Fatalf("RemoveReference: %v", err)
-	}
+	require.NoError(t, tricks.RemoveReference(ctx, owner.ID, mills.ID, ref.ID), "RemoveReference")
 	for _, id := range []pgtype.UUID{mills.ID, reverse.ID} {
-		if refs, err := tricks.ListReferences(ctx, owner.ID, id); err != nil || len(refs) != 0 {
-			t.Errorf("references after removal = %+v, %v; want none", refs, err)
-		}
+		refs, err := tricks.ListReferences(ctx, owner.ID, id)
+		require.NoError(t, err)
+		assert.Empty(t, refs, "references after removal = %+v, %v; want none", refs, err)
 	}
 }
 
@@ -375,45 +279,27 @@ func TestTrickService_NotesArePrivate(t *testing.T) {
 	owner := createTestUser(t, q)
 	reader := createTestUser(t, q)
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("shower"))
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
+	require.NoError(t, err, "Create")
 	shareOnList(t, lists, owner.ID, trick.ID, dbgen.ListVisibilityPublic)
 
 	difficulty := int16(8)
-	if _, err := tricks.SetNote(ctx, reader.ID, trick.ID, new("left hand is weak"), &difficulty); err != nil {
-		t.Fatalf("SetNote by a reader: %v", err)
-	}
+	must.OK(tricks.SetNote(ctx, reader.ID, trick.ID, new("left hand is weak"), &difficulty))(t, "SetNote by a reader")
 	mine, err := tricks.GetNote(ctx, reader.ID, trick.ID)
-	if err != nil {
-		t.Fatalf("GetNote: %v", err)
-	}
-	if mine.Note.String != "left hand is weak" || mine.Difficulty.Int16 != 8 {
-		t.Errorf("reader's note = %+v", mine)
-	}
+	require.NoError(t, err, "GetNote")
+	assert.Equal(t, "left hand is weak", mine.Note.String)
+	assert.EqualValues(t, 8, mine.Difficulty.Int16)
 	theirs, err := tricks.GetNote(ctx, owner.ID, trick.ID)
-	if err != nil {
-		t.Fatalf("GetNote as the owner: %v", err)
-	}
-	if theirs.Note.Valid || theirs.Difficulty.Valid {
-		t.Errorf("owner sees the reader's note: %+v", theirs)
-	}
+	require.NoError(t, err, "GetNote as the owner")
+	assert.False(t, theirs.Note.Valid)
+	assert.False(t, theirs.Difficulty.Valid)
 	// The trick's own difficulty is untouched.
 	got, err := tricks.Get(ctx, owner.ID, trick.ID)
-	if err != nil {
-		t.Fatalf("Get: %v", err)
-	}
-	if got.Difficulty.Valid {
-		t.Errorf("a private rating overwrote the trick's difficulty: %+v", got.Difficulty)
-	}
+	require.NoError(t, err, "Get")
+	assert.False(t, got.Difficulty.Valid)
 
-	cleared, err := tricks.SetNote(ctx, reader.ID, trick.ID, new("  "), nil)
-	if err != nil {
-		t.Fatalf("SetNote clearing: %v", err)
-	}
-	if cleared.Note.Valid || cleared.Difficulty.Valid {
-		t.Errorf("clearing the note = %+v, want empty", cleared)
-	}
+	cleared := must.OK(tricks.SetNote(ctx, reader.ID, trick.ID, new("  "), nil))(t, "SetNote clearing")
+	assert.False(t, cleared.Note.Valid)
+	assert.False(t, cleared.Difficulty.Valid)
 }
 
 func TestTrickService_NeedsNameOrSiteswap(t *testing.T) {
@@ -422,16 +308,12 @@ func TestTrickService_NeedsNameOrSiteswap(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 
-	if _, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: new("  ")}); !errors.Is(err, ErrUnidentifiedTrick) {
-		t.Errorf("Create with a blank name and no siteswap = %v, want ErrUnidentifiedTrick", err)
-	}
+	_, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: new("  ")})
+	require.ErrorIs(t, err, ErrUnidentifiedTrick)
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Siteswap: "97531"})
-	if err != nil {
-		t.Fatalf("Create a siteswap-only trick: %v", err)
-	}
-	if _, err := tricks.Update(ctx, owner.ID, trick.ID, TrickFields{}); !errors.Is(err, ErrUnidentifiedTrick) {
-		t.Errorf("Update clearing both = %v, want ErrUnidentifiedTrick", err)
-	}
+	require.NoError(t, err, "Create a siteswap-only trick")
+	_, err = tricks.Update(ctx, owner.ID, trick.ID, TrickFields{})
+	require.ErrorIs(t, err, ErrUnidentifiedTrick)
 }
 
 // TestGetOrCreateSiteswapStoresCanonicalRotation checks that every rotation
@@ -443,44 +325,24 @@ func TestGetOrCreateSiteswapStoresCanonicalRotation(t *testing.T) {
 	ctx := context.Background()
 
 	want, err := GetOrCreateSiteswap(ctx, q, "1663")
-	if err != nil {
-		t.Fatalf("GetOrCreateSiteswap(1663): %v", err)
-	}
+	require.NoError(t, err, "GetOrCreateSiteswap(1663)")
 	for _, rotation := range []string{"6631", " 3166 ", "6316"} {
-		got, err := GetOrCreateSiteswap(ctx, q, rotation)
-		if err != nil {
-			t.Fatalf("GetOrCreateSiteswap(%q): %v", rotation, err)
-		}
-		if got != want {
-			t.Errorf("GetOrCreateSiteswap(%q) = %v, want the row of 1663, %v", rotation, got, want)
-		}
+		got := must.OK(GetOrCreateSiteswap(ctx, q, rotation))(t, "GetOrCreateSiteswap(%q)", rotation)
+		assert.Equal(t, want, got, "GetOrCreateSiteswap(%q) = %v, want the row of 1663, %v", rotation, got, want)
 	}
 	ss, err := q.GetSiteswap(ctx, want)
-	if err != nil {
-		t.Fatalf("GetSiteswap: %v", err)
-	}
-	if ss.Notation != "6631" {
-		t.Errorf("stored notation = %q, want the canonical rotation 6631", ss.Notation)
-	}
+	require.NoError(t, err, "GetSiteswap")
+	assert.Equal(t, "6631", ss.Notation)
 
 	// Editing a trick's siteswap stores the canonical rotation too.
 	owner := createTestUser(t, q)
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("shower"))
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
+	require.NoError(t, err, "Create")
 	name := "shower"
 	updated, err := tricks.Update(ctx, owner.ID, trick.ID, TrickFields{Name: &name, Siteswap: "144"})
-	if err != nil {
-		t.Fatalf("Update: %v", err)
-	}
-	view, err := tricks.View(ctx, updated)
-	if err != nil {
-		t.Fatalf("View: %v", err)
-	}
-	if view.Siteswap != "441" {
-		t.Errorf("Update stored %q, want the canonical rotation 441", view.Siteswap)
-	}
+	require.NoError(t, err, "Update")
+	view := must.OK(tricks.View(ctx, updated))(t, "View")
+	assert.Equal(t, "441", view.Siteswap)
 }
 
 func TestTrickService_ForSiteswap(t *testing.T) {
@@ -489,33 +351,27 @@ func TestTrickService_ForSiteswap(t *testing.T) {
 	ctx := context.Background()
 	owner := createTestUser(t, q)
 
-	if _, err := tricks.FindForSiteswap(ctx, owner.ID, "97531"); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("FindForSiteswap before any trick: err = %v, want ErrNotFound", err)
-	}
+	_, err := tricks.FindForSiteswap(ctx, owner.ID, "97531")
+	require.ErrorIs(t, err, ErrNotFound)
 	created, isNew, err := tricks.ForSiteswap(ctx, owner.ID, "97531")
-	if err != nil || !isNew {
-		t.Fatalf("ForSiteswap = %v, %v; want a new trick", isNew, err)
-	}
-	if created.Name.Valid || created.NumProps.Int16 != 5 {
-		t.Errorf("created = %+v, want siteswap-only with 5 props", created)
-	}
+	require.NoError(t, err)
+	require.True(t, isNew, "ForSiteswap = %v, %v; want a new trick", isNew, err)
+	assert.False(t, created.Name.Valid)
+	assert.EqualValues(t, 5, created.NumProps.Int16)
 	again, isNew, err := tricks.ForSiteswap(ctx, owner.ID, "97531")
-	if err != nil || isNew || again.ID != created.ID {
-		t.Fatalf("second ForSiteswap = %v, %v, %v; want the same trick", again.ID, isNew, err)
-	}
+	require.NoError(t, err)
+	require.False(t, isNew, "second ForSiteswap = %v, %v, %v; want the same trick", again.ID, isNew, err)
+	require.Equal(t, created.ID, again.ID, "second ForSiteswap = %v, %v, %v; want the same trick", again.ID, isNew, err)
 	found, err := tricks.FindForSiteswap(ctx, owner.ID, "97531")
-	if err != nil || found.ID != created.ID {
-		t.Fatalf("FindForSiteswap = %v, %v; want %v", found.ID, err, created.ID)
-	}
+	require.NoError(t, err)
+	require.Equal(t, created.ID, found.ID, "FindForSiteswap = %v, %v; want %v", found.ID, err, created.ID)
 
 	// Another user's trick for the same pattern isn't theirs.
 	other := createTestUser(t, q)
-	if _, err := tricks.FindForSiteswap(ctx, other.ID, "97531"); !errors.Is(err, ErrNotFound) {
-		t.Errorf("other user's FindForSiteswap: err = %v, want ErrNotFound", err)
-	}
-	if _, _, err := tricks.ForSiteswap(ctx, owner.ID, "54"); !errors.Is(err, ErrInvalidSiteswap) {
-		t.Errorf("invalid pattern: err = %v, want ErrInvalidSiteswap", err)
-	}
+	_, err = tricks.FindForSiteswap(ctx, other.ID, "97531")
+	require.ErrorIs(t, err, ErrNotFound)
+	_, _, err = tricks.ForSiteswap(ctx, owner.ID, "54")
+	require.ErrorIs(t, err, ErrInvalidSiteswap)
 }
 
 func TestTrickService_Graph(t *testing.T) {
@@ -526,30 +382,18 @@ func TestTrickService_Graph(t *testing.T) {
 	other := createTestUser(t, q)
 
 	mills, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("mills-mess"))
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
+	require.NoError(t, err, "Create")
 	reverse, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("reverse-cascade"))
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-	if _, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("unrelated")); err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-	if _, err := tricks.AddReference(ctx, owner.ID, mills.ID, newTestUUID(t), reverse.ID, dbgen.RefKindPrerequisite); err != nil {
-		t.Fatalf("AddReference: %v", err)
-	}
+	require.NoError(t, err, "Create")
+	must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), named("unrelated")))(t, "Create")
+	must.OK(tricks.AddReference(ctx, owner.ID, mills.ID, newTestUUID(t), reverse.ID, dbgen.RefKindPrerequisite))(t, "AddReference")
 
 	graph, err := tricks.Graph(ctx, owner.ID, false)
-	if err != nil {
-		t.Fatalf("Graph: %v", err)
-	}
-	if len(graph.Edges) != 1 || graph.Edges[0].FromTrickID != mills.ID || graph.Edges[0].ToTrickID != reverse.ID {
-		t.Errorf("edges = %+v, want the one prerequisite", graph.Edges)
-	}
-	if len(graph.Tricks) != 2 {
-		t.Errorf("graph has %d tricks, want the two related ones", len(graph.Tricks))
-	}
+	require.NoError(t, err, "Graph")
+	assert.Len(t, graph.Edges, 1)
+	assert.Equal(t, mills.ID, graph.Edges[0].FromTrickID)
+	assert.Equal(t, reverse.ID, graph.Edges[0].ToTrickID)
+	assert.Len(t, graph.Tricks, 2)
 	// Another user's graph doesn't show these private tricks.
 	if g, err := tricks.Graph(ctx, other.ID, true); err != nil || len(g.Edges) != 0 && containsEdge(g, mills.ID) {
 		t.Errorf("another user's graph = %+v, %v; want none of the owner's private relations", g.Edges, err)
@@ -577,48 +421,28 @@ func TestTrickService_DeleteRemovesGoals(t *testing.T) {
 	owner := createTestUser(t, q)
 
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("shower"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 	goal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 		ID:      newTestUUID(t),
 		TrickID: trick.ID,
 		Target:  &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Target: 100},
 	})
-	if err != nil {
-		t.Fatalf("create goal: %v", err)
-	}
+	require.NoError(t, err, "create goal")
 	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{
 		Name: "working on", Visibility: dbgen.ListVisibilityPrivate,
 	})
-	if err != nil {
-		t.Fatalf("create list: %v", err)
-	}
-	if err := lists.AddGoal(ctx, owner.ID, list.ID, goal.ID); err != nil {
-		t.Fatalf("add goal to list: %v", err)
-	}
+	require.NoError(t, err, "create list")
+	require.NoError(t, lists.AddGoal(ctx, owner.ID, list.ID, goal.ID), "add goal to list")
 
-	if err := tricks.Delete(ctx, owner.ID, trick.ID); err != nil {
-		t.Fatalf("delete trick: %v", err)
-	}
+	require.NoError(t, tricks.Delete(ctx, owner.ID, trick.ID), "delete trick")
 
 	left, err := goals.ListByUser(ctx, owner.ID)
-	if err != nil {
-		t.Fatalf("list goals: %v", err)
-	}
+	require.NoError(t, err, "list goals")
 	for _, g := range left {
-		if g.ID == goal.ID {
-			t.Error("the deleted trick's goal is still among the user's goals")
-		}
+		assert.NotEqual(t, goal.ID, g.ID, "the deleted trick's goal is still among the user's goals")
 	}
-	view, err := lists.GetReadable(ctx, owner.ID, list.ID)
-	if err != nil {
-		t.Fatalf("get list: %v", err)
-	}
-	if len(view.Goals) != 0 {
-		t.Errorf("list goals = %+v, want none: its only goal's trick is gone", view.Goals)
-	}
-	if view.Completion.Goals != 0 || view.Completion.Completed() {
-		t.Errorf("completion = %+v, want an empty one rather than a finished list", view.Completion)
-	}
+	view := must.OK(lists.GetReadable(ctx, owner.ID, list.ID))(t, "get list")
+	assert.Empty(t, view.Goals)
+	assert.Equal(t, 0, view.Completion.Goals)
+	assert.False(t, view.Completion.Completed())
 }

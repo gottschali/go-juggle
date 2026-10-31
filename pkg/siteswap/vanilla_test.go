@@ -4,7 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/google/go-cmp/cmp"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 func TestIsSingleOrbit(t *testing.T) {
@@ -25,17 +28,12 @@ func TestIsSingleOrbit(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s, err := NewVanilla(tt.name)
-			if err != nil {
-				t.Fatalf("NewVanilla(%q): %v", tt.name, err)
-			}
-			if got := s.IsSingleOrbit(); got != tt.want {
-				t.Errorf("IsSingleOrbit(%q) = %v; want %v", tt.name, got, tt.want)
-			}
+			s := must.OK(NewVanilla(tt.name))(t, "NewVanilla(%q)", tt.name)
+			got := s.IsSingleOrbit()
+			assert.Equal(t, tt.want, got, "IsSingleOrbit(%q) = %v; want %v", tt.name, got, tt.want)
 			// the dumped form carries the same flag
-			if got := s.Dump().IsSingleOrbit; got != tt.want {
-				t.Errorf("Dump(%q).IsSingleOrbit = %v; want %v", tt.name, got, tt.want)
-			}
+			got = s.Dump().IsSingleOrbit
+			assert.Equal(t, tt.want, got, "Dump(%q).IsSingleOrbit = %v; want %v", tt.name, got, tt.want)
 		})
 	}
 }
@@ -108,12 +106,9 @@ func TestVanillaSiteswapNormalizeRotation(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s := Vanilla(tt.heights...)
 			s = s.normalizeRotation()
-			if ok, _ := s.isRotationNormalized(); !ok {
-				t.Fatal("isRotationNormalized() should be true after normalization")
-			}
-			if slices.Compare(s.heights, tt.expected) != 0 {
-				t.Errorf("expected heights %v, got %v", tt.expected, s.heights)
-			}
+			ok, _ := s.isRotationNormalized()
+			require.True(t, ok, "isRotationNormalized() should be true after normalization")
+			assert.Equal(t, 0, slices.Compare(s.heights, tt.expected))
 		})
 	}
 }
@@ -135,65 +130,37 @@ func TestVanillaSiteswapNormalize(t *testing.T) {
 		"504504":    "450",
 	} {
 		t.Run(notation, func(t *testing.T) {
-			s, err := New(notation)
-			if err != nil {
-				t.Fatalf("New(%s): %v", notation, err)
-			}
-			if s.Normalized != want {
-				t.Errorf("Normalized = %s, want %s", s.Normalized, want)
-			}
+			s := must.OK(New(notation))(t, "New(%s)", notation)
+			assert.Equal(t, want, s.Normalized)
 		})
 	}
 }
 
 func TestVanillaProperties(t *testing.T) {
 	g := NewGenerator(3, 5, 7)
-	gen, err := g.Generate()
-	if err != nil {
-		t.Fatalf("Generate() returned error: %v", err)
-	}
+	gen := must.OK(g.Generate())(t, "Generate() returned error")
 	for _, s := range gen {
 		// period == |states|
-		if s.Period() != len(s.states) {
-			t.Errorf("expected period %d to match number of states %d for %s", s.Period(), len(s.states), s)
-		}
+		assert.Equal(t, len(s.states), s.Period())
 		// prime <=> composition is itself
-		if len(s.Composition()) == 1 != s.Prime() {
-			t.Errorf("expected prime property to match composition length for %s", s)
-		}
-		if len(s.Composition()) == 0 {
-			t.Errorf("expected composition to not be empty for %s", s)
-		}
+		assert.Equal(t, s.Prime(), len(s.Composition()) == 1)
+		assert.NotEmpty(t, s.Composition())
 		// excited <=> entry is not empty <=> exit is not empty
-		if (len(s.Entry()) != 0) == !s.Excited() {
-			t.Errorf("expected excited property to match entry length for %s", s)
-		}
+		assert.NotEqual(t, !s.Excited(), (len(s.Entry()) != 0))
 		entry := s.Entry()
 		exit := s.Exit()
-		if (len(entry) != 0) == !s.Excited() {
-			t.Errorf("expected excited iff entry is not empty for %s", s)
-		}
-		if (len(exit) != 0) == !s.Excited() {
-			t.Errorf("expected excited iff exit is not empty for %s", s)
-		}
+		assert.NotEqual(t, !s.Excited(), (len(entry) != 0))
+		assert.NotEqual(t, !s.Excited(), (len(exit) != 0))
 		// |orbits| == props
 		s1, s2 := s.Orbits()
-		if len(s1) != len(s2) {
-			t.Errorf("expected compressed and full orbits to have the same length for %s", s)
-		}
-		if len(s1) != s.Props() {
-			t.Errorf("expected orbits property to match props length for %s", s)
-		}
+		assert.Len(t, s1, len(s2))
+		assert.Len(t, s1, s.Props())
 
 		ground := groundState(uint(s.props))
 		ts := TransitionBetween(ground, s.states[0])
-		if len(ts) != len(entry) {
-			t.Errorf("expected entry length %d to match transition length %d for %s", len(entry), len(ts), s)
-		}
+		assert.Len(t, ts, len(entry))
 		for i, throw := range ts {
-			if throw != entry[i] {
-				t.Errorf("expected entry[%d] = %d to match transition[%d] = %d for %s", i, entry[i], i, throw, s)
-			}
+			assert.Equal(t, entry[i], throw, "expected entry[%d] = %d to match transition[%d] = %d for %s", i, entry[i], i, throw, s)
 		}
 		// the general transition algorithm does not necessarily return the same exit as the one in the siteswap
 		// ts = TransitionBetween(s.states[0], ground)
@@ -215,9 +182,7 @@ func assertEqualOrbits(t *testing.T, a, b [][]Height) {
 	slices.SortFunc(b, func(x, y []Height) int {
 		return slices.Compare(x, y)
 	})
-	if diff := cmp.Diff(a, b); diff != "" {
-		t.Errorf("orbits mismatch (-want +got):\n%s", diff)
-	}
+	assert.Equal(t, a, b)
 }
 
 func TestOrbits(t *testing.T) {
@@ -249,10 +214,7 @@ func TestOrbits(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s, err := NewVanilla(tt.name)
-			if err != nil {
-				t.Errorf("unexpected parsing err: %v", err)
-			}
+			s := must.OK(NewVanilla(tt.name))(t, "unexpected parsing err")
 			orbs, _ := s.Orbits()
 			assertEqualOrbits(t, orbs, tt.expected)
 		})
@@ -284,10 +246,7 @@ func TestComposition(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s, err := NewVanilla(tt.name)
-			if err != nil {
-				t.Errorf("unexpected parsing err: %v", err)
-			}
+			s := must.OK(NewVanilla(tt.name))(t, "unexpected parsing err")
 			swaps := s.Composition()
 			if len(swaps) != len(tt.expected) {
 				t.Errorf("expected %d components, got %d", len(tt.expected), len(swaps))
@@ -298,9 +257,7 @@ func TestComposition(t *testing.T) {
 			})
 			slices.Sort(tt.expected)
 			for i, comp := range swaps {
-				if comp.String() != tt.expected[i] {
-					t.Errorf("expected component %d to be %s, got %s", i, tt.expected[i], comp)
-				}
+				assert.Equal(t, tt.expected[i], comp.String())
 			}
 		})
 	}
@@ -354,28 +311,17 @@ func TestInverse(t *testing.T) {
 	identity := []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
 	for _, test := range tt {
 		t.Run(test.name, func(t *testing.T) {
-			s, err := NewVanilla(test.name)
-			if err != nil {
-				t.Errorf("unexpected parsing err: %v", err)
-			}
+			s := must.OK(NewVanilla(test.name))(t, "unexpected parsing err")
 			perm := s.permutation()
-			if diff := cmp.Diff(perm, test.perm); diff != "" {
-				t.Errorf("permutation mismatch (-want +got):\n%s", diff)
-			}
+			assert.Equal(t, perm, test.perm)
 			inv := perm.inverse()
 
 			applied := inv.apply(perm)
-			if diff := cmp.Diff(applied, identity[:len(test.perm)]); diff != "" {
-				t.Errorf("inverse permutation does not yield identity (-want +got):\n%s", diff)
-			}
+			assert.Equal(t, applied, identity[:len(test.perm)])
 
-			if diff := cmp.Diff(inv, test.inversePerm); diff != "" {
-				t.Errorf("inverse permutation mismatch (-want +got):\n%s", diff)
-			}
+			assert.Equal(t, inv, test.inversePerm)
 			inverse := s.Inverse()
-			if diff := cmp.Diff(inverse.String(), test.inverse); diff != "" {
-				t.Errorf("inverse mismatch (-want +got):\n%s", diff)
-			}
+			assert.Equal(t, inverse.String(), test.inverse)
 		})
 	}
 }
@@ -394,13 +340,9 @@ func TestDumpInverseIsNormalized(t *testing.T) {
 	}
 	for _, test := range tt {
 		t.Run(test.name, func(t *testing.T) {
-			s, err := NewVanilla(test.name)
-			if err != nil {
-				t.Errorf("unexpected parsing err: %v", err)
-			}
-			if got := s.Dump().Inverse; got != test.inverse {
-				t.Errorf("Dump().Inverse = %s, want %s", got, test.inverse)
-			}
+			s := must.OK(NewVanilla(test.name))(t, "unexpected parsing err")
+			got := s.Dump().Inverse
+			assert.Equal(t, test.inverse, got)
 		})
 	}
 }
@@ -437,13 +379,8 @@ func TestScramblable(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s, err := NewVanilla(tt.name)
-			if err != nil {
-				t.Errorf("unexpected parsing err: %v", err)
-			}
-			if s.Scramblable() != tt.scramblable {
-				t.Errorf("expected scramblable %v, got %v", tt.scramblable, s.Scramblable())
-			}
+			s := must.OK(NewVanilla(tt.name))(t, "unexpected parsing err")
+			assert.Equal(t, tt.scramblable, s.Scramblable())
 		})
 	}
 }

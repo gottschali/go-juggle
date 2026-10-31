@@ -7,7 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -54,10 +58,7 @@ func newReviewFixture(t *testing.T) reviewFixture {
 
 func (f reviewFixture) newTrick(prefix string) pgtype.UUID {
 	f.t.Helper()
-	trick, err := f.tricks.Create(f.ctx, f.owner, newTestUUID(f.t), named(prefix))
-	if err != nil {
-		f.t.Fatalf("create trick: %v", err)
-	}
+	trick := must.OK(f.tricks.Create(f.ctx, f.owner, newTestUUID(f.t), named(prefix)))(f.t, "create trick")
 	return trick.ID
 }
 
@@ -65,38 +66,30 @@ func (f reviewFixture) newTrick(prefix string) pgtype.UUID {
 // practised it.
 func (f reviewFixture) bar(trick pgtype.UUID, target float64) {
 	f.t.Helper()
-	if _, err := f.criteria.Set(f.ctx, f.owner, newTestUUID(f.t), trick, Bar{
+	must.OK(f.criteria.Set(f.ctx, f.owner, newTestUUID(f.t), trick, Bar{
 		Metric: dbgen.MetricCatches, Stat: dbgen.CriterionStatBest,
 		Comparator: dbgen.ComparatorGte, Target: target,
-	}); err != nil {
-		f.t.Fatalf("set criterion: %v", err)
-	}
+	}))(f.t, "set criterion")
 }
 
 // session starts a session and returns it.
 func (f reviewFixture) session() pgtype.UUID {
 	f.t.Helper()
-	session, err := f.sessions.Create(f.ctx, f.owner, newTestUUID(f.t), time.Now(), nil, nil)
-	if err != nil {
-		f.t.Fatalf("create session: %v", err)
-	}
+	session := must.OK(f.sessions.Create(f.ctx, f.owner, newTestUUID(f.t), time.Now(), nil, nil))(f.t, "create session")
 	return session.ID
 }
 
 // grade grades a session the way ending it does, without ending it.
 func (f reviewFixture) grade(session pgtype.UUID) ([]dbgen.TrickReviewEvent, error) {
 	f.t.Helper()
-	row, err := f.sessions.Get(f.ctx, f.owner, session)
-	if err != nil {
-		f.t.Fatalf("get session: %v", err)
-	}
+	row := must.OK(f.sessions.Get(f.ctx, f.owner, session))(f.t, "get session")
 	return gradeSession(f.ctx, f.q, f.owner, row)
 }
 
 // log records one run of a trick in a session.
 func (f reviewFixture) log(session, trick pgtype.UUID, catches float64) {
 	f.t.Helper()
-	if _, err := f.logs.Create(f.ctx, f.owner, CreateLogParams{
+	must.OK(f.logs.Create(f.ctx, f.owner, CreateLogParams{
 		ID:          newTestUUID(f.t),
 		SessionID:   session,
 		TrickID:     trick,
@@ -107,9 +100,7 @@ func (f reviewFixture) log(session, trick pgtype.UUID, catches float64) {
 		MaxValue:    &catches,
 		MinValue:    &catches,
 		PerformedAt: time.Now(),
-	}); err != nil {
-		f.t.Fatalf("log: %v", err)
-	}
+	}))(f.t, "log")
 }
 
 // due makes a trick fall due in the past, the way one does when its
@@ -117,11 +108,9 @@ func (f reviewFixture) log(session, trick pgtype.UUID, catches float64) {
 func (f reviewFixture) due(trick pgtype.UUID, daysAgo int) {
 	f.t.Helper()
 	ease, err := numericFromFloat64(defaultEase)
-	if err != nil {
-		f.t.Fatalf("ease: %v", err)
-	}
+	require.NoError(f.t, err, "ease")
 	now := requiredTimestamptz(time.Now())
-	if _, err := f.q.ScheduleTrickReview(f.ctx, dbgen.ScheduleTrickReviewParams{
+	must.OK(f.q.ScheduleTrickReview(f.ctx, dbgen.ScheduleTrickReviewParams{
 		UserID:         f.owner,
 		TrickID:        trick,
 		DueAt:          requiredTimestamptz(time.Now().AddDate(0, 0, -daysAgo)),
@@ -129,82 +118,49 @@ func (f reviewFixture) due(trick pgtype.UUID, daysAgo int) {
 		Ease:           ease,
 		LastReviewedAt: now,
 		CreatedAt:      now,
-	}); err != nil {
-		f.t.Fatalf("schedule: %v", err)
-	}
+	}))(f.t, "schedule")
 }
 
 func (f reviewFixture) review(trick pgtype.UUID) Review {
 	f.t.Helper()
-	review, err := f.reviews.Get(f.ctx, f.owner, trick, 20)
-	if err != nil {
-		f.t.Fatalf("Get review: %v", err)
-	}
+	review := must.OK(f.reviews.Get(f.ctx, f.owner, trick, 20))(f.t, "Get review")
 	return review
 }
 
 func TestReviewService_NoScheduleUntilSomethingGradesIt(t *testing.T) {
 	f := newReviewFixture(t)
 	review := f.review(f.trick)
-	if review.Schedule != nil {
-		t.Error("an untouched trick should have no schedule")
-	}
-	if len(review.Events) != 0 || review.TotalEvents != 0 {
-		t.Errorf("history = %d of %d, want nothing", len(review.Events), review.TotalEvents)
-	}
+	assert.Nil(t, review.Schedule, "an untouched trick should have no schedule")
+	assert.Empty(t, review.Events, "history = %d of %d, want nothing", len(review.Events), review.TotalEvents)
+	assert.EqualValues(t, 0, review.TotalEvents, "history = %d of %d, want nothing", len(review.Events), review.TotalEvents)
 }
 
 func TestReviewService_ManualGradeStartsAndGrowsTheSchedule(t *testing.T) {
 	f := newReviewFixture(t)
 
 	first, err := f.reviews.Grade(f.ctx, f.owner, f.trick, newTestUUID(t), dbgen.ReviewGradeGood)
-	if err != nil {
-		t.Fatalf("Grade: %v", err)
-	}
-	if first.Schedule == nil {
-		t.Fatal("grading should create a schedule")
-	}
-	if got := first.Schedule.IntervalDays.Int32; got != 2 {
-		t.Errorf("first interval = %d days, want 2", got)
-	}
-	if len(first.Events) != 1 || first.Events[0].Source != dbgen.ReviewSourceManual {
-		t.Errorf("history = %+v, want one manual grading", first.Events)
-	}
+	require.NoError(t, err, "Grade")
+	require.NotNil(t, first.Schedule, "grading should create a schedule")
+	got := first.Schedule.IntervalDays.Int32
+	assert.EqualValues(t, 2, got)
+	assert.Len(t, first.Events, 1)
+	assert.Equal(t, dbgen.ReviewSourceManual, first.Events[0].Source)
 	// The event carries the schedule it produced, so the history stays
 	// readable after the algorithm is tuned.
-	if first.Events[0].IntervalDaysAfter != first.Schedule.IntervalDays.Int32 {
-		t.Errorf("event interval %d does not match the schedule's %d",
-			first.Events[0].IntervalDaysAfter, first.Schedule.IntervalDays.Int32)
-	}
+	assert.Equal(t, first.Schedule.IntervalDays.Int32, first.Events[0].IntervalDaysAfter)
 
-	second, err := f.reviews.Grade(f.ctx, f.owner, f.trick, newTestUUID(t), dbgen.ReviewGradeGood)
-	if err != nil {
-		t.Fatalf("Grade again: %v", err)
-	}
-	if second.Schedule.IntervalDays.Int32 <= first.Schedule.IntervalDays.Int32 {
-		t.Errorf("a second pass should stretch the interval, got %d after %d",
-			second.Schedule.IntervalDays.Int32, first.Schedule.IntervalDays.Int32)
-	}
-	if second.TotalEvents != 2 {
-		t.Errorf("gradings = %d, want 2", second.TotalEvents)
-	}
+	second := must.OK(f.reviews.Grade(f.ctx, f.owner, f.trick, newTestUUID(t), dbgen.ReviewGradeGood))(t, "Grade again")
+	assert.Greater(t, second.Schedule.IntervalDays.Int32, first.Schedule.IntervalDays.Int32)
+	assert.EqualValues(t, 2, second.TotalEvents)
 }
 
 func TestReviewService_AMissCountsALapse(t *testing.T) {
 	f := newReviewFixture(t)
-	if _, err := f.reviews.Grade(f.ctx, f.owner, f.trick, newTestUUID(t), dbgen.ReviewGradeGood); err != nil {
-		t.Fatalf("Grade: %v", err)
-	}
-	missed, err := f.reviews.Grade(f.ctx, f.owner, f.trick, newTestUUID(t), dbgen.ReviewGradeFail)
-	if err != nil {
-		t.Fatalf("Grade fail: %v", err)
-	}
-	if missed.Schedule.IntervalDays.Int32 != 1 {
-		t.Errorf("a miss should send the trick back to tomorrow, got %d days", missed.Schedule.IntervalDays.Int32)
-	}
-	if missed.Schedule.Lapses != 1 {
-		t.Errorf("lapses = %d, want 1", missed.Schedule.Lapses)
-	}
+	_, err := f.reviews.Grade(f.ctx, f.owner, f.trick, newTestUUID(t), dbgen.ReviewGradeGood)
+	require.NoError(t, err, "Grade")
+	missed := must.OK(f.reviews.Grade(f.ctx, f.owner, f.trick, newTestUUID(t), dbgen.ReviewGradeFail))(t, "Grade fail")
+	assert.EqualValues(t, 1, missed.Schedule.IntervalDays.Int32)
+	assert.EqualValues(t, 1, missed.Schedule.Lapses)
 }
 
 func TestReviewService_GradesASessionAgainstTheTricksOwnBar(t *testing.T) {
@@ -213,33 +169,19 @@ func TestReviewService_GradesASessionAgainstTheTricksOwnBar(t *testing.T) {
 	session := f.session()
 	f.log(session, f.trick, 60)
 
-	events, err := f.grade(session)
-	if err != nil {
-		t.Fatalf("grade: %v", err)
-	}
-	if len(events) != 1 {
-		t.Fatalf("got %d gradings, want 1", len(events))
-	}
+	events := must.OK(f.grade(session))(t, "grade")
+	require.Len(t, events, 1)
 	event := events[0]
-	if event.Source != dbgen.ReviewSourceDerived {
-		t.Errorf("source = %s, want derived", event.Source)
-	}
-	if event.Grade != dbgen.ReviewGradeGood {
-		t.Errorf("60 against a bar of 50 graded %s, want good", event.Grade)
-	}
+	assert.Equal(t, dbgen.ReviewSourceDerived, event.Source)
+	assert.Equal(t, dbgen.ReviewGradeGood, event.Grade)
 	// What the grade was read from, so the history can say "60 >= 50".
-	if got := floatOrZero(event.Achieved); got != 60 {
-		t.Errorf("achieved = %v, want 60", got)
-	}
-	if got := floatOrZero(event.Target); got != 50 {
-		t.Errorf("target = %v, want 50", got)
-	}
-	if !event.SessionID.Valid || event.SessionID != session {
-		t.Error("a derived grade should name the session it came from")
-	}
-	if f.review(f.trick).Schedule == nil {
-		t.Error("grading a session should leave the trick with a schedule")
-	}
+	got := floatOrZero(event.Achieved)
+	assert.InDelta(t, 60, got, 1e-9)
+	got = floatOrZero(event.Target)
+	assert.InDelta(t, 50, got, 1e-9)
+	assert.True(t, event.SessionID.Valid, "a derived grade should name the session it came from")
+	assert.Equal(t, session, event.SessionID, "a derived grade should name the session it came from")
+	assert.NotNil(t, f.review(f.trick).Schedule, "grading a session should leave the trick with a schedule")
 }
 
 func TestReviewService_GradingASessionTwiceChangesNothing(t *testing.T) {
@@ -248,24 +190,14 @@ func TestReviewService_GradingASessionTwiceChangesNothing(t *testing.T) {
 	session := f.session()
 	f.log(session, f.trick, 60)
 
-	if _, err := f.grade(session); err != nil {
-		t.Fatalf("grade: %v", err)
-	}
+	_, err := f.grade(session)
+	require.NoError(t, err, "grade")
 	before := f.review(f.trick)
-	again, err := f.grade(session)
-	if err != nil {
-		t.Fatalf("grade again: %v", err)
-	}
-	if len(again) != 0 {
-		t.Errorf("a second grading produced %d events, want none", len(again))
-	}
+	again := must.OK(f.grade(session))(t, "grade again")
+	assert.Empty(t, again)
 	after := f.review(f.trick)
-	if after.TotalEvents != before.TotalEvents {
-		t.Errorf("gradings = %d, want the %d from the first pass", after.TotalEvents, before.TotalEvents)
-	}
-	if after.Schedule.DueAt != before.Schedule.DueAt {
-		t.Error("ending a session twice must not push the interval twice")
-	}
+	assert.Equal(t, before.TotalEvents, after.TotalEvents)
+	assert.Equal(t, before.Schedule.DueAt, after.Schedule.DueAt, "ending a session twice must not push the interval twice")
 }
 
 func TestPracticeSessionService_EndGradesTheSession(t *testing.T) {
@@ -274,20 +206,15 @@ func TestPracticeSessionService_EndGradesTheSession(t *testing.T) {
 	session := f.session()
 	f.log(session, f.trick, 60)
 
-	if _, err := f.sessions.End(f.ctx, f.owner, session, time.Now()); err != nil {
-		t.Fatalf("End: %v", err)
-	}
+	_, err := f.sessions.End(f.ctx, f.owner, session, time.Now())
+	require.NoError(t, err, "End")
 	review := f.review(f.trick)
-	if review.TotalEvents != 1 || review.Events[0].SessionID != session {
-		t.Errorf("history = %+v, want one grading from the session", review.Events)
-	}
+	assert.EqualValues(t, 1, review.TotalEvents, "history = %+v, want one grading from the session", review.Events)
+	assert.Equal(t, session, review.Events[0].SessionID)
 	// Ending again, after a log is corrected say, does not grade twice.
-	if _, err := f.sessions.End(f.ctx, f.owner, session, time.Now()); err != nil {
-		t.Fatalf("End again: %v", err)
-	}
-	if got := f.review(f.trick).TotalEvents; got != 1 {
-		t.Errorf("gradings after ending twice = %d, want 1", got)
-	}
+	must.OK(f.sessions.End(f.ctx, f.owner, session, time.Now()))(t, "End again")
+	got := f.review(f.trick).TotalEvents
+	assert.EqualValues(t, 1, got)
 }
 
 func TestPracticeSessionService_EndIsUndoneWhenGradingFails(t *testing.T) {
@@ -297,16 +224,10 @@ func TestPracticeSessionService_EndIsUndoneWhenGradingFails(t *testing.T) {
 	f.log(session, f.trick, 60)
 
 	failing := NewPracticeSessionService(failingGrades{f.sessions.db}, f.q)
-	if _, err := failing.End(f.ctx, f.owner, session, time.Now()); err == nil {
-		t.Fatal("End succeeded although grading failed")
-	}
-	row, err := f.sessions.Get(f.ctx, f.owner, session)
-	if err != nil {
-		t.Fatalf("Get: %v", err)
-	}
-	if row.EndedAt.Valid {
-		t.Error("the session ended although grading it failed")
-	}
+	_, err := failing.End(f.ctx, f.owner, session, time.Now())
+	require.Error(t, err, "End succeeded although grading failed")
+	row := must.OK(f.sessions.Get(f.ctx, f.owner, session))(t, "Get")
+	assert.False(t, row.EndedAt.Valid, "the session ended although grading it failed")
 }
 
 // failingGrades begins transactions in which recording a grade fails.
@@ -338,101 +259,63 @@ func TestReviewService_SessionWithoutABarIsNotGraded(t *testing.T) {
 	session := f.session()
 	f.log(session, f.trick, 60)
 
-	events, err := f.grade(session)
-	if err != nil {
-		t.Fatalf("grade: %v", err)
-	}
-	if len(events) != 0 {
-		t.Errorf("got %d gradings, want none: nothing says what counts as practising this trick", len(events))
-	}
-	if f.review(f.trick).Schedule != nil {
-		t.Error("a trick with no criterion should still have no schedule")
-	}
+	events := must.OK(f.grade(session))(t, "grade")
+	assert.Empty(t, events)
+	assert.Nil(t, f.review(f.trick).Schedule, "a trick with no criterion should still have no schedule")
 }
 
 func TestReviewService_OptingOutKeepsPracticeFromRegrading(t *testing.T) {
 	f := newReviewFixture(t)
 	f.bar(f.trick, 50)
-	if _, err := f.reviews.SetOptedOut(f.ctx, f.owner, f.trick, true); err != nil {
-		t.Fatalf("SetOptedOut: %v", err)
-	}
+	_, err := f.reviews.SetOptedOut(f.ctx, f.owner, f.trick, true)
+	require.NoError(t, err, "SetOptedOut")
 	session := f.session()
 	f.log(session, f.trick, 60)
 
 	events, err := f.grade(session)
-	if err != nil {
-		t.Fatalf("grade: %v", err)
-	}
-	if len(events) != 0 {
-		t.Errorf("an opted-out trick was graded %d times, want none", len(events))
-	}
+	require.NoError(t, err, "grade")
+	assert.Empty(t, events)
 
 	// Opting back in leaves the trick gradable again.
-	if _, err := f.reviews.SetOptedOut(f.ctx, f.owner, f.trick, false); err != nil {
-		t.Fatalf("SetOptedOut back in: %v", err)
-	}
-	events, err = f.grade(session)
-	if err != nil {
-		t.Fatalf("grade after opting in: %v", err)
-	}
-	if len(events) != 1 {
-		t.Errorf("got %d gradings after opting back in, want 1", len(events))
-	}
+	must.OK(f.reviews.SetOptedOut(f.ctx, f.owner, f.trick, false))(t, "SetOptedOut back in")
+	events = must.OK(f.grade(session))(t, "grade after opting in")
+	assert.Len(t, events, 1)
 }
 
 func TestReviewService_DueIsTheGradedTricksOnly(t *testing.T) {
 	f := newReviewFixture(t)
 	snoozed := f.newTrick("snoozed")
-	if _, err := f.stats.Snooze(f.ctx, f.owner, snoozed); err != nil {
-		t.Fatalf("Snooze: %v", err)
-	}
+	_, err := f.stats.Snooze(f.ctx, f.owner, snoozed)
+	require.NoError(t, err, "Snooze")
 	f.due(f.trick, 1)
 
 	rows, err := f.reviews.Due(f.ctx, f.owner, time.Now(), 10)
-	if err != nil {
-		t.Fatalf("Due: %v", err)
-	}
+	require.NoError(t, err, "Due")
 	var sawDue, sawSnoozed bool
 	for _, r := range rows {
 		sawDue = sawDue || r.Trick.ID == f.trick
 		sawSnoozed = sawSnoozed || r.Trick.ID == snoozed
 	}
-	if !sawDue {
-		t.Error("a trick whose interval ran out should be due")
-	}
-	if sawSnoozed {
-		t.Error("a snooze is a due date without a schedule, so it belongs to the staleness tier, not the review queue")
-	}
+	assert.True(t, sawDue, "a trick whose interval ran out should be due")
+	assert.False(t, sawSnoozed, "a snooze is a due date without a schedule, so it belongs to the staleness tier, not the review queue")
 
-	if _, err := f.reviews.SetOptedOut(f.ctx, f.owner, f.trick, true); err != nil {
-		t.Fatalf("SetOptedOut: %v", err)
-	}
-	rows, err = f.reviews.Due(f.ctx, f.owner, time.Now(), 10)
-	if err != nil {
-		t.Fatalf("Due after opting out: %v", err)
-	}
+	must.OK(f.reviews.SetOptedOut(f.ctx, f.owner, f.trick, true))(t, "SetOptedOut")
+	rows = must.OK(f.reviews.Due(f.ctx, f.owner, time.Now(), 10))(t, "Due after opting out")
 	for _, r := range rows {
-		if r.Trick.ID == f.trick {
-			t.Error("an opted-out trick should never be due")
-		}
+		assert.NotEqual(t, f.trick, r.Trick.ID, "an opted-out trick should never be due")
 	}
 }
 
 func TestReviewService_SnoozedTrickGradesAsAFirstGrade(t *testing.T) {
 	f := newReviewFixture(t)
-	if _, err := f.stats.Snooze(f.ctx, f.owner, f.trick); err != nil {
-		t.Fatalf("Snooze: %v", err)
-	}
-	review, err := f.reviews.Grade(f.ctx, f.owner, f.trick, newTestUUID(t), dbgen.ReviewGradeGood)
-	if err != nil {
-		t.Fatalf("Grade: %v", err)
-	}
+	_, err := f.stats.Snooze(f.ctx, f.owner, f.trick)
+	require.NoError(t, err, "Snooze")
+	review := must.OK(f.reviews.Grade(f.ctx, f.owner, f.trick, newTestUUID(t), dbgen.ReviewGradeGood))(t, "Grade")
 	// A snooze sets a due date and nothing else, so the first real
 	// grade must start from the first-interval table rather than grow
 	// an interval that was never there.
-	if got := review.Schedule.IntervalDays.Int32; got != 2 {
-		t.Errorf("interval = %d days, want the first-grade 2", got)
-	}
+	got := review.Schedule.IntervalDays.Int32
+	assert.EqualValues(t, 2, got)
 }
 
 func TestReviewService_FillsReviewSlotsFromTheQueue(t *testing.T) {
@@ -445,39 +328,22 @@ func TestReviewService_FillsReviewSlotsFromTheQueue(t *testing.T) {
 	f.due(queued, 1)
 
 	plan, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
-	if _, err := f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
+	require.NoError(t, err, "UpNext")
+	must.OK(f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
 		Kind: dbgen.PlanItemKindTrick, TrickID: &f.trick,
-	}); err != nil {
-		t.Fatalf("AddEntry: %v", err)
-	}
-	if _, err := f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
+	}))(t, "AddEntry")
+	must.OK(f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
 		Kind: dbgen.PlanItemKindReviewSlot,
-	}); err != nil {
-		t.Fatalf("AddEntry review slot: %v", err)
-	}
+	}))(t, "AddEntry review slot")
 
 	filled, err := f.reviews.FillReviewSlots(f.ctx, f.owner, plan.ID)
-	if err != nil {
-		t.Fatalf("FillReviewSlots: %v", err)
-	}
-	if len(filled) != 1 {
-		t.Fatalf("filled %d slots, want 1", len(filled))
-	}
-	if filled[0].TrickID != queued {
-		t.Error("a trick the plan already names should not be offered to it again")
-	}
+	require.NoError(t, err, "FillReviewSlots")
+	require.Len(t, filled, 1)
+	assert.Equal(t, queued, filled[0].TrickID, "a trick the plan already names should not be offered to it again")
 
 	// Filling again has nothing to fill: the slot is taken.
-	again, err := f.reviews.FillReviewSlots(f.ctx, f.owner, plan.ID)
-	if err != nil {
-		t.Fatalf("FillReviewSlots again: %v", err)
-	}
-	if len(again) != 0 {
-		t.Errorf("filled %d slots on a second pass, want none", len(again))
-	}
+	again := must.OK(f.reviews.FillReviewSlots(f.ctx, f.owner, plan.ID))(t, "FillReviewSlots again")
+	assert.Empty(t, again)
 }
 
 func TestReviewService_FillsReviewSlotsFromUpNext(t *testing.T) {
@@ -487,55 +353,32 @@ func TestReviewService_FillsReviewSlotsFromUpNext(t *testing.T) {
 	// Nothing is due: f.trick has no schedule at all, and the queue is
 	// the only place a trick is waiting.
 	upNext, err := f.plans.UpNext(f.ctx, f.owner)
-	if err != nil {
-		t.Fatalf("UpNext: %v", err)
-	}
+	require.NoError(t, err, "UpNext")
 	queuedEntry, err := f.plans.AddEntry(f.ctx, f.owner, upNext.ID, newTestUUID(t), PlanEntry{
 		Kind: dbgen.PlanItemKindTrick, TrickID: &queued,
 	})
-	if err != nil {
-		t.Fatalf("AddEntry to the queue: %v", err)
-	}
+	require.NoError(t, err, "AddEntry to the queue")
 
 	day := time.Now().Add(24 * time.Hour)
 	plan, err := f.plans.Create(f.ctx, f.owner, newTestUUID(t), &day, nil, nil)
-	if err != nil {
-		t.Fatalf("Create plan: %v", err)
-	}
-	if _, err := f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
+	require.NoError(t, err, "Create plan")
+	must.OK(f.plans.AddEntry(f.ctx, f.owner, plan.ID, newTestUUID(t), PlanEntry{
 		Kind: dbgen.PlanItemKindReviewSlot,
-	}); err != nil {
-		t.Fatalf("AddEntry review slot: %v", err)
-	}
+	}))(t, "AddEntry review slot")
 
 	filled, err := f.reviews.FillReviewSlots(f.ctx, f.owner, plan.ID)
-	if err != nil {
-		t.Fatalf("FillReviewSlots: %v", err)
-	}
-	if len(filled) != 1 {
-		t.Fatalf("filled %d slots, want the one from the queue", len(filled))
-	}
-	if filled[0].TrickID != queued {
-		t.Errorf("filled with %v, want the queued trick %v", filled[0].TrickID, queued)
-	}
+	require.NoError(t, err, "FillReviewSlots")
+	require.Len(t, filled, 1)
+	assert.Equal(t, queued, filled[0].TrickID)
 
 	// The trick left the queue with it, so it is not queued twice over.
 	left, err := f.plans.Entries(f.ctx, f.owner, upNext.ID)
-	if err != nil {
-		t.Fatalf("Entries of the queue: %v", err)
-	}
+	require.NoError(t, err, "Entries of the queue")
 	for _, e := range left {
-		if e.Item.ID == queuedEntry.ID {
-			t.Error("the trick is still in the queue after being pulled into a plan")
-		}
+		assert.NotEqual(t, queuedEntry.ID, e.Item.ID, "the trick is still in the queue after being pulled into a plan")
 	}
 
 	// And a second pass has nothing left to take.
-	again, err := f.reviews.FillReviewSlots(f.ctx, f.owner, plan.ID)
-	if err != nil {
-		t.Fatalf("FillReviewSlots again: %v", err)
-	}
-	if len(again) != 0 {
-		t.Errorf("filled %d slots on a second pass, want none", len(again))
-	}
+	again := must.OK(f.reviews.FillReviewSlots(f.ctx, f.owner, plan.ID))(t, "FillReviewSlots again")
+	assert.Empty(t, again)
 }

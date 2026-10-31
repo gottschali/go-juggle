@@ -2,9 +2,12 @@ package service
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/stretchr/testify/require"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -21,17 +24,11 @@ func TestTrickData_RefusesAnUnreadableTrick(t *testing.T) {
 
 	tricks := NewTrickService(q, pool)
 	own, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("own"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 	private, err := tricks.Create(ctx, other.ID, newTestUUID(t), named("someone else's"))
-	if err != nil {
-		t.Fatalf("create other's trick: %v", err)
-	}
+	require.NoError(t, err, "create other's trick")
 	tag, err := NewTagService(q).Create(ctx, owner.ID, newTestUUID(t), "warmup", nil)
-	if err != nil {
-		t.Fatalf("create tag: %v", err)
-	}
+	require.NoError(t, err, "create tag")
 
 	goals := NewGoalService(q)
 	rates := NewRateService(q)
@@ -80,12 +77,9 @@ func TestTrickData_RefusesAnUnreadableTrick(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if err := call(private.ID); !errors.Is(err, ErrNotFound) {
-				t.Errorf("on another user's private trick = %v, want ErrNotFound", err)
-			}
-			if err := call(own.ID); err != nil {
-				t.Errorf("on one's own trick = %v, want no error", err)
-			}
+			err := call(private.ID)
+			require.ErrorIs(t, err, ErrNotFound)
+			require.NoError(t, call(own.ID))
 		})
 	}
 }
@@ -100,32 +94,22 @@ func TestTagService_AssignOnlyUsableTags(t *testing.T) {
 	other := createTestUser(t, q)
 
 	trick, err := NewTrickService(q, pool).Create(ctx, owner.ID, newTestUUID(t), named("tagged"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 	theirs, err := tags.Create(ctx, other.ID, newTestUUID(t), "their secret", nil)
-	if err != nil {
-		t.Fatalf("create other's tag: %v", err)
-	}
+	require.NoError(t, err, "create other's tag")
 	fixed, err := q.CreateTag(ctx, dbgen.CreateTagParams{
 		ID: newTestUUID(t), Name: "fixed", IsFixed: true,
 		CreatedAt: pgtype.Timestamptz{Time: time.Now(), Valid: true}, CreatedBy: owner.ID,
 	})
-	if err != nil {
-		t.Fatalf("create fixed tag: %v", err)
-	}
+	require.NoError(t, err, "create fixed tag")
 
-	if err := tags.AssignToTrick(ctx, trick.ID, theirs.ID, owner.ID); !errors.Is(err, ErrForbidden) {
-		t.Errorf("AssignToTrick of another user's tag = %v, want ErrForbidden", err)
-	}
-	if err := tags.AssignToTrick(ctx, trick.ID, newTestUUID(t), owner.ID); !errors.Is(err, ErrNotFound) {
-		t.Errorf("AssignToTrick of an unknown tag = %v, want ErrNotFound", err)
-	}
-	if err := tags.AssignToTrick(ctx, trick.ID, fixed.ID, owner.ID); err != nil {
-		t.Errorf("AssignToTrick of a fixed tag = %v, want no error", err)
-	}
+	err = tags.AssignToTrick(ctx, trick.ID, theirs.ID, owner.ID)
+	require.ErrorIs(t, err, ErrForbidden)
+	err = tags.AssignToTrick(ctx, trick.ID, newTestUUID(t), owner.ID)
+	require.ErrorIs(t, err, ErrNotFound)
+	require.NoError(t, tags.AssignToTrick(ctx, trick.ID, fixed.ID, owner.ID))
 	onTrick, err := tags.ListForTrick(ctx, trick.ID, owner.ID)
-	if err != nil || len(onTrick) != 1 || onTrick[0].ID != fixed.ID {
-		t.Errorf("ListForTrick = %v, %v; want only the fixed tag", onTrick, err)
-	}
+	require.NoError(t, err)
+	assert.Len(t, onTrick, 1, "ListForTrick = %v, %v; want only the fixed tag", onTrick, err)
+	assert.Equal(t, fixed.ID, onTrick[0].ID, "ListForTrick = %v, %v; want only the fixed tag", onTrick, err)
 }

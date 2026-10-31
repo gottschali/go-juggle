@@ -1,6 +1,10 @@
 package siteswap
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
 
 // Patterns other tests spell out too, named once here.
 const (
@@ -40,8 +44,7 @@ func TestGuessFromName(t *testing.T) {
 		{"3 ball Mills Mess", ""},
 		{"", ""},
 	} {
-		if got := GuessFromName(tc.name); got != tc.want {
-			t.Errorf("GuessFromName(%q) = %q, want %q", tc.name, got, tc.want)
-		}
+		got := GuessFromName(tc.name)
+		assert.Equal(t, tc.want, got, "GuessFromName(%q) = %q, want %q", tc.name, got, tc.want)
 	}
 }

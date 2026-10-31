@@ -2,6 +2,10 @@ package siteswap
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 func TestMultiplex(t *testing.T) {
@@ -38,13 +42,8 @@ func TestMultiplex(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s, err := New(tt.name)
-			if err != nil {
-				t.Errorf("unexpected parsing err: %v", err)
-			}
-			if s.Multiplex != tt.number {
-				t.Errorf("expected multiplex %d, got %d", tt.number, s.Multiplex)
-			}
+			s := must.OK(New(tt.name))(t, "unexpected parsing err")
+			assert.Equal(t, tt.number, s.Multiplex)
 		})
 	}
 }

@@ -4,7 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/stretchr/testify/assert"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 func TestSettingsService_DefaultsAndUpdate(t *testing.T) {
@@ -14,45 +19,35 @@ func TestSettingsService_DefaultsAndUpdate(t *testing.T) {
 	user := createTestUser(t, q)
 
 	got, err := settings.Get(ctx, user.ID)
-	if err != nil || got != DefaultSettings() {
-		t.Fatalf("Get before any change = %+v, %v; want the defaults", got, err)
-	}
+	require.NoError(t, err)
+	require.Equal(t, DefaultSettings(), got, "Get before any change = %+v, %v; want the defaults", got, err)
 	on := true
-	if got, err = settings.Update(ctx, user.ID, SettingsPatch{PracticeReminders: &on}); err != nil || !got.PracticeReminders {
-		t.Fatalf("Update = %+v, %v; want reminders on", got, err)
-	}
+	got = must.OK(settings.Update(ctx, user.ID, SettingsPatch{PracticeReminders: &on}))(t)
+	require.True(t, got.PracticeReminders, "Update = %+v, %v; want reminders on", got, err)
 	// An empty patch keeps what's there.
-	if got, err = settings.Update(ctx, user.ID, SettingsPatch{}); err != nil || !got.PracticeReminders {
-		t.Fatalf("empty Update = %+v, %v; want reminders still on", got, err)
-	}
-	if got, err = settings.Get(ctx, user.ID); err != nil || !got.PracticeReminders {
-		t.Fatalf("Get after Update = %+v, %v; want reminders on", got, err)
-	}
+	got = must.OK(settings.Update(ctx, user.ID, SettingsPatch{}))(t)
+	require.True(t, got.PracticeReminders, "empty Update = %+v, %v; want reminders still on", got, err)
+	got = must.OK(settings.Get(ctx, user.ID))(t)
+	require.True(t, got.PracticeReminders, "Get after Update = %+v, %v; want reminders on", got, err)
 	dark := dbgen.ColorSchemeDark
-	if got, err = settings.Update(ctx, user.ID, SettingsPatch{ColorScheme: &dark}); err != nil || got.ColorScheme != dark || !got.PracticeReminders {
-		t.Fatalf("Update of the color scheme = %+v, %v; want dark, reminders still on", got, err)
-	}
+	got = must.OK(settings.Update(ctx, user.ID, SettingsPatch{ColorScheme: &dark}))(t)
+	require.Equal(t, dark, got.ColorScheme, "Update of the color scheme = %+v, %v; want dark, reminders still on", got, err)
+	require.True(t, got.PracticeReminders, "Update of the color scheme = %+v, %v; want dark, reminders still on", got, err)
 	// News emails are opt-in: off by default, on only when asked for.
-	if got.NewsEmails {
-		t.Error("news emails should be off until opted into")
-	}
-	if got, err = settings.Update(ctx, user.ID, SettingsPatch{NewsEmails: &on}); err != nil || !got.NewsEmails || got.ColorScheme != dark {
-		t.Fatalf("Update of news emails = %+v, %v; want them on, the rest kept", got, err)
-	}
+	assert.False(t, got.NewsEmails, "news emails should be off until opted into")
+	got = must.OK(settings.Update(ctx, user.ID, SettingsPatch{NewsEmails: &on}))(t)
+	require.True(t, got.NewsEmails, "Update of news emails = %+v, %v; want them on, the rest kept", got, err)
+	require.Equal(t, dark, got.ColorScheme, "Update of news emails = %+v, %v; want them on, the rest kept", got, err)
 	// A new account hasn't taken the guided tour; finishing it sticks, and
 	// clearing it again (the rerun setting) brings it back.
-	if got.TourCompleted {
-		t.Error("the tour should be pending for a new account")
-	}
-	if got, err = settings.Update(ctx, user.ID, SettingsPatch{TourCompleted: &on}); err != nil || !got.TourCompleted || !got.NewsEmails {
-		t.Fatalf("Update of the tour = %+v, %v; want it completed, the rest kept", got, err)
-	}
+	assert.False(t, got.TourCompleted, "the tour should be pending for a new account")
+	got = must.OK(settings.Update(ctx, user.ID, SettingsPatch{TourCompleted: &on}))(t)
+	require.True(t, got.TourCompleted, "Update of the tour = %+v, %v; want it completed, the rest kept", got, err)
+	require.True(t, got.NewsEmails, "Update of the tour = %+v, %v; want it completed, the rest kept", got, err)
 	off := false
-	if got, err = settings.Update(ctx, user.ID, SettingsPatch{TourCompleted: &off}); err != nil || got.TourCompleted {
-		t.Fatalf("rerun of the tour = %+v, %v; want it pending again", got, err)
-	}
+	got = must.OK(settings.Update(ctx, user.ID, SettingsPatch{TourCompleted: &off}))(t)
+	require.False(t, got.TourCompleted, "rerun of the tour = %+v, %v; want it pending again", got, err)
 	// Settings are per user.
-	if other, _ := settings.Get(ctx, createTestUser(t, q).ID); other.PracticeReminders {
-		t.Error("another user's settings changed too")
-	}
+	other, _ := settings.Get(ctx, createTestUser(t, q).ID)
+	assert.False(t, other.PracticeReminders, "another user's settings changed too")
 }

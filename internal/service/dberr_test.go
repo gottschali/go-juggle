@@ -2,9 +2,10 @@ package service
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
 
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -21,70 +22,53 @@ func TestConstraintErrors(t *testing.T) {
 	owner := createTestUser(t, q)
 
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("cascade"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 	other, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("mills mess"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 
 	t.Run("trick name", func(t *testing.T) {
-		if _, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("cascade")); !errors.Is(err, ErrTrickNameTaken) {
-			t.Errorf("Create = %v, want ErrTrickNameTaken", err)
-		}
-		if _, err := tricks.Rename(ctx, owner.ID, other.ID, "cascade"); !errors.Is(err, ErrTrickNameTaken) {
-			t.Errorf("Rename = %v, want ErrTrickNameTaken", err)
-		}
+		_, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("cascade"))
+		require.ErrorIs(t, err, ErrTrickNameTaken)
+		_, err = tricks.Rename(ctx, owner.ID, other.ID, "cascade")
+		require.ErrorIs(t, err, ErrTrickNameTaken)
 	})
 
 	t.Run("unnamed trick's siteswap", func(t *testing.T) {
-		if _, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Siteswap: "441"}); err != nil {
-			t.Fatalf("create: %v", err)
-		}
-		if _, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Siteswap: "441"}); !errors.Is(err, ErrTrickSiteswapTaken) {
-			t.Errorf("Create = %v, want ErrTrickSiteswapTaken", err)
-		}
+		_, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Siteswap: "441"})
+		require.NoError(t, err, "create")
+		_, err = tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Siteswap: "441"})
+		require.ErrorIs(t, err, ErrTrickSiteswapTaken)
 	})
 
 	t.Run("link", func(t *testing.T) {
 		const url = "https://example.com/cascade"
-		if _, err := tricks.AddLink(ctx, owner.ID, trick.ID, newTestUUID(t), dbgen.LinkKindMedia, url, nil); err != nil {
-			t.Fatalf("add link: %v", err)
-		}
-		if _, err := tricks.AddLink(ctx, owner.ID, trick.ID, newTestUUID(t), dbgen.LinkKindMedia, url, nil); !errors.Is(err, ErrLinkExists) {
-			t.Errorf("AddLink = %v, want ErrLinkExists", err)
-		}
+		_, err := tricks.AddLink(ctx, owner.ID, trick.ID, newTestUUID(t), dbgen.LinkKindMedia, url, nil)
+		require.NoError(t, err, "add link")
+		_, err = tricks.AddLink(ctx, owner.ID, trick.ID, newTestUUID(t), dbgen.LinkKindMedia, url, nil)
+		require.ErrorIs(t, err, ErrLinkExists)
 	})
 
 	t.Run("reference", func(t *testing.T) {
-		if _, err := tricks.AddReference(ctx, owner.ID, other.ID, newTestUUID(t), trick.ID, dbgen.RefKindPrerequisite); err != nil {
-			t.Fatalf("add reference: %v", err)
-		}
-		if _, err := tricks.AddReference(ctx, owner.ID, other.ID, newTestUUID(t), trick.ID, dbgen.RefKindPrerequisite); !errors.Is(err, ErrReferenceExists) {
-			t.Errorf("AddReference = %v, want ErrReferenceExists", err)
-		}
-		if _, err := tricks.AddReference(ctx, owner.ID, trick.ID, newTestUUID(t), trick.ID, dbgen.RefKindRelated); !errors.Is(err, ErrSelfReference) {
-			t.Errorf("AddReference to itself = %v, want ErrSelfReference", err)
-		}
+		_, err := tricks.AddReference(ctx, owner.ID, other.ID, newTestUUID(t), trick.ID, dbgen.RefKindPrerequisite)
+		require.NoError(t, err, "add reference")
+		_, err = tricks.AddReference(ctx, owner.ID, other.ID, newTestUUID(t), trick.ID, dbgen.RefKindPrerequisite)
+		require.ErrorIs(t, err, ErrReferenceExists)
+		_, err = tricks.AddReference(ctx, owner.ID, trick.ID, newTestUUID(t), trick.ID, dbgen.RefKindRelated)
+		require.ErrorIs(t, err, ErrSelfReference)
 	})
 
 	t.Run("tag name", func(t *testing.T) {
-		if _, err := tags.Create(ctx, owner.ID, newTestUUID(t), "warmup", nil); err != nil {
-			t.Fatalf("create tag: %v", err)
-		}
-		if _, err := tags.Create(ctx, owner.ID, newTestUUID(t), "warmup", nil); !errors.Is(err, ErrTagNameTaken) {
-			t.Errorf("Create = %v, want ErrTagNameTaken", err)
-		}
+		_, err := tags.Create(ctx, owner.ID, newTestUUID(t), "warmup", nil)
+		require.NoError(t, err, "create tag")
+		_, err = tags.Create(ctx, owner.ID, newTestUUID(t), "warmup", nil)
+		require.ErrorIs(t, err, ErrTagNameTaken)
 	})
 
 	t.Run("template name", func(t *testing.T) {
-		if _, err := templates.Create(ctx, owner.ID, newTestUUID(t), TemplateFields{Name: "morning"}); err != nil {
-			t.Fatalf("create template: %v", err)
-		}
-		if _, err := templates.Create(ctx, owner.ID, newTestUUID(t), TemplateFields{Name: "morning"}); !errors.Is(err, ErrTemplateNameTaken) {
-			t.Errorf("Create = %v, want ErrTemplateNameTaken", err)
-		}
+		_, err := templates.Create(ctx, owner.ID, newTestUUID(t), TemplateFields{Name: "morning"})
+		require.NoError(t, err, "create template")
+		_, err = templates.Create(ctx, owner.ID, newTestUUID(t), TemplateFields{Name: "morning"})
+		require.ErrorIs(t, err, ErrTemplateNameTaken)
 	})
 }
 
@@ -100,13 +84,9 @@ func TestPracticeLogErrors(t *testing.T) {
 	owner := createTestUser(t, q)
 
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("cascade"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 	session, err := sessions.Create(ctx, owner.ID, newTestUUID(t), time.Now().Add(-time.Hour), nil, nil)
-	if err != nil {
-		t.Fatalf("create session: %v", err)
-	}
+	require.NoError(t, err, "create session")
 	value, seconds := 40.0, 30.0
 	observation := CreateLogParams{
 		SessionID: session.ID, TrickID: trick.ID,
@@ -119,36 +99,30 @@ func TestPracticeLogErrors(t *testing.T) {
 	}
 
 	run, err := logs.Create(ctx, owner.ID, withID(observation))
-	if err != nil {
-		t.Fatalf("create observation: %v", err)
-	}
+	require.NoError(t, err, "create observation")
 
 	t.Run("observation of several attempts", func(t *testing.T) {
 		p := withID(observation)
 		p.Attempts = 3
-		if _, err := logs.Create(ctx, owner.ID, p); !errors.Is(err, ErrInvalidLog) {
-			t.Errorf("Create = %v, want ErrInvalidLog", err)
-		}
+		_, err := logs.Create(ctx, owner.ID, p)
+		require.ErrorIs(t, err, ErrInvalidLog)
 		update := UpdateLogParams{Attempts: 3, SumValue: &value, MaxValue: &value, MinValue: &value, PerformedAt: time.Now()}
-		if _, err := logs.Update(ctx, owner.ID, run.ID, update); !errors.Is(err, ErrInvalidLog) {
-			t.Errorf("Update = %v, want ErrInvalidLog", err)
-		}
+		_, err = logs.Update(ctx, owner.ID, run.ID, update)
+		require.ErrorIs(t, err, ErrInvalidLog)
 	})
 
 	t.Run("time on a duration log", func(t *testing.T) {
 		p := withID(observation)
 		p.Metric, p.DurationSeconds = dbgen.MetricDuration, &seconds
-		if _, err := logs.Create(ctx, owner.ID, p); !errors.Is(err, ErrInvalidLog) {
-			t.Errorf("Create = %v, want ErrInvalidLog", err)
-		}
+		_, err := logs.Create(ctx, owner.ID, p)
+		require.ErrorIs(t, err, ErrInvalidLog)
 	})
 
 	t.Run("summary beside the session's runs", func(t *testing.T) {
 		p := withID(observation)
 		p.Grain, p.Attempts = dbgen.GrainSummary, 5
-		if _, err := logs.Create(ctx, owner.ID, p); !errors.Is(err, ErrLogConflict) {
-			t.Errorf("Create = %v, want ErrLogConflict", err)
-		}
+		_, err := logs.Create(ctx, owner.ID, p)
+		require.ErrorIs(t, err, ErrLogConflict)
 	})
 
 	t.Run("attaching a summary beside the session's runs", func(t *testing.T) {
@@ -156,11 +130,8 @@ func TestPracticeLogErrors(t *testing.T) {
 		p.SessionID = pgtype.UUID{}
 		p.Grain, p.Attempts = dbgen.GrainSummary, 5
 		summary, err := logs.Create(ctx, owner.ID, p)
-		if err != nil {
-			t.Fatalf("create sessionless summary: %v", err)
-		}
-		if _, err := sessions.AttachLogs(ctx, owner.ID, session.ID, []pgtype.UUID{summary.ID}); !errors.Is(err, ErrLogConflict) {
-			t.Errorf("AttachLogs = %v, want ErrLogConflict", err)
-		}
+		require.NoError(t, err, "create sessionless summary")
+		_, err = sessions.AttachLogs(ctx, owner.ID, session.ID, []pgtype.UUID{summary.ID})
+		require.ErrorIs(t, err, ErrLogConflict)
 	})
 }

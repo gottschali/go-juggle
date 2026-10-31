@@ -2,12 +2,15 @@ package service
 
 import (
 	"context"
-	"errors"
 	"math"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -24,9 +27,7 @@ func logRun(t *testing.T, logs *PracticeLogService, owner, trickID pgtype.UUID, 
 	default:
 		p.Metric, p.SumValue, p.MaxValue, p.MinValue = dbgen.MetricDuration, seconds, seconds, seconds
 	}
-	if _, err := logs.Create(context.Background(), owner, p); err != nil {
-		t.Fatalf("log %v catches, %v s: %v", catches, seconds, err)
-	}
+	must.OK(logs.Create(context.Background(), owner, p))(t, "log %v catches, %v s", catches, seconds)
 }
 
 // The three rates and the order they override each other in: the pattern,
@@ -41,18 +42,13 @@ func TestRateService_SourcesOverrideInOrder(t *testing.T) {
 	owner := createTestUser(t, q)
 	name := "rate-5-ball"
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "5"})
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 
 	// Nothing logged yet: the pattern is all there is to go on.
 	rate, err := rates.Get(ctx, owner.ID, trick.ID)
-	if err != nil {
-		t.Fatalf("Get: %v", err)
-	}
-	if rate.Source != RateSourcePattern || rate.CatchesPerMinute != PatternRate("5") {
-		t.Errorf("rate = %+v, want the pattern's %v", rate, PatternRate("5"))
-	}
+	require.NoError(t, err, "Get")
+	assert.Equal(t, RateSourcePattern, rate.Source, "rate = %+v, want the pattern's %v", rate, PatternRate("5"))
+	assert.InDelta(t, PatternRate("5"), rate.CatchesPerMinute, 1e-9)
 
 	// Two runs measured both ways: 120 seconds and 400 catches, then 60
 	// seconds and 180. 580 catches over 180 seconds is 193.3 a minute.
@@ -65,47 +61,31 @@ func TestRateService_SourcesOverrideInOrder(t *testing.T) {
 	logRun(t, logs, owner.ID, trick.ID, nil, new(30.0))
 	logRun(t, logs, owner.ID, trick.ID, new(400.0), new(4.0))
 
-	rate, err = rates.Get(ctx, owner.ID, trick.ID)
-	if err != nil {
-		t.Fatalf("Get after runs: %v", err)
-	}
-	if rate.Source != RateSourceRuns || rate.RunsMeasured != 2 || math.Abs(rate.CatchesPerMinute-193.3) > 0.05 {
-		t.Errorf("measured rate = %+v, want 193.3 over 2 runs", rate)
-	}
-	if rate.Pattern != PatternRate("5") {
-		t.Errorf("pattern rate = %v, want it kept alongside the measured one", rate.Pattern)
-	}
+	rate = must.OK(rates.Get(ctx, owner.ID, trick.ID))(t, "Get after runs")
+	assert.Equal(t, RateSourceRuns, rate.Source)
+	assert.EqualValues(t, 2, rate.RunsMeasured)
+	assert.LessOrEqual(t, math.Abs(rate.CatchesPerMinute-193.3), 0.05)
+	assert.InDelta(t, PatternRate("5"), rate.Pattern, 1e-9)
 
 	// A rate set by hand wins over both.
-	rate, err = rates.Set(ctx, owner.ID, trick.ID, 300)
-	if err != nil {
-		t.Fatalf("Set: %v", err)
-	}
-	if rate.Source != RateSourceManual || rate.CatchesPerMinute != 300 || rate.Manual != 300 {
-		t.Errorf("rate after Set = %+v, want 300 set by hand", rate)
-	}
+	rate = must.OK(rates.Set(ctx, owner.ID, trick.ID, 300))(t, "Set")
+	assert.Equal(t, RateSourceManual, rate.Source)
+	assert.InDelta(t, 300, rate.CatchesPerMinute, 1e-9)
+	assert.InDelta(t, 300, rate.Manual, 1e-9)
 	// Setting it again moves it rather than failing on the key.
-	if rate, err = rates.Set(ctx, owner.ID, trick.ID, 280); err != nil || rate.CatchesPerMinute != 280 {
-		t.Errorf("Set again = %+v, %v; want 280", rate, err)
-	}
+	rate = must.OK(rates.Set(ctx, owner.ID, trick.ID, 280))(t)
+	assert.InDelta(t, 280, rate.CatchesPerMinute, 1e-9, "Set again = %+v, %v; want 280", rate, err)
 	for _, bad := range []float64{0, 9, 1201} {
-		if _, err := rates.Set(ctx, owner.ID, trick.ID, bad); !errors.Is(err, ErrRateOutOfRange) {
-			t.Errorf("Set(%v) = %v, want ErrRateOutOfRange", bad, err)
-		}
+		_, err := rates.Set(ctx, owner.ID, trick.ID, bad)
+		require.ErrorIs(t, err, ErrRateOutOfRange, "Set(%v) = %v, want ErrRateOutOfRange", bad, err)
 	}
 
 	// Clearing it falls back to the measured runs.
-	rate, err = rates.Clear(ctx, owner.ID, trick.ID)
-	if err != nil {
-		t.Fatalf("Clear: %v", err)
-	}
-	if rate.Source != RateSourceRuns || rate.Manual != 0 {
-		t.Errorf("rate after Clear = %+v, want the measured rate back", rate)
-	}
+	rate = must.OK(rates.Clear(ctx, owner.ID, trick.ID))(t, "Clear")
+	assert.Equal(t, RateSourceRuns, rate.Source)
+	assert.InDelta(t, 0, rate.Manual, 1e-9)
 	// Clearing again is a no-op, not an error.
-	if _, err := rates.Clear(ctx, owner.ID, trick.ID); err != nil {
-		t.Errorf("Clear twice: %v", err)
-	}
+	must.OK(rates.Clear(ctx, owner.ID, trick.ID))(t, "Clear twice")
 }
 
 // A trick without a siteswap has no pattern to compute a rate from, and
@@ -120,28 +100,22 @@ func TestRateService_NoPatternAndPerUser(t *testing.T) {
 	owner := createTestUser(t, q)
 	other := createTestUser(t, q)
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("rate-no-siteswap"))
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 
 	rate, err := rates.Get(ctx, owner.ID, trick.ID)
-	if err != nil {
-		t.Fatalf("Get: %v", err)
-	}
-	if rate.Known() || rate.Source != RateSourceNone {
-		t.Errorf("rate = %+v, want none for a trick with no siteswap", rate)
-	}
+	require.NoError(t, err, "Get")
+	assert.False(t, rate.Known())
+	assert.Equal(t, RateSourceNone, rate.Source)
 
 	logRun(t, logs, owner.ID, trick.ID, new(150.0), new(60.0))
-	if rate, err = rates.Get(ctx, owner.ID, trick.ID); err != nil || rate.Source != RateSourceRuns || rate.CatchesPerMinute != 150 {
-		t.Errorf("rate from one run = %+v, %v; want 150 from the user's own run", rate, err)
-	}
+	rate = must.OK(rates.Get(ctx, owner.ID, trick.ID))(t)
+	assert.Equal(t, RateSourceRuns, rate.Source, "rate from one run = %+v, %v; want 150 from the user's own run", rate, err)
+	assert.InDelta(t, 150, rate.CatchesPerMinute, 1e-9, "rate from one run = %+v, %v; want 150 from the user's own run", rate, err)
 	// The other user, who can read the trick through a public list, has
 	// logged nothing, so they get no rate from this trick at all.
 	shareOnList(t, NewListService(q, pool), owner.ID, trick.ID, dbgen.ListVisibilityPublic)
-	if rate, err = rates.Get(ctx, other.ID, trick.ID); err != nil || rate.Known() {
-		t.Errorf("another user's rate = %+v, %v; want none", rate, err)
-	}
+	rate = must.OK(rates.Get(ctx, other.ID, trick.ID))(t)
+	assert.False(t, rate.Known(), "another user's rate = %+v, %v; want none", rate, err)
 }
 
 // A duration goal is met by catch counts and the other way round, read at
@@ -157,30 +131,24 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 	owner := createTestUser(t, q)
 	name := "rate-goals"
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "3"})
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 	// 120 catches a minute by hand, so a two-minute run is 240 catches
 	// and 300 catches is two and a half minutes.
-	if _, err := rates.Set(ctx, owner.ID, trick.ID, 120); err != nil {
-		t.Fatalf("Set rate: %v", err)
-	}
+	must.OK(rates.Set(ctx, owner.ID, trick.ID, 120))(t, "Set rate")
 	logRun(t, logs, owner.ID, trick.ID, nil, new(120.0))
 
 	catchesGoal, err := goals.Create(ctx, owner.ID, CreateGoalParams{
 		ID: newTestUUID(t), TrickID: trick.ID,
 		Target: &GoalTarget{Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, Target: 200},
 	})
-	if err != nil {
-		t.Fatalf("create goal: %v", err)
-	}
+	require.NoError(t, err, "create goal")
 	views, err := goals.WithProgress(ctx, owner.ID, []dbgen.Goal{catchesGoal})
-	if err != nil {
-		t.Fatalf("WithProgress: %v", err)
-	}
-	if got := views[0]; got.Current == nil || *got.Current != 240 || !got.Achieved || !got.Estimated {
-		t.Errorf("catches goal from a duration log = %+v, want an estimated 240 and achieved", got)
-	}
+	require.NoError(t, err, "WithProgress")
+	got := views[0]
+	assert.NotNil(t, got.Current)
+	assert.InDelta(t, 240, *got.Current, 1e-9)
+	assert.True(t, got.Achieved)
+	assert.True(t, got.Estimated)
 
 	// The other direction: a 5-minute goal is still open on 300 catches
 	// (two and a half minutes), and the figure says so.
@@ -189,18 +157,15 @@ func TestGoalProgress_ReadsTheOtherMetric(t *testing.T) {
 		ID: newTestUUID(t), TrickID: trick.ID,
 		Target: &GoalTarget{Metric: dbgen.MetricDuration, Stat: dbgen.GoalStatBest, Target: 300},
 	})
-	if err != nil {
-		t.Fatalf("create duration goal: %v", err)
-	}
-	views, err = goals.WithProgress(ctx, owner.ID, []dbgen.Goal{durationGoal})
-	if err != nil {
-		t.Fatalf("WithProgress: %v", err)
-	}
+	require.NoError(t, err, "create duration goal")
+	views = must.OK(goals.WithProgress(ctx, owner.ID, []dbgen.Goal{durationGoal}))(t, "WithProgress")
 	// 300 catches converts to 150 seconds, which beats the 120 seconds
 	// actually logged, so the estimate is what the goal reads.
-	if got := views[0]; got.Current == nil || *got.Current != 150 || got.Achieved || !got.Estimated {
-		t.Errorf("duration goal = %+v, want an estimated 150 seconds, still open", got)
-	}
+	got = views[0]
+	assert.NotNil(t, got.Current)
+	assert.InDelta(t, 150, *got.Current, 1e-9)
+	assert.False(t, got.Achieved)
+	assert.True(t, got.Estimated)
 }
 
 // A run logged both ways is one log, and a total goal counts it once in
@@ -216,12 +181,8 @@ func TestGoalProgress_BothWaysRunCountsOnce(t *testing.T) {
 	owner := createTestUser(t, q)
 	name := "rate-once"
 	trick, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Name: &name, Siteswap: "3"})
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
-	if _, err := rates.Set(ctx, owner.ID, trick.ID, 120); err != nil {
-		t.Fatalf("Set rate: %v", err)
-	}
+	require.NoError(t, err, "create trick")
+	must.OK(rates.Set(ctx, owner.ID, trick.ID, 120))(t, "Set rate")
 	// 60 seconds and 150 catches, then 30 seconds timed alone (60
 	// catches at 120 a minute).
 	logRun(t, logs, owner.ID, trick.ID, new(150.0), new(60.0))
@@ -238,15 +199,10 @@ func TestGoalProgress_BothWaysRunCountsOnce(t *testing.T) {
 			ID: newTestUUID(t), TrickID: trick.ID,
 			Target: &GoalTarget{Metric: tc.metric, Stat: dbgen.GoalStatTotal, Target: 1000},
 		})
-		if err != nil {
-			t.Fatalf("create goal: %v", err)
-		}
-		views, err := goals.WithProgress(ctx, owner.ID, []dbgen.Goal{goal})
-		if err != nil {
-			t.Fatalf("WithProgress: %v", err)
-		}
-		if got := views[0].Current; got == nil || math.Abs(*got-tc.want) > 1e-9 {
-			t.Errorf("%s total = %v, want %v", tc.metric, got, tc.want)
-		}
+		require.NoError(t, err, "create goal")
+		views := must.OK(goals.WithProgress(ctx, owner.ID, []dbgen.Goal{goal}))(t, "WithProgress")
+		got := views[0].Current
+		assert.NotNil(t, got, "%s total = %v, want %v", tc.metric, got, tc.want)
+		assert.LessOrEqual(t, math.Abs(*got-tc.want), 1e-9, "%s total = %v, want %v", tc.metric, got, tc.want)
 	}
 }

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"runtime"
 	"testing"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // primeBenchCases span the range where the two ways of finding prime patterns
@@ -26,9 +28,7 @@ func BenchmarkPrimeSearch(b *testing.B) {
 		b.Run(fmt.Sprintf("%d_%d_p%d", tc.props, tc.maxHeight, tc.period), func(b *testing.B) {
 			search := NewPrimeSearch(tc.props, tc.maxHeight).WithPeriod(tc.period)
 			for b.Loop() {
-				if _, err := search.Run(); err != nil {
-					b.Fatal(err)
-				}
+				must.OK(search.Run())(b)
 			}
 		})
 	}
@@ -41,10 +41,7 @@ func BenchmarkPrimeGenerator(b *testing.B) {
 		b.Run(fmt.Sprintf("%d_%d_p%d", tc.props, tc.maxHeight, tc.period), func(b *testing.B) {
 			gen := NewGenerator(tc.props, tc.period, tc.maxHeight)
 			for b.Loop() {
-				all, err := gen.Generate()
-				if err != nil {
-					b.Fatal(err)
-				}
+				all := must.OK(gen.Generate())(b)
 				n := 0
 				for _, ss := range all {
 					if ss.Prime() {
@@ -78,9 +75,7 @@ func BenchmarkPrimeSearchWorkers(b *testing.B) {
 			b.Run(fmt.Sprintf("%s/workers=%d", tc.name, workers), func(b *testing.B) {
 				search := tc.search.WithCountOnly().WithWorkers(workers)
 				for b.Loop() {
-					if _, err := search.Run(); err != nil {
-						b.Fatal(err)
-					}
+					must.OK(search.Run())(b)
 				}
 			})
 		}

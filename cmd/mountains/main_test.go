@@ -1,8 +1,11 @@
 package main
 
 import (
-	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // listWikitext is a cut-down copy of the list's sortable table, with the
@@ -48,31 +51,23 @@ const listWikitext = `== Die zehn höchsten Schweizer Berge ==
 `
 
 func TestParseList(t *testing.T) {
-	rows, err := parseList(listWikitext)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rows := must.OK(parseList(listWikitext))(t)
 	want := []row{
 		{name: "Albis, Bürglen", height: "916", region: "Mittelland", massif: "Albiskette", article: "Albis", imageFile: "Albiskette.jpg"},
 		{name: "Ober Gabelhorn", height: "4063", region: "Walliser Alpen", massif: "Weisshorngruppe", article: "Ober Gabelhorn",
 			imageFile: "Ober Gabelhorn depuis Sorebois.jpg"},
 		{name: "Rigi-Kulm", height: "1797", region: "Voralpen", massif: "Rigi", article: "Rigi"},
 	}
-	if !reflect.DeepEqual(rows, want) {
-		t.Errorf("parseList =\n%+v\nwant\n%+v", rows, want)
-	}
+	assert.Equal(t, want, rows)
 }
 
 func TestSlug(t *testing.T) {
 	for in, want := range map[string]string{"Hüser": "hueser", "Rigi-Kulm": "rigi-kulm", "Monte San Salvatore": "monte-san-salvatore"} {
-		if got := slug(in); got != want {
-			t.Errorf("slug(%q) = %q, want %q", in, got, want)
-		}
+		got := slug(in)
+		assert.Equal(t, want, got, "slug(%q) = %q, want %q", in, got, want)
 	}
 }
 
 func TestSameName(t *testing.T) {
-	if sameName("Rigi-Kulm") != sameName("Rigi  Kulm") {
-		t.Error("a hyphen and a space should match")
-	}
+	assert.Equal(t, sameName("Rigi  Kulm"), sameName("Rigi-Kulm"), "a hyphen and a space should match")
 }

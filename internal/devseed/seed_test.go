@@ -5,6 +5,9 @@ import (
 	"os"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/gottschali/go-juggle/internal/db/dbtest"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 )
@@ -26,32 +29,23 @@ func TestRun(t *testing.T) {
 			"practice_template", "practice_template_item",
 		} {
 			var n int
-			if err := pool.QueryRow(ctx, "SELECT count(*) FROM "+table).Scan(&n); err != nil {
-				t.Fatalf("count %s: %v", table, err)
-			}
+			require.NoError(t, pool.QueryRow(ctx, "SELECT count(*) FROM "+table).Scan(&n), "count %s", table)
 			got[table] = n
 		}
 		return got
 	}
 
-	if err := Run(ctx, pool.Config().ConnString()); err != nil {
-		t.Fatalf("Run: %v", err)
-	}
+	err := Run(ctx, pool.Config().ConnString())
+	require.NoError(t, err, "Run")
 	first := counts()
 	for table, n := range first {
-		if n == 0 {
-			t.Errorf("no rows seeded in %s", table)
-		}
+		assert.NotEqual(t, 0, n, "no rows seeded in %s", table)
 	}
 
 	dev, err := q.GetUserByEmail(ctx, TestUsers[0].Email)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	goals, err := q.ListGoalsByUser(ctx, dev.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	var milestones, achieved int
 	for _, g := range goals {
 		if g.Milestone {
@@ -61,16 +55,11 @@ func TestRun(t *testing.T) {
 			achieved++
 		}
 	}
-	if milestones != 1 || achieved != 1 {
-		t.Errorf("%d milestones and %d achieved goals, want 1 each", milestones, achieved)
-	}
+	assert.Equal(t, 1, milestones, "%d milestones and %d achieved goals, want 1 each", milestones, achieved)
+	assert.Equal(t, 1, achieved, "%d milestones and %d achieved goals, want 1 each", milestones, achieved)
 
-	if err := Run(ctx, pool.Config().ConnString()); err != nil {
-		t.Fatalf("Run (second time): %v", err)
-	}
+	require.NoError(t, Run(ctx, pool.Config().ConnString()), "Run (second time)")
 	for table, n := range counts() {
-		if n != first[table] {
-			t.Errorf("the second run changed %s from %d rows to %d", table, first[table], n)
-		}
+		assert.Equal(t, first[table], n)
 	}
 }

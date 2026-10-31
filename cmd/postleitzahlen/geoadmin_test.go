@@ -6,6 +6,12 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 const fluhLabel = "<b>4112 - Flüh</b>"
@@ -21,9 +27,8 @@ func TestParseLabel(t *testing.T) {
 	}
 	for _, c := range cases {
 		plz, town := parseLabel(c.label)
-		if plz != c.plz || town != c.town {
-			t.Errorf("parseLabel(%q) = %q, %q; want %q, %q", c.label, plz, town, c.plz, c.town)
-		}
+		assert.Equal(t, c.plz, plz, "parseLabel(%q) = %q, %q; want %q, %q", c.label, plz, town, c.plz, c.town)
+		assert.Equal(t, c.town, town, "parseLabel(%q) = %q, %q; want %q, %q", c.label, plz, town, c.plz, c.town)
 	}
 }
 
@@ -35,9 +40,8 @@ func TestNormalizeTown(t *testing.T) {
 		{"Bättwil", "battwil"},
 	}
 	for _, c := range cases {
-		if got := normalizeTown(c.in); got != c.want {
-			t.Errorf("normalizeTown(%q) = %q; want %q", c.in, got, c.want)
-		}
+		got := normalizeTown(c.in)
+		assert.Equal(t, c.want, got, "normalizeTown(%q) = %q; want %q", c.in, got, c.want)
 	}
 }
 
@@ -47,13 +51,11 @@ func TestPickResult(t *testing.T) {
 		{Lat: 2, Lon: 2, Label: fluhLabel},
 	}
 	r, exact := pickResult(results, "Flüh")
-	if !exact || r.Lat != 2 {
-		t.Errorf("expected exact match on Flüh, got exact=%v r=%v", exact, r)
-	}
+	assert.True(t, exact, "expected exact match on Flüh, got exact=%v r=%v", exact, r)
+	assert.InDelta(t, 2, r.Lat, 1e-9, "expected exact match on Flüh, got exact=%v r=%v", exact, r)
 	r, exact = pickResult(results, "Nowhere")
-	if exact || r.Lat != 1 {
-		t.Errorf("expected first-result fallback, got exact=%v r=%v", exact, r)
-	}
+	assert.False(t, exact, "expected first-result fallback, got exact=%v r=%v", exact, r)
+	assert.InDelta(t, 1, r.Lat, 1e-9, "expected first-result fallback, got exact=%v r=%v", exact, r)
 }
 
 func TestLocateRetriesAndCaches(t *testing.T) {
@@ -64,9 +66,8 @@ func TestLocateRetriesAndCaches(t *testing.T) {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
-		if got := r.URL.Query().Get("searchText"); got != "4112" {
-			t.Errorf("unexpected searchText %q", got)
-		}
+		got := r.URL.Query().Get("searchText")
+		assert.Equal(t, "4112", got)
 		body := fmt.Sprintf(`{"results":[{"attrs":{"lat":47.48,"lon":7.51,"label":%q}}]}`, fluhLabel)
 		_, _ = w.Write([]byte(body))
 	}))
@@ -75,31 +76,18 @@ func TestLocateRetriesAndCaches(t *testing.T) {
 	cachePath := filepath.Join(t.TempDir(), "cache.json")
 	c := newGeoClient(srv.URL, cachePath, 0)
 	res, err := c.locate("4112")
-	if err != nil {
-		t.Fatalf("locate: %v", err)
-	}
-	if len(res) != 1 || res[0].Lat != 47.48 {
-		t.Fatalf("unexpected results %v", res)
-	}
-	if calls != 2 {
-		t.Fatalf("expected 1 retry (2 calls), got %d", calls)
-	}
-	if err := c.saveCache(); err != nil {
-		t.Fatalf("saveCache: %v", err)
-	}
+	require.NoError(t, err, "locate")
+	require.Len(t, res, 1)
+	require.InDelta(t, 47.48, res[0].Lat, 1e-9)
+	require.Equal(t, 2, calls)
+	require.NoError(t, c.saveCache(), "saveCache")
 
 	// a fresh client with the same cache file must not hit the network
 	c2 := newGeoClient(srv.URL, cachePath, 0)
-	res2, err := c2.locate("4112")
-	if err != nil {
-		t.Fatalf("locate from cache: %v", err)
-	}
-	if len(res2) != 1 || res2[0].Label != fluhLabel {
-		t.Fatalf("unexpected cached results %v", res2)
-	}
-	if calls != 2 {
-		t.Fatalf("cache miss: server was called again (%d calls)", calls)
-	}
+	res2 := must.OK(c2.locate("4112"))(t, "locate from cache")
+	require.Len(t, res2, 1)
+	require.Equal(t, fluhLabel, res2[0].Label)
+	require.Equal(t, 2, calls)
 }
 
 func TestLocateNonRetryableStatus(t *testing.T) {
@@ -111,10 +99,7 @@ func TestLocateNonRetryableStatus(t *testing.T) {
 	defer srv.Close()
 
 	c := newGeoClient(srv.URL, "", 0)
-	if _, err := c.locate("4112"); err == nil {
-		t.Fatal("expected error on 400")
-	}
-	if calls != 1 {
-		t.Fatalf("400 must not be retried, got %d calls", calls)
-	}
+	_, err := c.locate("4112")
+	require.Error(t, err, "expected error on 400")
+	require.Equal(t, 1, calls)
 }

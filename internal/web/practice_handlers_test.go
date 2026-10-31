@@ -9,6 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -240,21 +243,15 @@ func TestPracticeLogRoutes(t *testing.T) {
 			resp := api.Do(tc.method, tc.path, args...)
 			body := resp.Body.String()
 
-			if resp.Code != tc.status {
-				t.Fatalf("status = %d, want %d: %s", resp.Code, tc.status, body)
-			}
+			require.Equal(t, tc.status, resp.Code, "status = %d, want %d: %s", resp.Code, tc.status, body)
 			if tc.problem != "" {
 				var problem huma.ErrorModel
-				if err := json.Unmarshal([]byte(body), &problem); err != nil {
-					t.Fatalf("not a problem body: %s", body)
-				}
+				require.NoError(t, json.Unmarshal([]byte(body), &problem))
 				var where []string
 				for _, d := range problem.Errors {
 					where = append(where, d.Location)
 				}
-				if !strings.Contains(strings.Join(where, " "), tc.problem) {
-					t.Errorf("errors are at %v, want one at %s: %s", where, tc.problem, body)
-				}
+				assert.Contains(t, strings.Join(where, " "), tc.problem, "errors are at %v, want one at %s: %s", where, tc.problem, body)
 			}
 
 			switch {
@@ -264,22 +261,18 @@ func TestPracticeLogRoutes(t *testing.T) {
 				t.Fatalf("calls = %+v, want one %s", logs.calls, tc.call.method)
 			case tc.call != nil:
 				got, want := logs.calls[0], *tc.call
-				if got.method != want.method || got.id != want.id || got.limit != want.limit {
-					t.Errorf("called %s(id %v, limit %d), want %s(id %v, limit %d)",
-						got.method, got.id, got.limit, want.method, want.id, want.limit)
-				}
-				if got.owner != testUser {
-					t.Errorf("called for owner %v, want the signed-in user", got.owner)
-				}
+				assert.Equal(t, want.method, got.method, "called %s(id %v, limit %d), want %s(id %v, limit %d)", got.method, got.id, got.limit, want.method, want.id, want.limit)
+				assert.Equal(t, want.id, got.id, "called %s(id %v, limit %d), want %s(id %v, limit %d)", got.method, got.id, got.limit, want.method, want.id, want.limit)
+				assert.Equal(t, want.limit, got.limit, "called %s(id %v, limit %d), want %s(id %v, limit %d)", got.method, got.id, got.limit, want.method, want.id, want.limit)
+				assert.Equal(t, testUser, got.owner)
 				// A default bound is a day from when the request ran, not
 				// from when the case was written down.
 				for _, b := range []struct {
 					name      string
 					got, want time.Time
 				}{{"after", got.after, want.after}, {"before", got.before, want.before}} {
-					if d := b.got.Sub(b.want).Abs(); d > time.Minute {
-						t.Errorf("%s = %v, want %v", b.name, b.got, b.want)
-					}
+					d := b.got.Sub(b.want).Abs()
+					assert.LessOrEqual(t, d, time.Minute, "%s = %v, want %v", b.name, b.got, b.want)
 				}
 			}
 		})
@@ -294,28 +287,22 @@ func TestCreateLogReadsTheBody(t *testing.T) {
 		"id": testLog, "trickId": testTrick, "metric": "duration", "grain": "summary",
 		"attempts": 3, "sumValue": 90, "performedAt": "2026-10-01T14:00:00+02:00", "side": "left",
 	})
-	if resp.Code != http.StatusCreated {
-		t.Fatalf("status = %d: %s", resp.Code, resp.Body.String())
-	}
+	require.Equal(t, http.StatusCreated, resp.Code, "status = %d: %s", resp.Code, resp.Body.String())
 	p := logs.calls[0].create
-	if p.TrickID != mustID(testTrick) || p.SessionID.Valid {
-		t.Errorf("trick %v, session %v; want %s and none", p.TrickID, p.SessionID, testTrick)
-	}
-	if want := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC); !p.PerformedAt.Equal(want) {
-		t.Errorf("performedAt = %v, want %v", p.PerformedAt, want)
-	}
-	if p.Metric != dbgen.MetricDuration || p.Attempts != 3 || *p.SumValue != 90 || p.Side.HandSide != dbgen.HandSideLeft {
-		t.Errorf("params = %+v", p)
-	}
+	assert.Equal(t, mustID(testTrick), p.TrickID, "trick %v, session %v; want %s and none", p.TrickID, p.SessionID, testTrick)
+	assert.False(t, p.SessionID.Valid, "trick %v, session %v; want %s and none", p.TrickID, p.SessionID, testTrick)
+	want := time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
+	assert.True(t, p.PerformedAt.Equal(want))
+	assert.Equal(t, dbgen.MetricDuration, p.Metric)
+	assert.EqualValues(t, 3, p.Attempts)
+	assert.InDelta(t, 90, *p.SumValue, 1e-9)
+	assert.Equal(t, dbgen.HandSideLeft, p.Side.HandSide)
 	// The body renders the log the service returned, its absent session
 	// as null.
 	var body map[string]any
-	if err := json.Unmarshal(resp.Body.Bytes(), &body); err != nil {
-		t.Fatal(err)
-	}
-	if body["id"] != testLog || body["sessionId"] != nil {
-		t.Errorf("body = %v", body)
-	}
+	require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &body))
+	assert.Equal(t, testLog, body["id"])
+	assert.Nil(t, body["sessionId"])
 }
 
 // TestCurrentUserWithoutAuthPanics checks the wiring mistake currentUser
@@ -323,9 +310,7 @@ func TestCreateLogReadsTheBody(t *testing.T) {
 // no requireAuth.
 func TestCurrentUserWithoutAuthPanics(t *testing.T) {
 	defer func() {
-		if recover() == nil {
-			t.Error("currentUser returned without a user in the context")
-		}
+		assert.NotNil(t, recover(), "currentUser returned without a user in the context")
 	}()
 	currentUser(context.Background())
 }

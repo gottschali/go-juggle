@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 )
 
@@ -19,12 +21,9 @@ func TestNextScheduleFirstGrade(t *testing.T) {
 		{dbgen.ReviewGradeEasy, 4},
 	} {
 		got := NextSchedule(nil, tc.grade, now)
-		if got.IntervalDays != tc.days {
-			t.Errorf("first %s interval = %d days, want %d", tc.grade, got.IntervalDays, tc.days)
-		}
-		if want := now.AddDate(0, 0, int(tc.days)); !got.DueAt.Equal(want) {
-			t.Errorf("first %s due %v, want %v", tc.grade, got.DueAt, want)
-		}
+		assert.Equal(t, tc.days, got.IntervalDays, "first %s interval = %d days, want %d", tc.grade, got.IntervalDays, tc.days)
+		want := now.AddDate(0, 0, int(tc.days))
+		assert.True(t, got.DueAt.Equal(want), "first %s due %v, want %v", tc.grade, got.DueAt, want)
 	}
 }
 
@@ -36,37 +35,25 @@ func TestNextScheduleGrows(t *testing.T) {
 	if good.IntervalDays != 25 { // 10 * 2.5
 		t.Errorf("good interval = %d, want 25", good.IntervalDays)
 	}
-	if good.Ease != defaultEase {
-		t.Errorf("good ease = %v, want it unchanged at %v", good.Ease, defaultEase)
-	}
+	assert.InDelta(t, defaultEase, good.Ease, 1e-9)
 
 	hard := NextSchedule(current, dbgen.ReviewGradeHard, now)
 	if hard.IntervalDays != 12 { // 10 * 1.2, not the ease
 		t.Errorf("hard interval = %d, want 12", hard.IntervalDays)
 	}
-	if hard.Ease >= defaultEase {
-		t.Errorf("hard ease = %v, want it below %v", hard.Ease, defaultEase)
-	}
+	assert.Less(t, hard.Ease, defaultEase)
 
 	easy := NextSchedule(current, dbgen.ReviewGradeEasy, now)
-	if easy.IntervalDays <= good.IntervalDays {
-		t.Errorf("easy interval = %d, want more than good's %d", easy.IntervalDays, good.IntervalDays)
-	}
+	assert.Greater(t, easy.IntervalDays, good.IntervalDays)
 }
 
 func TestNextScheduleFailResets(t *testing.T) {
 	now := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)
 	current := &ReviewSchedule{IntervalDays: 60, Ease: defaultEase, Lapses: 1}
 	got := NextSchedule(current, dbgen.ReviewGradeFail, now)
-	if got.IntervalDays != 1 {
-		t.Errorf("fail interval = %d, want 1", got.IntervalDays)
-	}
-	if got.Lapses != 2 {
-		t.Errorf("fail lapses = %d, want 2", got.Lapses)
-	}
-	if got.Ease >= defaultEase {
-		t.Errorf("fail ease = %v, want it below %v", got.Ease, defaultEase)
-	}
+	assert.EqualValues(t, 1, got.IntervalDays)
+	assert.EqualValues(t, 2, got.Lapses)
+	assert.Less(t, got.Ease, defaultEase)
 }
 
 func TestNextScheduleEaseFloorAndCeiling(t *testing.T) {
@@ -76,26 +63,20 @@ func TestNextScheduleEaseFloorAndCeiling(t *testing.T) {
 		next := NextSchedule(s, dbgen.ReviewGradeFail, now)
 		s = &next
 	}
-	if s.Ease < minEase {
-		t.Errorf("ease after ten fails = %v, want no lower than %v", s.Ease, minEase)
-	}
+	assert.GreaterOrEqual(t, s.Ease, minEase)
 	s = &ReviewSchedule{IntervalDays: 3, Ease: defaultEase}
 	for range 10 {
 		next := NextSchedule(s, dbgen.ReviewGradeEasy, now)
 		s = &next
 	}
-	if s.Ease > maxEase {
-		t.Errorf("ease after ten easies = %v, want no higher than %v", s.Ease, maxEase)
-	}
+	assert.LessOrEqual(t, s.Ease, maxEase)
 }
 
 func TestNextScheduleCapsTheInterval(t *testing.T) {
 	now := time.Now()
 	s := &ReviewSchedule{IntervalDays: maxIntervalDays, Ease: defaultEase}
 	got := NextSchedule(s, dbgen.ReviewGradeEasy, now)
-	if got.IntervalDays != maxIntervalDays {
-		t.Errorf("interval = %d, want it capped at %d", got.IntervalDays, maxIntervalDays)
-	}
+	assert.EqualValues(t, maxIntervalDays, got.IntervalDays)
 }
 
 // A pass must always move the trick further out, even when rounding
@@ -104,9 +85,7 @@ func TestNextScheduleAlwaysAdvancesOnAPass(t *testing.T) {
 	now := time.Now()
 	s := &ReviewSchedule{IntervalDays: 1, Ease: minEase}
 	got := NextSchedule(s, dbgen.ReviewGradeHard, now)
-	if got.IntervalDays <= s.IntervalDays {
-		t.Errorf("hard on a 1-day interval = %d, want more than 1", got.IntervalDays)
-	}
+	assert.Greater(t, got.IntervalDays, s.IntervalDays)
 }
 
 // A snooze writes a due date and no interval; grading such a trick has
@@ -115,9 +94,8 @@ func TestNextScheduleIgnoresASnoozeOnlyRow(t *testing.T) {
 	now := time.Now()
 	snoozed := &ReviewSchedule{IntervalDays: 0, Ease: 0, DueAt: now.AddDate(0, 0, 30)}
 	got := NextSchedule(snoozed, dbgen.ReviewGradeGood, now)
-	if got.IntervalDays != 2 || got.Ease != defaultEase {
-		t.Errorf("grading a snoozed trick = %d days at ease %v, want 2 days at %v", got.IntervalDays, got.Ease, defaultEase)
-	}
+	assert.EqualValues(t, 2, got.IntervalDays, "grading a snoozed trick = %d days at ease %v, want 2 days at %v", got.IntervalDays, got.Ease, defaultEase)
+	assert.InDelta(t, defaultEase, got.Ease, 1e-9, "grading a snoozed trick = %d days at ease %v, want 2 days at %v", got.IntervalDays, got.Ease, defaultEase)
 }
 
 func TestGradeFor(t *testing.T) {
@@ -145,8 +123,7 @@ func TestGradeFor(t *testing.T) {
 		{"a short warmup", 120, 600, dbgen.CriterionStatTotal, dbgen.ComparatorGte, dbgen.ReviewGradeFail},
 		{"within the time budget", 300, 900, dbgen.CriterionStatTotal, dbgen.ComparatorLte, dbgen.ReviewGradeGood},
 	} {
-		if got := GradeFor(tc.achieved, tc.target, tc.stat, tc.comparator); got != tc.want {
-			t.Errorf("%s: GradeFor(%v, %v, %s) = %s, want %s", tc.name, tc.achieved, tc.target, tc.stat, got, tc.want)
-		}
+		got := GradeFor(tc.achieved, tc.target, tc.stat, tc.comparator)
+		assert.Equal(t, tc.want, got, "%s: GradeFor(%v, %v, %s) = %s, want %s", tc.name, tc.achieved, tc.target, tc.stat, got, tc.want)
 	}
 }

@@ -3,7 +3,10 @@ package service
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -20,84 +23,52 @@ func TestSessionStatsValue(t *testing.T) {
 		{dbgen.CriterionStatTotal, 300},
 		{dbgen.CriterionStatCount, 12},
 	} {
-		if got := stats.Value(tc.stat); got != tc.want {
-			t.Errorf("Value(%s) = %v, want %v", tc.stat, got, tc.want)
-		}
+		got := stats.Value(tc.stat)
+		assert.InDelta(t, tc.want, got, 1e-9, "Value(%s) = %v, want %v", tc.stat, got, tc.want)
 	}
 }
 
 func TestEvaluateGateTarget(t *testing.T) {
 	// "10 attempts at 5 ball", with four of them logged.
 	p := EvaluateGate(4, 10, dbgen.ComparatorGte)
-	if p.Limit {
-		t.Error("a gte bar is a target, not a limit")
-	}
-	if p.Met || p.Done() {
-		t.Error("four of ten attempts should leave the entry open")
-	}
-	if p.Remaining != 6 {
-		t.Errorf("remaining = %v, want 6", p.Remaining)
-	}
+	assert.False(t, p.Limit, "a gte bar is a target, not a limit")
+	assert.False(t, p.Met, "four of ten attempts should leave the entry open")
+	assert.False(t, p.Done(), "four of ten attempts should leave the entry open")
+	assert.InDelta(t, 6, p.Remaining, 1e-9)
 
 	// The tenth attempt ticks it off by itself.
 	p = EvaluateGate(10, 10, dbgen.ComparatorGte)
-	if !p.Met || !p.Done() {
-		t.Error("reaching a target should tick the entry off")
-	}
-	if p.Breached {
-		t.Error("a target cannot be breached")
-	}
-	if p.Remaining != 0 {
-		t.Errorf("remaining = %v, want 0", p.Remaining)
-	}
+	assert.True(t, p.Met, "reaching a target should tick the entry off")
+	assert.True(t, p.Done(), "reaching a target should tick the entry off")
+	assert.False(t, p.Breached, "a target cannot be breached")
+	assert.InDelta(t, 0, p.Remaining, 1e-9)
 }
 
 func TestEvaluateGateLimit(t *testing.T) {
 	// "at most 15 minutes of 7 ball", five minutes in.
 	p := EvaluateGate(300, 900, dbgen.ComparatorLte)
-	if !p.Limit {
-		t.Error("an lte bar is a limit")
-	}
-	if !p.Met {
-		t.Error("a budget not yet spent is being respected")
-	}
-	if p.Breached {
-		t.Error("five of fifteen minutes is not a breach")
-	}
-	if p.Remaining != 600 {
-		t.Errorf("remaining = %v, want 600 seconds of budget left", p.Remaining)
-	}
+	assert.True(t, p.Limit, "an lte bar is a limit")
+	assert.True(t, p.Met, "a budget not yet spent is being respected")
+	assert.False(t, p.Breached, "five of fifteen minutes is not a breach")
+	assert.InDelta(t, 600, p.Remaining, 1e-9, 1e-9)
 	// The whole point of the split: a limit is satisfied from the start,
 	// so without it the entry would tick itself off before any practice.
-	if p.Done() {
-		t.Error("respecting a limit is not finishing the entry")
-	}
+	assert.False(t, p.Done(), "respecting a limit is not finishing the entry")
 
 	// Sixteen minutes: over budget.
 	p = EvaluateGate(960, 900, dbgen.ComparatorLte)
-	if p.Met || !p.Breached {
-		t.Error("crossing a limit should breach it")
-	}
-	if p.Remaining != 0 {
-		t.Errorf("remaining = %v, want no budget left", p.Remaining)
-	}
-	if p.Done() {
-		t.Error("a breached limit still is not Done -- it is over, not achieved")
-	}
+	assert.False(t, p.Met, "crossing a limit should breach it")
+	assert.True(t, p.Breached, "crossing a limit should breach it")
+	assert.InDelta(t, 0, p.Remaining, 1e-9, 1e-9)
+	assert.False(t, p.Done(), "a breached limit still is not Done -- it is over, not achieved")
 }
 
 func TestEvaluateGateEmptySession(t *testing.T) {
 	// Nothing logged yet. A target is open; a limit is untouched, which
 	// is the asymmetry Done() exists for.
-	if EvaluateGate(0, 600, dbgen.ComparatorGte).Done() {
-		t.Error("an untouched target should not be done")
-	}
-	if EvaluateGate(0, 900, dbgen.ComparatorLte).Done() {
-		t.Error("an untouched limit should not be done either")
-	}
-	if !EvaluateGate(0, 900, dbgen.ComparatorLte).Met {
-		t.Error("an untouched limit is being respected")
-	}
+	assert.False(t, EvaluateGate(0, 600, dbgen.ComparatorGte).Done(), "an untouched target should not be done")
+	assert.False(t, EvaluateGate(0, 900, dbgen.ComparatorLte).Done(), "an untouched limit should not be done either")
+	assert.True(t, EvaluateGate(0, 900, dbgen.ComparatorLte).Met, "an untouched limit is being respected")
 }
 
 func TestIsVolume(t *testing.T) {
@@ -107,18 +78,16 @@ func TestIsVolume(t *testing.T) {
 		dbgen.CriterionStatTotal: true,
 		dbgen.CriterionStatCount: true,
 	} {
-		if got := IsVolume(stat); got != want {
-			t.Errorf("IsVolume(%s) = %v, want %v", stat, got, want)
-		}
+		got := IsVolume(stat)
+		assert.Equal(t, want, got, "IsVolume(%s) = %v, want %v", stat, got, want)
 	}
 }
 
 func TestRingsAt(t *testing.T) {
 	// Ten minutes of 4 ball, then ring so the warmup ends.
 	at, ok := RingsAt(dbgen.MetricDuration, dbgen.CriterionStatTotal, true, 600)
-	if !ok || at != 600 {
-		t.Errorf("RingsAt for a duration gate = (%v, %v), want (600, true)", at, ok)
-	}
+	assert.True(t, ok, "RingsAt for a duration gate = (%v, %v), want (600, true)", at, ok)
+	assert.InDelta(t, 600, at, 1e-9, "RingsAt for a duration gate = (%v, %v), want (600, true)", at, ok)
 
 	for _, tc := range []struct {
 		name   string
@@ -130,9 +99,8 @@ func TestRingsAt(t *testing.T) {
 		{"catches cannot be predicted from the clock", dbgen.MetricCatches, dbgen.CriterionStatCount, true},
 		{"a single run is a stopwatch, not a gate", dbgen.MetricDuration, dbgen.CriterionStatBest, true},
 	} {
-		if _, ok := RingsAt(tc.metric, tc.stat, tc.alarm, 600); ok {
-			t.Errorf("%s: should not ring", tc.name)
-		}
+		_, ok := RingsAt(tc.metric, tc.stat, tc.alarm, 600)
+		assert.False(t, ok, "%s: should not ring", tc.name)
 	}
 }
 
@@ -143,10 +111,7 @@ func TestSessionValueFoldsSides(t *testing.T) {
 	trick := pgtype.UUID{Bytes: [16]byte{1}, Valid: true}
 	other := pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
 	num := func(f float64) pgtype.Numeric {
-		n, err := numericFromFloat64(f)
-		if err != nil {
-			t.Fatalf("numericFromFloat64(%v): %v", f, err)
-		}
+		n := must.OK(numericFromFloat64(f))(t, "numericFromFloat64(%v)", f)
 		return n
 	}
 	left := dbgen.NullHandSide{HandSide: dbgen.HandSideLeft, Valid: true}
@@ -183,15 +148,12 @@ func TestSessionValueFoldsSides(t *testing.T) {
 			t.Errorf("%s: nothing read", tc.name)
 			continue
 		}
-		if got != tc.want {
-			t.Errorf("%s = %v, want %v", tc.name, got, tc.want)
-		}
+		assert.InDelta(t, tc.want, got, 1e-9, "%s = %v, want %v", tc.name, got, tc.want)
 	}
 
 	// Nothing logged in the bar's metric is "not in this bar's terms",
 	// which grading must not read as a miss.
 	empty := Bar{Metric: dbgen.MetricCatches, Stat: dbgen.CriterionStatBest, Comparator: dbgen.ComparatorGte, Target: 50}
-	if _, read := sessionValue(nil, trick, empty); read {
-		t.Error("an empty session should read nothing")
-	}
+	_, read := sessionValue(nil, trick, empty)
+	assert.False(t, read, "an empty session should read nothing")
 }

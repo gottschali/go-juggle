@@ -2,9 +2,13 @@ package siteswap
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 func TestGenerateVanilla(t *testing.T) {
@@ -109,13 +113,9 @@ func TestGenerateVanilla(t *testing.T) {
 			if err != nil {
 				t.Logf("Generate(%d, %d, %d) returned error: %v", tt.props, tt.period, tt.maxHeight, err)
 			}
-			if slices.CompareFunc(res, tt.expected, compareVanilla) != 0 {
-				t.Errorf("expected siteswaps %v generated: %v", tt.expected, res)
-			}
+			assert.Equal(t, 0, slices.CompareFunc(res, tt.expected, compareVanilla))
 			expectedCount := generateNum(uint(tt.props), uint(tt.period), tt.maxHeight)
-			if len(res) != expectedCount {
-				t.Errorf("expected %d siteswaps, got %d", expectedCount, len(res))
-			}
+			assert.Len(t, res, expectedCount)
 		})
 	}
 }
@@ -161,17 +161,12 @@ func TestGenerateLiftMatchesGenerate(t *testing.T) {
 		got := rotationClassKeys(gotSwaps)
 		// each rotation class must be emitted exactly once
 		for k, c := range got {
-			if c != 1 {
-				t.Errorf("generateLift emitted class %s %d times", k, c)
-			}
+			assert.Equal(t, 1, c, "generateLift emitted class %s %d times", k, c)
 		}
-		if !maps.Equal(got, rotationClassKeys(wantSwaps)) {
-			t.Errorf("generateLift classes %v != generate classes %v", got, rotationClassKeys(wantSwaps))
-		}
+		assert.Equal(t, rotationClassKeys(wantSwaps), got)
 		// representatives must match generate exactly, not just up to rotation
-		if w, g := sortedNotations(wantSwaps), sortedNotations(gotSwaps); !slices.Equal(w, g) {
-			t.Errorf("generateLift notations %v != generate %v", g, w)
-		}
+		w, g := sortedNotations(wantSwaps), sortedNotations(gotSwaps)
+		assert.Equal(t, g, w)
 	}
 
 	for props := uint(1); props <= 4; props++ {
@@ -242,25 +237,18 @@ func TestGenerateMonorbs(t *testing.T) {
 		gotSwaps := generateMonorbs(props, period, allowed, nil)
 		got := rotationClassKeys(gotSwaps)
 		// representatives must match the single-orbit members of generate exactly
-		if w, g := sortedNotations(wantSwaps), sortedNotations(gotSwaps); !slices.Equal(w, g) {
-			t.Errorf("generateMonorbs notations %v != single-orbit members of generate %v", g, w)
-		}
+		w, g := sortedNotations(wantSwaps), sortedNotations(gotSwaps)
+		assert.Equal(t, g, w)
 		for k, c := range got {
-			if c != 1 {
-				t.Errorf("generateMonorbs emitted class %s %d times", k, c)
-			}
+			assert.Equal(t, 1, c, "generateMonorbs emitted class %s %d times", k, c)
 		}
 		for _, s := range gotSwaps {
-			if c := landingCyclesOf(s); c != 1 {
-				t.Errorf("generateMonorbs produced %v with %d landing cycles", s, c)
-			}
-			if shapes := distinctOrbitShapes(s); shapes != 1 {
-				t.Errorf("generateMonorbs produced %v with %d distinct Orbits() shapes", s, shapes)
-			}
+			c := landingCyclesOf(s)
+			assert.Equal(t, 1, c, "generateMonorbs produced %v with %d landing cycles", s, c)
+			shapes := distinctOrbitShapes(s)
+			assert.Equal(t, 1, shapes)
 		}
-		if !maps.Equal(got, want) {
-			t.Errorf("generateMonorbs classes %v != single-orbit members of generate %v", got, want)
-		}
+		assert.Equal(t, want, got)
 	}
 
 	for props := uint(1); props <= 4; props++ {
@@ -294,22 +282,16 @@ func TestWithSingleOrbit(t *testing.T) {
 			maxH := Height(props * period)
 			t.Run(fmt.Sprintf("props=%d,period=%d", props, period), func(t *testing.T) {
 				all, err := NewGenerator(props, period, maxH).Generate()
-				if err != nil {
-					t.Fatal(err)
-				}
+				require.NoError(t, err)
 				var want []*VanillaSiteswap
 				for _, s := range all {
 					if s.IsSingleOrbit() {
 						want = append(want, s)
 					}
 				}
-				got, err := NewGenerator(props, period, maxH).WithSingleOrbit().Generate()
-				if err != nil {
-					t.Fatal(err)
-				}
-				if w, g := sortedNotations(want), sortedNotations(got); !slices.Equal(w, g) {
-					t.Errorf("WithSingleOrbit().Generate() = %v; want single-orbit members %v", g, w)
-				}
+				got := must.OK(NewGenerator(props, period, maxH).WithSingleOrbit().Generate())(t)
+				w, g := sortedNotations(want), sortedNotations(got)
+				assert.Equal(t, g, w)
 			})
 		}
 	}
@@ -377,9 +359,7 @@ func TestGenerateNumPeriods(t *testing.T) {
 		for period := 1; period <= len(tt.expectedNums); period++ {
 			maxHeight := Height(tt.props * uint(period))
 			num := generateNum(tt.props, uint(period), maxHeight)
-			if num != tt.expectedNums[period-1] {
-				t.Errorf("generateNum(%d, %d, %d) = %d; want %d", tt.props, period, maxHeight, num, tt.expectedNums[period-1])
-			}
+			assert.Equal(t, tt.expectedNums[period-1], num, "generateNum(%d, %d, %d) = %d; want %d", tt.props, period, maxHeight, num, tt.expectedNums[period-1])
 		}
 	}
 }
@@ -411,10 +391,7 @@ func TestGenerateNumMaxHeight(t *testing.T) {
 	for _, tt := range tests {
 		for maxHeight := 1; maxHeight <= len(tt.expectedNums); maxHeight++ {
 			num := generateNum(tt.props, tt.period, Height(maxHeight))
-			if num != tt.expectedNums[maxHeight-1] {
-				t.Errorf("generateNum(%d, %d, %d) = %d; want %d",
-					tt.props, tt.period, Height(maxHeight), num, tt.expectedNums[maxHeight-1])
-			}
+			assert.Equal(t, tt.expectedNums[maxHeight-1], num, "generateNum(%d, %d, %d) = %d; want %d", tt.props, tt.period, Height(maxHeight), num, tt.expectedNums[maxHeight-1])
 		}
 	}
 }
@@ -460,9 +437,7 @@ func TestGenerateNumBall(t *testing.T) {
 		for props := uint(1); props <= uint(len(tt.expectedNums)); props++ {
 			maxHeight := Height(props * tt.period)
 			num := generateNum(props, tt.period, maxHeight)
-			if num != tt.expectedNums[props-1] {
-				t.Errorf("generateNum(%d, %d, %d) = %d; want %d", props, tt.period, maxHeight, num, tt.expectedNums[props-1])
-			}
+			assert.Equal(t, tt.expectedNums[props-1], num, "generateNum(%d, %d, %d) = %d; want %d", props, tt.period, maxHeight, num, tt.expectedNums[props-1])
 		}
 	}
 }
@@ -522,9 +497,7 @@ func TestGenerateMultiplexSequence(t *testing.T) {
 			for period, expectedLen := range tc.expectedLens {
 				t.Run(fmt.Sprintf("period=%d", period), func(t *testing.T) {
 					res := GenerateMultiplexSequence(tc.start, tc.end, uint(period), tc.multiplex)
-					if len(res) != expectedLen {
-						t.Errorf("expected %d multiplex siteswaps, got %d", expectedLen, len(res))
-					}
+					assert.Len(t, res, expectedLen)
 				})
 			}
 		})
@@ -571,9 +544,7 @@ func TestGenerateMultiplex(t *testing.T) {
 				t.Run(fmt.Sprintf("period=%d", period), func(t *testing.T) {
 					maxHeight := Height(tc.props * uint(period))
 					res := GenerateMultiplex(tc.props, uint(period), maxHeight, tc.multiplex, nil)
-					if len(res) != expectedLen {
-						t.Errorf("expected %d multiplex siteswaps, got %d", expectedLen, len(res))
-					}
+					assert.Len(t, res, expectedLen)
 				})
 			}
 		})
@@ -597,28 +568,18 @@ func TestGeneratorWithPatternFunc(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			want, err := tt.gen.Generate()
-			if err != nil {
-				t.Fatalf("Generate(): %v", err)
-			}
+			require.NoError(t, err, "Generate()")
 			var got []*VanillaSiteswap
-			res, err := tt.gen.WithPatternFunc(func(s *VanillaSiteswap) bool {
+			res := must.OK(tt.gen.WithPatternFunc(func(s *VanillaSiteswap) bool {
 				got = append(got, s)
 				return true
-			}).Generate()
-			if err != nil {
-				t.Fatalf("Generate() with a pattern func: %v", err)
-			}
-			if len(res) != 0 {
-				t.Errorf("Generate() returned %d patterns although they were streamed", len(res))
-			}
+			}).Generate())(t, "Generate() with a pattern func")
+			assert.Empty(t, res)
 			wantNotations := notationsOfPatterns(want)
 			gotNotations := notationsOfPatterns(got)
 			slices.Sort(wantNotations)
 			slices.Sort(gotNotations)
-			if !slices.Equal(wantNotations, gotNotations) {
-				t.Errorf("streamed patterns differ:\n want %v\n  got %v",
-					wantNotations, gotNotations)
-			}
+			assert.Equal(t, wantNotations, gotNotations)
 		})
 	}
 }
@@ -627,24 +588,19 @@ func TestGeneratorWithPatternFunc(t *testing.T) {
 func TestGeneratorPatternFuncStops(t *testing.T) {
 	const want = 5
 	var got int
-	if _, err := NewGenerator(3, 1, 7).WithPeriodRange(1, 6).WithPatternFunc(
+	must.OK(NewGenerator(3, 1, 7).WithPeriodRange(1, 6).WithPatternFunc(
 		func(*VanillaSiteswap) bool {
 			got++
 			return got < want
 		},
-	).Generate(); err != nil {
-		t.Fatalf("Generate(): %v", err)
-	}
-	if got != want {
-		t.Errorf("the callback saw %d patterns after declining at %d", got, want)
-	}
+	).Generate())(t, "Generate()")
+	assert.Equal(t, want, got)
 }
 
 // A generator that cannot run reports the error whether or not it streams.
 func TestGeneratorPatternFuncValidates(t *testing.T) {
-	if _, err := NewGenerator(0, 1, 5).WithPatternFunc(
+	_, err := NewGenerator(0, 1, 5).WithPatternFunc(
 		func(*VanillaSiteswap) bool { return true },
-	).Generate(); err == nil {
-		t.Error("streaming generation accepted 0 props")
-	}
+	).Generate()
+	assert.Error(t, err, "streaming generation accepted 0 props")
 }

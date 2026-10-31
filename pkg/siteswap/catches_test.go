@@ -1,6 +1,12 @@
 package siteswap
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/gottschali/go-juggle/internal/must"
+)
 
 func TestCatchesPerPeriod(t *testing.T) {
 	tests := []struct {
@@ -24,13 +30,8 @@ func TestCatchesPerPeriod(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.notation, func(t *testing.T) {
-			s, err := New(tt.notation)
-			if err != nil {
-				t.Fatalf("New(%q): %v", tt.notation, err)
-			}
-			if s.CatchesPerPeriod != tt.want {
-				t.Errorf("CatchesPerPeriod(%s) = %d, want %d", tt.notation, s.CatchesPerPeriod, tt.want)
-			}
+			s := must.OK(New(tt.notation))(t, "New(%q)", tt.notation)
+			assert.Equal(t, tt.want, s.CatchesPerPeriod, "CatchesPerPeriod(%s) = %d, want %d", tt.notation, s.CatchesPerPeriod, tt.want)
 		})
 	}
 }

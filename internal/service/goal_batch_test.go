@@ -2,10 +2,14 @@ package service
 
 import (
 	"context"
-	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
+	"github.com/stretchr/testify/require"
+
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -18,13 +22,9 @@ func TestGoalBatchService_Set(t *testing.T) {
 	batches := NewGoalBatchService(q, pool)
 
 	cascade, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{Siteswap: "3"})
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+	require.NoError(t, err, "create trick")
 	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{Name: "100 each", Visibility: dbgen.ListVisibilityPrivate})
-	if err != nil {
-		t.Fatalf("create list: %v", err)
-	}
+	require.NoError(t, err, "create list")
 
 	params := GoalBatchParams{
 		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest,
@@ -35,53 +35,40 @@ func TestGoalBatchService_Set(t *testing.T) {
 		},
 	}
 	goals, err := batches.Set(ctx, owner.ID, params)
-	if err != nil {
-		t.Fatalf("Set: %v", err)
-	}
-	if len(goals) != 2 || goals[0].TrickID != cascade.ID {
-		t.Fatalf("goals = %+v, want two, the first on the cascade", goals)
-	}
-	if _, err := tricks.FindForSiteswap(ctx, owner.ID, "441"); err != nil {
-		t.Errorf("the siteswap item should have created a trick for 441: %v", err)
-	}
+	require.NoError(t, err, "Set")
+	require.Len(t, goals, 2)
+	require.Equal(t, cascade.ID, goals[0].TrickID)
+	must.OK(tricks.FindForSiteswap(ctx, owner.ID, "441"))(t, "the siteswap item should have created a trick for 441")
 	view, err := lists.GetReadable(ctx, owner.ID, list.ID)
-	if err != nil || len(view.Goals) != 2 {
-		t.Fatalf("list = %+v, %v; want both goals", view.Goals, err)
-	}
-	if entries, err := lists.Entries(ctx, owner.ID, list.ID); err != nil || len(entries) != 2 {
-		t.Fatalf("list entries = %+v, %v; want the goals' tricks on the list", entries, err)
-	}
+	require.NoError(t, err)
+	require.Len(t, view.Goals, 2, "list = %+v, %v; want both goals", view.Goals, err)
+	entries, err := lists.Entries(ctx, owner.ID, list.ID)
+	require.NoError(t, err)
+	require.Len(t, entries, 2, "list entries = %+v, %v; want the goals' tricks on the list", entries, err)
 
 	// Setting the same goals again reuses them.
 	params.Items[0].ID, params.Items[1].ID = newTestUUID(t), newTestUUID(t)
 	again, err := batches.Set(ctx, owner.ID, params)
-	if err != nil {
-		t.Fatalf("Set again: %v", err)
-	}
-	if again[0].ID != goals[0].ID || again[1].ID != goals[1].ID {
-		t.Errorf("setting equal goals again created new ones")
-	}
-	if all, _ := NewGoalService(q).ListByUser(ctx, owner.ID); len(all) != 2 {
-		t.Errorf("user has %d goals, want 2", len(all))
-	}
+	require.NoError(t, err, "Set again")
+	assert.Equal(t, goals[0].ID, again[0].ID, "setting equal goals again created new ones")
+	assert.Equal(t, goals[1].ID, again[1].ID, "setting equal goals again created new ones")
+	all, _ := NewGoalService(q).ListByUser(ctx, owner.ID)
+	assert.Len(t, all, 2)
 
 	// Someone else's list, or an item without a trick, sets nothing.
 	other := createTestUser(t, q)
-	if _, err := batches.Set(ctx, other.ID, GoalBatchParams{
+	_, err = batches.Set(ctx, other.ID, GoalBatchParams{
 		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest,
 		ListID: list.ID, Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "3", Target: 1}},
-	}); !errors.Is(err, ErrNotFound) {
-		t.Errorf("someone else's list: err = %v, want ErrNotFound", err)
-	}
-	if _, err := batches.Set(ctx, owner.ID, GoalBatchParams{
+	})
+	require.ErrorIs(t, err, ErrNotFound)
+	_, err = batches.Set(ctx, owner.ID, GoalBatchParams{
 		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest,
 		Items: []GoalBatchItem{{ID: newTestUUID(t), Target: 1}, {ID: newTestUUID(t), Siteswap: "531", Target: 1}},
-	}); !errors.Is(err, ErrInvalidBatch) {
-		t.Errorf("item without a trick: err = %v, want ErrInvalidBatch", err)
-	}
-	if _, err := tricks.FindForSiteswap(ctx, owner.ID, "531"); !errors.Is(err, ErrNotFound) {
-		t.Errorf("a failed batch should leave nothing behind: %v", err)
-	}
+	})
+	require.ErrorIs(t, err, ErrInvalidBatch)
+	_, err = tricks.FindForSiteswap(ctx, owner.ID, "531")
+	require.ErrorIs(t, err, ErrNotFound)
 	_ = pgtype.UUID{}
 }
 
@@ -96,16 +83,12 @@ func TestGoalBatchService_SetCustom(t *testing.T) {
 	batches := NewGoalBatchService(q, pool)
 
 	list, err := lists.Create(ctx, owner.ID, newTestUUID(t), ListFields{Name: "PLZ Challenge", Visibility: dbgen.ListVisibilityPrivate})
-	if err != nil {
-		t.Fatalf("create list: %v", err)
-	}
+	require.NoError(t, err, "create list")
 	old, err := batches.Set(ctx, owner.ID, GoalBatchParams{
 		Metric: dbgen.MetricCatches, Stat: dbgen.GoalStatBest, ListID: list.ID,
 		Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "1663", Target: 8}},
 	})
-	if err != nil {
-		t.Fatalf("Set catches: %v", err)
-	}
+	require.NoError(t, err, "Set catches")
 
 	params := GoalBatchParams{
 		ListID:           list.ID,
@@ -116,41 +99,33 @@ func TestGoalBatchService_SetCustom(t *testing.T) {
 		},
 	}
 	goals, err := batches.Set(ctx, owner.ID, params)
-	if err != nil {
-		t.Fatalf("Set custom: %v", err)
-	}
-	if len(goals) != 2 || goals[0].TrickID != old[0].TrickID || goals[1].TrickID != old[0].TrickID {
-		t.Fatalf("custom goals = %+v, want both on the trick the catches goal is on", goals)
-	}
-	if goals[0].Metric.Valid || goals[0].Description.String != "PLZ Challenge 1663" {
-		t.Errorf("goal = %+v, want a custom goal with its text", goals[0])
-	}
-	if same, _ := tricks.SamePattern(ctx, owner.ID, "1663"); len(same) != 1 {
-		t.Errorf("tricks for 1663's pattern = %d, want 1", len(same))
-	}
+	require.NoError(t, err, "Set custom")
+	require.Len(t, goals, 2)
+	require.Equal(t, old[0].TrickID, goals[0].TrickID)
+	require.Equal(t, old[0].TrickID, goals[1].TrickID)
+	assert.False(t, goals[0].Metric.Valid)
+	assert.Equal(t, "PLZ Challenge 1663", goals[0].Description.String)
+	same, _ := tricks.SamePattern(ctx, owner.ID, "1663")
+	assert.Len(t, same, 1)
 	view, err := lists.GetReadable(ctx, owner.ID, list.ID)
-	if err != nil || len(view.Goals) != 2 {
-		t.Fatalf("list goals = %+v, %v; want just the two custom goals", view.Goals, err)
-	}
-	if all, _ := NewGoalService(q).ListByUser(ctx, owner.ID); len(all) != 3 {
-		t.Errorf("user has %d goals, want 3: the replaced one stays on its trick", len(all))
-	}
+	require.NoError(t, err)
+	require.Len(t, view.Goals, 2, "list goals = %+v, %v; want just the two custom goals", view.Goals, err)
+	all, _ := NewGoalService(q).ListByUser(ctx, owner.ID)
+	assert.Len(t, all, 3)
 
 	// Again: the equal custom goals are reused.
 	params.Items[0].ID, params.Items[1].ID = newTestUUID(t), newTestUUID(t)
 	again, err := batches.Set(ctx, owner.ID, params)
-	if err != nil || again[0].ID != goals[0].ID || again[1].ID != goals[1].ID {
-		t.Errorf("setting the custom goals again = %v; want the same goals", err)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, goals[0].ID, again[0].ID, "setting the custom goals again = %v; want the same goals", err)
+	assert.Equal(t, goals[1].ID, again[1].ID, "setting the custom goals again = %v; want the same goals", err)
 
-	if _, err := batches.Set(ctx, owner.ID, GoalBatchParams{
+	_, err = batches.Set(ctx, owner.ID, GoalBatchParams{
 		Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "3"}},
-	}); !errors.Is(err, ErrInvalidGoal) {
-		t.Errorf("custom goal without text: err = %v, want ErrInvalidGoal", err)
-	}
-	if _, err := batches.Set(ctx, owner.ID, GoalBatchParams{
+	})
+	require.ErrorIs(t, err, ErrInvalidGoal)
+	_, err = batches.Set(ctx, owner.ID, GoalBatchParams{
 		ReplaceListGoals: true, Items: []GoalBatchItem{{ID: newTestUUID(t), Siteswap: "3", Description: "x"}},
-	}); !errors.Is(err, ErrInvalidBatch) {
-		t.Errorf("replacing without a list: err = %v, want ErrInvalidBatch", err)
-	}
+	})
+	require.ErrorIs(t, err, ErrInvalidBatch)
 }

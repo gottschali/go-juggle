@@ -9,7 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/gottschali/go-juggle/internal/db/dbtest"
+	"github.com/gottschali/go-juggle/internal/must"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/stdlib"
 )
@@ -29,9 +32,7 @@ func openTestDB(t *testing.T) *sql.DB {
 	t.Helper()
 	sqlDB := stdlib.OpenDBFromPool(dbtest.NewPool(t))
 	t.Cleanup(func() {
-		if err := sqlDB.Close(); err != nil {
-			t.Errorf("close: %v", err)
-		}
+		require.NoError(t, sqlDB.Close(), "close")
 	})
 	return sqlDB
 }
@@ -41,9 +42,7 @@ func openTestDB(t *testing.T) *sql.DB {
 func newUUID(t *testing.T) string {
 	t.Helper()
 	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		t.Fatalf("rand: %v", err)
-	}
+	must.OK(rand.Read(b[:]))(t, "rand")
 	b[6] = (b[6] & 0x0f) | 0x40
 	b[8] = (b[8] & 0x3f) | 0x80
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
@@ -51,16 +50,10 @@ func newUUID(t *testing.T) string {
 
 func wantPgErrorCode(t *testing.T, err error, code string) {
 	t.Helper()
-	if err == nil {
-		t.Fatalf("expected a Postgres error with code %s, got nil", code)
-	}
+	require.Error(t, err, "expected a Postgres error with code %s, got nil", code)
 	var pgErr *pgconn.PgError
-	if !errors.As(err, &pgErr) {
-		t.Fatalf("expected a *pgconn.PgError, got %T: %v", err, err)
-	}
-	if pgErr.Code != code {
-		t.Fatalf("expected Postgres error code %s, got %s (%v)", code, pgErr.Code, err)
-	}
+	require.ErrorAs(t, err, &pgErr)
+	require.Equal(t, code, pgErr.Code, "expected Postgres error code %s, got %s (%v)", code, pgErr.Code, err)
 }
 
 // wantPgConstraint is wantPgErrorCode for an error that must also name the
@@ -70,9 +63,7 @@ func wantPgConstraint(t *testing.T, err error, code, constraint string) {
 	wantPgErrorCode(t, err, code)
 	var pgErr *pgconn.PgError
 	errors.As(err, &pgErr)
-	if pgErr.ConstraintName != constraint {
-		t.Fatalf("expected constraint %s, got %q (%v)", constraint, pgErr.ConstraintName, err)
-	}
+	require.Equal(t, constraint, pgErr.ConstraintName, "expected constraint %s, got %q (%v)", constraint, pgErr.ConstraintName, err)
 }
 
 func createTestUser(t *testing.T, db *sql.DB) string {
@@ -80,58 +71,44 @@ func createTestUser(t *testing.T, db *sql.DB) string {
 	id := newUUID(t)
 	// The username is the UUID's random tail: 'u' and 17 of its hex digits.
 	username := "u" + strings.ReplaceAll(id, "-", "")[15:]
-	if _, err := db.Exec(`INSERT INTO users (id, email, username) VALUES ($1, $2, $3)`, id, id+"@example.test", username); err != nil {
-		t.Fatalf("create user: %v", err)
-	}
+	must.OK(db.Exec(`INSERT INTO users (id, email, username) VALUES ($1, $2, $3)`, id, id+"@example.test", username))(t, "create user")
 	return id
 }
 
 func createTestTrick(t *testing.T, db *sql.DB, owner, name string) string {
 	t.Helper()
 	id, now := newUUID(t), time.Now()
-	_, err := db.Exec(`
+	must.OK(db.Exec(`
 		INSERT INTO tricks (id, owner_id, name, created_at, created_by, updated_at, updated_by)
-		VALUES ($1, $2, $3, $4, $2, $4, $2)`, id, owner, name, now)
-	if err != nil {
-		t.Fatalf("create trick: %v", err)
-	}
+		VALUES ($1, $2, $3, $4, $2, $4, $2)`, id, owner, name, now))(t, "create trick")
 	return id
 }
 
 func createTestSiteswap(t *testing.T, db *sql.DB) string {
 	t.Helper()
 	id := newUUID(t)
-	_, err := db.Exec(`
+	must.OK(db.Exec(`
 		INSERT INTO siteswaps (id, notation, num_props, period, max_throw, is_excited, is_prime, is_multiplex, is_sync,
 			is_passing, multiplex, jugglers, heights, orbits, info, analysis_version)
-		VALUES ($1, $2, 3, 1, 5, $3, $4, $3, $3, $3, 1, 1, '{1,3,5}', '{}', '{}', 1)`, id, "531-"+id, false, true)
-	if err != nil {
-		t.Fatalf("create siteswap: %v", err)
-	}
+		VALUES ($1, $2, 3, 1, 5, $3, $4, $3, $3, $3, 1, 1, '{1,3,5}', '{}', '{}', 1)`, id, "531-"+id, false, true))(t, "create siteswap")
 	return id
 }
 
 func createTestPracticeSession(t *testing.T, db *sql.DB, owner string) string {
 	t.Helper()
 	id, now := newUUID(t), time.Now()
-	_, err := db.Exec(`
+	must.OK(db.Exec(`
 		INSERT INTO practice_session (id, user_id, status, started_at, created_at, created_by, updated_at, updated_by)
-		VALUES ($1, $2, 'active', $3, $3, $2, $3, $2)`, id, owner, now)
-	if err != nil {
-		t.Fatalf("create practice session: %v", err)
-	}
+		VALUES ($1, $2, 'active', $3, $3, $2, $3, $2)`, id, owner, now))(t, "create practice session")
 	return id
 }
 
 func createTestTrickList(t *testing.T, db *sql.DB, owner string) string {
 	t.Helper()
 	id, now := newUUID(t), time.Now()
-	_, err := db.Exec(`
+	must.OK(db.Exec(`
 		INSERT INTO trick_lists (id, user_id, name, created_at, created_by, updated_at, updated_by)
-		VALUES ($1, $2, $3, $4, $2, $4, $2)`, id, owner, "list-"+id, now)
-	if err != nil {
-		t.Fatalf("create trick list: %v", err)
-	}
+		VALUES ($1, $2, $3, $4, $2, $4, $2)`, id, owner, "list-"+id, now))(t, "create trick list")
 	return id
 }
 
@@ -163,10 +140,9 @@ func TestTrickConstraints(t *testing.T) {
 		insert := `
 			INSERT INTO tricks (id, owner_id, name, siteswap_id, created_at, created_by, updated_at, updated_by)
 			VALUES ($1, $2, NULL, $3, $4, $2, $4, $2)`
-		if _, err := db.Exec(insert, newUUID(t), owner, siteswap, now); err != nil {
-			t.Fatalf("create first nameless trick: %v", err)
-		}
 		_, err := db.Exec(insert, newUUID(t), owner, siteswap, now)
+		require.NoError(t, err, "create first nameless trick")
+		_, err = db.Exec(insert, newUUID(t), owner, siteswap, now)
 		wantPgErrorCode(t, err, uniqueViolation)
 	})
 
@@ -213,20 +189,18 @@ func TestTrickListItemConstraints(t *testing.T) {
 
 	t.Run("duplicate (list, trick) rejected", func(t *testing.T) {
 		now := time.Now()
-		if _, err := db.Exec(insertItem, list, trickA, "m", now, owner); err != nil {
-			t.Fatalf("create item: %v", err)
-		}
-		_, err := db.Exec(insertItem, list, trickA, "n", now, owner)
+		_, err := db.Exec(insertItem, list, trickA, "m", now, owner)
+		require.NoError(t, err, "create item")
+		_, err = db.Exec(insertItem, list, trickA, "n", now, owner)
 		wantPgErrorCode(t, err, uniqueViolation)
 	})
 
 	t.Run("duplicate (list, position) among live items rejected", func(t *testing.T) {
 		now := time.Now()
-		if _, err := db.Exec(insertItem, list, trickB, "shared-pos", now, owner); err != nil {
-			t.Fatalf("create item: %v", err)
-		}
+		_, err := db.Exec(insertItem, list, trickB, "shared-pos", now, owner)
+		require.NoError(t, err, "create item")
 		trickC := createTestTrick(t, db, owner, "c")
-		_, err := db.Exec(insertItem, list, trickC, "shared-pos", now, owner)
+		_, err = db.Exec(insertItem, list, trickC, "shared-pos", now, owner)
 		wantPgErrorCode(t, err, uniqueViolation)
 	})
 }
@@ -242,10 +216,9 @@ func TestTagConstraints(t *testing.T) {
 	t.Run("duplicate (owner, name) among live tags rejected", func(t *testing.T) {
 		name := "warmup"
 		now := time.Now()
-		if _, err := db.Exec(insertTag, newUUID(t), owner, name, false, now); err != nil {
-			t.Fatalf("create tag: %v", err)
-		}
 		_, err := db.Exec(insertTag, newUUID(t), owner, name, false, now)
+		require.NoError(t, err, "create tag")
+		_, err = db.Exec(insertTag, newUUID(t), owner, name, false, now)
 		wantPgErrorCode(t, err, uniqueViolation)
 	})
 
@@ -262,27 +235,20 @@ func TestTagConstraints(t *testing.T) {
 		trick := createTestTrick(t, db, owner, "tagtarget")
 		tag := newUUID(t)
 		now := time.Now()
-		if _, err := db.Exec(insertTag, tag, owner, "fav", false, now); err != nil {
-			t.Fatalf("create tag: %v", err)
-		}
+		_, err := db.Exec(insertTag, tag, owner, "fav", false, now)
+		require.NoError(t, err, "create tag")
 
 		addTag := `
 			INSERT INTO trick_tags (trick_id, tag_id, tagged_by, created_at)
 			VALUES ($1, $2, $3, $4)
 			ON CONFLICT (trick_id, tag_id, tagged_by) DO UPDATE
 				SET created_at = EXCLUDED.created_at`
-		if _, err := db.Exec(addTag, trick, tag, owner, now); err != nil {
-			t.Fatalf("first tag assignment: %v", err)
-		}
+		must.OK(db.Exec(addTag, trick, tag, owner, now))(t, "first tag assignment")
 
 		removeTag := `DELETE FROM trick_tags WHERE trick_id = $1 AND tag_id = $2 AND tagged_by = $3`
-		if _, err := db.Exec(removeTag, trick, tag, owner); err != nil {
-			t.Fatalf("remove tag assignment: %v", err)
-		}
+		must.OK(db.Exec(removeTag, trick, tag, owner))(t, "remove tag assignment")
 
-		if _, err := db.Exec(addTag, trick, tag, owner, now); err != nil {
-			t.Fatalf("re-tag after untag should succeed, got: %v", err)
-		}
+		must.OK(db.Exec(addTag, trick, tag, owner, now))(t, "re-tag after untag should succeed, got")
 	})
 }
 
@@ -303,10 +269,9 @@ func TestTrickReferenceConstraints(t *testing.T) {
 
 	t.Run("duplicate (from, to, kind) among live references rejected", func(t *testing.T) {
 		now := time.Now()
-		if _, err := db.Exec(insertRef, newUUID(t), trickA, trickB, "prerequisite", now, owner); err != nil {
-			t.Fatalf("create reference: %v", err)
-		}
 		_, err := db.Exec(insertRef, newUUID(t), trickA, trickB, "prerequisite", now, owner)
+		require.NoError(t, err, "create reference")
+		_, err = db.Exec(insertRef, newUUID(t), trickA, trickB, "prerequisite", now, owner)
 		wantPgErrorCode(t, err, uniqueViolation)
 	})
 }
@@ -340,30 +305,25 @@ func TestPracticeLogConstraints(t *testing.T) {
 
 	t.Run("summary then observation for the same key rejected", func(t *testing.T) {
 		session := createTestPracticeSession(t, db, owner)
-		if _, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "summary", 10, 500.0, 80.0, 20.0, time.Now()); err != nil {
-			t.Fatalf("create summary: %v", err)
-		}
-		_, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "observation", 1, 40.0, 40.0, 40.0, time.Now())
+		_, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "summary", 10, 500.0, 80.0, 20.0, time.Now())
+		require.NoError(t, err, "create summary")
+		_, err = db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "observation", 1, 40.0, 40.0, 40.0, time.Now())
 		wantPgConstraint(t, err, uniqueViolation, "practice_log_grain_conflict")
 	})
 
 	t.Run("observation then summary for the same key rejected", func(t *testing.T) {
 		session := createTestPracticeSession(t, db, owner)
-		if _, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "duration", "observation", 1, 30.0, 30.0, 30.0, time.Now()); err != nil {
-			t.Fatalf("create observation: %v", err)
-		}
-		_, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "duration", "summary", 5, 200.0, 60.0, 20.0, time.Now())
+		_, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "duration", "observation", 1, 30.0, 30.0, 30.0, time.Now())
+		require.NoError(t, err, "create observation")
+		_, err = db.Exec(insertLog, newUUID(t), owner, session, trick, "duration", "summary", 5, 200.0, 60.0, 20.0, time.Now())
 		wantPgConstraint(t, err, uniqueViolation, "practice_log_grain_conflict")
 	})
 
 	t.Run("two observations for the same key succeed", func(t *testing.T) {
 		session := createTestPracticeSession(t, db, owner)
-		if _, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "observation", 1, 40.0, 40.0, 40.0, time.Now()); err != nil {
-			t.Fatalf("first observation: %v", err)
-		}
-		if _, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "observation", 1, 55.0, 55.0, 55.0, time.Now()); err != nil {
-			t.Fatalf("second observation should succeed, got: %v", err)
-		}
+		_, err := db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "observation", 1, 40.0, 40.0, 40.0, time.Now())
+		require.NoError(t, err, "first observation")
+		must.OK(db.Exec(insertLog, newUUID(t), owner, session, trick, "catches", "observation", 1, 55.0, 55.0, 55.0, time.Now()))(t, "second observation should succeed, got")
 	})
 
 	t.Run("log user_id mismatched with session owner rejected", func(t *testing.T) {
@@ -389,10 +349,7 @@ func TestGoalConstraints(t *testing.T) {
 	})
 
 	t.Run("valid goal succeeds", func(t *testing.T) {
-		_, err := db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "best", 100, time.Now())
-		if err != nil {
-			t.Fatalf("expected valid goal to succeed, got: %v", err)
-		}
+		must.OK(db.Exec(insertGoal, newUUID(t), owner, trick, "catches", "best", 100, time.Now()))(t, "expected valid goal to succeed, got")
 	})
 }
 
@@ -412,10 +369,9 @@ func TestTrickLinkConstraints(t *testing.T) {
 
 	t.Run("duplicate (trick, kind, url) rejected", func(t *testing.T) {
 		url := "https://example.com/cascade"
-		if _, err := db.Exec(insertLink, newUUID(t), trick, "media", url, time.Now(), owner); err != nil {
-			t.Fatalf("create link: %v", err)
-		}
 		_, err := db.Exec(insertLink, newUUID(t), trick, "media", url, time.Now(), owner)
+		require.NoError(t, err, "create link")
+		_, err = db.Exec(insertLink, newUUID(t), trick, "media", url, time.Now(), owner)
 		wantPgErrorCode(t, err, uniqueViolation)
 	})
 }
@@ -443,9 +399,8 @@ func TestPracticeSessionTimeConstraints(t *testing.T) {
 	}
 	now := time.Now()
 
-	if err := setTimes(now.Add(-2*time.Hour), now.Add(-time.Hour)); err != nil {
-		t.Fatalf("a valid hour-long session: %v", err)
-	}
+	err := setTimes(now.Add(-2*time.Hour), now.Add(-time.Hour))
+	require.NoError(t, err, "a valid hour-long session")
 	t.Run("ends before it starts", func(t *testing.T) {
 		wantPgErrorCode(t, setTimes(now.Add(-time.Hour), now.Add(-2*time.Hour)), checkViolation)
 	})
@@ -490,28 +445,20 @@ func TestPlanItemConstraints(t *testing.T) {
 	trick := createTestTrick(t, db, owner, "plan")
 
 	t.Run("a bar is all four columns or none", func(t *testing.T) {
-		if err := insertPlanItem(t, db, session, trick, nil, nil, nil, nil, false); err != nil {
-			t.Errorf("an entry with no bar at all should be allowed: %v", err)
-		}
-		if err := insertPlanItem(t, db, session, trick, "catches", "best", "gte", 50, false); err != nil {
-			t.Errorf("a complete bar should be allowed: %v", err)
-		}
-		err := insertPlanItem(t, db, session, trick, "catches", "best", nil, 50, false)
+		err := insertPlanItem(t, db, session, trick, nil, nil, nil, nil, false)
+		require.NoError(t, err, "an entry with no bar at all should be allowed")
+		require.NoError(t, insertPlanItem(t, db, session, trick, "catches", "best", "gte", 50, false), "a complete bar should be allowed")
+		err = insertPlanItem(t, db, session, trick, "catches", "best", nil, 50, false)
 		wantPgErrorCode(t, err, checkViolation)
 	})
 
 	t.Run("the new gates", func(t *testing.T) {
 		// "10 attempts at 5 ball" and "10 minutes of 4 ball".
-		if err := insertPlanItem(t, db, session, trick, "catches", "count", "gte", 10, false); err != nil {
-			t.Errorf("a reps gate should be allowed: %v", err)
-		}
-		if err := insertPlanItem(t, db, session, trick, "duration", "total", "gte", 600, false); err != nil {
-			t.Errorf("a duration gate should be allowed: %v", err)
-		}
+		err := insertPlanItem(t, db, session, trick, "catches", "count", "gte", 10, false)
+		require.NoError(t, err, "a reps gate should be allowed")
+		require.NoError(t, insertPlanItem(t, db, session, trick, "duration", "total", "gte", 600, false), "a duration gate should be allowed")
 		// "at most 15 minutes of 7 ball", ringing when the budget is up.
-		if err := insertPlanItem(t, db, session, trick, "duration", "total", "lte", 900, true); err != nil {
-			t.Errorf("a ringing duration limit should be allowed: %v", err)
-		}
+		require.NoError(t, insertPlanItem(t, db, session, trick, "duration", "total", "lte", 900, true), "a ringing duration limit should be allowed")
 	})
 
 	t.Run("only a duration gate can ring", func(t *testing.T) {
@@ -547,9 +494,7 @@ func TestPracticeSessionUpNextIsUnique(t *testing.T) {
 			VALUES ($1, $2, 'planned', NULL, $3, $2, $3, $2)`, id, owner, now)
 		return err
 	}
-	if err := plan(); err != nil {
-		t.Fatalf("first undated plan: %v", err)
-	}
+	require.NoError(t, plan(), "first undated plan")
 	// "Up next" is the undated planned session, so there is only ever
 	// one: adding a trick to the queue is an upsert, not a new plan.
 	wantPgErrorCode(t, plan(), uniqueViolation)
