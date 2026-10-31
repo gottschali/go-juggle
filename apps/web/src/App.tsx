@@ -36,6 +36,7 @@ import { HeaderNotifications } from './components/NotificationsMenu'
 import { useEdgeSwipe } from './hooks/useEdgeSwipe'
 import { useIsMobile } from './hooks/useIsMobile'
 import { useAppBadge } from './hooks/useAppBadge'
+import { startBadgeSync, stopBadgeSync } from './lib/badgeSync'
 import { renewSubscription } from './lib/push'
 
 // The search palette, Ctrl+K included, is a chunk of its own, fetched as the
@@ -117,6 +118,13 @@ function App() {
   useEffect(() => {
     if (userId) renewSubscription().catch(() => {})
   }, [userId])
+  // The daily wake that keeps the app icon's badge current while the app
+  // is closed (#226): on for a signed-in user, off once signed out.
+  const signedOut = meQuery.isSuccess && !meQuery.data
+  useEffect(() => {
+    if (userId) startBadgeSync().catch(() => {})
+    else if (signedOut) stopBadgeSync().catch(() => {})
+  }, [userId, signedOut])
   useAppBadge()
 
   return (

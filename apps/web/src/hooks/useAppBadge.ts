@@ -12,8 +12,8 @@ const RECHECK_MS = 30 * 60 * 1000
  * The installed app's icon badge (#104): how many tricks are due for
  * review; else 1 on a day that still wants practice, with practice
  * reminders on; else none, and none signed out (`badgeCount`). While the
- * app is closed the service worker sets it on a push; opening the app sets
- * it again from here.
+ * app is closed the service worker sets it, on a push and on a periodic
+ * sync (#226); opening the app sets it again from here.
  */
 export function useAppBadge(): void {
   const meQuery = useCurrentUser()
