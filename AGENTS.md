@@ -10,7 +10,6 @@ make build      # build the wasm module, bin/siteswap-cli, bin/server; typecheck
 make test       # build wasm, then go test ./... and every workspace package's vitest suite
 make lint       # Go: golangci-lint fmt + run --fix. TypeScript: prettier --write, then eslint
 make run        # start the server on :8080 (serves API + built frontend)
-make dev        # backend with live reload (air)
 make frontend   # install deps and build the web app into static/app
 make e2e        # Playwright end-to-end tests (starts both servers itself)
 ```

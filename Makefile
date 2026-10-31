@@ -1,4 +1,4 @@
-.PHONY: all generate fmt lint build test cover cover-html e2e clean run dev frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff
+.PHONY: all generate fmt lint build test cover cover-html e2e clean run frontend wasm install examples docker-build docker-run docker-push db-up sqlc sqlc-check sqlc-vet ts-types ts-types-check hooks-install docs docs-diff
 
 WASM_DIR := apps/web/public/wasm
 DATABASE_URL ?= postgres://juggle:juggle@localhost:5432/juggle?sslmode=disable
@@ -52,9 +52,6 @@ e2e: wasm db-up
 
 run:
 	go run ./cmd/server
-
-dev:
-	go tool air -c .air.toml
 
 frontend: wasm
 	pnpm install
