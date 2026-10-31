@@ -3,7 +3,7 @@ import { formatDuration } from './duration'
 
 /**
  * Catches and a duration are two readings of one run, and a trick's rate
- * in catches per minute converts between them (#203, docs/adr/0003). The
+ * in catches per minute converts between them (#203, doc/adr/0003). The
  * server decides which rate applies; this is how it reads on screen.
  *
  * Two bounds keep the conversion honest, and both come from the server

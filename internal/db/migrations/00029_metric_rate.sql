@@ -1,5 +1,5 @@
 -- +goose Up
--- Time and catches as two readings of one run (#203, docs/adr/0003): a
+-- Time and catches as two readings of one run (#203, doc/adr/0003): a
 -- pattern's catches-per-minute rate converts between them. The default
 -- rate is computed from the pattern (pkg/siteswap/rate.go) and needs no
 -- storage; what does need storing is the two ways a user can do better

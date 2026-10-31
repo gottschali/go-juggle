@@ -12,7 +12,7 @@ import (
 )
 
 // Catches and a duration are two readings of the same run, and a rate in
-// catches per minute converts one into the other (#203, docs/adr/0003).
+// catches per minute converts one into the other (#203, doc/adr/0003).
 // Three rates can be in play for one trick, in order of authority:
 //
 //   - the rate the user set by hand (trick_rate),

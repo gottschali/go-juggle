@@ -2,7 +2,7 @@
 // Butler-Choi-Kim-Seo juggling cards (multiplex hand capacity), derived
 // directly from "Enumerating Multiplex Juggling Patterns", J. Integer Seq.
 // 22 (2019), Section 2 (Definition 1, Lemma 2/3) and Section 6 (capacity
-// kappa). See docs/superpowers/specs/2026-07-02-juggling-cards-math-design.md.
+// kappa).
 
 export interface JugglingCard {
   /** Composition (q1,...,qk) of `balls`: groups about to land, soonest first. q1 is the bottom/thrown group. */

@@ -47,7 +47,7 @@ var respondRate = render(toTrickRateBody)
 
 // registerRateRoutes serves the catches-per-minute rate of a trick: how a
 // duration and a catch count convert into each other (#203,
-// docs/adr/0003). Every route needs the trick readable, like its stats;
+// doc/adr/0003). Every route needs the trick readable, like its stats;
 // a rate of one's own is per-user data, so owning the trick is not
 // required.
 func registerRateRoutes(api huma.API, deps Deps, auth authenticator) {
