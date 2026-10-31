@@ -25,12 +25,6 @@ export interface TourEvent {
   variables?: unknown
 }
 
-declare module '@tanstack/react-query' {
-  interface Register {
-    mutationMeta: { tourEvent?: TourEventName }
-  }
-}
-
 type Listener = (event: TourEvent) => void
 const listeners = new Set<Listener>()
 

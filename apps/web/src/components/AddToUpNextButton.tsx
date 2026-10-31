@@ -2,10 +2,9 @@ import { ActionIcon, Button, Text, Tooltip } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { DoneIcon, UpNextIcon } from '../icons'
-import { errorMessage } from '../api/auth'
 import { addPlanEntry, fetchUpNext, planQueries } from '../api/plans'
 import { uuidv7 } from '../lib/uuid'
-import { achievedColor, dangerColor } from '../colors'
+import { achievedColor } from '../colors'
 
 /**
  * Puts a trick on the "Up next" queue: the undated plan, created on
@@ -24,27 +23,25 @@ export function AddToUpNextButton({
 }) {
   const queryClient = useQueryClient()
   const [added, setAdded] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const add = useMutation({
     mutationFn: async () => {
       const plan = await fetchUpNext()
       return addPlanEntry(plan.id, { id: uuidv7(), kind: 'trick', trickId })
     },
+    meta: { errorTitle: `Could not put ${trickName} on Up next` },
     onSuccess: (entry) => {
       setAdded(true)
-      setError(null)
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
       return entry
     },
-    onError: async (err) => setError(await errorMessage(err)),
   })
 
   const label = added ? `${trickName} is up next` : `Put ${trickName} on the Up next queue`
   if (compact) {
     return (
-      <Tooltip label={error ?? label}>
+      <Tooltip label={label}>
         <ActionIcon
-          color={added ? achievedColor : error ? dangerColor : undefined}
+          color={added ? achievedColor : undefined}
           aria-label={label}
           onClick={() => add.mutate()}
           loading={add.isPending}
@@ -57,13 +54,10 @@ export function AddToUpNextButton({
   }
 
   return (
-    <Tooltip
-      label={error ?? 'The plan of your next session, which you can reorder and give targets'}
-    >
+    <Tooltip label="The plan of your next session, which you can reorder and give targets">
       <Button
         size="xs"
         variant="light"
-        color={error ? dangerColor : undefined}
         leftSection={added ? <DoneIcon size={14} /> : <UpNextIcon size={14} />}
         onClick={() => add.mutate()}
         loading={add.isPending}

@@ -151,7 +151,8 @@ function ZenPractice({ sessionId, startEntryId }: ZenPracticeProps) {
     .join(' · ')
 
   const log = useMutation({
-    meta: { tourEvent: 'practice-logged' },
+    // The error shows in place of the "Logged" line.
+    meta: { tourEvent: 'practice-logged', showsError: true },
     mutationFn: () => {
       // A run measured both ways is one catches log carrying its time.
       const [metric, value]: [Metric, number] =

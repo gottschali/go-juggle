@@ -1,0 +1,50 @@
+// Toasts: short messages about something that just happened (a save that
+// failed), from @mantine/notifications. They come and go on their own.
+// What waits for the user instead (a new version, a practice reminder, an
+// announcement) is a notice in the header's bell (NotificationsMenu).
+
+import { notifications } from '@mantine/notifications'
+import { createElement } from 'react'
+import { errorMessage } from '../api/auth'
+import { dangerColor } from '../colors'
+import { WarningIcon } from '../icons'
+import type { MutationMeta } from './mutationMeta'
+
+/** How long a failure stays up: long enough to read the server's reason. */
+const FAILURE_MS = 8000
+
+/** Says that something failed, and why: the server's reason, or the error's. */
+export async function notifyFailure(err: unknown, title = 'Something went wrong'): Promise<void> {
+  notifications.show({
+    color: dangerColor,
+    title,
+    message: await errorMessage(err),
+    icon: createElement(WarningIcon, { size: 18 }),
+    autoClose: FAILURE_MS,
+  })
+}
+
+/** The parts of a mutation the cache's error handler looks at. */
+export interface ReportableMutation {
+  options: { onError?: unknown }
+  meta?: MutationMeta
+}
+
+/**
+ * Whether a failed mutation should be reported with a notification: unless
+ * it reports failures itself, with an `onError` of its own or by showing
+ * `mutation.error` (`meta.showsError`). Before this every mutation without
+ * an `onError` failed silently.
+ */
+export function shouldNotifyFailure(mutation: ReportableMutation): boolean {
+  return !mutation.options.onError && !mutation.meta?.showsError
+}
+
+/**
+ * The mutation cache's `onError` (main.tsx): every mutation that does not
+ * report its own failures gets a notification, titled by its
+ * `meta.errorTitle`.
+ */
+export function reportMutationError(err: unknown, mutation: ReportableMutation): void {
+  if (shouldNotifyFailure(mutation)) void notifyFailure(err, mutation.meta?.errorTitle)
+}

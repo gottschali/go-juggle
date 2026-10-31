@@ -151,43 +151,32 @@ export function StartPlanButton({ plan }: { plan: Plan }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const running = useActiveSession().session
-  const [error, setError] = useState<string | null>(null)
   const start = useMutation({
     mutationFn: () => startPlan(plan.id, new Date().toISOString()),
+    meta: { errorTitle: 'Could not start the session' },
     onSuccess: (session) => {
-      setError(null)
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
       invalidateSessionEnd(queryClient)
       navigate(sessionHref(session.id))
     },
-    onError: async (err) => setError(await errorMessage(err)),
   })
 
   return (
-    <Stack gap={2} align="flex-end">
-      <Tooltip
-        label={running ? 'End your running session first' : 'Start practising this plan now'}
+    <Tooltip label={running ? 'End your running session first' : 'Start practising this plan now'}>
+      <Button
+        size="xs"
+        leftSection={<PlayIcon size={14} />}
+        // data-disabled rather than disabled: a disabled button gets no
+        // hover, so the tooltip explaining why would never show.
+        data-disabled={running ? true : undefined}
+        onClick={() => {
+          if (!running) start.mutate()
+        }}
+        loading={start.isPending}
       >
-        <Button
-          size="xs"
-          leftSection={<PlayIcon size={14} />}
-          // data-disabled rather than disabled: a disabled button gets no
-          // hover, so the tooltip explaining why would never show.
-          data-disabled={running ? true : undefined}
-          onClick={() => {
-            if (!running) start.mutate()
-          }}
-          loading={start.isPending}
-        >
-          Start session
-        </Button>
-      </Tooltip>
-      {error ? (
-        <Text size="xs" c={dangerColor}>
-          {error}
-        </Text>
-      ) : null}
-    </Stack>
+        Start session
+      </Button>
+    </Tooltip>
   )
 }
 

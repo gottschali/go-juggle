@@ -404,6 +404,8 @@ function SettingsTab() {
   const settingsQuery = useQuery(settingsQueries.current())
   const update = useMutation({
     mutationFn: updateSettings,
+    // "Could not save" shows under the settings themselves.
+    meta: { showsError: true },
     onSuccess: (settings) => queryClient.setQueryData(settingsQueries.current().queryKey, settings),
   })
   const { setColorScheme } = useMantineColorScheme()

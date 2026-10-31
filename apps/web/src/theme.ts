@@ -12,6 +12,7 @@ import {
   Loader,
   Menu,
   Modal,
+  Notification,
   Paper,
   Popover,
   Tooltip,
@@ -93,6 +94,12 @@ export const theme = createTheme({
     Modal: Modal.extend({
       classNames: { inner: classes.modalInner, content: classes.modalContent },
       defaultProps: defaults.Modal,
+    }),
+    // A toast (lib/notify.ts): its close button named, and its message in
+    // the app's dimmed text, as Mantine's gray 6 falls short of 4.5:1.
+    Notification: Notification.extend({
+      classNames: { description: classes.notificationDescription },
+      defaultProps: defaults.Notification,
     }),
   },
 })

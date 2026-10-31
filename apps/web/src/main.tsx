@@ -2,9 +2,11 @@
 // own CSS (index.css, CSS modules, the theme's classNames) overrides them
 // without !important or out-specifying Mantine's selectors.
 import '@mantine/core/styles.layer.css'
+import '@mantine/notifications/styles.layer.css'
 import '@mantine/spotlight/styles.layer.css'
 import 'mantine-datatable/styles.layer.css'
 import { MantineProvider } from '@mantine/core'
+import { Notifications } from '@mantine/notifications'
 import { cssVariablesResolver } from './colors'
 import { theme } from './theme'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -31,15 +33,18 @@ import {
 } from './pages/lazyPages'
 import { lexiconHref } from './lib/routes'
 import { clearStaleWasmCaches } from './lib/appUpdate'
+import { reportMutationError } from './lib/notify'
 import { emitTourEvent } from './lib/tour'
 
 const queryClient = new QueryClient({
-  // Mutations tagged with a tour event report it to the guided tour.
   mutationCache: new MutationCache({
+    // Mutations tagged with a tour event report it to the guided tour.
     onSuccess: (data, variables, _context, mutation) => {
       const name = mutation.meta?.tourEvent
       if (name) emitTourEvent({ name, data, variables })
     },
+    // A failure shows a notification, unless the mutation reports it itself.
+    onError: (error, _variables, _context, mutation) => reportMutationError(error, mutation),
   }),
   defaultOptions: {
     queries: {
@@ -136,6 +141,7 @@ void knowUser.then(() =>
           defaultColorScheme="auto"
           cssVariablesResolver={cssVariablesResolver}
         >
+          <Notifications limit={3} />
           <ErrorBoundary>
             <RouterProvider router={router} />
           </ErrorBoundary>

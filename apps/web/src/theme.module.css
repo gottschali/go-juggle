@@ -26,6 +26,10 @@
   }
 }
 
+.notificationDescription {
+  color: var(--mantine-color-dimmed);
+}
+
 .modalContent[data-full-screen] {
   @mixin smaller-than $mantine-breakpoint-sm {
     max-height: none;
