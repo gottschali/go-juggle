@@ -249,3 +249,4 @@ export const listIcons: Record<string, Icon> = {
 // The error pages
 export { EnvelopeSimpleIcon as ReportIcon } from '@phosphor-icons/react/dist/icons/EnvelopeSimple'
 export { ArrowClockwiseIcon as RetryIcon } from '@phosphor-icons/react/dist/icons/ArrowClockwise'
+export { GameControllerIcon as SiteswapGameIcon } from '@phosphor-icons/react/dist/icons/GameController'

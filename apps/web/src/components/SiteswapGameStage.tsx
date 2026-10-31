@@ -1,0 +1,67 @@
+import { neutralColor, themeVar } from '../colors'
+import { propColor } from '../lib/orbitColors'
+import { highestThrow, type GameState } from '../lib/siteswapGame/engine'
+import {
+  ballPosition,
+  FIGURE,
+  handPosition,
+  physicsBeatSeconds,
+  STAGE,
+} from '../lib/siteswapGame/stage'
+
+interface SiteswapGameStageProps {
+  state: GameState
+  /** Time in beats since the first throw; the balls are drawn where it puts them. */
+  beat: number
+  /** The tallest throw the stage should have room for, when more than the state's own. */
+  minHeight?: number
+}
+
+/** A ball is about 7 cm across. */
+const BALL_RADIUS_CM = 3.8
+
+/**
+ * The juggler and the balls of a Siteswap Game run, drawn from the game state
+ * and a beat clock with the animator's hand paths, ballistic flights and body
+ * model. Only draws: the game's clock and keys live in the panel.
+ */
+export function SiteswapGameStage({ state, beat, minHeight = 5 }: SiteswapGameStageProps) {
+  const beatSeconds = physicsBeatSeconds(Math.max(highestThrow(state), minHeight))
+  const outline = themeVar(neutralColor, 'light-color')
+  const [shoulderA, shoulderB] = FIGURE.shoulders
+  const [hipA, hipB] = FIGURE.hips
+  return (
+    <svg
+      viewBox={`${STAGE.xMin} ${-STAGE.zMax} ${STAGE.xMax - STAGE.xMin} ${STAGE.zMax - STAGE.zMin}`}
+      role="img"
+      aria-label={`Juggler with ${state.flights.length} balls`}
+      style={{ width: '100%', maxHeight: '60vh' }}
+    >
+      {/* The scene is z up; flip it to the screen's y down. */}
+      <g transform="scale(1 -1)" fill="none" stroke={outline} strokeWidth={1.5}>
+        <polygon
+          points={[shoulderA, shoulderB, hipB, hipA].map((p) => `${p.x},${p.z}`).join(' ')}
+          strokeLinejoin="round"
+        />
+        <circle cx={FIGURE.head.x} cy={FIGURE.head.z} r={FIGURE.head.radius} />
+        {[0, 1].map((hand) => {
+          const { x, z } = handPosition(hand)
+          return <circle key={hand} cx={x} cy={z} r={4.5} />
+        })}
+        {state.flights.map((flight) => {
+          const { x, z } = ballPosition(flight, beat, beatSeconds)
+          return (
+            <circle
+              key={flight.id}
+              cx={x}
+              cy={z}
+              r={BALL_RADIUS_CM}
+              fill={propColor(flight.id)}
+              stroke="none"
+            />
+          )
+        })}
+      </g>
+    </svg>
+  )
+}

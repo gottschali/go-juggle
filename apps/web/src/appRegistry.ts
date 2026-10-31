@@ -21,6 +21,7 @@ import {
   TrainerIcon,
   TrickLibraryIcon,
   TrickListsIcon,
+  SiteswapGameIcon,
   type Icon,
 } from './icons'
 import type { ComponentType } from 'react'
@@ -248,6 +249,17 @@ export const devApps: AppMeta[] = [
       '3D juggler animation engine prototype: the development harness for the animator packages.',
     load: () => import('./components/PatternAnimatorHarness'),
     fullBleed: true,
+  },
+  {
+    id: 'game',
+    label: 'Siteswap Game (proto)',
+    navLabel: 'Siteswap Game',
+    to: '/apps/game',
+    Icon: SiteswapGameIcon,
+    description: 'Key in a siteswap throw by throw, against the clock.',
+    pageDescription:
+      'A port of an old Java game: key in each throw of a siteswap before its beat is up, through nine levels or in freestyle.',
+    load: () => import('./components/SiteswapGamePanel'),
   },
   {
     id: 'plz',
