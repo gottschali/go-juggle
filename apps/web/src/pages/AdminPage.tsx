@@ -28,7 +28,8 @@ import {
   type AdminFeedback,
   type AdminUser,
 } from '../api/admin'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from '../components/ErrorAlert'
+import { latestError } from '../lib/notify'
 import { AdminAnnouncements } from '../components/AdminAnnouncements'
 import { TimeBarChart } from '../components/charts/TimeBarChart'
 import { ResponsiveDataTable } from '../components/ResponsiveDataTable'
@@ -45,6 +46,7 @@ import {
 } from '../icons'
 import { timeAgo } from '../lib/relativeTime'
 import { dangerColor, neutralColor } from '../colors'
+import { errorMessage } from '../api/auth'
 
 /** A headline number with its label. */
 function StatTile({ label, value, hint }: { label: string; value: number; hint?: string }) {
@@ -82,7 +84,7 @@ function Stats() {
   if (statsQuery.error) {
     return (
       <Alert color={dangerColor} title="Unable to load statistics">
-        {(statsQuery.error as Error).message}
+        {errorMessage(statsQuery.error)}
       </Alert>
     )
   }
@@ -163,7 +165,6 @@ function Users({ selfId }: { selfId: string }) {
   const [search, setSearch] = useState('')
   const [debounced] = useDebouncedValue(search.trim(), 300)
   const usersQuery = useQuery(adminQueries.users(debounced))
-  const [error, setError] = useState<string | null>(null)
   const [reset, setReset] = useState<{ user: AdminUser; password: string } | null>(null)
   const [confirming, setConfirming] = useState<{ user: AdminUser; action: 'ban' | 'reset' } | null>(
     null,
@@ -178,20 +179,18 @@ function Users({ selfId }: { selfId: string }) {
     mutationFn: ({ user, banned }: { user: AdminUser; banned: boolean }) =>
       setUserBanned(user.id, banned),
     onSuccess: () => {
-      setError(null)
       setConfirming(null)
       refresh()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
   const resetPassword = useMutation({
     mutationFn: async (user: AdminUser) => ({ user, password: await resetUserPassword(user.id) }),
     onSuccess: (result) => {
-      setError(null)
       setConfirming(null)
       setReset(result)
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   const nameCell = (u: AdminUser) => (
@@ -265,11 +264,14 @@ function Users({ selfId }: { selfId: string }) {
           w={260}
         />
       </Group>
-      {error ? (
-        <Alert color={dangerColor} withCloseButton onClose={() => setError(null)}>
-          {error}
-        </Alert>
-      ) : null}
+      <ErrorAlert
+        error={latestError(ban, resetPassword)}
+        withCloseButton
+        onClose={() => {
+          ban.reset()
+          resetPassword.reset()
+        }}
+      />
       <ResponsiveDataTable<AdminUser>
         renderCard={(u) => (
           <Stack gap={4}>
@@ -393,9 +395,7 @@ function Feedback() {
           onChange={(e) => setShowResolved(e.currentTarget.checked)}
         />
       </Group>
-      {feedbackQuery.error ? (
-        <Alert color={dangerColor}>{(feedbackQuery.error as Error).message}</Alert>
-      ) : null}
+      <ErrorAlert error={feedbackQuery.error} />
       {feedbackQuery.isSuccess && feedback.length === 0 ? (
         <Text size="sm" c="dimmed">
           {showResolved ? 'No feedback yet.' : 'Nothing open: every message is resolved.'}

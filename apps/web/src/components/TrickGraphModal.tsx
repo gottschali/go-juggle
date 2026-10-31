@@ -1,14 +1,4 @@
-import {
-  Alert,
-  Box,
-  Chip,
-  Group,
-  Loader,
-  Modal,
-  SegmentedControl,
-  Stack,
-  Text,
-} from '@mantine/core'
+import { Box, Chip, Group, Loader, Modal, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import * as d3 from 'd3'
@@ -18,7 +8,8 @@ import type { ReferenceKind } from '../api/types'
 import { straightPath } from '../graph/renderers/edgePath'
 import { truncate } from '../lib/text'
 import { layoutTrickGraph, type TrickGraphLink, type TrickGraphNode } from '../lib/trickGraph'
-import { dangerColor, referenceColors, sharedTrickColor, themeVar } from '../colors'
+import { referenceColors, sharedTrickColor, themeVar } from '../colors'
+import { ErrorAlert } from './ErrorAlert'
 
 /**
  * The drawing's height for a given width: landscape on a wide screen, and
@@ -271,11 +262,7 @@ export function TrickGraphModal({
           variations. Drag to rearrange, scroll to zoom, click a trick to open it.
         </Text>
         {graphQuery.isLoading ? <Loader /> : null}
-        {graphQuery.error ? (
-          <Alert color={dangerColor} title="Could not load the graph">
-            {(graphQuery.error as Error).message}
-          </Alert>
-        ) : null}
+        <ErrorAlert error={graphQuery.error} title="Could not load the graph" />
         {drawn && drawn.nodes.length === 0 ? (
           <Text size="sm" c="dimmed">
             No relations yet. Add prerequisites, variations, or related tricks on a trick's page

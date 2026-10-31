@@ -1,5 +1,4 @@
 import {
-  Alert,
   Badge,
   Button,
   Checkbox,
@@ -15,8 +14,9 @@ import { AlarmIcon, BarIcon } from '../icons'
 import type { Bar, CriterionStat, Comparator, Metric } from '../api/types'
 import { barExact, barSummary, canRing, isLimit, statOptions, type BarPreset } from '../lib/bar'
 import { isOneSided, type HandSide } from '../lib/handSide'
-import { dangerColor, limitColor, neutralColor } from '../colors'
+import { limitColor, neutralColor } from '../colors'
 import { HandSidePicker } from './HandSide'
+import { ErrorAlert } from './ErrorAlert'
 import { MetricValueInput } from './MetricValueInput'
 
 /** A bar as a badge: what it asks for, with the stored form in a tooltip. */
@@ -68,7 +68,8 @@ interface BarEditorProps {
   clearLabel?: string
   saveLabel?: string
   pending?: boolean
-  error?: string | null
+  /** The save's failure (its mutation's `error`), shown above the buttons. */
+  error?: unknown
   /** One-tap bars offered above the fields, e.g. a flash or a qualify. */
   presets?: BarPreset[]
   /**
@@ -212,11 +213,7 @@ export function BarEditor({
         </Text>
       ) : null}
 
-      {error ? (
-        <Alert color={dangerColor} p="xs">
-          <Text size="xs">{error}</Text>
-        </Alert>
-      ) : null}
+      <ErrorAlert error={error} compact />
 
       <Group gap="xs" justify="flex-end">
         {onClear && value ? (

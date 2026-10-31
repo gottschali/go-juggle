@@ -1,6 +1,5 @@
 import {
   ActionIcon,
-  Alert,
   Anchor,
   Badge,
   Button,
@@ -41,7 +40,7 @@ import {
   PlanNoteIcon,
   ReviewSlotIcon,
 } from '../icons'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert, ErrorText } from './ErrorAlert'
 import { trickLabel, trickQueries } from '../api/tricks'
 import type { Bar, PlanEntryKind, Trick, TrickConstraints } from '../api/types'
 import { barPresets, volumePresets } from '../lib/bar'
@@ -159,16 +158,14 @@ function EntryBarButton<E extends PlanListEntry>({
   onChanged: () => void
 }) {
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
-  const [error, setError] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: (fields: { bar: Bar | null; alarm: boolean }) =>
       api.update(entry.id, { note: entry.note, bar: fields.bar, alarm: fields.alarm }),
     onSuccess: () => {
-      setError(null)
       close()
       onChanged()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -208,7 +205,7 @@ function EntryBarButton<E extends PlanListEntry>({
             alarm={entry.alarm}
             presets={[...barPresets(trick?.props), ...volumePresets]}
             pending={save.isPending}
-            error={error}
+            error={save.error}
             onSave={(bar, alarm) => save.mutate({ bar, alarm })}
             onClear={
               entry.fromOverride ? () => save.mutate({ bar: null, alarm: false }) : undefined
@@ -331,16 +328,14 @@ function AddEntry<E extends PlanListEntry>({
 }) {
   const [adding, setAdding] = useState<'trick' | 'note' | null>(null)
   const [note, setNote] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const add = useMutation({
     mutationFn: (input: NewEntry) => api.add(input),
     onSuccess: () => {
-      setError(null)
       setAdding(null)
       setNote('')
       onChanged()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -406,11 +401,7 @@ function AddEntry<E extends PlanListEntry>({
           </Button>
         </Group>
       ) : null}
-      {error ? (
-        <Text size="xs" c={dangerColor}>
-          {error}
-        </Text>
-      ) : null}
+      <ErrorText error={add.error} />
     </Stack>
   )
 }
@@ -432,7 +423,6 @@ export function PlanEntryList<E extends PlanListEntry>({
 }: PlanEntryListProps<E>) {
   const queryClient = useQueryClient()
   const tricks = useTrickLookup()
-  const [moveError, setMoveError] = useState<string | null>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -442,8 +432,7 @@ export function PlanEntryList<E extends PlanListEntry>({
   const move = useMutation({
     mutationFn: (args: { id: string; afterId: string | null; beforeId: string | null }) =>
       api.move(args.id, { afterId: args.afterId, beforeId: args.beforeId }),
-    onSuccess: () => setMoveError(null),
-    onError: async (err) => setMoveError(await errorMessage(err)),
+    meta: { showsError: true },
     // Either way the server's order is the one to trust afterwards.
     onSettled: refresh,
   })
@@ -467,11 +456,13 @@ export function PlanEntryList<E extends PlanListEntry>({
 
   return (
     <Stack gap="xs">
-      {moveError ? (
-        <Alert color={warningColor} withCloseButton onClose={() => setMoveError(null)} p="xs">
-          <Text size="xs">{moveError}</Text>
-        </Alert>
-      ) : null}
+      <ErrorAlert
+        error={move.error}
+        color={warningColor}
+        compact
+        withCloseButton
+        onClose={() => move.reset()}
+      />
       {entries.length === 0 ? (
         <Text size="sm" c="dimmed">
           {emptyText}

@@ -1,15 +1,4 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Group,
-  Paper,
-  Stack,
-  Text,
-  Textarea,
-  TextInput,
-  Title,
-} from '@mantine/core'
+import { Badge, Button, Group, Paper, Stack, Text, Textarea, TextInput, Title } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import {
@@ -19,8 +8,8 @@ import {
   type AdminAnnouncement,
 } from '../api/admin'
 import { announcementQueries } from '../api/announcements'
-import { errorMessage } from '../api/auth'
-import { achievedColor, dangerColor, neutralColor, plannedColor } from '../colors'
+import { ErrorAlert } from './ErrorAlert'
+import { achievedColor, neutralColor, plannedColor } from '../colors'
 import { AddIcon, DeleteIcon } from '../icons'
 import { relativeTime } from '../lib/relativeTime'
 import { uuidv7 } from '../lib/uuid'
@@ -52,7 +41,6 @@ function NewAnnouncementForm() {
   const [link, setLink] = useState('')
   const [publishAt, setPublishAt] = useState('')
   const [expiresAt, setExpiresAt] = useState('')
-  const [error, setError] = useState<string | null>(null)
   const create = useMutation({
     mutationFn: () =>
       createAnnouncement({
@@ -64,7 +52,6 @@ function NewAnnouncementForm() {
         expiresAt: isoFromLocal(expiresAt),
       }),
     onSuccess: () => {
-      setError(null)
       setTitle('')
       setBody('')
       setLink('')
@@ -74,7 +61,7 @@ function NewAnnouncementForm() {
       void queryClient.invalidateQueries({ queryKey: announcementQueries.all() })
     },
     // Beside the form, which keeps what was typed for another try.
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -124,11 +111,7 @@ function NewAnnouncementForm() {
               onChange={(e) => setExpiresAt(e.currentTarget.value)}
             />
           </Group>
-          {error ? (
-            <Alert color={dangerColor} title="Could not announce it">
-              {error}
-            </Alert>
-          ) : null}
+          <ErrorAlert error={create.error} title="Could not announce it" />
           <Group justify="flex-end">
             <Button
               type="submit"
@@ -224,9 +207,7 @@ export function AdminAnnouncements() {
         Announcements
       </Title>
       <NewAnnouncementForm />
-      {announcementsQuery.error ? (
-        <Alert color={dangerColor}>{(announcementsQuery.error as Error).message}</Alert>
-      ) : null}
+      <ErrorAlert error={announcementsQuery.error} />
       {announcementsQuery.isSuccess && announcements.length === 0 ? (
         <Text size="sm" c="dimmed">
           Nothing announced yet.

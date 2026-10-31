@@ -37,6 +37,7 @@ import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { SiteswapTrivia } from './SiteswapTrivia'
 import { Term } from './Term'
 import { dangerColor, invalidColor, validColor, warningColor } from '../colors'
+import { errorMessage } from '../api/auth'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -315,7 +316,7 @@ export default function SiteswapInfoPanel() {
                   </JugglingLoaderSuspense>
                 ) : graphQuery.isError ? (
                   <Text size="sm" c={dangerColor}>
-                    Could not compute the state graph: {(graphQuery.error as Error).message}
+                    Could not compute the state graph: {errorMessage(graphQuery.error)}
                   </Text>
                 ) : (
                   <Group gap="xs">

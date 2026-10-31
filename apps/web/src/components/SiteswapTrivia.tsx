@@ -1,6 +1,5 @@
 import {
   ActionIcon,
-  Alert,
   Anchor,
   Button,
   Divider,
@@ -18,7 +17,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { createTrivia, deleteTrivia, triviaQueries, updateTrivia } from '../api/trivia'
 import type { Trivia, TriviaFields } from '../api/types'
 import { dangerColor, triviaColor } from '../colors'
@@ -106,7 +105,6 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
   const [fields, setFields] = useState<TriviaFields>(() =>
     editing ? fieldsOf(editing) : emptyFields(notation),
   )
-  const [error, setError] = useState<string | null>(null)
   const set = (key: keyof TriviaFields) => (event: { currentTarget: { value: string } }) => {
     const value = event.currentTarget.value
     setFields((f) => ({ ...f, [key]: value }))
@@ -118,7 +116,7 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
       queryClient.invalidateQueries({ queryKey: triviaQueries.all() })
       onClose()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -179,7 +177,7 @@ function TriviaForm({ editing, notation, onClose }: TriviaFormProps) {
             onChange={set('imageSource')}
           />
         </Group>
-        {error ? <Alert color={dangerColor}>{error}</Alert> : null}
+        <ErrorAlert error={save.error} />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
             Cancel

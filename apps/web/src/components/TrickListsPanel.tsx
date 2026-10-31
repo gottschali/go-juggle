@@ -60,6 +60,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { useBackNavigation } from '../hooks/useBackNavigation'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { errorMessage } from '../api/auth'
+import { ErrorAlert, ErrorText } from './ErrorAlert'
 import {
   addToList,
   deleteList,
@@ -321,11 +322,7 @@ function DiscoverLists() {
         </Group>
       </Group>
       {query.isLoading ? <Loader /> : null}
-      {query.error ? (
-        <Alert color={dangerColor} title="Unable to load public lists">
-          {(query.error as Error).message}
-        </Alert>
-      ) : null}
+      <ErrorAlert error={query.error} title="Unable to load public lists" />
       {query.data && query.data.lists.length === 0 ? (
         <Text size="sm" c="dimmed">
           {debouncedSearch
@@ -382,11 +379,7 @@ function ListsOverview() {
       <NewListModal opened={creating} onClose={() => setCreating(false)} />
 
       {listsQuery.isLoading ? <Loader /> : null}
-      {listsQuery.error ? (
-        <Alert color={dangerColor} title="Unable to load lists">
-          {(listsQuery.error as Error).message}
-        </Alert>
-      ) : null}
+      <ErrorAlert error={listsQuery.error} title="Unable to load lists" />
       {listsQuery.data ? (
         <>
           {loggedIn ? (
@@ -465,7 +458,6 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
   const [metric, setMetric] = useState<Metric>('catches')
   const [stat, setStat] = useState<GoalStat>('best')
   const [target, setTarget] = useState<number | ''>('')
-  const [error, setError] = useState<string | null>(null)
   const add = useMutation({
     mutationFn: () =>
       createGoal({
@@ -478,11 +470,10 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
       }),
     onSuccess: () => {
       setTarget('')
-      setError(null)
       close()
       invalidateGoals(queryClient)
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-end" trapFocus>
@@ -536,11 +527,7 @@ function AddEntryGoal({ list, entry }: { list: TrickList; entry: ListEntry }) {
               Set goal
             </Button>
           </Group>
-          {error ? (
-            <Text size="xs" c={dangerColor} maw={240}>
-              {error}
-            </Text>
-          ) : null}
+          <ErrorText error={add.error} maw={240} />
         </Stack>
       </Popover.Dropdown>
     </Popover>
@@ -686,13 +673,13 @@ function ListEntries({ list }: { list: TrickList }) {
         old?.map((e) => (e.trick.id === trickId ? { ...e, position } : e)),
       )
     },
-    onError: async (err) => {
+    onError: (err) => {
       // A 409 means someone (another tab) reordered the list meanwhile; the
       // refetch below shows the current order to drag from.
       setMoveError(
         err instanceof HTTPError && err.response.status === 409
           ? 'The list changed elsewhere; it has been reloaded.'
-          : await errorMessage(err),
+          : errorMessage(err),
       )
       queryClient.invalidateQueries({ queryKey: key })
     },
@@ -807,17 +794,15 @@ function ListDetail({
   const listQuery = useQuery(listQueries.detail(listId))
   const [editing, setEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   const update = useMutation({
     mutationFn: (fields: ListFields) => updateList(listId, fields),
     onSuccess: (updated) => {
       setEditing(false)
-      setError(null)
       queryClient.setQueryData(listQueries.detail(listId).queryKey, updated)
       queryClient.invalidateQueries({ queryKey: listQueries.all() })
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
   const remove = useMutation({
     mutationFn: () => deleteList(listId),
@@ -917,7 +902,7 @@ function ListDetail({
       {listQuery.error ? (
         loggedIn ? (
           <Alert color={dangerColor} title="Unable to load list">
-            {(listQuery.error as Error).message}
+            {errorMessage(listQuery.error)}
           </Alert>
         ) : (
           <Alert color={neutralColor} title="This list isn't public">
@@ -962,7 +947,7 @@ function ListDetail({
             initial={list}
             submitLabel="Save"
             pending={update.isPending}
-            error={error}
+            error={update.error}
             onSubmit={(f) => update.mutate(f)}
           />
         </Modal>

@@ -1,11 +1,10 @@
-import { Alert, Anchor, Button, Group, Stack, Table, Text } from '@mantine/core'
+import { Anchor, Button, Group, Stack, Table, Text } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { attachLogsToSession, practiceQueries } from '../api/practice'
 import type { PracticeLog, PracticeSession } from '../api/types'
-import { dangerColor } from '../colors'
 import { AddIcon } from '../icons'
 import { formatLogValue } from '../lib/duration'
 import { invalidatePracticeData } from '../lib/invalidate'
@@ -42,7 +41,6 @@ export function SessionlessLogs({
     dayBounds(session.startedAt, session.endedAt ?? new Date().toISOString()),
   )
   const query = useQuery(practiceQueries.sessionlessLogs(after, before))
-  const [error, setError] = useState<string | null>(null)
 
   const attach = useMutation({
     mutationFn: (logs: PracticeLog[]) =>
@@ -50,8 +48,7 @@ export function SessionlessLogs({
         session.id,
         logs.map((l) => l.id),
       ),
-    onMutate: () => setError(null),
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
     onSuccess: (_attached, logs) => {
       queryClient.invalidateQueries({ queryKey: practiceQueries.sessionLogs(session.id).queryKey })
       // The session's plan, stats and the log feed (this list among them)
@@ -88,11 +85,7 @@ export function SessionlessLogs({
         Practice logged on this session&apos;s day that is in no session, such as before it was
         started.
       </Text>
-      {error ? (
-        <Alert color={dangerColor} p="xs">
-          <Text size="xs">{error}</Text>
-        </Alert>
-      ) : null}
+      <ErrorAlert error={attach.error} compact />
       <Table verticalSpacing={4} highlightOnHover>
         <Table.Tbody>
           {logs.map((log) => {

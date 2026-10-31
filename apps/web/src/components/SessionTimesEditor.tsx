@@ -2,7 +2,7 @@ import { ActionIcon, Alert, Button, Group, Stack, Text, TextInput, Tooltip } fro
 import { EditIcon } from '../icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { statsQueries } from '../api/stats'
 import { practiceQueries, updatePracticeSessionTimes } from '../api/practice'
 import type { PracticeSession } from '../api/types'
@@ -13,7 +13,7 @@ import {
   sessionTimesProblem,
   toLocalInput,
 } from '../lib/practiceSession'
-import { dangerColor, warningColor } from '../colors'
+import { warningColor } from '../colors'
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
@@ -22,7 +22,6 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
   const queryClient = useQueryClient()
   const [start, setStart] = useState(toLocalInput(session.startedAt))
   const [end, setEnd] = useState(session.endedAt ? toLocalInput(session.endedAt) : '')
-  const [error, setError] = useState<string | null>(null)
   const ended = Boolean(session.endedAt)
   const problem = sessionTimesProblem(fromLocalInput(start), ended ? fromLocalInput(end) : null)
 
@@ -37,7 +36,7 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
       queryClient.invalidateQueries({ queryKey: statsQueries.allActivity() })
       onDone()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -65,11 +64,7 @@ function TimesForm({ session, onDone }: { session: PracticeSession; onDone: () =
           <Text size="xs">{problem}</Text>
         </Alert>
       ) : null}
-      {error ? (
-        <Alert color={dangerColor} p="xs" title="Could not save">
-          <Text size="xs">{error}</Text>
-        </Alert>
-      ) : null}
+      <ErrorAlert error={save.error} title="Could not save" compact />
       <Group gap="xs">
         <Button
           size="xs"

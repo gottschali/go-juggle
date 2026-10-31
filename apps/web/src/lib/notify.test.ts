@@ -1,7 +1,7 @@
 import { notifications } from '@mantine/notifications'
 import { HTTPError } from 'ky'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { notifyFailure, reportMutationError, shouldNotifyFailure } from './notify'
+import { latestError, notifyFailure, reportMutationError, shouldNotifyFailure } from './notify'
 
 vi.mock('@mantine/notifications', () => ({ notifications: { show: vi.fn() } }))
 const show = vi.mocked(notifications.show)
@@ -61,5 +61,18 @@ describe('notifyFailure', () => {
       title: 'Something went wrong',
       message: 'the plan has ended',
     })
+  })
+})
+
+describe('latestError', () => {
+  const failed = new Error('failed')
+  it("is the error of the mutation that ran last, or null when that one didn't fail", () => {
+    expect(latestError({ error: failed, submittedAt: 2 }, { error: null, submittedAt: 1 })).toBe(
+      failed,
+    )
+    expect(
+      latestError({ error: failed, submittedAt: 1 }, { error: null, submittedAt: 2 }),
+    ).toBeNull()
+    expect(latestError({ error: null, submittedAt: 0 }, { error: null, submittedAt: 0 })).toBeNull()
   })
 })

@@ -15,14 +15,14 @@ import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AddIcon, PlanIcon, ScheduleIcon, UpNextIcon } from '../icons'
-import { errorMessage } from '../api/auth'
 import { createPlan, planQueries } from '../api/plans'
 import { isoDate } from '../api/stats'
 import type { Plan } from '../api/types'
 import { planIsOverdue, planScore, planTitle } from '../lib/plan'
 import { planHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
-import { dangerColor, overdueColor, plannedColor } from '../colors'
+import { overdueColor, plannedColor } from '../colors'
+import { ErrorText } from './ErrorAlert'
 import { StartPlanButton } from './PlanDetail'
 
 /** How a plan's entries stand, without opening it. */
@@ -78,15 +78,13 @@ function NewPlanButton() {
   const queryClient = useQueryClient()
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [day, setDay] = useState(() => isoDate(new Date()))
-  const [error, setError] = useState<string | null>(null)
   const create = useMutation({
     mutationFn: () => createPlan(uuidv7(), { scheduledFor: day }),
     onSuccess: () => {
-      setError(null)
       close()
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -106,11 +104,7 @@ function NewPlanButton() {
             onChange={(e) => setDay(e.currentTarget.value)}
             data-autofocus
           />
-          {error ? (
-            <Text size="xs" c={dangerColor}>
-              {error}
-            </Text>
-          ) : null}
+          <ErrorText error={create.error} />
           <Button
             size="xs"
             leftSection={<AddIcon size={14} />}
