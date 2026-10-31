@@ -2,8 +2,10 @@
 // failed), from @mantine/notifications. They come and go on their own.
 // What waits for the user instead (a new version, a practice reminder, an
 // announcement) is a notice in the header's bell (NotificationsMenu).
+//
+// @mantine/notifications is loaded on demand, here and for its container
+// (components/Toasts.tsx), so it stays out of the first load.
 
-import { notifications } from '@mantine/notifications'
 import { createElement } from 'react'
 import { errorMessage } from '../api/auth'
 import { dangerColor } from '../colors'
@@ -15,10 +17,14 @@ const FAILURE_MS = 8000
 
 /** Says that something failed, and why: the server's reason, or the error's. */
 export async function notifyFailure(err: unknown, title = 'Something went wrong'): Promise<void> {
+  const [{ notifications }, message] = await Promise.all([
+    import('@mantine/notifications'),
+    errorMessage(err),
+  ])
   notifications.show({
     color: dangerColor,
     title,
-    message: await errorMessage(err),
+    message,
     icon: createElement(WarningIcon, { size: 18 }),
     autoClose: FAILURE_MS,
   })
