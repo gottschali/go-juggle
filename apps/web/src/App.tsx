@@ -12,7 +12,7 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { AccountIcon, AdminIcon } from './icons'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import {
   homeLink,
@@ -35,6 +35,7 @@ import { SearchButton } from './components/SearchButton'
 import { HeaderNotifications } from './components/NotificationsMenu'
 import { useEdgeSwipe } from './hooks/useEdgeSwipe'
 import { useIsMobile } from './hooks/useIsMobile'
+import { renewSubscription } from './lib/push'
 
 // The search palette, Ctrl+K included, is a chunk of its own, fetched as the
 // shell mounts.
@@ -109,6 +110,12 @@ function App() {
   const location = useLocation()
   const meQuery = useCurrentUser()
   const [searchRequests, setSearchRequests] = useState(0)
+  // Signed in, this browser's push subscription (if any) is sent again,
+  // under the account now signed in.
+  const userId = meQuery.data?.id
+  useEffect(() => {
+    if (userId) renewSubscription().catch(() => {})
+  }, [userId])
 
   return (
     <ActiveSessionProvider>

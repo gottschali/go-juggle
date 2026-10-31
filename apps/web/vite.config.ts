@@ -267,6 +267,9 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,svg,png,webp,json}'],
           // mockServiceWorker.js is Storybook's mocked API, not the app's.
           globIgnores: ['flags/**', 'mockServiceWorker.js'],
+          // Web push (#224): the push and notificationclick handlers,
+          // which the generated worker has no place for.
+          importScripts: ['push-sw.js'],
           // The biggest precached file is the Mantine stylesheet, a few
           // hundred KB; this is headroom over workbox's 2 MB default for a
           // chunk that grows, not a licence to precache something huge.
