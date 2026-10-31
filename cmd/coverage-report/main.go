@@ -20,7 +20,7 @@ import (
 func main() {
 	profilePath := flag.String("profile", "cover.out", "coverage profile to report on")
 	basePath := flag.String("base", "", "profile to compare against (optional; a missing file means none)")
-	title := flag.String("title", "pkg/siteswap", "what the profile covers, for the report's heading")
+	title := flag.String("title", "pkg and internal", "what the profile covers, for the report's heading")
 	markdownPath := flag.String("markdown", "", "write the Markdown report here")
 	badgePath := flag.String("badge", "", "write a coverage badge SVG here")
 	minPercent := flag.Float64("min", 0, "fail when the total coverage is below this percentage")
