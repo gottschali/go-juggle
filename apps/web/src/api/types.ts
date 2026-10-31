@@ -214,6 +214,7 @@ export type Review = Omit<Schemas['ReviewBody'], 'schedule' | 'history'> & {
 }
 /** A trick whose review has come around. */
 export type DueTrick = Schemas['DueTrickBody']
+export type DueCount = Schemas['DueCountBody']
 export type ImportPlan = Omit<Schemas['ImportPlanBody'], '$schema'>
 export type ImportTrick = Schemas['ImportTrickBody']
 export type ImportResult = Omit<Schemas['ImportResultBody'], '$schema'>

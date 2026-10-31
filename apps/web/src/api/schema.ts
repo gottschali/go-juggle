@@ -977,6 +977,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/practice-reviews/due-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the tricks due for review */
+        get: operations["count-due-reviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/practice-sessions": {
         parameters: {
             query?: never;
@@ -2656,6 +2673,16 @@ export interface components {
              * @description How many lists match, across all pages
              */
             total: number;
+        };
+        DueCountBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/DueCountBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            due: number;
         };
         DueTrickBody: {
             /** Format: date-time */
@@ -7086,6 +7113,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DueTrickBody"][] | null;
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "count-due-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueCountBody"];
                 };
             };
             /** @description Error */
