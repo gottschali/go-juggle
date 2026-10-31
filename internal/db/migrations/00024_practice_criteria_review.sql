@@ -1,6 +1,6 @@
 -- +goose Up
 -- What counts as a successful practice of a trick ("50 catches"), and the
--- spaced-repetition schedule that follows from it (#84; docs/adr/0002).
+-- spaced-repetition schedule that follows from it (#84; doc/adr/0002).
 
 -- One live criterion per (user, trick): the baseline bar. Same shape as
 -- goal, deliberately a separate entity -- a goal is an ambition reached

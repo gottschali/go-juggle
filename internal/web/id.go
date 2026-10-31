@@ -56,7 +56,7 @@ func (ID) Schema(huma.Registry) *huma.Schema {
 }
 
 // NewID is the id of a row the request creates, in a create request's
-// body. Primary keys are minted client-side (docs/adr), and those must be
+// body. Primary keys are minted client-side (doc/adr), and those must be
 // UUIDv7. The server takes the client's word for what a row is called,
 // and v7's embedded timestamp is what keeps the primary-key index roughly
 // append-ordered; a v4 gives that up with nothing failing, so it is worth

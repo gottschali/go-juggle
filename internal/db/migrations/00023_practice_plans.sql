@@ -1,6 +1,6 @@
 -- +goose Up
 -- A practice session gains a state, so a plan is just a session that
--- hasn't started yet (#119, #136; see docs/adr/0002). "Up next" is the
+-- hasn't started yet (#119, #136; see doc/adr/0002). "Up next" is the
 -- planned session without a date: adding a trick to it is how the queue
 -- works, and starting practice turns it into the running session.
 CREATE TYPE session_status AS ENUM ('planned', 'active', 'done');
@@ -73,7 +73,7 @@ CREATE TABLE plan_item (
     stat         criterion_stat,
     -- gte is a target the entry is open until it reaches; lte is a limit
     -- it is done respecting ("at most 15 minutes of 7 balls"). See the
-    -- plan_item_alarm_duration comment and docs/adr/0002.
+    -- plan_item_alarm_duration comment and doc/adr/0002.
     comparator   comparator,
     target       numeric,
     side         hand_side,
