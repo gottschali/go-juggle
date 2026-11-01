@@ -63,8 +63,16 @@ func loginResponse(user dbgen.User, token string) *loginOutput {
 	return resp
 }
 
+// authService is what the auth routes need of service.AuthService.
+type authService interface {
+	authenticator
+	Register(ctx context.Context, email, username, password string) (dbgen.User, string, error)
+	Login(ctx context.Context, email, password string) (dbgen.User, string, error)
+	Logout(ctx context.Context, token string) error
+}
+
 // registerAuthRoutes registers the email/password auth endpoints.
-func registerAuthRoutes(api huma.API, auth *service.AuthService, settings *service.SettingsService) {
+func registerAuthRoutes(api huma.API, auth authService, settings settingsService) {
 	api = tagged(api, "Auth")
 
 	huma.Register(api, huma.Operation{

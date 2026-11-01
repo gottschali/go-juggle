@@ -7,6 +7,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type settingsBody struct {
@@ -26,9 +27,15 @@ func toSettingsBody(s service.Settings) settingsBody {
 
 var respondSettings = render(toSettingsBody)
 
-func registerSettingsRoutes(api huma.API, deps Deps, auth authenticator) {
+// settingsService is what the settings routes need of
+// service.SettingsService.
+type settingsService interface {
+	Get(ctx context.Context, user pgtype.UUID) (service.Settings, error)
+	Update(ctx context.Context, user pgtype.UUID, p service.SettingsPatch) (service.Settings, error)
+}
+
+func registerSettingsRoutes(api huma.API, settings settingsService, auth authenticator) {
 	api = tagged(api, "Settings")
-	settings := service.NewSettingsService(deps.Queries)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "get-settings",

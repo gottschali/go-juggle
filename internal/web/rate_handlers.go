@@ -6,6 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // trickRateBody is the conversion between catches and time for one trick:
@@ -50,9 +51,15 @@ var respondRate = render(toTrickRateBody)
 // doc/adr/0003). Every route needs the trick readable, like its stats;
 // a rate of one's own is per-user data, so owning the trick is not
 // required.
-func registerRateRoutes(api huma.API, deps Deps, auth authenticator) {
+// rateService is what the rate routes need of service.RateService.
+type rateService interface {
+	Get(ctx context.Context, owner, trickID pgtype.UUID) (service.TrickRate, error)
+	Set(ctx context.Context, owner, trickID pgtype.UUID, catchesPerMinute float64) (service.TrickRate, error)
+	Clear(ctx context.Context, owner, trickID pgtype.UUID) (service.TrickRate, error)
+}
+
+func registerRateRoutes(api huma.API, rates rateService, auth authenticator) {
 	api = tagged(api, "Rates")
-	rates := service.NewRateService(deps.Queries)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "get-trick-rate",

@@ -7,6 +7,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type tagBody struct {
@@ -36,9 +37,20 @@ type trickTagPath struct {
 	TagID ID `path:"tagId"`
 }
 
-func registerTagRoutes(api huma.API, deps Deps, auth authenticator) {
+// tagService is what the tag routes need of service.TagService.
+type tagService interface {
+	Create(ctx context.Context, owner, id pgtype.UUID, name string, color *string) (dbgen.Tag, error)
+	ListForOwner(ctx context.Context, owner pgtype.UUID) ([]dbgen.Tag, error)
+	ListForTrick(ctx context.Context, trickID, taggedBy pgtype.UUID) ([]dbgen.Tag, error)
+	Assignments(ctx context.Context, user pgtype.UUID) ([]dbgen.ListTagAssignmentsRow, error)
+	AssignToTrick(ctx context.Context, trickID, tagID, taggedBy pgtype.UUID) error
+	RemoveFromTrick(ctx context.Context, trickID, tagID, taggedBy pgtype.UUID) error
+	Update(ctx context.Context, owner, id pgtype.UUID, p service.TagPatch) (dbgen.Tag, error)
+	Delete(ctx context.Context, owner, id pgtype.UUID) error
+}
+
+func registerTagRoutes(api huma.API, tags tagService, auth authenticator) {
 	api = tagged(api, "Tags")
-	tags := service.NewTagService(deps.Queries)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "list-tags",
