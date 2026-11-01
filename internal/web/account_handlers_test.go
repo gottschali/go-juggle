@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"testing"
 
@@ -260,9 +261,7 @@ func TestAuthRoutes(t *testing.T) {
 		login    = map[string]any{"email": "a@example.com", "password": "correct horse battery"}
 		with     = func(k string, v any) map[string]any {
 			out := map[string]any{}
-			for key, value := range register {
-				out[key] = value
-			}
+			maps.Copy(out, register)
 			out[k] = v
 			return out
 		}
@@ -309,7 +308,7 @@ func TestAuthRoutes(t *testing.T) {
 			f := tc.f
 			f.fakeAccount = &fakeAccount{err: tc.f.settingsErr}
 			tc.run(t, newAuthAPI(t, f))
-			assert.Equal(t, tc.calls, f.fakeAccount.calls)
+			assert.Equal(t, tc.calls, f.calls)
 		})
 	}
 }

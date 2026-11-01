@@ -25,10 +25,8 @@ func text(s *string) string {
 
 // fakeTricks stands in for the trick service, and the list service's one
 // call. Each call is recorded; err is what every call that can fail
-// answers with. A method the routes under test do not reach is left to the
-// nil embedded interface.
+// answers with.
 type fakeTricks struct {
-	trickService
 	callLog
 	err error
 }

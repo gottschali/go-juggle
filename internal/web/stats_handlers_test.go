@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -63,7 +64,7 @@ func (f *statsFakes) CombinedStats(_ context.Context, _ pgtype.UUID, ids []pgtyp
 }
 
 func (f *statsFakes) LeastRecentlyPracticedConstrained(_ context.Context, _ service.ConstraintKeeper, _ pgtype.UUID, limit int32, excludeSnoozed bool, c *service.TrickConstraints) ([]dbgen.LeastRecentlyPracticedTricksRow, error) {
-	f.record("LeastRecentlyPracticed", limit, excludeSnoozed, c != nil)
+	f.record("LeastRecentlyPracticed", limit, fmt.Sprintf("snoozed-out=%t", excludeSnoozed), fmt.Sprintf("constrained=%t", c != nil))
 	return []dbgen.LeastRecentlyPracticedTricksRow{{Trick: dbgen.Trick{ID: mustID(testTrick), OwnerID: testUser}}}, f.err
 }
 
@@ -154,11 +155,11 @@ func TestStatsRoutes(t *testing.T) {
 		{routeCase: routeCase{name: "a stats id that is not a uuid", method: http.MethodGet, path: "/tricks/up-next/stats", status: http.StatusUnprocessableEntity, problem: "path.id"}},
 
 		{routeCase: routeCase{name: "the least recent", method: http.MethodGet, path: "/tricks/least-recent",
-			status: http.StatusOK, calls: []string{"LeastRecentlyPracticed 5 false false"}}},
+			status: http.StatusOK, calls: []string{"LeastRecentlyPracticed 5 snoozed-out=false constrained=false"}}},
 		{routeCase: routeCase{name: "the least recent, snoozed left out", method: http.MethodGet, path: "/tricks/least-recent?limit=20&excludeSnoozed=true",
-			status: http.StatusOK, calls: []string{"LeastRecentlyPracticed 20 true false"}}},
+			status: http.StatusOK, calls: []string{"LeastRecentlyPracticed 20 snoozed-out=true constrained=false"}}},
 		{routeCase: routeCase{name: "the least recent in a session", method: http.MethodGet, path: "/tricks/least-recent?sessionId=" + testLog,
-			status: http.StatusOK, calls: []string{"Constraints " + testLog, "LeastRecentlyPracticed 5 false true"}}},
+			status: http.StatusOK, calls: []string{"Constraints " + testLog, "LeastRecentlyPracticed 5 snoozed-out=false constrained=true"}}},
 		{routeCase: routeCase{name: "the least recent in a session that is not there", method: http.MethodGet, path: "/tricks/least-recent?sessionId=" + testLog,
 			status: http.StatusNotFound, calls: []string{"Constraints " + testLog}}, err: service.ErrNotFound},
 		{routeCase: routeCase{name: "a limit of none", method: http.MethodGet, path: "/tricks/least-recent?limit=0", status: http.StatusUnprocessableEntity, problem: "query.limit"}},
