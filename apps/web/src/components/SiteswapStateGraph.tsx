@@ -46,6 +46,8 @@ export interface SiteswapStateGraphProps {
    * highlighted `highlightState` in it.
    */
   readOnly?: boolean
+  /** Leave out the line counting the states and transitions drawn. */
+  hideStats?: boolean
   /** Throw heights to hide from the graph (client-side filter). */
   excludeHeights?: number[]
   /**
@@ -96,6 +98,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       condensed,
       highlightState,
       readOnly,
+      hideStats,
       excludeHeights,
       hideDeadEnds = true,
       data,
@@ -436,9 +439,11 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
           <svg ref={svgRef} style={{ display: 'block', width: '100%', height: drawHeight }} />
         </Box>
 
-        <Text size="xs" c="dimmed">
-          {stats.nodes} states · {stats.edges} transitions
-        </Text>
+        {!hideStats && (
+          <Text size="xs" c="dimmed">
+            {stats.nodes} states · {stats.edges} transitions
+          </Text>
+        )}
 
         {/* Interactive selection UI (hidden in patternView mode) */}
         {!isPatternView ? (

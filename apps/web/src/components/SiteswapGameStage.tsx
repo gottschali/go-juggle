@@ -17,6 +17,8 @@ interface SiteswapGameStageProps {
   activeHand?: 0 | 1
   /** The tallest throw the stage should have room for, when more than the state's own. */
   minHeight?: number
+  /** Fill the height of the parent instead of capping it, for the full screen view. */
+  fill?: boolean
 }
 
 /** A ball is about 7 cm across. */
@@ -32,6 +34,7 @@ export function SiteswapGameStage({
   beat,
   activeHand,
   minHeight = 5,
+  fill = false,
 }: SiteswapGameStageProps) {
   const beatSeconds = physicsBeatSeconds(Math.max(state.peak, minHeight))
   const outline = themeVar(neutralColor, 'light-color')
@@ -42,7 +45,7 @@ export function SiteswapGameStage({
       viewBox={`${STAGE.xMin} ${-STAGE.zMax} ${STAGE.xMax - STAGE.xMin} ${STAGE.zMax - STAGE.zMin}`}
       role="img"
       aria-label={`Juggler with ${state.flights.length} balls`}
-      style={{ width: '100%', maxHeight: '60vh' }}
+      style={fill ? { width: '100%', height: '100%' } : { width: '100%', maxHeight: '60vh' }}
     >
       {/* The scene is z up; flip it to the screen's y down. */}
       <g transform="scale(1 -1)" fill="none" stroke={outline} strokeWidth={1.5}>
@@ -52,7 +55,7 @@ export function SiteswapGameStage({
         />
         <circle cx={FIGURE.head.x} cy={FIGURE.head.z} r={FIGURE.head.radius} />
         {[0, 1].map((hand) => {
-          const { x, z } = handPosition(hand)
+          const { x, z } = handPosition(hand, beat)
           const active = hand === activeHand
           return (
             <circle

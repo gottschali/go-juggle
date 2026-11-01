@@ -43,7 +43,27 @@ describe('ballPosition', () => {
 
   it('plays the same on the left hand and before the first beat', () => {
     expect(ballPosition(flight(-1, 3), -1, beatSeconds).x).toBeLessThan(0)
-    expect(handPosition(0).x).toBeGreaterThan(0)
-    expect(handPosition(1).x).toBeLessThan(0)
+    expect(handPosition(0, 0).x).toBeGreaterThan(0)
+    expect(handPosition(1, 1).x).toBeLessThan(0)
+  })
+})
+
+describe('the dwell', () => {
+  it('scoops the ball below the line from catch to throw', () => {
+    const f = flight(0, 3)
+    const caught = 3 - HOLD_BEATS
+    const start = ballPosition(f, caught, beatSeconds)
+    const end = ballPosition(f, 3, beatSeconds)
+    const mid = ballPosition(f, caught + HOLD_BEATS / 2, beatSeconds)
+    expect(mid.z).toBeLessThan((start.z + end.z) / 2 - 5)
+  })
+
+  it('carries the hand with the ball it holds', () => {
+    const f = flight(0, 3)
+    const at = 3 - HOLD_BEATS / 2
+    const ball = ballPosition(f, at, beatSeconds)
+    const hand = handPosition(1, at)
+    expect(hand.x).toBeCloseTo(ball.x)
+    expect(hand.z).toBeCloseTo(ball.z)
   })
 })

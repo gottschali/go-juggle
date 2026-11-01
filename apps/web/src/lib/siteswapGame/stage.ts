@@ -34,10 +34,34 @@ function handPoints(beat: number): { thr: Vec3; cat: Vec3 } {
   return { thr, cat }
 }
 
-/** Where a hand rests, for drawing it. */
-export function handPosition(hand: number): Point {
-  const { thr, cat } = handPoints(hand)
-  return { x: (thr[0] + cat[0]) / 2, z: (thr[2] + cat[2]) / 2 }
+/** How far below the line from catch to throw the hand scoops, in cm. */
+const DWELL_DIP_CM = 14
+
+/**
+ * The hand's carry from a catch to the next throw: a half circle below the
+ * straight line between them, as in a real scoop, `progress` 0 to 1 along it.
+ */
+function dwellPoint(cat: Vec3, thr: Vec3, progress: number): Vec3 {
+  const p = lerp3(cat, thr, progress)
+  return [p[0], p[1], p[2] - DWELL_DIP_CM * Math.sin(Math.PI * progress)]
+}
+
+/**
+ * Where a hand is at `beat`, for drawing it. It throws every other beat; after
+ * a throw it travels back out to its next catch, then carries the ball in
+ * to the throw over the last HOLD_BEATS before it.
+ */
+export function handPosition(hand: number, beat: number): Point {
+  const sinceThrow = (((beat - hand) % 2) + 2) % 2
+  const thrownAt = beat - sinceThrow
+  const out = 2 - HOLD_BEATS
+  const throwPoint = handPoints(thrownAt).thr
+  const catchPoint = handPoints(thrownAt + 2).cat
+  const point =
+    sinceThrow < out
+      ? lerp3(throwPoint, catchPoint, sinceThrow / out)
+      : dwellPoint(catchPoint, handPoints(thrownAt + 2).thr, (sinceThrow - out) / HOLD_BEATS)
+  return { x: point[0], z: point[2] }
 }
 
 /**
@@ -67,8 +91,8 @@ export function ballPosition(flight: Flight, beat: number, beatSeconds: number):
     }
     point = sampleSeg(seg, beat, beatSeconds)
   } else {
-    // Caught: carried from the catch to the next throw, then held there.
-    point = lerp3(to.cat, to.thr, Math.min((beat - landed) / HOLD_BEATS, 1))
+    // Caught: carried from the catch to the next throw along the hand's scoop, then held there.
+    point = dwellPoint(to.cat, to.thr, Math.min((beat - landed) / HOLD_BEATS, 1))
   }
   return { x: point[0], z: point[2] }
 }

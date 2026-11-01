@@ -7,6 +7,7 @@ const threeBalls: GameState = {
   beat: 0,
   state: '111',
   flights: [0, 1, 2].map((i) => ({ id: i, throwBeat: i - 3, landBeat: i })),
+  peak: 3,
   history: '',
   required: null,
   reason: null,
@@ -54,6 +55,7 @@ export const HighThrows: Story = {
       ...threeBalls,
       status: 'playing',
       required: { throws: [7, 5, 3], loop: true },
+      peak: 7,
       flights: [
         { id: 0, throwBeat: 0, landBeat: 7 },
         { id: 1, throwBeat: 1, landBeat: 6 },

@@ -53,6 +53,7 @@ export { ArrowLeftIcon as BackIcon } from '@phosphor-icons/react/dist/icons/Arro
 export { CaretUpIcon as MoveUpIcon } from '@phosphor-icons/react/dist/icons/CaretUp'
 export { CaretDownIcon as MoveDownIcon } from '@phosphor-icons/react/dist/icons/CaretDown'
 export { ArrowUpIcon as CardUpIcon } from '@phosphor-icons/react/dist/icons/ArrowUp'
+export { ArrowUpIcon as SwipeUpIcon } from '@phosphor-icons/react/dist/icons/ArrowUp'
 export { ArrowDownIcon as CardDownIcon } from '@phosphor-icons/react/dist/icons/ArrowDown'
 export { ArrowsInLineVerticalIcon as CollapseIcon } from '@phosphor-icons/react/dist/icons/ArrowsInLineVertical'
 export { CornersOutIcon as FullscreenIcon } from '@phosphor-icons/react/dist/icons/CornersOut'
