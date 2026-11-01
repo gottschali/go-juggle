@@ -87,26 +87,28 @@ func NewHandler(deps Deps) http.Handler {
 	// sense with a database configured.
 	if deps.Queries != nil {
 		auth := service.NewAuthService(deps.Queries)
-		registerAuthRoutes(api, auth, service.NewSettingsService(deps.Queries))
-		registerTrickRoutes(api, service.NewTrickService(deps.Queries, deps.DB), service.NewListService(deps.Queries, deps.DB), auth)
-		registerListRoutes(api, service.NewListService(deps.Queries, deps.DB), service.NewTrickService(deps.Queries, deps.DB), auth)
-		registerTagRoutes(api, deps, auth)
-		registerPracticeRoutes(api, service.NewPracticeSessionService(deps.DB, deps.Queries), service.NewPracticeLogService(deps.Queries), auth)
 		tricks := service.NewTrickService(deps.Queries, deps.DB)
-		registerPlanRoutes(api, service.NewPlanService(deps.DB, deps.Queries, tricks), service.NewCriterionService(deps.Queries, tricks), auth)
-		registerReviewRoutes(api, deps, auth)
-		registerTemplateRoutes(api, deps, auth)
-		registerGoalRoutes(api, service.NewGoalService(deps.Queries), service.NewTrickService(deps.Queries, deps.DB),
-			service.NewListService(deps.Queries, deps.DB), service.NewGoalBatchService(deps.Queries, deps.DB), auth)
-		registerStatsRoutes(api, service.NewStatsService(deps.Queries), service.NewTrickService(deps.Queries, deps.DB),
-			service.NewPracticeSessionService(deps.DB, deps.Queries), service.NewGoalService(deps.Queries), auth)
+		lists := service.NewListService(deps.Queries, deps.DB)
+		goals := service.NewGoalService(deps.Queries)
+		sessions := service.NewPracticeSessionService(deps.DB, deps.Queries)
+		plans := service.NewPlanService(deps.DB, deps.Queries, tricks)
+
+		registerAuthRoutes(api, auth, service.NewSettingsService(deps.Queries))
+		registerTrickRoutes(api, tricks, lists, auth)
+		registerListRoutes(api, lists, tricks, auth)
+		registerTagRoutes(api, deps, auth)
+		registerPracticeRoutes(api, sessions, service.NewPracticeLogService(deps.Queries), auth)
+		registerPlanRoutes(api, plans, service.NewCriterionService(deps.Queries, tricks), auth)
+		registerReviewRoutes(api, service.NewReviewService(deps.DB, deps.Queries, tricks), tricks, plans, sessions, auth)
+		registerTemplateRoutes(api, service.NewTemplateService(deps.DB, deps.Queries, tricks), auth)
+		registerGoalRoutes(api, goals, tricks, lists, service.NewGoalBatchService(deps.Queries, deps.DB), auth)
+		registerStatsRoutes(api, service.NewStatsService(deps.Queries), tricks, sessions, goals, auth)
 		registerRateRoutes(api, deps, auth)
 		registerSettingsRoutes(api, deps, auth)
 		registerImportRoutes(api, deps, auth)
 		registerAdminRoutes(api, deps, auth)
 		registerTriviaRoutes(api, deps, auth)
 		registerFeedbackRoutes(api, deps, auth)
-		registerAnnouncementRoutes(api, deps, auth)
 	}
 
 	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {

@@ -8,6 +8,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // reviewScheduleBody is when a trick comes back around and how the
@@ -92,12 +93,23 @@ type dueTrickBody struct {
 	LastReviewedAt Time      `json:"lastReviewedAt" nullable:"true"`
 }
 
-func registerReviewRoutes(api huma.API, deps Deps, auth authenticator) {
+// reviewService is what the review routes need of service.ReviewService.
+type reviewService interface {
+	Get(ctx context.Context, owner, trickID pgtype.UUID, historyLimit int32) (service.Review, error)
+	DueConstrained(ctx context.Context, owner pgtype.UUID, at time.Time, limit int32, c *service.TrickConstraints) ([]dbgen.DueTricksForReviewRow, error)
+	Grade(ctx context.Context, owner, trickID, eventID pgtype.UUID, grade dbgen.ReviewGrade) (service.Review, error)
+	SetOptedOut(ctx context.Context, owner, trickID pgtype.UUID, optedOut bool) (service.Review, error)
+	FillReviewSlots(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.PlanItem, error)
+}
+
+// planEntryViewer is what showing a plan's entries needs of
+// service.PlanService.
+type planEntryViewer interface {
+	ViewEntry(ctx context.Context, owner pgtype.UUID, item dbgen.PlanItem) (service.EntryView, error)
+}
+
+func registerReviewRoutes(api huma.API, reviews reviewService, tricks trickViews, plans planEntryViewer, sessions sessionConstrainer, auth authenticator) {
 	api = tagged(api, "Reviews")
-	tricks := service.NewTrickService(deps.Queries, deps.DB)
-	plans := service.NewPlanService(deps.DB, deps.Queries, tricks)
-	reviews := service.NewReviewService(deps.DB, deps.Queries, tricks)
-	sessions := service.NewPracticeSessionService(deps.DB, deps.Queries)
 
 	// respondReview renders a trick's review a service call returned.
 	respondReview := func(trickID ID, r service.Review, err error) (*output[reviewBody], error) {
