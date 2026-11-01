@@ -92,7 +92,8 @@ func NewHandler(deps Deps) http.Handler {
 		registerListRoutes(api, service.NewListService(deps.Queries, deps.DB), service.NewTrickService(deps.Queries, deps.DB), auth)
 		registerTagRoutes(api, deps, auth)
 		registerPracticeRoutes(api, service.NewPracticeSessionService(deps.DB, deps.Queries), service.NewPracticeLogService(deps.Queries), auth)
-		registerPlanRoutes(api, deps, auth)
+		tricks := service.NewTrickService(deps.Queries, deps.DB)
+		registerPlanRoutes(api, service.NewPlanService(deps.DB, deps.Queries, tricks), service.NewCriterionService(deps.Queries, tricks), auth)
 		registerReviewRoutes(api, deps, auth)
 		registerTemplateRoutes(api, deps, auth)
 		registerGoalRoutes(api, service.NewGoalService(deps.Queries), service.NewTrickService(deps.Queries, deps.DB),
