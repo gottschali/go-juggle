@@ -18,6 +18,8 @@ export type { GraphOverlay }
 /** Siteswap-specific node metadata. */
 export interface SiteswapNodeMeta {
   props?: number
+  /** The ground state of its prop count: every beat has one landing. */
+  ground?: boolean
 }
 
 /** Siteswap-specific edge metadata (the throw height is the linchpin value). */

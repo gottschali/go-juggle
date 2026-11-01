@@ -31,6 +31,8 @@ export interface WalkGraph {
   /** The highest throw in the graph. */
   maxHeight: number
   data: StateGraphData
+  /** The ground state, as the graph marks it. */
+  ground: string
   /** The throw of `height` out of a state: keyed `${stateId}:${height}`. */
   edges: Map<string, StateEdge>
   out: Map<string, StateEdge[]>
@@ -46,11 +48,10 @@ export function indexGraph(data: StateGraphData, props: number, maxHeight: numbe
     out.set(edge.source, [...(out.get(edge.source) ?? []), edge])
     into.set(edge.target, [...(into.get(edge.target) ?? []), edge])
   }
-  return { props, maxHeight, data, edges, out, into }
+  const ground = data.nodes.find((n) => n.meta?.ground)?.id
+  if (ground === undefined) throw new Error('the state graph has no ground state')
+  return { props, maxHeight, data, ground, edges, out, into }
 }
-
-/** The state of a juggler who has just picked up `props` props: every beat has one landing. */
-export const groundState = (props: number): string => '1'.repeat(props)
 
 /** The throws that can be made from a state, lowest first. */
 export function validHeights(graph: WalkGraph, state: string): number[] {
@@ -99,6 +100,8 @@ export interface GameState {
   /** The state of the props now. */
   state: string
   flights: Flight[]
+  /** The highest throw so far, counting the pattern asked for and the balls up from the start. */
+  peak: number
   /** The throws made, as keys. */
   history: string
   required: Requirement | null
@@ -130,7 +133,7 @@ function startFlights(state: string): Flight[] {
  * the pattern (it has too low a height, say).
  */
 export function createGame(graph: WalkGraph, required: Requirement | null): GameState | null {
-  let start = groundState(graph.props)
+  let start = graph.ground
   if (required) {
     const walk = walkPattern(required.throws.map(throwToChar).join(''), graph.data)
     if (!walk) return null
@@ -141,6 +144,11 @@ export function createGame(graph: WalkGraph, required: Requirement | null): Game
     beat: 0,
     state: start,
     flights: startFlights(start),
+    peak: Math.max(
+      0,
+      ...(required?.throws ?? []),
+      ...startFlights(start).map((f) => f.landBeat - f.throwBeat),
+    ),
     history: '',
     required,
     reason: null,
@@ -218,16 +226,10 @@ export function step(graph: WalkGraph, game: GameState, key: string | null): Gam
     beat,
     state: edge.target,
     flights,
+    peak: Math.max(game.peak, height),
     history: game.history + throwToChar(height),
     trail: walked.trail,
     discovered:
       found && !game.discovered.includes(found) ? [...game.discovered, found] : game.discovered,
   }
-}
-
-/** The largest throw height anywhere in the game: the pattern's, or the flights'. */
-export function highestThrow(game: GameState): number {
-  const fromPattern = game.required ? Math.max(0, ...game.required.throws) : 0
-  const fromFlights = Math.max(0, ...game.flights.map((f) => f.landBeat - f.throwBeat))
-  return Math.max(fromPattern, fromFlights)
 }

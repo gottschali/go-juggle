@@ -1,6 +1,6 @@
 import { accentColor, neutralColor, themeVar } from '../colors'
 import { propColor } from '../lib/orbitColors'
-import { highestThrow, type GameState } from '../lib/siteswapGame/engine'
+import type { GameState } from '../lib/siteswapGame/engine'
 import {
   ballPosition,
   FIGURE,
@@ -33,7 +33,7 @@ export function SiteswapGameStage({
   activeHand,
   minHeight = 5,
 }: SiteswapGameStageProps) {
-  const beatSeconds = physicsBeatSeconds(Math.max(highestThrow(state), minHeight))
+  const beatSeconds = physicsBeatSeconds(Math.max(state.peak, minHeight))
   const outline = themeVar(neutralColor, 'light-color')
   const [shoulderA, shoulderB] = FIGURE.shoulders
   const [hipA, hipB] = FIGURE.hips
