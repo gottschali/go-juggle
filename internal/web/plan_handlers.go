@@ -210,10 +210,26 @@ func parseDay(s *string) (*time.Time, error) {
 	return &day, nil
 }
 
-func registerPlanRoutes(api huma.API, deps Deps, auth authenticator) {
-	tricks := service.NewTrickService(deps.Queries, deps.DB)
-	plans := service.NewPlanService(deps.DB, deps.Queries, tricks)
-	registerCriterionRoutes(tagged(api, "Criteria"), auth, service.NewCriterionService(deps.Queries, tricks))
+// planService is what the plan routes need of service.PlanService.
+type planService interface {
+	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.PracticeSession, error)
+	UpNext(ctx context.Context, owner pgtype.UUID) (dbgen.PracticeSession, error)
+	Create(ctx context.Context, owner, id pgtype.UUID, scheduledFor *time.Time, location, note *string) (dbgen.PracticeSession, error)
+	Reschedule(ctx context.Context, owner, id pgtype.UUID, scheduledFor *time.Time) (dbgen.PracticeSession, error)
+	Start(ctx context.Context, owner, id pgtype.UUID, startedAt time.Time) (dbgen.PracticeSession, error)
+	Delete(ctx context.Context, owner, id pgtype.UUID) error
+	Entries(ctx context.Context, owner, sessionID pgtype.UUID) ([]service.EntryView, error)
+	SortEntries(ctx context.Context, owner, sessionID pgtype.UUID) ([]dbgen.PlanItem, error)
+	AddEntry(ctx context.Context, owner, planID, itemID pgtype.UUID, e service.PlanEntry) (dbgen.PlanItem, error)
+	UpdateEntry(ctx context.Context, owner, itemID pgtype.UUID, note *string, bar *service.Bar, alarm bool) (dbgen.PlanItem, error)
+	MoveEntry(ctx context.Context, owner, itemID pgtype.UUID, after, before *pgtype.UUID) (dbgen.PlanItem, error)
+	SetEntryState(ctx context.Context, owner, itemID pgtype.UUID, completed, skipped *time.Time) (dbgen.PlanItem, error)
+	RemoveEntry(ctx context.Context, owner, itemID pgtype.UUID) error
+	ViewEntry(ctx context.Context, owner pgtype.UUID, item dbgen.PlanItem) (service.EntryView, error)
+}
+
+func registerPlanRoutes(api huma.API, plans planService, criteria criterionService, auth authenticator) {
+	registerCriterionRoutes(tagged(api, "Criteria"), auth, criteria)
 	api = tagged(api, "Plans")
 
 	// respondEntry renders an entry a service call returned, with where
@@ -424,7 +440,17 @@ func registerPlanRoutes(api huma.API, deps Deps, auth authenticator) {
 	})
 }
 
-func registerCriterionRoutes(api huma.API, auth authenticator, criteria *service.CriterionService) {
+// criterionService is what the criterion routes need of
+// service.CriterionService.
+type criterionService interface {
+	Set(ctx context.Context, owner, id, trickID pgtype.UUID, bar service.Bar) (dbgen.PracticeCriterion, error)
+	Get(ctx context.Context, owner, trickID pgtype.UUID) (dbgen.PracticeCriterion, error)
+	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.PracticeCriterion, error)
+	Delete(ctx context.Context, owner, trickID pgtype.UUID) error
+	Suggest(ctx context.Context, owner, trickID pgtype.UUID, side *dbgen.HandSide) (*service.Suggestion, error)
+}
+
+func registerCriterionRoutes(api huma.API, auth authenticator, criteria criterionService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "list-practice-criteria",
 		Method:      http.MethodGet,
