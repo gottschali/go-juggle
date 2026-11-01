@@ -43,3 +43,19 @@ test('info and generator keep working offline', async ({ page, context }) => {
     timeout: 30_000,
   })
 })
+
+// The game's code is precached with every other chunk, and its state graph is
+// computed by the same WASM module, so a run needs no network either.
+test('the game keeps working offline', async ({ page, context }) => {
+  await page.goto('/apps/game/pattern?pattern=531')
+  // The first run's graph comes from the WASM module: wait until it has loaded.
+  await expect(page.getByText('Press a key to start')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+
+  await context.setOffline(true)
+
+  await page.keyboard.press('5')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await page.keyboard.press('2')
+  await expect(page.getByRole('alert').getByText('Wrong throw')).toBeVisible()
+})

@@ -212,8 +212,8 @@ export const practiceApps: AppMeta[] = [
     to: '/apps/game',
     Icon: SiteswapGameIcon,
     description: 'Key in a siteswap throw by throw, against the clock.',
-    pageDescription:
-      'Juggle siteswaps without juggling balls: key in or swipe each throw before its beat is up. Clear the levels, explore freely, or play any pattern you pick, with a metronome, hints and the state graph.',
+    // The game introduces itself on the page (with a glossary link), so the header says nothing.
+    pageDescription: '',
     subRoutes: [':mode'],
     load: () => import('./components/SiteswapGamePanel'),
   },

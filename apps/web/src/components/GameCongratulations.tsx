@@ -16,13 +16,24 @@ interface GameCongratulationsProps {
   onClose: () => void
 }
 
+/** The levels the achievement covers: all of them for a finished game, the cleared ones for a record. */
+const reached = (achievement: Achievement) =>
+  achievement.kind === 'hardcore-record' ? LEVELS.slice(0, achievement.levels) : LEVELS
+
 /**
  * The screen for finishing the game or setting a hardcore record: the result,
  * every level in words and a button to share it, to challenge friends.
  */
 export function GameCongratulations({ achievement, onClose }: GameCongratulationsProps) {
   return (
-    <Modal opened={achievement !== null} onClose={onClose} title="Congratulations" centered>
+    <Modal
+      opened={achievement !== null}
+      onClose={onClose}
+      title="Congratulations"
+      centered
+      // Above the full screen game (300) and below the confetti (500).
+      zIndex={450}
+    >
       {achievement && (
         <Stack>
           <Group wrap="nowrap" align="flex-start">
@@ -39,7 +50,7 @@ export function GameCongratulations({ achievement, onClose }: GameCongratulation
             </Stack>
           </Group>
           <List size="sm" spacing={2}>
-            {LEVELS.map((level) => (
+            {reached(achievement).map((level) => (
               <List.Item key={level.number}>{describeLevel(level)}</List.Item>
             ))}
           </List>
@@ -49,7 +60,7 @@ export function GameCongratulations({ achievement, onClose }: GameCongratulation
                 size={22}
                 content={() => ({
                   title: 'Siteswap Game',
-                  text: shareText(achievement, LEVELS),
+                  text: shareText(achievement, reached(achievement)),
                   url: `${window.location.origin}/apps/game`,
                 })}
               />

@@ -78,7 +78,7 @@ export function Confetti({ burst }: { burst: number }) {
         width: '100%',
         height: '100%',
         pointerEvents: 'none',
-        zIndex: 400,
+        zIndex: 500,
       }}
     />
   )

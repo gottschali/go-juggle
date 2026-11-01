@@ -12,7 +12,7 @@ describe('shareText', () => {
 
   it('says how far a hardcore record got', () => {
     const achievement = { kind: 'hardcore-record', levels: 4 } as const
-    expect(shareText(achievement, LEVELS)).toContain('4 of')
+    expect(shareText(achievement, LEVELS)).toContain('4 levels in a row')
     expect(achievementTitle(achievement, LEVELS.length)).toContain('on hardcore')
   })
 })

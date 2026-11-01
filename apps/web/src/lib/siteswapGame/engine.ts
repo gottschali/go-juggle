@@ -74,10 +74,19 @@ export interface Flight {
 }
 
 export type GameOverReason =
-  'too-slow' | 'wrong-throw' | 'dropped' | 'no-ball' | 'collision' | 'too-high'
+  | 'too-slow'
+  | 'too-early'
+  | 'wrong-side'
+  | 'wrong-throw'
+  | 'dropped'
+  | 'no-ball'
+  | 'collision'
+  | 'too-high'
 
 export const GAME_OVER_TEXT: Record<GameOverReason, string> = {
   'too-slow': 'Too slow',
+  'too-early': 'Too early: wait for the marked part of the beat',
+  'wrong-side': 'Wrong side: the swipe has to begin on the hand that throws',
   'wrong-throw': 'Wrong throw',
   dropped: 'A ball came down and you did not throw it',
   'no-ball': 'No ball to throw',
@@ -158,6 +167,24 @@ export function createGame(graph: WalkGraph, required: Requirement | null): Game
     trail: { states: [start], throws: [] },
     discovered: [],
   }
+}
+
+/**
+ * The part of each beat, counted back from the beat itself, in which a key
+ * counts as that beat's throw. A key before it comes too early.
+ */
+export const INPUT_WINDOW = 0.7
+
+/** Ends the run on a throw keyed before its window opened. */
+export function endEarly(game: GameState, key: string): GameState {
+  if (game.status !== 'playing') return game
+  return over(game, 'too-early', throwHeight(key))
+}
+
+/** Ends the run on a swipe that began on the side of the hand that does not throw now. */
+export function endWrongSide(game: GameState): GameState {
+  if (game.status !== 'playing') return game
+  return over(game, 'wrong-side', null)
 }
 
 const over = (game: GameState, reason: GameOverReason, attempt: number | null): GameState => ({

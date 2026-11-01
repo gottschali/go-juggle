@@ -64,3 +64,19 @@ export function recordHardcore(levels: number, levelCount: number): boolean {
   saveNumber(HARDCORE_KEY, levels)
   return true
 }
+
+/**
+ * Takes records from the account into this browser, raising what is kept
+ * here where the account's are higher, and returns the records now kept.
+ */
+export function adoptRecords(
+  account: { clearedLevel: number; hardcoreBest: number },
+  levelCount: number,
+): { clearedLevel: number; hardcoreBest: number } {
+  if (account.clearedLevel > 0) {
+    recordCleared(account.clearedLevel, levelCount)
+    unlockAfter(account.clearedLevel, levelCount)
+  }
+  recordHardcore(account.hardcoreBest, levelCount)
+  return { clearedLevel: loadCleared(levelCount), hardcoreBest: loadHardcoreBest(levelCount) }
+}

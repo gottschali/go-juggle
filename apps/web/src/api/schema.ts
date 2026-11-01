@@ -330,6 +330,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/game-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the user's Siteswap Game records */
+        get: operations["get-game-records"];
+        /**
+         * Raise the user's Siteswap Game records
+         * @description Each record becomes the given value when that is higher than the stored one, so a lower value changes nothing.
+         */
+        put: operations["raise-game-records"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/generate": {
         parameters: {
             query?: never;
@@ -2666,6 +2687,24 @@ export interface components {
              */
             id: string;
         };
+        GameRecordsBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/GameRecordsBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int32
+             * @description The highest level cleared in the Siteswap Game (0 for none)
+             */
+            clearedLevel: number;
+            /**
+             * Format: int32
+             * @description The most levels cleared in a row in one hardcore run
+             */
+            hardcoreBest: number;
+        };
         GenerateResult: {
             /**
              * Format: uri
@@ -3388,6 +3427,18 @@ export interface components {
             csv: string;
             /** @description IANA time zone the records' dates are in; UTC by default */
             tz?: string;
+        };
+        RaiseGameRecordsRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/RaiseGameRecordsRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int32 */
+            clearedLevel: number;
+            /** Format: int32 */
+            hardcoreBest: number;
         };
         ReferenceBody: {
             /**
@@ -5035,6 +5086,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-game-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameRecordsBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "raise-game-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RaiseGameRecordsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameRecordsBody"];
+                };
             };
             /** @description Error */
             default: {

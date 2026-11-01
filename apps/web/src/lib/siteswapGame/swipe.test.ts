@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { swipeHeight } from './swipe'
+import { startsOnWrongSide, swipeHeight } from './swipe'
 
 const base = { width: 200, unit: 20, hand: 0 as const, maxHeight: 9 }
 // Hand 0 throws from the right half (x > 100).
@@ -19,10 +19,16 @@ describe('swipeHeight', () => {
     expect(swipe([150, 300], [50, 255])).toBe(3) // 2.25 long, ends across: 3 is nearer than 1
   })
 
-  it('counts the middle of the stage as crossing', () => {
+  it('takes an end in the middle of the stage as either side', () => {
     expect(swipe([150, 300], [100, 240])).toBe(3)
+    expect(swipe([150, 300], [100, 260])).toBe(2) // 2 long: even, though it ends in the middle
     expect(swipe([150, 300], [115, 240])).toBe(3) // still in the middle zone
-    expect(swipe([150, 300], [140, 240])).toBe(2) // own side, outside it
+    expect(swipe([150, 300], [140, 240])).toBe(2) // own side, outside it: even only
+  })
+
+  it('may begin in the middle', () => {
+    expect(swipe([100, 300], [100, 240])).toBe(3)
+    expect(swipe([100, 300], [50, 240], { hand: 1 })).toBe(2)
   })
 
   it('takes the nearest throw of the side it ends on', () => {
@@ -46,5 +52,26 @@ describe('swipeHeight', () => {
   it('stays within the highest throw', () => {
     expect(swipe([150, 300], [150, 0], { maxHeight: 5 })).toBe(4)
     expect(swipe([150, 300], [50, 0], { maxHeight: 5 })).toBe(5)
+  })
+})
+
+describe('startsOnWrongSide', () => {
+  const wrong = (from: [number, number], to: [number, number], over = {}) =>
+    startsOnWrongSide({
+      ...base,
+      start: { x: from[0], y: from[1] },
+      end: { x: to[0], y: to[1] },
+      ...over,
+    })
+
+  it('is a swipe up from the side of the hand that does not throw', () => {
+    expect(wrong([50, 300], [50, 240])).toBe(true)
+    expect(wrong([150, 300], [150, 240])).toBe(false)
+    expect(wrong([50, 300], [50, 240], { hand: 1 })).toBe(false)
+  })
+
+  it('is not a tap or the middle of the stage', () => {
+    expect(wrong([50, 300], [50, 298])).toBe(false)
+    expect(wrong([100, 300], [100, 240])).toBe(false)
   })
 })

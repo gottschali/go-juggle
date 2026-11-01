@@ -106,6 +106,7 @@ func NewHandler(deps Deps) http.Handler {
 		registerStatsRoutes(api, service.NewStatsService(deps.Queries), tricks, sessions, goals, auth)
 		registerRateRoutes(api, service.NewRateService(deps.Queries), auth)
 		registerSettingsRoutes(api, settings, auth)
+		registerGameRoutes(api, service.NewGameService(deps.Queries), auth)
 		registerImportRoutes(api, service.NewImportService(deps.Queries, deps.DB), auth)
 		registerAdminRoutes(api, service.NewAdminService(deps.Queries, deps.DB), auth)
 		registerTriviaRoutes(api, service.NewTriviaService(deps.Queries), auth)

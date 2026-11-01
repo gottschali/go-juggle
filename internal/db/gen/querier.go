@@ -120,6 +120,7 @@ type Querier interface {
 	FindEqualGoal(ctx context.Context, arg FindEqualGoalParams) (Goal, error)
 	FollowTrickList(ctx context.Context, arg FollowTrickListParams) error
 	GetBuiltinSeedChecksum(ctx context.Context, name string) (string, error)
+	GetGameRecords(ctx context.Context, userID pgtype.UUID) (GameRecord, error)
 	GetGoal(ctx context.Context, id pgtype.UUID) (Goal, error)
 	GetLog(ctx context.Context, id pgtype.UUID) (PracticeLog, error)
 	// The owner's trick for a siteswap, preferring the siteswap-only one (the
@@ -322,6 +323,8 @@ type Querier interface {
 	// Repoints every trick on one siteswap row, deleted ones too, at another.
 	MoveTricksToSiteswap(ctx context.Context, arg MoveTricksToSiteswapParams) error
 	PausePracticeSession(ctx context.Context, arg PausePracticeSessionParams) (PracticeSession, error)
+	// Records only go up: each is the larger of the stored and the given value.
+	RaiseGameRecords(ctx context.Context, arg RaiseGameRecordsParams) (GameRecord, error)
 	RemoveTrickListItem(ctx context.Context, arg RemoveTrickListItemParams) error
 	RemoveTrickTag(ctx context.Context, arg RemoveTrickTagParams) error
 	// Moves a row to its pattern's canonical notation, while no row has it.

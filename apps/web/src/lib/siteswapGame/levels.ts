@@ -1,7 +1,8 @@
-// The nine levels of the Siteswap Game, ported from the original Java game
-// (SebisSiteswapPackage): each level has a pool of short, valid siteswaps
-// ("chunks") that are strung together at random, and a beat length that
-// shrinks as the levels go up. The chunks are the original's data, kept as
+// The levels of the Siteswap Game. Their patterns come from the original Java
+// game (SebisSiteswapPackage): each ball count has a pool of short, valid
+// siteswaps ("chunks") that are strung together at random. A human needs
+// time on the low ball counts, so the first counts take several levels each,
+// starting slow and getting quicker, before the next ball is added. The chunks are the original's data, kept as
 // they were (a few appear twice, which just weights them).
 
 import { throwHeight } from './engine'
@@ -18,12 +19,13 @@ export interface GameLevel {
   maxHeight: number
   /** Valid siteswaps of `props` props, joined at random into the level's pattern. */
   chunks: string[]
+  /** The fewest throws a generated pattern has; it may run two longer. */
+  minThrows: number
 }
 
-const LEVEL_DATA: Omit<GameLevel, 'number' | 'props' | 'maxHeight'>[] = [
+const BALL_COUNT_DATA: { name: string; chunks: string[] }[] = [
   {
     name: 'Noob',
-    beatSeconds: 1,
     chunks: [
       '3',
       '423',
@@ -41,7 +43,6 @@ const LEVEL_DATA: Omit<GameLevel, 'number' | 'props' | 'maxHeight'>[] = [
   },
   {
     name: 'Beginner',
-    beatSeconds: 0.95,
     chunks: [
       '4',
       '534',
@@ -67,7 +68,6 @@ const LEVEL_DATA: Omit<GameLevel, 'number' | 'props' | 'maxHeight'>[] = [
   },
   {
     name: 'Easy',
-    beatSeconds: 0.9,
     chunks: [
       '5',
       '645',
@@ -100,7 +100,6 @@ const LEVEL_DATA: Omit<GameLevel, 'number' | 'props' | 'maxHeight'>[] = [
   },
   {
     name: 'Intermediate',
-    beatSeconds: 0.85,
     chunks: [
       '6',
       '756',
@@ -131,7 +130,6 @@ const LEVEL_DATA: Omit<GameLevel, 'number' | 'props' | 'maxHeight'>[] = [
   },
   {
     name: 'Hard',
-    beatSeconds: 0.8,
     chunks: [
       '7',
       '867',
@@ -168,7 +166,6 @@ const LEVEL_DATA: Omit<GameLevel, 'number' | 'props' | 'maxHeight'>[] = [
   },
   {
     name: 'Advanced',
-    beatSeconds: 0.75,
     chunks: [
       '8',
       '978',
@@ -211,7 +208,6 @@ const LEVEL_DATA: Omit<GameLevel, 'number' | 'props' | 'maxHeight'>[] = [
   },
   {
     name: 'Pro',
-    beatSeconds: 0.7,
     chunks: [
       '9',
       'aa7',
@@ -253,7 +249,6 @@ const LEVEL_DATA: Omit<GameLevel, 'number' | 'props' | 'maxHeight'>[] = [
   },
   {
     name: 'Legend',
-    beatSeconds: 0.65,
     chunks: [
       'a',
       'bb8',
@@ -299,7 +294,6 @@ const LEVEL_DATA: Omit<GameLevel, 'number' | 'props' | 'maxHeight'>[] = [
   },
   {
     name: 'Juggod',
-    beatSeconds: 0.6,
     chunks: [
       'b',
       'cab',
@@ -353,14 +347,54 @@ function propsOf(siteswap: string): number {
   return sum / siteswap.length
 }
 
-export const LEVELS: GameLevel[] = LEVEL_DATA.map((level, i) => ({
-  ...level,
-  number: i + 1,
-  // Level n is juggled with n + 2 props: the first chunk is the plain
-  // fountain of that many props (3, 4, 5, ... b).
-  props: propsOf(level.chunks[0]),
-  maxHeight: Math.max(...level.chunks.flatMap((c) => [...c].map((ch) => throwHeight(ch) ?? 0))),
-}))
+/**
+ * The levels in order: which ball count's pool, and the seconds per throw.
+ * Three balls and four take three levels each, five and six two, and from
+ * seven balls on each has one. Each ball count starts slower than the one
+ * before ended, and speeds up within itself.
+ */
+const SCHEDULE: [group: number, beatSeconds: number][] = [
+  [0, 1.6],
+  [0, 1.4],
+  [0, 1.2],
+  [1, 1.5],
+  [1, 1.3],
+  [1, 1.1],
+  [2, 1.3],
+  [2, 1.1],
+  [3, 1.2],
+  [3, 1.0],
+  [4, 1.1],
+  [5, 1.0],
+  [6, 0.9],
+  [7, 0.8],
+  [8, 0.7],
+]
+
+const ROMAN = ['', ' II', ' III']
+
+export const LEVELS: GameLevel[] = SCHEDULE.map(([group, beatSeconds], i) => {
+  const data = BALL_COUNT_DATA[group]
+  // Which level this is among those of the same ball count.
+  const repeat = SCHEDULE.slice(0, i).filter(([g]) => g === group).length
+  return {
+    name: `${data.name}${ROMAN[repeat]}`,
+    chunks: data.chunks,
+    beatSeconds,
+    number: i + 1,
+    // The first chunk of a pool is the plain fountain of its ball count (3, 4, 5, ... b).
+    props: propsOf(data.chunks[0]),
+    maxHeight: Math.max(...data.chunks.flatMap((c) => [...c].map((ch) => throwHeight(ch) ?? 0))),
+    minThrows: 8 + 2 * group + 2 * repeat,
+  }
+})
+
+/**
+ * Hardcore's help: like the other levels' but never coming back, so the hints
+ * only fade as the run goes on.
+ */
+export const hardcoreAssist = (level: GameLevel): Assist =>
+  ([3, 3, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0] as const)[level.number - 1]
 
 /**
  * How much help a level starts with, easing off as the levels go up:
@@ -369,7 +403,7 @@ export const LEVELS: GameLevel[] = LEVEL_DATA.map((level, i) => ({
  */
 export type Assist = 0 | 1 | 2 | 3
 export const levelAssist = (level: GameLevel): Assist =>
-  ([3, 3, 2, 2, 1, 1, 0, 0, 0] as const)[level.number - 1]
+  ([3, 3, 2, 3, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0] as const)[level.number - 1]
 
 /** A random source returning a float in [0, 1), so tests can pass a seeded one. */
 export type Random = () => number
@@ -384,7 +418,7 @@ const randomInt = (random: Random, min: number, max: number) =>
  * their concatenation is a valid siteswap too.
  */
 export function generateLevelPattern(level: GameLevel, random: Random = Math.random): string {
-  const target = randomInt(random, 10 + 2 * (level.number - 1), 12 + 2 * (level.number - 1))
+  const target = randomInt(random, level.minThrows, level.minThrows + 2)
   let pattern = ''
   while (pattern.length < target) {
     const chunk = level.chunks[randomInt(random, 0, level.chunks.length - 1)]
