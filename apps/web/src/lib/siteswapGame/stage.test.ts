@@ -67,3 +67,16 @@ describe('the dwell', () => {
     expect(hand.z).toBeCloseTo(ball.z)
   })
 })
+
+describe('the hands', () => {
+  it('move smoothly, with no jump from one frame to the next', () => {
+    for (const hand of [0, 1] as const) {
+      let prev = handPosition(hand, 0)
+      for (let beat = 0.013; beat < 8; beat += 0.013) {
+        const next = handPosition(hand, beat)
+        expect(Math.hypot(next.x - prev.x, next.z - prev.z)).toBeLessThan(5)
+        prev = next
+      }
+    }
+  })
+})

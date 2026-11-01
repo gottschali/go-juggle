@@ -52,8 +52,9 @@ function dwellPoint(cat: Vec3, thr: Vec3, progress: number): Vec3 {
  * to the throw over the last HOLD_BEATS before it.
  */
 export function handPosition(hand: number, beat: number): Point {
-  const sinceThrow = (((beat - hand) % 2) + 2) % 2
-  const thrownAt = beat - sinceThrow
+  // The beat of its last throw, kept an exact integer: the preset reads it as a beat number.
+  const thrownAt = Math.floor((beat - hand) / 2) * 2 + hand
+  const sinceThrow = beat - thrownAt
   const out = 2 - HOLD_BEATS
   const throwPoint = handPoints(thrownAt).thr
   const catchPoint = handPoints(thrownAt + 2).cat

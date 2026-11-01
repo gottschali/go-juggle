@@ -11,6 +11,7 @@ const threeBalls: GameState = {
   history: '',
   required: null,
   reason: null,
+  attempt: null,
   trail: { states: ['111'], throws: [] },
   discovered: [],
 }

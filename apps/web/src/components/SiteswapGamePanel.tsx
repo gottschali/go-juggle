@@ -28,7 +28,7 @@ import {
   useState,
   type PointerEvent,
 } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { siteswapQueries, type BeatToken } from '../api/siteswap'
 import { accentColor, achievedColor, dangerColor, themeVar } from '../colors'
 import {
@@ -36,6 +36,8 @@ import {
   FullscreenIcon,
   InfinityIcon,
   MetronomeIcon,
+  PauseIcon,
+  PlayIcon,
   PrivateIcon,
   ResetIcon,
   SwipeUpIcon,
@@ -62,10 +64,13 @@ import {
   type Assist,
   type GameLevel,
 } from '../lib/siteswapGame/levels'
+import { failureDiagram } from '../lib/siteswapGame/failure'
 import { tick } from '../lib/siteswapGame/metronome'
 import { loadUnlockedLevel, unlockAfter } from '../lib/siteswapGame/progress'
 import { swipeHeight } from '../lib/siteswapGame/swipe'
 import { neighbourhood, walkPattern, type StateGraphData } from '../lib/siteswapStateGraph'
+import { PropsBallPicker } from './PropsBallPicker'
+import { SiteswapArcTimeline } from './SiteswapArcTimeline'
 import { SiteswapGameStage } from './SiteswapGameStage'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
@@ -76,18 +81,43 @@ const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
 )
 
-type Mode = 'levels' | 'freestyle' | 'pattern'
+const MODES = ['levels', 'freestyle', 'pattern'] as const
+type Mode = (typeof MODES)[number]
 
 /** The highest throw the graph (and the keypad) has: 15, f. */
 const GRAPH_MAX_HEIGHT = 15
 /** How far from the current state the advanced graph reaches, in throws. */
 
-const HINT_OPTIONS = [
-  { value: '0', label: 'No hints' },
-  { value: '1', label: 'Timing' },
-  { value: '2', label: 'Valid throws' },
-  { value: '3', label: 'Only valid' },
+const HINTS = [
+  { value: '0', label: 'No hints', help: 'Nothing but the throws asked for and the clock.' },
+  {
+    value: '1',
+    label: 'Timing',
+    help: 'Adds a bar counting down the time you have for the next throw.',
+  },
+  {
+    value: '2',
+    label: 'Valid throws',
+    help: 'Also lights up the keys that are possible from where you are in the state graph.',
+  },
+  {
+    value: '3',
+    label: 'Only valid',
+    help: 'Also turns off the keys that are not possible, so a wrong key does nothing.',
+  },
 ]
+const HINT_OPTIONS = HINTS.map(({ value, label, help }) => ({
+  value,
+  label: (
+    <Tooltip label={help} multiline w={220}>
+      <span>{label}</span>
+    </Tooltip>
+  ),
+}))
+
+/** Whether the device has a touch screen, to offer swiping rather than keys. */
+const hasTouch = () =>
+  typeof window !== 'undefined' && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)
 
 /** What a run is played with: its graph and what it asks for. */
 interface Setup {
@@ -116,8 +146,15 @@ interface Run {
  */
 export default function SiteswapGamePanel() {
   const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { mode: modeParam } = useParams()
   const initialPattern = searchParams.get('pattern')
-  const [mode, setMode] = useState<Mode>(initialPattern ? 'pattern' : 'levels')
+  // The mode is the end of the address: /apps/game/pattern. Without one, a pattern link opens Pattern.
+  const mode: Mode = MODES.includes(modeParam as Mode)
+    ? (modeParam as Mode)
+    : initialPattern
+      ? 'pattern'
+      : 'levels'
   const [unlocked, setUnlocked] = useState(() => loadUnlockedLevel(LEVELS.length))
   const [levelIndex, setLevelIndex] = useState(0)
   const [levelPattern, setLevelPattern] = useState(() => generateLevelPattern(LEVELS[0]))
@@ -200,7 +237,7 @@ export default function SiteswapGamePanel() {
   }
 
   const changeMode = (next: Mode) => {
-    setMode(next)
+    navigate({ pathname: `/apps/game/${next}`, search: searchParams.toString() })
     setAssistChoice(null)
   }
 
@@ -257,16 +294,12 @@ export default function SiteswapGamePanel() {
         </SimpleGrid>
       )}
       {mode === 'freestyle' && (
-        <Stack gap={4}>
-          <Text size="sm">Balls: {freestyleProps}</Text>
-          <Slider
-            min={1}
-            max={7}
-            value={freestyleProps}
-            onChange={setFreestyleProps}
-            thumbLabel="Balls"
-          />
-        </Stack>
+        <PropsBallPicker
+          mode="picker"
+          value={freestyleProps}
+          onChange={setFreestyleProps}
+          max={7}
+        />
       )}
       {mode === 'pattern' && (
         <Group align="flex-end" wrap="nowrap">
@@ -285,18 +318,24 @@ export default function SiteswapGamePanel() {
         </Group>
       )}
       {mode === 'pattern' && (
-        <Switch
-          checked={watch}
-          onChange={(e) => setWatch(e.currentTarget.checked)}
-          label="Play it for me"
-          description="The pattern plays itself, with the metronome and reel: no keys needed."
-        />
+        <Tooltip
+          label="The pattern plays itself as an animation with the reel and metronome: no keys needed."
+          multiline
+          w={240}
+        >
+          <Switch
+            checked={watch}
+            onChange={(e) => setWatch(e.currentTarget.checked)}
+            label="Autoplay"
+            w="fit-content"
+          />
+        </Tooltip>
       )}
       {mode !== 'levels' && (
         <Stack gap={4}>
           <Text size="sm">Seconds per throw: {beatSeconds.toFixed(2)}</Text>
           <Slider
-            min={0.2}
+            min={0.1}
             max={1.2}
             step={0.05}
             value={beatSeconds}
@@ -333,11 +372,13 @@ export default function SiteswapGamePanel() {
               <MetronomeIcon size={18} />
             </ActionIcon>
           </Tooltip>
-          <Switch
-            checked={advanced}
-            onChange={(e) => setAdvanced(e.currentTarget.checked)}
-            label="State graph"
-          />
+          <Tooltip label="Show where you are in the state graph, as you throw">
+            <Switch
+              checked={advanced}
+              onChange={(e) => setAdvanced(e.currentTarget.checked)}
+              label="State graph"
+            />
+          </Tooltip>
         </Group>
       </Group>
 
@@ -409,19 +450,31 @@ function GameRun({
 }: GameRunProps) {
   const [state, setState] = useState<GameState>(() => createGame(graph, setup.required)!)
   const [beat, setBeat] = useState(0)
+  const [paused, setPaused] = useState(false)
+  // Whether the last throw was a swipe, so a wrong one can show the swipe it should have been.
+  const [swiped, setSwiped] = useState(false)
+  const [touch] = useState(hasTouch)
   const run = useRef<Run | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   const swipeFrom = useRef<{ x: number; y: number; hand: 0 | 1 } | null>(null)
 
   // What the clock callbacks read, kept current without restarting the clock.
-  const live = useRef({ metronome, onComplete })
+  const live = useRef({ metronome, onComplete, togglePause: () => {} })
+  const togglePause = () => {
+    const current = run.current
+    if (!current || current.state.status !== 'playing') return
+    // Resuming, the clock picks up from the beat it stopped at.
+    if (paused) current.startedAt = performance.now() - beat * current.beatMs
+    setPaused(!paused)
+  }
   useEffect(() => {
-    live.current = { metronome, onComplete }
-  }, [metronome, onComplete])
+    live.current = { metronome, onComplete, togglePause }
+  })
 
   const valid = useMemo(() => validHeights(graph, state.state), [graph, state.state])
   const keys = useMemo(
-    () => Array.from({ length: graph.maxHeight + 1 }, (_, i) => throwToChar(i)),
+    // No 0 key: with no ball to throw, doing nothing is the 0.
+    () => Array.from({ length: graph.maxHeight }, (_, i) => throwToChar(i + 1)),
     [graph.maxHeight],
   )
 
@@ -446,7 +499,7 @@ function GameRun({
   // The clock: each frame plays the beats that have fallen due.
   const playing = state.status === 'playing'
   useEffect(() => {
-    if (!playing) return
+    if (!playing || paused) return
     let frame = 0
     const frameTick = () => {
       const current = run.current
@@ -465,7 +518,7 @@ function GameRun({
     return () => cancelAnimationFrame(frame)
     // `advance` only reads refs and the graph, which are fixed for a run.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, mode])
+  }, [playing, paused, mode])
 
   const press = useCallback(
     (key: string, at: number) => {
@@ -506,11 +559,17 @@ function GameRun({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target instanceof HTMLElement ? event.target : null
       if (auto) {
-        if (event.key === 'Escape') onRestart()
+        if (event.key === 'Escape' || (event.key === 'Enter' && !target?.closest('button, a'))) {
+          onRestart()
+        }
+        if (event.key === ' ' && !target?.closest('button, a, input')) {
+          event.preventDefault()
+          live.current.togglePause()
+        }
         return
       }
-      const target = event.target instanceof HTMLElement ? event.target : null
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
       if (target && isTextEntry(target)) return
       if (event.key === 'Escape' || (event.key === 'Enter' && !target?.closest('button, a'))) {
@@ -518,6 +577,7 @@ function GameRun({
       }
       if (event.key.length === 1 && throwHeight(event.key) !== null) {
         event.preventDefault()
+        setSwiped(false)
         press(event.key, event.timeStamp)
       }
     }
@@ -554,7 +614,10 @@ function GameRun({
       hand: from.hand,
       maxHeight: graph.maxHeight,
     })
-    if (height !== null) press(throwToChar(height), e.timeStamp)
+    if (height !== null) {
+      setSwiped(true)
+      press(throwToChar(height), e.timeStamp)
+    }
   }
 
   const reelTokens = useMemo(
@@ -610,24 +673,51 @@ function GameRun({
         minHeight={mode === 'freestyle' ? setup.props + 2 : 5}
         fill={immersive}
       />
-      {state.status === 'ready' && !auto && <SwipeZones activeHand={state.beat % 2} />}
+      {state.status === 'ready' && !auto && touch && <SwipeZones activeHand={state.beat % 2} />}
+      {state.status === 'over' && state.reason === 'wrong-throw' && swiped && (
+        <ExpectedSwipe
+          height={requiredAt(state.required, state.beat) ?? 0}
+          maxHeight={graph.maxHeight}
+          hand={(state.beat % 2) as 0 | 1}
+        />
+      )}
     </div>
   )
+  const diagram = !immersive ? failureDiagram(state) : null
   const messages = (
     <>
       {state.status === 'ready' && (
-        <Text ta="center" c="dimmed" size={immersive ? 'sm' : undefined}>
-          {mode === 'levels' &&
-            `Level ${level.number}, ${level.name}: ${level.props} balls, ${level.beatSeconds}s per throw. `}
-          {mode !== 'levels' && `${setup.props} balls. `}
-          {auto
-            ? 'Playing the pattern for you.'
-            : 'Press the first key, or swipe up on the highlighted side, to start.'}
-        </Text>
+        <Stack gap={2}>
+          <Text ta="center" c="dimmed" size={immersive ? 'sm' : undefined}>
+            {mode === 'levels' &&
+              `Level ${level.number}, ${level.name}: ${level.props} balls, ${level.beatSeconds}s per throw. `}
+            {mode !== 'levels' && `${setup.props} balls. `}
+            {auto
+              ? 'Playing the pattern for you.'
+              : touch
+                ? 'Swipe up on the highlighted side to start.'
+                : 'Press a key to start.'}
+          </Text>
+          {!touch && !auto && (
+            <Text ta="center" c="dimmed" size="sm">
+              Playing on a phone is more fun: there you swipe up for each throw. Give it a try.
+            </Text>
+          )}
+        </Stack>
       )}
       {state.status === 'over' && state.reason && (
         <Alert color={dangerColor} title="Game over">
-          {GAME_OVER_TEXT[state.reason]}.
+          <Stack gap="xs">
+            <Text size="sm">{GAME_OVER_TEXT[state.reason]}. Press Enter to try again.</Text>
+            {diagram && (
+              <SiteswapArcTimeline
+                throws={diagram.throws}
+                firstBeat={diagram.firstBeat}
+                colorBy="height"
+                problems={diagram.problems}
+              />
+            )}
+          </Stack>
         </Alert>
       )}
       {state.status === 'complete' && (
@@ -636,10 +726,23 @@ function GameRun({
             ? level.number < LEVELS.length
               ? 'The next level is open.'
               : 'You finished the game.'
-            : 'You played the whole pattern.'}
+            : 'You played the whole pattern.'}{' '}
+          Press Enter to play again.
         </Alert>
       )}
     </>
+  )
+  const autoControls = auto && (
+    <Group justify="center">
+      <Button
+        variant="default"
+        leftSection={paused ? <PlayIcon /> : <PauseIcon />}
+        onClick={togglePause}
+        disabled={state.status !== 'playing'}
+      >
+        {paused ? 'Resume' : 'Pause'}
+      </Button>
+    </Group>
   )
   const keypad = !auto && (
     <Group justify="center" gap="xs">
@@ -652,7 +755,10 @@ function GameRun({
             variant={assist >= 2 && isValid ? 'filled' : 'default'}
             disabled={assist === 3 && !isValid}
             size={immersive ? 'compact-xl' : 'compact-lg'}
-            onPointerDown={(e) => press(key, e.timeStamp)}
+            onPointerDown={(e) => {
+              setSwiped(false)
+              press(key, e.timeStamp)
+            }}
             tabIndex={-1}
           >
             {key}
@@ -696,7 +802,7 @@ function GameRun({
         {assist >= 1 && !auto && <TimingWindow progress={windowProgress} />}
         {messages}
         {nextLevel}
-        {keypad}
+        {autoControls || keypad}
       </Box>
     )
   }
@@ -716,7 +822,7 @@ function GameRun({
       </Group>
 
       {messages}
-      {keypad}
+      {autoControls || keypad}
       {nextLevel}
 
       {mode === 'freestyle' && <Discovered patterns={state.discovered} />}
@@ -729,16 +835,90 @@ function GameRun({
             </Group>
           }
         >
-          <SiteswapStateGraph data={nearby} readOnly hideStats highlightState={state.state} />
+          <SiteswapStateGraph
+            data={nearby}
+            readOnly
+            hideStats
+            highlightState={state.state}
+            exploreHref={`/apps/graph?props=${setup.props}&height=${setup.maxHeight}`}
+          />
         </Suspense>
       )}
 
       <Text size="sm" c="dimmed">
         {auto
-          ? 'Esc starts the pattern again.'
-          : 'Key each throw before its beat is up. A wrong key, a late one, an empty hand or two balls landing together ends the run. Enter or Esc restarts. Vanilla siteswaps only.'}
+          ? 'Space pauses and resumes, Esc starts the pattern again.'
+          : 'Key each throw before its beat is up. A wrong key, a late one, a ball you do not throw, a throw with no ball or two balls landing together ends the run. Enter or Esc restarts. Vanilla siteswaps only.'}
       </Text>
     </Stack>
+  )
+}
+
+/**
+ * The swipe a wrong throw should have been, drawn over the stage: from the
+ * throwing hand's side, as long as the throw is high, ending on the other side
+ * for an odd throw (which crosses).
+ */
+function ExpectedSwipe({
+  height,
+  maxHeight,
+  hand,
+}: {
+  height: number
+  maxHeight: number
+  hand: 0 | 1
+}) {
+  const startX = hand === 0 ? 75 : 25
+  const endX = height % 2 === 1 ? 100 - startX : startX
+  const startY = 92
+  const endY = Math.max(6, startY - (height / (maxHeight + 1)) * 100)
+  const color = themeVar(accentColor)
+  return (
+    <svg
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+      }}
+    >
+      <defs>
+        <marker
+          id="expected-arrow"
+          markerWidth="8"
+          markerHeight="8"
+          refX="4"
+          refY="4"
+          orient="auto"
+        >
+          <path d="M0,0 L8,4 L0,8 z" fill={color} />
+        </marker>
+      </defs>
+      <line
+        x1={`${startX}%`}
+        y1={`${startY}%`}
+        x2={`${endX}%`}
+        y2={`${endY}%`}
+        stroke={color}
+        strokeWidth={4}
+        strokeLinecap="round"
+        strokeDasharray="8 6"
+        markerEnd="url(#expected-arrow)"
+      />
+      <text
+        x={`${endX}%`}
+        y={`${Math.min(endY + 8, 96)}%`}
+        dx={endX === startX ? 14 : 0}
+        textAnchor={endX === startX ? 'start' : 'middle'}
+        fontWeight={700}
+        fontSize={16}
+        fill={color}
+      >
+        Expected: {throwToChar(height)}
+      </text>
+    </svg>
   )
 }
 

@@ -38,6 +38,29 @@ export function isValidVanilla(throws: number[]): boolean {
   return true
 }
 
+/** What is wrong with a throw sequence that is not a siteswap, as beats of the period. */
+export interface ArcProblems {
+  /** Throws that land on the same beat as another. */
+  arcs: number[]
+  /** Beats nothing lands on, though a throw is due from them. */
+  empty: number[]
+}
+
+/**
+ * Where a sequence stops being a siteswap: the throws that land together and
+ * the beats left with nothing to throw (776: the 7 and the 6 both land on
+ * beat 2, and nothing lands on beat 0). Both empty for a valid siteswap.
+ */
+export function cycleProblems(throws: number[]): ArcProblems {
+  const landing = landingPermutation(throws)
+  const counts = new Array<number>(throws.length).fill(0)
+  for (const site of landing) counts[site]++
+  return {
+    arcs: landing.flatMap((site, beat) => (counts[site] > 1 ? [beat] : [])),
+    empty: counts.flatMap((count, site) => (count === 0 ? [site] : [])),
+  }
+}
+
 /** Average of the throws; an integer for valid patterns. */
 export function ballCount(throws: number[]): number {
   return throws.reduce((sum, height) => sum + height, 0) / throws.length

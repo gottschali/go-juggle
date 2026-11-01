@@ -1,7 +1,8 @@
+import { dangerColor, themeVar } from '../colors'
 import { edgeColor } from '../graph/renderers/edgePath'
 import { propColorsOf } from '../lib/jugglingGraph'
 import { orbitColor, propColor } from '../lib/orbitColors'
-import { orbitsOf } from '../lib/siteswapExplorer'
+import { orbitsOf, type ArcProblems } from '../lib/siteswapExplorer'
 import type { SwapAnimation } from './PermutationCircle'
 
 export type ArcColorMode = 'orbit' | 'prop' | 'height'
@@ -27,6 +28,10 @@ interface SiteswapArcTimelineProps {
    * - "height": throw height, using the same palette as the state graph.
    */
   colorBy?: ArcColorMode
+  /** Mark arcs that collide and beats with nothing to throw, for a pattern or a run that went wrong. */
+  problems?: Partial<ArcProblems>
+  /** Label the beats from this number on, instead of by their site in the period. */
+  firstBeat?: number
 }
 
 const UNIT = 38
@@ -57,11 +62,16 @@ export function SiteswapArcTimeline({
   animT = 0,
   periods = 1,
   colorBy = 'orbit',
+  problems,
+  firstBeat,
 }: SiteswapArcTimelineProps) {
   const period = throws.length
   const totalBeats = period * Math.max(1, periods)
   const { beatOrbit } = orbitsOf(throws)
   const interactive = onPickSite !== undefined
+  const badArcs = new Set(problems?.arcs ?? [])
+  const emptyBeats = new Set(problems?.empty ?? [])
+  const danger = themeVar(dangerColor)
 
   // During a swap animation the two arcs morph between old and new height.
   const displayHeight = (beat: number) => {
@@ -71,6 +81,7 @@ export function SiteswapArcTimeline({
 
   const beats = Array.from({ length: totalBeats }, (_, i) => i)
   const landings = beats.map((beat) => beat + displayHeight(beat))
+  const clashBeats = new Set(landings.filter((_, beat) => badArcs.has(beat % period)))
   const span = Math.max(totalBeats, ...landings) + 1
   const width = MARGIN * 2 + (span - 1) * UNIT
   const xOf = (beat: number) => MARGIN + beat * UNIT
@@ -78,6 +89,7 @@ export function SiteswapArcTimeline({
   const propColors = colorBy === 'prop' ? propColorsOf(throws, totalBeats) : null
   const colorOf = (beat: number): string => {
     const site = beat % period
+    if (badArcs.has(site)) return danger
     if (colorBy === 'prop') return propColor(propColors![beat])
     if (colorBy === 'height') return edgeColor(throws[site])
     return orbitColor(beatOrbit[site])
@@ -127,7 +139,9 @@ export function SiteswapArcTimeline({
         {Array.from({ length: span }).map((_, beat) => {
           const real = beat < totalBeats
           const site = beat % period
-          const color = real ? colorOf(beat) : AXIS
+          const empty = real && emptyBeats.has(site)
+          const clash = clashBeats.has(beat)
+          const color = empty || clash ? danger : real ? colorOf(beat) : AXIS
           const order = selection.indexOf(site)
           const selected = real && order !== -1
           return (
@@ -142,8 +156,22 @@ export function SiteswapArcTimeline({
                 r={real ? 8 : 4}
                 fill={selected ? color : real ? NODE_FILL : GHOST_FILL}
                 stroke={color}
-                strokeWidth={selected ? 3 : real ? 2 : 1}
+                strokeWidth={selected || clash ? 3 : real ? 2 : 1}
+                strokeDasharray={empty ? '3 2' : undefined}
               />
+              {empty ? (
+                <text
+                  x={xOf(beat)}
+                  y={BASE + 4}
+                  textAnchor="middle"
+                  fontFamily={MONO}
+                  fontSize="11"
+                  fontWeight="700"
+                  fill={danger}
+                >
+                  ?
+                </text>
+              ) : null}
               <text
                 x={xOf(beat)}
                 y={BASE + 20}
@@ -152,7 +180,7 @@ export function SiteswapArcTimeline({
                 fontSize="9"
                 fill={DIMMED}
               >
-                {site}
+                {firstBeat === undefined ? site : firstBeat + beat}
               </text>
               {selected ? (
                 <text

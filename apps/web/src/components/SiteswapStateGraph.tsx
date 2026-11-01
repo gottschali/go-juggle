@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { ActionIcon, Badge, Box, Code, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import { ClearIcon } from '../icons'
+import { Link } from 'react-router-dom'
+import { ClearIcon, StateGraphIcon } from '../icons'
 import {
   buildPatternOverlay,
   derivePattern,
@@ -48,6 +49,8 @@ export interface SiteswapStateGraphProps {
   readOnly?: boolean
   /** Leave out the line counting the states and transitions drawn. */
   hideStats?: boolean
+  /** Where the full graph app opens for this graph: a small link icon in the corner. */
+  exploreHref?: string
   /** Throw heights to hide from the graph (client-side filter). */
   excludeHeights?: number[]
   /**
@@ -99,6 +102,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       highlightState,
       readOnly,
       hideStats,
+      exploreHref,
       excludeHeights,
       hideDeadEnds = true,
       data,
@@ -434,8 +438,23 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
             borderRadius: 'var(--mantine-radius-md)',
             overflow: 'hidden',
             background: 'var(--mantine-color-body)',
+            position: 'relative',
           }}
         >
+          {exploreHref && (
+            <Tooltip label="Open in the graph app">
+              <ActionIcon
+                component={Link}
+                to={exploreHref}
+                color={neutralColor}
+                size="sm"
+                aria-label="Open in the graph app"
+                style={{ position: 'absolute', top: 6, right: 6, zIndex: 1 }}
+              >
+                <StateGraphIcon size={14} />
+              </ActionIcon>
+            </Tooltip>
+          )}
           <svg ref={svgRef} style={{ display: 'block', width: '100%', height: drawHeight }} />
         </Box>
 

@@ -214,6 +214,7 @@ export const practiceApps: AppMeta[] = [
     description: 'Key in a siteswap throw by throw, against the clock.',
     pageDescription:
       'Key in each throw of a siteswap before its beat is up: nine levels, freestyle that collects the patterns you find, or any siteswap you choose, once or on a loop. With a metronome, hints and the state graph.',
+    subRoutes: [':mode'],
     load: () => import('./components/SiteswapGamePanel'),
   },
 ]

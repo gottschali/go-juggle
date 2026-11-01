@@ -22,6 +22,7 @@ import { isLargeStateGraph, stateGraphSize } from '../lib/stateGraphSize'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { cardQueries } from '../lib/jugglingCardsSiteswap'
 import { isSameSiteswap, parseVanillaThrows } from '../lib/siteswapNotation'
+import { cycleProblems, isValidVanilla } from '../lib/siteswapExplorer'
 import { trickHref } from '../lib/routes'
 import { AnimatorSlot } from './AnimatorSlot'
 import { WithPatternPreview } from './PatternPreview'
@@ -31,6 +32,7 @@ import { JugglingLoaderSuspense } from './JugglingLoader'
 import { PermutationCircle } from './PermutationCircle'
 import { SaveSiteswapToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
+import { SiteswapArcTimeline } from './SiteswapArcTimeline'
 import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
@@ -228,6 +230,19 @@ export default function SiteswapInfoPanel() {
             </Alert>
           ) : null}
 
+          {!info.valid && vanillaThrows && !isValidVanilla(vanillaThrows) ? (
+            <Stack gap={4}>
+              <Text size="sm" c="dimmed">
+                Throws that land together are red, and a beat nothing lands on is marked with a ?.
+              </Text>
+              <SiteswapArcTimeline
+                throws={vanillaThrows}
+                colorBy="height"
+                problems={cycleProblems(vanillaThrows)}
+              />
+            </Stack>
+          ) : null}
+
           <WithPatternPreview pattern={info.valid ? patternTrimmed : null}>
             <SiteswapInfoTable
               info={info}
@@ -277,9 +292,6 @@ export default function SiteswapInfoPanel() {
                         { label: 'Full', value: 'full' },
                       ]}
                     />
-                    <Anchor component={Link} to={explorerUrl} size="xs" c="dimmed">
-                      Open graph
-                    </Anchor>
                   </Group>
                 </Group>
 
@@ -312,6 +324,7 @@ export default function SiteswapInfoPanel() {
                       data={graphQuery.data}
                       patternView={patternTrimmed}
                       highlightState={highlightState}
+                      exploreHref={explorerUrl}
                     />
                   </JugglingLoaderSuspense>
                 ) : graphQuery.isError ? (

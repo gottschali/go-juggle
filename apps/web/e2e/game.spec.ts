@@ -31,12 +31,12 @@ test('the old trainer link opens the game on its pattern', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/apps\/game\?pattern=531/)
   await expect(page.getByLabel('Siteswap pattern')).toHaveValue('531')
-  await expect(page.getByText('Press the first key')).toBeVisible()
+  await expect(page.getByText('Press a key to start.')).toBeVisible()
 })
 
 test('a pattern keyed in time is played to the end', async ({ page }) => {
   await page.goto('/apps/game?pattern=531531')
-  await expect(page.getByText('Press the first key')).toBeVisible()
+  await expect(page.getByText('Press a key to start.')).toBeVisible()
 
   // Without the loop, the run ends with the pattern. A beat of 0.5 s keeps it short but leaves
   // room for a busy machine.
@@ -51,19 +51,20 @@ test('a pattern keyed in time is played to the end', async ({ page }) => {
 
 test('a wrong key ends the run and Enter starts over', async ({ page }) => {
   await page.goto('/apps/game?pattern=531')
-  await expect(page.getByText('Press the first key')).toBeVisible()
+  await expect(page.getByText('Press a key to start.')).toBeVisible()
 
   await page.keyboard.press('2')
   await expect(page.getByText('Wrong throw')).toBeVisible()
 
   await page.keyboard.press('Enter')
-  await expect(page.getByText('Press the first key')).toBeVisible()
+  await expect(page.getByText('Press a key to start.')).toBeVisible()
 })
 
 test('freestyle lists the patterns you close', async ({ page }) => {
   await page.goto('/apps/game')
   await page.getByText('Freestyle', { exact: true }).click()
-  await expect(page.getByText('Press the first key')).toBeVisible()
+  await expect(page).toHaveURL(/\/apps\/game\/freestyle$/)
+  await expect(page.getByText('Press a key to start.')).toBeVisible()
 
   await page.getByRole('slider', { name: 'Seconds per throw' }).focus()
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft') // 0.7 s to 0.5 s
@@ -80,5 +81,5 @@ test('an invalid pattern asks for a valid one', async ({ page }) => {
   await expect(page.getByText('Enter a valid vanilla siteswap')).toBeVisible()
 
   await page.getByLabel('Siteswap pattern').fill('531')
-  await expect(page.getByText('Press the first key')).toBeVisible()
+  await expect(page.getByText('Press a key to start.')).toBeVisible()
 })

@@ -32,9 +32,9 @@ describe('swipeHeight', () => {
     expect(swipe([150, 300], [50, 240], { hand: 1 })).toBeNull()
   })
 
-  it('ignores a tap and reads a swipe down as a 0', () => {
+  it('ignores a tap and a swipe down', () => {
     expect(swipe([150, 300], [150, 295])).toBeNull()
-    expect(swipe([150, 300], [150, 340])).toBe(0)
+    expect(swipe([150, 300], [150, 340])).toBeNull()
   })
 
   it('stays within the highest throw', () => {

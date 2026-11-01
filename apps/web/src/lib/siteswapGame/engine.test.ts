@@ -171,6 +171,19 @@ describe('freestyle', () => {
     expect(play(graph3, freestyle(graph3), '9').reason).toBe('too-high')
   })
 
+  it('takes doing nothing as a 0 on a beat with no ball, and as too slow with one', () => {
+    const afterSix = play(graph3, freestyle(graph3), '633')
+    expect(afterSix.state[0]).toBe('0')
+    const waited = step(graph3, afterSix, null)
+    expect(waited.status).toBe('playing')
+    expect(waited.history).toBe('6330')
+    expect(step(graph3, freestyle(graph3), null).reason).toBe('too-slow')
+  })
+
+  it('records the throw that ended the run', () => {
+    expect(play(graph3, createGame(graph3, pattern('441'))!, '45').attempt).toBe(5)
+  })
+
   it('allows a 0 on a beat with no ball', () => {
     expect(play(graph3, freestyle(graph3), '6330').status).toBe('playing')
   })

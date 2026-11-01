@@ -25,8 +25,8 @@ const onRight = (p: Point, width: number) => p.x > width / 2
 
 /**
  * The throw a swipe stands for, or null when it is not one: a tap, or a swipe
- * that began on the side of the hand that doesn't throw now. Swiping down is a
- * 0, a throw of nothing.
+ * that began on the side of the hand that doesn't throw now. There is no swipe
+ * for a 0: with no ball to throw, doing nothing is the throw.
  */
 export function swipeHeight({
   start,
@@ -38,7 +38,6 @@ export function swipeHeight({
 }: SwipeOptions): number | null {
   if (onRight(start, width) !== (hand === 0)) return null
   const up = (start.y - end.y) / unit
-  if (up <= -0.5) return 0
   if (up < 0.5) return null
 
   const raw = Math.min(Math.max(Math.round(up), 1), maxHeight)

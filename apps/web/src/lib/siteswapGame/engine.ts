@@ -106,6 +106,8 @@ export interface GameState {
   history: string
   required: Requirement | null
   reason: GameOverReason | null
+  /** The throw that ended the run (null when none was made); only on a game over. */
+  attempt: number | null
   trail: Trail
   /** Prime patterns the walk has closed, as siteswaps in canonical rotation, in the order found. */
   discovered: string[]
@@ -152,15 +154,17 @@ export function createGame(graph: WalkGraph, required: Requirement | null): Game
     history: '',
     required,
     reason: null,
+    attempt: null,
     trail: { states: [start], throws: [] },
     discovered: [],
   }
 }
 
-const over = (game: GameState, reason: GameOverReason): GameState => ({
+const over = (game: GameState, reason: GameOverReason, attempt: number | null): GameState => ({
   ...game,
   status: 'over',
   reason,
+  attempt,
 })
 
 /** Why a state has no throw of `height`. */
@@ -203,12 +207,15 @@ export const patternName = (throws: number[]): string =>
  */
 export function step(graph: WalkGraph, game: GameState, key: string | null): GameState {
   if (game.status === 'over' || game.status === 'complete') return game
-  const height = key === null ? null : throwHeight(key)
-  if (height === null) return over(game, 'too-slow')
-  if (height !== (requiredAt(game.required, game.beat) ?? height)) return over(game, 'wrong-throw')
+  // With no ball coming down, doing nothing is the throw: a 0.
+  const height = key === null ? (game.state[0] === '1' ? null : 0) : throwHeight(key)
+  if (height === null) return over(game, 'too-slow', null)
+  if (height !== (requiredAt(game.required, game.beat) ?? height)) {
+    return over(game, 'wrong-throw', height)
+  }
 
   const edge = graph.edges.get(`${game.state}:${height}`)
-  if (!edge) return over(game, whyNot(graph, game.state, height))
+  if (!edge) return over(game, whyNot(graph, game.state, height), height)
 
   const flights = game.flights.filter((f) => f.landBeat !== game.beat)
   const landing = game.flights.find((f) => f.landBeat === game.beat)
