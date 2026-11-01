@@ -36,7 +36,7 @@ test: wasm
 	pnpm run test
 
 cover:
-	go test -covermode=set -coverprofile=cover.out ./pkg/... ./internal/...
+	go test -covermode=set -coverpkg=./pkg/...,./internal/... -coverprofile=cover.out ./...
 	go tool cover -func=cover.out | tail -n 1
 
 cover-html: cover

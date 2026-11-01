@@ -126,16 +126,15 @@ jobs:
       - name: Lint SQL queries (sqlc vet)
         run: make sqlc-vet
 
-      # One run for the tests and the coverage profile. Each package's
-      # profile covers only itself, so the library and internal packages
-      # are kept and cmd/ (thin mains and one-off data tools) is dropped.
-      # `set` mode, not `atomic`: the
-      # report only asks whether a statement ran, and atomic's counters made
-      # the siteswap tests several times slower.
+      # One run for the tests and the coverage profile. -coverpkg counts
+      # the library and internal packages whichever package's tests run
+      # them, so code without tests of its own (the generated sqlc queries
+      # in internal/db/gen) is credited for what the service tests use of
+      # it, and cmd/ (thin mains and one-off data tools) is left out. `set`
+      # mode, not `atomic`: the report only asks whether a statement ran,
+      # and atomic's counters made the siteswap tests several times slower.
       - name: Run tests with coverage
-        run: |
-          go test -covermode=set -coverprofile=all.out ./...
-          grep -E '^mode:|/(pkg|internal)/' all.out > cover.out
+        run: go test -covermode=set -coverpkg=./pkg/...,./internal/... -coverprofile=cover.out ./...
 
       # main's latest profile and badge live on the orphan `coverage`
       # branch (written below on every push to main); a PR compares to it.
