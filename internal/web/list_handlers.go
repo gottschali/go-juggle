@@ -112,10 +112,28 @@ type listGoalPath struct {
 	GoalID ID `path:"goalId"`
 }
 
-func registerListRoutes(api huma.API, deps Deps, auth authenticator) {
+// listService is what the list routes need of service.ListService.
+type listService interface {
+	goalLists
+	Library(ctx context.Context, user pgtype.UUID) ([]service.ListView, error)
+	Discover(ctx context.Context, user pgtype.UUID, p service.DiscoverParams) ([]service.ListView, int64, error)
+	GetReadable(ctx context.Context, user, id pgtype.UUID) (service.ListView, error)
+	Follow(ctx context.Context, user, id pgtype.UUID) error
+	Unfollow(ctx context.Context, user, id pgtype.UUID) error
+	Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.TrickList, error)
+	Create(ctx context.Context, owner, id pgtype.UUID, f service.ListFields) (dbgen.TrickList, error)
+	Update(ctx context.Context, owner, id pgtype.UUID, p service.ListPatch) (dbgen.TrickList, error)
+	Delete(ctx context.Context, owner, id pgtype.UUID) error
+	Entries(ctx context.Context, user, id pgtype.UUID) ([]service.ListEntry, error)
+	AddTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
+	AddSiteswaps(ctx context.Context, owner, listID pgtype.UUID, notations []string) (int, []service.ReusedTrick, error)
+	RemoveTrick(ctx context.Context, owner, listID, trickID pgtype.UUID) error
+	Move(ctx context.Context, owner, listID, trickID pgtype.UUID, after, before *string) (string, error)
+	RemoveGoal(ctx context.Context, owner, listID, goalID pgtype.UUID) error
+}
+
+func registerListRoutes(api huma.API, lists listService, tricks trickViewer, auth authenticator) {
 	api = tagged(api, "Lists")
-	lists := service.NewListService(deps.Queries, deps.DB)
-	tricks := service.NewTrickService(deps.Queries, deps.DB)
 
 	// respondList renders a list for viewer once err, from what was just
 	// done to it, is nil, re-reading it so the item count, goals and
@@ -370,8 +388,11 @@ func registerListRoutes(api huma.API, deps Deps, auth authenticator) {
 		Summary:     "Move an item between two others",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *struct {
-		listItemPath
-		Body struct {
+		// Not the embedded listItemPath: huma skips the parameters of an
+		// embedded struct whose type is unexported.
+		ID      ID `path:"id"`
+		TrickID ID `path:"trickId"`
+		Body    struct {
 			After  *string `json:"after,omitempty" doc:"Position of the item it should follow; omit to move to the start"`
 			Before *string `json:"before,omitempty" doc:"Position of the item it should precede; omit to move to the end"`
 		}
