@@ -1,16 +1,16 @@
-import { Button, Popover, Stack, Text, TextInput, Tooltip } from '@mantine/core'
+import { Button, Popover, Stack, TextInput, Tooltip } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useDisclosure } from '@mantine/hooks'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { StampTemplateIcon, UpNextIcon } from '../icons'
-import { errorMessage } from '../api/auth'
 import { isoDate } from '../api/stats'
 import { stampTemplate } from '../api/templates'
 import { planQueries } from '../api/plans'
 import { planHref } from '../lib/routes'
 import { uuidv7 } from '../lib/uuid'
-import { dangerColor, neutralColor } from '../colors'
+import { neutralColor } from '../colors'
+import { ErrorText } from './ErrorAlert'
 
 /**
  * Runs a routine: it is stamped into a plan for a day, which is then an
@@ -28,17 +28,15 @@ export function StampTemplateButton({
   const navigate = useNavigate()
   const [opened, { set: setOpened, close, toggle }] = useDisclosure(false)
   const [day, setDay] = useState(() => isoDate(new Date()))
-  const [error, setError] = useState<string | null>(null)
   const stamp = useMutation({
     mutationFn: (scheduledFor: string | undefined) =>
       stampTemplate(templateId, uuidv7(), scheduledFor),
     onSuccess: (plan) => {
-      setError(null)
       close()
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
       navigate(planHref(plan.id))
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -63,11 +61,7 @@ export function StampTemplateButton({
             onChange={(e) => setDay(e.currentTarget.value)}
             data-autofocus
           />
-          {error ? (
-            <Text size="xs" c={dangerColor}>
-              {error}
-            </Text>
-          ) : null}
+          <ErrorText error={stamp.error} />
           <Button
             size="xs"
             onClick={() => stamp.mutate(day)}

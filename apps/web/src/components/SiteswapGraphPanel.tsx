@@ -22,6 +22,7 @@ import { MultiplexInput } from './MultiplexInput'
 import { PropsHeightInputs } from './PropsHeightInputs'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { dangerColor } from '../colors'
+import { errorMessage } from '../api/auth'
 
 const SiteswapStateGraph = lazy(() =>
   import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
@@ -233,7 +234,7 @@ export default function SiteswapGraphPanel() {
                 />
               ) : graphQuery.isError ? (
                 <Text size="sm" c={dangerColor}>
-                  Could not compute the state graph: {(graphQuery.error as Error).message}
+                  Could not compute the state graph: {errorMessage(graphQuery.error)}
                 </Text>
               ) : (
                 <JugglingLoader message="Computing state graph..." />

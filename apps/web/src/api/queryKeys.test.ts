@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { adminQueries } from './admin'
+import { announcementQueries } from './announcements'
 import { authQueries } from './auth'
 import { criterionQueries } from './criteria'
 import { goalQueries } from './goals'
@@ -28,7 +29,14 @@ const OTHER = '01890a5d-0000-7000-8000-000000000001'
 
 /** Every queryKey a factory can produce, with the arguments it takes. */
 const domains = {
-  admin: [adminQueries.all(), adminQueries.stats(), adminQueries.users('ali')],
+  admin: [
+    adminQueries.all(),
+    adminQueries.stats(),
+    adminQueries.users('ali'),
+    adminQueries.feedback(false),
+    adminQueries.announcements(),
+  ],
+  announcements: [announcementQueries.all(), announcementQueries.live()],
   auth: [authQueries.all(), authQueries.me()],
   criteria: [
     criterionQueries.all(),

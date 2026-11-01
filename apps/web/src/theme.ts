@@ -12,6 +12,7 @@ import {
   Loader,
   Menu,
   Modal,
+  Notification,
   Paper,
   Popover,
   Tooltip,
@@ -58,7 +59,8 @@ export const theme = createTheme({
     Anchor: Anchor.extend({ classNames: { root: classes.anchor } }),
     // Component defaults, from src/themeDefaults.json: ESLint reads the same
     // file (local/no-redundant-default-props) and rejects a call site that
-    // repeats one. Alert's is Mantine's own, listed so the rule knows it.
+    // repeats one. Alert's variant is Mantine's own, listed so the rule
+    // knows it; its close button (a dismissible ErrorAlert) gets a name.
     ActionIcon: ActionIcon.extend({ defaultProps: defaults.ActionIcon }),
     Alert: Alert.extend({ defaultProps: defaults.Alert }),
     Badge: Badge.extend({ defaultProps: defaults.Badge }),
@@ -93,6 +95,12 @@ export const theme = createTheme({
     Modal: Modal.extend({
       classNames: { inner: classes.modalInner, content: classes.modalContent },
       defaultProps: defaults.Modal,
+    }),
+    // A toast (lib/notify.ts): its close button named, and its message in
+    // the app's dimmed text, as Mantine's gray 6 falls short of 4.5:1.
+    Notification: Notification.extend({
+      classNames: { description: classes.notificationDescription },
+      defaultProps: defaults.Notification,
     }),
   },
 })

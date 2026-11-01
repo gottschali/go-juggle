@@ -24,7 +24,6 @@ import {
   UndoIcon,
   ZenIcon,
 } from '../icons'
-import { errorMessage } from '../api/auth'
 import { trickLabel, trickQueries } from '../api/tricks'
 import { fillReviewSlots, reviewQueries } from '../api/reviews'
 import {
@@ -39,14 +38,8 @@ import {
 import type { PlanEntry, TrickConstraints } from '../api/types'
 import { entryProgress, entryShare, isLimit } from '../lib/bar'
 import { emptySlots, entryMet, planScore } from '../lib/plan'
-import {
-  achievedColor,
-  breachedColor,
-  dangerColor,
-  dueColor,
-  limitColor,
-  neutralColor,
-} from '../colors'
+import { achievedColor, breachedColor, dueColor, limitColor, neutralColor } from '../colors'
+import { ErrorText } from './ErrorAlert'
 import { GateAlarm } from './GateAlarm'
 import { LogPracticeForm } from './LogPracticeForm'
 import { PlanEntryList, type PlanEntryApi } from './PlanEntryList'
@@ -173,15 +166,13 @@ function ZenButton({ onClick }: { onClick: () => void }) {
 /** Ticks an entry off by hand, or sets it aside. A trick entry usually needs neither: its bar reads the logs. */
 function EntryStateButtons({ entry, sessionId }: { entry: PlanEntry; sessionId: string }) {
   const queryClient = useQueryClient()
-  const [error, setError] = useState<string | null>(null)
   const state = useMutation({
     mutationFn: (next: { completedAt: string | null; skippedAt: string | null }) =>
       setPlanEntryState(entry.id, next),
     onSuccess: () => {
-      setError(null)
       queryClient.invalidateQueries({ queryKey: planEntriesKey(sessionId) })
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
   const now = () => new Date().toISOString()
   const ticked = entry.completedAt !== null
@@ -189,11 +180,7 @@ function EntryStateButtons({ entry, sessionId }: { entry: PlanEntry; sessionId: 
 
   return (
     <Group gap={0} wrap="nowrap">
-      {error ? (
-        <Text size="xs" c={dangerColor}>
-          {error}
-        </Text>
-      ) : null}
+      <ErrorText error={state.error} />
       <Tooltip label={ticked ? 'Not done after all' : 'Tick off'}>
         <ActionIcon
           variant={ticked ? 'light' : 'subtle'}

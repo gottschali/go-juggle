@@ -35,7 +35,8 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrSelfReference), errors.Is(err, service.ErrInvalidTagColor),
 		errors.Is(err, service.ErrRateOutOfRange), errors.Is(err, service.ErrOwnList),
 		errors.Is(err, service.ErrListNotPublic), errors.Is(err, service.ErrInvalidImport),
-		errors.Is(err, service.ErrInvalidFeedback), errors.Is(err, service.ErrInvalidTrivia):
+		errors.Is(err, service.ErrInvalidFeedback), errors.Is(err, service.ErrInvalidTrivia),
+		errors.Is(err, service.ErrInvalidAnnouncement):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrSessionEnded), errors.Is(err, service.ErrSessionNotEmpty), errors.Is(err, service.ErrLogInOtherSession),
 		errors.Is(err, service.ErrTooManyMilestones), errors.Is(err, service.ErrLogConflict),

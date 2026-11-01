@@ -1,5 +1,4 @@
 import {
-  Alert,
   Button,
   Group,
   Modal,
@@ -11,15 +10,13 @@ import {
 } from '@mantine/core'
 import { isNotEmpty, useForm } from '@mantine/form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { createList, listQueries, type ListFields } from '../api/lists'
 import type { TrickList } from '../api/types'
 import { listIcons } from '../icons'
 import { isSingleGrapheme } from '../lib/text'
 import { uuidv7 } from '../lib/uuid'
 import { ListIconSelect } from './ListIconSelect'
-import { dangerColor } from '../colors'
 
 /** What a list form starts from: an existing list, or suggestions for a new one. */
 export interface ListFormInitial {
@@ -40,7 +37,8 @@ export function ListForm({
   initial?: ListFormInitial
   submitLabel: string
   pending: boolean
-  error: string | null
+  /** The save's failure (its mutation's `error`), shown above the button. */
+  error: unknown
   onSubmit: (fields: ListFields) => void
 }) {
   const initialIcon = initial?.icon ?? ''
@@ -128,11 +126,7 @@ export function ListForm({
                 : 'Only you can see this list.'}
           </Text>
         </Stack>
-        {error ? (
-          <Alert color={dangerColor} title="Could not save list">
-            {error}
-          </Alert>
-        ) : null}
+        <ErrorAlert error={error} title="Could not save list" />
         <Group justify="flex-end">
           <Button type="submit" loading={pending}>
             {submitLabel}
@@ -165,7 +159,6 @@ export function NewListModal({
   submitLabel = 'Create list',
 }: NewListModalProps) {
   const queryClient = useQueryClient()
-  const [error, setError] = useState<string | null>(null)
   const create = useMutation({
     mutationFn: async (fields: ListFields) => {
       const list = await createList(uuidv7(), fields)
@@ -173,11 +166,10 @@ export function NewListModal({
       return list
     },
     onSuccess: () => {
-      setError(null)
       queryClient.invalidateQueries({ queryKey: listQueries.all() })
       onClose()
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -186,7 +178,7 @@ export function NewListModal({
         initial={initial}
         submitLabel={submitLabel}
         pending={create.isPending}
-        error={error}
+        error={create.error}
         onSubmit={(f) => create.mutate(f)}
       />
     </Modal>

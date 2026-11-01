@@ -1,12 +1,10 @@
-import { Alert, Button, Group, Modal, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Button, Group, Modal, Stack, Text, Textarea, TextInput } from '@mantine/core'
 import { isNotEmpty, useForm } from '@mantine/form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { createTemplate, templateQueries, type TemplateFields } from '../api/templates'
 import type { PracticeTemplate } from '../api/types'
 import { uuidv7 } from '../lib/uuid'
-import { dangerColor } from '../colors'
 import { ListIconSelect } from './ListIconSelect'
 
 /** Name, description, and icon: used to create a template and to edit one. */
@@ -20,7 +18,8 @@ export function TemplateForm({
   initial?: Partial<TemplateFields>
   submitLabel: string
   pending: boolean
-  error: string | null
+  /** The save's failure (its mutation's `error`), shown above the button. */
+  error: unknown
   onSubmit: (fields: TemplateFields) => void
 }) {
   const form = useForm({
@@ -58,11 +57,7 @@ export function TemplateForm({
           {...form.getInputProps('description')}
         />
         <ListIconSelect key={form.key('icon')} {...form.getInputProps('icon')} />
-        {error ? (
-          <Alert color={dangerColor} title="Could not save the template">
-            {error}
-          </Alert>
-        ) : null}
+        <ErrorAlert error={error} title="Could not save the template" />
         <Group justify="flex-end">
           <Button type="submit" loading={pending}>
             {submitLabel}
@@ -98,17 +93,15 @@ export function NewTemplateModal({
   title = 'New routine',
 }: NewTemplateModalProps) {
   const queryClient = useQueryClient()
-  const [error, setError] = useState<string | null>(null)
   const create = useMutation({
     mutationFn: (fields: TemplateFields) =>
       createTemplate(uuidv7(), { ...fields, fromSessionId, fromListId }),
     onSuccess: (template) => {
-      setError(null)
       queryClient.invalidateQueries({ queryKey: templateQueries.all() })
       onClose()
       onCreated?.(template)
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -123,7 +116,7 @@ export function NewTemplateModal({
         <TemplateForm
           submitLabel="Create routine"
           pending={create.isPending}
-          error={error}
+          error={create.error}
           onSubmit={(f) => create.mutate(f)}
         />
       </Stack>

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { http, HttpResponse } from 'msw'
-import { expect } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 import { trick531 } from '../../.storybook/msw-handlers'
 import { AddToUpNextButton } from './AddToUpNextButton'
 
@@ -24,14 +24,23 @@ export const OnATrick: Story = {
 /** An icon only, in a row of suggestions. */
 export const Compact: Story = { args: { compact: true } }
 
-/** The queue couldn't be reached: the button turns red and its tooltip says why. */
+/**
+ * The queue couldn't be reached: a notification says what did not happen
+ * and why, as for every mutation that doesn't report its own failure.
+ */
 export const Failing: Story = {
-  args: { compact: true },
   beforeEach: ({ msw }) => {
     msw.use(
       http.get('/api/v1/practice-plans/up-next', () =>
         HttpResponse.json({ detail: 'Server unavailable' }, { status: 503 }),
       ),
     )
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Practise next' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const toast = await body.findByRole('alert')
+    await expect(toast).toHaveTextContent('Could not put 531 on Up next')
+    await expect(toast).toHaveTextContent('Server unavailable')
   },
 }

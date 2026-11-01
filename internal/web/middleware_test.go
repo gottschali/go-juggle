@@ -18,7 +18,7 @@ func TestCompress(t *testing.T) {
 	for contentType, want := range map[string]string{
 		"text/javascript; charset=utf-8": "gzip",
 		"application/wasm":               "gzip",
-		"image/svg+xml":                  "gzip",
+		svgMediaType:                     "gzip",
 		"image/png":                      "",
 		"image/webp":                     "",
 		"image/jpeg":                     "",

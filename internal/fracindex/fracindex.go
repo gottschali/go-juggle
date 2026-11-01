@@ -24,6 +24,7 @@ package fracindex
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -165,7 +166,7 @@ func midpoint(a, b string) (string, error) {
 // character only when every digit of s is already the alphabet maximum.
 func increment(s string) string {
 	b := []byte(s)
-	for i := len(b) - 1; i >= 0; i-- {
+	for i := range slices.Backward(b) {
 		idx := strings.IndexByte(digits, b[i])
 		if idx < len(digits)-1 {
 			b[i] = digits[idx+1]

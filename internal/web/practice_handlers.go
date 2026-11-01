@@ -14,6 +14,12 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// trickIDKey is the wire name of a log's trick, in JSON bodies and queries.
+const trickIDKey = "trickId"
+
+// sessionlessLogsPath lists the logs that belong to no session.
+const sessionlessLogsPath = "/practice-logs/sessionless"
+
 type practiceSessionBody struct {
 	ID        ID      `json:"id"`
 	StartedAt Time    `json:"startedAt"`
@@ -178,7 +184,7 @@ func (in *listLogsInput) Resolve(ctx huma.Context) []error {
 	// yet updated) fails rather than being handed every log instead.
 	for _, moved := range []struct{ param, route string }{
 		{"trickId", "/tricks/{id}/logs"},
-		{"sessionless", "/practice-logs/sessionless"},
+		{"sessionless", sessionlessLogsPath},
 	} {
 		if value := ctx.Query(moved.param); value != "" {
 			errs = append(errs, &huma.ErrorDetail{
@@ -438,7 +444,7 @@ func registerPracticeRoutes(api huma.API, sessions practiceSessions, logs practi
 	huma.Register(api, huma.Operation{
 		OperationID: "list-sessionless-logs",
 		Method:      http.MethodGet,
-		Path:        "/practice-logs/sessionless",
+		Path:        sessionlessLogsPath,
 		Summary:     "List the logs that belong to no session, oldest first",
 		Middlewares: requireAuth(api, auth),
 	}, func(ctx context.Context, input *listSessionlessLogsInput) (*output[[]practiceLogBody], error) {

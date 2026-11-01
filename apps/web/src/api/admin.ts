@@ -5,6 +5,8 @@ import type { components } from './schema'
 export type AdminStats = components['schemas']['AdminStatsBody']
 export type AdminUser = components['schemas']['AdminUserBody']
 export type AdminFeedback = components['schemas']['AdminFeedbackBody']
+export type AdminAnnouncement = components['schemas']['AdminAnnouncementBody']
+export type NewAnnouncement = components['schemas']['AnnouncementCreateBody']
 
 export const fetchAdminStats = async (): Promise<AdminStats> =>
   apiClient.get('admin/stats').json<AdminStats>()
@@ -32,6 +34,20 @@ export const setFeedbackResolved = async (id: string, resolved: boolean): Promis
   else await apiClient.delete(`admin/feedback/${id}/resolved`)
 }
 
+/** Every announcement, the latest to publish first: scheduled, live and expired. */
+export const fetchAdminAnnouncements = async (): Promise<AdminAnnouncement[]> =>
+  (await apiClient.get('admin/announcements').json<AdminAnnouncement[] | null>()) ?? []
+
+/** Announces something to everyone, from its publish time (now if none) on. */
+export const createAnnouncement = async (announcement: NewAnnouncement): Promise<void> => {
+  await apiClient.post('admin/announcements', { json: announcement })
+}
+
+/** Withdraws an announcement: it no longer shows to anyone. */
+export const deleteAnnouncement = async (id: string): Promise<void> => {
+  await apiClient.delete(`admin/announcements/${id}`)
+}
+
 const key = ['admin'] as const
 
 export const adminQueries = {
@@ -44,4 +60,6 @@ export const adminQueries = {
       queryKey: [...key, 'feedback', resolved],
       queryFn: () => fetchAdminFeedback(resolved),
     }),
+  announcements: () =>
+    queryOptions({ queryKey: [...key, 'announcements'], queryFn: fetchAdminAnnouncements }),
 }

@@ -1,6 +1,6 @@
-import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core'
+import { Button, Group, Modal, Stack, Text } from '@mantine/core'
 import { useState, type ReactNode } from 'react'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert } from './ErrorAlert'
 import { dangerColor } from '../colors'
 
 interface DeleteConfirmModalProps {
@@ -27,7 +27,7 @@ export function DeleteConfirmModal({
   children,
 }: DeleteConfirmModalProps) {
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
   const close = () => {
     setError(null)
@@ -40,7 +40,7 @@ export function DeleteConfirmModal({
       await onConfirm()
       close()
     } catch (err) {
-      setError(await errorMessage(err))
+      setError(err)
     } finally {
       setPending(false)
     }
@@ -53,11 +53,7 @@ export function DeleteConfirmModal({
         <Text size="sm" c="dimmed">
           This can't be undone.
         </Text>
-        {error ? (
-          <Alert color={dangerColor} title="Could not delete">
-            {error}
-          </Alert>
-        ) : null}
+        <ErrorAlert error={error} title="Could not delete" />
         <Group justify="flex-end" gap="xs">
           <Button variant="default" onClick={close}>
             Cancel

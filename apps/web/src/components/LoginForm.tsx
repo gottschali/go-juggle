@@ -1,5 +1,4 @@
 import {
-  Alert,
   Anchor,
   Button,
   Checkbox,
@@ -12,10 +11,9 @@ import {
 } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { isEmail, useForm } from '@mantine/form'
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { errorMessage, login, register, USERNAME_PATTERN } from '../api/auth'
-import { dangerColor } from '../colors'
+import { ErrorAlert } from './ErrorAlert'
+import { login, register, USERNAME_PATTERN } from '../api/auth'
 import { helpHref } from '../lib/routes'
 import { invalidateSession } from '../lib/invalidate'
 import { HelpPreview } from './HelpPreview'
@@ -28,7 +26,6 @@ export type LoginMode = 'login' | 'register'
  */
 export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }) {
   const queryClient = useQueryClient()
-  const [error, setError] = useState<string | null>(null)
   const form = useForm({
     mode: 'uncontrolled',
     initialValues: {
@@ -59,10 +56,9 @@ export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }
         ? login(email, password)
         : register({ email, username, password, newsEmails }),
     onSuccess: () => {
-      setError(null)
       invalidateSession(queryClient)
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -75,7 +71,7 @@ export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }
           onChange={(v) => {
             form.setFieldValue('mode', v as LoginMode)
             form.clearErrors()
-            setError(null)
+            mutation.reset()
           }}
           data={[
             { value: 'login', label: 'Log in' },
@@ -129,14 +125,10 @@ export function LoginForm({ initialMode = 'login' }: { initialMode?: LoginMode }
             {mode === 'login' ? 'Log in' : 'Create account'}
           </Button>
         </Group>
-        {error ? (
-          <Alert
-            color={dangerColor}
-            title={mode === 'login' ? 'Login failed' : 'Could not create account'}
-          >
-            {error}
-          </Alert>
-        ) : null}
+        <ErrorAlert
+          error={mutation.error}
+          title={mode === 'login' ? 'Login failed' : 'Could not create account'}
+        />
         <Text size="xs" c="dimmed">
           Your tricks, lists, and practice logs are stored on the server under this account.
         </Text>

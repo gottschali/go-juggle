@@ -103,6 +103,7 @@ func NewHandler(deps Deps) http.Handler {
 		registerAdminRoutes(api, deps, auth)
 		registerTriviaRoutes(api, deps, auth)
 		registerFeedbackRoutes(api, deps, auth)
+		registerAnnouncementRoutes(api, deps, auth)
 	}
 
 	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {

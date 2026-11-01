@@ -17,7 +17,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BackIcon, DeleteIcon, PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
-import { errorMessage } from '../api/auth'
+import { ErrorAlert, ErrorText } from './ErrorAlert'
 import { deletePlan, planQueries, reschedulePlan, startPlan } from '../api/plans'
 import { setSessionConstraints, updatePracticeSession } from '../api/practice'
 import type { Plan } from '../api/types'
@@ -35,14 +35,12 @@ import { NewTemplateModal } from './TemplateForm'
 /** The day a plan is for, or none for the "Up next" queue, which has no date. */
 function ScheduleEditor({ plan }: { plan: Plan }) {
   const queryClient = useQueryClient()
-  const [error, setError] = useState<string | null>(null)
   const reschedule = useMutation({
     mutationFn: (day: string | null) => reschedulePlan(plan.id, day),
     onSuccess: () => {
-      setError(null)
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
     },
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -80,11 +78,7 @@ function ScheduleEditor({ plan }: { plan: Plan }) {
           </Tooltip>
         ) : null}
       </Group>
-      {error ? (
-        <Text size="xs" c={dangerColor}>
-          {error}
-        </Text>
-      ) : null}
+      <ErrorText error={reschedule.error} />
     </Stack>
   )
 }
@@ -99,17 +93,15 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
   const queryClient = useQueryClient()
   const [location, setLocation] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: (fields: { location?: string; note?: string }) =>
       updatePracticeSession(plan.id, fields),
     onSuccess: () => {
-      setError(null)
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
     },
     // A save that goes nowhere has to say so: the inputs keep showing what
     // was typed, so silence would read as saved.
-    onError: async (err) => setError(await errorMessage(err)),
+    meta: { showsError: true },
   })
 
   return (
@@ -137,11 +129,7 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
           if (note !== null && note !== (plan.note ?? '')) save.mutate({ note })
         }}
       />
-      {error ? (
-        <Text size="xs" c={dangerColor}>
-          {error}
-        </Text>
-      ) : null}
+      <ErrorText error={save.error} />
     </Stack>
   )
 }
@@ -151,43 +139,32 @@ export function StartPlanButton({ plan }: { plan: Plan }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const running = useActiveSession().session
-  const [error, setError] = useState<string | null>(null)
   const start = useMutation({
     mutationFn: () => startPlan(plan.id, new Date().toISOString()),
+    meta: { errorTitle: 'Could not start the session' },
     onSuccess: (session) => {
-      setError(null)
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
       invalidateSessionEnd(queryClient)
       navigate(sessionHref(session.id))
     },
-    onError: async (err) => setError(await errorMessage(err)),
   })
 
   return (
-    <Stack gap={2} align="flex-end">
-      <Tooltip
-        label={running ? 'End your running session first' : 'Start practising this plan now'}
+    <Tooltip label={running ? 'End your running session first' : 'Start practising this plan now'}>
+      <Button
+        size="xs"
+        leftSection={<PlayIcon size={14} />}
+        // data-disabled rather than disabled: a disabled button gets no
+        // hover, so the tooltip explaining why would never show.
+        data-disabled={running ? true : undefined}
+        onClick={() => {
+          if (!running) start.mutate()
+        }}
+        loading={start.isPending}
       >
-        <Button
-          size="xs"
-          leftSection={<PlayIcon size={14} />}
-          // data-disabled rather than disabled: a disabled button gets no
-          // hover, so the tooltip explaining why would never show.
-          data-disabled={running ? true : undefined}
-          onClick={() => {
-            if (!running) start.mutate()
-          }}
-          loading={start.isPending}
-        >
-          Start session
-        </Button>
-      </Tooltip>
-      {error ? (
-        <Text size="xs" c={dangerColor}>
-          {error}
-        </Text>
-      ) : null}
-    </Stack>
+        Start session
+      </Button>
+    </Tooltip>
   )
 }
 
@@ -284,11 +261,7 @@ export function PlanDetail({
         ) : null}
       </Group>
 
-      {plansQuery.error ? (
-        <Alert color={dangerColor} title="Unable to load your plans">
-          {(plansQuery.error as Error).message}
-        </Alert>
-      ) : null}
+      <ErrorAlert error={plansQuery.error} title="Unable to load your plans" />
 
       {!plan && !plansQuery.isLoading && !plansQuery.error ? (
         <Alert color={neutralColor} title="This plan is not waiting any more">
