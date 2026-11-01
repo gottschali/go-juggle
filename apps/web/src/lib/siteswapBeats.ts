@@ -1,4 +1,3 @@
-import { queryOptions } from '@tanstack/react-query'
 import { callGo } from '@gojuggle/siteswap-core'
 
 /**
@@ -59,10 +58,4 @@ export function heightToFrequency(height: number): number {
   }
   // Chromatic steps anchored so a "3" sounds at A3 (220 Hz).
   return 220 * Math.pow(2, (height - 3) / 12)
-}
-
-export const beatQueries = {
-  /** A pattern broken into per-juggler beats, parsed in the WASM module. */
-  parsed: (pattern: string) =>
-    queryOptions({ queryKey: ['parsed-pattern', pattern], queryFn: () => parsePattern(pattern) }),
 }
