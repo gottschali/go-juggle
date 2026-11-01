@@ -16,6 +16,9 @@ import (
 // long way without producing anything the filters accept, so the result
 // limit alone does not bound the work; this does, and the collector notices
 // the expired context and stops.
+// svgMediaType is the content type of the graph endpoint's body.
+const svgMediaType = "image/svg+xml"
+
 const generateTimeout = 20 * time.Second
 
 // graphSVGTimeout bounds laying out one /graph/svg with graphviz.
@@ -237,7 +240,7 @@ func registerSiteswapRoutes(api huma.API) {
 		Responses: map[string]*huma.Response{
 			"200": {
 				Description: "The state graph as SVG",
-				Content:     map[string]*huma.MediaType{"image/svg+xml": {Schema: &huma.Schema{Type: huma.TypeString}}},
+				Content:     map[string]*huma.MediaType{svgMediaType: {Schema: &huma.Schema{Type: huma.TypeString}}},
 			},
 		},
 	}, func(ctx context.Context, input *struct {
@@ -252,6 +255,6 @@ func registerSiteswapRoutes(api huma.API) {
 		if err != nil {
 			return nil, graphSizeStatus(err)
 		}
-		return &graphSVGOutput{ContentType: "image/svg+xml", Body: []byte(svg)}, nil
+		return &graphSVGOutput{ContentType: svgMediaType, Body: []byte(svg)}, nil
 	})
 }
