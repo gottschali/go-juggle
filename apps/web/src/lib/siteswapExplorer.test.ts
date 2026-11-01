@@ -18,6 +18,7 @@ import {
   withEdge,
   withNode,
   type PatternGraph,
+  cycleProblems,
 } from './siteswapExplorer'
 
 describe('validity and properties', () => {
@@ -247,5 +248,15 @@ describe('fillGraph', () => {
       expect(swapReaches(e.a, e.b)).toBe(true)
       expect(swapReaches(e.b, e.a)).toBe(true)
     }
+  })
+})
+
+describe('cycleProblems', () => {
+  it('finds nothing wrong with a siteswap', () => {
+    expect(cycleProblems([5, 3, 1])).toEqual({ arcs: [], empty: [] })
+  })
+
+  it('points at the throws landing together and the beat left empty', () => {
+    expect(cycleProblems([7, 7, 6])).toEqual({ arcs: [1, 2], empty: [0] })
   })
 })

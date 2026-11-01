@@ -1,0 +1,1417 @@
+import {
+  ActionIcon,
+  Alert,
+  Badge,
+  Box,
+  Button,
+  Checkbox,
+  Group,
+  Loader,
+  Paper,
+  SegmentedControl,
+  SimpleGrid,
+  Slider,
+  Stack,
+  Switch,
+  Text,
+  Tooltip,
+} from '@mantine/core'
+import { useDebouncedValue } from '@mantine/hooks'
+import { useQuery } from '@tanstack/react-query'
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { siteswapQueries, type BeatToken } from '../api/siteswap'
+import { accentColor, achievedColor, dangerColor, themeVar } from '../colors'
+import {
+  ExitFullscreenIcon,
+  MilestoneIcon,
+  StreakIcon,
+  FullscreenIcon,
+  InfinityIcon,
+  MetronomeIcon,
+  PauseIcon,
+  PlayIcon,
+  PrivateIcon,
+  ResetIcon,
+  SwipeUpIcon,
+} from '../icons'
+import { resumeAudio } from '../lib/beatAudio'
+import { ballCount, isValidVanilla } from '../lib/siteswapExplorer'
+import { parseVanillaThrows, throwToChar } from '../lib/siteswapNotation'
+import {
+  createGame,
+  GAME_OVER_TEXT,
+  indexGraph,
+  requiredAt,
+  step,
+  throwHeight,
+  validHeights,
+  type GameState,
+  type Requirement,
+  type WalkGraph,
+} from '../lib/siteswapGame/engine'
+import {
+  generateLevelPattern,
+  levelAssist,
+  LEVELS,
+  type Assist,
+  type GameLevel,
+} from '../lib/siteswapGame/levels'
+import { failureDiagram } from '../lib/siteswapGame/failure'
+import { tick } from '../lib/siteswapGame/metronome'
+import {
+  loadCleared,
+  loadHardcoreBest,
+  loadUnlockedLevel,
+  recordCleared,
+  recordHardcore,
+  unlockAfter,
+} from '../lib/siteswapGame/progress'
+import { describeLevel, type Achievement } from '../lib/siteswapGame/share'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { Confetti } from './Confetti'
+import { GameCongratulations } from './GameCongratulations'
+import { Term } from './Term'
+import { swipeHeight } from '../lib/siteswapGame/swipe'
+import { neighbourhood, walkPattern, type StateGraphData } from '../lib/siteswapStateGraph'
+import { PropsBallPicker } from './PropsBallPicker'
+import { SiteswapArcTimeline } from './SiteswapArcTimeline'
+import { SiteswapGameStage } from './SiteswapGameStage'
+import { SiteswapLink } from './SiteswapLink'
+import { SiteswapPatternInput } from './SiteswapPatternInput'
+import { SiteswapReel } from './SiteswapReel'
+
+// The graph view pulls in the force layout, so it loads only when asked for.
+const SiteswapStateGraph = lazy(() =>
+  import('./SiteswapStateGraph').then((m) => ({ default: m.SiteswapStateGraph })),
+)
+
+const MODES = ['levels', 'freestyle', 'pattern'] as const
+type Mode = (typeof MODES)[number]
+
+const MODE_HELP: Record<Mode, { label: string; help: string }> = {
+  levels: {
+    label: 'Levels',
+    help: 'Clear the levels one after the other: more balls and a quicker pace each time.',
+  },
+  freestyle: {
+    label: 'Freestyle',
+    help: 'Practice and explore with no pattern to follow. Every loop you close is a pattern you juggled.',
+  },
+  pattern: {
+    label: 'Pattern',
+    help: 'Pick the siteswap yourself and play it once or on a loop. It can also play itself.',
+  },
+}
+const MODE_OPTIONS = MODES.map((value) => ({
+  value,
+  label: (
+    <Tooltip label={MODE_HELP[value].help} multiline w={220}>
+      <span>{MODE_HELP[value].label}</span>
+    </Tooltip>
+  ),
+}))
+
+/** The highest throw the graph (and the keypad) has: 15, f. */
+const GRAPH_MAX_HEIGHT = 15
+/** How far from the current state the advanced graph reaches, in throws. */
+
+const HINTS = [
+  { value: '0', label: 'No hints', help: 'Nothing but the throws asked for and the clock.' },
+  {
+    value: '1',
+    label: 'Timing',
+    help: 'Adds a bar counting down the time you have for the next throw.',
+  },
+  {
+    value: '2',
+    label: 'Valid throws',
+    help: 'Also lights up the keys that are possible from where you are in the state graph.',
+  },
+  {
+    value: '3',
+    label: 'Only valid',
+    help: 'Also turns off the keys that are not possible, so a wrong key does nothing.',
+  },
+]
+const HINT_OPTIONS = HINTS.map(({ value, label, help }) => ({
+  value,
+  label: (
+    <Tooltip label={help} multiline w={220}>
+      <span>{label}</span>
+    </Tooltip>
+  ),
+}))
+
+/** Whether the device has a touch screen, to offer swiping rather than keys. */
+const hasTouch = () =>
+  typeof window !== 'undefined' && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)
+
+/** What a run is played with: its graph and what it asks for. */
+interface Setup {
+  props: number
+  maxHeight: number
+  required: Requirement | null
+  beatSeconds: number
+}
+
+/** A run in progress: the state, when it began, and the key waiting for the next beat. */
+interface Run {
+  state: GameState
+  startedAt: number
+  beatMs: number
+  pending: { index: number; key: string } | null
+}
+
+/**
+ * The Siteswap Game: key in each throw of a siteswap on time. Levels get
+ * faster and higher; freestyle takes any throws the state graph allows and
+ * collects the patterns you close; pattern is any siteswap you give it, once
+ * or on a loop, as a trainer. Hints (a timing window, the valid throws, only
+ * valid input) ease the way, a metronome ticks the beats, and the optional
+ * state graph shows where in it you are. Touch: swipe up from the throwing
+ * hand's side.
+ */
+export default function SiteswapGamePanel() {
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { mode: modeParam } = useParams()
+  const initialPattern = searchParams.get('pattern')
+  // The mode is the end of the address: /apps/game/pattern. Without one, a pattern link opens Pattern.
+  const mode: Mode = MODES.includes(modeParam as Mode)
+    ? (modeParam as Mode)
+    : initialPattern
+      ? 'pattern'
+      : 'levels'
+  const [unlocked, setUnlocked] = useState(() => loadUnlockedLevel(LEVELS.length))
+  const [levelIndex, setLevelIndex] = useState(0)
+  const [cleared, setCleared] = useState(() => loadCleared(LEVELS.length))
+  const [hardcoreBest, setHardcoreBest] = useState(() => loadHardcoreBest(LEVELS.length))
+  // Hardcore: a failed level sends you back to level 1.
+  const [hardcore, setHardcore] = useState(false)
+  const [hardcoreOver, setHardcoreOver] = useState(false)
+  const [confetti, setConfetti] = useState(0)
+  const [levelDone, setLevelDone] = useState(false)
+  const [achievement, setAchievement] = useState<Achievement | null>(null)
+  const [levelPattern, setLevelPattern] = useState(() => generateLevelPattern(LEVELS[0]))
+  const [freestyleProps, setFreestyleProps] = useState(3)
+  const [patternText, setPatternText] = useState(initialPattern ?? '97531')
+  const [loop, setLoop] = useState(true)
+  const [beatSeconds, setBeatSeconds] = useState(0.7)
+  const [assistChoice, setAssistChoice] = useState<Assist | null>(null)
+  const [metronome, setMetronome] = useState(false)
+  // Pattern mode only: the game plays the pattern itself, as an animation with a metronome.
+  const [watch, setWatch] = useState(false)
+  // Phones only: the run fills the screen.
+  const [immersive, setImmersive] = useState(false)
+  const [advanced, setAdvanced] = useState(false)
+  // Bumped to start the same level or setup again.
+  const [attempt, setAttempt] = useState(0)
+
+  const [debouncedPattern] = useDebouncedValue(patternText, 350)
+  const level = LEVELS[levelIndex]
+
+  const patternThrows = parseVanillaThrows(debouncedPattern)
+  const patternValid = patternThrows !== null && isValidVanilla(patternThrows)
+  const patternTooHigh = patternValid && Math.max(...patternThrows) > GRAPH_MAX_HEIGHT
+
+  const setup = useMemo((): Setup | null => {
+    if (mode === 'levels') {
+      return {
+        props: level.props,
+        maxHeight: level.maxHeight,
+        required: { throws: parseVanillaThrows(levelPattern)!, loop: false },
+        beatSeconds: level.beatSeconds,
+      }
+    }
+    if (mode === 'freestyle') {
+      const maxHeight = Math.min(freestyleProps + 6, GRAPH_MAX_HEIGHT)
+      return { props: freestyleProps, maxHeight, required: null, beatSeconds }
+    }
+    if (!patternValid || patternTooHigh || patternThrows === null) return null
+    return {
+      props: ballCount(patternThrows),
+      maxHeight: Math.max(...patternThrows),
+      required: { throws: patternThrows, loop },
+      beatSeconds,
+    }
+  }, [
+    mode,
+    level,
+    levelPattern,
+    freestyleProps,
+    beatSeconds,
+    patternValid,
+    patternTooHigh,
+    patternThrows,
+    loop,
+  ])
+
+  // The state graph of the setup's props and height, from the Go library.
+  const graphQuery = useQuery({
+    ...siteswapQueries.graph(setup?.props ?? 1, setup?.maxHeight ?? 1, 1),
+    enabled: setup !== null,
+  })
+  const graph = useMemo(
+    () =>
+      setup && graphQuery.data ? indexGraph(graphQuery.data, setup.props, setup.maxHeight) : null,
+    [setup, graphQuery.data],
+  )
+
+  const auto = mode === 'pattern' && watch
+  const assist: Assist = assistChoice ?? (mode === 'levels' ? levelAssist(level) : 0)
+
+  const restart = useCallback(() => {
+    if (mode === 'levels' && hardcore && hardcoreOver) {
+      // A failed hardcore run starts again from level 1.
+      setHardcoreOver(false)
+      setLevelIndex(0)
+      setLevelPattern(generateLevelPattern(LEVELS[0]))
+    } else if (mode === 'levels' && levelDone) {
+      // A cleared level comes with a fresh pattern; a failed one keeps its own, to be learned.
+      setLevelPattern(generateLevelPattern(level))
+      setLevelDone(false)
+    }
+    setAttempt((a) => a + 1)
+  }, [mode, level, hardcore, hardcoreOver, levelDone])
+
+  const handleComplete = () => {
+    setUnlocked(unlockAfter(level.number, LEVELS.length))
+    if (recordCleared(level.number, LEVELS.length)) setCleared(level.number)
+    setConfetti((n) => n + 1)
+    setLevelDone(true)
+    if (level.number === LEVELS.length) setAchievement({ kind: 'finished', hardcore })
+  }
+
+  const handleOver = () => {
+    if (!hardcore) return
+    setHardcoreOver(true)
+    // Levels cleared in this run: the hardcore run starts at level 1.
+    if (levelIndex > 0 && recordHardcore(levelIndex, LEVELS.length)) {
+      setHardcoreBest(levelIndex)
+      setAchievement({ kind: 'hardcore-record', levels: levelIndex })
+    }
+  }
+
+  const changeHardcore = (on: boolean) => {
+    setHardcore(on)
+    setHardcoreOver(false)
+    if (on) selectLevel(0)
+  }
+
+  const selectLevel = (index: number) => {
+    setLevelDone(false)
+    setLevelIndex(index)
+    setLevelPattern(generateLevelPattern(LEVELS[index]))
+    setAssistChoice(null)
+  }
+
+  const changeMode = (next: Mode) => {
+    navigate({ pathname: `/apps/game/${next}`, search: searchParams.toString() })
+    setAssistChoice(null)
+  }
+
+  return (
+    <Stack>
+      <Confetti burst={confetti} />
+      <GameCongratulations achievement={achievement} onClose={() => setAchievement(null)} />
+      <Stack gap={4}>
+        <Text size="sm">
+          Try juggling <Term id="siteswap">siteswaps</Term> without juggling balls, using your
+          keyboard or touchscreen.
+        </Text>
+        <Text size="sm" c="dimmed">
+          In Levels you juggle a pattern against the clock by keying in the throws, or swiping on a
+          phone. Later levels bring more balls and a quicker pace. Can you clear them all and
+          ascend? Freestyle lets you practice and explore patterns without constraints, and Pattern
+          lets you pick the pattern yourself. Turn on the metronome for audible cues.
+        </Text>
+      </Stack>
+      <Group justify="space-between">
+        <SegmentedControl
+          value={mode}
+          onChange={(value) => changeMode(value as Mode)}
+          data={MODE_OPTIONS}
+        />
+        <Group gap="xs" wrap="nowrap">
+          <Button
+            hiddenFrom="sm"
+            leftSection={<FullscreenIcon />}
+            onClick={() => setImmersive(true)}
+            disabled={!setup}
+          >
+            Play
+          </Button>
+          <ActionIcon
+            hiddenFrom="sm"
+            variant="default"
+            size="lg"
+            onClick={restart}
+            aria-label="Restart"
+          >
+            <ResetIcon />
+          </ActionIcon>
+          <Button visibleFrom="sm" variant="default" leftSection={<ResetIcon />} onClick={restart}>
+            Restart
+          </Button>
+        </Group>
+      </Group>
+
+      {mode === 'levels' && (
+        <Stack gap="xs">
+          {hardcore ? (
+            <Text size="sm">
+              Hardcore: level {level.number} of {LEVELS.length}. Fail once and you start again from
+              level 1, with new patterns.
+            </Text>
+          ) : (
+            <SimpleGrid cols={{ base: 3, sm: 9 }} spacing="xs">
+              {LEVELS.map((l, i) => {
+                const locked = l.number > unlocked
+                return (
+                  <Tooltip
+                    key={l.number}
+                    multiline
+                    w={220}
+                    label={
+                      locked
+                        ? `Clear level ${l.number - 1} first to unlock this one.`
+                        : describeLevel(l)
+                    }
+                  >
+                    {/* A disabled button shows no tooltip of its own, so the wrapper carries it. */}
+                    <div>
+                      <Button
+                        fullWidth
+                        variant={i === levelIndex ? 'filled' : 'default'}
+                        disabled={locked}
+                        leftSection={locked ? <PrivateIcon /> : undefined}
+                        onClick={() => selectLevel(i)}
+                        aria-label={`Level ${l.number}, ${l.name}`}
+                      >
+                        {l.number}
+                      </Button>
+                    </div>
+                  </Tooltip>
+                )
+              })}
+            </SimpleGrid>
+          )}
+          <Group justify="space-between" gap="xs">
+            <Group gap="xs">
+              <Tooltip label="The highest level you have cleared in this browser">
+                <Badge leftSection={<MilestoneIcon size={12} />}>
+                  {cleared > 0 ? `Best: level ${cleared}` : 'No level cleared yet'}
+                </Badge>
+              </Tooltip>
+              {hardcoreBest > 0 && (
+                <Tooltip label="Most levels cleared in a row on hardcore">
+                  <Badge color={dangerColor} leftSection={<StreakIcon size={12} />}>
+                    Hardcore best: {hardcoreBest}
+                  </Badge>
+                </Tooltip>
+              )}
+            </Group>
+            <Tooltip
+              label="Fail a level and you are back at level 1, with new patterns."
+              multiline
+              w={220}
+            >
+              <Switch
+                size="xs"
+                label="Hardcore"
+                checked={hardcore}
+                onChange={(e) => changeHardcore(e.currentTarget.checked)}
+              />
+            </Tooltip>
+          </Group>
+        </Stack>
+      )}
+      {mode === 'freestyle' && (
+        <PropsBallPicker
+          mode="picker"
+          value={freestyleProps}
+          onChange={setFreestyleProps}
+          max={7}
+        />
+      )}
+      {mode === 'pattern' && (
+        <Group align="flex-end" wrap="nowrap">
+          <Box style={{ flex: 1 }}>
+            <SiteswapPatternInput value={patternText} onChange={setPatternText} />
+          </Box>
+          <Tooltip label="Loop for ever: the pattern starts again when it ends">
+            <Box mb={6}>
+              <Checkbox
+                checked={loop}
+                onChange={(e) => setLoop(e.currentTarget.checked)}
+                label={<InfinityIcon size={20} aria-hidden />}
+                aria-label="Loop for ever"
+              />
+            </Box>
+          </Tooltip>
+        </Group>
+      )}
+      {mode === 'pattern' && (
+        <Tooltip
+          label="The pattern plays itself as an animation with the reel and metronome: no keys needed."
+          multiline
+          w={240}
+        >
+          <Switch
+            checked={watch}
+            onChange={(e) => setWatch(e.currentTarget.checked)}
+            label="Autoplay"
+            w="fit-content"
+          />
+        </Tooltip>
+      )}
+      {mode !== 'levels' && (
+        <Stack gap={4}>
+          <Text size="sm">Seconds per throw: {beatSeconds.toFixed(2)}</Text>
+          <Slider
+            min={0.1}
+            max={1.2}
+            step={0.05}
+            value={beatSeconds}
+            onChange={setBeatSeconds}
+            label={null}
+            thumbLabel="Seconds per throw"
+          />
+        </Stack>
+      )}
+
+      <Group justify="space-between">
+        {auto ? (
+          <span />
+        ) : (
+          <SegmentedControl
+            size="xs"
+            value={String(assist)}
+            onChange={(value) => setAssistChoice(Number(value) as Assist)}
+            data={HINT_OPTIONS}
+            aria-label="Hints"
+          />
+        )}
+        <Group gap="sm">
+          <Tooltip label={metronome ? 'Mute the metronome' : 'Metronome'}>
+            <ActionIcon
+              variant={metronome ? 'filled' : 'default'}
+              onClick={() => {
+                resumeAudio()
+                setMetronome(!metronome)
+              }}
+              aria-label="Metronome"
+              aria-pressed={metronome}
+            >
+              <MetronomeIcon size={18} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label="Show where you are in the state graph, as you throw">
+            <Switch
+              checked={advanced}
+              onChange={(e) => setAdvanced(e.currentTarget.checked)}
+              label="State graph"
+            />
+          </Tooltip>
+        </Group>
+      </Group>
+
+      {mode === 'pattern' && !setup ? (
+        <Alert color={dangerColor}>
+          {patternTooHigh
+            ? 'This game goes up to throws of f (15).'
+            : 'Enter a valid vanilla siteswap, like 531 or 97531.'}
+        </Alert>
+      ) : !graph || !setup ? (
+        <Group justify="center" p="xl">
+          <Loader />
+        </Group>
+      ) : (
+        <GameRun
+          key={`${mode}|${levelIndex}|${freestyleProps}|${beatSeconds}|${debouncedPattern}|${loop}|${attempt}|${auto}|${immersive}`}
+          mode={mode}
+          level={level}
+          graph={graph}
+          setup={setup}
+          assist={assist}
+          auto={auto}
+          immersive={immersive}
+          metronome={metronome}
+          advanced={advanced}
+          hardcore={hardcore}
+          onComplete={handleComplete}
+          onOver={handleOver}
+          onFullscreen={() => setImmersive(true)}
+          onNextLevel={() => selectLevel(levelIndex + 1)}
+          onRestart={restart}
+          onExit={() => setImmersive(false)}
+        />
+      )}
+    </Stack>
+  )
+}
+
+interface GameRunProps {
+  mode: Mode
+  level: GameLevel
+  graph: WalkGraph
+  setup: Setup
+  assist: Assist
+  /** The game plays the required pattern itself; no input is taken. */
+  auto: boolean
+  /** Fill the screen (phones): a small reel above, the stage to swipe on, the keys below. */
+  immersive: boolean
+  metronome: boolean
+  advanced: boolean
+  /** Hardcore: a failed level starts the whole run again. */
+  hardcore: boolean
+  onComplete: () => void
+  /** The run ended in a game over. */
+  onOver: () => void
+  /** A tap on the stage on a phone: take the run full screen. */
+  onFullscreen: () => void
+  onNextLevel: () => void
+  onRestart: () => void
+  onExit: () => void
+}
+
+/** One play of a level, freestyle or pattern; remounted for each new one. */
+function GameRun({
+  mode,
+  level,
+  graph,
+  setup,
+  assist,
+  auto,
+  immersive,
+  metronome,
+  advanced,
+  hardcore,
+  onComplete,
+  onOver,
+  onFullscreen,
+  onNextLevel,
+  onRestart,
+  onExit,
+}: GameRunProps) {
+  const [state, setState] = useState<GameState>(() => createGame(graph, setup.required)!)
+  const [beat, setBeat] = useState(0)
+  const [paused, setPaused] = useState(false)
+  // Whether the last throw was a swipe, so a wrong one can show the swipe it should have been.
+  const [swiped, setSwiped] = useState(false)
+  const [touch] = useState(hasTouch)
+  const isMobile = useIsMobile()
+  const [startState] = useState(state.state)
+  const run = useRef<Run | null>(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const swipeFrom = useRef<{ x: number; y: number; hand: 0 | 1 } | null>(null)
+
+  // What the clock callbacks read, kept current without restarting the clock.
+  const live = useRef({ metronome, onComplete, onOver, togglePause: () => {} })
+  const togglePause = () => {
+    const current = run.current
+    if (!current || current.state.status !== 'playing') return
+    // Resuming, the clock picks up from the beat it stopped at.
+    if (paused) current.startedAt = performance.now() - beat * current.beatMs
+    setPaused(!paused)
+  }
+  useEffect(() => {
+    live.current = { metronome, onComplete, onOver, togglePause }
+  })
+
+  const valid = useMemo(() => validHeights(graph, state.state), [graph, state.state])
+  const keys = useMemo(
+    // No 0 key: with no ball to throw, doing nothing is the 0.
+    () => Array.from({ length: graph.maxHeight }, (_, i) => throwToChar(i + 1)),
+    [graph.maxHeight],
+  )
+
+  /** Plays the throws that have fallen due, ticking the metronome for each. */
+  const advance = (from: GameState, upTo: (g: GameState) => boolean, pending: Run['pending']) => {
+    let next = from
+    while (next.status === 'playing' && upTo(next)) {
+      const key = auto
+        ? throwToChar(requiredAt(next.required, next.beat) ?? 0)
+        : pending?.index === next.beat
+          ? pending.key
+          : null
+      const stepped = step(graph, next, key)
+      if (live.current.metronome && stepped.beat > next.beat) {
+        tick(throwHeight(stepped.history.at(-1)!) ?? 0)
+      }
+      next = stepped
+    }
+    return next
+  }
+
+  // The clock: each frame plays the beats that have fallen due.
+  const playing = state.status === 'playing'
+  useEffect(() => {
+    if (!playing || paused) return
+    let frame = 0
+    const frameTick = () => {
+      const current = run.current
+      if (!current) return
+      const now = (performance.now() - current.startedAt) / current.beatMs
+      const next = advance(current.state, (g) => now >= g.beat, current.pending)
+      if (next !== current.state) {
+        current.state = next
+        setState(next)
+        if (next.status === 'complete' && mode === 'levels') live.current.onComplete()
+      }
+      setBeat(next.status === 'playing' ? now : next.beat)
+      if (next.status === 'playing') frame = requestAnimationFrame(frameTick)
+    }
+    frame = requestAnimationFrame(frameTick)
+    return () => cancelAnimationFrame(frame)
+    // `advance` only reads refs and the graph, which are fixed for a run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, paused, mode])
+
+  const press = useCallback(
+    (key: string, at: number) => {
+      const height = throwHeight(key)
+      if (height === null || height > graph.maxHeight) return
+      if (assist === 3 && !valid.includes(height)) return
+      const current = run.current
+      if (!current) {
+        // The first key starts the run and is its first throw.
+        resumeAudio()
+        const started = step(graph, state, key)
+        if (live.current.metronome && started.beat > 0) tick(height)
+        run.current = {
+          state: started,
+          startedAt: at,
+          beatMs: setup.beatSeconds * 1000,
+          pending: null,
+        }
+        setState(started)
+        return
+      }
+      if (current.state.status !== 'playing') return
+      const index = Math.floor((at - current.startedAt) / current.beatMs) + 1
+      // The first key of a window is the throw; later ones are ignored.
+      if (current.pending?.index !== index) current.pending = { index, key }
+    },
+    [graph, state, assist, valid, setup.beatSeconds],
+  )
+
+  // Playing itself, the run starts as soon as it is shown, with the pattern's first throw.
+  useEffect(() => {
+    if (!auto || run.current) return
+    const first = requiredAt(state.required, 0)
+    if (first !== undefined) press(throwToChar(first), performance.now())
+    // Once, when the run mounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target instanceof HTMLElement ? event.target : null
+      if (auto) {
+        if (event.key === 'Escape' || (event.key === 'Enter' && !target?.closest('button, a'))) {
+          onRestart()
+        }
+        if (event.key === ' ' && !target?.closest('button, a, input')) {
+          event.preventDefault()
+          live.current.togglePause()
+        }
+        return
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+      if (target && isTextEntry(target)) return
+      if (event.key === 'Escape' || (event.key === 'Enter' && !target?.closest('button, a'))) {
+        return onRestart()
+      }
+      if (event.key.length === 1 && throwHeight(event.key) !== null) {
+        event.preventDefault()
+        setSwiped(false)
+        press(event.key, event.timeStamp)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [press, onRestart, auto])
+
+  // Swipes: the hand that throws on the beat a swipe is made for.
+  const handFor = (at: number): 0 | 1 => {
+    const current = run.current
+    const index = current ? Math.floor((at - current.startedAt) / current.beatMs) + 1 : 0
+    return (index % 2) as 0 | 1
+  }
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    swipeFrom.current = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      hand: handFor(e.timeStamp),
+    }
+  }
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const from = swipeFrom.current
+    swipeFrom.current = null
+    if (!from) return
+    // Pressing the stage of a finished run starts again, unless it is the very touch that ended it.
+    if (state.status === 'over' || state.status === 'complete') {
+      if (performance.now() - endedAtTime.current > 500) onRestart()
+      return
+    }
+    const rect = e.currentTarget.getBoundingClientRect()
+    const height = swipeHeight({
+      start: from,
+      end: { x: e.clientX - rect.left, y: e.clientY - rect.top },
+      width: rect.width,
+      unit: rect.height / (graph.maxHeight + 1),
+      hand: from.hand,
+      maxHeight: graph.maxHeight,
+    })
+    if (isMobile && !immersive && (height === null || auto)) {
+      // A tap rather than a swipe: go full screen, where the stage is big enough to swipe on.
+      const moved = Math.hypot(e.clientX - rect.left - from.x, e.clientY - rect.top - from.y)
+      if (moved < 12) return onFullscreen()
+    }
+    if (height !== null && !auto) {
+      setSwiped(true)
+      press(throwToChar(height), e.timeStamp)
+    }
+  }
+
+  const reelTokens = useMemo(
+    () => reelTokensFor(state.required, state.history),
+    [state.required, state.history],
+  )
+  // The graph only grows as you play, so the drawing does not jump around:
+  // the states within a throw of the pattern's own and of every state visited.
+  const [shown, setShown] = useState<Set<string>>(
+    () => new Set(nearStates(graph.data, startStates(graph, state))),
+  )
+  const unseen = nearStates(graph.data, [state.state]).filter((id) => !shown.has(id))
+  if (unseen.length > 0) setShown(new Set([...shown, ...unseen]))
+  const nearby = useMemo(
+    (): StateGraphData | null =>
+      advanced
+        ? {
+            nodes: graph.data.nodes.filter((n) => shown.has(n.id)),
+            edges: graph.data.edges.filter((e) => shown.has(e.source) && shown.has(e.target)),
+          }
+        : null,
+    [advanced, graph.data, shown],
+  )
+  const over = state.status === 'over'
+  const endedAtTime = useRef(0)
+  useEffect(() => {
+    if (!over) return
+    endedAtTime.current = performance.now()
+    if (mode === 'levels') live.current.onOver()
+  }, [over, mode])
+  // A run that has ended plays on a little: balls still in the air are caught, a dropped one falls.
+  const endedAt = state.status === 'over' ? state.beat : null
+  useEffect(() => {
+    if (endedAt === null) return
+    const beatMs = setup.beatSeconds * 1000
+    const last = Math.min(Math.max(endedAt, ...state.flights.map((f) => f.landBeat)), endedAt + 8)
+    const started = performance.now()
+    let frame = 0
+    const settle = () => {
+      const now = Math.min(endedAt + (performance.now() - started) / beatMs, last)
+      setBeat(now)
+      if (now < last) frame = requestAnimationFrame(settle)
+    }
+    frame = requestAnimationFrame(settle)
+    return () => cancelAnimationFrame(frame)
+    // The flights are fixed once the run is over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endedAt, setup.beatSeconds])
+  // The path walked so far in the graph, and the throw just made.
+  const walk = useMemo(() => {
+    const states = new Set([startState])
+    const edges = new Set<string>()
+    let at = startState
+    let last: string[] = []
+    for (const c of state.history) {
+      const edge = graph.edges.get(`${at}:${throwHeight(c)}`)
+      if (!edge) break
+      edges.add(edge.id)
+      states.add(edge.target)
+      at = edge.target
+      last = [edge.id]
+    }
+    return { visited: { states: [...states], edges: [...edges] }, last }
+  }, [graph, startState, state.history])
+  const windowProgress = playing ? Math.min((beat - (state.beat - 1)) * 100, 100) : 0
+
+  const showReel = mode !== 'freestyle'
+  const reel = (
+    <SiteswapReel
+      tokens={reelTokens}
+      currentIndex={state.beat}
+      rowsAbove={immersive ? 2 : 4}
+      rowsBelow={immersive ? 0 : 2}
+      rowHeight={immersive ? 34 : 44}
+      slideMs={Math.min(140, setup.beatSeconds * 400)}
+    />
+  )
+  const stageView = (
+    <div
+      ref={stage}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => (swipeFrom.current = null)}
+      style={{
+        touchAction: 'none',
+        position: 'relative',
+        ...(immersive ? { flex: 1, minHeight: 0 } : {}),
+      }}
+    >
+      <SiteswapGameStage
+        state={state}
+        beat={beat}
+        activeHand={(state.beat % 2) as 0 | 1}
+        minHeight={mode === 'freestyle' ? setup.props + 2 : 5}
+        fill={immersive}
+      />
+      {state.status === 'ready' && !auto && touch && <SwipeZones activeHand={state.beat % 2} />}
+      {state.status === 'ready' && !auto && !touch && (
+        <StageBanner>Press a key to start</StageBanner>
+      )}
+      {state.status === 'over' && state.reason && (
+        <StageBanner tone="over">
+          {GAME_OVER_TEXT[state.reason]}. {hardcore && mode === 'levels' ? 'Back to level 1. ' : ''}
+          {touch ? 'Tap the stage to try again.' : 'Press Enter or click to try again.'}
+        </StageBanner>
+      )}
+      {state.status === 'complete' && (
+        <StageBanner tone="done">
+          {touch ? 'Tap the stage to play again.' : 'Press Enter or click to play again.'}
+        </StageBanner>
+      )}
+      {assist === 3 &&
+        touch &&
+        !auto &&
+        (state.status === 'ready' || state.status === 'playing') && (
+          <SwipeTargets
+            heights={valid.filter((h) => h > 0)}
+            maxHeight={graph.maxHeight}
+            hand={(state.beat % 2) as 0 | 1}
+          />
+        )}
+      {state.status === 'over' && state.reason === 'wrong-throw' && swiped && (
+        <ExpectedSwipe
+          height={requiredAt(state.required, state.beat) ?? 0}
+          detected={state.attempt}
+          maxHeight={graph.maxHeight}
+          hand={(state.beat % 2) as 0 | 1}
+        />
+      )}
+    </div>
+  )
+  const diagram = !immersive ? failureDiagram(state) : null
+  const messages = (
+    <>
+      {state.status === 'ready' && (
+        <Stack gap={2}>
+          <Text ta="center" c="dimmed" size={immersive ? 'sm' : undefined}>
+            {mode === 'levels' &&
+              `Level ${level.number}, ${level.name}: ${level.props} balls, ${level.beatSeconds}s per throw. `}
+            {mode !== 'levels' && `${setup.props} balls. `}
+            {auto
+              ? 'Playing the pattern for you.'
+              : touch
+                ? 'Swipe up on the highlighted side to start.'
+                : 'Keys 1 to f throw that high.'}
+          </Text>
+          {!touch && !auto && (
+            <Text ta="center" c="dimmed" size="sm">
+              Playing on a phone is more fun: there you swipe up for each throw. Give it a try.
+            </Text>
+          )}
+        </Stack>
+      )}
+      {state.status === 'over' && state.reason && (
+        <Alert color={dangerColor} title="Game over">
+          <Stack gap="xs">
+            <Text size="sm">
+              {GAME_OVER_TEXT[state.reason]}.{' '}
+              {hardcore && mode === 'levels'
+                ? 'Hardcore: back to level 1. Press Enter to start again.'
+                : 'Press Enter to try again.'}
+            </Text>
+            {diagram && (
+              <SiteswapArcTimeline
+                throws={diagram.throws}
+                firstBeat={diagram.firstBeat}
+                colorBy="height"
+                problems={diagram.problems}
+              />
+            )}
+          </Stack>
+        </Alert>
+      )}
+      {state.status === 'complete' && (
+        <Alert color={achievedColor} title={mode === 'levels' ? 'Level complete' : 'Done'}>
+          {mode === 'levels'
+            ? level.number < LEVELS.length
+              ? 'The next level is open.'
+              : 'You finished the game.'
+            : 'You played the whole pattern.'}{' '}
+          Press Enter to play again.
+        </Alert>
+      )}
+    </>
+  )
+  const autoControls = auto && (
+    <Group justify="center">
+      <Button
+        variant="default"
+        leftSection={paused ? <PlayIcon /> : <PauseIcon />}
+        onClick={togglePause}
+        disabled={state.status !== 'playing'}
+      >
+        {paused ? 'Resume' : 'Pause'}
+      </Button>
+    </Group>
+  )
+  const keypad = !auto && (
+    <Group justify="center" gap="xs">
+      {keys.map((key) => {
+        const height = throwHeight(key)!
+        const isValid = valid.includes(height)
+        return (
+          <Button
+            key={key}
+            variant={assist >= 2 && isValid ? 'filled' : 'default'}
+            disabled={assist === 3 && !isValid}
+            size={immersive ? 'compact-xl' : 'compact-lg'}
+            onPointerDown={(e) => {
+              setSwiped(false)
+              press(key, e.timeStamp)
+            }}
+            tabIndex={-1}
+          >
+            {key}
+          </Button>
+        )
+      })}
+    </Group>
+  )
+  const nextLevel = state.status === 'complete' &&
+    mode === 'levels' &&
+    level.number < LEVELS.length && <Button onClick={onNextLevel}>Next level</Button>
+
+  if (immersive) {
+    return (
+      <Box
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 300,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--mantine-spacing-xs)',
+          padding: 'var(--mantine-spacing-xs)',
+          background: 'var(--mantine-color-body)',
+        }}
+      >
+        <Group justify="space-between" wrap="nowrap">
+          <ActionIcon variant="default" size="lg" onClick={onExit} aria-label="Leave full screen">
+            <ExitFullscreenIcon />
+          </ActionIcon>
+          {showReel && (
+            <Paper p={4} w={88}>
+              {reel}
+            </Paper>
+          )}
+          <ActionIcon variant="default" size="lg" onClick={onRestart} aria-label="Restart">
+            <ResetIcon />
+          </ActionIcon>
+        </Group>
+        {stageView}
+        {assist >= 1 && !auto && <TimingWindow progress={windowProgress} />}
+        {messages}
+        {nextLevel}
+        {autoControls || keypad}
+      </Box>
+    )
+  }
+
+  return (
+    <Stack>
+      <Group wrap="nowrap" align="stretch" gap="sm">
+        <Paper p="sm" style={{ flex: 1, minWidth: 0 }}>
+          {stageView}
+          {assist >= 1 && !auto && <TimingWindow progress={windowProgress} />}
+        </Paper>
+        {showReel && (
+          <Paper p="xs" w={96} style={{ flexShrink: 0, alignSelf: 'center' }}>
+            {reel}
+          </Paper>
+        )}
+      </Group>
+
+      {messages}
+      {autoControls || keypad}
+      {nextLevel}
+
+      {mode === 'freestyle' && <Discovered patterns={state.discovered} />}
+
+      {nearby && (
+        <Suspense
+          fallback={
+            <Group justify="center" p="md">
+              <Loader />
+            </Group>
+          }
+        >
+          <SiteswapStateGraph
+            data={nearby}
+            readOnly
+            hideStats
+            highlightState={state.state}
+            highlightEdges={walk.last}
+            visited={walk.visited}
+            exploreHref={`/apps/graph?props=${setup.props}&height=${setup.maxHeight}`}
+          />
+        </Suspense>
+      )}
+
+      <Text size="sm" c="dimmed">
+        {auto
+          ? 'Space pauses and resumes, Esc starts the pattern again.'
+          : 'Key each throw before its beat is up. A wrong key, a late one, a ball you do not throw, a throw with no ball or two balls landing together ends the run. Enter or Esc restarts. Vanilla siteswaps only.'}
+      </Text>
+    </Stack>
+  )
+}
+
+/**
+ * A message over the stage, where the eye already is: how to start, why a run
+ * ended (the stage turns red) or that it is done, and what key goes on.
+ */
+function StageBanner({ children, tone }: { children: ReactNode; tone?: 'over' | 'done' }) {
+  const color = tone === 'over' ? dangerColor : tone === 'done' ? achievedColor : accentColor
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+        padding: 'var(--mantine-spacing-md)',
+        borderRadius: 'var(--mantine-radius-md)',
+        background:
+          tone === 'over'
+            ? `color-mix(in srgb, ${themeVar(dangerColor)} 18%, transparent)`
+            : undefined,
+      }}
+    >
+      <Text
+        fw={600}
+        ta="center"
+        px="md"
+        py="xs"
+        style={{
+          borderRadius: 'var(--mantine-radius-md)',
+          background: 'var(--mantine-color-body)',
+          border: `2px solid ${themeVar(color)}`,
+          color: tone === 'over' ? themeVar(dangerColor, 'light-color') : undefined,
+        }}
+      >
+        {children}
+      </Text>
+    </div>
+  )
+}
+
+/**
+ * The easiest hint mode's help on a touch screen: a mark at the end of every
+ * swipe that is accepted now. An even throw ends above the throwing hand, an
+ * odd one in the middle of the stage (or across it).
+ */
+function SwipeTargets({
+  heights,
+  maxHeight,
+  hand,
+}: {
+  heights: number[]
+  maxHeight: number
+  hand: 0 | 1
+}) {
+  const own = hand === 0 ? 75 : 25
+  const color = themeVar(accentColor)
+  return (
+    <svg
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+      }}
+    >
+      {heights.map((h) => {
+        const x = h % 2 === 1 ? 50 : own
+        const y = 92 - (h / (maxHeight + 1)) * 100
+        return (
+          <g key={h}>
+            <circle cx={`${x}%`} cy={`${y}%`} r={13} fill={color} opacity={0.25} />
+            <circle cx={`${x}%`} cy={`${y}%`} r={13} fill="none" stroke={color} strokeWidth={2} />
+            <text
+              x={`${x}%`}
+              y={`${y}%`}
+              dy="0.35em"
+              textAnchor="middle"
+              fontWeight={700}
+              fontSize={14}
+              fill={color}
+            >
+              {throwToChar(h)}
+            </text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+/**
+ * The swipe a wrong throw should have been, drawn over the stage: from the
+ * throwing hand's side, as long as the throw is high, ending on the other side
+ * for an odd throw (which crosses).
+ */
+function ExpectedSwipe({
+  height,
+  detected,
+  maxHeight,
+  hand,
+}: {
+  height: number
+  /** The throw the swipe was read as. */
+  detected: number | null
+  maxHeight: number
+  hand: 0 | 1
+}) {
+  const startX = hand === 0 ? 75 : 25
+  const endX = height % 2 === 1 ? 100 - startX : startX
+  const startY = 92
+  const endY = Math.max(6, startY - (height / (maxHeight + 1)) * 100)
+  const color = themeVar(accentColor)
+  return (
+    <svg
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+      }}
+    >
+      <defs>
+        <marker
+          id="expected-arrow"
+          markerWidth="8"
+          markerHeight="8"
+          refX="4"
+          refY="4"
+          orient="auto"
+        >
+          <path d="M0,0 L8,4 L0,8 z" fill={color} />
+        </marker>
+      </defs>
+      <line
+        x1={`${startX}%`}
+        y1={`${startY}%`}
+        x2={`${endX}%`}
+        y2={`${endY}%`}
+        stroke={color}
+        strokeWidth={4}
+        strokeLinecap="round"
+        strokeDasharray="8 6"
+        markerEnd="url(#expected-arrow)"
+      />
+      <text
+        x={`${endX}%`}
+        y={`${Math.min(endY + 8, 96)}%`}
+        dx={endX === startX ? 14 : 0}
+        textAnchor={endX === startX ? 'start' : 'middle'}
+        fontWeight={700}
+        fontSize={16}
+        fill={color}
+      >
+        Expected: {throwToChar(height)}
+        {detected !== null && (
+          <tspan x={`${endX}%`} dy={20} fill={themeVar(dangerColor)}>
+            Detected: {throwToChar(detected)}
+          </tspan>
+        )}
+      </text>
+    </svg>
+  )
+}
+
+/**
+ * Where a swipe goes, drawn over the stage before the first throw: the
+ * hand that throws next on its side, the other side after it.
+ */
+function SwipeZones({ activeHand }: { activeHand: number }) {
+  // Hand 0 is drawn on the right of the screen, hand 1 on the left.
+  const zone = (hand: 0 | 1) => {
+    const active = hand === activeHand
+    return (
+      <Stack
+        key={hand}
+        gap={2}
+        align="center"
+        justify="flex-end"
+        pb="md"
+        style={{
+          flex: 1,
+          border: `2px dashed ${themeVar(accentColor)}`,
+          borderRadius: 'var(--mantine-radius-md)',
+          background: active
+            ? `color-mix(in srgb, ${themeVar(accentColor, 'light')} 45%, transparent)`
+            : undefined,
+          borderStyle: active ? 'solid' : 'dashed',
+        }}
+      >
+        <SwipeUpIcon size={28} aria-hidden />
+        <Text size="sm" fw={500}>
+          {active ? 'Swipe up here' : 'Then here'}
+        </Text>
+      </Stack>
+    )
+  }
+  return (
+    <Group
+      gap="xs"
+      wrap="nowrap"
+      align="stretch"
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+    >
+      {zone(1)}
+      {zone(0)}
+    </Group>
+  )
+}
+
+/** The states within a throw of any of `ids`, and those states themselves. */
+function nearStates(data: StateGraphData, ids: string[]): string[] {
+  return [...new Set(ids.flatMap((id) => neighbourhood(data, id, 1).nodes.map((n) => n.id)))]
+}
+
+/** The states the graph starts with: those a required pattern passes through, or where play begins. */
+function startStates(graph: WalkGraph, game: GameState): string[] {
+  const walk = game.required
+    ? walkPattern(game.required.throws.map(throwToChar).join(''), graph.data)
+    : null
+  return walk ? walk.stateIds : [game.state]
+}
+
+/** The time to the next throw: the whole window is the range a key counts in, ending on the beat. */
+function TimingWindow({ progress }: { progress: number }) {
+  return (
+    <Box
+      role="progressbar"
+      aria-label="Time to the next throw"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(progress)}
+      mt="xs"
+      h={12}
+      style={{
+        position: 'relative',
+        borderRadius: 6,
+        background: themeVar(accentColor, 'light'),
+        border: `1px solid ${themeVar(accentColor)}`,
+      }}
+    >
+      <Box
+        h="100%"
+        style={{
+          width: `${progress}%`,
+          borderRadius: 6,
+          background: themeVar(accentColor),
+          opacity: 0.55,
+        }}
+      />
+      <Box
+        style={{
+          position: 'absolute',
+          right: -2,
+          top: -4,
+          bottom: -4,
+          width: 4,
+          borderRadius: 2,
+          background: themeVar(accentColor),
+        }}
+      />
+    </Box>
+  )
+}
+
+/** The prime patterns a freestyle run has closed, each linked to its info page. */
+function Discovered({ patterns }: { patterns: string[] }) {
+  return (
+    <Stack gap="xs">
+      <Group gap="xs">
+        <Text fw={500}>Patterns found</Text>
+        <Badge>{patterns.length}</Badge>
+      </Group>
+      {patterns.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          Come back to a state you were in and the loop you juggled shows up here.
+        </Text>
+      ) : (
+        <Group gap="sm">
+          {patterns.map((pattern) => (
+            <SiteswapLink key={pattern} pattern={pattern} />
+          ))}
+        </Group>
+      )}
+    </Stack>
+  )
+}
+
+/** Blank rows after the throws, so the reel's lookahead and look-back don't wrap round to the other end. */
+const REEL_PADDING = 8
+
+/**
+ * The reel's tokens: a looping pattern as is (the reel wraps round, as the
+ * pattern does); a level's throws, upcoming ones above the focus; or, in
+ * freestyle, the throws made so far with the next to come blank.
+ */
+function reelTokensFor(required: Requirement | null, history: string): BeatToken[] {
+  const token = (c: string): BeatToken => ({
+    text: c,
+    heights: [throwHeight(c) ?? 0],
+    isRest: false,
+  })
+  if (required?.loop) return required.throws.map((h) => token(throwToChar(h)))
+  // After the last throw the reel goes on as a track of dots rather than blank rows.
+  const blank: BeatToken = { text: '', heights: [], isRest: true }
+  const throws = required ? required.throws.map(throwToChar).join('') : history
+  return [...[...throws].map(token), ...Array.from({ length: REEL_PADDING }, () => blank)]
+}
+
+/** Whether typing there is meant for the field: not a radio or checkbox, which a click leaves focused. */
+function isTextEntry(target: HTMLElement): boolean {
+  if (target instanceof HTMLInputElement) {
+    return !['radio', 'checkbox', 'button', 'range'].includes(target.type)
+  }
+  return !!target.closest('textarea, select, [contenteditable]')
+}

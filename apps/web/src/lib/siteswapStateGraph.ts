@@ -18,6 +18,8 @@ export type { GraphOverlay }
 /** Siteswap-specific node metadata. */
 export interface SiteswapNodeMeta {
   props?: number
+  /** The ground state of its prop count: every beat has one landing. */
+  ground?: boolean
 }
 
 /** Siteswap-specific edge metadata (the throw height is the linchpin value). */
@@ -208,4 +210,41 @@ export function onCycles<N, E>(
   })
   const used = new Set(edges.flatMap(ends))
   return { nodes: graph.nodes.filter((n) => used.has(id(n))), edges }
+}
+
+// ---------------------------------------------------------------------------
+// Neighbourhoods
+// ---------------------------------------------------------------------------
+
+/**
+ * The part of a graph within `depth` throws of a state, in either direction:
+ * the states that can be reached from it or that reach it in at most that many
+ * throws, and the throws between them.
+ */
+export function neighbourhood(
+  data: StateGraphData,
+  stateId: string,
+  depth: number,
+): StateGraphData {
+  const near = new Set([stateId])
+  let frontier = [stateId]
+  for (let d = 0; d < depth; d++) {
+    const next: string[] = []
+    for (const e of data.edges) {
+      for (const [from, to] of [
+        [e.source, e.target],
+        [e.target, e.source],
+      ]) {
+        if (frontier.includes(from) && !near.has(to)) {
+          near.add(to)
+          next.push(to)
+        }
+      }
+    }
+    frontier = next
+  }
+  return {
+    nodes: data.nodes.filter((n) => near.has(n.id)),
+    edges: data.edges.filter((e) => near.has(e.source) && near.has(e.target)),
+  }
 }

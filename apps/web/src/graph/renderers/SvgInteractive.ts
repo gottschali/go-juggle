@@ -31,6 +31,9 @@ export interface RenderView {
   highlightEdgeIds?: Set<string>
   /** A state to point out in the read-only view (e.g. picked from a list of states). */
   highlightNodeId?: string | null
+  /** Read-only view: edges and states drawn dimly as visited, below the highlighted ones. */
+  dimEdgeIds?: Set<string>
+  dimNodeIds?: Set<string>
   selectedEdgeIds?: Set<string>
   nextTargetId?: string | null
   touchedNodeIds?: Set<string>
@@ -206,22 +209,30 @@ export function mountSvgInteractive(
     const circles = nodeEls.select<SVGCircleElement>('circle')
     if (view.readOnly) {
       const hl = view.highlightEdgeIds ?? new Set<string>()
+      const dimEdges = view.dimEdgeIds ?? new Set<string>()
+      const dimNodes = view.dimNodeIds ?? new Set<string>()
       edgePaths
         .classed(classes.selectedEdge, (d) => hl.has(d.edge.id))
         .classed(classes.nextEdge, () => false)
-        .attr('stroke-width', (d) => (hl.has(d.edge.id) ? 3 : 1.5))
-        .attr('opacity', (d) => (hl.has(d.edge.id) ? 1 : 0.2))
+        .attr('stroke-width', (d) => (hl.has(d.edge.id) ? 3 : dimEdges.has(d.edge.id) ? 2.2 : 1.5))
+        .attr('opacity', (d) => (hl.has(d.edge.id) ? 1 : dimEdges.has(d.edge.id) ? 0.6 : 0.2))
       const hlNode = view.highlightNodeId ?? null
       circles
         .classed(classes.highlightNode, (d) => d.id === hlNode)
         .attr('stroke', (d) =>
-          themeVar(d.id === hlNode ? graphNodeColors.next : graphNodeColors.rest),
+          themeVar(
+            d.id === hlNode
+              ? graphNodeColors.next
+              : dimNodes.has(d.id)
+                ? graphNodeColors.touched
+                : graphNodeColors.rest,
+          ),
         )
         // The glow (drop-shadow in currentColor) takes the stroke's color.
         .style('color', (d) =>
           themeVar(d.id === hlNode ? graphNodeColors.next : graphNodeColors.rest),
         )
-        .attr('stroke-width', (d) => (d.id === hlNode ? 3.5 : 1.5))
+        .attr('stroke-width', (d) => (d.id === hlNode ? 3.5 : dimNodes.has(d.id) ? 2.5 : 1.5))
       return
     }
     const selected = view.selectedEdgeIds ?? new Set<string>()

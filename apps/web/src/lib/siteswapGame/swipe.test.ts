@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { swipeHeight } from './swipe'
+
+const base = { width: 200, unit: 20, hand: 0 as const, maxHeight: 9 }
+// Hand 0 throws from the right half (x > 100).
+const swipe = (from: [number, number], to: [number, number], over = {}) =>
+  swipeHeight({ ...base, start: { x: from[0], y: from[1] }, end: { x: to[0], y: to[1] }, ...over })
+
+describe('swipeHeight', () => {
+  it('is as high as the swipe is long', () => {
+    expect(swipe([150, 300], [150, 220])).toBe(4)
+    expect(swipe([150, 300], [50, 200])).toBe(5)
+  })
+
+  it('crosses to the other side on an odd throw and stays on an even one', () => {
+    expect(swipe([150, 300], [50, 240])).toBe(3)
+    expect(swipe([150, 300], [150, 260])).toBe(2)
+    expect(swipe([150, 300], [160, 240])).toBe(2) // 3 long, but ends on the same side: nearest even
+    expect(swipe([150, 300], [50, 255])).toBe(3) // 2.25 long, ends across: 3 is nearer than 1
+  })
+
+  it('counts the middle of the stage as crossing', () => {
+    expect(swipe([150, 300], [100, 240])).toBe(3)
+    expect(swipe([150, 300], [115, 240])).toBe(3) // still in the middle zone
+    expect(swipe([150, 300], [140, 240])).toBe(2) // own side, outside it
+  })
+
+  it('takes the nearest throw of the side it ends on', () => {
+    // 3.4 units long ending on the same side: 4 is nearer than 2.
+    expect(swipe([150, 300], [150, 232])).toBe(4)
+    // 4.4 units long ending across: 5 is nearer than 3.
+    expect(swipe([150, 300], [50, 212])).toBe(5)
+  })
+
+  it('must begin on the side of the throwing hand', () => {
+    expect(swipe([50, 300], [50, 240])).toBeNull()
+    expect(swipe([50, 300], [150, 240], { hand: 1 })).toBe(3)
+    expect(swipe([150, 300], [50, 240], { hand: 1 })).toBeNull()
+  })
+
+  it('ignores a tap and a swipe down', () => {
+    expect(swipe([150, 300], [150, 295])).toBeNull()
+    expect(swipe([150, 300], [150, 340])).toBeNull()
+  })
+
+  it('stays within the highest throw', () => {
+    expect(swipe([150, 300], [150, 0], { maxHeight: 5 })).toBe(4)
+    expect(swipe([150, 300], [50, 0], { maxHeight: 5 })).toBe(5)
+  })
+})

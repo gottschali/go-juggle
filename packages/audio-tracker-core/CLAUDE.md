@@ -6,8 +6,8 @@ and the prioritized next steps.
 
 > Ported from the standalone `juggling-counter` Svelte lab into the go-juggle
 > pnpm workspace as `@gojuggle/audio-tracker-core` (+ `-react`). The original
-> repo (`~/Code/lab/juggle-spectrogram/web`) remains the audio-tuning lab where
-> the recordings live; the tracker's source of truth is now here.
+> lab remains the audio-tuning ground where the recordings live; the tracker's
+> source of truth is now here.
 
 ## Project goal
 
@@ -80,11 +80,13 @@ mic → AudioProcessor → AudioPreparer → scalar energy value per batch (~512
   Depends on the node-only `node-web-audio-api`, so it is **not** re-exported
   from `index.ts` (browser bundles must not pull it in) — imported directly by
   its test.
-- **`tracker.test.ts`** — 13 vitest cases on synthetic streams. Keep green.
+- **`analyser.ts`** — JS implementation of the AnalyserNode math used by the
+  offline harness (see `replay.ts`). Tested by `analyser.test.ts`.
+- **`tracker.test.ts`** — vitest cases on synthetic streams. Keep green.
 - **`replay.test.ts`** — integration (decode → rhythm pipeline runs on real
   recordings, current behaviour pinned) + the P0 count-accuracy targets as
   `test.todo`.
-- **`data/`** — the known-count recordings.
+- **`data/`** — the known-count recordings (`3b6c` in several codecs for decode coverage, plus longer takes).
 
 ### `@gojuggle/audio-tracker-react/src/`
 
@@ -114,13 +116,12 @@ From the workspace root or a package dir:
 
 ```bash
 pnpm install
-# core tests (synth 13/13 green; replay integration green; 6 accuracy todos)
-cd packages/audio-tracker-core && npx vitest run
-# typecheck a package (no per-package tsc script; use the workspace tsc)
-node <ws>/node_modules/.pnpm/typescript@*/node_modules/typescript/bin/tsc -p packages/audio-tracker-core/tsconfig.json
+# core tests (accuracy cases are test.todo until P0 tuning lands)
+pnpm --filter @gojuggle/audio-tracker-core run test
+pnpm --filter @gojuggle/audio-tracker-core run typecheck
 # frontend (includes the Audio Counter integration)
-pnpm --filter @gojuggle/web dev
-pnpm --filter frontend exec tsc -b
+pnpm --filter @gojuggle/web run dev
+pnpm --filter @gojuggle/web run typecheck
 ```
 
 ---

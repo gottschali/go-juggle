@@ -2799,6 +2799,13 @@ export interface components {
              */
             from: string;
             /**
+             * @description Numeric height of each throw performed during this transition, in the order of throws
+             * @example [
+             *       3
+             *     ]
+             */
+            heights: number[] | null;
+            /**
              * @description Concatenated throw label (multiplex throws are wrapped in brackets)
              * @example 3
              */
@@ -2829,6 +2836,8 @@ export interface components {
             nodes: components["schemas"]["GraphNode"][] | null;
         };
         GraphNode: {
+            /** @description Whether this is the ground state of its prop count (every beat has one landing) */
+            ground: boolean;
             /**
              * @description State notation used as the node identifier
              * @example 111

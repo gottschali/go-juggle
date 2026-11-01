@@ -220,3 +220,22 @@ func TestDijkstraMultipleEdges(t *testing.T) {
 	// Should find the shortest edge A->B (weight 1)
 	assert.Equal(t, 1, dist["B"])
 }
+
+func TestStateGraphJSONGroundAndHeights(t *testing.T) {
+	jg := NewFullGraph(3, Height(11), 1).JSON()
+
+	var ground []string
+	for _, n := range jg.Nodes {
+		if n.Ground {
+			ground = append(ground, n.ID)
+		}
+	}
+	assert.Equal(t, []string{"111"}, ground)
+
+	for _, e := range jg.Edges {
+		require.Len(t, e.Heights, len(e.Throws))
+		if e.Label == "b" {
+			assert.Equal(t, []int{11}, e.Heights, "letters decode to their numeric height")
+		}
+	}
+}

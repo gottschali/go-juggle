@@ -17,7 +17,7 @@ make e2e        # Playwright end-to-end tests (starts both servers itself)
 Frontend development uses the Vite dev server with hot reload, proxying `/api` to the Go backend on :8080. The TypeScript side is a pnpm workspace (`apps/*`, `packages/*`, `tools/*`); the root `package.json`'s `lint`, `typecheck`, `test` and `test:update` scripts run in every package that defines them.
 
 ```bash
-cd apps/web && pnpm run dev   # http://localhost:5173 (run `make dev` alongside)
+cd apps/web && pnpm run dev   # http://localhost:5173 (run `make run` alongside)
 ```
 
 Storybook shows components in isolation, with the app's providers and theme (`apps/web/.storybook/preview.tsx`) and the API mocked by MSW (`.storybook/msw-handlers.ts`), so it needs no backend. Stories sit next to their component (`Foo.stories.tsx`). `.claude/launch.json` has a `storybook` preview for showing UI changes on a PR.

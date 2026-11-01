@@ -75,6 +75,10 @@ export function PracticeSection({ withPreview }: SectionProps) {
       </List.Item>
       <List.Item>See your progress over the year</List.Item>
       <List.Item>
+        <SectionLink to="/apps/game">Play the Siteswap Game</SectionLink>: juggle siteswaps with
+        your keyboard or fingers, no balls needed
+      </List.Item>
+      <List.Item>
         <SectionLink to={helpHref('plans', 'spaced-repetition')}>Spaced repetition</SectionLink>{' '}
         keeps your whole trick inventory in shape
       </List.Item>

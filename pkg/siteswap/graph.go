@@ -434,17 +434,19 @@ func (g *StateGraph) CompressEdges() {
 
 // GraphNode is a node in the structured JSON representation of a state graph.
 type GraphNode struct {
-	ID    string `json:"id" example:"111" doc:"State notation used as the node identifier"`
-	Label string `json:"label" example:"111" doc:"Display label for the node"`
-	Props int    `json:"props" example:"3" doc:"Number of props in this state"`
+	ID     string `json:"id" example:"111" doc:"State notation used as the node identifier"`
+	Label  string `json:"label" example:"111" doc:"Display label for the node"`
+	Props  int    `json:"props" example:"3" doc:"Number of props in this state"`
+	Ground bool   `json:"ground" doc:"Whether this is the ground state of its prop count (every beat has one landing)"`
 }
 
 // GraphEdge is a directed edge in the structured JSON representation of a state graph.
 type GraphEdge struct {
-	From   string   `json:"from" example:"111" doc:"Source state"`
-	To     string   `json:"to" example:"111" doc:"Target state"`
-	Throws []string `json:"throws" example:"[\"3\"]" doc:"Throws performed during this transition"`
-	Label  string   `json:"label" example:"3" doc:"Concatenated throw label (multiplex throws are wrapped in brackets)"`
+	From    string   `json:"from" example:"111" doc:"Source state"`
+	To      string   `json:"to" example:"111" doc:"Target state"`
+	Throws  []string `json:"throws" example:"[\"3\"]" doc:"Throws performed during this transition"`
+	Label   string   `json:"label" example:"3" doc:"Concatenated throw label (multiplex throws are wrapped in brackets)"`
+	Heights []int    `json:"heights" example:"[3]" doc:"Numeric height of each throw performed during this transition, in the order of throws"`
 }
 
 // GraphJSON is a structured, JSON-friendly representation of a state graph.
@@ -464,13 +466,16 @@ func (g *StateGraph) JSON() GraphJSON {
 	nodes := make([]GraphNode, 0, len(nodeIDs))
 	for _, id := range nodeIDs {
 		props := 0
+		ground := false
 		if s, err := NewMultiplexState(id); err == nil {
 			props = s.Props()
+			ground = props >= 0 && id == strings.Repeat("1", props)
 		}
 		nodes = append(nodes, GraphNode{
-			ID:    id,
-			Label: id,
-			Props: props,
+			ID:     id,
+			Label:  id,
+			Props:  props,
+			Ground: ground,
 		})
 	}
 
@@ -480,13 +485,16 @@ func (g *StateGraph) JSON() GraphJSON {
 		for _, neighbor := range g.g.Neighbors(from) {
 			// Default to a "0" beat (nothing thrown), matching Digraph's labeling.
 			throws := []string{"0"}
+			heights := []int{0}
 			label := "0"
 			if errA == nil {
 				if b, errB := NewMultiplexState(neighbor); errB == nil {
 					if ts, ok := Adjacent(a, b); ok && len(ts) > 0 {
 						throws = make([]string, len(ts))
+						heights = make([]int, len(ts))
 						for i, t := range ts {
 							throws[i] = t.String()
+							heights[i] = int(t.Height())
 						}
 						label = JoinStringer(ts, "")
 						if len(ts) > 1 {
@@ -496,10 +504,11 @@ func (g *StateGraph) JSON() GraphJSON {
 				}
 			}
 			edges = append(edges, GraphEdge{
-				From:   from,
-				To:     neighbor,
-				Throws: throws,
-				Label:  label,
+				From:    from,
+				To:      neighbor,
+				Throws:  throws,
+				Label:   label,
+				Heights: heights,
 			})
 		}
 	}

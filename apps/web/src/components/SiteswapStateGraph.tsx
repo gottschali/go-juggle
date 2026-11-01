@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { ActionIcon, Badge, Box, Code, Group, Paper, Stack, Text, Tooltip } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import { ClearIcon } from '../icons'
+import { Link } from 'react-router-dom'
+import { ClearIcon, StateGraphIcon } from '../icons'
 import {
   buildPatternOverlay,
   derivePattern,
@@ -41,6 +42,24 @@ export interface SiteswapStateGraphProps {
    * trailing zeros, since the graph pads states to its height.
    */
   highlightState?: string | null
+  /**
+   * Draw the graph without selection, even with no `patternView`: just the
+   * highlighted `highlightState` in it.
+   */
+  readOnly?: boolean
+  /** Leave out the line counting the states and transitions drawn. */
+  hideStats?: boolean
+  /** Transitions (edge ids) to point out as just taken, drawn like the pattern's own. */
+  highlightEdges?: string[]
+  /** What has been visited, drawn dimly: states and the edges (ids) walked between them. */
+  visited?: { states: string[]; edges: string[] }
+  /**
+   * Called with a state's id when it is clicked. The click then only does that:
+   * it no longer starts a path in the selection (edges still build one).
+   */
+  onStateClick?: (stateId: string) => void
+  /** Where the full graph app opens for this graph: a small link icon in the corner. */
+  exploreHref?: string
   /** Throw heights to hide from the graph (client-side filter). */
   excludeHeights?: number[]
   /**
@@ -90,6 +109,12 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       patternView,
       condensed,
       highlightState,
+      readOnly,
+      hideStats,
+      exploreHref,
+      onStateClick,
+      highlightEdges,
+      visited,
       excludeHeights,
       hideDeadEnds = true,
       data,
@@ -143,7 +168,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       [renderGraph],
     )
 
-    const isPatternView = Boolean(patternView)
+    const isPatternView = Boolean(patternView) || Boolean(readOnly)
 
     const highlightNodeId = useMemo(() => {
       if (!highlightState) return null
@@ -336,7 +361,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
     const handleEdgeClickRef = useRef(handleEdgeClick)
     handleEdgeClickRef.current = handleEdgeClick
     const handleNodeClickRef = useRef(handleNodeClick)
-    handleNodeClickRef.current = handleNodeClick
+    handleNodeClickRef.current = onStateClick ?? handleNodeClick
 
     useEffect(() => {
       if (!svgRef.current) return
@@ -384,8 +409,10 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       if (isPatternView) {
         r.setView({
           readOnly: true,
-          highlightEdgeIds: highlightEdgeIds ?? new Set(),
+          highlightEdgeIds: new Set([...(highlightEdgeIds ?? []), ...(highlightEdges ?? [])]),
           highlightNodeId,
+          dimEdgeIds: new Set(visited?.edges),
+          dimNodeIds: new Set(visited?.states),
         })
       } else {
         const selectedEdgeIds = new Set(segments.flatMap((s) => s.keys))
@@ -401,7 +428,15 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
           touchedNodeIds,
         })
       }
-    }, [segments, activeSegIdx, isPatternView, highlightEdgeIds, highlightNodeId])
+    }, [
+      segments,
+      activeSegIdx,
+      isPatternView,
+      highlightEdgeIds,
+      highlightNodeId,
+      highlightEdges,
+      visited,
+    ])
 
     useImperativeHandle(
       ref,
@@ -425,14 +460,31 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
             borderRadius: 'var(--mantine-radius-md)',
             overflow: 'hidden',
             background: 'var(--mantine-color-body)',
+            position: 'relative',
           }}
         >
+          {exploreHref && (
+            <Tooltip label="Open in the graph app">
+              <ActionIcon
+                component={Link}
+                to={exploreHref}
+                color={neutralColor}
+                size="sm"
+                aria-label="Open in the graph app"
+                style={{ position: 'absolute', top: 6, right: 6, zIndex: 1 }}
+              >
+                <StateGraphIcon size={14} />
+              </ActionIcon>
+            </Tooltip>
+          )}
           <svg ref={svgRef} style={{ display: 'block', width: '100%', height: drawHeight }} />
         </Box>
 
-        <Text size="xs" c="dimmed">
-          {stats.nodes} states · {stats.edges} transitions
-        </Text>
+        {!hideStats && (
+          <Text size="xs" c="dimmed">
+            {stats.nodes} states · {stats.edges} transitions
+          </Text>
+        )}
 
         {/* Interactive selection UI (hidden in patternView mode) */}
         {!isPatternView ? (

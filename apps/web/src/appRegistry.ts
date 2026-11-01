@@ -18,9 +18,9 @@ import {
   SiteswapInfoIcon,
   SiteswapToolsIcon,
   StateGraphIcon,
-  TrainerIcon,
   TrickLibraryIcon,
   TrickListsIcon,
+  SiteswapGameIcon,
   type Icon,
 } from './icons'
 import type { ComponentType } from 'react'
@@ -206,15 +206,16 @@ export const practiceApps: AppMeta[] = [
     load: () => import('./components/TrickListsPanel'),
   },
   {
-    id: 'trainer',
-    label: 'Siteswap Trainer',
-    navLabel: 'Trainer',
-    to: '/apps/trainer',
-    Icon: TrainerIcon,
-    description: 'Practise a pattern as a sliding reel of throws.',
+    id: 'game',
+    label: 'Siteswap Game',
+    navLabel: 'Game',
+    to: '/apps/game',
+    Icon: SiteswapGameIcon,
+    description: 'Key in a siteswap throw by throw, against the clock.',
     pageDescription:
-      'Practise a pattern as a sliding reel of throws with adjustable tempo and an optional metronome.',
-    load: () => import('./components/SiteswapTrainerPanel'),
+      'Juggle siteswaps without juggling balls: key in or swipe each throw before its beat is up. Clear the levels, explore freely, or play any pattern you pick, with a metronome, hints and the state graph.',
+    subRoutes: [':mode'],
+    load: () => import('./components/SiteswapGamePanel'),
   },
 ]
 

@@ -53,6 +53,7 @@ export { ArrowLeftIcon as BackIcon } from '@phosphor-icons/react/dist/icons/Arro
 export { CaretUpIcon as MoveUpIcon } from '@phosphor-icons/react/dist/icons/CaretUp'
 export { CaretDownIcon as MoveDownIcon } from '@phosphor-icons/react/dist/icons/CaretDown'
 export { ArrowUpIcon as CardUpIcon } from '@phosphor-icons/react/dist/icons/ArrowUp'
+export { ArrowUpIcon as SwipeUpIcon } from '@phosphor-icons/react/dist/icons/ArrowUp'
 export { ArrowDownIcon as CardDownIcon } from '@phosphor-icons/react/dist/icons/ArrowDown'
 export { ArrowsInLineVerticalIcon as CollapseIcon } from '@phosphor-icons/react/dist/icons/ArrowsInLineVertical'
 export { CornersOutIcon as FullscreenIcon } from '@phosphor-icons/react/dist/icons/CornersOut'
@@ -204,7 +205,7 @@ export { GraphIcon as StateGraphIcon } from '@phosphor-icons/react/dist/icons/Gr
 export { MapTrifoldIcon as DiagramIcon } from '@phosphor-icons/react/dist/icons/MapTrifold'
 export { GridNineIcon as MatrixIcon } from '@phosphor-icons/react/dist/icons/GridNine'
 export { SwapIcon as ExplorerIcon } from '@phosphor-icons/react/dist/icons/Swap'
-export { MetronomeIcon as TrainerIcon } from '@phosphor-icons/react/dist/icons/Metronome'
+export { InfinityIcon } from '@phosphor-icons/react/dist/icons/Infinity'
 export { MicrophoneIcon as AudioCounterIcon } from '@phosphor-icons/react/dist/icons/Microphone'
 export { CardsThreeIcon as JugglingCardsIcon } from '@phosphor-icons/react/dist/icons/CardsThree'
 export { BookBookmarkIcon as LexiconIcon } from '@phosphor-icons/react/dist/icons/BookBookmark'
@@ -251,3 +252,4 @@ export const listIcons: Record<string, Icon> = {
 // The error pages
 export { EnvelopeSimpleIcon as ReportIcon } from '@phosphor-icons/react/dist/icons/EnvelopeSimple'
 export { ArrowClockwiseIcon as RetryIcon } from '@phosphor-icons/react/dist/icons/ArrowClockwise'
+export { GameControllerIcon as SiteswapGameIcon } from '@phosphor-icons/react/dist/icons/GameController'

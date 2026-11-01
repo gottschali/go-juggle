@@ -3,6 +3,7 @@ import {
   buildPatternOverlay,
   derivePattern,
   makeEdgeId,
+  neighbourhood,
   onCycles,
   walkPattern,
   type StateEdge,
@@ -251,5 +252,25 @@ describe('onCycles', () => {
         ['b', 'a'],
       ],
     })
+  })
+})
+
+describe('neighbourhood', () => {
+  it('is the state alone at depth 0', () => {
+    const near = neighbourhood(graph, '111', 0)
+    expect(near.nodes.map((n) => n.id)).toEqual(['111'])
+  })
+
+  it('grows with the depth, following throws in and out', () => {
+    const one = neighbourhood(graph, '111', 1)
+    expect(one.nodes.length).toBeGreaterThan(1)
+    expect(one.nodes.length).toBeLessThan(graph.nodes.length)
+    const two = neighbourhood(graph, '111', 2)
+    expect(two.nodes.length).toBeGreaterThanOrEqual(one.nodes.length)
+    // Every throw it keeps joins two of its states.
+    const ids = new Set(two.nodes.map((n) => n.id))
+    expect(two.edges.every((e) => ids.has(e.source) && ids.has(e.target))).toBe(true)
+    // The ground state's throws all stay in.
+    expect(two.edges.filter((e) => e.source === '111').length).toBeGreaterThan(0)
   })
 })

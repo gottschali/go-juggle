@@ -1,11 +1,22 @@
-import { Alert, Code, Image, Paper, SegmentedControl, Stack, Switch, Text } from '@mantine/core'
+import {
+  Alert,
+  Code,
+  Group,
+  Image,
+  NumberInput,
+  Paper,
+  SegmentedControl,
+  Stack,
+  Switch,
+  Text,
+  Autocomplete,
+} from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api/client'
 import { siteswapQueries } from '../api/siteswap'
-import { CornerSettingsPopover } from './CornerSettingsPopover'
 import { ForceExpertPanel } from '../graph/expert/ForceExpertPanel'
 import {
   DEFAULT_FORCE_CONFIG,
@@ -17,6 +28,8 @@ import type { LayoutId } from '../graph/layouts/types'
 import { HEIGHT_EXCLUDE, HeightFilter } from './filters/HeightFilter'
 import type { HeightState } from './filters/HeightFilter'
 import { heightsForState } from '../lib/heightStates'
+import { neighbourhood } from '../lib/siteswapStateGraph'
+import { Term } from './Term'
 import { JugglingLoader, JugglingLoaderSuspense } from './JugglingLoader'
 import { MultiplexInput } from './MultiplexInput'
 import { PropsHeightInputs } from './PropsHeightInputs'
@@ -65,6 +78,12 @@ export default function SiteswapGraphPanel() {
   })
   const [multiplex, setMultiplex] = useState<number | string>(1)
   const [patternValue, setPatternValue] = useState(() => searchParams.get('pattern') ?? '')
+  // Only the states within a number of throws of one state, to keep a big graph readable.
+  const [aroundState, setAroundState] = useState(() => searchParams.get('state') ?? '')
+  const [distance, setDistance] = useState<number | string>(() => {
+    const d = Number(searchParams.get('distance'))
+    return Number.isInteger(d) && d >= 1 ? d : 2
+  })
   const [heightStates, setHeightStates] = useState<Record<number, HeightState>>({})
   const [hideDeadEnds, setHideDeadEnds] = useState(true)
   const [debouncedProps] = useDebouncedValue(propsValue, 350)
@@ -115,6 +134,17 @@ export default function SiteswapGraphPanel() {
     )
   }
 
+  function setParam(key: string, value: string) {
+    setSearchParams(
+      (prev) => {
+        if (value) prev.set(key, value)
+        else prev.delete(key)
+        return prev
+      },
+      { replace: true },
+    )
+  }
+
   const propsNumber = Number(propsValue)
   const heightNumber = Number(heightValue)
   const multiplexNumber = Number(debouncedMultiplex)
@@ -154,6 +184,29 @@ export default function SiteswapGraphPanel() {
     return imageStatus[graphUrl] ?? 'loading'
   }, [graphUrl, imageStatus])
 
+  // The graph, cut down to the neighbourhood of the chosen state when there is one.
+  const wantedState = aroundState.trim().replace(/0+$/, '')
+  const centre = useMemo(
+    () =>
+      wantedState && graphQuery.data
+        ? graphQuery.data.nodes.find((n) => n.id.replace(/0+$/, '') === wantedState)?.id
+        : undefined,
+    [wantedState, graphQuery.data],
+  )
+  const shownGraph = useMemo(() => {
+    if (!graphQuery.data) return undefined
+    const depth = Number(distance)
+    return centre && Number.isInteger(depth) && depth >= 1
+      ? neighbourhood(graphQuery.data, centre, depth)
+      : graphQuery.data
+  }, [graphQuery.data, centre, distance])
+  // Every state of the graph, as the suggestions for the field.
+  const stateSuggestions = useMemo(
+    () => [...new Set((graphQuery.data?.nodes ?? []).map((n) => n.id.replace(/0+$/, '')))],
+    [graphQuery.data],
+  )
+  const unknownState = wantedState !== '' && graphQuery.data !== undefined && !centre
+
   const excludeHeights = useMemo(
     () => heightsForState(heightStates, HEIGHT_EXCLUDE),
     [heightStates],
@@ -164,6 +217,14 @@ export default function SiteswapGraphPanel() {
     mode === 'interactive' && multiplexNumber <= 1 && debouncedPattern.trim()
       ? debouncedPattern.trim()
       : undefined
+
+  const intro = (
+    <Text size="sm" c="dimmed">
+      In the <Term id="state-graph">state graph</Term> every node is a <Term id="state">state</Term>{' '}
+      and every edge a <Term id="transition">transition</Term>: the throw that takes you from one
+      state to the next. Click a state to look only at its surroundings.
+    </Text>
+  )
 
   return (
     <Stack gap="sm">
@@ -182,55 +243,62 @@ export default function SiteswapGraphPanel() {
         />
       ) : null}
 
-      <CornerSettingsPopover
-        label="Graph settings"
-        buttonSize="input-md"
-        settings={
-          <Stack gap="sm" miw={220}>
-            <SegmentedControl
-              value={mode}
-              onChange={handleModeChange}
-              size="xs"
-              data={[
-                { label: 'Interactive', value: 'interactive' },
-                { label: 'Static', value: 'static' },
-              ]}
-            />
-            {mode === 'interactive' ? (
-              <SegmentedControl
-                value={layout}
-                onChange={handleLayoutChange}
-                size="xs"
-                data={LAYOUT_OPTIONS}
-              />
-            ) : null}
-            {mode === 'interactive' ? (
-              <Switch
-                size="xs"
-                label="Hide dead ends"
-                description="With heights left out, hide the states and throws no pattern can use any more"
-                checked={hideDeadEnds}
-                onChange={(e) => setHideDeadEnds(e.currentTarget.checked)}
-              />
-            ) : null}
-            {mode === 'interactive' && layout === 'force' ? (
-              <ForceExpertPanel value={forceConfig} onChange={setForceConfig} />
-            ) : null}
-            <MultiplexInput value={multiplex} onChange={setMultiplex} />
-          </Stack>
-        }
-      >
+      {mode === 'interactive' ? (
+        <Group align="flex-start" grow>
+          <Autocomplete
+            label={
+              <>
+                Around <Term id="state">state</Term>
+              </>
+            }
+            description="Only the states near it, and the transitions between them. Empty shows the whole graph."
+            placeholder="111"
+            data={stateSuggestions}
+            limit={12}
+            value={aroundState}
+            error={unknownState ? 'No such state in this graph' : undefined}
+            onChange={(value) => {
+              setAroundState(value)
+              setParam('state', value.trim())
+            }}
+          />
+          <NumberInput
+            label="Max distance"
+            description={
+              centre
+                ? 'Throws away from that state, in either direction.'
+                : 'Choose a state first, by typing it or clicking one in the graph.'
+            }
+            min={1}
+            max={10}
+            value={distance}
+            disabled={!centre}
+            onChange={(v) => {
+              setDistance(v)
+              setParam('distance', v === '' || Number(v) === 2 ? '' : String(v))
+            }}
+          />
+        </Group>
+      ) : null}
+
+      <Stack gap="sm">
+        {intro}
         {mode === 'interactive' ? (
           <JugglingLoaderSuspense message="Loading interactive graph...">
             {wantsGraph ? (
-              graphQuery.data ? (
+              shownGraph ? (
                 <SiteswapStateGraph
                   excludeHeights={excludeHeights}
                   hideDeadEnds={hideDeadEnds}
-                  data={graphQuery.data}
+                  data={shownGraph}
                   patternView={patternView}
                   layout={layout}
                   forceConfig={forceConfig}
+                  onStateClick={(id) => {
+                    const trimmed = id.replace(/0+$/, '')
+                    setAroundState(trimmed)
+                    setParam('state', trimmed)
+                  }}
                 />
               ) : graphQuery.isError ? (
                 <Text size="sm" c={dangerColor}>
@@ -273,7 +341,44 @@ export default function SiteswapGraphPanel() {
             )}
           </>
         )}
-      </CornerSettingsPopover>
+        <Paper p="sm">
+          <Stack gap="sm">
+            <Text fw={500}>Graph settings</Text>
+            <Stack gap="sm">
+              <SegmentedControl
+                value={mode}
+                onChange={handleModeChange}
+                size="xs"
+                data={[
+                  { label: 'Interactive', value: 'interactive' },
+                  { label: 'Static', value: 'static' },
+                ]}
+              />
+              {mode === 'interactive' ? (
+                <SegmentedControl
+                  value={layout}
+                  onChange={handleLayoutChange}
+                  size="xs"
+                  data={LAYOUT_OPTIONS}
+                />
+              ) : null}
+              {mode === 'interactive' ? (
+                <Switch
+                  size="xs"
+                  label="Hide dead ends"
+                  description="With heights left out, hide the states and throws no pattern can use any more"
+                  checked={hideDeadEnds}
+                  onChange={(e) => setHideDeadEnds(e.currentTarget.checked)}
+                />
+              ) : null}
+              {mode === 'interactive' && layout === 'force' ? (
+                <ForceExpertPanel value={forceConfig} onChange={setForceConfig} />
+              ) : null}
+              <MultiplexInput value={multiplex} onChange={setMultiplex} />
+            </Stack>
+          </Stack>
+        </Paper>
+      </Stack>
 
       {mode === 'interactive' && Number.isInteger(heightNumber) && heightNumber >= 0 ? (
         <HeightFilter

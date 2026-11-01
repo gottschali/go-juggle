@@ -18,6 +18,7 @@ import { authQueries } from './api/auth'
 import { apps, devApps, siteswapToolsOverview } from './appRegistry'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { LegacyProjectRedirect } from './components/LegacyProjectRedirect'
+import { LegacyTrainerRedirect } from './components/LegacyTrainerRedirect'
 import { RouterErrorPage } from './components/RouterErrorPage'
 import './index.css'
 import { HomePage } from './pages/HomePage'
@@ -107,6 +108,7 @@ const router = createBrowserRouter(
         { path: 'help/glossary', element: <Navigate to={lexiconHref} replace /> },
         { path: 'help/glossary/:term', element: <GlossaryTermPage /> },
         ...appRoutes,
+        { path: 'apps/trainer', element: <LegacyTrainerRedirect /> },
         { path: 'apps/projects', element: <LegacyProjectRedirect /> },
         { path: 'apps/projects/:projectId', element: <LegacyProjectRedirect /> },
         // Inside the app, so the header and navigation stay: the way on.
