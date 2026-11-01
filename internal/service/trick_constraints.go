@@ -389,10 +389,16 @@ func (s *TrickService) KeepConstrained(
 // unless the constraints leave fewer.
 const constrainedFetchLimit = 2000
 
+// ConstraintKeeper tells which tricks keep to a session's training
+// constraints; *TrickService does.
+type ConstraintKeeper interface {
+	KeepConstrained(ctx context.Context, owner pgtype.UUID, c *TrickConstraints, ids []pgtype.UUID) ([]pgtype.UUID, error)
+}
+
 // keepConstrainedRows filters suggestion rows to the tricks that keep to
 // c, in order, and cuts them to limit (0 for no limit).
 func keepConstrainedRows[R any](
-	ctx context.Context, tricks *TrickService, owner pgtype.UUID, c *TrickConstraints,
+	ctx context.Context, tricks ConstraintKeeper, owner pgtype.UUID, c *TrickConstraints,
 	rows []R, trickID func(R) pgtype.UUID, limit int,
 ) ([]R, error) {
 	ids := make([]pgtype.UUID, len(rows))

@@ -123,7 +123,7 @@ func (s *StatsService) LeastRecentlyPracticed(ctx context.Context, owner pgtype.
 // session's training constraints (#147): the first limit stale tricks that
 // fit. tricks reads what the constraints match against.
 func (s *StatsService) LeastRecentlyPracticedConstrained(
-	ctx context.Context, tricks *TrickService, owner pgtype.UUID, limit int32, excludeSnoozed bool, c *TrickConstraints,
+	ctx context.Context, tricks ConstraintKeeper, owner pgtype.UUID, limit int32, excludeSnoozed bool, c *TrickConstraints,
 ) ([]dbgen.LeastRecentlyPracticedTricksRow, error) {
 	if c == nil || !c.Narrows() {
 		return s.LeastRecentlyPracticed(ctx, owner, limit, excludeSnoozed)
