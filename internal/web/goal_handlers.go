@@ -75,7 +75,7 @@ func toGoalBody(g service.GoalView, trick service.TrickView) goalBody {
 }
 
 // goalBodies renders goals with their progress and trick names.
-func goalBodies(ctx context.Context, tricks *service.TrickService, list []service.GoalView) ([]goalBody, error) {
+func goalBodies(ctx context.Context, tricks trickViewer, list []service.GoalView) ([]goalBody, error) {
 	views, err := tricks.ViewsByID(ctx, mapAll(list, func(g service.GoalView) pgtype.UUID { return g.TrickID }))
 	if err != nil {
 		return nil, serviceErrStatus(err)
@@ -84,7 +84,7 @@ func goalBodies(ctx context.Context, tricks *service.TrickService, list []servic
 }
 
 // respondGoals renders goals for user with their progress.
-func respondGoals(ctx context.Context, goals *service.GoalService, tricks *service.TrickService, user pgtype.UUID, list []dbgen.Goal) ([]goalBody, error) {
+func respondGoals(ctx context.Context, goals goalService, tricks trickViewer, user pgtype.UUID, list []dbgen.Goal) ([]goalBody, error) {
 	withProgress, err := goals.WithProgress(ctx, user, list)
 	if err != nil {
 		return nil, serviceErrStatus(err)
@@ -117,12 +117,39 @@ func (in *createGoalInput) Resolve(huma.Context) []error {
 	return nil
 }
 
-func registerGoalRoutes(api huma.API, deps Deps, auth authenticator) {
+// trickViewer is what rendering a trick's name beside a goal needs of
+// service.TrickService.
+type trickViewer interface {
+	ViewsByID(ctx context.Context, ids []pgtype.UUID) (map[pgtype.UUID]service.TrickView, error)
+}
+
+// goalService is what the goal routes need of service.GoalService.
+type goalService interface {
+	Create(ctx context.Context, owner pgtype.UUID, p service.CreateGoalParams) (dbgen.Goal, error)
+	WithProgress(ctx context.Context, owner pgtype.UUID, goals []dbgen.Goal) ([]service.GoalView, error)
+	ListByUser(ctx context.Context, owner pgtype.UUID) ([]dbgen.Goal, error)
+	ListByTrick(ctx context.Context, owner, trickID pgtype.UUID) ([]dbgen.Goal, error)
+	Achievements(ctx context.Context, owner pgtype.UUID) ([]service.GoalAchievement, error)
+	Update(ctx context.Context, owner, id pgtype.UUID, p service.UpdateGoalParams) (dbgen.Goal, error)
+	MarkAchieved(ctx context.Context, owner, id pgtype.UUID, achievedAt time.Time) (dbgen.Goal, error)
+	UnmarkAchieved(ctx context.Context, owner, id pgtype.UUID) (dbgen.Goal, error)
+	Delete(ctx context.Context, owner, id pgtype.UUID) error
+}
+
+// goalLists is what a goal that belongs to a list needs of
+// service.ListService.
+type goalLists interface {
+	AddGoal(ctx context.Context, owner, listID, goalID pgtype.UUID) error
+}
+
+// goalBatches is what setting many goals needs of
+// service.GoalBatchService.
+type goalBatches interface {
+	Set(ctx context.Context, owner pgtype.UUID, p service.GoalBatchParams) ([]dbgen.Goal, error)
+}
+
+func registerGoalRoutes(api huma.API, goals goalService, tricks trickViewer, lists goalLists, batches goalBatches, auth authenticator) {
 	api = tagged(api, "Goals")
-	tricks := service.NewTrickService(deps.Queries, deps.DB)
-	goals := service.NewGoalService(deps.Queries)
-	lists := service.NewListService(deps.Queries, deps.DB)
-	batches := service.NewGoalBatchService(deps.Queries, deps.DB)
 
 	respondGoal := func(ctx context.Context, user pgtype.UUID, goal dbgen.Goal, err error) (*output[goalBody], error) {
 		if err != nil {

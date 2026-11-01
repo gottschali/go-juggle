@@ -225,7 +225,7 @@ func registerSiteswapRoutes(api huma.API) {
 	}) (*graphOutput, error) {
 		res, err := sss.MakeGraphForPatternJSON(input.Pattern, input.Compress)
 		if err != nil {
-			return nil, err
+			return nil, graphSizeStatus(err)
 		}
 		return &graphOutput{Body: *res}, nil
 	})

@@ -3,7 +3,6 @@ package web
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -22,34 +21,6 @@ import (
 // These tests run the practice routes against fake services, so they
 // cover what the web layer decides (which service call a request makes,
 // with what, and what it answers) without a database.
-
-const (
-	testSession = "Cookie: session=valid"
-	testTrick   = "01935f3b-7c4a-7def-8123-0123456789ab"
-	testLog     = "01935f3b-7c4a-7def-8123-0123456789ac"
-	// A v4 id, which a create request may not mint.
-	testV4 = "7f3a9c12-5e8d-4b1a-9c30-1f2e4d6a8b90"
-)
-
-var testUser = mustID("01935f3b-7c4a-7def-8123-00000000000a")
-
-func mustID(s string) pgtype.UUID {
-	var id ID
-	if err := id.UnmarshalText([]byte(s)); err != nil {
-		panic(err)
-	}
-	return id.UUID()
-}
-
-// fakeAuth takes the one session cookie testSession sends.
-type fakeAuth struct{}
-
-func (fakeAuth) Authenticate(_ context.Context, token string) (dbgen.User, error) {
-	if token != "valid" {
-		return dbgen.User{}, errors.New("no such session")
-	}
-	return dbgen.User{ID: testUser}, nil
-}
 
 // fakeSessions is the session service; no route under test reaches it.
 // A call would be to the nil interface's method and panic.
