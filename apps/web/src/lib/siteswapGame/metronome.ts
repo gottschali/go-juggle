@@ -3,7 +3,18 @@
 // throw and just holds: a 0 (empty) or a 2 (held ball).
 
 import { playChord } from '../beatAudio'
-import { heightToFrequency } from '../siteswapBeats'
+
+/**
+ * Maps a throw height to a metronome pitch (Hz): higher throws sound higher,
+ * each height a distinct pitch. Height 0 (a rest) is silent.
+ */
+export function heightToFrequency(height: number): number {
+  if (height <= 0) {
+    return 0
+  }
+  // Chromatic steps anchored so a "3" sounds at A3 (220 Hz).
+  return 220 * Math.pow(2, (height - 3) / 12)
+}
 
 /** Beats where the hand throws nothing: nothing in it, or a ball held. */
 export const isPauseBeat = (height: number): boolean => height === 0 || height === 2

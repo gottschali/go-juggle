@@ -7,7 +7,7 @@ import {
   previewQueries,
   sampleFrame,
 } from './patternPreview'
-import { parsePattern } from './siteswapBeats'
+import { parsePattern } from '../api/siteswap'
 
 const frameOf = (pattern: number[], seconds: number) => {
   const model = buildPreview(pattern)!

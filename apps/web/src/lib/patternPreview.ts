@@ -1,7 +1,7 @@
 import { buildSim, G, sampleTrack, type Sim } from '@gojuggle/animator-core'
 import { PRESETS } from '@gojuggle/animator-presets'
 import { queryOptions } from '@tanstack/react-query'
-import { parsePattern, type ParsedPattern } from './siteswapBeats'
+import { parsePattern, type ParsedPattern } from '../api/siteswap'
 
 // The card preview's take on the pattern animator: animator-core's sim,
 // sampled into a flat 2D view (left-right and height) instead of a three.js

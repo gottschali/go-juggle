@@ -29,11 +29,10 @@ import {
   type PointerEvent,
 } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { siteswapQueries } from '../api/siteswap'
+import { siteswapQueries, type BeatToken } from '../api/siteswap'
 import { accentColor, achievedColor, dangerColor, themeVar } from '../colors'
 import { InfinityIcon, MetronomeIcon, PrivateIcon, ResetIcon } from '../icons'
 import { resumeAudio } from '../lib/beatAudio'
-import type { BeatToken } from '../lib/siteswapBeats'
 import { ballCount, isValidVanilla } from '../lib/siteswapExplorer'
 import { parseVanillaThrows, throwToChar } from '../lib/siteswapNotation'
 import {

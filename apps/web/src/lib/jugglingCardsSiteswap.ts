@@ -7,7 +7,7 @@ import { queryOptions } from '@tanstack/react-query'
 // patterns (see jugglingCardsSiteswap.test.ts and Task 5's round-trip tests).
 
 import { isClosedSequence, newArrivalCounts, type JugglingCard } from './jugglingCards'
-import { parsePattern } from './siteswapBeats'
+import { parsePattern } from '../api/siteswap'
 import { throwToChar } from './siteswapNotation'
 
 interface CardStep {

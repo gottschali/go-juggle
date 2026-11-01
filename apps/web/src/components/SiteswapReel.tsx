@@ -1,6 +1,6 @@
 import { Text } from '@mantine/core'
 import type { CSSProperties } from 'react'
-import type { BeatToken } from '../lib/siteswapBeats'
+import type { BeatToken } from '../api/siteswap'
 import classes from './SiteswapReel.module.css'
 
 interface SiteswapReelProps {
