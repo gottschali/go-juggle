@@ -31,6 +31,8 @@ export default defineConfig({
       // second browser.
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
+      // The game is played on a keyboard.
+      testIgnore: 'game.spec.ts',
     },
   ],
   webServer: [
