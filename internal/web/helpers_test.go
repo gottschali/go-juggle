@@ -129,3 +129,10 @@ func decodeBody[T any](t *testing.T, resp *httptest.ResponseRecorder) T {
 	require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &v), "body: %s", resp.Body.String())
 	return v
 }
+
+// requireOK is resp, once it is known to be a 200.
+func requireOK(t *testing.T, resp *httptest.ResponseRecorder) *httptest.ResponseRecorder {
+	t.Helper()
+	require.Equal(t, 200, resp.Code, "body: %s", resp.Body.String())
+	return resp
+}

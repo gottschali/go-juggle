@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
@@ -84,10 +85,28 @@ func (in *createTemplateInput) Resolve(huma.Context) []error {
 	return nil
 }
 
-func registerTemplateRoutes(api huma.API, deps Deps, auth authenticator) {
+// templateService is what the template routes need of
+// service.TemplateService.
+type templateService interface {
+	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.PracticeTemplate, error)
+	Get(ctx context.Context, owner, id pgtype.UUID) (dbgen.PracticeTemplate, error)
+	Create(ctx context.Context, owner, id pgtype.UUID, f service.TemplateFields) (dbgen.PracticeTemplate, error)
+	FromSession(ctx context.Context, owner, sessionID, newID pgtype.UUID, f service.TemplateFields) (dbgen.PracticeTemplate, error)
+	FromList(ctx context.Context, owner, listID, newID pgtype.UUID, f service.TemplateFields) (dbgen.PracticeTemplate, error)
+	Update(ctx context.Context, owner, id pgtype.UUID, f service.TemplateFields) (dbgen.PracticeTemplate, error)
+	SetConstraints(ctx context.Context, owner, id pgtype.UUID, c *service.TrickConstraints) (dbgen.PracticeTemplate, error)
+	Delete(ctx context.Context, owner, id pgtype.UUID) error
+	Entries(ctx context.Context, owner, templateID pgtype.UUID) ([]service.TemplateEntry, error)
+	ViewEntry(ctx context.Context, owner pgtype.UUID, item dbgen.PracticeTemplateItem) (service.TemplateEntry, error)
+	AddEntry(ctx context.Context, owner, templateID, itemID pgtype.UUID, e service.PlanEntry) (dbgen.PracticeTemplateItem, error)
+	UpdateEntry(ctx context.Context, owner, itemID pgtype.UUID, note *string, bar *service.Bar, alarm bool) (dbgen.PracticeTemplateItem, error)
+	MoveEntry(ctx context.Context, owner, itemID pgtype.UUID, after, before *pgtype.UUID) (dbgen.PracticeTemplateItem, error)
+	RemoveEntry(ctx context.Context, owner, itemID pgtype.UUID) error
+	Stamp(ctx context.Context, owner, templateID, planID pgtype.UUID, scheduledFor *time.Time) (dbgen.PracticeSession, error)
+}
+
+func registerTemplateRoutes(api huma.API, templates templateService, auth authenticator) {
 	api = tagged(api, "Templates")
-	tricks := service.NewTrickService(deps.Queries, deps.DB)
-	templates := service.NewTemplateService(deps.DB, deps.Queries, tricks)
 
 	// respondEntry renders an entry a service call returned.
 	respondEntry := func(ctx context.Context, user pgtype.UUID, item dbgen.PracticeTemplateItem, err error) (*output[templateEntryBody], error) {
