@@ -95,7 +95,8 @@ func NewHandler(deps Deps) http.Handler {
 		registerPlanRoutes(api, deps, auth)
 		registerReviewRoutes(api, deps, auth)
 		registerTemplateRoutes(api, deps, auth)
-		registerGoalRoutes(api, deps, auth)
+		registerGoalRoutes(api, service.NewGoalService(deps.Queries), service.NewTrickService(deps.Queries, deps.DB),
+			service.NewListService(deps.Queries, deps.DB), service.NewGoalBatchService(deps.Queries, deps.DB), auth)
 		registerStatsRoutes(api, deps, auth)
 		registerRateRoutes(api, deps, auth)
 		registerSettingsRoutes(api, deps, auth)
