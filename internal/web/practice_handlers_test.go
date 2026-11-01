@@ -163,7 +163,7 @@ func TestPracticeLogRoutes(t *testing.T) {
 			call:   &logsCall{method: "ListSessionless", after: after, before: before, limit: 50},
 		},
 		{
-			name: "sessionless logs, open-ended", method: http.MethodGet, path: "/practice-logs/sessionless",
+			name: "sessionless logs, open-ended", method: http.MethodGet, path: sessionlessLogsPath,
 			status: http.StatusOK,
 			call:   &logsCall{method: "ListSessionless", before: soon, limit: 50},
 		},
@@ -193,7 +193,7 @@ func TestPracticeLogRoutes(t *testing.T) {
 		{
 			name: "a log", method: http.MethodPost, path: "/practice-logs",
 			body: map[string]any{
-				"id": testLog, "trickId": testTrick, "metric": "catches", "grain": "observation",
+				"id": testLog, trickIDKey: testTrick, "metric": "catches", "grain": "observation",
 				"attempts": 1, "maxValue": 20, "performedAt": "2026-10-01T12:00:00Z",
 			},
 			status: http.StatusCreated,
@@ -202,7 +202,7 @@ func TestPracticeLogRoutes(t *testing.T) {
 		{
 			name: "a log with a v4 id", method: http.MethodPost, path: "/practice-logs",
 			body: map[string]any{
-				"id": testV4, "trickId": testTrick, "metric": "catches", "grain": "observation",
+				"id": testV4, trickIDKey: testTrick, "metric": "catches", "grain": "observation",
 				"attempts": 1, "performedAt": "2026-10-01T12:00:00Z",
 			},
 			status: http.StatusUnprocessableEntity, problem: "body.id",
@@ -210,7 +210,7 @@ func TestPracticeLogRoutes(t *testing.T) {
 		{
 			name: "a log at no time", method: http.MethodPost, path: "/practice-logs",
 			body: map[string]any{
-				"id": testLog, "trickId": testTrick, "metric": "catches", "grain": "observation",
+				"id": testLog, trickIDKey: testTrick, "metric": "catches", "grain": "observation",
 				"attempts": 1, "performedAt": "today",
 			},
 			status: http.StatusUnprocessableEntity, problem: "body.performedAt",
@@ -218,7 +218,7 @@ func TestPracticeLogRoutes(t *testing.T) {
 		{
 			name: "a log the service refuses", method: http.MethodPost, path: "/practice-logs",
 			body: map[string]any{
-				"id": testLog, "trickId": testTrick, "metric": "catches", "grain": "observation",
+				"id": testLog, trickIDKey: testTrick, "metric": "catches", "grain": "observation",
 				"attempts": 1, "performedAt": "2026-10-01T12:00:00Z",
 			},
 			err: service.ErrSessionEnded, status: http.StatusConflict,
@@ -284,7 +284,7 @@ func TestPracticeLogRoutes(t *testing.T) {
 func TestCreateLogReadsTheBody(t *testing.T) {
 	logs := &fakeLogs{}
 	resp := newPracticeAPI(t, logs).Post("/practice-logs", testSession, map[string]any{
-		"id": testLog, "trickId": testTrick, "metric": "duration", "grain": "summary",
+		"id": testLog, trickIDKey: testTrick, "metric": "duration", "grain": "summary",
 		"attempts": 3, "sumValue": 90, "performedAt": "2026-10-01T14:00:00+02:00", "side": "left",
 	})
 	require.Equal(t, http.StatusCreated, resp.Code, "status = %d: %s", resp.Code, resp.Body.String())

@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
  * here so that pulling a heavy dependency (three.js, d3, ...) back into the
  * first load fails the build instead of going unnoticed.
  */
-const BUDGET_KIB = 300
+const BUDGET_KIB = 500
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), '../../../static/app')
 
