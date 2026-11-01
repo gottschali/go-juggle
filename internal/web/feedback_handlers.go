@@ -5,7 +5,9 @@ import (
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type feedbackCreateBody struct {
@@ -15,9 +17,14 @@ type feedbackCreateBody struct {
 	Page    string  `json:"page" maxLength:"500" doc:"The app page it was sent from, e.g. /help"`
 }
 
-func registerFeedbackRoutes(api huma.API, deps Deps, auth authenticator) {
+// feedbackService is what the feedback route needs of
+// service.FeedbackService.
+type feedbackService interface {
+	Submit(ctx context.Context, user dbgen.User, id pgtype.UUID, fields service.FeedbackFields) (dbgen.Feedback, error)
+}
+
+func registerFeedbackRoutes(api huma.API, feedback feedbackService, auth authenticator) {
 	api = tagged(api, "Feedback")
-	feedback := service.NewFeedbackService(deps.Queries)
 
 	// Anyone may send feedback (optionalAuth): a signed-in sender's account
 	// is attached, a visitor may leave an address instead.

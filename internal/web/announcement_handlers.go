@@ -8,6 +8,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type announcementBody struct {
@@ -47,9 +48,18 @@ type announcementCreateBody struct {
 	ExpiresAt *time.Time `json:"expiresAt,omitempty" doc:"When it stops showing; never if left out"`
 }
 
-func registerAnnouncementRoutes(api huma.API, deps Deps, auth authenticator) {
+// announcementService is what the announcement routes need of
+// service.AnnouncementService.
+type announcementService interface {
+	Live(ctx context.Context, user dbgen.User, now time.Time) ([]dbgen.Announcement, error)
+	Dismiss(ctx context.Context, user dbgen.User, id pgtype.UUID) error
+	All(ctx context.Context, admin dbgen.User, limit int32) ([]service.AdminAnnouncementRow, error)
+	Create(ctx context.Context, admin dbgen.User, id pgtype.UUID, fields service.AnnouncementFields) (dbgen.Announcement, error)
+	Delete(ctx context.Context, admin dbgen.User, id pgtype.UUID) error
+}
+
+func registerAnnouncementRoutes(api huma.API, announcements announcementService, auth authenticator) {
 	api = tagged(api, "Announcements")
-	announcements := service.NewAnnouncementService(deps.Queries)
 
 	// Everyone sees the live announcements (optionalAuth): signed in, less
 	// the ones they dismissed; a visitor dismisses in the browser.

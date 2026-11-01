@@ -8,6 +8,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type adminStatsBody struct {
@@ -55,9 +56,18 @@ type passwordBody struct {
 	Password string `json:"password" doc:"The new password, shown only this once"`
 }
 
-func registerAdminRoutes(api huma.API, deps Deps, auth authenticator) {
+// adminService is what the admin routes need of service.AdminService.
+type adminService interface {
+	Stats(ctx context.Context, admin dbgen.User, now time.Time) (service.AdminStats, error)
+	Users(ctx context.Context, admin dbgen.User, search string, limit int32) ([]service.AdminUserRow, error)
+	SetBanned(ctx context.Context, admin dbgen.User, id pgtype.UUID, banned bool) (dbgen.User, error)
+	ResetPassword(ctx context.Context, admin dbgen.User, id pgtype.UUID) (string, error)
+	Feedback(ctx context.Context, admin dbgen.User, includeResolved bool, limit int32) ([]service.AdminFeedbackRow, error)
+	SetFeedbackResolved(ctx context.Context, admin dbgen.User, id pgtype.UUID, resolved bool) error
+}
+
+func registerAdminRoutes(api huma.API, admins adminService, auth authenticator) {
 	api = tagged(api, "Admin")
-	admins := service.NewAdminService(deps.Queries, deps.DB)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "get-admin-stats",

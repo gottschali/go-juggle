@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type importLogBody struct {
@@ -80,9 +81,14 @@ func fromImportTrickBody(b importTrickBody) service.ImportTrick {
 	return t
 }
 
-func registerImportRoutes(api huma.API, deps Deps, auth authenticator) {
+// importService is what the import routes need of service.ImportService.
+type importService interface {
+	Plan(ctx context.Context, owner pgtype.UUID, records []service.ImportRecord, skipped []service.ImportSkip, loc *time.Location) (service.ImportPlan, error)
+	Commit(ctx context.Context, owner pgtype.UUID, tricks []service.ImportTrick, tag string) (service.ImportResult, error)
+}
+
+func registerImportRoutes(api huma.API, imports importService, auth authenticator) {
 	api = tagged(api, "Import")
-	imports := service.NewImportService(deps.Queries, deps.DB)
 
 	// Reads a practice-records CSV (juggling-records.com, The Juggling
 	// Edge, ...) and says what importing it would add, writing nothing.
