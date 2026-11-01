@@ -10,6 +10,9 @@ on:
     # ready_for_review: draft PRs run nothing (see `changes`), so marking one
     # ready is what starts its CI.
     types: [opened, synchronize, reopened, ready_for_review]
+  # A manual run (`gh workflow run ci.yml --ref <branch>`) tests any branch
+  # and pushes its image, tagged with the branch name, without a PR.
+  workflow_dispatch:
 
 # A new push to a PR cancels the run it supersedes. Pushes to main each get
 # their own group (by sha), so every merge runs to the end and publishes its
@@ -28,7 +31,8 @@ jobs:
   # none, a frontend-only PR skips go-test. (e2e is its own workflow, e2e.yml,
   # gated on a label.) Billing rounds every job up to a
   # whole minute, so this job costs one; skipping go-test saves five, the
-  # whole pipeline about eighteen. Pushes to main always run everything.
+  # whole pipeline about eighteen. Pushes to main and manual runs always run
+  # everything.
   changes:
     if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
@@ -36,8 +40,8 @@ jobs:
       contents: read
       pull-requests: read # paths-filter lists a PR's files through the API
     outputs:
-      go: ${{ github.event_name == 'push' || steps.filter.outputs.go == 'true' }}
-      web: ${{ github.event_name == 'push' || steps.filter.outputs.web == 'true' }}
+      go: ${{ github.event_name != 'pull_request' || steps.filter.outputs.go == 'true' }}
+      web: ${{ github.event_name != 'pull_request' || steps.filter.outputs.web == 'true' }}
     steps:
       - name: Detect changed paths
         id: filter
@@ -250,7 +254,9 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     needs: [go-test, workspace]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      github.event_name == 'workflow_dispatch'
     
     permissions:
       contents: read
