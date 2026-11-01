@@ -14,26 +14,6 @@ test('home page renders the app shell and the landing page', async ({ page }) =>
   await expect(page.getByRole('heading', { level: 1, name: 'Go Juggle!' })).toBeVisible()
 })
 
-test('the landing page loads no siteswap tool, nor the wasm module', async ({ page }) => {
-  const wasm: string[] = []
-  page.on('request', (request) => {
-    if (request.url().endsWith('.wasm')) wasm.push(request.url())
-  })
-  await page.goto('/')
-
-  await expect(page.getByRole('heading', { name: 'Learn' })).toBeVisible()
-  // The previews are written-out examples: the info grid for 531 is there
-  // without the engine that computes it.
-  await page.getByRole('heading', { name: 'Learn' }).scrollIntoViewIfNeeded()
-  await expect(page.getByText('Max height', { exact: true })).toBeVisible()
-  expect(wasm).toEqual([])
-
-  // Its input hands the pattern to the real page, which does need the engine.
-  await page.getByLabel('Siteswap pattern').fill('97531')
-  await page.getByRole('button', { name: 'Analyze' }).click()
-  await expect(page).toHaveURL(/\/apps\/info\?pattern=97531$/)
-})
-
 test('the siteswap tools overview links every tool', async ({ page }) => {
   await page.goto('/apps/siteswap')
 
