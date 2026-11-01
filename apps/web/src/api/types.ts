@@ -148,6 +148,7 @@ export type PracticeSession = Schemas['PracticeSessionBody']
 export type PracticeLog = Schemas['PracticeLogBody']
 export type Goal = Schemas['GoalBody']
 export type Settings = Omit<Schemas['SettingsBody'], '$schema'>
+export type GameRecords = Omit<Schemas['GameRecordsBody'], '$schema'>
 export type MetricStats = Schemas['MetricStatsBody']
 /** The rate that converts between a duration and a catch count for one trick, and where it comes from. */
 export type TrickRate = Schemas['TrickRateBody']

@@ -685,6 +685,13 @@ type Feedback struct {
 	ResolvedAt pgtype.Timestamptz `json:"resolved_at"`
 }
 
+type GameRecord struct {
+	UserID       pgtype.UUID        `json:"user_id"`
+	ClearedLevel int32              `json:"cleared_level"`
+	HardcoreBest int32              `json:"hardcore_best"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+}
+
 type Goal struct {
 	ID             pgtype.UUID        `json:"id"`
 	UserID         pgtype.UUID        `json:"user_id"`

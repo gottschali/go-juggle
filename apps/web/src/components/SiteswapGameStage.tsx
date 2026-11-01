@@ -40,6 +40,8 @@ export function SiteswapGameStage({
   const beatSeconds = physicsBeatSeconds(Math.max(state.peak, minHeight))
   // A run that ended on a ball nobody threw lets that ball fall; the others are caught.
   const over = state.status === 'over'
+  // A finished run plays on too: the balls still in the air come down into the hands.
+  const ended = over || state.status === 'complete'
   const droppedId =
     over && (state.reason === 'too-slow' || state.reason === 'dropped')
       ? state.flights.find((f) => f.landBeat === state.beat)?.id
@@ -79,7 +81,7 @@ export function SiteswapGameStage({
           const { x, z } =
             flight.id === droppedId
               ? fallenPosition(flight, beat, beatSeconds)
-              : ballPosition(flight, beat, beatSeconds, over)
+              : ballPosition(flight, beat, beatSeconds, ended)
           return (
             <circle
               key={flight.id}

@@ -243,6 +243,12 @@ export default defineConfig(({ mode }) => {
               icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }],
             },
             {
+              name: 'Siteswap Game',
+              url: 'apps/game',
+              description: 'Juggle siteswaps with your keyboard or fingers',
+              icons: [{ src: 'pwa-192x192.png', sizes: '192x192' }],
+            },
+            {
               name: 'Siteswap Generator',
               url: 'apps/generator',
               description: 'Generate siteswap patterns',

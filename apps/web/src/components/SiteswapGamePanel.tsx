@@ -15,9 +15,10 @@ import {
   Switch,
   Text,
   Tooltip,
+  VisuallyHidden,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   lazy,
   type ReactNode,
@@ -30,8 +31,9 @@ import {
   type PointerEvent,
 } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { gameQueries, raiseGameRecords } from '../api/game'
 import { siteswapQueries, type BeatToken } from '../api/siteswap'
-import { accentColor, achievedColor, dangerColor, themeVar } from '../colors'
+import { accentColor, achievedColor, dangerColor, neutralColor, themeVar } from '../colors'
 import {
   ExitFullscreenIcon,
   MilestoneIcon,
@@ -50,8 +52,11 @@ import { ballCount, isValidVanilla } from '../lib/siteswapExplorer'
 import { parseVanillaThrows, throwToChar } from '../lib/siteswapNotation'
 import {
   createGame,
+  endEarly,
+  endWrongSide,
   GAME_OVER_TEXT,
   indexGraph,
+  INPUT_WINDOW,
   requiredAt,
   step,
   throwHeight,
@@ -62,6 +67,7 @@ import {
 } from '../lib/siteswapGame/engine'
 import {
   generateLevelPattern,
+  hardcoreAssist,
   levelAssist,
   LEVELS,
   type Assist,
@@ -70,6 +76,7 @@ import {
 import { failureDiagram } from '../lib/siteswapGame/failure'
 import { tick } from '../lib/siteswapGame/metronome'
 import {
+  adoptRecords,
   loadCleared,
   loadHardcoreBest,
   loadUnlockedLevel,
@@ -78,11 +85,12 @@ import {
   unlockAfter,
 } from '../lib/siteswapGame/progress'
 import { describeLevel, type Achievement } from '../lib/siteswapGame/share'
+import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { Confetti } from './Confetti'
 import { GameCongratulations } from './GameCongratulations'
 import { Term } from './Term'
-import { swipeHeight } from '../lib/siteswapGame/swipe'
+import { startsOnWrongSide, swipeHeight } from '../lib/siteswapGame/swipe'
 import { neighbourhood, walkPattern, type StateGraphData } from '../lib/siteswapStateGraph'
 import { PropsBallPicker } from './PropsBallPicker'
 import { SiteswapArcTimeline } from './SiteswapArcTimeline'
@@ -131,7 +139,7 @@ const HINTS = [
   {
     value: '1',
     label: 'Timing',
-    help: 'Adds a bar counting down the time you have for the next throw.',
+    help: 'Adds a bar for the time to the next throw. A key counts only in its coloured part: before that it is too early.',
   },
   {
     value: '2',
@@ -201,6 +209,32 @@ export default function SiteswapGamePanel() {
   const [hardcore, setHardcore] = useState(false)
   const [hardcoreOver, setHardcoreOver] = useState(false)
   const [confetti, setConfetti] = useState(0)
+  // Signed in, the records also live in the account, to follow the player to other devices.
+  const me = useCurrentUser()
+  const queryClient = useQueryClient()
+  const accountRecords = useQuery({ ...gameQueries.records(), enabled: !!me.data })
+  const raiseRecords = useMutation({
+    mutationFn: raiseGameRecords,
+    onSuccess: (records) => queryClient.setQueryData(gameQueries.records().queryKey, records),
+  })
+  const pushRecords = () =>
+    me.data &&
+    raiseRecords.mutate({
+      clearedLevel: loadCleared(LEVELS.length),
+      hardcoreBest: loadHardcoreBest(LEVELS.length),
+    })
+  const account = accountRecords.data
+  const clearedShown = Math.max(cleared, account?.clearedLevel ?? 0)
+  const hardcoreShown = Math.max(hardcoreBest, account?.hardcoreBest ?? 0)
+  useEffect(() => {
+    if (!account) return
+    const merged = adoptRecords(account, LEVELS.length)
+    if (merged.clearedLevel > account.clearedLevel || merged.hardcoreBest > account.hardcoreBest) {
+      raiseRecords.mutate(merged)
+    }
+    // Once for each answer of the account; the mutation object is not a dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account])
   const [levelDone, setLevelDone] = useState(false)
   const [achievement, setAchievement] = useState<Achievement | null>(null)
   const [levelPattern, setLevelPattern] = useState(() => generateLevelPattern(LEVELS[0]))
@@ -269,7 +303,11 @@ export default function SiteswapGamePanel() {
   )
 
   const auto = mode === 'pattern' && watch
-  const assist: Assist = assistChoice ?? (mode === 'levels' ? levelAssist(level) : 0)
+  // Hardcore sets its own help, fading as the run goes on; the player's choice is for the rest.
+  const hardcoreRun = mode === 'levels' && hardcore
+  const assist: Assist = hardcoreRun
+    ? hardcoreAssist(level)
+    : (assistChoice ?? (mode === 'levels' ? levelAssist(level) : 0))
 
   const restart = useCallback(() => {
     if (mode === 'levels' && hardcore && hardcoreOver) {
@@ -288,6 +326,7 @@ export default function SiteswapGamePanel() {
   const handleComplete = () => {
     setUnlocked(unlockAfter(level.number, LEVELS.length))
     if (recordCleared(level.number, LEVELS.length)) setCleared(level.number)
+    pushRecords()
     setConfetti((n) => n + 1)
     setLevelDone(true)
     if (level.number === LEVELS.length) setAchievement({ kind: 'finished', hardcore })
@@ -299,6 +338,7 @@ export default function SiteswapGamePanel() {
     // Levels cleared in this run: the hardcore run starts at level 1.
     if (levelIndex > 0 && recordHardcore(levelIndex, LEVELS.length)) {
       setHardcoreBest(levelIndex)
+      pushRecords()
       setAchievement({ kind: 'hardcore-record', levels: levelIndex })
     }
   }
@@ -377,7 +417,7 @@ export default function SiteswapGamePanel() {
           ) : (
             <SimpleGrid cols={{ base: 3, sm: 9 }} spacing="xs">
               {LEVELS.map((l, i) => {
-                const locked = l.number > unlocked
+                const locked = l.number > Math.max(unlocked, clearedShown + 1)
                 return (
                   <Tooltip
                     key={l.number}
@@ -411,21 +451,21 @@ export default function SiteswapGamePanel() {
             <Group gap="xs">
               <Tooltip label="The highest level you have cleared in this browser">
                 <Badge leftSection={<MilestoneIcon size={12} />}>
-                  {cleared > 0 ? `Best: level ${cleared}` : 'No level cleared yet'}
+                  {clearedShown > 0 ? `Best: level ${clearedShown}` : 'No level cleared yet'}
                 </Badge>
               </Tooltip>
-              {hardcoreBest > 0 && (
+              {hardcoreShown > 0 && (
                 <Tooltip label="Most levels cleared in a row on hardcore">
                   <Badge color={dangerColor} leftSection={<StreakIcon size={12} />}>
-                    Hardcore best: {hardcoreBest}
+                    Hardcore best: {hardcoreShown}
                   </Badge>
                 </Tooltip>
               )}
             </Group>
             <Tooltip
-              label="Fail a level and you are back at level 1, with new patterns."
+              label="Hardcore: fail a single level and you start over from level 1, with new patterns. The hints fade as the levels go on. Clearing levels in a row sets your hardcore record, and clearing all of them counts as finishing the game."
               multiline
-              w={220}
+              w={260}
             >
               <Switch
                 size="xs"
@@ -500,6 +540,7 @@ export default function SiteswapGamePanel() {
             value={String(assist)}
             onChange={(value) => setAssistChoice(Number(value) as Assist)}
             data={HINT_OPTIONS}
+            disabled={hardcoreRun}
             aria-label="Hints"
           />
         )}
@@ -618,7 +659,7 @@ function GameRun({
   const swipeFrom = useRef<{ x: number; y: number; hand: 0 | 1 } | null>(null)
 
   // What the clock callbacks read, kept current without restarting the clock.
-  const live = useRef({ metronome, onComplete, onOver, togglePause: () => {} })
+  const live = useRef({ metronome, onComplete, onOver, togglePause: () => {}, pauseNow: () => {} })
   const togglePause = () => {
     const current = run.current
     if (!current || current.state.status !== 'playing') return
@@ -626,9 +667,23 @@ function GameRun({
     if (paused) current.startedAt = performance.now() - beat * current.beatMs
     setPaused(!paused)
   }
+  // Leaving the tab or window stops the clock rather than costing the run.
+  const pauseNow = () => {
+    if (run.current?.state.status === 'playing' && !paused) setPaused(true)
+  }
   useEffect(() => {
-    live.current = { metronome, onComplete, onOver, togglePause }
+    live.current = { metronome, onComplete, onOver, togglePause, pauseNow }
   })
+  useEffect(() => {
+    const away = () => live.current.pauseNow()
+    const onVisibility = () => document.hidden && away()
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('blur', away)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('blur', away)
+    }
+  }, [])
 
   const valid = useMemo(() => validHeights(graph, state.state), [graph, state.state])
   const keys = useMemo(
@@ -700,7 +755,15 @@ function GameRun({
         return
       }
       if (current.state.status !== 'playing') return
-      const index = Math.floor((at - current.startedAt) / current.beatMs) + 1
+      const sinceStart = (at - current.startedAt) / current.beatMs
+      const index = Math.floor(sinceStart) + 1
+      if (sinceStart - Math.floor(sinceStart) < 1 - INPUT_WINDOW) {
+        // The window of this beat has not opened: too early is an error like too late.
+        const ended = endEarly(current.state, key)
+        current.state = ended
+        setState(ended)
+        return
+      }
       // The first key of a window is the throw; later ones are ignored.
       if (current.pending?.index !== index) current.pending = { index, key }
     },
@@ -719,6 +782,14 @@ function GameRun({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target instanceof HTMLElement ? event.target : null
+      if (paused && !event.ctrlKey && !event.metaKey && !event.altKey && event.key !== 'Escape') {
+        // Any key goes on from a pause; it is not a throw.
+        if (event.key !== 'Enter' || !target?.closest('button, a')) {
+          event.preventDefault()
+          live.current.togglePause()
+        }
+        return
+      }
       if (auto) {
         if (event.key === 'Escape' || (event.key === 'Enter' && !target?.closest('button, a'))) {
           onRestart()
@@ -742,7 +813,7 @@ function GameRun({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [press, onRestart, auto])
+  }, [press, onRestart, auto, paused])
 
   // Swipes: the hand that throws on the beat a swipe is made for.
   const handFor = (at: number): 0 | 1 => {
@@ -763,12 +834,31 @@ function GameRun({
     const from = swipeFrom.current
     swipeFrom.current = null
     if (!from) return
+    if (paused) {
+      togglePause()
+      return
+    }
     // Pressing the stage of a finished run starts again, unless it is the very touch that ended it.
     if (state.status === 'over' || state.status === 'complete') {
       if (performance.now() - endedAtTime.current > 500) onRestart()
       return
     }
     const rect = e.currentTarget.getBoundingClientRect()
+    const wrongSide = startsOnWrongSide({
+      start: from,
+      end: { x: e.clientX - rect.left, y: e.clientY - rect.top },
+      width: rect.width,
+      unit: rect.height / (graph.maxHeight + 1),
+      hand: from.hand,
+    })
+    const current = run.current
+    if (wrongSide && current && current.state.status === 'playing' && !auto) {
+      // A swipe from the hand that is not throwing is an error, like a wrong key.
+      const ended = endWrongSide(current.state)
+      current.state = ended
+      setState(ended)
+      return
+    }
     const height = swipeHeight({
       start: from,
       end: { x: e.clientX - rect.left, y: e.clientY - rect.top },
@@ -817,7 +907,7 @@ function GameRun({
     if (mode === 'levels') live.current.onOver()
   }, [over, mode])
   // A run that has ended plays on a little: balls still in the air are caught, a dropped one falls.
-  const endedAt = state.status === 'over' ? state.beat : null
+  const endedAt = state.status === 'over' || state.status === 'complete' ? state.beat : null
   useEffect(() => {
     if (endedAt === null) return
     const beatMs = setup.beatSeconds * 1000
@@ -852,6 +942,22 @@ function GameRun({
   }, [graph, startState, state.history])
   const windowProgress = playing ? Math.min((beat - (state.beat - 1)) * 100, 100) : 0
 
+  const announcement =
+    state.status === 'over' && state.reason
+      ? `Game over. ${GAME_OVER_TEXT[state.reason]}.`
+      : state.status === 'complete'
+        ? mode === 'levels'
+          ? `Level ${level.number} complete.`
+          : 'Pattern complete.'
+        : paused
+          ? 'Paused.'
+          : ''
+  // Read out by screen readers, for whom the stage and its banners are only a picture.
+  const announcer = (
+    <VisuallyHidden role="status" aria-live="polite">
+      {announcement}
+    </VisuallyHidden>
+  )
   const showReel = mode !== 'freestyle'
   const reel = (
     <SiteswapReel
@@ -882,6 +988,11 @@ function GameRun({
         minHeight={mode === 'freestyle' ? setup.props + 2 : 5}
         fill={immersive}
       />
+      {paused && (
+        <StageBanner>
+          Paused. {touch ? 'Tap the stage' : 'Press any key or click'} to go on.
+        </StageBanner>
+      )}
       {state.status === 'ready' && !auto && touch && <SwipeZones activeHand={state.beat % 2} />}
       {state.status === 'ready' && !auto && !touch && (
         <StageBanner>Press a key to start</StageBanner>
@@ -894,19 +1005,26 @@ function GameRun({
       )}
       {state.status === 'complete' && (
         <StageBanner tone="done">
+          {mode === 'levels'
+            ? level.number < LEVELS.length
+              ? `Level ${level.number} complete. The next level is open. `
+              : 'You finished the game! '
+            : 'You played the whole pattern. '}
           {touch ? 'Tap the stage to play again.' : 'Press Enter or click to play again.'}
         </StageBanner>
+      )}
+      {touch && !auto && (state.status === 'ready' || state.status === 'playing') && (
+        <SwipeScale maxHeight={graph.maxHeight} />
       )}
       {assist === 3 &&
         touch &&
         !auto &&
         (state.status === 'ready' || state.status === 'playing') && (
-          <SwipeTargets
-            heights={valid.filter((h) => h > 0)}
-            maxHeight={graph.maxHeight}
-            hand={(state.beat % 2) as 0 | 1}
-          />
+          <SwipeTargets heights={valid.filter((h) => h > 0)} maxHeight={graph.maxHeight} />
         )}
+      {state.status === 'over' && state.reason === 'wrong-side' && (
+        <SwipeZones activeHand={state.beat % 2} />
+      )}
       {state.status === 'over' && state.reason === 'wrong-throw' && swiped && (
         <ExpectedSwipe
           height={requiredAt(state.required, state.beat) ?? 0}
@@ -939,34 +1057,15 @@ function GameRun({
           )}
         </Stack>
       )}
-      {state.status === 'over' && state.reason && (
-        <Alert color={dangerColor} title="Game over">
-          <Stack gap="xs">
-            <Text size="sm">
-              {GAME_OVER_TEXT[state.reason]}.{' '}
-              {hardcore && mode === 'levels'
-                ? 'Hardcore: back to level 1. Press Enter to start again.'
-                : 'Press Enter to try again.'}
-            </Text>
-            {diagram && (
-              <SiteswapArcTimeline
-                throws={diagram.throws}
-                firstBeat={diagram.firstBeat}
-                colorBy="height"
-                problems={diagram.problems}
-              />
-            )}
-          </Stack>
-        </Alert>
-      )}
-      {state.status === 'complete' && (
-        <Alert color={achievedColor} title={mode === 'levels' ? 'Level complete' : 'Done'}>
-          {mode === 'levels'
-            ? level.number < LEVELS.length
-              ? 'The next level is open.'
-              : 'You finished the game.'
-            : 'You played the whole pattern.'}{' '}
-          Press Enter to play again.
+      {diagram && (
+        // The stage already says it is over; this adds the picture of what went wrong.
+        <Alert color={dangerColor} title="What went wrong">
+          <SiteswapArcTimeline
+            throws={diagram.throws}
+            firstBeat={diagram.firstBeat}
+            colorBy="height"
+            problems={diagram.problems}
+          />
         </Alert>
       )}
     </>
@@ -1025,9 +1124,16 @@ function GameRun({
         }}
       >
         <Group justify="space-between" wrap="nowrap">
-          <ActionIcon variant="default" size="lg" onClick={onExit} aria-label="Leave full screen">
-            <ExitFullscreenIcon />
-          </ActionIcon>
+          <Group gap="xs" wrap="nowrap">
+            <ActionIcon variant="default" size="lg" onClick={onExit} aria-label="Leave full screen">
+              <ExitFullscreenIcon />
+            </ActionIcon>
+            {mode === 'levels' && (
+              <Badge size="lg" color={hardcore ? dangerColor : undefined}>
+                {hardcore ? 'Hardcore ' : ''}Level {level.number}/{LEVELS.length}
+              </Badge>
+            )}
+          </Group>
           {showReel && (
             <Paper p={4} w={88}>
               {reel}
@@ -1037,6 +1143,7 @@ function GameRun({
             <ResetIcon />
           </ActionIcon>
         </Group>
+        {announcer}
         {stageView}
         {assist >= 1 && !auto && <TimingWindow progress={windowProgress} />}
         {messages}
@@ -1048,6 +1155,7 @@ function GameRun({
 
   return (
     <Stack>
+      {announcer}
       <Group wrap="nowrap" align="stretch" gap="sm">
         <Paper p="sm" style={{ flex: 1, minWidth: 0 }}>
           {stageView}
@@ -1137,20 +1245,50 @@ function StageBanner({ children, tone }: { children: ReactNode; tone?: 'over' | 
 }
 
 /**
+ * Faint grey lines across the stage at the heights a swipe is read as: a swipe
+ * ending between two lines is the throw numbered in the band.
+ */
+function SwipeScale({ maxHeight }: { maxHeight: number }) {
+  const color = themeVar(neutralColor)
+  const at = (h: number) => `${92 - (h / (maxHeight + 1)) * 100}%`
+  return (
+    <svg
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+      }}
+    >
+      {Array.from({ length: maxHeight }, (_, i) => i + 1).map((h) => (
+        <g key={h}>
+          <line
+            x1="0"
+            x2="100%"
+            y1={at(h + 0.5)}
+            y2={at(h + 0.5)}
+            stroke={color}
+            strokeWidth={1}
+            strokeDasharray="4 4"
+            opacity={0.5}
+          />
+          <text x={6} y={at(h)} dy="0.35em" fontSize={11} fill={color} opacity={0.8}>
+            {throwToChar(h)}
+          </text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+/**
  * The easiest hint mode's help on a touch screen: a mark at the end of every
  * swipe that is accepted now. An even throw ends above the throwing hand, an
  * odd one in the middle of the stage (or across it).
  */
-function SwipeTargets({
-  heights,
-  maxHeight,
-  hand,
-}: {
-  heights: number[]
-  maxHeight: number
-  hand: 0 | 1
-}) {
-  const own = hand === 0 ? 75 : 25
+function SwipeTargets({ heights, maxHeight }: { heights: number[]; maxHeight: number }) {
   const color = themeVar(accentColor)
   return (
     <svg
@@ -1164,7 +1302,7 @@ function SwipeTargets({
       }}
     >
       {heights.map((h) => {
-        const x = h % 2 === 1 ? 50 : own
+        const x = 50
         const y = 92 - (h / (maxHeight + 1)) * 100
         return (
           <g key={h}>
@@ -1340,9 +1478,23 @@ function TimingWindow({ progress }: { progress: number }) {
         border: `1px solid ${themeVar(accentColor)}`,
       }}
     >
+      {/* The part of the beat before a key counts: a key here comes too early. */}
+      <Box
+        h="100%"
+        title="Too early"
+        style={{
+          position: 'absolute',
+          left: 0,
+          width: `${(1 - INPUT_WINDOW) * 100}%`,
+          borderRadius: '6px 0 0 6px',
+          background: themeVar(neutralColor, 'light'),
+          borderRight: `1px dashed ${themeVar(neutralColor)}`,
+        }}
+      />
       <Box
         h="100%"
         style={{
+          position: 'relative',
           width: `${progress}%`,
           borderRadius: 6,
           background: themeVar(accentColor),

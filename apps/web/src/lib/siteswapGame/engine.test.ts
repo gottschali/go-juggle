@@ -55,7 +55,6 @@ describe('levels', () => {
   it.each(LEVELS)(
     'level $number ($name): every chunk is a valid siteswap of its props',
     (level) => {
-      expect(level.props).toBe(level.number + 2)
       for (const chunk of level.chunks) {
         expect(isValid(chunk), chunk).toBe(true)
         const throws = parseVanillaThrows(chunk)!
@@ -64,10 +63,21 @@ describe('levels', () => {
     },
   )
 
-  it('gets faster with every level', () => {
-    const beats = LEVELS.map((level) => level.beatSeconds)
-    expect(beats).toEqual([...beats].sort((a, b) => b - a))
-    expect(new Set(beats).size).toBe(beats.length)
+  it('adds a ball only every few levels, and gets quicker within a ball count', () => {
+    const counts = LEVELS.map((level) => level.props)
+    expect(counts).toEqual([...counts].sort((a, b) => a - b))
+    expect(counts.filter((n) => n === 3).length).toBeGreaterThanOrEqual(3)
+    LEVELS.slice(1).forEach((level, i) => {
+      const before = LEVELS[i]
+      if (level.props === before.props) expect(level.beatSeconds).toBeLessThan(before.beatSeconds)
+      else expect(level.props).toBe(before.props + 1)
+    })
+  })
+
+  it('starts gently: no level asks for less than a second until five balls', () => {
+    for (const level of LEVELS.filter((l) => l.props < 5)) {
+      expect(level.beatSeconds).toBeGreaterThanOrEqual(1.1)
+    }
   })
 
   it.each(LEVELS)('level $number generates a valid pattern of the asked length', (level) => {
@@ -79,7 +89,7 @@ describe('levels', () => {
     for (let i = 0; i < 50; i++) {
       const generated = generateLevelPattern(level, random)
       expect(isValid(generated), generated).toBe(true)
-      expect(generated.length).toBeGreaterThanOrEqual(10 + 2 * (level.number - 1))
+      expect(generated.length).toBeGreaterThanOrEqual(level.minThrows)
     }
   })
 

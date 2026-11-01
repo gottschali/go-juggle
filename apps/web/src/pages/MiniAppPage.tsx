@@ -12,9 +12,11 @@ export function MiniAppPage({ title, description, children }: MiniAppPageProps) 
       <Stack gap="md">
         <div>
           <Title order={2}>{title}</Title>
-          <Text c="dimmed" size="sm">
-            {description}
-          </Text>
+          {description && (
+            <Text c="dimmed" size="sm">
+              {description}
+            </Text>
+          )}
         </div>
         {children}
       </Stack>

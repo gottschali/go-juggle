@@ -23,7 +23,7 @@ export function achievementTitle(achievement: Achievement, levelCount: number): 
 export function shareText(achievement: Achievement, levels: GameLevel[]): string {
   const headline =
     achievement.kind === 'hardcore-record'
-      ? `I cleared ${achievement.levels} of ${levels.length} levels in a row on hardcore in the Siteswap Game, where you juggle siteswaps with your keyboard or fingers instead of balls.`
+      ? `I cleared ${achievement.levels} levels in a row on hardcore in the Siteswap Game, where you juggle siteswaps with your keyboard or fingers instead of balls.`
       : `I cleared all ${levels.length} levels${achievement.hardcore ? ' on hardcore (fail once and start over)' : ''} of the Siteswap Game, where you juggle siteswaps with your keyboard or fingers instead of balls.`
   return [headline, '', ...levels.map(describeLevel), '', 'Can you beat that?'].join('\n')
 }
