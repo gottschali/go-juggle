@@ -53,6 +53,11 @@ export interface SiteswapStateGraphProps {
   highlightEdges?: string[]
   /** What has been visited, drawn dimly: states and the edges (ids) walked between them. */
   visited?: { states: string[]; edges: string[] }
+  /**
+   * Called with a state's id when it is clicked. The click then only does that:
+   * it no longer starts a path in the selection (edges still build one).
+   */
+  onStateClick?: (stateId: string) => void
   /** Where the full graph app opens for this graph: a small link icon in the corner. */
   exploreHref?: string
   /** Throw heights to hide from the graph (client-side filter). */
@@ -107,6 +112,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       readOnly,
       hideStats,
       exploreHref,
+      onStateClick,
       highlightEdges,
       visited,
       excludeHeights,
@@ -355,7 +361,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
     const handleEdgeClickRef = useRef(handleEdgeClick)
     handleEdgeClickRef.current = handleEdgeClick
     const handleNodeClickRef = useRef(handleNodeClick)
-    handleNodeClickRef.current = handleNodeClick
+    handleNodeClickRef.current = onStateClick ?? handleNodeClick
 
     useEffect(() => {
       if (!svgRef.current) return

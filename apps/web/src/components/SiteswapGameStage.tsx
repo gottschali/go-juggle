@@ -3,6 +3,7 @@ import { propColor } from '../lib/orbitColors'
 import type { GameState } from '../lib/siteswapGame/engine'
 import {
   ballPosition,
+  fallenPosition,
   FIGURE,
   handPosition,
   physicsBeatSeconds,
@@ -37,6 +38,12 @@ export function SiteswapGameStage({
   fill = false,
 }: SiteswapGameStageProps) {
   const beatSeconds = physicsBeatSeconds(Math.max(state.peak, minHeight))
+  // A run that ended on a ball nobody threw lets that ball fall; the others are caught.
+  const over = state.status === 'over'
+  const droppedId =
+    over && (state.reason === 'too-slow' || state.reason === 'dropped')
+      ? state.flights.find((f) => f.landBeat === state.beat)?.id
+      : undefined
   const outline = themeVar(neutralColor, 'light-color')
   const [shoulderA, shoulderB] = FIGURE.shoulders
   const [hipA, hipB] = FIGURE.hips
@@ -69,7 +76,10 @@ export function SiteswapGameStage({
           )
         })}
         {state.flights.map((flight) => {
-          const { x, z } = ballPosition(flight, beat, beatSeconds)
+          const { x, z } =
+            flight.id === droppedId
+              ? fallenPosition(flight, beat, beatSeconds)
+              : ballPosition(flight, beat, beatSeconds, over)
           return (
             <circle
               key={flight.id}

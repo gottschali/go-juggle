@@ -34,6 +34,8 @@ import { siteswapQueries, type BeatToken } from '../api/siteswap'
 import { accentColor, achievedColor, dangerColor, themeVar } from '../colors'
 import {
   ExitFullscreenIcon,
+  MilestoneIcon,
+  StreakIcon,
   FullscreenIcon,
   InfinityIcon,
   MetronomeIcon,
@@ -67,7 +69,19 @@ import {
 } from '../lib/siteswapGame/levels'
 import { failureDiagram } from '../lib/siteswapGame/failure'
 import { tick } from '../lib/siteswapGame/metronome'
-import { loadUnlockedLevel, unlockAfter } from '../lib/siteswapGame/progress'
+import {
+  loadCleared,
+  loadHardcoreBest,
+  loadUnlockedLevel,
+  recordCleared,
+  recordHardcore,
+  unlockAfter,
+} from '../lib/siteswapGame/progress'
+import { describeLevel, type Achievement } from '../lib/siteswapGame/share'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { Confetti } from './Confetti'
+import { GameCongratulations } from './GameCongratulations'
+import { Term } from './Term'
 import { swipeHeight } from '../lib/siteswapGame/swipe'
 import { neighbourhood, walkPattern, type StateGraphData } from '../lib/siteswapStateGraph'
 import { PropsBallPicker } from './PropsBallPicker'
@@ -84,6 +98,29 @@ const SiteswapStateGraph = lazy(() =>
 
 const MODES = ['levels', 'freestyle', 'pattern'] as const
 type Mode = (typeof MODES)[number]
+
+const MODE_HELP: Record<Mode, { label: string; help: string }> = {
+  levels: {
+    label: 'Levels',
+    help: 'Clear the levels one after the other: more balls and a quicker pace each time.',
+  },
+  freestyle: {
+    label: 'Freestyle',
+    help: 'Practice and explore with no pattern to follow. Every loop you close is a pattern you juggled.',
+  },
+  pattern: {
+    label: 'Pattern',
+    help: 'Pick the siteswap yourself and play it once or on a loop. It can also play itself.',
+  },
+}
+const MODE_OPTIONS = MODES.map((value) => ({
+  value,
+  label: (
+    <Tooltip label={MODE_HELP[value].help} multiline w={220}>
+      <span>{MODE_HELP[value].label}</span>
+    </Tooltip>
+  ),
+}))
 
 /** The highest throw the graph (and the keypad) has: 15, f. */
 const GRAPH_MAX_HEIGHT = 15
@@ -158,6 +195,14 @@ export default function SiteswapGamePanel() {
       : 'levels'
   const [unlocked, setUnlocked] = useState(() => loadUnlockedLevel(LEVELS.length))
   const [levelIndex, setLevelIndex] = useState(0)
+  const [cleared, setCleared] = useState(() => loadCleared(LEVELS.length))
+  const [hardcoreBest, setHardcoreBest] = useState(() => loadHardcoreBest(LEVELS.length))
+  // Hardcore: a failed level sends you back to level 1.
+  const [hardcore, setHardcore] = useState(false)
+  const [hardcoreOver, setHardcoreOver] = useState(false)
+  const [confetti, setConfetti] = useState(0)
+  const [levelDone, setLevelDone] = useState(false)
+  const [achievement, setAchievement] = useState<Achievement | null>(null)
   const [levelPattern, setLevelPattern] = useState(() => generateLevelPattern(LEVELS[0]))
   const [freestyleProps, setFreestyleProps] = useState(3)
   const [patternText, setPatternText] = useState(initialPattern ?? '97531')
@@ -227,11 +272,45 @@ export default function SiteswapGamePanel() {
   const assist: Assist = assistChoice ?? (mode === 'levels' ? levelAssist(level) : 0)
 
   const restart = useCallback(() => {
-    if (mode === 'levels') setLevelPattern(generateLevelPattern(level))
+    if (mode === 'levels' && hardcore && hardcoreOver) {
+      // A failed hardcore run starts again from level 1.
+      setHardcoreOver(false)
+      setLevelIndex(0)
+      setLevelPattern(generateLevelPattern(LEVELS[0]))
+    } else if (mode === 'levels' && levelDone) {
+      // A cleared level comes with a fresh pattern; a failed one keeps its own, to be learned.
+      setLevelPattern(generateLevelPattern(level))
+      setLevelDone(false)
+    }
     setAttempt((a) => a + 1)
-  }, [mode, level])
+  }, [mode, level, hardcore, hardcoreOver, levelDone])
+
+  const handleComplete = () => {
+    setUnlocked(unlockAfter(level.number, LEVELS.length))
+    if (recordCleared(level.number, LEVELS.length)) setCleared(level.number)
+    setConfetti((n) => n + 1)
+    setLevelDone(true)
+    if (level.number === LEVELS.length) setAchievement({ kind: 'finished', hardcore })
+  }
+
+  const handleOver = () => {
+    if (!hardcore) return
+    setHardcoreOver(true)
+    // Levels cleared in this run: the hardcore run starts at level 1.
+    if (levelIndex > 0 && recordHardcore(levelIndex, LEVELS.length)) {
+      setHardcoreBest(levelIndex)
+      setAchievement({ kind: 'hardcore-record', levels: levelIndex })
+    }
+  }
+
+  const changeHardcore = (on: boolean) => {
+    setHardcore(on)
+    setHardcoreOver(false)
+    if (on) selectLevel(0)
+  }
 
   const selectLevel = (index: number) => {
+    setLevelDone(false)
     setLevelIndex(index)
     setLevelPattern(generateLevelPattern(LEVELS[index]))
     setAssistChoice(null)
@@ -244,15 +323,25 @@ export default function SiteswapGamePanel() {
 
   return (
     <Stack>
+      <Confetti burst={confetti} />
+      <GameCongratulations achievement={achievement} onClose={() => setAchievement(null)} />
+      <Stack gap={4}>
+        <Text size="sm">
+          Try juggling <Term id="siteswap">siteswaps</Term> without juggling balls, using your
+          keyboard or touchscreen.
+        </Text>
+        <Text size="sm" c="dimmed">
+          In Levels you juggle a pattern against the clock by keying in the throws, or swiping on a
+          phone. Later levels bring more balls and a quicker pace. Can you clear them all and
+          ascend? Freestyle lets you practice and explore patterns without constraints, and Pattern
+          lets you pick the pattern yourself. Turn on the metronome for audible cues.
+        </Text>
+      </Stack>
       <Group justify="space-between">
         <SegmentedControl
           value={mode}
           onChange={(value) => changeMode(value as Mode)}
-          data={[
-            { value: 'levels', label: 'Levels' },
-            { value: 'freestyle', label: 'Freestyle' },
-            { value: 'pattern', label: 'Pattern' },
-          ]}
+          data={MODE_OPTIONS}
         />
         <Group gap="xs" wrap="nowrap">
           <Button
@@ -279,20 +368,74 @@ export default function SiteswapGamePanel() {
       </Group>
 
       {mode === 'levels' && (
-        <SimpleGrid cols={{ base: 3, sm: 9 }} spacing="xs">
-          {LEVELS.map((l, i) => (
-            <Button
-              key={l.number}
-              variant={i === levelIndex ? 'filled' : 'default'}
-              disabled={l.number > unlocked}
-              leftSection={l.number > unlocked ? <PrivateIcon /> : undefined}
-              onClick={() => selectLevel(i)}
-              aria-label={`Level ${l.number}, ${l.name}`}
+        <Stack gap="xs">
+          {hardcore ? (
+            <Text size="sm">
+              Hardcore: level {level.number} of {LEVELS.length}. Fail once and you start again from
+              level 1, with new patterns.
+            </Text>
+          ) : (
+            <SimpleGrid cols={{ base: 3, sm: 9 }} spacing="xs">
+              {LEVELS.map((l, i) => {
+                const locked = l.number > unlocked
+                return (
+                  <Tooltip
+                    key={l.number}
+                    multiline
+                    w={220}
+                    label={
+                      locked
+                        ? `Clear level ${l.number - 1} first to unlock this one.`
+                        : describeLevel(l)
+                    }
+                  >
+                    {/* A disabled button shows no tooltip of its own, so the wrapper carries it. */}
+                    <div>
+                      <Button
+                        fullWidth
+                        variant={i === levelIndex ? 'filled' : 'default'}
+                        disabled={locked}
+                        leftSection={locked ? <PrivateIcon /> : undefined}
+                        onClick={() => selectLevel(i)}
+                        aria-label={`Level ${l.number}, ${l.name}`}
+                      >
+                        {l.number}
+                      </Button>
+                    </div>
+                  </Tooltip>
+                )
+              })}
+            </SimpleGrid>
+          )}
+          <Group justify="space-between" gap="xs">
+            <Group gap="xs">
+              <Tooltip label="The highest level you have cleared in this browser">
+                <Badge leftSection={<MilestoneIcon size={12} />}>
+                  {cleared > 0 ? `Best: level ${cleared}` : 'No level cleared yet'}
+                </Badge>
+              </Tooltip>
+              {hardcoreBest > 0 && (
+                <Tooltip label="Most levels cleared in a row on hardcore">
+                  <Badge color={dangerColor} leftSection={<StreakIcon size={12} />}>
+                    Hardcore best: {hardcoreBest}
+                  </Badge>
+                </Tooltip>
+              )}
+            </Group>
+            <Tooltip
+              label="Fail a level and you are back at level 1, with new patterns."
+              multiline
+              w={220}
             >
-              {l.number}
-            </Button>
-          ))}
-        </SimpleGrid>
+              <Switch
+                size="xs"
+                label="Hardcore"
+                checked={hardcore}
+                onChange={(e) => changeHardcore(e.currentTarget.checked)}
+              />
+            </Tooltip>
+          </Group>
+        </Stack>
       )}
       {mode === 'freestyle' && (
         <PropsBallPicker
@@ -307,14 +450,15 @@ export default function SiteswapGamePanel() {
           <Box style={{ flex: 1 }}>
             <SiteswapPatternInput value={patternText} onChange={setPatternText} />
           </Box>
-          <Tooltip label="Loop for ever">
-            <Checkbox
-              checked={loop}
-              onChange={(e) => setLoop(e.currentTarget.checked)}
-              label={<InfinityIcon size={20} aria-hidden />}
-              aria-label="Loop for ever"
-              mb={6}
-            />
+          <Tooltip label="Loop for ever: the pattern starts again when it ends">
+            <Box mb={6}>
+              <Checkbox
+                checked={loop}
+                onChange={(e) => setLoop(e.currentTarget.checked)}
+                label={<InfinityIcon size={20} aria-hidden />}
+                aria-label="Loop for ever"
+              />
+            </Box>
           </Tooltip>
         </Group>
       )}
@@ -405,7 +549,10 @@ export default function SiteswapGamePanel() {
           immersive={immersive}
           metronome={metronome}
           advanced={advanced}
-          onComplete={() => setUnlocked(unlockAfter(level.number, LEVELS.length))}
+          hardcore={hardcore}
+          onComplete={handleComplete}
+          onOver={handleOver}
+          onFullscreen={() => setImmersive(true)}
           onNextLevel={() => selectLevel(levelIndex + 1)}
           onRestart={restart}
           onExit={() => setImmersive(false)}
@@ -427,7 +574,13 @@ interface GameRunProps {
   immersive: boolean
   metronome: boolean
   advanced: boolean
+  /** Hardcore: a failed level starts the whole run again. */
+  hardcore: boolean
   onComplete: () => void
+  /** The run ended in a game over. */
+  onOver: () => void
+  /** A tap on the stage on a phone: take the run full screen. */
+  onFullscreen: () => void
   onNextLevel: () => void
   onRestart: () => void
   onExit: () => void
@@ -444,7 +597,10 @@ function GameRun({
   immersive,
   metronome,
   advanced,
+  hardcore,
   onComplete,
+  onOver,
+  onFullscreen,
   onNextLevel,
   onRestart,
   onExit,
@@ -455,13 +611,14 @@ function GameRun({
   // Whether the last throw was a swipe, so a wrong one can show the swipe it should have been.
   const [swiped, setSwiped] = useState(false)
   const [touch] = useState(hasTouch)
+  const isMobile = useIsMobile()
   const [startState] = useState(state.state)
   const run = useRef<Run | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   const swipeFrom = useRef<{ x: number; y: number; hand: 0 | 1 } | null>(null)
 
   // What the clock callbacks read, kept current without restarting the clock.
-  const live = useRef({ metronome, onComplete, togglePause: () => {} })
+  const live = useRef({ metronome, onComplete, onOver, togglePause: () => {} })
   const togglePause = () => {
     const current = run.current
     if (!current || current.state.status !== 'playing') return
@@ -470,7 +627,7 @@ function GameRun({
     setPaused(!paused)
   }
   useEffect(() => {
-    live.current = { metronome, onComplete, togglePause }
+    live.current = { metronome, onComplete, onOver, togglePause }
   })
 
   const valid = useMemo(() => validHeights(graph, state.state), [graph, state.state])
@@ -594,7 +751,6 @@ function GameRun({
     return (index % 2) as 0 | 1
   }
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (auto) return
     const rect = e.currentTarget.getBoundingClientRect()
     e.currentTarget.setPointerCapture(e.pointerId)
     swipeFrom.current = {
@@ -607,6 +763,11 @@ function GameRun({
     const from = swipeFrom.current
     swipeFrom.current = null
     if (!from) return
+    // Pressing the stage of a finished run starts again, unless it is the very touch that ended it.
+    if (state.status === 'over' || state.status === 'complete') {
+      if (performance.now() - endedAtTime.current > 500) onRestart()
+      return
+    }
     const rect = e.currentTarget.getBoundingClientRect()
     const height = swipeHeight({
       start: from,
@@ -616,7 +777,12 @@ function GameRun({
       hand: from.hand,
       maxHeight: graph.maxHeight,
     })
-    if (height !== null) {
+    if (isMobile && !immersive && (height === null || auto)) {
+      // A tap rather than a swipe: go full screen, where the stage is big enough to swipe on.
+      const moved = Math.hypot(e.clientX - rect.left - from.x, e.clientY - rect.top - from.y)
+      if (moved < 12) return onFullscreen()
+    }
+    if (height !== null && !auto) {
       setSwiped(true)
       press(throwToChar(height), e.timeStamp)
     }
@@ -643,6 +809,31 @@ function GameRun({
         : null,
     [advanced, graph.data, shown],
   )
+  const over = state.status === 'over'
+  const endedAtTime = useRef(0)
+  useEffect(() => {
+    if (!over) return
+    endedAtTime.current = performance.now()
+    if (mode === 'levels') live.current.onOver()
+  }, [over, mode])
+  // A run that has ended plays on a little: balls still in the air are caught, a dropped one falls.
+  const endedAt = state.status === 'over' ? state.beat : null
+  useEffect(() => {
+    if (endedAt === null) return
+    const beatMs = setup.beatSeconds * 1000
+    const last = Math.min(Math.max(endedAt, ...state.flights.map((f) => f.landBeat)), endedAt + 8)
+    const started = performance.now()
+    let frame = 0
+    const settle = () => {
+      const now = Math.min(endedAt + (performance.now() - started) / beatMs, last)
+      setBeat(now)
+      if (now < last) frame = requestAnimationFrame(settle)
+    }
+    frame = requestAnimationFrame(settle)
+    return () => cancelAnimationFrame(frame)
+    // The flights are fixed once the run is over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endedAt, setup.beatSeconds])
   // The path walked so far in the graph, and the throw just made.
   const walk = useMemo(() => {
     const states = new Set([startState])
@@ -697,18 +888,29 @@ function GameRun({
       )}
       {state.status === 'over' && state.reason && (
         <StageBanner tone="over">
-          {GAME_OVER_TEXT[state.reason]}.{' '}
-          {touch ? 'Tap restart to try again.' : 'Press Enter to try again.'}
+          {GAME_OVER_TEXT[state.reason]}. {hardcore && mode === 'levels' ? 'Back to level 1. ' : ''}
+          {touch ? 'Tap the stage to try again.' : 'Press Enter or click to try again.'}
         </StageBanner>
       )}
       {state.status === 'complete' && (
         <StageBanner tone="done">
-          {touch ? 'Tap restart to play again.' : 'Press Enter to play again.'}
+          {touch ? 'Tap the stage to play again.' : 'Press Enter or click to play again.'}
         </StageBanner>
       )}
+      {assist === 3 &&
+        touch &&
+        !auto &&
+        (state.status === 'ready' || state.status === 'playing') && (
+          <SwipeTargets
+            heights={valid.filter((h) => h > 0)}
+            maxHeight={graph.maxHeight}
+            hand={(state.beat % 2) as 0 | 1}
+          />
+        )}
       {state.status === 'over' && state.reason === 'wrong-throw' && swiped && (
         <ExpectedSwipe
           height={requiredAt(state.required, state.beat) ?? 0}
+          detected={state.attempt}
           maxHeight={graph.maxHeight}
           hand={(state.beat % 2) as 0 | 1}
         />
@@ -740,7 +942,12 @@ function GameRun({
       {state.status === 'over' && state.reason && (
         <Alert color={dangerColor} title="Game over">
           <Stack gap="xs">
-            <Text size="sm">{GAME_OVER_TEXT[state.reason]}. Press Enter to try again.</Text>
+            <Text size="sm">
+              {GAME_OVER_TEXT[state.reason]}.{' '}
+              {hardcore && mode === 'levels'
+                ? 'Hardcore: back to level 1. Press Enter to start again.'
+                : 'Press Enter to try again.'}
+            </Text>
             {diagram && (
               <SiteswapArcTimeline
                 throws={diagram.throws}
@@ -930,16 +1137,71 @@ function StageBanner({ children, tone }: { children: ReactNode; tone?: 'over' | 
 }
 
 /**
+ * The easiest hint mode's help on a touch screen: a mark at the end of every
+ * swipe that is accepted now. An even throw ends above the throwing hand, an
+ * odd one in the middle of the stage (or across it).
+ */
+function SwipeTargets({
+  heights,
+  maxHeight,
+  hand,
+}: {
+  heights: number[]
+  maxHeight: number
+  hand: 0 | 1
+}) {
+  const own = hand === 0 ? 75 : 25
+  const color = themeVar(accentColor)
+  return (
+    <svg
+      aria-hidden
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+      }}
+    >
+      {heights.map((h) => {
+        const x = h % 2 === 1 ? 50 : own
+        const y = 92 - (h / (maxHeight + 1)) * 100
+        return (
+          <g key={h}>
+            <circle cx={`${x}%`} cy={`${y}%`} r={13} fill={color} opacity={0.25} />
+            <circle cx={`${x}%`} cy={`${y}%`} r={13} fill="none" stroke={color} strokeWidth={2} />
+            <text
+              x={`${x}%`}
+              y={`${y}%`}
+              dy="0.35em"
+              textAnchor="middle"
+              fontWeight={700}
+              fontSize={14}
+              fill={color}
+            >
+              {throwToChar(h)}
+            </text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+/**
  * The swipe a wrong throw should have been, drawn over the stage: from the
  * throwing hand's side, as long as the throw is high, ending on the other side
  * for an odd throw (which crosses).
  */
 function ExpectedSwipe({
   height,
+  detected,
   maxHeight,
   hand,
 }: {
   height: number
+  /** The throw the swipe was read as. */
+  detected: number | null
   maxHeight: number
   hand: 0 | 1
 }) {
@@ -992,6 +1254,11 @@ function ExpectedSwipe({
         fill={color}
       >
         Expected: {throwToChar(height)}
+        {detected !== null && (
+          <tspan x={`${endX}%`} dy={20} fill={themeVar(dangerColor)}>
+            Detected: {throwToChar(detected)}
+          </tspan>
+        )}
       </text>
     </svg>
   )
@@ -1135,7 +1402,8 @@ function reelTokensFor(required: Requirement | null, history: string): BeatToken
     isRest: false,
   })
   if (required?.loop) return required.throws.map((h) => token(throwToChar(h)))
-  const blank: BeatToken = { text: '', heights: [], isRest: false }
+  // After the last throw the reel goes on as a track of dots rather than blank rows.
+  const blank: BeatToken = { text: '', heights: [], isRest: true }
   const throws = required ? required.throws.map(throwToChar).join('') : history
   return [...[...throws].map(token), ...Array.from({ length: REEL_PADDING }, () => blank)]
 }

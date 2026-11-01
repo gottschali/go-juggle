@@ -20,12 +20,21 @@ interface SwipeOptions {
   maxHeight: number
 }
 
+/**
+ * Half the width of the neutral middle zone, as a fraction of the stage's
+ * width: a swipe ending there counts as crossing to the other hand, so the
+ * far side need not be hit exactly.
+ */
+export const MIDDLE_ZONE = 0.15
+
 /** The side of the stage a point is on: true for the right. */
 const onRight = (p: Point, width: number) => p.x > width / 2
 
 /**
  * The throw a swipe stands for, or null when it is not one: a tap, or a swipe
- * that began on the side of the hand that doesn't throw now. There is no swipe
+ * that began on the side of the hand that doesn't throw now. A swipe ends
+ * across, or in the middle zone, for an odd throw and on its own side for an even one.
+ *  There is no swipe
  * for a 0: with no ball to throw, doing nothing is the throw.
  */
 export function swipeHeight({
@@ -42,7 +51,8 @@ export function swipeHeight({
 
   const raw = Math.min(Math.max(Math.round(up), 1), maxHeight)
   // The side the swipe ends on decides odd or even; take the nearest throw of that parity.
-  const crosses = onRight(end, width) !== onRight(start, width)
+  const inMiddle = Math.abs(end.x - width / 2) < width * MIDDLE_ZONE
+  const crosses = inMiddle || onRight(end, width) !== onRight(start, width)
   if (raw % 2 === (crosses ? 1 : 0)) return raw
   const candidates = [raw - 1, raw + 1].filter((h) => h >= 1 && h <= maxHeight)
   if (candidates.length === 0) return null

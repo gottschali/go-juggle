@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { ballPosition, handPosition, HOLD_BEATS, physicsBeatSeconds, STAGE } from './stage'
+import {
+  ballPosition,
+  fallenPosition,
+  FLOOR_Z,
+  handPosition,
+  HOLD_BEATS,
+  physicsBeatSeconds,
+  STAGE,
+} from './stage'
 
 const flight = (throwBeat: number, height: number) => ({
   id: 0,
@@ -78,5 +86,28 @@ describe('the hands', () => {
         prev = next
       }
     }
+  })
+})
+
+describe('a drop', () => {
+  it('lets a ball nobody caught fall to the floor and stay there', () => {
+    const f = flight(0, 3)
+    const caught = 3 - HOLD_BEATS
+    expect(fallenPosition(f, caught - 0.5, beatSeconds)).toEqual(
+      ballPosition(f, caught - 0.5, beatSeconds),
+    )
+    const later = fallenPosition(f, caught + 3, beatSeconds)
+    expect(later.z).toBe(FLOOR_Z)
+    expect(fallenPosition(f, caught + 4, beatSeconds)).toEqual(later)
+    expect(later.x).toBeGreaterThan(STAGE.xMin)
+    expect(later.x).toBeLessThan(STAGE.xMax)
+  })
+
+  it('keeps a caught ball in the hand as the hand moves on', () => {
+    const f = flight(0, 3)
+    const hand = handPosition(1, 4.3)
+    const ball = ballPosition(f, 4.3, beatSeconds, true)
+    expect(ball.x).toBeCloseTo(hand.x)
+    expect(ball.z).toBeCloseTo(hand.z)
   })
 })

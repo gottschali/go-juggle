@@ -10,7 +10,16 @@ import { PRESETS } from '@gojuggle/animator-presets'
 import type { Flight } from './engine'
 
 /** The visible part of the scene, in cm. */
-export const STAGE = { xMin: -100, xMax: 100, zMin: -8, zMax: 270 }
+export const STAGE = {
+  xMin: -62,
+  xMax: 62,
+  // The figure ends at the hips: only a margin below them, which is the floor a dropped ball lands on.
+  zMin: BODY.hipZ - 14,
+  zMax: 270,
+}
+
+/** Where a dropped ball comes to rest. */
+export const FLOOR_Z = STAGE.zMin + 4
 
 /** A ball is caught this many beats before it is thrown again, and rests in the hand until then. */
 export const HOLD_BEATS = 0.5
@@ -77,8 +86,37 @@ export function physicsBeatSeconds(highestThrow: number): number {
   return Math.sqrt((8 * TOP_APEX_CM) / G) / airtime
 }
 
-/** The ball of `flight` at time `beat` (fractional beats since the first throw). */
-export function ballPosition(flight: Flight, beat: number, beatSeconds: number): Point {
+/**
+ * A ball nobody caught: it comes down past the hand along the arc it was on
+ * and falls to the floor, where it stays.
+ */
+export function fallenPosition(flight: Flight, beat: number, beatSeconds: number): Point {
+  const landed = flight.landBeat - HOLD_BEATS
+  if (beat < landed) return ballPosition(flight, beat, beatSeconds)
+  const from = handPoints(flight.throwBeat).thr
+  const to = handPoints(flight.landBeat).cat
+  const flightSeconds = (landed - flight.throwBeat) * beatSeconds
+  const vx = (to[0] - from[0]) / flightSeconds
+  const vz = (to[2] - from[2]) / flightSeconds - (G * flightSeconds) / 2
+  const tau = (beat - landed) * beatSeconds
+  return {
+    x: Math.min(STAGE.xMax - 4, Math.max(STAGE.xMin + 4, to[0] + vx * tau)),
+    z: Math.max(FLOOR_Z, to[2] + vz * tau - (G / 2) * tau * tau),
+  }
+}
+
+/**
+ * The ball of `flight` at time `beat` (fractional beats since the first throw).
+ * With `carried`, a ball that has landed stays in the hand that caught it,
+ * wherever the hand goes, instead of waiting at the throw point.
+ */
+export function ballPosition(
+  flight: Flight,
+  beat: number,
+  beatSeconds: number,
+  carried = false,
+): Point {
+  if (carried && beat >= flight.landBeat) return handPosition(handOf(flight.landBeat), beat)
   const landed = flight.landBeat - HOLD_BEATS
   const to = handPoints(flight.landBeat)
   let point: Vec3

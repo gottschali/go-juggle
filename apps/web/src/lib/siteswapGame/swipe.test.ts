@@ -19,6 +19,12 @@ describe('swipeHeight', () => {
     expect(swipe([150, 300], [50, 255])).toBe(3) // 2.25 long, ends across: 3 is nearer than 1
   })
 
+  it('counts the middle of the stage as crossing', () => {
+    expect(swipe([150, 300], [100, 240])).toBe(3)
+    expect(swipe([150, 300], [115, 240])).toBe(3) // still in the middle zone
+    expect(swipe([150, 300], [140, 240])).toBe(2) // own side, outside it
+  })
+
   it('takes the nearest throw of the side it ends on', () => {
     // 3.4 units long ending on the same side: 4 is nearer than 2.
     expect(swipe([150, 300], [150, 232])).toBe(4)
