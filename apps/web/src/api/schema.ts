@@ -5996,7 +5996,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+                trickId: string;
+            };
             cookie?: never;
         };
         requestBody: {

@@ -2,6 +2,8 @@ package web
 
 import (
 	"context"
+	"fmt"
+	"maps"
 	"net/http"
 	"testing"
 	"time"
@@ -73,17 +75,17 @@ func (f *planFakes) SortEntries(_ context.Context, _, sessionID pgtype.UUID) ([]
 }
 
 func (f *planFakes) AddEntry(_ context.Context, _, planID, itemID pgtype.UUID, e service.PlanEntry) (dbgen.PlanItem, error) {
-	f.record("AddEntry", planID, itemID, e.Kind, e.Alarm, e.Bar != nil)
+	f.record("AddEntry", planID, itemID, e.Kind, fmt.Sprintf("alarm=%t", e.Alarm), fmt.Sprintf("bar=%t", e.Bar != nil))
 	return dbgen.PlanItem{ID: itemID}, f.err
 }
 
 func (f *planFakes) UpdateEntry(_ context.Context, _, itemID pgtype.UUID, note *string, bar *service.Bar, alarm bool) (dbgen.PlanItem, error) {
-	f.record("UpdateEntry", itemID, text(note), bar != nil, alarm)
+	f.record("UpdateEntry", itemID, text(note), fmt.Sprintf("bar=%t", bar != nil), fmt.Sprintf("alarm=%t", alarm))
 	return dbgen.PlanItem{ID: itemID}, f.err
 }
 
 func (f *planFakes) MoveEntry(_ context.Context, _, itemID pgtype.UUID, after, before *pgtype.UUID) (dbgen.PlanItem, error) {
-	f.record("MoveEntry", itemID, after != nil, before != nil)
+	f.record("MoveEntry", itemID, fmt.Sprintf("after=%t", after != nil), fmt.Sprintf("before=%t", before != nil))
 	return dbgen.PlanItem{ID: itemID}, f.err
 }
 
@@ -163,9 +165,7 @@ func TestPlanRoutes(t *testing.T) {
 		aBar                       = map[string]any{"metric": "catches", "stat": "best", "comparator": "gte", "target": 20}
 		newEntry                   = func(extra map[string]any) map[string]any {
 			body := map[string]any{"id": testLog, "kind": "note", "note": "warm up"}
-			for k, v := range extra {
-				body[k] = v
-			}
+			maps.Copy(body, extra)
 			return body
 		}
 	)
@@ -208,23 +208,23 @@ func TestPlanRoutes(t *testing.T) {
 		{routeCase: routeCase{name: "sorting a plan that is not there", method: post, path: "/practice-sessions/" + testList + "/plan/sort", status: http.StatusNotFound,
 			calls: []string{"SortEntries " + testList}}, err: service.ErrNotFound},
 		{routeCase: routeCase{name: "adding a note", method: post, path: "/practice-sessions/" + testList + "/plan", body: newEntry(nil), status: http.StatusCreated,
-			calls: []string{"AddEntry " + testList + " " + testLog + " note false false"}}},
+			calls: []string{"AddEntry " + testList + " " + testLog + " note alarm=false bar=false"}}},
 		{routeCase: routeCase{name: "adding an entry with its own bar and an alarm", method: post, path: "/practice-sessions/" + testList + "/plan",
 			body:   newEntry(map[string]any{"kind": "trick", "trickId": testTrick, "alarm": true, "bar": aBar}),
-			status: http.StatusCreated, calls: []string{"AddEntry " + testList + " " + testLog + " trick true true"}}},
+			status: http.StatusCreated, calls: []string{"AddEntry " + testList + " " + testLog + " trick alarm=true bar=true"}}},
 		{routeCase: routeCase{name: "adding an entry of a kind that is not one", method: post, path: "/practice-sessions/" + testList + "/plan",
 			body: newEntry(map[string]any{"kind": "joke"}), status: http.StatusUnprocessableEntity, problem: "body.kind"}},
 		{routeCase: routeCase{name: "adding an entry with a bar of no target", method: post, path: "/practice-sessions/" + testList + "/plan",
 			body:   newEntry(map[string]any{"bar": map[string]any{"metric": "catches", "stat": "best", "comparator": "gte", "target": 0}}),
 			status: http.StatusUnprocessableEntity, problem: "body.bar.target"}},
 		{routeCase: routeCase{name: "adding an entry the service refuses", method: post, path: "/practice-sessions/" + testList + "/plan", body: newEntry(nil),
-			status: http.StatusUnprocessableEntity, calls: []string{"AddEntry " + testList + " " + testLog + " note false false"}}, err: service.ErrInvalidPlanItem},
+			status: http.StatusUnprocessableEntity, calls: []string{"AddEntry " + testList + " " + testLog + " note alarm=false bar=false"}}, err: service.ErrInvalidPlanItem},
 		{routeCase: routeCase{name: "changing an entry", method: patch, path: entry, body: map[string]any{"note": "later", "bar": aBar, "alarm": true},
-			status: http.StatusOK, calls: []string{"UpdateEntry " + testLog + " later true true"}}},
+			status: http.StatusOK, calls: []string{"UpdateEntry " + testLog + " later bar=true alarm=true"}}},
 		{routeCase: routeCase{name: "moving an entry", method: post, path: entry + "/move", body: map[string]any{"afterId": testTrick, "beforeId": nil},
-			status: http.StatusOK, calls: []string{"MoveEntry " + testLog + " true false"}}},
+			status: http.StatusOK, calls: []string{"MoveEntry " + testLog + " after=true before=false"}}},
 		{routeCase: routeCase{name: "moving an entry next to neighbours that changed", method: post, path: entry + "/move", body: map[string]any{"afterId": nil, "beforeId": nil},
-			status: http.StatusConflict, calls: []string{"MoveEntry " + testLog + " false false"}}, err: service.ErrStaleNeighbours},
+			status: http.StatusConflict, calls: []string{"MoveEntry " + testLog + " after=false before=false"}}, err: service.ErrStaleNeighbours},
 		{routeCase: routeCase{name: "ticking an entry off", method: post, path: entry + "/state", body: map[string]any{"completedAt": "2026-10-05T09:00:00Z", "skippedAt": nil},
 			status: http.StatusOK, calls: []string{"SetEntryState " + testLog + " true false"}}},
 		{routeCase: routeCase{name: "removing an entry", method: del, path: entry, status: http.StatusNoContent, calls: []string{"RemoveEntry " + testLog}}},

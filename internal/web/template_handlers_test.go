@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -84,12 +85,12 @@ func (f *fakeTemplates) AddEntry(_ context.Context, _, templateID, itemID pgtype
 }
 
 func (f *fakeTemplates) UpdateEntry(_ context.Context, _, itemID pgtype.UUID, note *string, bar *service.Bar, alarm bool) (dbgen.PracticeTemplateItem, error) {
-	f.record("UpdateEntry", itemID, text(note), bar != nil, alarm)
+	f.record("UpdateEntry", itemID, text(note), fmt.Sprintf("bar=%t", bar != nil), fmt.Sprintf("alarm=%t", alarm))
 	return dbgen.PracticeTemplateItem{ID: itemID}, f.err
 }
 
 func (f *fakeTemplates) MoveEntry(_ context.Context, _, itemID pgtype.UUID, after, before *pgtype.UUID) (dbgen.PracticeTemplateItem, error) {
-	f.record("MoveEntry", itemID, after != nil, before != nil)
+	f.record("MoveEntry", itemID, fmt.Sprintf("after=%t", after != nil), fmt.Sprintf("before=%t", before != nil))
 	return dbgen.PracticeTemplateItem{ID: itemID}, f.err
 }
 
@@ -172,9 +173,9 @@ func TestTemplateRoutes(t *testing.T) {
 		{routeCase: routeCase{name: "adding an entry the service refuses", method: post, path: template + "/entries", body: map[string]any{"id": fresh, "kind": "trick"},
 			status: http.StatusUnprocessableEntity, calls: []string{"AddEntry " + testList + " " + fresh + " trick"}}, err: service.ErrInvalidPlanItem},
 		{routeCase: routeCase{name: "changing an entry", method: patch, path: entry, body: map[string]any{"note": "later", "bar": aBar, "alarm": true},
-			status: http.StatusOK, calls: []string{"UpdateEntry " + testLog + " later true true"}}},
+			status: http.StatusOK, calls: []string{"UpdateEntry " + testLog + " later bar=true alarm=true"}}},
 		{routeCase: routeCase{name: "moving an entry", method: post, path: entry + "/move", body: map[string]any{"afterId": testTrick, "beforeId": nil},
-			status: http.StatusOK, calls: []string{"MoveEntry " + testLog + " true false"}}},
+			status: http.StatusOK, calls: []string{"MoveEntry " + testLog + " after=true before=false"}}},
 		{routeCase: routeCase{name: "removing an entry", method: del, path: entry, status: http.StatusNoContent, calls: []string{"RemoveEntry " + testLog}}},
 
 		{routeCase: routeCase{name: "planning a session from a template", method: post, path: template + "/plan", body: map[string]any{"id": fresh, "scheduledFor": "2026-10-05"},

@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -81,7 +82,7 @@ func (f *fakeAdmin) Submit(_ context.Context, user dbgen.User, id pgtype.UUID, f
 type fakeAnnouncements struct{ *fakeAdmin }
 
 func (f fakeAnnouncements) Create(_ context.Context, _ dbgen.User, id pgtype.UUID, fields service.AnnouncementFields) (dbgen.Announcement, error) {
-	f.record("CreateAnnouncement", id, fields.Title, fields.PublishAt.IsZero(), fields.ExpiresAt != nil)
+	f.record("CreateAnnouncement", id, fields.Title, fmt.Sprintf("untimed=%t", fields.PublishAt.IsZero()), fmt.Sprintf("expires=%t", fields.ExpiresAt != nil))
 	return f.announcement(id), f.err
 }
 
@@ -176,10 +177,10 @@ func TestAnnouncementRoutes(t *testing.T) {
 		{routeCase: routeCase{name: "every announcement, not as an admin", method: http.MethodGet, path: "/admin/announcements", status: http.StatusForbidden,
 			calls: []string{"AllAnnouncements 100"}}, err: service.ErrNotAdmin},
 		{routeCase: routeCase{name: "announcing now", method: http.MethodPost, path: "/admin/announcements", body: map[string]any{"id": fresh, "title": "Maintenance", "body": "soon"},
-			status: http.StatusCreated, calls: []string{"CreateAnnouncement " + fresh + " Maintenance false false"}}},
+			status: http.StatusCreated, calls: []string{"CreateAnnouncement " + fresh + " Maintenance untimed=false expires=false"}}},
 		{routeCase: routeCase{name: "announcing for a while", method: http.MethodPost, path: "/admin/announcements",
 			body:   map[string]any{"id": fresh, "title": "Maintenance", "body": "", "publishAt": "2026-11-05T09:00:00Z", "expiresAt": "2026-11-06T09:00:00Z"},
-			status: http.StatusCreated, calls: []string{"CreateAnnouncement " + fresh + " Maintenance false true"}}},
+			status: http.StatusCreated, calls: []string{"CreateAnnouncement " + fresh + " Maintenance untimed=false expires=true"}}},
 		{routeCase: routeCase{name: "announcing with no title", method: http.MethodPost, path: "/admin/announcements", body: map[string]any{"id": fresh, "title": "", "body": ""},
 			status: http.StatusUnprocessableEntity, problem: "body.title"}},
 		{routeCase: routeCase{name: "withdrawing", method: http.MethodDelete, path: "/admin/announcements/" + testList, status: http.StatusNoContent,
