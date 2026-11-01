@@ -144,8 +144,47 @@ type siteswapTrickBody struct {
 	Trick *trickBody `json:"trick,omitempty" doc:"Absent when the user has no trick for this pattern"`
 }
 
+// trickViews is what rendering tricks as response bodies needs of
+// service.TrickService.
+type trickViews interface {
+	Views(ctx context.Context, tricks []dbgen.Trick) ([]service.TrickView, error)
+}
+
+// trickService is what the trick routes need of service.TrickService.
+type trickService interface {
+	trickViews
+	View(ctx context.Context, trick dbgen.Trick) (service.TrickView, error)
+	Create(ctx context.Context, owner, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
+	List(ctx context.Context, owner pgtype.UUID) ([]dbgen.Trick, error)
+	ListReadable(ctx context.Context, user pgtype.UUID) ([]dbgen.Trick, error)
+	FindForSiteswap(ctx context.Context, owner pgtype.UUID, notation string) (dbgen.Trick, error)
+	SamePattern(ctx context.Context, owner pgtype.UUID, notation string) ([]dbgen.Trick, error)
+	Duplicates(ctx context.Context, owner pgtype.UUID) ([]service.TrickPatternGroup, error)
+	Graph(ctx context.Context, user pgtype.UUID, everyReadable bool) (service.TrickGraph, error)
+	GetReadable(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error)
+	Rename(ctx context.Context, owner, id pgtype.UUID, name string) (dbgen.Trick, error)
+	Update(ctx context.Context, owner, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
+	Delete(ctx context.Context, owner, id pgtype.UUID) error
+	Merge(ctx context.Context, owner, target pgtype.UUID, sources []pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
+	Fork(ctx context.Context, user, id, newID pgtype.UUID) (dbgen.Trick, error)
+	ListLinks(ctx context.Context, user, trickID pgtype.UUID) ([]dbgen.TrickLink, error)
+	AddLink(ctx context.Context, owner, trickID, id pgtype.UUID, kind dbgen.LinkKind, url string, label *string) (dbgen.TrickLink, error)
+	RemoveLink(ctx context.Context, owner, trickID, linkID pgtype.UUID) error
+	ListReferences(ctx context.Context, user, trickID pgtype.UUID) ([]service.Reference, error)
+	AddReference(ctx context.Context, owner, fromID, id, toID pgtype.UUID, kind dbgen.RefKind) (dbgen.TrickReference, error)
+	RemoveReference(ctx context.Context, owner, fromID, refID pgtype.UUID) error
+	GetNote(ctx context.Context, user, trickID pgtype.UUID) (dbgen.TrickNote, error)
+	SetNote(ctx context.Context, user, trickID pgtype.UUID, note *string, difficulty *int16) (dbgen.TrickNote, error)
+}
+
+// trickLists is what the trick routes need of service.ListService: which
+// lists hold a trick.
+type trickLists interface {
+	Containing(ctx context.Context, owner, trickID pgtype.UUID) ([]pgtype.UUID, error)
+}
+
 // trickBodies renders tricks for viewer.
-func trickBodies(ctx context.Context, tricks *service.TrickService, viewer pgtype.UUID, list []dbgen.Trick) ([]trickBody, error) {
+func trickBodies(ctx context.Context, tricks trickViews, viewer pgtype.UUID, list []dbgen.Trick) ([]trickBody, error) {
 	views, err := tricks.Views(ctx, list)
 	if err != nil {
 		return nil, serviceErrStatus(err)
@@ -195,10 +234,8 @@ func toNoteBody(n dbgen.TrickNote) noteBody {
 
 var respondNote = render(toNoteBody)
 
-func registerTrickRoutes(api huma.API, deps Deps, auth authenticator) {
+func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, auth authenticator) {
 	api = tagged(api, "Tricks")
-	tricks := service.NewTrickService(deps.Queries, deps.DB)
-	lists := service.NewListService(deps.Queries, deps.DB)
 
 	// respondTrick renders a trick a service call returned, for viewer.
 	respondTrick := func(ctx context.Context, viewer pgtype.UUID, t dbgen.Trick, err error) (*output[trickBody], error) {

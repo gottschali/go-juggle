@@ -94,12 +94,35 @@ type snoozeBody struct {
 	Until Time `json:"until" doc:"When the trick comes back into the suggestions"`
 }
 
-func registerStatsRoutes(api huma.API, deps Deps, auth authenticator) {
+// statsTricks is what the stats routes need of service.TrickService.
+type statsTricks interface {
+	trickViewer
+	trickViews
+	service.ConstraintKeeper
+	View(ctx context.Context, trick dbgen.Trick) (service.TrickView, error)
+	GetReadable(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error)
+	SamePattern(ctx context.Context, owner pgtype.UUID, notation string) ([]dbgen.Trick, error)
+}
+
+// statsGoals is what the activity route needs of service.GoalService.
+type statsGoals interface {
+	Achievements(ctx context.Context, owner pgtype.UUID) ([]service.GoalAchievement, error)
+}
+
+// statsService is what the stats routes need of service.StatsService.
+type statsService interface {
+	GlobalStats(ctx context.Context, owner pgtype.UUID) (dbgen.GlobalStatsRow, error)
+	Activity(ctx context.Context, owner pgtype.UUID, loc *time.Location, from, to time.Time) ([]service.DayActivity, error)
+	Streak(ctx context.Context, owner pgtype.UUID, loc *time.Location, now time.Time) (service.Streak, error)
+	Snooze(ctx context.Context, owner, trickID pgtype.UUID) (time.Time, error)
+	Unsnooze(ctx context.Context, owner, trickID pgtype.UUID) error
+	TrickStats(ctx context.Context, owner, trickID pgtype.UUID) ([]service.MetricStats, error)
+	CombinedStats(ctx context.Context, owner pgtype.UUID, trickIDs []pgtype.UUID) ([]service.MetricStats, error)
+	LeastRecentlyPracticedConstrained(ctx context.Context, tricks service.ConstraintKeeper, owner pgtype.UUID, limit int32, excludeSnoozed bool, c *service.TrickConstraints) ([]dbgen.LeastRecentlyPracticedTricksRow, error)
+}
+
+func registerStatsRoutes(api huma.API, stats statsService, tricks statsTricks, sessions sessionConstrainer, goals statsGoals, auth authenticator) {
 	api = tagged(api, "Stats")
-	tricks := service.NewTrickService(deps.Queries, deps.DB)
-	stats := service.NewStatsService(deps.Queries)
-	sessions := service.NewPracticeSessionService(deps.DB, deps.Queries)
-	goals := service.NewGoalService(deps.Queries)
 
 	// Profile-level totals across all of the user's practice.
 	huma.Register(api, huma.Operation{
