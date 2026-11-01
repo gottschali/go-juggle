@@ -1,4 +1,16 @@
-import { Alert, Code, Image, Paper, SegmentedControl, Stack, Switch, Text } from '@mantine/core'
+import {
+  Alert,
+  Code,
+  Group,
+  Image,
+  NumberInput,
+  Paper,
+  SegmentedControl,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, useEffect, useMemo, useState } from 'react'
@@ -17,6 +29,7 @@ import type { LayoutId } from '../graph/layouts/types'
 import { HEIGHT_EXCLUDE, HeightFilter } from './filters/HeightFilter'
 import type { HeightState } from './filters/HeightFilter'
 import { heightsForState } from '../lib/heightStates'
+import { neighbourhood } from '../lib/siteswapStateGraph'
 import { JugglingLoader, JugglingLoaderSuspense } from './JugglingLoader'
 import { MultiplexInput } from './MultiplexInput'
 import { PropsHeightInputs } from './PropsHeightInputs'
@@ -65,6 +78,12 @@ export default function SiteswapGraphPanel() {
   })
   const [multiplex, setMultiplex] = useState<number | string>(1)
   const [patternValue, setPatternValue] = useState(() => searchParams.get('pattern') ?? '')
+  // Only the states within a number of throws of one state, to keep a big graph readable.
+  const [aroundState, setAroundState] = useState(() => searchParams.get('state') ?? '')
+  const [distance, setDistance] = useState<number | string>(() => {
+    const d = Number(searchParams.get('distance'))
+    return Number.isInteger(d) && d >= 1 ? d : 2
+  })
   const [heightStates, setHeightStates] = useState<Record<number, HeightState>>({})
   const [hideDeadEnds, setHideDeadEnds] = useState(true)
   const [debouncedProps] = useDebouncedValue(propsValue, 350)
@@ -115,6 +134,17 @@ export default function SiteswapGraphPanel() {
     )
   }
 
+  function setParam(key: string, value: string) {
+    setSearchParams(
+      (prev) => {
+        if (value) prev.set(key, value)
+        else prev.delete(key)
+        return prev
+      },
+      { replace: true },
+    )
+  }
+
   const propsNumber = Number(propsValue)
   const heightNumber = Number(heightValue)
   const multiplexNumber = Number(debouncedMultiplex)
@@ -154,6 +184,24 @@ export default function SiteswapGraphPanel() {
     return imageStatus[graphUrl] ?? 'loading'
   }, [graphUrl, imageStatus])
 
+  // The graph, cut down to the neighbourhood of the chosen state when there is one.
+  const wantedState = aroundState.trim().replace(/0+$/, '')
+  const centre = useMemo(
+    () =>
+      wantedState && graphQuery.data
+        ? graphQuery.data.nodes.find((n) => n.id.replace(/0+$/, '') === wantedState)?.id
+        : undefined,
+    [wantedState, graphQuery.data],
+  )
+  const shownGraph = useMemo(() => {
+    if (!graphQuery.data) return undefined
+    const depth = Number(distance)
+    return centre && Number.isInteger(depth) && depth >= 1
+      ? neighbourhood(graphQuery.data, centre, depth)
+      : graphQuery.data
+  }, [graphQuery.data, centre, distance])
+  const unknownState = wantedState !== '' && graphQuery.data !== undefined && !centre
+
   const excludeHeights = useMemo(
     () => heightsForState(heightStates, HEIGHT_EXCLUDE),
     [heightStates],
@@ -180,6 +228,34 @@ export default function SiteswapGraphPanel() {
           value={patternValue}
           onChange={handlePatternChange}
         />
+      ) : null}
+
+      {mode === 'interactive' ? (
+        <Group align="flex-start" grow>
+          <TextInput
+            label="Around state"
+            description="Only the states near it. Empty shows the whole graph."
+            placeholder="111"
+            value={aroundState}
+            error={unknownState ? 'No such state in this graph' : undefined}
+            onChange={(e) => {
+              setAroundState(e.currentTarget.value)
+              setParam('state', e.currentTarget.value.trim())
+            }}
+          />
+          <NumberInput
+            label="Max distance"
+            description="Throws away from that state, in either direction."
+            min={1}
+            max={10}
+            value={distance}
+            disabled={!centre}
+            onChange={(v) => {
+              setDistance(v)
+              setParam('distance', v === '' || Number(v) === 2 ? '' : String(v))
+            }}
+          />
+        </Group>
       ) : null}
 
       <CornerSettingsPopover
@@ -223,11 +299,11 @@ export default function SiteswapGraphPanel() {
         {mode === 'interactive' ? (
           <JugglingLoaderSuspense message="Loading interactive graph...">
             {wantsGraph ? (
-              graphQuery.data ? (
+              shownGraph ? (
                 <SiteswapStateGraph
                   excludeHeights={excludeHeights}
                   hideDeadEnds={hideDeadEnds}
-                  data={graphQuery.data}
+                  data={shownGraph}
                   patternView={patternView}
                   layout={layout}
                   forceConfig={forceConfig}

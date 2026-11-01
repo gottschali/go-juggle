@@ -49,6 +49,10 @@ export interface SiteswapStateGraphProps {
   readOnly?: boolean
   /** Leave out the line counting the states and transitions drawn. */
   hideStats?: boolean
+  /** Transitions (edge ids) to point out as just taken, drawn like the pattern's own. */
+  highlightEdges?: string[]
+  /** What has been visited, drawn dimly: states and the edges (ids) walked between them. */
+  visited?: { states: string[]; edges: string[] }
   /** Where the full graph app opens for this graph: a small link icon in the corner. */
   exploreHref?: string
   /** Throw heights to hide from the graph (client-side filter). */
@@ -103,6 +107,8 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       readOnly,
       hideStats,
       exploreHref,
+      highlightEdges,
+      visited,
       excludeHeights,
       hideDeadEnds = true,
       data,
@@ -397,8 +403,10 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       if (isPatternView) {
         r.setView({
           readOnly: true,
-          highlightEdgeIds: highlightEdgeIds ?? new Set(),
+          highlightEdgeIds: new Set([...(highlightEdgeIds ?? []), ...(highlightEdges ?? [])]),
           highlightNodeId,
+          dimEdgeIds: new Set(visited?.edges),
+          dimNodeIds: new Set(visited?.states),
         })
       } else {
         const selectedEdgeIds = new Set(segments.flatMap((s) => s.keys))
@@ -414,7 +422,15 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
           touchedNodeIds,
         })
       }
-    }, [segments, activeSegIdx, isPatternView, highlightEdgeIds, highlightNodeId])
+    }, [
+      segments,
+      activeSegIdx,
+      isPatternView,
+      highlightEdgeIds,
+      highlightNodeId,
+      highlightEdges,
+      visited,
+    ])
 
     useImperativeHandle(
       ref,

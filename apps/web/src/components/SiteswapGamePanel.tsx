@@ -20,6 +20,7 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import {
   lazy,
+  type ReactNode,
   Suspense,
   useCallback,
   useEffect,
@@ -454,6 +455,7 @@ function GameRun({
   // Whether the last throw was a swipe, so a wrong one can show the swipe it should have been.
   const [swiped, setSwiped] = useState(false)
   const [touch] = useState(hasTouch)
+  const [startState] = useState(state.state)
   const run = useRef<Run | null>(null)
   const stage = useRef<HTMLDivElement>(null)
   const swipeFrom = useRef<{ x: number; y: number; hand: 0 | 1 } | null>(null)
@@ -641,6 +643,22 @@ function GameRun({
         : null,
     [advanced, graph.data, shown],
   )
+  // The path walked so far in the graph, and the throw just made.
+  const walk = useMemo(() => {
+    const states = new Set([startState])
+    const edges = new Set<string>()
+    let at = startState
+    let last: string[] = []
+    for (const c of state.history) {
+      const edge = graph.edges.get(`${at}:${throwHeight(c)}`)
+      if (!edge) break
+      edges.add(edge.id)
+      states.add(edge.target)
+      at = edge.target
+      last = [edge.id]
+    }
+    return { visited: { states: [...states], edges: [...edges] }, last }
+  }, [graph, startState, state.history])
   const windowProgress = playing ? Math.min((beat - (state.beat - 1)) * 100, 100) : 0
 
   const showReel = mode !== 'freestyle'
@@ -674,6 +692,20 @@ function GameRun({
         fill={immersive}
       />
       {state.status === 'ready' && !auto && touch && <SwipeZones activeHand={state.beat % 2} />}
+      {state.status === 'ready' && !auto && !touch && (
+        <StageBanner>Press a key to start</StageBanner>
+      )}
+      {state.status === 'over' && state.reason && (
+        <StageBanner tone="over">
+          {GAME_OVER_TEXT[state.reason]}.{' '}
+          {touch ? 'Tap restart to try again.' : 'Press Enter to try again.'}
+        </StageBanner>
+      )}
+      {state.status === 'complete' && (
+        <StageBanner tone="done">
+          {touch ? 'Tap restart to play again.' : 'Press Enter to play again.'}
+        </StageBanner>
+      )}
       {state.status === 'over' && state.reason === 'wrong-throw' && swiped && (
         <ExpectedSwipe
           height={requiredAt(state.required, state.beat) ?? 0}
@@ -696,7 +728,7 @@ function GameRun({
               ? 'Playing the pattern for you.'
               : touch
                 ? 'Swipe up on the highlighted side to start.'
-                : 'Press a key to start.'}
+                : 'Keys 1 to f throw that high.'}
           </Text>
           {!touch && !auto && (
             <Text ta="center" c="dimmed" size="sm">
@@ -840,6 +872,8 @@ function GameRun({
             readOnly
             hideStats
             highlightState={state.state}
+            highlightEdges={walk.last}
+            visited={walk.visited}
             exploreHref={`/apps/graph?props=${setup.props}&height=${setup.maxHeight}`}
           />
         </Suspense>
@@ -851,6 +885,47 @@ function GameRun({
           : 'Key each throw before its beat is up. A wrong key, a late one, a ball you do not throw, a throw with no ball or two balls landing together ends the run. Enter or Esc restarts. Vanilla siteswaps only.'}
       </Text>
     </Stack>
+  )
+}
+
+/**
+ * A message over the stage, where the eye already is: how to start, why a run
+ * ended (the stage turns red) or that it is done, and what key goes on.
+ */
+function StageBanner({ children, tone }: { children: ReactNode; tone?: 'over' | 'done' }) {
+  const color = tone === 'over' ? dangerColor : tone === 'done' ? achievedColor : accentColor
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+        padding: 'var(--mantine-spacing-md)',
+        borderRadius: 'var(--mantine-radius-md)',
+        background:
+          tone === 'over'
+            ? `color-mix(in srgb, ${themeVar(dangerColor)} 18%, transparent)`
+            : undefined,
+      }}
+    >
+      <Text
+        fw={600}
+        ta="center"
+        px="md"
+        py="xs"
+        style={{
+          borderRadius: 'var(--mantine-radius-md)',
+          background: 'var(--mantine-color-body)',
+          border: `2px solid ${themeVar(color)}`,
+          color: tone === 'over' ? themeVar(dangerColor, 'light-color') : undefined,
+        }}
+      >
+        {children}
+      </Text>
+    </div>
   )
 }
 
