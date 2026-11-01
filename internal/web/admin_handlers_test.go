@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"testing"
 	"time"
@@ -162,6 +163,13 @@ func TestAdminBodies(t *testing.T) {
 	assert.Equal(t, "new-secret", reset["password"])
 }
 
+// announce is the body of a request to announce something, with extra fields.
+func announce(id, title, text string, extra map[string]any) map[string]any {
+	body := map[string]any{"id": id, "title": title, "body": text}
+	maps.Copy(body, extra)
+	return body
+}
+
 // TestAnnouncementRoutes covers the announcement routes.
 func TestAnnouncementRoutes(t *testing.T) {
 	fresh := "01935f3b-7c4a-7def-8123-0123456789b4"
@@ -176,12 +184,12 @@ func TestAnnouncementRoutes(t *testing.T) {
 		{routeCase: routeCase{name: "every announcement", method: http.MethodGet, path: "/admin/announcements", status: http.StatusOK, calls: []string{"AllAnnouncements 100"}}},
 		{routeCase: routeCase{name: "every announcement, not as an admin", method: http.MethodGet, path: "/admin/announcements", status: http.StatusForbidden,
 			calls: []string{"AllAnnouncements 100"}}, err: service.ErrNotAdmin},
-		{routeCase: routeCase{name: "announcing now", method: http.MethodPost, path: "/admin/announcements", body: map[string]any{"id": fresh, "title": "Maintenance", "body": "soon"},
+		{routeCase: routeCase{name: "announcing now", method: http.MethodPost, path: "/admin/announcements", body: announce(fresh, "Maintenance", "soon", nil),
 			status: http.StatusCreated, calls: []string{"CreateAnnouncement " + fresh + " Maintenance untimed=false expires=false"}}},
 		{routeCase: routeCase{name: "announcing for a while", method: http.MethodPost, path: "/admin/announcements",
-			body:   map[string]any{"id": fresh, "title": "Maintenance", "body": "", "publishAt": "2026-11-05T09:00:00Z", "expiresAt": "2026-11-06T09:00:00Z"},
+			body:   announce(fresh, "Maintenance", "", map[string]any{"publishAt": "2026-11-05T09:00:00Z", "expiresAt": "2026-11-06T09:00:00Z"}),
 			status: http.StatusCreated, calls: []string{"CreateAnnouncement " + fresh + " Maintenance untimed=false expires=true"}}},
-		{routeCase: routeCase{name: "announcing with no title", method: http.MethodPost, path: "/admin/announcements", body: map[string]any{"id": fresh, "title": "", "body": ""},
+		{routeCase: routeCase{name: "announcing with no title", method: http.MethodPost, path: "/admin/announcements", body: announce(fresh, "", "", nil),
 			status: http.StatusUnprocessableEntity, problem: "body.title"}},
 		{routeCase: routeCase{name: "withdrawing", method: http.MethodDelete, path: "/admin/announcements/" + testList, status: http.StatusNoContent,
 			calls: []string{"DeleteAnnouncement " + testList}}},

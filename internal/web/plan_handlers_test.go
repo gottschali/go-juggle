@@ -210,7 +210,7 @@ func TestPlanRoutes(t *testing.T) {
 		{routeCase: routeCase{name: "adding a note", method: post, path: "/practice-sessions/" + testList + "/plan", body: newEntry(nil), status: http.StatusCreated,
 			calls: []string{"AddEntry " + testList + " " + testLog + " note alarm=false bar=false"}}},
 		{routeCase: routeCase{name: "adding an entry with its own bar and an alarm", method: post, path: "/practice-sessions/" + testList + "/plan",
-			body:   newEntry(map[string]any{"kind": "trick", "trickId": testTrick, "alarm": true, "bar": aBar}),
+			body:   newEntry(map[string]any{"kind": "trick", trickIDKey: testTrick, "alarm": true, "bar": aBar}),
 			status: http.StatusCreated, calls: []string{"AddEntry " + testList + " " + testLog + " trick alarm=true bar=true"}}},
 		{routeCase: routeCase{name: "adding an entry of a kind that is not one", method: post, path: "/practice-sessions/" + testList + "/plan",
 			body: newEntry(map[string]any{"kind": "joke"}), status: http.StatusUnprocessableEntity, problem: "body.kind"}},

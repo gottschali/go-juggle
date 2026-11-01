@@ -134,7 +134,7 @@ func TestReviewRoutes(t *testing.T) {
 func TestReviewBody(t *testing.T) {
 	path := "/tricks/" + testTrick + "/review"
 	graded := decodeBody[map[string]any](t, requireOK(t, newReviewAPI(t, &reviewFakes{}).Get(path, testSession)))
-	assert.Equal(t, testTrick, graded["trickId"])
+	assert.Equal(t, testTrick, graded[trickIDKey])
 	assert.EqualValues(t, 7, graded["totalGradings"])
 	assert.Equal(t, true, graded["schedule"].(map[string]any)["optedOut"])
 	history := graded["history"].([]any)
