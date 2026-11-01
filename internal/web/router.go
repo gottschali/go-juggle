@@ -106,10 +106,11 @@ func NewHandler(deps Deps) http.Handler {
 		registerStatsRoutes(api, service.NewStatsService(deps.Queries), tricks, sessions, goals, auth)
 		registerRateRoutes(api, service.NewRateService(deps.Queries), auth)
 		registerSettingsRoutes(api, settings, auth)
-		registerImportRoutes(api, deps, auth)
-		registerAdminRoutes(api, deps, auth)
-		registerTriviaRoutes(api, deps, auth)
-		registerFeedbackRoutes(api, deps, auth)
+		registerImportRoutes(api, service.NewImportService(deps.Queries, deps.DB), auth)
+		registerAdminRoutes(api, service.NewAdminService(deps.Queries, deps.DB), auth)
+		registerTriviaRoutes(api, service.NewTriviaService(deps.Queries), auth)
+		registerFeedbackRoutes(api, service.NewFeedbackService(deps.Queries), auth)
+		registerAnnouncementRoutes(api, service.NewAnnouncementService(deps.Queries), auth)
 	}
 
 	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {

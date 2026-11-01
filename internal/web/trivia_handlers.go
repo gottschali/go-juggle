@@ -7,6 +7,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type triviaBody struct {
@@ -63,9 +64,16 @@ func toTriviaBody(t dbgen.Trivia) triviaBody {
 
 var respondTrivia = render(toTriviaBody)
 
-func registerTriviaRoutes(api huma.API, deps Deps, auth authenticator) {
+// triviaService is what the trivia routes need of service.TriviaService.
+type triviaService interface {
+	List(ctx context.Context, notation string) ([]dbgen.Trivia, error)
+	Create(ctx context.Context, admin dbgen.User, id pgtype.UUID, f service.TriviaFields) (dbgen.Trivia, error)
+	Update(ctx context.Context, admin dbgen.User, id pgtype.UUID, f service.TriviaFields) (dbgen.Trivia, error)
+	Delete(ctx context.Context, admin dbgen.User, id pgtype.UUID) error
+}
+
+func registerTriviaRoutes(api huma.API, trivia triviaService, auth authenticator) {
 	api = tagged(api, "Trivia")
-	trivia := service.NewTriviaService(deps.Queries)
 
 	// Public: the Info page shows trivia to everyone, signed in or not.
 	huma.Register(api, huma.Operation{
