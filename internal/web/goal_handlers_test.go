@@ -100,8 +100,8 @@ func newGoalAPI(t *testing.T, f *goalFakes) humatest.TestAPI {
 // how a service's error becomes a status.
 func TestGoalRoutes(t *testing.T) {
 	var (
-		stat   = map[string]any{"id": testGoal, "trickId": testTrick, "metric": "catches", "stat": "best", "target": 20}
-		custom = map[string]any{"id": testGoal, "trickId": testTrick, "description": "clean 3 in a row"}
+		stat   = map[string]any{"id": testGoal, trickIDKey: testTrick, "metric": "catches", "stat": "best", "target": 20}
+		custom = map[string]any{"id": testGoal, trickIDKey: testTrick, "description": "clean 3 in a row"}
 		with   = func(base map[string]any, k string, v any) map[string]any {
 			out := maps.Clone(base)
 			out[k] = v
@@ -109,7 +109,7 @@ func TestGoalRoutes(t *testing.T) {
 		}
 		create = "Create " + testGoal + " " + testTrick
 		batch  = map[string]any{"metric": "catches", "stat": "best", "items": []any{
-			map[string]any{"id": testGoal, "trickId": testTrick, "target": 10},
+			map[string]any{"id": testGoal, trickIDKey: testTrick, "target": 10},
 		}}
 	)
 	for _, tc := range []struct {
@@ -127,11 +127,11 @@ func TestGoalRoutes(t *testing.T) {
 		{routeCase: routeCase{name: "a goal the service refuses", method: http.MethodPost, path: "/goals", body: stat,
 			status: http.StatusUnprocessableEntity, calls: []string{create}}, err: service.ErrInvalidGoal},
 		{routeCase: routeCase{name: "a target without a metric", method: http.MethodPost, path: "/goals",
-			body:   map[string]any{"id": testGoal, "trickId": testTrick, "target": 20},
-			status: http.StatusUnprocessableEntity, problem: "body"}},
+			body:   map[string]any{"id": testGoal, trickIDKey: testTrick, "target": 20},
+			status: http.StatusUnprocessableEntity, problem: wholeBody}},
 		{routeCase: routeCase{name: "a metric without a stat or target", method: http.MethodPost, path: "/goals",
-			body:   map[string]any{"id": testGoal, "trickId": testTrick, "metric": "catches"},
-			status: http.StatusUnprocessableEntity, problem: "body"}},
+			body:   map[string]any{"id": testGoal, trickIDKey: testTrick, "metric": "catches"},
+			status: http.StatusUnprocessableEntity, problem: wholeBody}},
 		{routeCase: routeCase{name: "a goal with a v4 id", method: http.MethodPost, path: "/goals", body: with(stat, "id", testV4),
 			status: http.StatusUnprocessableEntity, problem: "body.id"}},
 		{routeCase: routeCase{name: "a hand that is not one", method: http.MethodPost, path: "/goals", body: with(stat, "side", "middle"),

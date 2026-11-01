@@ -45,6 +45,10 @@ func mustID(s string) pgtype.UUID {
 	return id.UUID()
 }
 
+// wholeBody is where huma places a problem with a request body as a whole,
+// rather than with one of its fields.
+const wholeBody = "body"
+
 // errBoom is the error of a service that fails in a way the web layer
 // has no status for, so a 500.
 var errBoom = errors.New("boom")

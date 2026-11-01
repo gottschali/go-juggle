@@ -2,7 +2,9 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,11 +34,11 @@ func (f *fakeImports) Plan(_ context.Context, _ pgtype.UUID, records []service.I
 }
 
 func (f *fakeImports) Commit(_ context.Context, _ pgtype.UUID, tricks []service.ImportTrick, tag string) (service.ImportResult, error) {
-	names := ""
+	var names strings.Builder
 	for _, t := range tricks {
-		names += t.Name + "/" + t.Siteswap + "/" + string(rune('0'+len(t.Logs)))
+		fmt.Fprintf(&names, "%s/%s/%d", t.Name, t.Siteswap, len(t.Logs))
 	}
-	f.record("Commit", len(tricks), tag, names)
+	f.record("Commit", len(tricks), tag, names.String())
 	return service.ImportResult{TricksCreated: 1, LogsAdded: 2}, f.err
 }
 

@@ -151,7 +151,7 @@ func TestTagRoutes(t *testing.T) {
 		f := &fakeAccount{}
 		api := newTestAPI(t, func(api huma.API) { registerTagRoutes(api, f, f) })
 		got := decodeBody[[]map[string]any](t, requireOK(t, api.Get("/tags/assignments", testSession)))
-		assert.Equal(t, []map[string]any{{"trickId": testTrick, "tagId": testList}}, got)
+		assert.Equal(t, []map[string]any{{trickIDKey: testTrick, "tagId": testList}}, got)
 	})
 }
 
