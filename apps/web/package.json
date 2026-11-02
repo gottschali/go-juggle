@@ -32,7 +32,7 @@
     "@gojuggle/siteswap-core": "workspace:*",
     "@mantine/charts": "^9.7.3",
     "@mantine/core": "^9.7.3",
-    "@mantine/form": "^9.7.3",
+    "@mantine/form": "^9.7.4",
     "@mantine/hooks": "^9.7.3",
     "@mantine/notifications": "^9.7.3",
     "@mantine/spotlight": "^9.7.3",
