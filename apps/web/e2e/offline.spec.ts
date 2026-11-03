@@ -46,7 +46,8 @@ test('info and generator keep working offline', async ({ page, context }) => {
 
 // The game's code is precached with every other chunk, and its state graph is
 // computed by the same WASM module, so a run needs no network either.
-test('the game keeps working offline', async ({ page, context }) => {
+test('the game keeps working offline', async ({ page, context, isMobile }) => {
+  test.skip(isMobile, 'the game is played on a keyboard')
   await page.goto('/apps/game/pattern?pattern=531')
   // The first run's graph comes from the WASM module: wait until it has loaded.
   await expect(page.getByText('Press a key to start')).toBeVisible()
@@ -55,7 +56,10 @@ test('the game keeps working offline', async ({ page, context }) => {
   await context.setOffline(true)
 
   await page.keyboard.press('5')
-  await expect(page.getByRole('alert')).toHaveCount(0)
+  const tryAgain = page.getByText(/to try again\./)
+  await expect(tryAgain).toHaveCount(0)
+  // A second key right after the first comes before its beat's window: the
+  // run ends, whatever the reason, so the game is judging keys with no network.
   await page.keyboard.press('2')
-  await expect(page.getByRole('alert').getByText('Wrong throw')).toBeVisible()
+  await expect(tryAgain).toBeVisible()
 })
