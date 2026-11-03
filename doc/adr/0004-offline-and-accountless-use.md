@@ -401,8 +401,10 @@ Each step is its own PR and leaves the app working:
    `useCurrentUser` offline, the auto-end through the outbox.
 4. **Sync UI (#134):** the sync indicator and panel, the per-row markers, the
    logout guard; stories for each state; changelog entry.
-5. **E2E (#134):** Playwright with `context.setOffline(true)`: start, log,
-   reload offline, end, go online, check the server's rows (`make e2e-db`).
+5. **E2E (#134):** Playwright with `context.setOffline(true)`: start, end offline,
+   go online, check the server's rows (needs `DATABASE_URL`, as `make e2e` sets
+   it). Reloading offline is not covered: the dev server it runs against has no
+   service worker.
 6. **Guests (#245):** the migration, `POST /auth/guest`, sliding guest
    sessions, `POST /auth/upgrade`, the account-only checks.
 7. **Guest UI (#245):** the library and practice log without `RequireSession`,
@@ -412,6 +414,33 @@ Each step is its own PR and leaves the app working:
    that offers it.
 9. **Cleanup (#245):** the job that deletes inactive guests, beside
    `runSessionCleanup`.
+
+## Implementation notes
+
+All nine steps are built (draft PR #325). Where the build differs from the text
+above:
+
+- **Guest creation is an explicit choice** (decision 2): the pitch's "Start
+  without an account" button, not the first write.
+- **Mutations of the outbox run offline** (`networkMode: 'always'` on those
+  mutations only): TanStack otherwise pauses them and the outbox never sees them.
+  Other mutations are unchanged and fail with a notification when offline.
+- **The server's answer to a sent write goes into the cache before the entry
+  leaves the outbox** (`onAnswered`), so going offline right after a write does
+  not lose it from the screen until the next refetch.
+- **A replayed create answers 201** with the stored row, not 200: the same
+  handler serves both, and a queue treats any 2xx as done.
+- **Upgrading a guest returns a new session token**, replacing the guest's, so a
+  cookie seen while it was a guest does not become an account session.
+- **Merging** (`POST /auth/merge-guest`): the rows move by every foreign key to
+  `users`, found in the catalog, so a table added later is covered. A trick both
+  sides have is renamed aside and folded in through `TrickService.Merge` after the
+  move commits; one that fails to fold leaves two tricks. The account's settings,
+  game records, "up next" plan and follows stay; the guest's are dropped.
+- **Guests are rate limited** per address (20 an hour) and server-wide (500 an
+  hour), in memory. This is not the general API rate limit of #161.
+- **Not built:** queuing the guest creation itself (a visitor's first write needs
+  a connection), Background Sync, starting a planned session offline.
 
 ## Resolved questions
 
