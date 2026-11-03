@@ -17,6 +17,7 @@ Add an entry per release at the top, e.g.
 
 - **Full period.** A siteswap's info page shows, next to its period, how many beats pass until every prop is back in the hand it started in: the 3 cascade has period 1 but needs 6 beats, and 741 needs 12. The orbits it lists are now the real ones, so 531 has two (the 5 and 1, and the 3) however many props share them.
 - **A new ladder diagram.** The ladder on a siteswap's info page has one drawing for every valid pattern now, sync, multiplex and passing included, where it used to be vanilla only. A row for each hand, or one axis; one period, two, or the full period; coloured by orbit, by prop (to tell apart the props that share an orbit, like the four of 741) or by height. Point at a throw to light up its whole orbit, and copy the diagram as text to print or paste.
+- **Game: easier swipes, shareable patterns.** A short flick is a throw, and with only the open throws keyable (the easiest hints) a swipe lands on the nearest throw you can make, so a 1 no longer runs out your time. The Pattern mode's address carries the pattern you typed, so you can share it.
 - **Transition Grid.** The Siteswap Diagram app is renamed to Transition Grid, to make room for the ladder diagram.
 - **Fixed:** a siteswap with an asterisk counts both its halves: (6x,4)* has a period of 2 and 4 catches a round, as (6x,4)(4,6x) does, and (4,2x)* is named the box like (4,2x)(2x,4).
 

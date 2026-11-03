@@ -45,8 +45,20 @@ describe('swipeHeight', () => {
   })
 
   it('ignores a tap and a swipe down', () => {
-    expect(swipe([150, 300], [150, 295])).toBeNull()
+    expect(swipe([150, 300], [150, 297])).toBeNull()
     expect(swipe([150, 300], [150, 340])).toBeNull()
+  })
+
+  it('counts a short flick as a throw', () => {
+    expect(swipe([150, 300], [50, 290])).toBe(1)
+  })
+
+  it('resolves to the nearest throw the state allows, when only those can be keyed', () => {
+    // 2 is not allowed: the swipe for it lands on the allowed 4 on the even side.
+    expect(swipe([150, 300], [150, 260], { valid: [1, 3, 4] })).toBe(4)
+    // With only a 1 allowed, a swipe on the own side still throws it.
+    expect(swipe([150, 300], [150, 260], { valid: [1] })).toBe(1)
+    expect(swipe([150, 300], [100, 240], { valid: [2, 5] })).toBe(2)
   })
 
   it('stays within the highest throw', () => {

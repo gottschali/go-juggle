@@ -193,7 +193,7 @@ interface Run {
  * hand's side.
  */
 export default function SiteswapGamePanel() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const { mode: modeParam } = useParams()
   const initialPattern = searchParams.get('pattern')
@@ -256,6 +256,21 @@ export default function SiteswapGamePanel() {
 
   const [debouncedPattern] = useDebouncedValue(patternText, 350)
   const level = LEVELS[levelIndex]
+
+  // The pattern is in the address, to share it: the link opens Pattern with it.
+  useEffect(() => {
+    if (mode !== 'pattern' || !patternValid || searchParams.get('pattern') === debouncedPattern) {
+      return
+    }
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        next.set('pattern', debouncedPattern)
+        return next
+      },
+      { replace: true },
+    )
+  }, [mode, patternValid, debouncedPattern, searchParams, setSearchParams])
 
   const patternThrows = parseVanillaThrows(debouncedPattern)
   const patternValid = patternThrows !== null && isValidVanilla(patternThrows)
@@ -868,6 +883,8 @@ function GameRun({
       unit: rect.height / (graph.maxHeight + 1),
       hand: from.hand,
       maxHeight: graph.maxHeight,
+      // With only valid throws keyable, a swipe resolves to one of them.
+      valid: assist === 3 ? valid : undefined,
     })
     if (isMobile && !immersive && (height === null || auto)) {
       // A tap rather than a swipe: go full screen, where the stage is big enough to swipe on.
