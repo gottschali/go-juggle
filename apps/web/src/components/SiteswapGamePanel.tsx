@@ -94,7 +94,8 @@ import { Term } from './Term'
 import { startsOnWrongSide, swipeHeight } from '../lib/siteswapGame/swipe'
 import { neighbourhood, walkPattern, type StateGraphData } from '../lib/siteswapStateGraph'
 import { PropsBallPicker } from './PropsBallPicker'
-import { SiteswapArcTimeline } from './SiteswapArcTimeline'
+import { SiteswapDiagram } from './SiteswapDiagram'
+import { draftLadder } from '../lib/ladderDraft'
 import { SiteswapGameStage } from './SiteswapGameStage'
 import { SiteswapLink } from './SiteswapLink'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
@@ -1061,8 +1062,9 @@ function GameRun({
       {diagram && (
         // The stage already says it is over; this adds the picture of what went wrong.
         <Alert color={dangerColor} title="What went wrong">
-          <SiteswapArcTimeline
-            throws={diagram.throws}
+          <SiteswapDiagram
+            model={draftLadder(diagram.throws)}
+            hands={1}
             firstBeat={diagram.firstBeat}
             colorBy="height"
             problems={diagram.problems}

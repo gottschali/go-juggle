@@ -33,7 +33,8 @@ import {
 } from '../lib/siteswapExplorer'
 import { formatThrows, parseVanillaThrows } from '../lib/siteswapNotation'
 import { PermutationCircle, type SwapAnimation } from './PermutationCircle'
-import { SiteswapArcTimeline } from './SiteswapArcTimeline'
+import { SiteswapDiagram } from './SiteswapDiagram'
+import { draftLadder } from '../lib/ladderDraft'
 import { SiteswapExplorerGraph } from './SiteswapExplorerGraph'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { TEMPORARY_LIST_PATH, type TemporaryList } from '../lib/temporaryList'
@@ -381,8 +382,9 @@ export default function SiteswapExplorerPanel() {
               animT={animT}
             />
           ) : (
-            <SiteswapArcTimeline
-              throws={working}
+            <SiteswapDiagram
+              model={draftLadder(working)}
+              hands={1}
               selection={selection}
               onPickSite={pickSite}
               anim={anim}
