@@ -1,5 +1,7 @@
 import { queryOptions, infiniteQueryOptions } from '@tanstack/react-query'
 import type { HandSide } from '../lib/handSide'
+import type { NewOutboxEntry } from '../lib/outbox/types'
+import { practiceOutbox } from '../lib/outbox/instance'
 import { apiClient } from './client'
 import type {
   Comparator,
@@ -12,27 +14,75 @@ import type {
   TrickConstraints,
 } from './types'
 
+const currentUserId = (): string => {
+  const user = practiceOutbox.currentUser()
+  if (user === null) throw new Error('Sign in to log practice')
+  return user
+}
+
+const queueWrite = (entry: NewOutboxEntry) => practiceOutbox.submit(entry)
+
 export const fetchPracticeSessions = async (): Promise<PracticeSession[]> =>
   apiClient.get('practice-sessions').json<PracticeSession[]>()
 
+/**
+ * The writes below go through the outbox (ADR 0004): stored on the device
+ * first, then sent in order, so they survive a dropped connection. They
+ * resolve once the write is stored; when the server has answered by then
+ * (online) a refusal is thrown as it would be for a plain request.
+ */
 export const createPracticeSession = async (
   id: string,
   startedAt: string,
   location?: string,
   note?: string,
-): Promise<PracticeSession> =>
-  apiClient
-    .post('practice-sessions', { json: { id, startedAt, location, note } })
-    .json<PracticeSession>()
+): Promise<PracticeSession> => {
+  const result = await queueWrite({
+    userId: currentUserId(),
+    group: id,
+    op: 'session.create',
+    path: 'practice-sessions',
+    method: 'POST',
+    body: { id, startedAt, location, note },
+  })
+  if (result.sent) return result.body as PracticeSession
+  return {
+    id,
+    startedAt,
+    location: location ?? null,
+    note: note ?? null,
+    endedAt: null,
+    pausedAt: null,
+    pausedSeconds: 0,
+    createdAt: startedAt,
+    updatedAt: startedAt,
+  }
+}
 
-export const endPracticeSession = async (id: string, endedAt: string): Promise<PracticeSession> =>
-  apiClient.patch(`practice-sessions/${id}/end`, { json: { endedAt } }).json<PracticeSession>()
+const sessionWrite = async (
+  op: 'session.end' | 'session.pause' | 'session.resume',
+  id: string,
+  action: string,
+  body: object,
+): Promise<void> => {
+  await queueWrite({
+    userId: currentUserId(),
+    group: id,
+    op,
+    path: `practice-sessions/${id}/${action}`,
+    method: 'PATCH',
+    body,
+  })
+}
 
-export const pausePracticeSession = async (id: string, at: string): Promise<PracticeSession> =>
-  apiClient.patch(`practice-sessions/${id}/pause`, { json: { at } }).json<PracticeSession>()
+export const endPracticeSession = (id: string, endedAt: string): Promise<void> =>
+  sessionWrite('session.end', id, 'end', { endedAt })
 
-export const resumePracticeSession = async (id: string, at: string): Promise<PracticeSession> =>
-  apiClient.patch(`practice-sessions/${id}/resume`, { json: { at } }).json<PracticeSession>()
+export const pausePracticeSession = (id: string, at: string): Promise<void> =>
+  sessionWrite('session.pause', id, 'pause', { at })
+
+export const resumePracticeSession = (id: string, at: string): Promise<void> =>
+  sessionWrite('session.resume', id, 'resume', { at })
 
 /** Corrects a session's start, and for an ended session its end. */
 export const updatePracticeSessionTimes = async (
@@ -41,7 +91,23 @@ export const updatePracticeSessionTimes = async (
 ): Promise<PracticeSession> =>
   apiClient.patch(`practice-sessions/${id}/times`, { json: times }).json<PracticeSession>()
 
+/** Sets a running session's location and note. */
 export const updatePracticeSession = async (
+  id: string,
+  fields: { location?: string; note?: string },
+): Promise<void> => {
+  await queueWrite({
+    userId: currentUserId(),
+    group: id,
+    op: 'session.update',
+    path: `practice-sessions/${id}`,
+    method: 'PATCH',
+    body: fields,
+  })
+}
+
+/** Sets a plan's location and note. Plans are online-only. */
+export const updatePlanDetails = async (
   id: string,
   fields: { location?: string; note?: string },
 ): Promise<PracticeSession> =>
@@ -108,8 +174,34 @@ export interface LogPracticeInput {
 // grain is always 'observation' from this app: a single quick-logged
 // attempt. Pre-aggregated 'summary' rows (e.g. importing an external
 // tracker's totals) aren't exposed as a UI flow yet.
-export const logPractice = async (input: LogPracticeInput): Promise<PracticeLog> =>
-  apiClient.post('practice-logs', { json: { ...input, grain: 'observation' } }).json<PracticeLog>()
+export const logPractice = async (input: LogPracticeInput): Promise<PracticeLog> => {
+  const body = { ...input, grain: 'observation' }
+  const result = await queueWrite({
+    userId: currentUserId(),
+    group: input.sessionId ?? input.id,
+    op: 'log.create',
+    path: 'practice-logs',
+    method: 'POST',
+    body,
+  })
+  if (result.sent) return result.body as PracticeLog
+  return {
+    id: input.id,
+    sessionId: input.sessionId ?? null,
+    trickId: input.trickId,
+    metric: input.metric,
+    grain: 'observation',
+    attempts: input.attempts,
+    sumValue: input.sumValue ?? null,
+    maxValue: input.maxValue ?? null,
+    minValue: input.minValue ?? null,
+    durationSeconds: input.durationSeconds ?? null,
+    side: input.side ?? null,
+    performedAt: input.performedAt,
+    createdAt: input.performedAt,
+    updatedAt: input.performedAt,
+  }
+}
 
 /** The fields a log can be corrected in: what was read, and when. */
 export interface EditLogInput {
@@ -123,11 +215,25 @@ export interface EditLogInput {
 }
 
 /** Corrects an existing log, e.g. a typo or a date entered from a notebook. */
-export const updatePracticeLog = async (id: string, input: EditLogInput): Promise<PracticeLog> =>
-  apiClient.patch(`practice-logs/${id}`, { json: input }).json<PracticeLog>()
+export const updatePracticeLog = async (id: string, input: EditLogInput): Promise<void> => {
+  await queueWrite({
+    userId: currentUserId(),
+    group: id,
+    op: 'log.update',
+    path: `practice-logs/${id}`,
+    method: 'PATCH',
+    body: input,
+  })
+}
 
 export const deletePracticeLog = async (id: string): Promise<void> => {
-  await apiClient.delete(`practice-logs/${id}`)
+  await queueWrite({
+    userId: currentUserId(),
+    group: id,
+    op: 'log.delete',
+    path: `practice-logs/${id}`,
+    method: 'DELETE',
+  })
 }
 
 export const fetchTrickStats = async (trickId: string): Promise<MetricStats[]> =>
