@@ -15,6 +15,8 @@ export type DiagramHands = 1 | 2
 export const BEAT_WIDTH = 38
 export const MARGIN = 26
 
+/** How far apart the throws of a multiplex are drawn, from or to one hand. */
+const SPREAD = 5
 const TOP = 12
 const LABEL_ROOM = 18
 const BOTTOM = 56
@@ -46,8 +48,12 @@ export interface PlacedNode {
   /** A beat shown only as the landing of a throw from the last beats. */
   ghost: boolean
   at: Point
-  /** The throw made from here, if one is. */
+  /** The throw made from here, if one is; the first when a multiplex makes several. */
   throw?: LadderThrow
+  /** Every throw made from here: several props leave a hand together in a multiplex. */
+  throws: LadderThrow[]
+  /** How many props are thrown from here or land here, the more of the two: over 1 is a multiplex. */
+  props: number
 }
 
 export type ThrowShape = 'arc-above' | 'arc-below' | 'cross'
@@ -79,16 +85,16 @@ export interface DiagramLayout {
 }
 
 /** The row a hand is on. */
-export function lineOf(hand: number, hands: DiagramHands): number {
+function lineOf(hand: number, hands: DiagramHands): number {
   return hands === 1 ? Math.floor(hand / 2) : hand
 }
 
 /** Whether a row's same-hand throws arc over it: the right hand's and an axis's do. */
-export function arcsAbove(line: number, hands: DiagramHands): boolean {
+function arcsAbove(line: number, hands: DiagramHands): boolean {
   return hands === 1 || line % 2 === 0
 }
 
-export function xOfBeat(beat: number): number {
+function xOfBeat(beat: number): number {
   return MARGIN + beat * BEAT_WIDTH
 }
 
@@ -156,7 +162,8 @@ export function layoutLadder(
   // a node wherever a hand throws or catches: the beats of the ladder for the
   // hands that take part in them, and the landings that run past the end
   const nodes = new Map<string, PlacedNode>()
-  const addNode = (beat: number, line: number, t?: LadderThrow) => {
+  const landings = new Map<string, number>()
+  const addNode = (beat: number, line: number, t?: LadderThrow, lands = false) => {
     // an endless diagram has no beats past its ends, only throws running on
     if (endless && (beat < 0 || beat >= model.beats)) return
     const key = `${beat}:${line}`
@@ -167,8 +174,15 @@ export function layoutLadder(
       site: model.period > 0 ? beat % model.period : beat,
       ghost: beat >= model.beats,
       at: point(beat, line),
+      throws: [],
+      props: 0,
     }
-    if (t && !node.throw) node.throw = t
+    if (t) {
+      node.throws.push(t)
+      node.throw ??= t
+    }
+    if (lands) landings.set(key, (landings.get(key) ?? 0) + 1)
+    node.props = Math.max(node.throws.length, landings.get(key) ?? 0)
     nodes.set(key, node)
   }
   for (let beat = 0; beat < model.beats; beat++) {
@@ -182,8 +196,24 @@ export function layoutLadder(
   for (const p of placed) {
     addNode(p.throw.beat, lineOf(p.throw.hand, hands), p.throw)
     const landing = Math.round(p.throw.beat + p.height)
-    addNode(landing, lineOf(p.throw.to, hands))
+    addNode(landing, lineOf(p.throw.to, hands), undefined, true)
   }
+
+  // props that leave or land in one hand together are drawn a little apart, so
+  // that a multiplex shows its several throws instead of one
+  const spread = (key: (p: PlacedThrow) => string, end: 'from' | 'to') => {
+    const groups = new Map<string, PlacedThrow[]>()
+    for (const p of placed) groups.set(key(p), [...(groups.get(key(p)) ?? []), p])
+    for (const group of groups.values()) {
+      if (group.length < 2) continue
+      group.sort((a, b) => (a.throw.index ?? 0) - (b.throw.index ?? 0) || b.height - a.height)
+      group.forEach((p, i) => {
+        p[end] = { ...p[end], x: p[end].x + (i - (group.length - 1) / 2) * SPREAD }
+      })
+    }
+  }
+  spread((p) => `${p.throw.beat}:${p.throw.hand}`, 'from')
+  spread((p) => `${Math.round(p.throw.beat + p.height)}:${p.throw.to}`, 'to')
 
   const last = endless
     ? model.beats - 1
@@ -203,7 +233,7 @@ export function layoutLadder(
 // The circle: the ladder wrapped around, the last beat followed by the first.
 // ---------------------------------------------------------------------------
 
-export const CIRCLE_SIZE = 300
+const CIRCLE_SIZE = 300
 const CENTRE: Point = { x: CIRCLE_SIZE / 2, y: CIRCLE_SIZE / 2 }
 const OUTER_RADIUS = 112
 /** How far in each row after the first sits: the left hand's ring inside the right's. */
@@ -219,8 +249,12 @@ export interface CircleNode {
   at: Point
   /** Where its beat number goes, outside the outermost ring. */
   labelAt: Point
-  /** The throw made from here, if one is. */
+  /** The throw made from here, if one is; the first when a multiplex makes several. */
   throw?: LadderThrow
+  /** Every throw made from here. */
+  throws: LadderThrow[]
+  /** How many props are thrown from here or land here, the more of the two. */
+  props: number
 }
 
 export interface CircleThrow {
@@ -306,7 +340,8 @@ export function layoutCircle(
   const point = (beat: number, line: number) => onRing(wrap(beat), beats, rings[line])
 
   const nodes = new Map<string, CircleNode>()
-  const addNode = (beat: number, line: number, t?: LadderThrow) => {
+  const landings = new Map<string, number>()
+  const addNode = (beat: number, line: number, t?: LadderThrow, lands = false) => {
     const b = wrap(Math.round(beat))
     const key = `${b}:${line}`
     const node = nodes.get(key) ?? {
@@ -316,8 +351,15 @@ export function layoutCircle(
       site: model.period > 0 ? b % model.period : b,
       at: point(b, line),
       labelAt: onRing(b, beats, OUTER_RADIUS + 24),
+      throws: [],
+      props: 0,
     }
-    if (t && !node.throw) node.throw = t
+    if (t) {
+      node.throws.push(t)
+      node.throw ??= t
+    }
+    if (lands) landings.set(key, (landings.get(key) ?? 0) + 1)
+    node.props = Math.max(node.throws.length, landings.get(key) ?? 0)
     nodes.set(key, node)
   }
   for (let beat = 0; beat < beats; beat++) {
@@ -334,7 +376,7 @@ export function layoutCircle(
     const line = lineOf(t.hand, hands)
     const toLine = lineOf(t.to, hands)
     addNode(t.beat, line, t)
-    addNode(t.beat + height, toLine)
+    addNode(t.beat + height, toLine, undefined, true)
     const from = point(t.beat, line)
     const to = point(t.beat + height, toLine)
     const loop = Math.hypot(to.x - from.x, to.y - from.y) < 1
