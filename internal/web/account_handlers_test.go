@@ -247,9 +247,9 @@ func (f fakeAuthService) CreateGuest(context.Context) (dbgen.User, string, error
 	return dbgen.User{ID: testUser, Username: "guest-abcd1234", IsGuest: true}, "guest-token", f.registerErr
 }
 
-func (f fakeAuthService) Upgrade(_ context.Context, _ string, _ pgtype.UUID, email, username, _ string) (dbgen.User, error) {
+func (f fakeAuthService) Upgrade(_ context.Context, _ string, _ pgtype.UUID, email, username, _ string) (dbgen.User, string, error) {
 	f.record("Upgrade", email, username)
-	return dbgen.User{ID: testUser, Email: pgtype.Text{String: email, Valid: true}, Username: username}, f.registerErr
+	return dbgen.User{ID: testUser, Email: pgtype.Text{String: email, Valid: true}, Username: username}, "account-token", f.registerErr
 }
 
 func (f fakeAuthService) Logout(_ context.Context, token string) error {

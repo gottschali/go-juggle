@@ -72,7 +72,7 @@ type authService interface {
 	Login(ctx context.Context, email, password string) (dbgen.User, string, error)
 	Logout(ctx context.Context, token string) error
 	CreateGuest(ctx context.Context) (dbgen.User, string, error)
-	Upgrade(ctx context.Context, token string, guest pgtype.UUID, email, username, password string) (dbgen.User, error)
+	Upgrade(ctx context.Context, token string, guest pgtype.UUID, email, username, password string) (dbgen.User, string, error)
 }
 
 // registerAuthRoutes registers the email/password auth endpoints.
@@ -109,14 +109,14 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 	// A visitor's first write: a user with no email or password, signed in by
 	// the cookie alone. Called with a session already, it answers with that
 	// user, so a retried or doubled call makes one guest.
-	guestLimit := newIPLimiter(20, time.Hour)
+	guestLimit, guestLimitAll := newIPLimiter(20, time.Hour), newIPLimiter(500, time.Hour)
 	huma.Register(api, huma.Operation{
 		OperationID: "create-guest",
 		Method:      http.MethodPost,
 		Path:        "/auth/guest",
 		Summary:     "Start as a guest",
 		Description: "Creates a guest account for the first write of a visitor and signs it in. A guest has no email or password until it is upgraded (`/auth/upgrade`); its data is kept by the session cookie alone.",
-		Middlewares: append(optionalAuth(auth), rateLimited(api, guestLimit)...),
+		Middlewares: append(optionalAuth(auth), rateLimited(api, guestLimit, guestLimitAll)...),
 	}, func(ctx context.Context, input *struct {
 		Session string `cookie:"session"`
 	}) (*loginOutput, error) {
@@ -150,7 +150,7 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 			NewsEmails bool   `json:"newsEmails,omitempty" doc:"Email the user about news such as new features"`
 		}
 	}) (*loginOutput, error) {
-		user, err := auth.Upgrade(ctx, input.Session, currentUser(ctx).ID, input.Body.Email, input.Body.Username, input.Body.Password)
+		user, newToken, err := auth.Upgrade(ctx, input.Session, currentUser(ctx).ID, input.Body.Email, input.Body.Username, input.Body.Password)
 		switch {
 		case errors.Is(err, service.ErrNotGuest):
 			return nil, huma.Error409Conflict("this account is not a guest")
@@ -170,7 +170,7 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 				return nil, huma.Error500InternalServerError("failed to save the news email setting", err)
 			}
 		}
-		return loginResponse(user, input.Session, service.SessionTTL), nil
+		return loginResponse(user, newToken, service.SessionTTL), nil
 	})
 
 	huma.Register(api, huma.Operation{
