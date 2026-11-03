@@ -82,6 +82,19 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deleteGuest = `-- name: DeleteGuest :execrows
+DELETE FROM users WHERE id = $1 AND is_guest
+`
+
+// Only a guest: an account is never deleted through the guest flows.
+func (q *Queries) DeleteGuest(ctx context.Context, id pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteGuest, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteInactiveGuests = `-- name: DeleteInactiveGuests :execrows
 DELETE FROM users
 WHERE is_guest AND COALESCE(last_seen_at, created_at) < $1

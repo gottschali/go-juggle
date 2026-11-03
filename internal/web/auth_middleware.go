@@ -54,7 +54,7 @@ func renewGuestCookie(ctx huma.Context, token string, user dbgen.User) {
 	if !user.IsGuest || ownsSessionCookie[ctx.Operation().OperationID] {
 		return
 	}
-	cookie := sessionCookie(token, time.Now().Add(service.GuestSessionTTL))
+	cookie := sessionCookie(token, time.Now().Add(service.SessionTTLFor(user)))
 	ctx.AppendHeader("Set-Cookie", cookie.String())
 }
 
