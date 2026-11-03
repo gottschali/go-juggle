@@ -58,6 +58,29 @@ func rotated[T any](xs []T, i int) []T {
 	return slices.Concat(xs[i:], xs[:i])
 }
 
+// permutation maps each position i to p[i]: a siteswap's throw from beat i
+// lands on beat p[i], modulo the period.
+type permutation []int
+
+// apply returns xs permuted by p: result[i] = xs[p[i]].
+func (p permutation) apply(xs []int) []int {
+	result := make([]int, len(xs))
+	for i, j := range p {
+		result[i] = xs[j]
+	}
+	return result
+}
+
+// inverse returns the permutation that undoes p.
+func (p permutation) inverse() permutation {
+	n := len(p)
+	inv := make([]int, n)
+	for i, j := range p {
+		inv[j] = i
+	}
+	return inv
+}
+
 // NumStates is how many vanilla states a pattern with this many props and
 // this maximum throw height has: the ways to place props in the height slots
 // of the state, i.e. choose(maxHeight, props). It is the size of the state
