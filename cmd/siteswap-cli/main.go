@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -51,6 +52,26 @@ Examples:
   siteswap-cli info "(4,2x)*"`,
 	Args: cobra.ExactArgs(1),
 	Run:  runInfo,
+}
+
+var ladderCmd = &cobra.Command{
+	Use:   "ladder pattern",
+	Short: "Draw a siteswap as a ladder diagram, with the path of every prop.",
+	Long: `Draw a siteswap as a ladder diagram: the hands as rows, the beats along them,
+and every throw as an arc or a slanted line, coloured by the orbit, prop or
+height. With --hands 1 all throws are arcs over a single axis.
+
+--repeat says how long to draw: "period" (default), "full" for the full
+period, after which every prop is back in its hand, or a number of periods.
+A ○ is where a throw lands after the last beat drawn.
+
+Examples:
+  siteswap-cli ladder 531
+  siteswap-cli ladder 741 --repeat full --color prop
+  siteswap-cli ladder 441 --hands 1 --repeat 3
+  siteswap-cli ladder "(4,2x)(2x,4)"`,
+	Args: cobra.ExactArgs(1),
+	Run:  runLadder,
 }
 
 var generateCmd = &cobra.Command{
@@ -146,6 +167,9 @@ var (
 	exclude       string
 	limit         int
 	stream        bool
+	ladderHands   int
+	ladderRepeat  string
+	ladderColor   string
 	showEntry     bool
 	compressEdges bool
 )
@@ -193,8 +217,14 @@ func init() {
 	generateCmd.Flags().BoolVar(&stream, "stream", false,
 		"Print siteswaps as they are found instead of sorted at the end")
 
+	ladderCmd.Flags().IntVar(&ladderHands, "hands", 2,
+		"Rows per juggler: 1 draws one axis with arcs, 2 a ladder with a row for each hand")
+	ladderCmd.Flags().StringVar(&ladderRepeat, "repeat", "period",
+		"How long to draw: period, full (the full period), or a number of periods")
+	ladderCmd.Flags().StringVar(&ladderColor, "color", "orbit",
+		"What to colour the throws by: orbit, prop, height or none (colours need a terminal, or CLICOLOR_FORCE=1)")
 	statesCmd.AddCommand(graphCmd)
-	rootCmd.AddCommand(diagramCmd, infoCmd, generateCmd, transitionCmd, statesCmd)
+	rootCmd.AddCommand(diagramCmd, infoCmd, ladderCmd, generateCmd, transitionCmd, statesCmd)
 }
 
 func runDiagram(_ *cobra.Command, _ []string) {
@@ -254,6 +284,54 @@ func runInfo(_ *cobra.Command, args []string) {
 	if result.Inverse != "" {
 		fmt.Printf("%-12s %s\n", "Inverse:", result.Inverse)
 	}
+}
+
+func runLadder(_ *cobra.Command, args []string) {
+	var length siteswap.LadderLength
+	switch ladderRepeat {
+	case "period":
+	case "full":
+		length.Full = true
+	default:
+		n, err := strconv.Atoi(ladderRepeat)
+		if err != nil || n < 1 {
+			log.Fatalf("Error: --repeat is period, full or a number of periods, not %q", ladderRepeat)
+		}
+		length.Periods = n
+	}
+	if ladderHands < 1 || ladderHands > 2 {
+		log.Fatalf("Error: --hands is 1 or 2, not %d", ladderHands)
+	}
+	mode := siteswap.LadderColor(ladderColor)
+	colorModes := []siteswap.LadderColor{
+		siteswap.ColorOrbit, siteswap.ColorProp, siteswap.ColorHeight, siteswap.ColorNone,
+	}
+	if !slices.Contains(colorModes, mode) {
+		log.Fatalf("Error: --color is orbit, prop, height or none, not %q", ladderColor)
+	}
+	if !colorWanted() {
+		mode = siteswap.ColorNone
+	}
+	l, err := siteswap.NewLadder(args[0], length)
+	if err != nil {
+		log.Fatalf("Error: %v", err)
+	}
+	fmt.Printf("%s: props %d, site orbits %d, span %d, full period %d\n\n",
+		l.Notation, l.Props, l.Orbits, l.Span, l.FullPeriod)
+	fmt.Print(l.Text(siteswap.LadderText{Hands: ladderHands, Color: mode}))
+}
+
+// colorWanted is whether to colour the output: on a terminal, unless
+// NO_COLOR asks otherwise, and into a pipe only if CLICOLOR_FORCE says so.
+func colorWanted() bool {
+	if os.Getenv("NO_COLOR") != "" {
+		return false
+	}
+	if os.Getenv("CLICOLOR_FORCE") != "" {
+		return true
+	}
+	info, err := os.Stdout.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
 func runGenerate(_ *cobra.Command, _ []string) {

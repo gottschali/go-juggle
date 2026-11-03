@@ -1,0 +1,82 @@
+package siteswap
+
+import "fmt"
+
+// Ladder is a pattern as its props throw it over some beats, the one model
+// the ladder diagrams are drawn from, in text here and on the web: a hand
+// is a row, a beat a column, and every throw of a prop a link between two
+// of them. How it is drawn (one row or a row a hand, a line or a circle) is
+// up to the viewer, so the model holds no layout.
+//
+// Hands are numbered by juggler: 2j is the right hand of juggler j, 2j+1
+// the left. Several jugglers (passing) are more hands, nothing else.
+type Ladder struct {
+	Notation   string   `json:"notation" example:"531" doc:"The pattern as written"`
+	Jugglers   int      `json:"jugglers" example:"1"`
+	Props      int      `json:"props" example:"3"`
+	Orbits     int      `json:"orbits" example:"2" doc:"How many site orbits there are, the Orbit of a throw counting from 0"`
+	Period     int      `json:"period" example:"3" doc:"The pattern's period in beats (a sync pair takes two)"`
+	Span       int      `json:"span" example:"6" doc:"Beats until the hands are back where they started"`
+	FullPeriod int      `json:"full_period" example:"18" doc:"Beats until every prop is back in the slot it started in"`
+	Beats      int      `json:"beats" example:"6" doc:"How many beats the throws cover. A throw can land after them"`
+	Throws     []Flight `json:"throws" nullable:"false" doc:"Every throw in those beats, by beat then hand"`
+}
+
+// LadderLength is how long a ladder runs. Beats, when set, is that many
+// beats; else Full is the full period; else it is Periods periods, one if
+// unset.
+type LadderLength struct {
+	Beats   int
+	Periods int
+	Full    bool
+}
+
+// NewLadder reads a notation into its ladder.
+func NewLadder(notation string, length LadderLength) (*Ladder, error) {
+	v, p, err := read(notation)
+	if err != nil {
+		return nil, err
+	}
+	if v != nil {
+		p = v.pattern()
+	}
+	beats := length.Beats
+	switch {
+	case beats > 0:
+	case length.Full:
+		beats = p.fullPeriod()
+	case length.Periods > 0:
+		beats = length.Periods * p.period
+	default:
+		beats = p.period
+	}
+	if beats > MaxLadderBeats {
+		return nil, fmt.Errorf("a ladder of %d beats is too long, at most %d", beats, MaxLadderBeats)
+	}
+	_, cycles := p.siteOrbits()
+	return &Ladder{
+		Notation:   p.notationOr(notation),
+		Jugglers:   p.jugglers(),
+		Props:      p.props(),
+		Orbits:     len(cycles),
+		Period:     p.period,
+		Span:       p.span(),
+		FullPeriod: p.fullPeriod(),
+		Beats:      beats,
+		Throws:     p.flights(beats),
+	}, nil
+}
+
+// MaxLadderBeats bounds a ladder, as some patterns take very long to repeat.
+const MaxLadderBeats = 2000
+
+// notationOr is how the pattern was written, or else as it writes itself.
+func (p *pattern) notationOr(fallback string) string {
+	if p.notation != "" {
+		return p.notation
+	}
+	if s := p.String(); s != "" {
+		return s
+	}
+	return fallback
+}
