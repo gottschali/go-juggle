@@ -127,7 +127,7 @@ SET status = 'done',
     paused_seconds = paused_seconds + COALESCE(GREATEST(0, EXTRACT(EPOCH FROM $1 - paused_at))::integer, 0),
     paused_at = NULL,
     updated_at = $2, updated_by = $3
-WHERE id = $4 AND deleted_at IS NULL
+WHERE id = $4 AND deleted_at IS NULL AND ended_at IS NULL
 RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
@@ -138,7 +138,8 @@ type EndPracticeSessionParams struct {
 	ID        pgtype.UUID        `json:"id"`
 }
 
-// Ending a paused session closes its pause first.
+// Ending a paused session closes its pause first. A session that has ended
+// is left alone (no row), so the first end wins even between two requests.
 func (q *Queries) EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error) {
 	row := q.db.QueryRow(ctx, endPracticeSession,
 		arg.EndedAt,

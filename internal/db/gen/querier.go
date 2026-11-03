@@ -125,7 +125,8 @@ type Querier interface {
 	// practice suggestions. Ungraded rows (snoozes) are not a schedule, so
 	// they stay with the staleness tier in LeastRecentlyPracticedTricks.
 	DueTricksForReview(ctx context.Context, arg DueTricksForReviewParams) ([]DueTricksForReviewRow, error)
-	// Ending a paused session closes its pause first.
+	// Ending a paused session closes its pause first. A session that has ended
+	// is left alone (no row), so the first end wins even between two requests.
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
 	// FindEqualGoal for a custom goal: the same text on the same trick.
 	FindEqualCustomGoal(ctx context.Context, arg FindEqualCustomGoalParams) (Goal, error)

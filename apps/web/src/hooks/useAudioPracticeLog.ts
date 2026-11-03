@@ -1,5 +1,6 @@
 import type { Sequence } from '@gojuggle/audio-tracker-react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { usePracticeSessions } from './usePracticeReads'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { deletePracticeLog, logPractice, practiceQueries } from '../api/practice'
 import { uuidv7 } from '../lib/uuid'
@@ -25,7 +26,7 @@ export function useAudioPracticeLog(enabled: boolean) {
   const [trick, setTrick] = useState<{ id: string; label: string } | null>(null)
   const [minCatches, setMinCatches] = useState(DEFAULT_MIN_CATCHES)
   const [runs, setRuns] = useState<Map<Sequence, RunLog>>(new Map())
-  const sessionsQuery = useQuery({ ...practiceQueries.sessions(), enabled })
+  const sessionsQuery = usePracticeSessions({ enabled })
   const openSession = sessionsQuery.data?.find((s) => !s.endedAt)
 
   const setRun = useCallback(

@@ -45,14 +45,15 @@ WHERE user_id = $1 AND status <> 'planned' AND deleted_at IS NULL
 ORDER BY started_at DESC;
 
 -- name: EndPracticeSession :one
--- Ending a paused session closes its pause first.
+-- Ending a paused session closes its pause first. A session that has ended
+-- is left alone (no row), so the first end wins even between two requests.
 UPDATE practice_session
 SET status = 'done',
     ended_at = sqlc.arg(ended_at),
     paused_seconds = paused_seconds + COALESCE(GREATEST(0, EXTRACT(EPOCH FROM sqlc.arg(ended_at) - paused_at))::integer, 0),
     paused_at = NULL,
     updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(updated_by)
-WHERE id = sqlc.arg(id) AND deleted_at IS NULL
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL AND ended_at IS NULL
 RETURNING *;
 
 -- name: PausePracticeSession :one

@@ -1,6 +1,7 @@
 import { queryOptions, infiniteQueryOptions } from '@tanstack/react-query'
 import type { HandSide } from '../lib/handSide'
 import type { NewOutboxEntry } from '../lib/outbox/types'
+import { localLog, localSession } from '../lib/outbox/apply'
 import { practiceOutbox } from '../lib/outbox/instance'
 import { apiClient } from './client'
 import type {
@@ -18,6 +19,17 @@ const currentUserId = (): string => {
   const user = practiceOutbox.currentUser()
   if (user === null) throw new Error('Sign in to log practice')
   return user
+}
+
+/**
+ * The group an edit or delete of a log belongs to: its session's, when the
+ * log's create is still in the outbox, so a parked create holds it back.
+ */
+const logGroup = async (logId: string): Promise<string> => {
+  const create = (await practiceOutbox.list()).find(
+    (e) => e.op === 'log.create' && (e.body as { id?: string }).id === logId,
+  )
+  return create?.group ?? logId
 }
 
 const queueWrite = (entry: NewOutboxEntry) => practiceOutbox.submit(entry)
@@ -46,17 +58,7 @@ export const createPracticeSession = async (
     body: { id, startedAt, location, note },
   })
   if (result.sent) return result.body as PracticeSession
-  return {
-    id,
-    startedAt,
-    location: location ?? null,
-    note: note ?? null,
-    endedAt: null,
-    pausedAt: null,
-    pausedSeconds: 0,
-    createdAt: startedAt,
-    updatedAt: startedAt,
-  }
+  return localSession({ id, startedAt, location, note })
 }
 
 const sessionWrite = async (
@@ -185,22 +187,7 @@ export const logPractice = async (input: LogPracticeInput): Promise<PracticeLog>
     body,
   })
   if (result.sent) return result.body as PracticeLog
-  return {
-    id: input.id,
-    sessionId: input.sessionId ?? null,
-    trickId: input.trickId,
-    metric: input.metric,
-    grain: 'observation',
-    attempts: input.attempts,
-    sumValue: input.sumValue ?? null,
-    maxValue: input.maxValue ?? null,
-    minValue: input.minValue ?? null,
-    durationSeconds: input.durationSeconds ?? null,
-    side: input.side ?? null,
-    performedAt: input.performedAt,
-    createdAt: input.performedAt,
-    updatedAt: input.performedAt,
-  }
+  return localLog(input)
 }
 
 /** The fields a log can be corrected in: what was read, and when. */
@@ -218,7 +205,7 @@ export interface EditLogInput {
 export const updatePracticeLog = async (id: string, input: EditLogInput): Promise<void> => {
   await queueWrite({
     userId: currentUserId(),
-    group: id,
+    group: await logGroup(id),
     op: 'log.update',
     path: `practice-logs/${id}`,
     method: 'PATCH',
@@ -229,7 +216,7 @@ export const updatePracticeLog = async (id: string, input: EditLogInput): Promis
 export const deletePracticeLog = async (id: string): Promise<void> => {
   await queueWrite({
     userId: currentUserId(),
-    group: id,
+    group: await logGroup(id),
     op: 'log.delete',
     path: `practice-logs/${id}`,
     method: 'DELETE',

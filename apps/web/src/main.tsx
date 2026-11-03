@@ -8,7 +8,8 @@ import 'mantine-datatable/styles.layer.css'
 import { MantineProvider } from '@mantine/core'
 import { cssVariablesResolver } from './colors'
 import { theme } from './theme'
-import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryClient } from '@tanstack/react-query'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { HTTPError } from 'ky'
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -36,6 +37,12 @@ import { clearStaleWasmCaches } from './lib/appUpdate'
 import { reportMutationError } from './lib/notify'
 import { Toasts } from './components/lazyToasts'
 import { emitTourEvent } from './lib/tour'
+import {
+  isPersistedQuery,
+  keepPersistedQueries,
+  PERSIST_MAX_AGE_MS,
+  queryPersister,
+} from './lib/persistedQueries'
 import { startPracticeOutbox } from './lib/outbox/setup'
 
 const queryClient = new QueryClient({
@@ -62,6 +69,7 @@ const queryClient = new QueryClient({
   },
 })
 
+keepPersistedQueries(queryClient)
 startPracticeOutbox(queryClient)
 
 const baseUrl = import.meta.env.BASE_URL
@@ -140,7 +148,18 @@ const root = createRoot(document.getElementById('root')!)
 void knowUser.then(() =>
   root.render(
     <StrictMode>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister: queryPersister,
+          maxAge: PERSIST_MAX_AGE_MS,
+          buster: __APP_VERSION__,
+          dehydrateOptions: {
+            shouldDehydrateQuery: (query) =>
+              query.state.status === 'success' && isPersistedQuery(query.queryKey),
+          },
+        }}
+      >
         <MantineProvider
           theme={theme}
           defaultColorScheme="auto"
@@ -153,7 +172,7 @@ void knowUser.then(() =>
             <RouterProvider router={router} />
           </ErrorBoundary>
         </MantineProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </StrictMode>,
   ),
 )

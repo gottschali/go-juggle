@@ -95,6 +95,18 @@ describe('outbox', () => {
     expect(await outbox.list()).toEqual([])
   })
 
+  it('parks any other 409, and treats deleting what is gone as done', async () => {
+    const { outbox } = setup((e) =>
+      e.op === 'log.delete'
+        ? { kind: 'refused', status: 404, detail: 'not found' }
+        : { kind: 'refused', status: 409, detail: 'a session holds either singles or a summary' },
+    )
+    await outbox.enqueue(entry({ op: 'log.update', method: 'PATCH', group: 'l1' }))
+    await outbox.enqueue(entry({ op: 'log.delete', method: 'DELETE', group: 'l2' }))
+    await outbox.flush()
+    expect((await outbox.list()).map((e) => [e.op, e.state])).toEqual([['log.update', 'parked']])
+  })
+
   it('retries a parked entry, and discards a group together', async () => {
     let refuse = true
     const { outbox } = setup(() => (refuse ? { kind: 'refused', status: 404, detail: 'gone' } : ok))
