@@ -492,7 +492,7 @@ func TestGenerateMultiplexSequence(t *testing.T) {
 		t.Run(fmt.Sprintf("start=%v,end=%v,multiplex=%d", tc.start, tc.end, tc.multiplex), func(t *testing.T) {
 			for period, expectedLen := range tc.expectedLens {
 				t.Run(fmt.Sprintf("period=%d", period), func(t *testing.T) {
-					res := GenerateMultiplexSequence(tc.start, tc.end, uint(period), tc.multiplex)
+					res := generateMultiplexSequence(tc.start, tc.end, uint(period), tc.multiplex)
 					assert.Len(t, res, expectedLen)
 				})
 			}

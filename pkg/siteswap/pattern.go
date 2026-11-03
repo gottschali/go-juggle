@@ -9,6 +9,8 @@ import (
 
 // pattern is any siteswap as throws in time: the one model every notation
 // compiles to, so an analysis written against it holds for all of them.
+// It is the model of every notation but plain vanilla (multiplex, sync,
+// passing), and writes itself back out in that notation (String).
 // VanillaSiteswap keeps its own faster code, which tests check against
 // this.
 //
@@ -28,6 +30,10 @@ type pattern struct {
 	// throws[beat][hand] are the props thrown there: several for a
 	// multiplex, none for an empty hand.
 	throws [][][]patternThrow
+	// notation is how the pattern was written, when it was read from
+	// notation: (4,2x)(2x,4) stays so, where String would write (4,2x)*.
+	// A pattern made otherwise, or derived from one, has none.
+	notation string
 }
 
 // patternThrow is one prop thrown: it lands in hand to, height beats later.
@@ -58,63 +64,6 @@ func (s *VanillaSiteswap) pattern() *pattern {
 		p.add(beat, 0, patternThrow{height: h})
 	}
 	return p
-}
-
-// pattern places the siteswap's throws in time. A throw goes to the hand
-// on its own side unless it crosses (x), and to the same juggler unless it
-// is passed (p), to the next one.
-func (s *MultiHandedSiteswap) pattern() (*pattern, error) {
-	first := prefixSum(s.jugglerHands)
-	hands := first[len(s.jugglerHands)]
-	scale := 1
-	if s.flags.Sync {
-		scale = 2
-		for j, n := range s.jugglerHands {
-			if n != 2 {
-				return nil, fmt.Errorf("juggler %d juggles async among sync jugglers", j+1)
-			}
-		}
-	}
-	halves := 1
-	if s.flags.asterisk {
-		if !s.flags.Sync {
-			return nil, fmt.Errorf("an asterisk repeats a sync pattern with the hands swapped")
-		}
-		halves = 2
-	}
-	// mirror is a hand's counterpart on its juggler's other side.
-	mirror := func(hand int) int {
-		for j := len(first) - 2; j >= 0; j-- {
-			if hand >= first[j] {
-				return first[j] + s.jugglerHands[j] - 1 - (hand - first[j])
-			}
-		}
-		return hand
-	}
-	p := newPattern(len(s.beats)*scale*halves, hands)
-	p.step = scale
-	p.handsPer = scale // checked above: sync jugglers have 2 hands, async 1
-	for i, beat := range s.beats {
-		for _, handThrows := range beat {
-			for _, t := range handThrows {
-				from := first[t.source.juggler] + t.source.hand
-				juggler := t.source.juggler
-				if t.passed {
-					juggler = (juggler + 1) % s.jugglers
-				}
-				side := min(t.source.hand, s.jugglerHands[juggler]-1)
-				if t.crossed {
-					side = s.jugglerHands[juggler] - 1 - side
-				}
-				to := first[juggler] + side
-				p.add(i*scale, from, patternThrow{height: t.height, to: to})
-				if halves == 2 {
-					p.add((len(s.beats)+i)*scale, mirror(from), patternThrow{height: t.height, to: mirror(to)})
-				}
-			}
-		}
-	}
-	return p, nil
 }
 
 // validate checks that on every beat each hand catches as many props as it
@@ -279,7 +228,7 @@ func (p *pattern) String() string {
 // writeOut is String without the asterisk: every beat written out.
 func (p *pattern) writeOut() string {
 	var sb strings.Builder
-	jugglers := p.hands / p.handsPer
+	jugglers := p.jugglers()
 	if jugglers > 1 {
 		sb.WriteString("<")
 	}
@@ -287,22 +236,27 @@ func (p *pattern) writeOut() string {
 		if j > 0 {
 			sb.WriteString("|")
 		}
-		for t := 0; t < p.period; t += p.step {
-			if p.handsPer == 1 {
-				p.writeThrowsAt(&sb, t, j)
-				continue
-			}
-			sb.WriteString("(")
-			p.writeThrowsAt(&sb, t, 2*j)
-			sb.WriteString(",")
-			p.writeThrowsAt(&sb, t, 2*j+1)
-			sb.WriteString(")")
+		for _, t := range p.throwingBeats() {
+			p.writeBeat(&sb, t, j)
 		}
 	}
 	if jugglers > 1 {
 		sb.WriteString(">")
 	}
 	return sb.String()
+}
+
+// writeBeat writes what juggler j throws on beat t: a pair for sync.
+func (p *pattern) writeBeat(sb *strings.Builder, t, j int) {
+	if p.handsPer == 1 {
+		p.writeThrowsAt(sb, t, j)
+		return
+	}
+	sb.WriteString("(")
+	p.writeThrowsAt(sb, t, 2*j)
+	sb.WriteString(",")
+	p.writeThrowsAt(sb, t, 2*j+1)
+	sb.WriteString(")")
 }
 
 // writeThrowsAt writes what hand throws on beat t: 0 for nothing, a
@@ -579,4 +533,123 @@ func compareThrow(a, b patternThrow) int {
 		return c
 	}
 	return cmp.Compare(a.to, b.to)
+}
+
+// newMultiplex is the one-handed pattern throwing heights[i] on beat i: a
+// multiplex where there are several, written highest first, and an empty
+// hand for none or a 0.
+func newMultiplex(heights ...[]Height) *pattern {
+	p := newPattern(len(heights), 1)
+	for beat, hs := range heights {
+		hs = slices.Clone(hs) // the caller may reuse its slices
+		slices.SortFunc(hs, descending)
+		for _, h := range hs {
+			p.add(beat, 0, patternThrow{height: h})
+		}
+	}
+	return p
+}
+
+// dump is the pattern and everything known about it, as Siteswap.
+func (p *pattern) dump() *Siteswap {
+	notation := p.notation
+	if notation == "" {
+		notation = p.String()
+	}
+	composition := []string{notation}
+	if !p.prime() {
+		composition = nil
+		for _, part := range p.composition() {
+			composition = append(composition, part.String())
+		}
+	}
+	return &Siteswap{
+		Flags:       p.flags(),
+		Notation:    notation,
+		Name:        p.name(),
+		Valid:       true,
+		Props:       p.props(),
+		Jugglers:    p.jugglers(),
+		Period:      p.notationPeriod(),
+		MaxHeight:   Height(p.maxHeight()),
+		Heights:     p.heights(),
+		IsPrime:     p.prime(),
+		IsRepeated:  p.repeated(),
+		IsExcited:   p.excited(),
+		States:      p.multiplexStates(),
+		Normalized:  p.canonical().String(),
+		Composition: composition,
+		Difficulty:  420.0, // TODO
+		Multiplex:   p.multiplex(),
+
+		CatchesPerPeriod: p.catchesPerPeriod(),
+		CatchesPerMinute: p.catchesPerMinute(),
+	}
+}
+
+// flags are the kind of notation the pattern is written in (String).
+func (p *pattern) flags() Flags {
+	return Flags{
+		Multiplex: p.multiplex() > 1,
+		Sync:      p.handsPer == 2,
+		Passing:   p.jugglers() > 1,
+	}
+}
+
+// jugglers is how many jugglers share the pattern.
+func (p *pattern) jugglers() int {
+	return p.hands / p.handsPer
+}
+
+// notationPeriod is the period in notation beats, a sync pair one, with an
+// asterisk's mirrored half spelled out: 1 for (4,4), 2 for (6x,4)*.
+func (p *pattern) notationPeriod() int {
+	return p.period / p.step
+}
+
+// props is how many props all jugglers juggle together. Every prop is in
+// the air for as many beats as its throws add up to, so they are the
+// heights thrown in a period over its beats.
+func (p *pattern) props() int {
+	total := 0
+	for _, beat := range p.throws {
+		for _, throws := range beat {
+			for _, th := range throws {
+				total += int(th.height)
+			}
+		}
+	}
+	return total / p.period
+}
+
+// heights returns the distinct throw heights, ascending: a multiplex
+// throw's heights each count, a crossing sync throw (4x) is its height, and
+// a hand the notation leaves empty is a 0.
+func (p *pattern) heights() []Height {
+	var hs []Height
+	for _, t := range p.throwingBeats() {
+		for _, throws := range p.throws[t] {
+			if len(throws) == 0 {
+				hs = append(hs, 0)
+			}
+			for _, th := range throws {
+				hs = append(hs, th.height)
+			}
+		}
+	}
+	return distinctHeights(hs)
+}
+
+// multiplexStates returns the states the pattern passes through when it
+// has one hand: how many props land on each coming beat. With more hands
+// a state has a row per hand (states), which State has no room for, so
+// there are none.
+func (p *pattern) multiplexStates() (sts []State) {
+	if p.hands != 1 {
+		return nil
+	}
+	for _, st := range p.states() {
+		sts = append(sts, multiplexState(st[0]).TrimRight())
+	}
+	return sts
 }
