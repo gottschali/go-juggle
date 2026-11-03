@@ -1,6 +1,6 @@
 # ADR 0004: Offline practice, and using the app without an account
 
-- Status: proposed; decision 1 (guest accounts) accepted on 2026-10-26
+- Status: accepted (decision 1 on 2026-10-26, the rest and the open questions on 2026-11-03)
 - Date: 2026-10-26
 - Issues: #134 (start a session offline and sync later), #245 (the practice log
   and trick library without an account, local-only until sync)
@@ -411,14 +411,20 @@ Each step is its own PR and leaves the app working:
 9. **Cleanup (#245):** the job that deletes inactive guests, beside
    `runSessionCleanup`.
 
-## Open questions
+## Resolved questions
 
-- First end wins, or keep last end wins (today's behaviour)?
-- Should starting a **planned** session (`POST /practice-plans/{id}/start`) work
-  offline in v1? It needs the plan persisted too.
-- A log for a deleted trick: is discarding enough, or should the panel offer to
-  re-point it at another trick?
-- After logout, keep a user's unsent outbox for when they sign back in, or
-  always discard it (a shared device)?
-- How long to keep an unused guest (180 days proposed), and what a guest may
-  publish.
+Settled on 2026-11-03:
+
+- **First end wins.** A later end of an ended session is ignored.
+- **Starting a planned session offline is not in v1.** The button is disabled
+  offline and says "Needs a connection" so it is clear why. Starting a fresh
+  session works offline. A later option is to make plans available offline
+  (persist the plan queries and add a `plan.start` outbox op).
+- **A log for a deleted trick: discard only.** The sync panel says which log
+  was refused and why, and the header indicator warns, so the user knows the
+  data was not synced before discarding it. No re-pointing in v1.
+- **Logout with unsent writes asks:** "Keep for next sign-in" (default) or
+  "Discard". No dialog when the outbox is empty.
+- **Guests are kept 180 days unused**, and the UI states it.
+- **Nothing public for a guest:** sharing and publishing show "Add an email to
+  share". Discover, follow and fork work.
