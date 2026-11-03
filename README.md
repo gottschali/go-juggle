@@ -153,6 +153,51 @@ siteswap-cli diagram --props 3 --height 5
 |-------------------|
 ```
 
+#### Ladder Diagrams
+
+Draws the hands as rows, the beats along them and every throw as an arc or a path from its beat to its landing.
+`--hands 1` draws a single axis, `--repeat` takes `period`, `full` (the full period, after which every prop is back in its hand) or a number of periods, and `--color` colours the throws by `orbit`, `prop` or `height` on a terminal.
+A ○ is where a throw lands after the last beat shown.
+
+```bash
+siteswap-cli ladder 441 --repeat 2
+```
+
+```text
+441: props 3, site orbits 1, span 6, full period 18
+
+       ╭──────4──────╮ ╭──────4──────╮
+R    ─●┴──────●┬─────┴●┴─────┬○──────┴○─
+               │            ╭╯
+               ╰╮          ╭╯
+                ╰╮         │
+L    ─────●┬─────┴●┬─────┬●┴─────┬○─────
+           ╰──────4┼─────╯       │
+                   ╰──────4──────╯
+
+      0   1   2   3   4   5   6   7   8
+```
+
+Sync, multiplex and passing patterns work too; in this sync pattern the crossing throws (2x) run between the rows:
+
+```bash
+siteswap-cli ladder "(4,2x)(2x,4)" --repeat 2
+```
+
+```text
+(4,2x)(2x,4): props 3, site orbits 3, span 4, full period 4
+
+       ╭──────4──────╮ ╭──────4──────╮
+R    ─●┴─────┬●┬─────┴●┴─────┬●┬─────┴○─────────
+           ╭─╯ ╰─╮         ╭─╯ ╰─╮
+         ╭─╯     ╰─╮     ╭─╯     ╰─╮
+       ╭─╯         ╰─╮ ╭─╯         ╰─╮
+L    ─●┴──────●┬─────┴●┴─────┬●┬─────┴○──────┬○─
+               ╰──────4──────╯ ╰──────4──────╯
+
+      0   1   2   3   4   5   6   7   8   9  10
+```
+
 #### State Diagrams
 
 Requires the graphviz installed.
