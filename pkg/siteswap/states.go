@@ -8,6 +8,8 @@ import (
 	"math/rand"
 	"slices"
 	"strings"
+
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // State is a "landing schedule" for the objects in a siteswap pattern.
@@ -595,7 +597,7 @@ func (st multiplexState) Transition(ts ...Throw) (State, error) {
 
 // Props returns the number of props in the state
 func (st multiplexState) Props() int {
-	return Sum(st)
+	return prelude.Sum(st)
 }
 
 // trim the right side of the state, i.e., remove trailing zeros

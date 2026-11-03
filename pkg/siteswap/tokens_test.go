@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/gottschali/go-juggle/internal/must"
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // The expectations in this file are ported from
@@ -18,7 +19,7 @@ import (
 func texts(t *testing.T, p ParsedPattern, juggler int) []string {
 	t.Helper()
 	require.Less(t, juggler, len(p.Jugglers))
-	return Map(p.Jugglers[juggler].Tokens, func(tok BeatToken) string {
+	return prelude.Map(p.Jugglers[juggler].Tokens, func(tok BeatToken) string {
 		return tok.Text
 	})
 }

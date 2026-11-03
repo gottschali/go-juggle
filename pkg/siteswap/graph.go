@@ -4,8 +4,11 @@ import (
 	"cmp"
 	"container/heap"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
+
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // Graph represents a (multi)-graph using an adjacency list representation.
@@ -70,7 +73,7 @@ func (g *WeightedGraph[T]) AddEdge(from T, to T, weight int) {
 
 // Nodes returns the nodes of the graph in sorted order
 func (g *Graph[T]) Nodes() []T {
-	return SortedKeys(g.labels)
+	return slices.Sorted(maps.Keys(g.labels))
 }
 
 // Neighbors returns the neighbors of the given node in particular order
@@ -374,7 +377,7 @@ func NewFullGraph(props int, maxHeight Height, multiplex int) *StateGraph {
 	if multiplex <= 1 {
 		for state := range EnumerateStates(props, maxHeight) {
 			states, _ := state.FollowingStates(maxHeight)
-			g.g.AddEdge(state.String(), Map(states, func(s VanillaState) string {
+			g.g.AddEdge(state.String(), prelude.Map(states, func(s VanillaState) string {
 				return s.String()
 			})...)
 		}
@@ -496,7 +499,7 @@ func (g *StateGraph) JSON() GraphJSON {
 							throws[i] = t.String()
 							heights[i] = int(t.Height())
 						}
-						label = JoinStringer(ts, "")
+						label = prelude.JoinStringer(ts, "")
 						if len(ts) > 1 {
 							label = "[" + label + "]"
 						}
@@ -535,7 +538,7 @@ func (g *StateGraph) Digraph() string {
 			a, _ := NewMultiplexState(from)
 			b, _ := NewMultiplexState(neighbor)
 			ts, _ := Adjacent(a, b)
-			tss := JoinStringer(ts, "")
+			tss := prelude.JoinStringer(ts, "")
 			switch {
 			case len(ts) == 0:
 				// empty head: a "0" beat (nothing thrown)
