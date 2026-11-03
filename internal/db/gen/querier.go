@@ -101,6 +101,9 @@ type Querier interface {
 	// Removes the built-in facts the data no longer has.
 	DeleteBuiltinTriviaExcept(ctx context.Context, keep []string) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) error
+	// Guests nobody came back to: the cookie is their only key, so one unused
+	// for this long is out of reach. Everything they own goes with them.
+	DeleteInactiveGuests(ctx context.Context, lastSeenAt pgtype.Timestamptz) (int64, error)
 	DeleteOwnPushSubscription(ctx context.Context, arg DeleteOwnPushSubscriptionParams) (int64, error)
 	// A subscription the push service says is gone (404 or 410).
 	DeletePushSubscription(ctx context.Context, id pgtype.UUID) error

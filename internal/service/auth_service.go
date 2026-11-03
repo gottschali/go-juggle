@@ -311,6 +311,17 @@ func (s *AuthService) PurgeExpiredSessions(ctx context.Context) error {
 	return nil
 }
 
+// PurgeInactiveGuests deletes guests unused for GuestSessionTTL, with
+// everything they own (ADR 0004), and returns how many. Callers run it
+// periodically, as with PurgeExpiredSessions.
+func (s *AuthService) PurgeInactiveGuests(ctx context.Context) (int64, error) {
+	n, err := s.q.DeleteInactiveGuests(ctx, pgtype.Timestamptz{Time: time.Now().Add(-GuestSessionTTL), Valid: true})
+	if err != nil {
+		return 0, fmt.Errorf("auth: purge inactive guests: %w", err)
+	}
+	return n, nil
+}
+
 // Logout deletes the session for the given plaintext token, if any exists.
 func (s *AuthService) Logout(ctx context.Context, token string) error {
 	session, err := s.q.GetSessionByTokenHash(ctx, hashToken(token))

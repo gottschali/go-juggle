@@ -82,6 +82,21 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deleteInactiveGuests = `-- name: DeleteInactiveGuests :execrows
+DELETE FROM users
+WHERE is_guest AND COALESCE(last_seen_at, created_at) < $1
+`
+
+// Guests nobody came back to: the cookie is their only key, so one unused
+// for this long is out of reach. Everything they own goes with them.
+func (q *Queries) DeleteInactiveGuests(ctx context.Context, lastSeenAt pgtype.Timestamptz) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteInactiveGuests, lastSeenAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteUser = `-- name: DeleteUser :exec
 DELETE FROM users WHERE id = $1
 `
