@@ -127,6 +127,11 @@ func gcd(a, b int) int {
 	return a
 }
 
+// lcm returns the least common multiple of a and b, both positive.
+func lcm(a, b int) int {
+	return a / gcd(a, b) * b
+}
+
 // eulerPhi returns Euler's totient of m: the number of integers in [1, m]
 // that are coprime to m. Requires m >= 1.
 func eulerPhi(m int) int {
