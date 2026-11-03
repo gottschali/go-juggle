@@ -8,7 +8,7 @@ import {
   PhilosophySection,
   PracticeSection,
 } from '../components/landing/LandingSections'
-import { PlayPattern } from '../components/landing/PlayPattern'
+import { TrySiteswap } from '../components/landing/TrySiteswap'
 import { LoginButton } from '../components/LoginButton'
 import { YourPractice } from '../components/YourPractice'
 import { useCurrentUser } from '../hooks/useCurrentUser'
@@ -31,7 +31,7 @@ function LandingPage() {
             tricks, organize them in your library, track your training, and visualize the
             mathematics underneath. All in one place.
           </Text>
-          <PlayPattern />
+          <TrySiteswap />
           <Group gap="sm">
             <LoginButton label="Create a free account" mode="register" size="md" variant="filled" />
             <Button component={Link} to="/apps/siteswap" size="md" variant="light">
@@ -57,7 +57,7 @@ function SignedInHome() {
   return (
     <Container size="lg">
       <Stack gap="xl">
-        <PlayPattern />
+        <TrySiteswap />
         <YourPractice />
         <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
           <OrganizeSection />
