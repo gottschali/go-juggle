@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test'
+
+// A visitor practises without an account, then adds an email (ADR 0004).
+// Needs the database: `make e2e`.
+test.skip(!process.env.DATABASE_URL, 'needs the database (make e2e)')
+
+test('a guest keeps its practice when it adds an email', async ({ page, context }) => {
+  await page.goto('/apps/practice-log')
+  await page.getByRole('button', { name: 'Start without an account' }).click()
+
+  // The real page, with nothing on it yet; start a session.
+  await page.getByRole('button', { name: 'Start session' }).click()
+  await expect(page.getByRole('button', { name: 'End session' })).toBeVisible()
+
+  const marker = page.getByRole('button', { name: /^Guest: only in this browser/ })
+  await expect(marker).toBeVisible()
+  await marker.click()
+  await page.getByRole('button', { name: 'Keep your practice: add an email' }).click()
+
+  const stamp = Date.now()
+  const dialog = page.getByRole('dialog', { name: 'Keep your practice' })
+  await dialog.getByRole('textbox', { name: /^Email/ }).fill(`guest-${stamp}@example.com`)
+  await dialog.getByRole('textbox', { name: /^Username/ }).fill(`guest_${stamp}`.slice(0, 20))
+  await dialog.getByLabel(/^Password/).fill('guest-pass-123')
+  await dialog.getByRole('button', { name: 'Keep my practice' }).click()
+
+  // No longer a guest: the marker goes, the session is still there.
+  await expect(marker).toHaveCount(0)
+  const sessions = await (await context.request.get('/api/v1/practice-sessions')).json()
+  expect(sessions).toHaveLength(1)
+  const me = await (await context.request.get('/api/v1/auth/me')).json()
+  expect(me.isGuest).toBe(false)
+})
