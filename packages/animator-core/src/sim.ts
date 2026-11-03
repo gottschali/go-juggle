@@ -1,7 +1,7 @@
 import { lcm } from './math'
 import { SPIN_AXIS_LATERAL, spinTurnsForHeight } from './orientation'
 import { checkPropCollision, checkReachBudget, type Violation } from './invariants'
-import type { Ball, CarrySeg, ChoreoFn, Segment, Sim, SimInput } from './types'
+import type { Ball, CarrySeg, ChoreoFn, Segment, Sim, SimInput, SimThrow, Vec3 } from './types'
 
 /**
  * The dwell the animator supports, in beats: how long a hand holds a ball
@@ -20,6 +20,31 @@ export interface BuildSimResult {
   warnings: Violation[]
 }
 
+/**
+ * How far apart (cm, sideways) the props held by one hand at once sit, so a
+ * multiplex shows as several props rather than one: a little more than a
+ * prop's width (invariants.ts' COLLISION_DIST_CM), centred on the hand.
+ */
+export const MULTIPLEX_SPACING_CM = 9
+
+/** A hand's throws on one beat: one for vanilla, one or more for a multiplex. */
+interface HandEvent {
+  hand: number
+  beat: number
+  throws: SimThrow[]
+  /** How long before the throw the hand catches what it throws, in beats. */
+  dwell: number
+}
+
+/**
+ * The beat a choreography is asked about for a hand's throw: the hand's
+ * own slot (its n-th throw, two beats apart) on the beat parity the
+ * choreographies are written for, right hand even, left odd. For an async
+ * pattern that is the beat itself; a sync pattern throws with both hands on
+ * the even beats, so its left hand is asked about the odd beat after.
+ */
+export const choreoBeat = (hand: number, beat: number) => 2 * Math.floor(beat / 2) + hand
+
 export function buildSim(
   input: SimInput,
   {
@@ -29,95 +54,109 @@ export function buildSim(
     tempo,
   }: { dwellBeats: number; choreo: ChoreoFn; choreoPeriod: number; tempo: number },
 ): BuildSimResult {
-  const n = input.period
-  const vals = new Array<number>(n).fill(0)
-  const orbitOf = new Array<number>(n).fill(-1)
-  for (const t of input.throws) {
-    vals[t.beat] = t.height
-    orbitOf[t.beat] = t.orbit
-  }
-  const maxT = Math.max(...vals)
+  const maxT = Math.max(0, ...input.throws.map((t) => t.height))
   // The loop repeats over the full period (and the choreography's), so the
   // sim must run long enough for the warm-up, a loop and the cut-off.
   const L = lcm(input.fullPeriod, choreoPeriod)
   const start = Math.ceil((3 * maxT + 4) / L) * L
   const simBeats = Math.max(200 + 6 * maxT, start + 2 * L + 3 * maxT + 4)
+  const horizon = simBeats + maxT
 
-  const landing = new Map<number, { ball: number; h: number }>()
-  const balls: Ball[] = []
-  const throws: { beat: number; hand: number; ball: number; h: number }[] = []
-  const incoming = new Map<number, number>()
-  for (let b = 0; b < simBeats + maxT + 1; b++) {
-    const h = vals[b % n]
-    if (h === 0) continue
-    let ball: number
-    const inc = landing.get(b)
-    if (inc !== undefined) {
-      ball = inc.ball
-      incoming.set(b, inc.h)
-      landing.delete(b)
-    } else {
-      ball = balls.length
-      balls.push({ id: ball, orbit: orbitOf[b % n] })
+  // The input is one full period of throws; after it every prop is back
+  // where it started, so repeating it is the pattern.
+  const throws: SimThrow[] = []
+  for (let k = 0; k * input.fullPeriod <= horizon; k++) {
+    for (const t of input.throws) {
+      const beat = t.beat + k * input.fullPeriod
+      if (beat <= horizon) throws.push({ ...t, beat })
     }
-    landing.set(b + h, { ball, h })
-    throws.push({ beat: b, hand: b % 2, ball, h })
+  }
+  throws.sort((a, b) => a.beat - b.beat || a.hand - b.hand || a.index - b.index)
+
+  const balls: Ball[] = []
+  const throwOf = new Map<string, SimThrow>()
+  const incoming = new Map<SimThrow, number>()
+  for (const t of throws) {
+    balls[t.prop] ??= { id: t.prop, orbit: t.orbit }
+    throwOf.set(`${t.prop}|${t.beat}`, t)
+  }
+  for (let i = 0; i < balls.length; i++) balls[i] ??= { id: i, orbit: 0 }
+  // What lands in a throw: the height of the same prop's throw before it.
+  for (const t of throws) {
+    const next = throwOf.get(`${t.prop}|${t.beat + t.height}`)
+    if (next) incoming.set(next, t.height)
   }
 
-  const dwellAt = (b: number) => {
-    const inc = incoming.get(b)
-    let d = Math.min(dwellBeats, DWELL_BEATS.max)
-    if (inc !== undefined) d = Math.min(d, inc - 0.25)
-    return Math.max(d, 0.1)
-  }
-
-  // Advisory: flag beats where the incoming throw forced a shorter dwell
-  // than requested (dwellAt's `inc - 0.25` clamp above).
+  const events = new Map<string, HandEvent>()
+  const eventAt = (hand: number, beat: number) => events.get(`${hand}|${beat}`)!
   const wantedDwell = Math.min(dwellBeats, DWELL_BEATS.max)
   const dwellWarnings: Violation[] = []
-  for (const b of incoming.keys()) {
-    const d = dwellAt(b)
-    if (d < wantedDwell - 1e-9) {
+  for (const t of throws) {
+    const key = `${t.hand}|${t.beat}`
+    let e = events.get(key)
+    if (!e) {
+      e = { hand: t.hand, beat: t.beat, throws: [], dwell: wantedDwell }
+      events.set(key, e)
+    }
+    e.throws.push(t)
+  }
+  for (const e of events.values()) {
+    let d = wantedDwell
+    // The hand must have caught what lands in it a quarter beat before it
+    // throws it on.
+    for (const t of e.throws) {
+      const inc = incoming.get(t)
+      if (inc !== undefined) d = Math.min(d, inc - 0.25)
+    }
+    e.dwell = Math.max(d, 0.1)
+    // Advisory: flag beats where an incoming throw forced a shorter dwell
+    // than requested.
+    if (e.dwell < wantedDwell - 1e-9) {
       dwellWarnings.push({
         kind: 'dwell-clamped',
-        detail: `beat ${b}: dwell ${d.toFixed(2)} < requested ${wantedDwell.toFixed(2)}`,
+        detail: `beat ${e.beat}: dwell ${e.dwell.toFixed(2)} < requested ${wantedDwell.toFixed(2)}`,
       })
     }
   }
 
-  const ballSegs: Segment[][] = balls.map(() => [])
-  const handThrows: [typeof throws, typeof throws] = [[], []]
-  for (const t of throws) handThrows[t.hand].push(t)
+  // Props held together sit side by side, centred on the hand.
+  const offsetOf = (t: SimThrow): Vec3 => {
+    const held = eventAt(t.hand, t.beat).throws
+    return [(held.indexOf(t) - (held.length - 1) / 2) * MULTIPLEX_SPACING_CM, 0, 0]
+  }
+  const shift = (p: Vec3, o: Vec3): Vec3 => [p[0] + o[0], p[1] + o[1], p[2] + o[2]]
 
+  const ballSegs: Segment[][] = balls.map(() => [])
   for (const t of throws) {
-    const landBeat = t.beat + t.h
-    if (landBeat > simBeats + maxT) continue
-    const dLand = dwellAt(landBeat)
-    const catchBeat = landBeat - dLand
-    const cLand = choreo(landBeat % 2, landBeat)
-    ballSegs[t.ball].push({
+    const landBeat = t.beat + t.height
+    const next = throwOf.get(`${t.prop}|${landBeat}`)
+    if (landBeat > horizon || !next) continue
+    const off = offsetOf(next)
+    const catchBeat = landBeat - eventAt(next.hand, landBeat).dwell
+    const cLand = choreo(t.to, choreoBeat(t.to, landBeat))
+    ballSegs[t.prop].push({
       t0: t.beat,
       t1: catchBeat,
       kind: 'flight',
-      p0: choreo(t.hand, t.beat).thr,
-      p1: cLand.cat,
-      spin: { axis: SPIN_AXIS_LATERAL, turns: spinTurnsForHeight(t.h) },
+      p0: shift(choreo(t.hand, choreoBeat(t.hand, t.beat)).thr, offsetOf(t)),
+      p1: shift(cLand.cat, off),
+      spin: { axis: SPIN_AXIS_LATERAL, turns: spinTurnsForHeight(t.height) },
     })
-    ballSegs[t.ball].push({
+    ballSegs[t.prop].push({
       t0: catchBeat,
       t1: landBeat,
       kind: 'carry',
-      pts: [cLand.cat, ...cLand.carryVia, cLand.thr],
+      pts: [cLand.cat, ...cLand.carryVia, cLand.thr].map((p) => shift(p, off)),
     })
   }
   for (const segs of ballSegs) segs.sort((a, b) => a.t0 - b.t0)
 
   // Attach each dwell carry's adjacent flights (velocity-matched C1 joins,
-  // see curve.ts carryEval). Keyed by ball + throw beat so the hand pass
+  // see curve.ts carryEval). Keyed by prop + throw beat so the hand pass
   // below can share the exact same refs -- the hand≡prop invariant requires
   // both tracks to sample the identical curve.
   const carryByThrow = new Map<string, CarrySeg>()
-  for (const [ball, segs] of ballSegs.entries()) {
+  for (const [prop, segs] of ballSegs.entries()) {
     for (let i = 0; i < segs.length; i++) {
       const seg = segs[i]
       if (seg.kind !== 'carry') continue
@@ -125,34 +164,38 @@ export function buildSim(
       const next = segs[i + 1]
       if (prev?.kind === 'flight' && prev.t1 === seg.t0) seg.flightIn = prev
       if (next?.kind === 'flight' && next.t0 === seg.t1) seg.flightOut = next
-      carryByThrow.set(`${ball}|${seg.t1}`, seg)
+      carryByThrow.set(`${prop}|${seg.t1}`, seg)
     }
   }
 
+  const handEvents: [HandEvent[], HandEvent[]] = [[], []]
+  for (const e of events.values()) handEvents[e.hand].push(e)
   const handSegs: [Segment[], Segment[]] = [[], []]
   for (const hand of [0, 1] as const) {
-    const ts = handThrows[hand]
-    for (let i = 0; i < ts.length; i++) {
-      const b = ts[i].beat
-      const d = dwellAt(b)
-      const c = choreo(hand, b)
-      const ballCarry = carryByThrow.get(`${ts[i].ball}|${b}`)
+    const es = handEvents[hand].sort((a, b) => a.beat - b.beat)
+    for (let i = 0; i < es.length; i++) {
+      const e = es[i]
+      const c = choreo(hand, choreoBeat(hand, e.beat))
+      // The hand follows the first prop it carries; the others ride beside
+      // it on their own velocity-matched carries.
+      const carries = e.throws.map((t) => carryByThrow.get(`${t.prop}|${e.beat}`))
+      const lead = carries.find((seg) => seg !== undefined)
       handSegs[hand].push({
-        t0: b - d,
-        t1: b,
+        t0: e.beat - e.dwell,
+        t1: e.beat,
         kind: 'carry',
         pts: [c.cat, ...c.carryVia, c.thr],
-        flightIn: ballCarry?.flightIn,
-        flightOut: ballCarry?.flightOut,
-        props: [ts[i].ball],
+        flightIn: lead?.flightIn,
+        flightOut: lead?.flightOut,
+        props: e.throws.map((t) => t.prop),
+        offsets: e.throws.map(offsetOf),
       })
-      if (i + 1 < ts.length) {
-        const b2 = ts[i + 1].beat
-        const d2 = dwellAt(b2)
-        const c2 = choreo(hand, b2)
+      if (i + 1 < es.length) {
+        const e2 = es[i + 1]
+        const c2 = choreo(hand, choreoBeat(hand, e2.beat))
         handSegs[hand].push({
-          t0: b,
-          t1: b2 - d2,
+          t0: e.beat,
+          t1: e2.beat - e2.dwell,
           kind: 'carry',
           pts: [c.thr, ...c.emptyVia, c2.cat],
           props: [],

@@ -44,14 +44,14 @@ export interface PreviewModel {
 const ladderInput = (ladder: Ladder): SimInput => ({
   period: ladder.period,
   fullPeriod: ladder.full_period,
-  throws: ladder.throws.map(({ beat, height, orbit }) => ({ beat, height, orbit })),
+  throws: ladder.throws.map((t) => ({ ...t, index: t.index ?? 0 })),
 })
 
 /**
  * The sim input of vanilla throw heights, worked out here rather than read
  * from the siteswap engine: the landing page previews tricks it knows the
  * heights of without loading the wasm module (see previewQueries.heights).
- * The orbits and the full period are what the engine's ladder reports for
+ * Props, orbits and the full period are what the engine's ladder reports for
  * them, which patternPreview.test.ts checks.
  */
 export function vanillaInput(heights: number[]): SimInput {
@@ -63,37 +63,63 @@ export function vanillaInput(heights: number[]): SimInput {
     for (let j = i; orbitOf[j] === -1; j = (j + heights[j]) % n) orbitOf[j] = orbits
     orbits++
   }
-  const throws = heights.flatMap((height, beat) =>
-    height === 0 ? [] : [{ beat, height, orbit: orbitOf[beat] }],
-  )
-  // Follow the props from a settled beat until the same one is thrown from
-  // the same place again: the hands swap each period when it is odd.
+  // The hands are back after a span: a period, twice that when an odd one
+  // swaps them.
   const span = n % 2 === 1 ? 2 * n : n
   const max = Math.max(0, ...heights)
-  const warm = 2 * max
-  const last = warm + 2 * span
-  const propAt = new Map<number, number>()
-  const landing = new Map<number, number>()
-  let props = 0
-  const horizon = warm + (span + 1) * (n * max + 2) + max
-  for (let b = 0; b < horizon; b++) {
-    const h = heights[b % n]
-    if (h === 0) continue
-    const prop = landing.get(b) ?? props++
-    landing.delete(b)
-    landing.set(b + h, prop)
-    propAt.set(b, prop)
-  }
-  let fullPeriod = span
-  if (throws.length > 0) {
-    // Every prop is back after at most lcm of the orbits' lengths times span.
-    for (; fullPeriod < horizon - warm - max; fullPeriod += span) {
-      let same = true
-      for (let b = warm; b < last && same; b++) same = propAt.get(b) === propAt.get(b + fullPeriod)
-      if (same) break
+  // Props are numbered by their first throw. The prop thrown a span later is
+  // a permutation of the props; every prop is back after that many spans.
+  const propAt = (beats: number) => {
+    const props: number[] = []
+    const landing = new Map<number, number>()
+    let count = 0
+    for (let b = 0; b < beats; b++) {
+      const h = heights[b % n]
+      if (h === 0) continue
+      const prop = landing.get(b) ?? count++
+      landing.set(b + h, prop)
+      props[b] = prop
     }
+    return props
   }
-  return { period: n, fullPeriod: lcm(fullPeriod, span), throws }
+  if (max === 0) return { period: n, fullPeriod: span, throws: [] }
+  const settled = propAt(3 * max + 3 * span)
+  const next = new Map<number, number>()
+  for (let b = max; b < max + span + max; b++) {
+    if (heights[b % n] !== 0) next.set(settled[b], settled[b + span])
+  }
+  let spans = 1
+  const seen = new Set<number>()
+  for (const start of next.keys()) {
+    let length = 0
+    for (let p = start; !seen.has(p); p = next.get(p)!) {
+      seen.add(p)
+      length++
+    }
+    if (length > 0) spans = lcm(spans, length)
+  }
+  const fullPeriod = span * spans
+  const props = propAt(fullPeriod)
+  return {
+    period: n,
+    fullPeriod,
+    throws: Array.from({ length: fullPeriod }, (_, beat) => beat).flatMap((beat) => {
+      const height = heights[beat % n]
+      return height === 0
+        ? []
+        : [
+            {
+              beat,
+              hand: beat % 2,
+              index: 0,
+              height,
+              to: (beat + height) % 2,
+              prop: props[beat],
+              orbit: orbitOf[beat % n],
+            },
+          ]
+    }),
+  }
 }
 
 /**
@@ -231,7 +257,7 @@ function inTurn<T>(build: () => T): Promise<T> {
 async function fetchPreview(pattern: string): Promise<PreviewModel | null> {
   const info = await fetchSiteswapInfo(pattern)
   if (!animatableHeights(info)) return null
-  const ladder = await fetchLadder(pattern, 'period')
+  const ladder = await fetchLadder(pattern, 'full')
   return inTurn(() => buildPreview(ladderInput(ladder)))
 }
 

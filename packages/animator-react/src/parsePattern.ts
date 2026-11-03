@@ -1,4 +1,4 @@
-import type { SimInput } from '@gojuggle/animator-core'
+import type { SimInput, SimThrow } from '@gojuggle/animator-core'
 import { callGo } from '@gojuggle/siteswap-core'
 
 interface PatternInfo {
@@ -11,7 +11,7 @@ interface PatternInfo {
 interface LadderInfo {
   period: number
   full_period: number
-  throws: { beat: number; height: number; orbit: number }[]
+  throws: (Omit<SimThrow, 'index'> & { index?: number })[]
 }
 
 /** A vanilla pattern's ladder (one period of it) as the animator's input. */
@@ -19,7 +19,15 @@ function simInputFromLadder(ladder: LadderInfo): SimInput {
   return {
     period: ladder.period,
     fullPeriod: ladder.full_period,
-    throws: ladder.throws.map(({ beat, height, orbit }) => ({ beat, height, orbit })),
+    throws: ladder.throws.map((t) => ({
+      beat: t.beat,
+      hand: t.hand,
+      index: t.index ?? 0,
+      height: t.height,
+      to: t.to,
+      prop: t.prop,
+      orbit: t.orbit,
+    })),
   }
 }
 
@@ -38,6 +46,6 @@ export async function parsePatternForAnimator(pattern: string): Promise<SimInput
   if (info.flags.Passing) throw new Error('the animator only supports solo patterns for now')
   if (info.flags.Sync) throw new Error('the animator does not support synchronous patterns yet')
   if (info.flags.Multiplex) throw new Error('the animator does not support multiplex patterns yet')
-  const ladder = await callGo<LadderInfo>((api) => api.ladder(pattern, 'period', '0'))
+  const ladder = await callGo<LadderInfo>((api) => api.ladder(pattern, 'full', '0'))
   return simInputFromLadder(ladder)
 }

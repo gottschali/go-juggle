@@ -32,10 +32,13 @@ export interface CarrySeg {
   // (empty-hand paths, sim-boundary carries) it stays a plain Catmull-Rom.
   flightIn?: FlightSeg
   flightOut?: FlightSeg
-  // Multiplex *typing*: ball ids held during this carry. Hand dwell
-  // carries get exactly one entry today and empty-hand segments get [];
-  // the array shape is the contract real multiplex support fills later.
+  // Props held during this carry: one for a dwell, several for a
+  // multiplex, none for an empty-hand segment.
   props?: number[]
+  // Where each of those props sits relative to the hand (cm), parallel to
+  // `props`: a multiplex holds its props side by side. The hand's own path
+  // is the one the first of them follows, less its offset.
+  offsets?: Vec3[]
 }
 export type Segment = FlightSeg | CarrySeg
 
@@ -46,23 +49,35 @@ export interface Ball {
 
 /**
  * What buildSim animates: a pattern as plain numbers, so animator-core needs
- * no siteswap model. Today one solo juggler, one throw a beat, the hands
- * taking turns (right on even beats); the siteswap engine's ladder is where
- * the facts come from (animator-react's adapter).
+ * no siteswap model. One solo juggler with two hands, a throw a beat (async)
+ * or both hands every other beat (sync), a hand throwing several props at
+ * once (multiplex). The siteswap engine's ladder is where the facts come
+ * from (animator-react's adapter).
  */
 export interface SimInput {
   /** The pattern's length in beats. */
   period: number
-  /** Beats until every prop and hand is back where it started: what the loop repeats over. */
+  /**
+   * Beats until every prop is back in the place it started, hands included:
+   * what the loop repeats over. The throws repeat with it.
+   */
   fullPeriod: number
-  /** The throws of beats 0 to period-1; a beat with no throw is a rest. */
+  /** Every throw of beats 0 to fullPeriod-1; a beat with none is a rest. */
   throws: SimThrow[]
 }
 
 export interface SimThrow {
   beat: number
+  /** The hand that throws it: 0 right, 1 left. */
+  hand: number
+  /** Which of the hand's throws on that beat it is, for a multiplex. */
+  index: number
   /** Beats until it lands. */
   height: number
+  /** The hand that catches it, and throws it on at the beat it lands. */
+  to: number
+  /** Which prop it is: the same prop's throws follow each other. */
+  prop: number
   /** The site orbit of the throw, which colours the ball. */
   orbit: number
 }

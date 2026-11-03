@@ -12,7 +12,7 @@ export type {
   Preset,
 } from './types'
 export { gcd, lcm } from './math'
-export { buildSim, DWELL_BEATS, type BuildSimResult } from './sim'
+export { buildSim, choreoBeat, DWELL_BEATS, MULTIPLEX_SPACING_CM, type BuildSimResult } from './sim'
 export {
   BODY,
   bodyFor,
