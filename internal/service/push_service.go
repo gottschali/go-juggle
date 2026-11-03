@@ -26,8 +26,17 @@ var ErrInvalidPushSubscription = errors.New("invalid push subscription")
 var ErrPushDisabled = errors.New("push notifications are not set up on this server")
 
 // PushService sends web push notifications (#224) to the browsers users
-// turned them on in: a test on request, and from the sweep the admins'
-// announcements and the daily reminders.
+// turned them on in. Who sets off which push:
+//   - a user: only the test (SendTest), and only to their own browsers;
+//   - an admin: an announcement, by writing one (AnnouncementService.Create
+//     checks IsAdmin), which the sweep then pushes to everyone who wants
+//     announcements;
+//   - the server: the sweep (Sweep), on a timer in cmd/server, with no
+//     route reaching it; it pushes the announcements and each user's
+//     daily reminder, only to that user's browsers.
+//
+// A push's text is always the server's or an admin's: no request carries
+// a message to push.
 type PushService struct {
 	q      *dbgen.Queries
 	vapid  *webpush.VAPID

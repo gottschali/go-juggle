@@ -236,3 +236,29 @@ func TestPushService_SweepPushesAnnouncementsOnce(t *testing.T) {
 	require.Len(t, got, 1, "the scheduled announcement")
 	assert.Equal(t, "Next week", got[0].Title)
 }
+
+// A test goes to the browsers of the user who asked for it and no one
+// else's: it is the only push a user can set off, and only at themselves.
+func TestPushService_SendTestReachesOnlyOwnBrowsers(t *testing.T) {
+	q := newTestQueries(t)
+	ctx := context.Background()
+	srv := newFakePushService(t)
+	push := newTestPushService(t, q, srv)
+	user, other := createTestUser(t, q), createTestUser(t, q)
+	subscribeAt(t, q, user, srv.URL+"/phone")
+	subscribeAt(t, q, user, srv.URL+"/laptop")
+	subscribeAt(t, q, other, srv.URL+"/other")
+
+	sent, err := push.SendTest(ctx, user)
+	require.NoError(t, err)
+	assert.Equal(t, 2, sent, "browsers the test went to")
+	for _, path := range []string{"/phone", "/laptop"} {
+		got := srv.take(path)
+		require.Len(t, got, 1, path)
+		assert.Equal(t, testPushTag, got[0].Tag, path)
+	}
+	assert.Empty(t, srv.take("/other"), "another user's browser got the test")
+
+	_, err = NewPushService(q, nil, nil).SendTest(ctx, user)
+	assert.ErrorIs(t, err, ErrPushDisabled, "without a VAPID key")
+}
