@@ -120,8 +120,9 @@ func TestFlightsAreEveryThrowOnce(t *testing.T) {
 	}
 }
 
-// oldPropColors is jugglingGraph.ts's propColorsOf, the simulation the
-// frontend used for vanilla: the identity of the prop at every beat.
+// oldPropColors is the simulation the web app used to give every beat the
+// identity of its prop (propColorsOf, since removed), kept as an oracle for
+// vanilla patterns.
 func oldPropColors(heights []Height, beats int) []int {
 	period := len(heights)
 	maxHeight := 0
@@ -200,4 +201,30 @@ func heights2(heights []Height, beats int) []Height {
 		out[i] = heights[i%len(heights)]
 	}
 	return out
+}
+
+// TestIncomingFlights checks the throws still in the air at beat 0 are those
+// of the pattern's past that land from it on, and that each prop goes on with
+// the throw it lands in.
+func TestIncomingFlights(t *testing.T) {
+	for _, notation := range []string{"3", "441", "741", "(4,2x)(2x,4)", "[34]1", "<3p|3p>", "50505"} {
+		t.Run(notation, func(t *testing.T) {
+			p := patternOf(t, notation)
+			in := p.incoming()
+			assert.Len(t, in, p.props(), "one for each prop")
+			first := map[int]Flight{}
+			for _, f := range p.flights(p.maxHeight() + p.span() + 1) {
+				if _, ok := first[f.Prop]; !ok {
+					first[f.Prop] = f
+				}
+			}
+			for _, f := range in {
+				assert.Negative(t, f.Beat)
+				assert.GreaterOrEqual(t, f.Beat+int(f.Height), 0, "lands from beat 0 on")
+				g := first[f.Prop]
+				assert.Equal(t, f.Beat+int(f.Height), g.Beat, "prop %d goes on where it lands", f.Prop)
+				assert.Equal(t, f.To, g.Hand, "prop %d lands in the hand that throws it", f.Prop)
+			}
+		})
+	}
 }

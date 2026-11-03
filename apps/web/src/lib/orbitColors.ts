@@ -1,10 +1,10 @@
 import { orbitFallbackColor, orbitPalette } from '../colors'
 
 // Orbit colours (see orbitPalette in src/colors.ts) follow light/dark mode.
-// Shared by every component that colours throws by ball orbit (ladder diagram,
-// permutation circle, arc timeline) so the same orbit index reads the same
+// Shared by every component that colours throws by ball orbit (the siteswap
+// diagram, the pattern preview) so the same orbit index reads the same
 // everywhere.
-export const ORBIT_COLORS = orbitPalette
+const ORBIT_COLORS = orbitPalette
 
 export function orbitColor(orbitIndex: number): string {
   return ORBIT_COLORS[orbitIndex % ORBIT_COLORS.length]

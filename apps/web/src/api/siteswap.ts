@@ -29,8 +29,12 @@ export const fetchDiagramGrid = async (props: number, height: number): Promise<D
 export const fetchDiagramPath = async (pattern: string, height: number): Promise<DiagramPath> =>
   callGo((api) => api.diagramPath(pattern, height.toString()))
 
-/** How long a ladder runs: a number of periods, the full period, or an exact count of beats. */
-export type LadderRepeat = number | 'period' | 'full' | { beats: number }
+/**
+ * How long a ladder runs: a number of periods, a span (one round of the hands:
+ * the period, twice that when an odd one swaps them), the full period, or an
+ * exact count of beats.
+ */
+export type LadderRepeat = number | 'period' | 'span' | 'full' | { beats: number }
 
 const ladderArgs = (repeat: LadderRepeat): [string, string] =>
   typeof repeat === 'object' ? ['period', String(repeat.beats)] : [String(repeat), '0']

@@ -20,6 +20,11 @@ export const ladder531: Ladder = {
     { beat: 4, hand: 0, height: 3, to: 1, prop: 1, orbit: 1 },
     { beat: 5, hand: 1, height: 1, to: 0, prop: 0, orbit: 0 },
   ],
+  incoming: [
+    { beat: -3, hand: 1, height: 5, to: 0, prop: 2, orbit: 0 },
+    { beat: -2, hand: 0, height: 3, to: 1, prop: 1, orbit: 1 },
+    { beat: -1, hand: 1, height: 1, to: 0, prop: 0, orbit: 0 },
+  ],
 }
 
 export const ladder741Full: Ladder = {
@@ -45,6 +50,12 @@ export const ladder741Full: Ladder = {
     { beat: 9, hand: 1, height: 7, to: 0, prop: 3, orbit: 0 },
     { beat: 10, hand: 0, height: 4, to: 0, prop: 2, orbit: 0 },
     { beat: 11, hand: 1, height: 1, to: 0, prop: 0, orbit: 0 },
+  ],
+  incoming: [
+    { beat: -6, hand: 0, height: 7, to: 1, prop: 1, orbit: 0 },
+    { beat: -3, hand: 1, height: 7, to: 0, prop: 3, orbit: 0 },
+    { beat: -2, hand: 0, height: 4, to: 0, prop: 2, orbit: 0 },
+    { beat: -1, hand: 1, height: 1, to: 0, prop: 0, orbit: 0 },
   ],
 }
 
@@ -78,6 +89,11 @@ export const ladder441Full: Ladder = {
     { beat: 16, hand: 0, height: 4, to: 0, prop: 2, orbit: 0 },
     { beat: 17, hand: 1, height: 1, to: 0, prop: 0, orbit: 0 },
   ],
+  incoming: [
+    { beat: -3, hand: 1, height: 4, to: 1, prop: 1, orbit: 0 },
+    { beat: -2, hand: 0, height: 4, to: 0, prop: 2, orbit: 0 },
+    { beat: -1, hand: 1, height: 1, to: 0, prop: 0, orbit: 0 },
+  ],
 }
 
 export const ladderSync: Ladder = {
@@ -99,6 +115,11 @@ export const ladderSync: Ladder = {
     { beat: 4, hand: 1, height: 2, to: 0, prop: 1, orbit: 1 },
     { beat: 6, hand: 0, height: 2, to: 1, prop: 1, orbit: 1 },
     { beat: 6, hand: 1, height: 4, to: 1, prop: 2, orbit: 2 },
+  ],
+  incoming: [
+    { beat: -4, hand: 0, height: 4, to: 0, prop: 0, orbit: 0 },
+    { beat: -2, hand: 0, height: 2, to: 1, prop: 1, orbit: 1 },
+    { beat: -2, hand: 1, height: 4, to: 1, prop: 2, orbit: 2 },
   ],
 }
 
@@ -122,5 +143,11 @@ export const ladderMultiplex: Ladder = {
     { beat: 4, hand: 0, height: 3, to: 1, prop: 1, orbit: 0 },
     { beat: 4, hand: 0, index: 1, height: 4, to: 0, prop: 0, orbit: 0 },
     { beat: 5, hand: 1, height: 1, to: 0, prop: 3, orbit: 0 },
+  ],
+  incoming: [
+    { beat: -4, hand: 0, index: 1, height: 4, to: 0, prop: 0, orbit: 0 },
+    { beat: -2, hand: 0, height: 3, to: 1, prop: 2, orbit: 0 },
+    { beat: -2, hand: 0, index: 1, height: 4, to: 0, prop: 3, orbit: 0 },
+    { beat: -1, hand: 1, height: 1, to: 0, prop: 1, orbit: 0 },
   ],
 }

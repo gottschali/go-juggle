@@ -32,6 +32,7 @@ func TestSiteswapRoutes(t *testing.T) {
 		{name: "the path of a pattern too long", path: "/diagram/path/" + longPattern + "?height=5", status: http.StatusUnprocessableEntity, problem: "path.pattern"},
 		{name: "a ladder", path: "/ladder/531", status: http.StatusOK},
 		{name: "a ladder for the full period", path: "/ladder/741?repeat=full", status: http.StatusOK},
+		{name: "a ladder of a span", path: "/ladder/531?repeat=span", status: http.StatusOK},
 		{name: "a ladder of periods", path: "/ladder/531?repeat=3", status: http.StatusOK},
 		{name: "a ladder of beats", path: "/ladder/531?beats=24", status: http.StatusOK},
 		{name: "a ladder of a multiplex pattern", path: "/ladder/[34]1", status: http.StatusOK},

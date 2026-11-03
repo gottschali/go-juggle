@@ -3113,6 +3113,8 @@ export interface components {
              * @example 18
              */
             full_period: number;
+            /** @description The throws made before beat 0 that are still in the air at it, at their negative beats: the pattern coming in from the left, for a diagram that shows it going on forever */
+            incoming: components["schemas"]["Flight"][];
             /**
              * Format: int64
              * @example 1

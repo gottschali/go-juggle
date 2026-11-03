@@ -17,7 +17,7 @@ export const MARGIN = 26
 
 const TOP = 12
 const LABEL_ROOM = 18
-const BOTTOM = 44
+const BOTTOM = 56
 /** Space between the rows of one juggler, for the throws that cross. */
 const CROSS_GAP = 100
 /** Space between rows that have nothing crossing them. */
@@ -62,6 +62,8 @@ export interface PlacedThrow {
   rise: number
   /** The height drawn, which differs from the throw's while it is animated. */
   height: number
+  /** Made before beat 0, so it comes in from the left edge. */
+  incoming?: boolean
 }
 
 export interface DiagramLayout {
@@ -93,13 +95,20 @@ export function xOfBeat(beat: number): number {
 interface LayoutOptions {
   /** The height to draw a throw at, to animate it; its own by default. */
   heightOf?: (t: LadderThrow) => number
+  /**
+   * Draw the pattern as going on forever: the throws made before the first
+   * beat come in from the left edge, and those landing after the last go on
+   * past the right one, with no ghost beats to stop them.
+   */
+  endless?: boolean
 }
 
 export function layoutLadder(
   model: Ladder,
   hands: DiagramHands,
-  { heightOf = (t) => t.height }: LayoutOptions = {},
+  { heightOf = (t) => t.height, endless = false }: LayoutOptions = {},
 ): DiagramLayout {
+  const drawn = endless ? [...model.incoming, ...model.throws] : model.throws
   const lines = Math.max(1, model.jugglers) * hands
   const scale = hands === 1 ? AXIS_SCALE : LADDER_SCALE
   const rise = (height: number) => Math.min(scale.max, height * scale.perHeight + 6)
@@ -107,7 +116,7 @@ export function layoutLadder(
   // room for the arcs over and under each row
   const above = new Array<number>(lines).fill(0)
   const below = new Array<number>(lines).fill(0)
-  for (const t of model.throws) {
+  for (const t of drawn) {
     const line = lineOf(t.hand, hands)
     if (line !== lineOf(t.to, hands)) continue
     const room = rise(heightOf(t)) + LABEL_ROOM
@@ -126,7 +135,7 @@ export function layoutLadder(
   const numbersY = lineY[lines - 1] + below[lines - 1] + 20
   const point = (beat: number, line: number): Point => ({ x: xOfBeat(beat), y: lineY[line] })
 
-  const placed: PlacedThrow[] = model.throws.map((t, index) => {
+  const placed: PlacedThrow[] = drawn.map((t, index) => {
     const height = heightOf(t)
     const line = lineOf(t.hand, hands)
     const toLine = lineOf(t.to, hands)
@@ -140,6 +149,7 @@ export function layoutLadder(
       to: point(t.beat + height, toLine),
       rise: shape === 'cross' ? 0 : rise(height),
       height,
+      ...(t.beat < 0 ? { incoming: true } : {}),
     }
   })
 
@@ -147,6 +157,8 @@ export function layoutLadder(
   // hands that take part in them, and the landings that run past the end
   const nodes = new Map<string, PlacedNode>()
   const addNode = (beat: number, line: number, t?: LadderThrow) => {
+    // an endless diagram has no beats past its ends, only throws running on
+    if (endless && (beat < 0 || beat >= model.beats)) return
     const key = `${beat}:${line}`
     const node = nodes.get(key) ?? {
       key,
@@ -173,7 +185,9 @@ export function layoutLadder(
     addNode(landing, lineOf(p.throw.to, hands))
   }
 
-  const last = Math.max(model.beats - 1, ...placed.map((p) => (p.to.x - MARGIN) / BEAT_WIDTH))
+  const last = endless
+    ? model.beats - 1
+    : Math.max(model.beats - 1, ...placed.map((p) => (p.to.x - MARGIN) / BEAT_WIDTH))
   return {
     width: Math.max(300, MARGIN * 2 + Math.ceil(last) * BEAT_WIDTH),
     height: numbersY + BOTTOM - 20,
@@ -183,4 +197,199 @@ export function layoutLadder(
     nodes: [...nodes.values()].sort((a, b) => a.beat - b.beat || a.line - b.line),
     throws: placed,
   }
+}
+
+// ---------------------------------------------------------------------------
+// The circle: the ladder wrapped around, the last beat followed by the first.
+// ---------------------------------------------------------------------------
+
+export const CIRCLE_SIZE = 300
+const CENTRE: Point = { x: CIRCLE_SIZE / 2, y: CIRCLE_SIZE / 2 }
+const OUTER_RADIUS = 112
+/** How far in each row after the first sits: the left hand's ring inside the right's. */
+const RING_STEP = 42
+/** How much an arrow bows towards the centre. */
+const BOW = 0.28
+
+export interface CircleNode {
+  key: string
+  beat: number
+  line: number
+  site: number
+  at: Point
+  /** Where its beat number goes, outside the outermost ring. */
+  labelAt: Point
+  /** The throw made from here, if one is. */
+  throw?: LadderThrow
+}
+
+export interface CircleThrow {
+  throw: LadderThrow
+  index: number
+  /** The path of the arrow, a bow towards the centre or a small loop out for a throw landing where it left. */
+  path: string
+  /** The triangle at its tip, as an SVG points list; none for a loop. */
+  head: string | null
+  /** Where its height goes: the middle of the arrow. */
+  labelAt: Point
+  height: number
+}
+
+export interface CircleLayout {
+  size: number
+  centre: Point
+  /** The radius of each row's ring. */
+  rings: number[]
+  nodeRadius: number
+  nodes: CircleNode[]
+  throws: CircleThrow[]
+}
+
+function onRing(beatPosition: number, beats: number, radius: number): Point {
+  const angle = (-90 + (beatPosition * 360) / beats) * (Math.PI / 180)
+  return { x: CENTRE.x + radius * Math.cos(angle), y: CENTRE.y + radius * Math.sin(angle) }
+}
+
+/** A quadratic arc bowed towards the centre, with an arrow head at its end. */
+function bowedArrow(a: Point, b: Point) {
+  const mx = (a.x + b.x) / 2
+  const my = (a.y + b.y) / 2
+  const ctrl = { x: mx + (CENTRE.x - mx) * BOW, y: my + (CENTRE.y - my) * BOW }
+  const dx = b.x - ctrl.x
+  const dy = b.y - ctrl.y
+  const len = Math.hypot(dx, dy) || 1
+  const ux = dx / len
+  const uy = dy / len
+  const tip = { x: b.x - ux * 9, y: b.y - uy * 9 }
+  const back = 13
+  const wide = 5.5
+  const p1 = { x: tip.x - ux * back - uy * wide, y: tip.y - uy * back + ux * wide }
+  const p2 = { x: tip.x - ux * back + uy * wide, y: tip.y - uy * back - ux * wide }
+  return {
+    path: `M ${a.x} ${a.y} Q ${ctrl.x} ${ctrl.y} ${b.x} ${b.y}`,
+    head: `${tip.x},${tip.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`,
+    // the middle of a quadratic arc, at t = 1/2
+    mid: { x: 0.25 * a.x + 0.5 * ctrl.x + 0.25 * b.x, y: 0.25 * a.y + 0.5 * ctrl.y + 0.25 * b.y },
+  }
+}
+
+/** A small loop drawn outwards, for a throw that lands where it left. */
+function outwardLoop(at: Point) {
+  const ox = at.x - CENTRE.x
+  const oy = at.y - CENTRE.y
+  const len = Math.hypot(ox, oy) || 1
+  const ux = ox / len
+  const uy = oy / len
+  const c1 = { x: at.x + ux * 30 - uy * 16, y: at.y + uy * 30 + ux * 16 }
+  const c2 = { x: at.x + ux * 30 + uy * 16, y: at.y + uy * 30 - ux * 16 }
+  return {
+    path: `M ${at.x} ${at.y} C ${c1.x} ${c1.y} ${c2.x} ${c2.y} ${at.x} ${at.y}`,
+    mid: { x: at.x + ux * 26, y: at.y + uy * 26 },
+  }
+}
+
+/**
+ * The ladder wrapped into rings: the beats go once round, a throw landing
+ * past the last beat lands on the first again, a row for each hand is a
+ * ring (the right hand's outside). A whole number of periods makes it a
+ * permutation circle; with two hands the beats that fit them are the span's.
+ */
+export function layoutCircle(
+  model: Ladder,
+  hands: DiagramHands,
+  { heightOf = (t) => t.height }: LayoutOptions = {},
+): CircleLayout {
+  const beats = Math.max(1, model.beats)
+  const lines = Math.max(1, model.jugglers) * hands
+  const rings = Array.from({ length: lines }, (_, line) => OUTER_RADIUS - line * RING_STEP)
+  const wrap = (beat: number) => ((beat % beats) + beats) % beats
+  const point = (beat: number, line: number) => onRing(wrap(beat), beats, rings[line])
+
+  const nodes = new Map<string, CircleNode>()
+  const addNode = (beat: number, line: number, t?: LadderThrow) => {
+    const b = wrap(Math.round(beat))
+    const key = `${b}:${line}`
+    const node = nodes.get(key) ?? {
+      key,
+      beat: b,
+      line,
+      site: model.period > 0 ? b % model.period : b,
+      at: point(b, line),
+      labelAt: onRing(b, beats, OUTER_RADIUS + 24),
+    }
+    if (t && !node.throw) node.throw = t
+    nodes.set(key, node)
+  }
+  for (let beat = 0; beat < beats; beat++) {
+    if (model.step === 2) {
+      if (beat % 2 === 0)
+        for (let hand = 0; hand < model.jugglers * 2; hand++) addNode(beat, lineOf(hand, hands))
+    } else {
+      for (let j = 0; j < model.jugglers; j++) addNode(beat, lineOf(j * 2 + (beat % 2), hands))
+    }
+  }
+
+  const placed: CircleThrow[] = model.throws.map((t, index) => {
+    const height = heightOf(t)
+    const line = lineOf(t.hand, hands)
+    const toLine = lineOf(t.to, hands)
+    addNode(t.beat, line, t)
+    addNode(t.beat + height, toLine)
+    const from = point(t.beat, line)
+    const to = point(t.beat + height, toLine)
+    const loop = Math.hypot(to.x - from.x, to.y - from.y) < 1
+    const drawn = loop ? outwardLoop(from) : bowedArrow(from, to)
+    return {
+      throw: t,
+      index,
+      path: drawn.path,
+      head: loop ? null : (drawn as ReturnType<typeof bowedArrow>).head,
+      labelAt: drawn.mid,
+      height,
+    }
+  })
+
+  // room for the nodes: the tightest ring decides how big they can be
+  const perRing = new Array<number>(lines).fill(0)
+  for (const n of nodes.values()) perRing[n.line]++
+  const nodeRadius = Math.max(
+    4,
+    Math.min(16, ...rings.map((r, line) => (2 * Math.PI * r) / Math.max(1, perRing[line]) / 2.6)),
+  )
+
+  return {
+    size: CIRCLE_SIZE,
+    centre: CENTRE,
+    rings,
+    nodeRadius,
+    nodes: [...nodes.values()].sort((a, b) => a.beat - b.beat || a.line - b.line),
+    throws: placed,
+  }
+}
+
+/** The state before a beat's throws: how many props land on it and on each beat after. */
+export interface BeatState {
+  /** As it is written: a digit for each beat from this one on, the last landing beat last, so 111 or 11001. */
+  text: string
+  /** The throws made before the beat that are still in the air at it. */
+  inAir: LadderThrow[]
+}
+
+/**
+ * The state at a beat, read off the ladder's own throws (and those coming in
+ * from before it): every prop thrown earlier that lands on this beat or after,
+ * by where it lands. A draft that is not a siteswap has one too, with the
+ * clash as a 2.
+ */
+export function stateAt(model: Ladder, beat: number): BeatState {
+  const inAir = [...model.incoming, ...model.throws].filter(
+    (t) => t.beat < beat && t.beat + t.height >= beat,
+  )
+  const counts: number[] = []
+  for (const t of inAir) {
+    const offset = t.beat + t.height - beat
+    counts[offset] = (counts[offset] ?? 0) + 1
+  }
+  const digits = Array.from(counts, (c) => c ?? 0).map((c) => (c > 9 ? '+' : String(c)))
+  return { text: digits.join('') || '0', inAir }
 }
