@@ -1,10 +1,13 @@
 -- name: CreateLog :one
+-- A replay of a create (the id is there) returns no row; the service reads
+-- the stored one.
 INSERT INTO practice_log (
     id, user_id, session_id, trick_id, metric, grain, attempts,
     sum_value, max_value, min_value, performed_at,
     created_at, created_by, updated_at, updated_by, side, duration_seconds
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14, $15)
+ON CONFLICT (id) DO NOTHING
 RETURNING *;
 
 -- name: GetLog :one

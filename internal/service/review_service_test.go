@@ -385,3 +385,18 @@ func TestReviewService_FillsReviewSlotsFromUpNext(t *testing.T) {
 	again := must.OK(f.reviews.FillReviewSlots(f.ctx, f.owner, plan.ID))(t, "FillReviewSlots again")
 	assert.Empty(t, again)
 }
+
+func TestPracticeLogService_LateLogIsGraded(t *testing.T) {
+	f := newReviewFixture(t)
+	f.bar(f.trick, 50)
+	session := f.session()
+	other := f.newTrick("late")
+	f.bar(other, 50)
+	f.log(session, f.trick, 60)
+	must.OK(f.sessions.End(f.ctx, f.owner, session, time.Now()))(t, "End")
+	assert.EqualValues(t, 0, f.review(other).TotalEvents)
+
+	f.log(session, other, 60)
+	assert.EqualValues(t, 1, f.review(other).TotalEvents, "a log after the end grades its trick")
+	assert.EqualValues(t, 1, f.review(f.trick).TotalEvents, "the first trick is not graded twice")
+}

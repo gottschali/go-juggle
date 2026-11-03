@@ -1,8 +1,10 @@
 -- name: CreatePracticeSession :one
 -- A session that starts now: status 'active'. A session planned for
--- later goes through CreatePlannedSession instead.
+-- later goes through CreatePlannedSession instead. A replay of a create
+-- (the id is there) returns no row, and the service reads the stored one.
 INSERT INTO practice_session (id, user_id, status, started_at, location, note, created_at, created_by, updated_at, updated_by)
 VALUES ($1, $2, 'active', $3, $4, $5, $6, $7, $6, $7)
+ON CONFLICT (id) DO NOTHING
 RETURNING *;
 
 -- name: CreatePlannedSession :one

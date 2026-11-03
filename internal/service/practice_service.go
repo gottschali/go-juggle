@@ -39,11 +39,31 @@ func (s *PracticeSessionService) Create(ctx context.Context, owner, id pgtype.UU
 		CreatedAt: now,
 		CreatedBy: owner,
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		// The id is taken: a replay of this create if it is the owner's
+		// session, which is answered with the stored row.
+		return s.replayed(ctx, owner, id)
+	}
 	if err != nil {
 		return dbgen.PracticeSession{}, fmt.Errorf("practice session: create: %w", err)
 	}
 	return session, nil
 }
+
+// replayed is the stored session a create with id was a replay of. The id
+// belonging to someone else's row, a plan or a deleted session is
+// ErrIDTaken, which says nothing about that row.
+func (s *PracticeSessionService) replayed(ctx context.Context, owner, id pgtype.UUID) (dbgen.PracticeSession, error) {
+	stored, err := s.getOwned(ctx, owner, id)
+	if errors.Is(err, ErrNotFound) || errors.Is(err, ErrForbidden) {
+		return dbgen.PracticeSession{}, ErrIDTaken
+	}
+	return stored, err
+}
+
+// ErrIDTaken is returned for a create whose client-minted id is already
+// used by a row that is not the caller's to replay.
+var ErrIDTaken = errors.New("that id is already in use")
 
 // List lists a user's live practice sessions, most recent first.
 func (s *PracticeSessionService) List(ctx context.Context, owner pgtype.UUID) ([]dbgen.PracticeSession, error) {
@@ -63,14 +83,21 @@ func (s *PracticeSessionService) Get(ctx context.Context, owner, id pgtype.UUID)
 // one transaction: ending is where spaced repetition reads its grades,
 // since every log is in by now and the bar is measured over the session
 // as a whole. If grading fails the session stays open, so a retry ends
-// it as if for the first time. Ending an ended session again moves its
-// end time and grades only the tricks not yet graded from it, so a
-// session whose logs were corrected afterwards is not graded twice.
+// it as if for the first time. The first end wins: ending an ended
+// session again keeps its end time (PATCH .../times moves it on purpose),
+// so a queued end from a device that was offline is stale. It grades
+// only the tricks not yet graded from the session, so a session whose
+// logs were corrected afterwards is not graded twice.
 func (s *PracticeSessionService) End(ctx context.Context, owner, id pgtype.UUID, endedAt time.Time) (dbgen.PracticeSession, error) {
 	var updated dbgen.PracticeSession
 	err := inTx(ctx, s.db, s.q, func(q *dbgen.Queries) error {
 		current, err := (&PracticeSessionService{q: q}).getOwned(ctx, owner, id)
 		if err != nil {
+			return err
+		}
+		if current.EndedAt.Valid {
+			updated = current
+			_, err = gradeSession(ctx, q, owner, updated)
 			return err
 		}
 		if err := checkSessionTimes(current.StartedAt.Time, &endedAt, time.Now()); err != nil {
@@ -455,8 +482,10 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 	if _, err := readableTrick(ctx, s.q, owner, p.TrickID); err != nil {
 		return dbgen.PracticeLog{}, err
 	}
+	var session dbgen.PracticeSession
 	if p.SessionID.Valid {
-		if _, err := s.sessions.getOwned(ctx, owner, p.SessionID); err != nil {
+		var err error
+		if session, err = s.sessions.getOwned(ctx, owner, p.SessionID); err != nil {
 			return dbgen.PracticeLog{}, err
 		}
 	}
@@ -494,8 +523,24 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 		Side:            p.Side,
 		DurationSeconds: durationSeconds,
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		// The id is taken: a replay of this create if it is the owner's
+		// log, which is answered with the stored row.
+		stored, err := s.getOwned(ctx, owner, p.ID)
+		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrForbidden) {
+			return dbgen.PracticeLog{}, ErrIDTaken
+		}
+		return stored, err
+	}
 	if err != nil {
 		return dbgen.PracticeLog{}, dbError("practice log: create", err)
+	}
+	if session.EndedAt.Valid {
+		// Throws that came in after the end (logged offline, synced
+		// later) belong to the session: grade a trick only they practised.
+		if _, err := gradeSession(ctx, s.q, owner, session); err != nil {
+			return dbgen.PracticeLog{}, err
+		}
 	}
 	return log, nil
 }

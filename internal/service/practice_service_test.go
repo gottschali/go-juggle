@@ -375,3 +375,63 @@ func TestPracticeSessionService_AttachLogs(t *testing.T) {
 	_, err = sessions.AttachLogs(ctx, owner.ID, session.ID, []pgtype.UUID{summary.ID})
 	assert.Error(t, err, "AttachLogs of a summary beside observations succeeded, want practice_log_guard to refuse it")
 }
+
+func TestPracticeSessionService_CreateIsIdempotent(t *testing.T) {
+	q, pool := newTestDB(t)
+	sessions := NewPracticeSessionService(pool, q)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	other := createTestUser(t, q)
+
+	id := newTestUUID(t)
+	started := time.Now().Add(-time.Hour)
+	first := must.OK(sessions.Create(ctx, owner.ID, id, started, nil, nil))(t, "Create")
+	note := "a different body"
+	again := must.OK(sessions.Create(ctx, owner.ID, id, started.Add(time.Minute), nil, &note))(t, "replayed Create")
+	assert.Equal(t, first.ID, again.ID)
+	assert.Equal(t, first.StartedAt, again.StartedAt, "the stored row wins over the replayed body")
+	assert.False(t, again.Note.Valid)
+
+	_, err := sessions.Create(ctx, other.ID, id, started, nil, nil)
+	require.ErrorIs(t, err, ErrIDTaken, "someone else's id")
+}
+
+func TestPracticeSessionService_FirstEndWins(t *testing.T) {
+	q, pool := newTestDB(t)
+	sessions := NewPracticeSessionService(pool, q)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+
+	start := time.Now().Add(-2 * time.Hour)
+	session := must.OK(sessions.Create(ctx, owner.ID, newTestUUID(t), start, nil, nil))(t, "Create")
+	first := must.OK(sessions.End(ctx, owner.ID, session.ID, start.Add(30*time.Minute)))(t, "End")
+	second := must.OK(sessions.End(ctx, owner.ID, session.ID, start.Add(90*time.Minute)))(t, "End again")
+	assert.True(t, first.EndedAt.Time.Equal(second.EndedAt.Time), "the second end moved the first")
+}
+
+func TestPracticeLogService_CreateIsIdempotent(t *testing.T) {
+	q, pool := newTestDB(t)
+	sessions := NewPracticeSessionService(pool, q)
+	logs := NewPracticeLogService(q)
+	tricks := NewTrickService(q, pool)
+	ctx := context.Background()
+	owner := createTestUser(t, q)
+	other := createTestUser(t, q)
+
+	session := must.OK(sessions.Create(ctx, owner.ID, newTestUUID(t), time.Now().Add(-time.Hour), nil, nil))(t, "Create")
+	trick := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), named("replayed-trick")))(t, "create trick")
+	value := 10.0
+	params := CreateLogParams{
+		ID: newTestUUID(t), SessionID: session.ID, TrickID: trick.ID,
+		Metric: dbgen.MetricCatches, Grain: dbgen.GrainObservation, Attempts: 1,
+		SumValue: &value, MaxValue: &value, MinValue: &value, PerformedAt: time.Now(),
+	}
+	first := must.OK(logs.Create(ctx, owner.ID, params))(t, "Create")
+	again := must.OK(logs.Create(ctx, owner.ID, params))(t, "replayed Create")
+	assert.Equal(t, first.ID, again.ID)
+	listed := must.OK(logs.ListBySession(ctx, owner.ID, session.ID))(t, "ListBySession")
+	assert.Len(t, listed, 1)
+
+	_, err := logs.Create(ctx, other.ID, params)
+	require.Error(t, err, "someone else's id")
+}

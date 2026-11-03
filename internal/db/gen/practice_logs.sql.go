@@ -81,6 +81,7 @@ INSERT INTO practice_log (
     created_at, created_by, updated_at, updated_by, side, duration_seconds
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $12, $13, $14, $15)
+ON CONFLICT (id) DO NOTHING
 RETURNING id, user_id, session_id, trick_id, metric, grain, attempts, sum_value, max_value, min_value, performed_at, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, side, duration_seconds
 `
 
@@ -102,6 +103,8 @@ type CreateLogParams struct {
 	DurationSeconds pgtype.Numeric     `json:"duration_seconds"`
 }
 
+// A replay of a create (the id is there) returns no row; the service reads
+// the stored one.
 func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error) {
 	row := q.db.QueryRow(ctx, createLog,
 		arg.ID,

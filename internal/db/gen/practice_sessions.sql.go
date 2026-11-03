@@ -69,6 +69,7 @@ func (q *Queries) CreatePlannedSession(ctx context.Context, arg CreatePlannedSes
 const createPracticeSession = `-- name: CreatePracticeSession :one
 INSERT INTO practice_session (id, user_id, status, started_at, location, note, created_at, created_by, updated_at, updated_by)
 VALUES ($1, $2, 'active', $3, $4, $5, $6, $7, $6, $7)
+ON CONFLICT (id) DO NOTHING
 RETURNING id, user_id, started_at, ended_at, location, note, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, paused_at, paused_seconds, status, scheduled_for, template_id, constraints
 `
 
@@ -83,7 +84,8 @@ type CreatePracticeSessionParams struct {
 }
 
 // A session that starts now: status 'active'. A session planned for
-// later goes through CreatePlannedSession instead.
+// later goes through CreatePlannedSession instead. A replay of a create
+// (the id is there) returns no row, and the service reads the stored one.
 func (q *Queries) CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error) {
 	row := q.db.QueryRow(ctx, createPracticeSession,
 		arg.ID,
