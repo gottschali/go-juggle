@@ -12,7 +12,7 @@ import {
 } from '@mantine/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { logPractice, practiceQueries } from '../api/practice'
+import { logPractice, practiceQueries, outboxMutation } from '../api/practice'
 import { planQueries } from '../api/plans'
 import { trickLabel, trickQueries } from '../api/tricks'
 import type { Metric, PlanEntry } from '../api/types'
@@ -152,6 +152,7 @@ function ZenPractice({ sessionId, startEntryId }: ZenPracticeProps) {
     .join(' · ')
 
   const log = useMutation({
+    ...outboxMutation,
     // The error shows in place of the "Logged" line.
     meta: { tourEvent: 'practice-logged', showsError: true },
     mutationFn: () => {

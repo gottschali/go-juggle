@@ -2,7 +2,7 @@ import { Button, Group, Modal, NumberInput, Stack, Text, TextInput } from '@mant
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ErrorAlert } from './ErrorAlert'
-import { practiceQueries, updatePracticeLog } from '../api/practice'
+import { practiceQueries, updatePracticeLog, outboxMutation } from '../api/practice'
 import type { PracticeLog } from '../api/types'
 import { invalidatePracticeData } from '../lib/invalidate'
 import { fromLocalInput, toLocalInput } from '../lib/practiceSession'
@@ -30,6 +30,7 @@ export function EditLogModal({
   const [at, setAt] = useState(toLocalInput(log.performedAt))
 
   const save = useMutation({
+    ...outboxMutation,
     mutationFn: () => {
       const read = Number(value)
       // A single observation keeps sum = max = min: with one attempt they

@@ -60,7 +60,14 @@ export function createOutbox(options: OutboxOptions) {
   const changed = () => onChange?.()
 
   async function runOnce(): Promise<void> {
-    if (currentUser() === null) return
+    if (currentUser() === null) {
+      // Nobody is signed in: a sign-in that had expired is not pending for the next user.
+      if (authStopped) {
+        authStopped = false
+        changed()
+      }
+      return
+    }
     const entries = await store.all()
     const blocked = new Set<string>()
     for (const entry of entries) {

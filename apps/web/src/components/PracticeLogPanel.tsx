@@ -42,6 +42,7 @@ import {
   snoozeTrick,
   unsnoozeTrick,
   updatePracticeSession,
+  outboxMutation,
 } from '../api/practice'
 import { ALL_TRICKS_LIMIT, trickLabel, trickQueries } from '../api/tricks'
 import { settingsQueries } from '../api/settings'
@@ -241,6 +242,7 @@ function SessionList() {
   const [endingForgotten, setEndingForgotten] = useState<'end' | 'start' | null>(null)
 
   const startMutation = useMutation({
+    ...outboxMutation,
     mutationFn: (id: string) =>
       createPracticeSession(id, new Date().toISOString(), location || undefined),
     onSuccess: (_session, id) => {
@@ -528,6 +530,7 @@ function SessionDetail({
   const [savingTemplate, setSavingTemplate] = useState(false)
 
   const noteMutation = useMutation({
+    ...outboxMutation,
     mutationFn: (note: string) => updatePracticeSession(sessionId, { note }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey }),
