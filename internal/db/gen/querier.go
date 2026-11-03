@@ -65,6 +65,9 @@ type Querier interface {
 	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (Announcement, error)
 	CreateFeedback(ctx context.Context, arg CreateFeedbackParams) (Feedback, error)
 	CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, error)
+	// A guest: no email, no password. last_seen_at starts now, so a guest that
+	// never comes back is cleaned up from the day it was made.
+	CreateGuestUser(ctx context.Context, arg CreateGuestUserParams) (User, error)
 	// A replay of a create (the id is there) returns no row; the service reads
 	// the stored one.
 	CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error)
@@ -128,6 +131,8 @@ type Querier interface {
 	// Ending a paused session closes its pause first. A session that has ended
 	// is left alone (no row), so the first end wins even between two requests.
 	EndPracticeSession(ctx context.Context, arg EndPracticeSessionParams) (PracticeSession, error)
+	// A guest's session slides: each use pushes its end out again.
+	ExtendSession(ctx context.Context, arg ExtendSessionParams) error
 	// FindEqualGoal for a custom goal: the same text on the same trick.
 	FindEqualCustomGoal(ctx context.Context, arg FindEqualCustomGoalParams) (Goal, error)
 	// A live goal of the user's on a trick that asks for exactly this, so
@@ -164,7 +169,7 @@ type Querier interface {
 	GetTrickReview(ctx context.Context, arg GetTrickReviewParams) (TrickReview, error)
 	GetTrivia(ctx context.Context, id pgtype.UUID) (Trivia, error)
 	GetUpNextSession(ctx context.Context, userID pgtype.UUID) (PracticeSession, error)
-	GetUserByEmail(ctx context.Context, email string) (User, error)
+	GetUserByEmail(ctx context.Context, email pgtype.Text) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	GetUserSettings(ctx context.Context, userID pgtype.UUID) (UserSetting, error)
 	GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalStatsRow, error)
@@ -502,6 +507,8 @@ type Querier interface {
 	UpdateTrickName(ctx context.Context, arg UpdateTrickNameParams) (Trick, error)
 	// Edits an admin's fact; built-in ones are left to the data.
 	UpdateTrivia(ctx context.Context, arg UpdateTriviaParams) (Trivia, error)
+	// Makes a guest an account: nothing it owns moves.
+	UpgradeGuest(ctx context.Context, arg UpgradeGuestParams) (User, error)
 	// Adds a built-in fact, or brings it in line with the data. Counts only
 	// rows that actually changed.
 	UpsertBuiltinTrivia(ctx context.Context, arg UpsertBuiltinTriviaParams) (int64, error)

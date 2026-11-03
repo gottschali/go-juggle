@@ -25,3 +25,17 @@ WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '1 ho
 
 -- name: SetUserRoleByEmail :one
 UPDATE users SET role = $2, updated_at = now() WHERE email = $1 RETURNING *;
+
+-- name: CreateGuestUser :one
+-- A guest: no email, no password. last_seen_at starts now, so a guest that
+-- never comes back is cleaned up from the day it was made.
+INSERT INTO users (id, email, username, password_hash, is_system, is_guest, last_seen_at, created_at, updated_at)
+VALUES ($1, NULL, $2, NULL, false, true, now(), now(), now())
+RETURNING *;
+
+-- name: UpgradeGuest :one
+-- Makes a guest an account: nothing it owns moves.
+UPDATE users
+SET email = $2, username = $3, password_hash = $4, is_guest = false, updated_at = now()
+WHERE id = $1 AND is_guest
+RETURNING *;

@@ -234,12 +234,22 @@ type fakeAuthService struct {
 
 func (f fakeAuthService) Register(_ context.Context, email, username, _ string) (dbgen.User, string, error) {
 	f.record("Register", email, username)
-	return dbgen.User{ID: testUser, Email: email, Username: username}, "token", f.registerErr
+	return dbgen.User{ID: testUser, Email: pgtype.Text{String: email, Valid: true}, Username: username}, "token", f.registerErr
 }
 
 func (f fakeAuthService) Login(_ context.Context, email, _ string) (dbgen.User, string, error) {
 	f.record("Login", email)
-	return dbgen.User{ID: testUser, Email: email}, "token", f.loginErr
+	return dbgen.User{ID: testUser, Email: pgtype.Text{String: email, Valid: true}}, "token", f.loginErr
+}
+
+func (f fakeAuthService) CreateGuest(context.Context) (dbgen.User, string, error) {
+	f.record("CreateGuest")
+	return dbgen.User{ID: testUser, Username: "guest-abcd1234", IsGuest: true}, "guest-token", f.registerErr
+}
+
+func (f fakeAuthService) Upgrade(_ context.Context, _ string, _ pgtype.UUID, email, username, _ string) (dbgen.User, error) {
+	f.record("Upgrade", email, username)
+	return dbgen.User{ID: testUser, Email: pgtype.Text{String: email, Valid: true}, Username: username}, f.registerErr
 }
 
 func (f fakeAuthService) Logout(_ context.Context, token string) error {
@@ -289,6 +299,17 @@ func TestAuthRoutes(t *testing.T) {
 			status: http.StatusUnprocessableEntity, calls: []string{"Register a@example.com alice"}}, f: fakeAuthService{registerErr: service.ErrReservedUsername}},
 		{routeCase: routeCase{name: "registering fails", method: http.MethodPost, path: "/auth/register", body: register, noAuth: true,
 			status: http.StatusInternalServerError, calls: []string{"Register a@example.com alice"}}, f: fakeAuthService{registerErr: errBoom}},
+
+		{routeCase: routeCase{name: "starting as a guest", method: http.MethodPost, path: "/auth/guest", noAuth: true,
+			status: http.StatusOK, calls: []string{"CreateGuest"}}},
+		{routeCase: routeCase{name: "upgrading a guest", method: http.MethodPost, path: "/auth/upgrade", body: register,
+			status: http.StatusOK, calls: []string{"Upgrade a@example.com alice"}}},
+		{routeCase: routeCase{name: "upgrading, an email in use", method: http.MethodPost, path: "/auth/upgrade", body: register,
+			status: http.StatusConflict, calls: []string{"Upgrade a@example.com alice"}}, f: fakeAuthService{registerErr: service.ErrEmailTaken}},
+		{routeCase: routeCase{name: "upgrading an account that is no guest", method: http.MethodPost, path: "/auth/upgrade", body: register,
+			status: http.StatusConflict, calls: []string{"Upgrade a@example.com alice"}}, f: fakeAuthService{registerErr: service.ErrNotGuest}},
+		{routeCase: routeCase{name: "upgrading signed out", method: http.MethodPost, path: "/auth/upgrade", body: register, noAuth: true,
+			status: http.StatusUnauthorized}},
 
 		{routeCase: routeCase{name: "logging in", method: http.MethodPost, path: "/auth/login", body: login, noAuth: true,
 			status: http.StatusOK, calls: []string{"Login a@example.com"}}},

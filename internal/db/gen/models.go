@@ -1049,7 +1049,7 @@ type Trivia struct {
 
 type User struct {
 	ID           pgtype.UUID        `json:"id"`
-	Email        string             `json:"email"`
+	Email        pgtype.Text        `json:"email"`
 	PasswordHash pgtype.Text        `json:"password_hash"`
 	IsSystem     bool               `json:"is_system"`
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
@@ -1058,6 +1058,7 @@ type User struct {
 	Role         UserRole           `json:"role"`
 	BannedAt     pgtype.Timestamptz `json:"banned_at"`
 	LastSeenAt   pgtype.Timestamptz `json:"last_seen_at"`
+	IsGuest      bool               `json:"is_guest"`
 }
 
 type UserSetting struct {

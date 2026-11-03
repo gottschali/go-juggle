@@ -4,6 +4,10 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/gottschali/go-juggle/internal/must"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -80,11 +84,11 @@ func TestAuthService_PasswordlessAccountsCantLogIn(t *testing.T) {
 	// rather than treat a missing hash as a match.
 	user, err := q.CreateUser(ctx, dbgen.CreateUserParams{
 		ID:       newTestUUID(t),
-		Email:    "ada@example.test",
+		Email:    pgtype.Text{String: "ada@example.test", Valid: true},
 		Username: "adalovelace",
 	})
 	require.NoError(t, err, "CreateUser")
-	_, _, err = auth.Login(ctx, user.Email, "")
+	_, _, err = auth.Login(ctx, user.Email.String, "")
 	require.ErrorIs(t, err, ErrInvalidCredentials)
 }
 
@@ -117,4 +121,84 @@ func TestAuthService_Logout(t *testing.T) {
 	// Logging out an already-gone session should be a no-op, not an error:
 	// double-clicking a logout button shouldn't surface an error.
 	require.NoError(t, auth.Logout(ctx, token), "second Logout should be a no-op, got")
+}
+
+func TestAuthService_GuestLifecycle(t *testing.T) {
+	q, pool := newTestDB(t)
+	auth := NewAuthService(q)
+	lists := NewListService(q, pool)
+	settings := NewSettingsService(q)
+	ctx := context.Background()
+
+	guest, token, err := auth.CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+	assert.True(t, guest.IsGuest)
+	assert.False(t, guest.Email.Valid, "a guest has no email")
+	assert.False(t, guest.PasswordHash.Valid, "a guest has no password")
+	assert.True(t, strings.HasPrefix(guest.Username, "guest-"))
+	require.NoError(t, ValidateUsername(guest.Username), "a generated name fits the username format")
+
+	got, err := auth.Authenticate(ctx, token)
+	require.NoError(t, err, "a guest signs in by its token")
+	assert.Equal(t, guest.ID, got.ID)
+
+	// A guest keeps what is private to it, and may not share or publish.
+	_, err = lists.Create(ctx, guest.ID, newTestUUID(t), ListFields{Name: "mine", Visibility: dbgen.ListVisibilityPrivate})
+	require.NoError(t, err, "a private list")
+	_, err = lists.Create(ctx, guest.ID, newTestUUID(t), ListFields{Name: "shared", Visibility: dbgen.ListVisibilityPublic})
+	require.ErrorIs(t, err, ErrGuestNotAllowed)
+	yes := true
+	_, err = settings.Update(ctx, guest.ID, SettingsPatch{NewsEmails: &yes})
+	require.ErrorIs(t, err, ErrGuestNotAllowed)
+
+	// Making an account sets the credentials on the same user.
+	_, err = auth.Upgrade(ctx, token, guest.ID, "ada@example.test", "guest-taken", "correct horse")
+	require.NoError(t, err, "Upgrade")
+	user, token2, err := auth.Login(ctx, "ada@example.test", "correct horse")
+	require.NoError(t, err, "Login after Upgrade")
+	assert.Equal(t, guest.ID, user.ID, "nothing moves: the account is the guest's user")
+	assert.False(t, user.IsGuest)
+	assert.NotEmpty(t, token2)
+	_, err = lists.Create(ctx, guest.ID, newTestUUID(t), ListFields{Name: "public", Visibility: dbgen.ListVisibilityPublic})
+	require.NoError(t, err, "an account may publish")
+
+	_, err = auth.Upgrade(ctx, token, guest.ID, "other@example.test", "otherone", "correct horse")
+	require.ErrorIs(t, err, ErrNotGuest, "an account cannot be upgraded again")
+}
+
+func TestAuthService_GuestSessionSlides(t *testing.T) {
+	q := newTestQueries(t)
+	auth := NewAuthService(q)
+	ctx := context.Background()
+
+	_, token, err := auth.CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+	session := must.OK(q.GetSessionByTokenHash(ctx, hashToken(token)))(t, "session")
+	// Pretend it was last used long ago.
+	require.NoError(t, q.ExtendSession(ctx, dbgen.ExtendSessionParams{
+		ID: session.ID, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(24 * time.Hour), Valid: true},
+	}))
+	_, err = auth.Authenticate(ctx, token)
+	require.NoError(t, err, "Authenticate")
+	slid := must.OK(q.GetSessionByTokenHash(ctx, hashToken(token)))(t, "session")
+	assert.Greater(t, time.Until(slid.ExpiresAt.Time), 170*24*time.Hour, "a use pushes the end out again")
+}
+
+func TestAuthService_UpgradeRefusesTakenCredentials(t *testing.T) {
+	q := newTestQueries(t)
+	auth := NewAuthService(q)
+	ctx := context.Background()
+	_, _, err := auth.Register(ctx, "grace@example.test", "gracehopper", "correct horse")
+	require.NoError(t, err, "Register")
+	guest, token, err := auth.CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+
+	_, err = auth.Upgrade(ctx, token, guest.ID, "grace@example.test", "newname1", "correct horse")
+	require.ErrorIs(t, err, ErrEmailTaken)
+	_, err = auth.Upgrade(ctx, token, guest.ID, "new@example.test", "gracehopper", "correct horse")
+	require.ErrorIs(t, err, ErrUsernameTaken)
+	_, err = auth.Upgrade(ctx, token, guest.ID, "new@example.test", "newname1", "short")
+	require.ErrorIs(t, err, ErrWeakPassword)
+	still := must.OK(q.GetUserByID(ctx, guest.ID))(t, "guest")
+	assert.True(t, still.IsGuest, "a refused upgrade leaves the guest as it was")
 }

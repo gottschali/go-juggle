@@ -9,6 +9,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -34,7 +36,7 @@ func TestSeed(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, checksum(), stored, "checksum = %q, %v; want %q", stored, err, checksum())
 
-	system, err := q.GetUserByEmail(ctx, SystemEmail)
+	system, err := q.GetUserByEmail(ctx, pgtype.Text{String: SystemEmail, Valid: true})
 	require.NoError(t, err, "system account")
 	assert.True(t, system.IsSystem)
 	assert.False(t, system.PasswordHash.Valid)

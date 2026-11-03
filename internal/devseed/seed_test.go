@@ -5,6 +5,8 @@ import (
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -42,7 +44,7 @@ func TestRun(t *testing.T) {
 		assert.NotEqual(t, 0, n, "no rows seeded in %s", table)
 	}
 
-	dev, err := q.GetUserByEmail(ctx, TestUsers[0].Email)
+	dev, err := q.GetUserByEmail(ctx, pgtype.Text{String: TestUsers[0].Email, Valid: true})
 	require.NoError(t, err)
 	goals, err := q.ListGoalsByUser(ctx, dev.ID)
 	require.NoError(t, err)

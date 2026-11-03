@@ -11,15 +11,47 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createGuestUser = `-- name: CreateGuestUser :one
+INSERT INTO users (id, email, username, password_hash, is_system, is_guest, last_seen_at, created_at, updated_at)
+VALUES ($1, NULL, $2, NULL, false, true, now(), now(), now())
+RETURNING id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at, is_guest
+`
+
+type CreateGuestUserParams struct {
+	ID       pgtype.UUID `json:"id"`
+	Username string      `json:"username"`
+}
+
+// A guest: no email, no password. last_seen_at starts now, so a guest that
+// never comes back is cleaned up from the day it was made.
+func (q *Queries) CreateGuestUser(ctx context.Context, arg CreateGuestUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, createGuestUser, arg.ID, arg.Username)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.IsSystem,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Username,
+		&i.Role,
+		&i.BannedAt,
+		&i.LastSeenAt,
+		&i.IsGuest,
+	)
+	return i, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, email, username, password_hash, is_system, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, now(), now())
-RETURNING id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at
+RETURNING id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at, is_guest
 `
 
 type CreateUserParams struct {
 	ID           pgtype.UUID `json:"id"`
-	Email        string      `json:"email"`
+	Email        pgtype.Text `json:"email"`
 	Username     string      `json:"username"`
 	PasswordHash pgtype.Text `json:"password_hash"`
 	IsSystem     bool        `json:"is_system"`
@@ -45,6 +77,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Role,
 		&i.BannedAt,
 		&i.LastSeenAt,
+		&i.IsGuest,
 	)
 	return i, err
 }
@@ -59,10 +92,10 @@ func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at FROM users WHERE email = $1
+SELECT id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at, is_guest FROM users WHERE email = $1
 `
 
-func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
+func (q *Queries) GetUserByEmail(ctx context.Context, email pgtype.Text) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByEmail, email)
 	var i User
 	err := row.Scan(
@@ -76,12 +109,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.Role,
 		&i.BannedAt,
 		&i.LastSeenAt,
+		&i.IsGuest,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at FROM users WHERE id = $1
+SELECT id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at, is_guest FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error) {
@@ -98,6 +132,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 		&i.Role,
 		&i.BannedAt,
 		&i.LastSeenAt,
+		&i.IsGuest,
 	)
 	return i, err
 }
@@ -117,12 +152,12 @@ func (q *Queries) SetUserPassword(ctx context.Context, arg SetUserPasswordParams
 }
 
 const setUserRoleByEmail = `-- name: SetUserRoleByEmail :one
-UPDATE users SET role = $2, updated_at = now() WHERE email = $1 RETURNING id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at
+UPDATE users SET role = $2, updated_at = now() WHERE email = $1 RETURNING id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at, is_guest
 `
 
 type SetUserRoleByEmailParams struct {
-	Email string   `json:"email"`
-	Role  UserRole `json:"role"`
+	Email pgtype.Text `json:"email"`
+	Role  UserRole    `json:"role"`
 }
 
 func (q *Queries) SetUserRoleByEmail(ctx context.Context, arg SetUserRoleByEmailParams) (User, error) {
@@ -139,6 +174,7 @@ func (q *Queries) SetUserRoleByEmail(ctx context.Context, arg SetUserRoleByEmail
 		&i.Role,
 		&i.BannedAt,
 		&i.LastSeenAt,
+		&i.IsGuest,
 	)
 	return i, err
 }
@@ -152,6 +188,45 @@ WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '1 ho
 func (q *Queries) TouchUserLastSeen(ctx context.Context, id pgtype.UUID) error {
 	_, err := q.db.Exec(ctx, touchUserLastSeen, id)
 	return err
+}
+
+const upgradeGuest = `-- name: UpgradeGuest :one
+UPDATE users
+SET email = $2, username = $3, password_hash = $4, is_guest = false, updated_at = now()
+WHERE id = $1 AND is_guest
+RETURNING id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at, is_guest
+`
+
+type UpgradeGuestParams struct {
+	ID           pgtype.UUID `json:"id"`
+	Email        pgtype.Text `json:"email"`
+	Username     string      `json:"username"`
+	PasswordHash pgtype.Text `json:"password_hash"`
+}
+
+// Makes a guest an account: nothing it owns moves.
+func (q *Queries) UpgradeGuest(ctx context.Context, arg UpgradeGuestParams) (User, error) {
+	row := q.db.QueryRow(ctx, upgradeGuest,
+		arg.ID,
+		arg.Email,
+		arg.Username,
+		arg.PasswordHash,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.IsSystem,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Username,
+		&i.Role,
+		&i.BannedAt,
+		&i.LastSeenAt,
+		&i.IsGuest,
+	)
+	return i, err
 }
 
 const usernameTaken = `-- name: UsernameTaken :one

@@ -157,6 +157,11 @@ type ListEntry struct {
 
 // Create adds a list owned by owner.
 func (s *ListService) Create(ctx context.Context, owner, id pgtype.UUID, f ListFields) (dbgen.TrickList, error) {
+	if f.Visibility != dbgen.ListVisibilityPrivate {
+		if err := requireAccount(ctx, s.q, owner); err != nil {
+			return dbgen.TrickList{}, err
+		}
+	}
 	if icon := nonEmptyText(f.Icon); icon.Valid {
 		if err := checkIcon(icon.String); err != nil {
 			return dbgen.TrickList{}, err
@@ -381,6 +386,11 @@ func (s *ListService) Update(ctx context.Context, owner, id pgtype.UUID, p ListP
 		}
 	}
 	if p.Visibility != nil {
+		if *p.Visibility != dbgen.ListVisibilityPrivate {
+			if err := requireAccount(ctx, s.q, owner); err != nil {
+				return dbgen.TrickList{}, err
+			}
+		}
 		params.Visibility = *p.Visibility
 	}
 	updated, err := s.q.UpdateTrickList(ctx, params)

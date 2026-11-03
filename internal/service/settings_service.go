@@ -106,6 +106,11 @@ func (s *SettingsService) Update(ctx context.Context, user pgtype.UUID, p Settin
 		current.SnoozeDays = *p.SnoozeDays
 	}
 	if p.NewsEmails != nil {
+		if *p.NewsEmails {
+			if err := requireAccount(ctx, s.q, user); err != nil {
+				return Settings{}, err
+			}
+		}
 		current.NewsEmails = *p.NewsEmails
 	}
 	if p.TourCompleted != nil {
