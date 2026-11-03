@@ -19,7 +19,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { BackIcon, DeleteIcon, PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
 import { deletePlan, planQueries, reschedulePlan, startPlan } from '../api/plans'
-import { setSessionConstraints, updatePracticeSession } from '../api/practice'
+import { setSessionConstraints, updatePlanDetails } from '../api/practice'
 import type { Plan } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
 import { TrainingConstraints } from './TrainingConstraints'
@@ -95,7 +95,7 @@ function PlanDetailsEditor({ plan }: { plan: Plan }) {
   const [note, setNote] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: (fields: { location?: string; note?: string }) =>
-      updatePracticeSession(plan.id, fields),
+      updatePlanDetails(plan.id, fields),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: planQueries.all() })
     },

@@ -1,0 +1,183 @@
+import type { NewOutboxEntry, OutboxEntry, OutboxStore, SendResult } from './types'
+
+export interface OutboxOptions {
+  store: OutboxStore
+  /** Sends one entry; never throws, classifies the response instead. */
+  send: (entry: OutboxEntry) => Promise<SendResult>
+  /** The signed-in user (or guest); entries of anyone else wait. */
+  currentUser: () => string | null
+  /** Called after entries are added, sent, parked or discarded. */
+  onChange?: () => void
+  /** Called with the body the server answered, for an entry sent later than the user's action (not one `submit` waited on). */
+  onSent?: (entry: OutboxEntry, body: unknown) => void
+  now?: () => Date
+}
+
+/** A write the server refused in the attempt made right after the user acted. */
+export class RefusedError extends Error {
+  readonly status: number
+  constructor(status: number, detail: string) {
+    super(detail)
+    this.name = 'RefusedError'
+    this.status = status
+  }
+}
+
+/** The result of `submit`: what the server said, or that the write is queued for later. */
+export type Submitted = { sent: true; body: unknown } | { sent: false }
+
+/**
+ * Every practice write goes into the outbox first and is sent from there,
+ * in seq order, whether online or not (ADR 0004). A write the server
+ * refuses parks its group: later entries of the same session wait behind
+ * it, other groups go on. Flushing stops at a network error or a 401.
+ */
+export function createOutbox(options: OutboxOptions) {
+  const { store, send, currentUser, onChange, onSent, now = () => new Date() } = options
+  let flushing: Promise<void> | null = null
+  let again = false
+  /** The result of the entries sent in the current flush, for `submit`. */
+  const sentBodies = new Map<number, unknown>()
+  const refused = new Map<number, RefusedError>()
+  /** Entries a `submit` is waiting on: its caller refreshes what they change. */
+  const waiting = new Set<number>()
+  /** Set when a flush stopped on 401: entries wait until the user changes or signs in again. */
+  let authStopped = false
+
+  const changed = () => onChange?.()
+
+  async function runOnce(): Promise<void> {
+    const user = currentUser()
+    if (user === null) return
+    const entries = await store.all()
+    const blocked = new Set<string>()
+    for (const entry of entries) {
+      if (entry.state === 'parked') blocked.add(entry.group)
+    }
+    for (const entry of entries) {
+      if (entry.userId !== user || entry.state !== 'pending' || blocked.has(entry.group)) continue
+      const result = await send(entry)
+      if (result.kind === 'ok') {
+        sentBodies.set(entry.seq, result.body)
+        await store.remove(entry.seq)
+        if (!waiting.has(entry.seq)) onSent?.(entry, result.body)
+        changed()
+      } else if (result.kind === 'refused') {
+        if (result.status === 409 && entry.op !== 'session.create' && entry.op !== 'log.create') {
+          // A pause or resume of a session that already ended: obsolete.
+          await store.remove(entry.seq)
+        } else {
+          await store.put({
+            ...entry,
+            state: 'parked',
+            error: { status: result.status, detail: result.detail },
+          })
+          refused.set(entry.seq, new RefusedError(result.status, result.detail))
+          blocked.add(entry.group)
+        }
+        changed()
+      } else {
+        authStopped = result.kind === 'auth'
+        return
+      }
+    }
+    authStopped = false
+  }
+
+  /** Sends what can be sent. Calls overlap safely: a second call runs after the first. */
+  function flush(): Promise<void> {
+    if (flushing) {
+      again = true
+      return flushing
+    }
+    flushing = (async () => {
+      try {
+        do {
+          again = false
+          await runOnce()
+        } while (again)
+      } finally {
+        flushing = null
+      }
+    })()
+    return flushing
+  }
+
+  return {
+    flush,
+
+    /** Stores a write and tries to send it at once. */
+    async enqueue(entry: NewOutboxEntry): Promise<OutboxEntry> {
+      const stored = await store.add({
+        ...entry,
+        state: 'pending',
+        createdAt: now().toISOString(),
+      })
+      changed()
+      return stored
+    },
+
+    /**
+     * Enqueues a write and waits for the first attempt to send it. Online,
+     * that gives the server's answer. Offline it is `{ sent: false }`: the
+     * write is stored and goes out later. A refusal from the server in that
+     * first attempt is the user's own mistake to fix, so the entry is dropped
+     * and the error thrown, as a plain request would have.
+     */
+    async submit(entry: NewOutboxEntry): Promise<Submitted> {
+      const stored = await this.enqueue(entry)
+      waiting.add(stored.seq)
+      await flush()
+      waiting.delete(stored.seq)
+      const error = refused.get(stored.seq)
+      if (error) {
+        refused.delete(stored.seq)
+        await store.remove(stored.seq)
+        changed()
+        throw error
+      }
+      if (sentBodies.has(stored.seq)) {
+        const body = sentBodies.get(stored.seq)
+        sentBodies.delete(stored.seq)
+        return { sent: true, body }
+      }
+      return { sent: false }
+    },
+
+    /** Every entry, to show and to merge into what the server said. */
+    list: () => store.all(),
+
+    /** Tries a parked entry again, with the entries of its group behind it. */
+    async retry(seq: number): Promise<void> {
+      const entry = (await store.all()).find((e) => e.seq === seq)
+      if (!entry) return
+      await store.put({ ...entry, state: 'pending', error: undefined })
+      changed()
+      await flush()
+    },
+
+    /** Drops a parked entry; with `group`, its whole group, as a session's writes belong together. */
+    async discard(seq: number, wholeGroup = true): Promise<void> {
+      const all = await store.all()
+      const entry = all.find((e) => e.seq === seq)
+      if (!entry) return
+      for (const e of all) {
+        if (e.seq === seq || (wholeGroup && e.group === entry.group && e.userId === entry.userId)) {
+          await store.remove(e.seq)
+        }
+      }
+      changed()
+    },
+
+    /** Drops every entry of a user (logging out without keeping them). */
+    async discardUser(userId: string): Promise<void> {
+      for (const e of await store.all()) if (e.userId === userId) await store.remove(e.seq)
+      changed()
+    },
+
+    /** True once a flush stopped on a 401, until the user signs in again. */
+    needsSignIn: () => authStopped,
+  }
+}
+
+export type Outbox = ReturnType<typeof createOutbox>

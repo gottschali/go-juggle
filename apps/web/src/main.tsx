@@ -36,6 +36,7 @@ import { clearStaleWasmCaches } from './lib/appUpdate'
 import { reportMutationError } from './lib/notify'
 import { Toasts } from './components/lazyToasts'
 import { emitTourEvent } from './lib/tour'
+import { startPracticeOutbox } from './lib/outbox/setup'
 
 const queryClient = new QueryClient({
   mutationCache: new MutationCache({
@@ -60,6 +61,8 @@ const queryClient = new QueryClient({
     },
   },
 })
+
+startPracticeOutbox(queryClient)
 
 const baseUrl = import.meta.env.BASE_URL
 const routerBasename = baseUrl === '/' ? '/' : baseUrl.replace(/\/$/, '')
