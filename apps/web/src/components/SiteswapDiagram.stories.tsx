@@ -7,7 +7,7 @@ import {
   ladder741Full,
   ladderMultiplex,
   ladderSync,
-} from '../lib/ladderExamples'
+} from '../../.storybook/ladder-examples'
 import { cycleProblems } from '../lib/siteswapExplorer'
 import { SiteswapDiagram } from './SiteswapDiagram'
 
@@ -59,7 +59,11 @@ export const Sync: Story = {
   args: { model: ladderSync },
 }
 
-/** A multiplex pattern: a hand throws two props at once, from the same beat. */
+/**
+ * A multiplex pattern: a hand throws two props at once. The beat says how many
+ * props are there (2), and the throws leave and land a little apart so that
+ * both can be seen.
+ */
 export const Multiplex: Story = {
   args: { model: ladderMultiplex, colorBy: 'prop' },
 }

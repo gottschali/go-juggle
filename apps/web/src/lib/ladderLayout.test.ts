@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { draftLadder } from './ladderDraft'
+import { BEAT_WIDTH, layoutCircle, layoutLadder, MARGIN, stateAt } from './ladderLayout'
 import {
-  BEAT_WIDTH,
-  layoutCircle,
-  layoutLadder,
-  lineOf,
-  MARGIN,
-  stateAt,
-  xOfBeat,
-} from './ladderLayout'
-import { ladder531, ladder741Full, ladderMultiplex, ladderSync } from './ladderExamples'
+  ladder531,
+  ladder741Full,
+  ladderMultiplex,
+  ladderSync,
+} from '../../.storybook/ladder-examples'
+
+const xOfBeat = (beat: number) => MARGIN + beat * BEAT_WIDTH
 
 describe('layoutLadder', () => {
   it('puts every hand on one axis with one row per juggler', () => {
@@ -60,18 +59,25 @@ describe('layoutLadder', () => {
     const layout = layoutLadder(ladderMultiplex, 2)
     const together = layout.throws.filter((p) => p.throw.beat === 0 && p.throw.hand === 0)
     expect(together).toHaveLength(2)
-    // one node serves both
-    expect(layout.nodes.filter((n) => n.beat === 0 && n.line === 0)).toHaveLength(1)
+    // one node serves both, and says how many props it has
+    const nodes = layout.nodes.filter((n) => n.beat === 0 && n.line === 0)
+    expect(nodes).toHaveLength(1)
+    expect(nodes[0].props).toBe(2)
+    expect(nodes[0].throws).toHaveLength(2)
+    // but the two throws leave a little apart, so there are two to see
+    const [a, b] = together
+    expect(a.from.x).not.toBe(b.from.x)
+    expect(Math.abs(a.from.x - b.from.x)).toBeLessThan(BEAT_WIDTH / 2)
+  })
+
+  it('counts a single prop as one, so only a multiplex is marked', () => {
+    expect(layoutLadder(ladder531, 2).nodes.every((n) => n.props <= 1)).toBe(true)
+    expect(layoutLadder(ladderMultiplex, 2).nodes.some((n) => n.props > 1)).toBe(true)
   })
 
   it('draws a throw at the height it is animated to', () => {
     const layout = layoutLadder(ladder531, 1, { heightOf: (t) => t.height + 0.5 })
     expect(layout.throws[0].to.x).toBe(xOfBeat(5.5))
-  })
-
-  it('numbers the rows of several jugglers by hand', () => {
-    expect(lineOf(3, 2)).toBe(3)
-    expect(lineOf(3, 1)).toBe(1)
   })
 })
 
@@ -116,6 +122,13 @@ describe('layoutCircle', () => {
     expect(layout.throws[0].path.startsWith(`M ${at(0).x} ${at(0).y}`)).toBe(true)
     expect(layout.throws[0].path.endsWith(`${at(2).x} ${at(2).y}`)).toBe(true)
     expect(layout.throws[2].path.endsWith(`${at(0).x} ${at(0).y}`)).toBe(true)
+  })
+
+  it('writes every height thrown from a node of a multiplex', () => {
+    const layout = layoutCircle(ladderMultiplex, 1)
+    const first = layout.nodes.find((n) => n.beat === 0)!
+    expect(first.throws.map((t) => t.height).sort()).toEqual([3, 4])
+    expect(first.props).toBe(2)
   })
 
   it('draws a throw that lands where it left as a loop, with no arrow head', () => {

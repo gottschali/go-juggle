@@ -370,6 +370,20 @@ function LineDiagram({
                   >
                     ?
                   </text>
+                ) : n.props > 1 && !n.ghost ? (
+                  // a multiplex: how many props leave or land here
+                  <text
+                    aria-hidden="true"
+                    x={n.at.x}
+                    y={n.at.y + 3.5}
+                    textAnchor="middle"
+                    fontFamily={MONO}
+                    fontSize="10"
+                    fontWeight="700"
+                    fill={color}
+                  >
+                    {n.props}
+                  </text>
                 ) : null}
               </g>
             )
@@ -567,7 +581,7 @@ function CircleDiagram({
                 fontWeight="700"
                 fill={selected ? NODE_FILL : NODE_TEXT}
               >
-                {empty ? '?' : n.throw ? throwToChar(n.throw.height) : ''}
+                {empty ? '?' : n.throws.map((t) => throwToChar(t.height)).join('')}
               </text>
             ) : null}
             {n.line === outerRing && layout.nodes.length <= 24 ? (

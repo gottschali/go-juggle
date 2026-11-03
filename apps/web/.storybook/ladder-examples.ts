@@ -1,6 +1,7 @@
-// Ladders as the Go library returns them, for stories and tests that must not call it.
-// Regenerate by dumping NewLadder's JSON; they are the real thing, not drafts.
-import type { Ladder } from '../api/types'
+// Ladders as the Go library returns them, for the diagram's stories and tests
+// that must not call it. Regenerate by dumping NewLadder's JSON; they are the
+// real thing, not drafts.
+import type { Ladder } from '../src/api/types'
 
 export const ladder531: Ladder = {
   notation: '531',
