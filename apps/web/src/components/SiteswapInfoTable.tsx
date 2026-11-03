@@ -78,6 +78,14 @@ export function SiteswapInfoTable({
 
       {details ? (
         <>
+          {/* The usual way to write it, when this is another: a rotation (144
+              for 441), a repeat (531531 for 531), a sync pattern spelled out
+              ((4,2x)(2x,4) for (4,2x)*). */}
+          {info.normalized && info.normalized !== info.notation ? (
+            <Row label="Normalized" term="normalized">
+              <SiteswapLink pattern={info.normalized} />
+            </Row>
+          ) : null}
           {info.is_excited && info.entry ? (
             <Row label="Entry">
               <Text size="sm">{info.entry}</Text>
