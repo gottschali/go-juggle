@@ -558,6 +558,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ladder/{pattern}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a pattern's throws over some beats, with the prop and orbit of each */
+        get: operations["get-ladder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ladder/{pattern}/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Draw a pattern's ladder diagram as text */
+        get: operations["get-ladder-text"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lists": {
         parameters: {
             query?: never;
@@ -2694,6 +2728,43 @@ export interface components {
             Passing: boolean;
             Sync: boolean;
         };
+        Flight: {
+            /**
+             * Format: int64
+             * @description Beat the prop is thrown on, counted from the start of the pattern
+             */
+            beat: number;
+            /**
+             * Format: int64
+             * @description Hand that throws it. Each juggler has two, right (even) then left
+             */
+            hand: number;
+            /**
+             * Format: int64
+             * @description Beats until it lands
+             */
+            height: number;
+            /**
+             * Format: int64
+             * @description Which of the hand's throws on that beat, for a multiplex
+             */
+            index?: number;
+            /**
+             * Format: int64
+             * @description The site orbit of the throw
+             */
+            orbit: number;
+            /**
+             * Format: int64
+             * @description Which prop it is, 0 to props-1, in the order the props are caught from beat 0 on
+             */
+            prop: number;
+            /**
+             * Format: int64
+             * @description Hand that catches it
+             */
+            to: number;
+        };
         ForkListRequest: {
             /**
              * Format: uri
@@ -3022,6 +3093,61 @@ export interface components {
              * @description The trick the goal is on
              */
             trickId?: string;
+        };
+        Ladder: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/Ladder.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description How many beats the throws cover. A throw can land after them
+             * @example 6
+             */
+            beats: number;
+            /**
+             * Format: int64
+             * @description Beats until every prop is back in the slot it started in
+             * @example 18
+             */
+            full_period: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            jugglers: number;
+            /**
+             * @description The pattern as written
+             * @example 531
+             */
+            notation: string;
+            /**
+             * Format: int64
+             * @description How many site orbits there are, the Orbit of a throw counting from 0
+             * @example 2
+             */
+            orbits: number;
+            /**
+             * Format: int64
+             * @description The pattern's period in beats (a sync pair takes two)
+             * @example 3
+             */
+            period: number;
+            /**
+             * Format: int64
+             * @example 3
+             */
+            props: number;
+            /**
+             * Format: int64
+             * @description Beats until the hands are back where they started
+             * @example 6
+             */
+            span: number;
+            /** @description Every throw in those beats, by beat then hand */
+            throws: components["schemas"]["Flight"][];
         };
         LinkBody: {
             /**
@@ -5695,6 +5821,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Siteswap"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-ladder": {
+        parameters: {
+            query?: {
+                /** @description How long: period, full (the full period, until every prop is back in its hand), or a number of periods */
+                repeat?: string;
+                /** @description That many beats instead of repeat */
+                beats?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The siteswap pattern */
+                pattern: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ladder"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-ladder-text": {
+        parameters: {
+            query?: {
+                /** @description How long: period, full (the full period, until every prop is back in its hand), or a number of periods */
+                repeat?: string;
+                /** @description That many beats instead of repeat */
+                beats?: number;
+                /** @description Rows per juggler: 1 draws one axis with arcs, 2 a row for each hand */
+                hands?: number;
+                /** @description What to colour the throws by, with ANSI escapes */
+                color?: "none" | "orbit" | "prop" | "height";
+            };
+            header?: never;
+            path: {
+                /** @description The siteswap pattern */
+                pattern: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Content-Type"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
             /** @description Error */

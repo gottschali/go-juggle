@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { isCancelled } from '@gojuggle/siteswap-core'
-import { fetchGeneratedSiteswaps, fetchSiteswapInfo, streamGeneratedSiteswaps } from './siteswap'
+import {
+  fetchGeneratedSiteswaps,
+  fetchLadder,
+  fetchLadderText,
+  fetchSiteswapInfo,
+  streamGeneratedSiteswaps,
+} from './siteswap'
 import type { GeneratedSiteswap } from './types'
 
 // Sanity checks that the WASM-backed API fetchers return the same response
@@ -19,6 +25,29 @@ describe('siteswap API (WASM-backed)', () => {
     const info = await fetchSiteswapInfo('543')
     expect(info.valid).toBe(false)
     expect(info.error).toBeTruthy()
+  })
+
+  it('follows the props of a pattern over its full period', async () => {
+    const ladder = await fetchLadder('741', 'full')
+    expect(ladder.props).toBe(4)
+    expect(ladder.orbits).toBe(1)
+    expect(ladder.full_period).toBe(12)
+    expect(ladder.beats).toBe(12)
+    // 741: one site orbit, four props
+    expect(new Set(ladder.throws.map((t) => t.prop)).size).toBe(4)
+    expect(new Set(ladder.throws.map((t) => t.orbit)).size).toBe(1)
+  })
+
+  it('counts the ladder in beats or periods', async () => {
+    expect((await fetchLadder('531', 2)).beats).toBe(6)
+    expect((await fetchLadder('531', { beats: 20 })).beats).toBe(20)
+    await expect(fetchLadder('54', 'period')).rejects.toThrow()
+  })
+
+  it('draws the ladder as text', async () => {
+    const text = await fetchLadderText('531', 'period', { hands: 2 })
+    expect(text).toContain('●')
+    expect(text.split('\n').some((line) => line.startsWith('R'))).toBe(true)
   })
 
   it('generates siteswaps locally', async () => {

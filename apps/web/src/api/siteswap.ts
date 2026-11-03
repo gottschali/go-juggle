@@ -6,6 +6,7 @@ import type {
   GeneratedSiteswap,
   GenerateResult,
   GenerateSummary,
+  Ladder,
   SiteswapInfo,
 } from './types'
 import { makeEdgeId, type StateGraphData } from '../lib/siteswapStateGraph'
@@ -27,6 +28,29 @@ export const fetchDiagramGrid = async (props: number, height: number): Promise<D
 
 export const fetchDiagramPath = async (pattern: string, height: number): Promise<DiagramPath> =>
   callGo((api) => api.diagramPath(pattern, height.toString()))
+
+/** How long a ladder runs: a number of periods, the full period, or an exact count of beats. */
+export type LadderRepeat = number | 'period' | 'full' | { beats: number }
+
+const ladderArgs = (repeat: LadderRepeat): [string, string] =>
+  typeof repeat === 'object' ? ['period', String(repeat.beats)] : [String(repeat), '0']
+
+/** Every throw of a pattern's props over some beats, for the ladder diagrams. */
+export const fetchLadder = async (pattern: string, repeat: LadderRepeat): Promise<Ladder> =>
+  callGo((api) => api.ladder(pattern, ...ladderArgs(repeat)))
+
+export interface LadderTextOptions {
+  /** Rows per juggler: 1 draws one axis with arcs, 2 a row for each hand. */
+  hands: 1 | 2
+}
+
+/** The ladder drawn as plain text, to copy or print. */
+export const fetchLadderText = async (
+  pattern: string,
+  repeat: LadderRepeat,
+  { hands }: LadderTextOptions,
+): Promise<string> =>
+  callGo((api) => api.ladderText(pattern, ...ladderArgs(repeat), String(hands), ''))
 
 export interface GenerateParams {
   props: number
@@ -163,6 +187,18 @@ export const siteswapQueries = {
     queryOptions({
       queryKey: [...key, 'graph', props, height, multiplex],
       queryFn: () => fetchGraphJSON(props, height, multiplex),
+    }),
+  /** Every throw of a pattern over some beats, with its prop and orbit. */
+  ladder: (pattern: string, repeat: LadderRepeat) =>
+    queryOptions({
+      queryKey: [...key, 'ladder', pattern, repeat],
+      queryFn: () => fetchLadder(pattern, repeat),
+    }),
+  /** The ladder as plain text. */
+  ladderText: (pattern: string, repeat: LadderRepeat, options: LadderTextOptions) =>
+    queryOptions({
+      queryKey: [...key, 'ladder-text', pattern, repeat, options.hands],
+      queryFn: () => fetchLadderText(pattern, repeat, options),
     }),
   /** Just the states one pattern walks through. */
   patternGraph: (pattern: string) =>

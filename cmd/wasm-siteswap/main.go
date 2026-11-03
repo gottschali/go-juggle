@@ -10,6 +10,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"syscall/js"
 
 	"github.com/gottschali/go-juggle/cmd/wasm-siteswap/wasmapi"
@@ -112,6 +113,31 @@ var handlers = map[string]func(args []js.Value) any{
 	// states and throws.
 	"patternGraph": func(args []js.Value) any {
 		res, err := svc.MakeGraphForPatternJSON(args[0].String(), false)
+		return result(res, err)
+	},
+
+	// ladder(pattern, repeat, beats) is the pattern's throws over some beats;
+	// beats is a number as a string, "0" for as long as repeat says.
+	"ladder": func(args []js.Value) any {
+		beats, err := strconv.Atoi(args[2].String())
+		if err != nil {
+			return result(nil, fmt.Errorf("invalid beats: %s", args[2].String()))
+		}
+		res, err := svc.MakeLadder(args[0].String(), args[1].String(), beats)
+		return result(res, err)
+	},
+
+	// ladderText(pattern, repeat, beats, hands, color) is the same drawn as text.
+	"ladderText": func(args []js.Value) any {
+		beats, err := strconv.Atoi(args[2].String())
+		if err != nil {
+			return result(nil, fmt.Errorf("invalid beats: %s", args[2].String()))
+		}
+		hands, err := strconv.Atoi(args[3].String())
+		if err != nil {
+			return result(nil, fmt.Errorf("invalid hands: %s", args[3].String()))
+		}
+		res, err := svc.MakeLadderText(args[0].String(), args[1].String(), beats, hands, args[4].String())
 		return result(res, err)
 	},
 }

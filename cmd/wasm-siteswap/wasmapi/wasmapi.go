@@ -22,6 +22,10 @@ var Functions = map[string]string{
 	// patternGraph is a pattern's own states and throws: the condensed
 	// state graph, without enumerating the whole (possibly huge) graph.
 	"patternGraph": "MakeGraphForPatternJSON",
+	// ladder is every throw of every prop over some beats, ladderText the
+	// same drawn as text, for copying.
+	"ladder":     "MakeLadder",
+	"ladderText": "MakeLadderText",
 }
 
 // ServerOnly lists the SiteswapService methods deliberately not exposed to

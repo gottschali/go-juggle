@@ -120,6 +120,37 @@ func (s *SiteswapService) MakeDiagramPath(pattern, height string) (*siteswap.Dia
 	return path, nil
 }
 
+// MakeLadder returns a pattern's ladder: every throw of every prop over some
+// beats. repeat is "period" (or empty), "full" for the full period, or a
+// number of periods; beats, when positive, says how many beats instead.
+// It is what the ladder diagrams are drawn from.
+func (s *SiteswapService) MakeLadder(pattern, repeat string, beats int) (*siteswap.Ladder, error) {
+	length, err := siteswap.ParseLadderLength(repeat, beats)
+	if err != nil {
+		return nil, err
+	}
+	l, err := siteswap.NewLadder(pattern, length)
+	if err != nil {
+		return nil, fmt.Errorf("invalid pattern: %w", err)
+	}
+	return l, nil
+}
+
+// MakeLadderText draws a pattern's ladder as text, to print or copy:
+// hands is the rows per juggler (1 or 2, 0 for 2) and color what the throws
+// are coloured by with ANSI escapes (orbit, prop, height; empty for none).
+func (s *SiteswapService) MakeLadderText(pattern, repeat string, beats, hands int, color string) (string, error) {
+	style, err := siteswap.ParseLadderText(hands, color)
+	if err != nil {
+		return "", err
+	}
+	l, err := s.MakeLadder(pattern, repeat, beats)
+	if err != nil {
+		return "", err
+	}
+	return l.Text(style), nil
+}
+
 // MakeGraphSVG generates a siteswap state diagram as SVG
 func (s *SiteswapService) MakeGraphSVG(
 	ctx context.Context, pattern, props, height, multiplex string, compress bool,
