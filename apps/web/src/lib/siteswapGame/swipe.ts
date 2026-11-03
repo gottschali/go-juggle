@@ -18,7 +18,16 @@ interface SwipeOptions {
   /** The hand that throws on this beat: 0 on the right, 1 on the left. */
   hand: 0 | 1
   maxHeight: number
+  /**
+   * The throws the state allows, when only those can be keyed (the easiest
+   * hints). A swipe then resolves to the nearest of them, so a short flick
+   * for a 1 is never read as a throw that is refused.
+   */
+  valid?: number[]
 }
+
+/** The shortest swipe, in throw heights, that counts as a throw at all. */
+const MIN_SWIPE = 0.25
 
 /**
  * Half the width of the neutral middle zone, as a fraction of the stage's
@@ -65,16 +74,23 @@ export function swipeHeight({
   unit,
   hand,
   maxHeight,
+  valid,
 }: SwipeOptions): number | null {
   if (regionOf(start, width, hand) === 'other') return null
   const up = (start.y - end.y) / unit
-  if (up < 0.5) return null
+  if (up < MIN_SWIPE) return null
 
-  const raw = Math.min(Math.max(Math.round(up), 1), maxHeight)
   const region = regionOf(end, width, hand)
-  if (region === 'middle') return raw
-  if (raw % 2 === (region === 'other' ? 1 : 0)) return raw
-  const candidates = [raw - 1, raw + 1].filter((h) => h >= 1 && h <= maxHeight)
+  const pool = (valid ?? Array.from({ length: maxHeight }, (_, i) => i + 1)).filter(
+    (h) => h >= 1 && h <= maxHeight,
+  )
+  // Ending on the own side is an even throw, across an odd one, in the middle either.
+  const onSide =
+    region === 'middle' ? pool : pool.filter((h) => h % 2 === (region === 'other' ? 1 : 0))
+  const candidates = onSide.length > 0 ? onSide : valid ? pool : []
   if (candidates.length === 0) return null
-  return candidates.reduce((best, h) => (Math.abs(h - up) < Math.abs(best - up) ? h : best))
+  // The nearest height; on a tie, the lower.
+  return [...candidates]
+    .sort((a, b) => a - b)
+    .reduce((best, h) => (Math.abs(h - up) < Math.abs(best - up) ? h : best))
 }
