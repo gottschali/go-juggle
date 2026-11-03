@@ -44,6 +44,7 @@ export function GuestMarker({ user }: { user: User }) {
               }
               onClick={() => {
                 setDismissedAt(Date.now())
+                // A controlled popover's target does not toggle it by itself.
                 setPanel((o) => !o)
               }}
             >

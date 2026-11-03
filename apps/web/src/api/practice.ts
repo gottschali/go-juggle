@@ -1,7 +1,7 @@
 import { queryOptions, infiniteQueryOptions } from '@tanstack/react-query'
 import type { HandSide } from '../lib/handSide'
 import type { NewOutboxEntry } from '../lib/outbox/types'
-import { localLog, localSession } from '../lib/outbox/apply'
+import { createdId, localLog, localSession } from '../lib/outbox/apply'
 import { practiceOutbox } from '../lib/outbox/instance'
 import { apiClient } from './client'
 import type {
@@ -27,7 +27,7 @@ const currentUserId = (): string => {
  */
 const logGroup = async (logId: string): Promise<string> => {
   const create = (await practiceOutbox.list()).find(
-    (e) => e.op === 'log.create' && (e.body as { id?: string }).id === logId,
+    (e) => e.op === 'log.create' && createdId(e) === logId,
   )
   return create?.group ?? logId
 }
@@ -279,6 +279,9 @@ export const practiceQueries = {
       queryKey: [...key, 'sessions', sessionId, 'logs'],
       queryFn: () => fetchSessionLogs(sessionId),
     }),
+  /** Whether a query key is one session's logs: `[practice, sessions, <id>, logs]`. */
+  isSessionLogsKey: (queryKey: readonly unknown[]) =>
+    queryKey.length === 4 && queryKey[1] === 'sessions' && queryKey[3] === 'logs',
   /** Every read of the whole-account log feed, page size and window alike. */
   allLogs: () => [...key, 'logs'],
   /** The newest logs first, a page at a time. */

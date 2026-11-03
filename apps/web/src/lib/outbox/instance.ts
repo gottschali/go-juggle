@@ -39,10 +39,9 @@ export async function sendEntry(entry: OutboxEntry): Promise<SendResult> {
 /** Provided at startup: the signed-in user's id and what to refresh after a sync. */
 const hooks: {
   currentUser: () => string | null
-  onChange: () => void
   onSent: (entry: OutboxEntry) => void
   onAnswered: (entry: OutboxEntry, body: unknown) => void
-} = { currentUser: () => null, onChange: () => {}, onSent: () => {}, onAnswered: () => {} }
+} = { currentUser: () => null, onSent: () => {}, onAnswered: () => {} }
 
 export function configureOutbox(config: Partial<typeof hooks>) {
   Object.assign(hooks, config)
@@ -71,16 +70,19 @@ const outbox = createOutbox({
   exclusive,
   send: sendEntry,
   currentUser: () => hooks.currentUser(),
-  onChange: () => {
-    hooks.onChange()
-    void refreshSnapshot()
-  },
+  onChange: () => void refreshSnapshot(),
   onSent: (entry) => hooks.onSent(entry),
   onAnswered: (entry, body) => hooks.onAnswered(entry, body),
 })
 
+/** Counts refreshes, so a slow read cannot overwrite the result of a newer one. */
+let latestRefresh = 0
+
 async function refreshSnapshot() {
-  snapshot = { entries: await outbox.list(), needsSignIn: outbox.needsSignIn() }
+  const mine = ++latestRefresh
+  const entries = await outbox.list()
+  if (mine !== latestRefresh) return
+  snapshot = { entries, needsSignIn: outbox.needsSignIn() }
   listeners.forEach((listener) => listener())
 }
 
@@ -94,13 +96,19 @@ export const subscribeOutbox = (listener: () => void) => {
 }
 void refreshSnapshot()
 
-/** Asks the browser not to evict the outbox's IndexedDB under storage pressure. */
+let askedForStorage = false
+
+/** Asks the browser, once, not to evict the outbox's IndexedDB under storage pressure. */
 const keepStorage = () => {
+  if (askedForStorage) return
+  askedForStorage = true
   void navigator.storage?.persist?.()
 }
 
+/** The practice writes' outbox: `submit` and `enqueue` also ask for persistent storage. */
 export const practiceOutbox = {
   ...outbox,
+  currentUser: () => hooks.currentUser(),
   async enqueue(entry: Parameters<typeof outbox.enqueue>[0]) {
     keepStorage()
     return outbox.enqueue(entry)
@@ -109,8 +117,6 @@ export const practiceOutbox = {
     keepStorage()
     return outbox.submit(entry)
   },
-
-  currentUser: () => hooks.currentUser(),
 }
 
 const BACKOFF_START_MS = 5_000
