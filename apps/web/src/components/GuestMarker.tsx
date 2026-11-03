@@ -5,6 +5,7 @@ import { statsQueries } from '../api/stats'
 import type { User } from '../api/types'
 import { GuestIcon } from '../icons'
 import { reminderDue } from '../lib/guestReminder'
+import { MergeGuestForm } from './MergeGuestForm'
 import { UpgradeForm } from './UpgradeForm'
 
 /**
@@ -16,6 +17,7 @@ import { UpgradeForm } from './UpgradeForm'
  */
 export function GuestMarker({ user }: { user: User }) {
   const [opened, { open, close }] = useDisclosure(false)
+  const [loggingIn, { open: openLogin, close: closeLogin }] = useDisclosure(false)
   const summary = useQuery({ ...statsQueries.summary(), enabled: user.isGuest })
   const [dismissedAt, setDismissedAt] = useLocalStorage<number | null>({
     key: 'gojuggle.guestReminderDismissedAt',
@@ -50,12 +52,18 @@ export function GuestMarker({ user }: { user: User }) {
               <Button size="xs" onClick={open}>
                 Keep your practice: add an email
               </Button>
+              <Button size="xs" variant="subtle" onClick={openLogin}>
+                I already have an account
+              </Button>
             </Stack>
           </Popover.Dropdown>
         </Popover>
       </Indicator>
       <Modal opened={opened} onClose={close} title="Keep your practice">
         <UpgradeForm onDone={close} />
+      </Modal>
+      <Modal opened={loggingIn} onClose={closeLogin} title="Log in">
+        <MergeGuestForm onDone={closeLogin} />
       </Modal>
     </>
   )

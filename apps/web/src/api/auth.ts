@@ -26,6 +26,13 @@ export const upgradeGuest = async (input: {
   newsEmails?: boolean
 }): Promise<User> => apiClient.post('auth/upgrade', { json: input }).json<User>()
 
+/** Logs the signed-in guest into an existing account, keeping what the guest made or dropping it. */
+export const mergeGuest = async (input: {
+  email: string
+  password: string
+  keep: boolean
+}): Promise<User> => apiClient.post('auth/merge-guest', { json: input }).json<User>()
+
 export const register = async (input: {
   email: string
   username: string

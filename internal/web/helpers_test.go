@@ -57,10 +57,13 @@ var errBoom = errors.New("boom")
 type fakeAuth struct{}
 
 func (fakeAuth) Authenticate(_ context.Context, token string) (dbgen.User, error) {
-	if token != "valid" {
-		return dbgen.User{}, errors.New("no such session")
+	switch token {
+	case "valid":
+		return dbgen.User{ID: testUser}, nil
+	case "guest":
+		return dbgen.User{ID: testUser, IsGuest: true}, nil
 	}
-	return dbgen.User{ID: testUser}, nil
+	return dbgen.User{}, errors.New("no such session")
 }
 
 // newTestAPI is an API for register to add routes to. It is routed by

@@ -75,8 +75,14 @@ type authService interface {
 	Upgrade(ctx context.Context, token string, guest pgtype.UUID, email, username, password string) (dbgen.User, string, error)
 }
 
+// guestMerger is what the auth routes need of service.GuestMergeService.
+type guestMerger interface {
+	Adopt(ctx context.Context, guest, account pgtype.UUID) error
+	Discard(ctx context.Context, guest pgtype.UUID) error
+}
+
 // registerAuthRoutes registers the email/password auth endpoints.
-func registerAuthRoutes(api huma.API, auth authService, settings settingsService) {
+func registerAuthRoutes(api huma.API, auth authService, settings settingsService, guests guestMerger) {
 	api = tagged(api, "Auth")
 
 	huma.Register(api, huma.Operation{
@@ -171,6 +177,44 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 			}
 		}
 		return loginResponse(user, newToken, service.SessionTTL), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "merge-guest",
+		Method:      http.MethodPost,
+		Path:        "/auth/merge-guest",
+		Summary:     "Log a guest into an existing account",
+		Description: "Logs the signed-in guest into an existing account. With `keep`, everything the guest made moves to the account (a trick both have becomes one, the account's settings stay); without it the guest's data is dropped. Either way the guest is gone and the response signs in the account.",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		Body struct {
+			Email    string `json:"email" format:"email" doc:"Account email"`
+			Password string `json:"password" doc:"Account password"`
+			Keep     bool   `json:"keep" doc:"Move what the guest made to the account, rather than dropping it"`
+		}
+	}) (*loginOutput, error) {
+		guest := currentUser(ctx)
+		if !guest.IsGuest {
+			return nil, huma.Error409Conflict("this account is not a guest")
+		}
+		user, token, err := auth.Login(ctx, input.Body.Email, input.Body.Password)
+		switch {
+		case errors.Is(err, service.ErrInvalidCredentials):
+			return nil, huma.Error401Unauthorized("invalid email or password")
+		case errors.Is(err, service.ErrBanned):
+			return nil, huma.Error403Forbidden("this account has been suspended")
+		case err != nil:
+			return nil, huma.Error500InternalServerError("failed to log in", err)
+		}
+		if input.Body.Keep {
+			err = guests.Adopt(ctx, guest.ID, user.ID)
+		} else {
+			err = guests.Discard(ctx, guest.ID)
+		}
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to merge the guest", err)
+		}
+		return loginResponse(user, token, service.SessionTTL), nil
 	})
 
 	huma.Register(api, huma.Operation{

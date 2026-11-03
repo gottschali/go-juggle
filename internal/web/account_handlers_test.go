@@ -252,6 +252,16 @@ func (f fakeAuthService) Upgrade(_ context.Context, _ string, _ pgtype.UUID, ema
 	return dbgen.User{ID: testUser, Email: pgtype.Text{String: email, Valid: true}, Username: username}, "account-token", f.registerErr
 }
 
+func (f fakeAuthService) Adopt(_ context.Context, _, _ pgtype.UUID) error {
+	f.record("Adopt")
+	return f.registerErr
+}
+
+func (f fakeAuthService) Discard(_ context.Context, _ pgtype.UUID) error {
+	f.record("Discard")
+	return f.registerErr
+}
+
 func (f fakeAuthService) Logout(_ context.Context, token string) error {
 	f.record("Logout", token)
 	return f.logoutErr
@@ -259,7 +269,7 @@ func (f fakeAuthService) Logout(_ context.Context, token string) error {
 
 func newAuthAPI(t *testing.T, f fakeAuthService) humatest.TestAPI {
 	return newTestAPI(t, func(api huma.API) {
-		registerAuthRoutes(api, f, fakeSettings{f.fakeAccount})
+		registerAuthRoutes(api, f, fakeSettings{f.fakeAccount}, f)
 	})
 }
 

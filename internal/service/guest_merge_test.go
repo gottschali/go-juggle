@@ -1,0 +1,95 @@
+package service
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/must"
+)
+
+func TestGuestMergeService_AdoptMovesWhatTheGuestMade(t *testing.T) {
+	q, pool := newTestDB(t)
+	auth := NewAuthService(q)
+	tricks := NewTrickService(q, pool)
+	sessions := NewPracticeSessionService(pool, q)
+	logs := NewPracticeLogService(q)
+	lists := NewListService(q, pool)
+	merge := NewGuestMergeService(q, pool, tricks)
+	ctx := context.Background()
+
+	account := createTestUser(t, q)
+	guest, _, err := auth.CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+
+	// The guest's practice: a trick of its own, a list, a session with a log.
+	own := must.OK(tricks.Create(ctx, guest.ID, newTestUUID(t), named("guest only")))(t, "guest trick")
+	must.OK(lists.Create(ctx, guest.ID, newTestUUID(t), ListFields{Name: "warmup", Visibility: dbgen.ListVisibilityPrivate}))(t, "guest list")
+	session := must.OK(sessions.Create(ctx, guest.ID, newTestUUID(t), time.Now().Add(-time.Hour), nil, nil))(t, "guest session")
+	value := 30.0
+	must.OK(logs.Create(ctx, guest.ID, CreateLogParams{
+		ID: newTestUUID(t), SessionID: session.ID, TrickID: own.ID, Metric: dbgen.MetricCatches,
+		Grain: dbgen.GrainObservation, Attempts: 1, SumValue: &value, MaxValue: &value, MinValue: &value,
+		PerformedAt: time.Now(),
+	}))(t, "guest log")
+	// And a trick the account has too, with a log on each side.
+	shared := must.OK(tricks.Create(ctx, account.ID, newTestUUID(t), named("cascade")))(t, "account trick")
+	guestShared := must.OK(tricks.Create(ctx, guest.ID, newTestUUID(t), named("cascade")))(t, "guest's same trick")
+	must.OK(logs.Create(ctx, guest.ID, CreateLogParams{
+		ID: newTestUUID(t), SessionID: session.ID, TrickID: guestShared.ID, Metric: dbgen.MetricCatches,
+		Grain: dbgen.GrainObservation, Attempts: 1, SumValue: &value, MaxValue: &value, MinValue: &value,
+		PerformedAt: time.Now(),
+	}))(t, "guest log on the shared trick")
+
+	require.NoError(t, merge.Adopt(ctx, guest.ID, account.ID), "Adopt")
+
+	_, err = q.GetUserByID(ctx, guest.ID)
+	require.Error(t, err, "the guest is gone")
+	accountTricks := must.OK(tricks.List(ctx, account.ID))(t, "List")
+	names := map[string]int{}
+	for _, tr := range accountTricks {
+		names[tr.Name.String]++
+	}
+	assert.Equal(t, 1, names["guest only"], "the guest's own trick came over")
+	assert.Equal(t, 1, names["cascade"], "the same trick became one")
+	got := must.OK(sessions.List(ctx, account.ID))(t, "sessions")
+	require.Len(t, got, 1, "the session came over")
+	moved := must.OK(logs.ListBySession(ctx, account.ID, session.ID))(t, "logs")
+	assert.Len(t, moved, 2, "both logs are in the session, the shared trick's now on the account's trick")
+	for _, l := range moved {
+		assert.NotEqual(t, guestShared.ID, l.TrickID, "no log is left on the folded trick")
+	}
+	_ = shared
+	libs := must.OK(lists.Library(ctx, account.ID))(t, "library")
+	found := false
+	for _, l := range libs {
+		found = found || l.Name == "warmup"
+	}
+	assert.True(t, found, "the list came over")
+}
+
+func TestGuestMergeService_AdoptKeepsTheAccountsOwnWhereOnlyOneCanStay(t *testing.T) {
+	q, pool := newTestDB(t)
+	auth := NewAuthService(q)
+	settings := NewSettingsService(q)
+	merge := NewGuestMergeService(q, pool, NewTrickService(q, pool))
+	ctx := context.Background()
+
+	account := createTestUser(t, q)
+	guest, _, err := auth.CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+	days := int32(7)
+	must.OK(settings.Update(ctx, account.ID, SettingsPatch{SnoozeDays: &days}))(t, "account settings")
+	other := int32(2)
+	must.OK(settings.Update(ctx, guest.ID, SettingsPatch{SnoozeDays: &other}))(t, "guest settings")
+
+	require.NoError(t, merge.Adopt(ctx, guest.ID, account.ID), "Adopt")
+	got := must.OK(settings.Get(ctx, account.ID))(t, "settings")
+	assert.EqualValues(t, 7, got.SnoozeDays, "the account's settings win")
+
+	require.ErrorIs(t, merge.Adopt(ctx, account.ID, account.ID), ErrGuestMergeSelf)
+}

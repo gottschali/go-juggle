@@ -205,6 +205,15 @@ export function createOutbox(options: OutboxOptions) {
       changed()
     },
 
+    /** Hands a user's entries to another: a guest that logged into an account, whose practice moved there. */
+    async reassignUser(from: string, to: string): Promise<void> {
+      for (const e of await store.all()) {
+        if (e.userId === from) await store.put({ ...e, userId: to })
+      }
+      changed()
+      await flush()
+    },
+
     /** Drops every entry of a user (logging out without keeping them). */
     async discardUser(userId: string): Promise<void> {
       for (const e of await store.all()) if (e.userId === userId) await store.remove(e.seq)

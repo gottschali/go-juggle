@@ -98,7 +98,7 @@ func NewHandler(deps Deps) http.Handler {
 		plans := service.NewPlanService(deps.DB, deps.Queries, tricks)
 		settings := service.NewSettingsService(deps.Queries)
 
-		registerAuthRoutes(api, auth, settings)
+		registerAuthRoutes(api, auth, settings, service.NewGuestMergeService(deps.Queries, deps.DB, tricks))
 		registerTrickRoutes(api, tricks, lists, auth)
 		registerListRoutes(api, lists, tricks, auth)
 		registerTagRoutes(api, service.NewTagService(deps.Queries), auth)
