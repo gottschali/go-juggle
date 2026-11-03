@@ -93,3 +93,45 @@ func TestGuestMergeService_AdoptKeepsTheAccountsOwnWhereOnlyOneCanStay(t *testin
 
 	require.ErrorIs(t, merge.Adopt(ctx, account.ID, account.ID), ErrGuestMergeSelf)
 }
+
+func TestGuestMergeService_AdoptWhenBothKeepRowsOnATrickNeitherOwns(t *testing.T) {
+	q, pool := newTestDB(t)
+	auth := NewAuthService(q)
+	tricks := NewTrickService(q, pool)
+	tags := NewTagService(q)
+	merge := NewGuestMergeService(q, pool, tricks)
+	ctx := context.Background()
+
+	owner := createTestUser(t, q)
+	account := createTestUser(t, q)
+	guest, _, err := auth.CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+	// A trick of a third user that both read (like a built-in one), snoozed by both.
+	shared := must.OK(tricks.Create(ctx, owner.ID, newTestUUID(t), named("someone else's")))(t, "trick")
+	for _, user := range []dbgen.User{account, guest} {
+		_, err := q.SnoozeTrick(ctx, dbgen.SnoozeTrickParams{
+			UserID: user.ID, TrickID: shared.ID,
+			DueAt:     requiredTimestamptz(time.Now().Add(24 * time.Hour)),
+			CreatedAt: requiredTimestamptz(time.Now()),
+		})
+		require.NoError(t, err, "snooze")
+	}
+	// A tag name both have, merged twice: the second merge's rename must not collide with the first's.
+	for range 2 {
+		g, _, err := auth.CreateGuest(ctx)
+		require.NoError(t, err, "CreateGuest")
+		for _, owner := range []dbgen.User{account, g} {
+			_, err := tags.Create(ctx, owner.ID, newTestUUID(t), "warm-up", nil)
+			if owner.ID == account.ID && err != nil {
+				continue // the account has it from the first round
+			}
+			require.NoError(t, err, "tag")
+		}
+		require.NoError(t, merge.Adopt(ctx, g.ID, account.ID), "Adopt with a tag name in common")
+	}
+	require.NoError(t, merge.Adopt(ctx, guest.ID, account.ID), "Adopt with a snooze in common")
+
+	var n int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM trick_review WHERE user_id = $1`, account.ID).Scan(&n))
+	assert.Equal(t, 1, n, "the account's snooze stays, the guest's is dropped")
+}

@@ -54,6 +54,19 @@ func (s *GuestMergeService) Adopt(ctx context.Context, guest, account pgtype.UUI
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// One merge of a guest at a time: a second, double-submitted request
+	// waits here, then finds no guest.
+	var isGuest bool
+	if err := tx.QueryRow(ctx, `SELECT is_guest FROM users WHERE id = $1 FOR UPDATE`, guest).Scan(&isGuest); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotGuest
+		}
+		return fmt.Errorf("guest merge: lock guest: %w", err)
+	}
+	if !isGuest {
+		return ErrNotGuest
+	}
+
 	if pairs, err = s.stepAside(ctx, tx, guest, account); err != nil {
 		return err
 	}
@@ -104,10 +117,24 @@ func (s *GuestMergeService) stepAside(ctx context.Context, tx pgx.Tx, guest, acc
 		}
 	}
 	for _, stmt := range []string{
-		`UPDATE tags SET name = name || ' (guest)' WHERE owner_id = $1 AND deleted_at IS NULL
+		// The row's own id in the suffix, so a second merge's "(guest)" is another name.
+		`UPDATE tags SET name = name || ' (guest ' || left(id::text, 4) || ')' WHERE owner_id = $1 AND deleted_at IS NULL
 		   AND name IN (SELECT name FROM tags WHERE owner_id = $2 AND deleted_at IS NULL)`,
-		`UPDATE practice_template SET name = name || ' (guest)' WHERE user_id = $1 AND deleted_at IS NULL
+		`UPDATE practice_template SET name = name || ' (guest ' || left(id::text, 4) || ')' WHERE user_id = $1 AND deleted_at IS NULL
 		   AND name IN (SELECT name FROM practice_template WHERE user_id = $2 AND deleted_at IS NULL)`,
+		// What a user keeps once per trick, which can be a trick neither owns
+		// (a built-in one): the account's stays.
+		`DELETE FROM trick_notes g USING trick_notes a WHERE g.user_id = $1 AND a.user_id = $2 AND a.trick_id = g.trick_id`,
+		`DELETE FROM trick_rate g USING trick_rate a WHERE g.user_id = $1 AND a.user_id = $2 AND a.trick_id = g.trick_id`,
+		`DELETE FROM trick_review g USING trick_review a WHERE g.user_id = $1 AND a.user_id = $2 AND a.trick_id = g.trick_id`,
+		`DELETE FROM practice_criterion g USING practice_criterion a WHERE g.user_id = $1 AND a.user_id = $2
+		   AND a.trick_id = g.trick_id AND g.deleted_at IS NULL AND a.deleted_at IS NULL`,
+		`DELETE FROM trick_tags g USING trick_tags a WHERE g.tagged_by = $1 AND a.tagged_by = $2
+		   AND a.trick_id = g.trick_id AND a.tag_id = g.tag_id`,
+		// A summary of a trick outside any session cannot sit beside another log of it.
+		`DELETE FROM practice_log g USING practice_log a WHERE g.user_id = $1 AND a.user_id = $2
+		   AND g.session_id IS NULL AND a.session_id IS NULL AND g.deleted_at IS NULL AND a.deleted_at IS NULL
+		   AND a.trick_id = g.trick_id AND a.metric = g.metric AND (a.grain = 'summary' OR g.grain = 'summary')`,
 		`DELETE FROM practice_session WHERE user_id = $1 AND status = 'planned' AND scheduled_for IS NULL
 		   AND deleted_at IS NULL AND EXISTS (SELECT 1 FROM practice_session
 		     WHERE user_id = $2 AND status = 'planned' AND scheduled_for IS NULL AND deleted_at IS NULL)`,

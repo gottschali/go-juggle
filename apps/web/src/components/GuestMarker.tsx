@@ -28,14 +28,18 @@ export function GuestMarker({ user }: { user: User }) {
 
   return (
     <>
-      <Indicator disabled={!due} size={8} offset={4} processing>
+      <Indicator disabled={!due} size={8} offset={4}>
         <Popover width={300} position="bottom-end">
           <Popover.Target>
             <Button
               variant="light"
               size="compact-sm"
               leftSection={<GuestIcon size={16} />}
-              aria-label="Guest: only in this browser"
+              aria-label={
+                due
+                  ? 'Guest: only in this browser. Add an email to keep your practice'
+                  : 'Guest: only in this browser'
+              }
               onClick={() => setDismissedAt(Date.now())}
             >
               <Text component="span" size="xs" visibleFrom="sm">
