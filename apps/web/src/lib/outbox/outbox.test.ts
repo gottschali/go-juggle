@@ -177,6 +177,19 @@ describe('outbox', () => {
   })
 })
 
+it('hands the server answer over before the entry leaves the outbox', async () => {
+  const store = memoryStore()
+  let leftInStore = -1
+  const outbox = createOutbox({
+    store,
+    send: async () => ok,
+    currentUser: () => 'u1',
+    onAnswered: () => void store.all().then((all) => (leftInStore = all.length)),
+  })
+  await outbox.submit(entry())
+  expect(leftInStore).toBe(1)
+})
+
 describe.each([
   ['memory', () => memoryStore()],
   ['IndexedDB', () => indexedDbStore(new IDBFactory())],

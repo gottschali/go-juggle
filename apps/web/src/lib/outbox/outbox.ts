@@ -8,6 +8,8 @@ export interface OutboxOptions {
   currentUser: () => string | null
   /** Called after entries are added, sent, parked or discarded. */
   onChange?: () => void
+  /** Called with the server's answer to every entry that went through, before it leaves the outbox. */
+  onAnswered?: (entry: OutboxEntry, body: unknown) => void
   /** Called with the body the server answered, for an entry sent later than the user's action (not one `submit` waited on). */
   onSent?: (entry: OutboxEntry, body: unknown) => void
   /** Runs a flush alone, across tabs (the Web Locks API). Defaults to running it at once. */
@@ -35,7 +37,16 @@ export type Submitted = { sent: true; body: unknown } | { sent: false }
  * it, other groups go on. Flushing stops at a network error or a 401.
  */
 export function createOutbox(options: OutboxOptions) {
-  const { store, send, currentUser, onChange, onSent, exclusive, now = () => new Date() } = options
+  const {
+    store,
+    send,
+    currentUser,
+    onChange,
+    onSent,
+    onAnswered,
+    exclusive,
+    now = () => new Date(),
+  } = options
   let flushing: Promise<void> | null = null
   let again = false
   /** The result of the entries sent in the current flush, for `submit`. */
@@ -62,6 +73,9 @@ export function createOutbox(options: OutboxOptions) {
       const result = await send(entry)
       if (result.kind === 'ok') {
         if (waiting.has(entry.seq)) sentBodies.set(entry.seq, result.body)
+        // Before the entry goes: the cache must hold the write by then, or
+        // the screen would lose it until the next refetch.
+        onAnswered?.(entry, result.body)
         await store.remove(entry.seq)
         if (!waiting.has(entry.seq)) onSent?.(entry, result.body)
         changed()
