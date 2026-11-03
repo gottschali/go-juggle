@@ -152,15 +152,15 @@ func (s *AuthService) CreateGuest(ctx context.Context) (dbgen.User, string, erro
 }
 
 // Upgrade makes a guest an account: an email, a username and a password on
-// the same user, so nothing it owns moves. The session lasts as long as any
-// account's from here on.
-func (s *AuthService) Upgrade(ctx context.Context, token string, guest pgtype.UUID, email, username, password string) (dbgen.User, error) {
+// the same user, so nothing it owns moves. It returns a new session token,
+// replacing the guest's.
+func (s *AuthService) Upgrade(ctx context.Context, token string, guest pgtype.UUID, email, username, password string) (dbgen.User, string, error) {
 	if err := ValidateNewUsername(username); err != nil {
-		return dbgen.User{}, err
+		return dbgen.User{}, "", err
 	}
 	hash, err := HashPassword(password)
 	if err != nil {
-		return dbgen.User{}, err
+		return dbgen.User{}, "", err
 	}
 	user, err := s.q.UpgradeGuest(ctx, dbgen.UpgradeGuestParams{
 		ID:           guest,
@@ -169,19 +169,23 @@ func (s *AuthService) Upgrade(ctx context.Context, token string, guest pgtype.UU
 		PasswordHash: pgtype.Text{String: hash, Valid: true},
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return dbgen.User{}, ErrNotGuest
+		return dbgen.User{}, "", ErrNotGuest
 	}
 	if err != nil {
-		return dbgen.User{}, dbError("auth: upgrade guest", err)
+		return dbgen.User{}, "", dbError("auth: upgrade guest", err)
 	}
-	if session, err := s.q.GetSessionByTokenHash(ctx, hashToken(token)); err == nil {
-		if err := s.q.ExtendSession(ctx, dbgen.ExtendSessionParams{
-			ID: session.ID, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(SessionTTL), Valid: true},
-		}); err != nil {
-			return dbgen.User{}, fmt.Errorf("auth: extend session: %w", err)
+	// A new token for the account: the guest's cookie may have been seen
+	// (it lived for months), and must not become an account session.
+	newToken, err := s.newSession(ctx, user.ID)
+	if err != nil {
+		return dbgen.User{}, "", err
+	}
+	if old, err := s.q.GetSessionByTokenHash(ctx, hashToken(token)); err == nil {
+		if err := s.q.DeleteSession(ctx, old.ID); err != nil {
+			return dbgen.User{}, "", fmt.Errorf("auth: drop guest session: %w", err)
 		}
 	}
-	return user, nil
+	return user, newToken, nil
 }
 
 // Login checks an email/password pair and mints a session for it.

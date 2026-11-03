@@ -152,8 +152,11 @@ func TestAuthService_GuestLifecycle(t *testing.T) {
 	require.ErrorIs(t, err, ErrGuestNotAllowed)
 
 	// Making an account sets the credentials on the same user.
-	_, err = auth.Upgrade(ctx, token, guest.ID, "ada@example.test", "guest-taken", "correct horse")
+	_, accountToken, err := auth.Upgrade(ctx, token, guest.ID, "ada@example.test", "guest-taken", "correct horse")
 	require.NoError(t, err, "Upgrade")
+	assert.NotEqual(t, token, accountToken, "the guest's token is replaced")
+	_, err = auth.Authenticate(ctx, token)
+	require.ErrorIs(t, err, ErrUnauthenticated, "the old token no longer signs in")
 	user, token2, err := auth.Login(ctx, "ada@example.test", "correct horse")
 	require.NoError(t, err, "Login after Upgrade")
 	assert.Equal(t, guest.ID, user.ID, "nothing moves: the account is the guest's user")
@@ -162,7 +165,7 @@ func TestAuthService_GuestLifecycle(t *testing.T) {
 	_, err = lists.Create(ctx, guest.ID, newTestUUID(t), ListFields{Name: "public", Visibility: dbgen.ListVisibilityPublic})
 	require.NoError(t, err, "an account may publish")
 
-	_, err = auth.Upgrade(ctx, token, guest.ID, "other@example.test", "otherone", "correct horse")
+	_, _, err = auth.Upgrade(ctx, token, guest.ID, "other@example.test", "otherone", "correct horse")
 	require.ErrorIs(t, err, ErrNotGuest, "an account cannot be upgraded again")
 }
 
@@ -193,11 +196,11 @@ func TestAuthService_UpgradeRefusesTakenCredentials(t *testing.T) {
 	guest, token, err := auth.CreateGuest(ctx)
 	require.NoError(t, err, "CreateGuest")
 
-	_, err = auth.Upgrade(ctx, token, guest.ID, "grace@example.test", "newname1", "correct horse")
+	_, _, err = auth.Upgrade(ctx, token, guest.ID, "grace@example.test", "newname1", "correct horse")
 	require.ErrorIs(t, err, ErrEmailTaken)
-	_, err = auth.Upgrade(ctx, token, guest.ID, "new@example.test", "gracehopper", "correct horse")
+	_, _, err = auth.Upgrade(ctx, token, guest.ID, "new@example.test", "gracehopper", "correct horse")
 	require.ErrorIs(t, err, ErrUsernameTaken)
-	_, err = auth.Upgrade(ctx, token, guest.ID, "new@example.test", "newname1", "short")
+	_, _, err = auth.Upgrade(ctx, token, guest.ID, "new@example.test", "newname1", "short")
 	require.ErrorIs(t, err, ErrWeakPassword)
 	still := must.OK(q.GetUserByID(ctx, guest.ID))(t, "guest")
 	assert.True(t, still.IsGuest, "a refused upgrade leaves the guest as it was")
