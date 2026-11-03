@@ -55,6 +55,7 @@ func TestLadderTextGolden(t *testing.T) {
 func TestLadderModel(t *testing.T) {
 	l, err := NewLadder("741", LadderLength{Full: true})
 	require.NoError(t, err)
+	assert.Equal(t, 1, l.Step)
 	assert.Equal(t, 12, l.Beats)
 	assert.Equal(t, 4, l.Props)
 	assert.Equal(t, 1, l.Orbits)

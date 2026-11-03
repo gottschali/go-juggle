@@ -3146,6 +3146,12 @@ export interface components {
              * @example 6
              */
             span: number;
+            /**
+             * Format: int64
+             * @description Beats between the throws of a hand: 2 for a sync pattern, whose hands throw together on every other beat, else 1, where the two hands of a juggler take turns
+             * @example 1
+             */
+            step: number;
             /** @description Every throw in those beats, by beat then hand */
             throws: components["schemas"]["Flight"][];
         };

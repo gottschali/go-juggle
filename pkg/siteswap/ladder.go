@@ -19,6 +19,7 @@ type Ladder struct {
 	Props      int      `json:"props" example:"3"`
 	Orbits     int      `json:"orbits" example:"2" doc:"How many site orbits there are, the Orbit of a throw counting from 0"`
 	Period     int      `json:"period" example:"3" doc:"The pattern's period in beats (a sync pair takes two)"`
+	Step       int      `json:"step" example:"1" doc:"Beats between the throws of a hand: 2 for a sync pattern, whose hands throw together on every other beat, else 1, where the two hands of a juggler take turns"`
 	Span       int      `json:"span" example:"6" doc:"Beats until the hands are back where they started"`
 	FullPeriod int      `json:"full_period" example:"18" doc:"Beats until every prop is back in the slot it started in"`
 	Beats      int      `json:"beats" example:"6" doc:"How many beats the throws cover. A throw can land after them"`
@@ -100,6 +101,7 @@ func NewLadder(notation string, length LadderLength) (*Ladder, error) {
 		Props:      p.props(),
 		Orbits:     len(cycles),
 		Period:     p.period,
+		Step:       p.step,
 		Span:       p.span(),
 		FullPeriod: p.fullPeriod(),
 		Beats:      beats,
