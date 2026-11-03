@@ -313,6 +313,7 @@ function TrickLibraryPitch() {
   return (
     <SignedOutPitch
       title="Your tricks in one place"
+      guest
       actions={
         <Group gap="xs">
           <Button component={Link} to="/apps/lists" variant="light">

@@ -15,6 +15,17 @@ export const fetchCurrentUser = async (): Promise<User | null> => {
 export const login = async (email: string, password: string): Promise<User> =>
   apiClient.post('auth/login', { json: { email, password } }).json<User>()
 
+/** Starts a guest account: no email or password, kept by the session cookie alone (ADR 0004). */
+export const startGuest = async (): Promise<User> => apiClient.post('auth/guest').json<User>()
+
+/** Makes the signed-in guest an account: an email, a username and a password on the same user. */
+export const upgradeGuest = async (input: {
+  email: string
+  username: string
+  password: string
+  newsEmails?: boolean
+}): Promise<User> => apiClient.post('auth/upgrade', { json: input }).json<User>()
+
 export const register = async (input: {
   email: string
   username: string

@@ -30,6 +30,7 @@ export const signedInUser: User = {
   username: 'storybook',
   email: 'storybook@example.com',
   isAdmin: false,
+  isGuest: false,
   createdAt: when,
 }
 
@@ -372,6 +373,17 @@ export const duplicateGroup: TrickGroup = {
 export const signedOut = http.get(api('auth/me'), () => new HttpResponse(null, { status: 204 }))
 
 export const signedIn = http.get(api('auth/me'), () => HttpResponse.json(signedInUser))
+
+/** A guest: signed in with no email yet (ADR 0004), a week old. */
+export const guestUser: User = {
+  ...signedInUser,
+  username: 'guest-k3j9x2ab',
+  email: '',
+  isGuest: true,
+  createdAt: new Date(Date.now() - 8 * 24 * 3_600_000).toISOString(),
+}
+
+export const signedInGuest = http.get(api('auth/me'), () => HttpResponse.json(guestUser))
 
 /** The same user as an admin, for the admin page. */
 export const signedInAdmin = http.get(api('auth/me'), () =>

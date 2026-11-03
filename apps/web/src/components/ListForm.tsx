@@ -14,6 +14,7 @@ import { ErrorAlert } from './ErrorAlert'
 import { createList, listQueries, type ListFields } from '../api/lists'
 import type { TrickList } from '../api/types'
 import { listIcons } from '../icons'
+import { useIsGuest } from '../hooks/useIsGuest'
 import { isSingleGrapheme } from '../lib/text'
 import { uuidv7 } from '../lib/uuid'
 import { ListIconSelect } from './ListIconSelect'
@@ -41,6 +42,7 @@ export function ListForm({
   error: unknown
   onSubmit: (fields: ListFields) => void
 }) {
+  const isGuest = useIsGuest()
   const initialIcon = initial?.icon ?? ''
   // One field or the other: an emoji is shown as it is, a name picks one
   // of the app's icons.
@@ -114,8 +116,8 @@ export function ListForm({
             {...form.getInputProps('visibility', { withError: false })}
             data={[
               { value: 'private', label: 'Private' },
-              { value: 'shared', label: 'Shared by link' },
-              { value: 'public', label: 'Public' },
+              { value: 'shared', label: 'Shared by link', disabled: isGuest },
+              { value: 'public', label: 'Public', disabled: isGuest },
             ]}
           />
           <Text size="xs" c="dimmed">
@@ -123,7 +125,9 @@ export function ListForm({
               ? 'Anyone can find this list, see the tricks and goals on it, and follow or fork it.'
               : visibility === 'shared'
                 ? "Anyone with the list's link can see it and how far along its goals are, but it is listed nowhere."
-                : 'Only you can see this list.'}
+                : isGuest
+                  ? 'Only you can see this list. Add an email to your account to share or publish lists.'
+                  : 'Only you can see this list.'}
           </Text>
         </Stack>
         <ErrorAlert error={error} title="Could not save list" />

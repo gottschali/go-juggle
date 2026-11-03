@@ -102,6 +102,7 @@ export { GitForkIcon as ForkIcon } from '@phosphor-icons/react/dist/icons/GitFor
 export { BookmarkSimpleIcon as SaveToListIcon } from '@phosphor-icons/react/dist/icons/BookmarkSimple'
 
 // Account
+export { UserIcon as GuestIcon } from '@phosphor-icons/react/dist/icons/User'
 export { UserCircleIcon as AccountIcon } from '@phosphor-icons/react/dist/icons/UserCircle'
 export { UserIcon as ProfileIcon } from '@phosphor-icons/react/dist/icons/User'
 export { SignOutIcon as LogOutIcon } from '@phosphor-icons/react/dist/icons/SignOut'

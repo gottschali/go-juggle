@@ -1,0 +1,62 @@
+import { Button, Indicator, Modal, Popover, Stack, Text } from '@mantine/core'
+import { useDisclosure, useLocalStorage } from '@mantine/hooks'
+import { useQuery } from '@tanstack/react-query'
+import { statsQueries } from '../api/stats'
+import type { User } from '../api/types'
+import { GuestIcon } from '../icons'
+import { reminderDue } from '../lib/guestReminder'
+import { UpgradeForm } from './UpgradeForm'
+
+/**
+ * A guest's quiet marker in the header: their practice is only in this
+ * browser and not backed up (ADR 0004). A dot says the reminder is due (after
+ * the 10th log and after a week); the panel offers to keep the practice by
+ * adding an email. Shows nothing for a signed-in account. Use `UpgradeForm`
+ * for the form itself.
+ */
+export function GuestMarker({ user }: { user: User }) {
+  const [opened, { open, close }] = useDisclosure(false)
+  const summary = useQuery({ ...statsQueries.summary(), enabled: user.isGuest })
+  const [dismissedAt, setDismissedAt] = useLocalStorage<number | null>({
+    key: 'gojuggle.guestReminderDismissedAt',
+    defaultValue: null,
+  })
+  if (!user.isGuest) return null
+  const due = reminderDue(user.createdAt, summary.data?.totalLogs ?? 0, dismissedAt)
+
+  return (
+    <>
+      <Indicator disabled={!due} size={8} offset={4} processing>
+        <Popover width={300} position="bottom-end">
+          <Popover.Target>
+            <Button
+              variant="light"
+              size="compact-sm"
+              leftSection={<GuestIcon size={16} />}
+              aria-label="Guest: only in this browser"
+              onClick={() => setDismissedAt(Date.now())}
+            >
+              <Text component="span" size="xs" visibleFrom="sm">
+                Guest
+              </Text>
+            </Button>
+          </Popover.Target>
+          <Popover.Dropdown aria-label="Guest account">
+            <Stack gap="xs">
+              <Text size="sm">
+                Your practice is only in this browser and not backed up. Clearing the site&apos;s
+                data loses it, and a guest unused for 180 days is deleted.
+              </Text>
+              <Button size="xs" onClick={open}>
+                Keep your practice: add an email
+              </Button>
+            </Stack>
+          </Popover.Dropdown>
+        </Popover>
+      </Indicator>
+      <Modal opened={opened} onClose={close} title="Keep your practice">
+        <UpgradeForm onDone={close} />
+      </Modal>
+    </>
+  )
+}
