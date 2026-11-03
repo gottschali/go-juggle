@@ -39,3 +39,9 @@ UPDATE users
 SET email = $2, username = $3, password_hash = $4, is_guest = false, updated_at = now()
 WHERE id = $1 AND is_guest
 RETURNING *;
+
+-- name: DeleteInactiveGuests :execrows
+-- Guests nobody came back to: the cookie is their only key, so one unused
+-- for this long is out of reach. Everything they own goes with them.
+DELETE FROM users
+WHERE is_guest AND COALESCE(last_seen_at, created_at) < $1;

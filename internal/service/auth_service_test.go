@@ -205,3 +205,28 @@ func TestAuthService_UpgradeRefusesTakenCredentials(t *testing.T) {
 	still := must.OK(q.GetUserByID(ctx, guest.ID))(t, "guest")
 	assert.True(t, still.IsGuest, "a refused upgrade leaves the guest as it was")
 }
+
+func TestAuthService_PurgeInactiveGuests(t *testing.T) {
+	q, pool := newTestDB(t)
+	auth := NewAuthService(q)
+	ctx := context.Background()
+
+	stale, _, err := auth.CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+	fresh, _, err := auth.CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+	account := createTestUser(t, q)
+	_, err = pool.Exec(ctx, `UPDATE users SET last_seen_at = now() - interval '200 days' WHERE id = ANY($1)`,
+		[]pgtype.UUID{stale.ID, account.ID})
+	require.NoError(t, err, "age the users")
+
+	n, err := auth.PurgeInactiveGuests(ctx)
+	require.NoError(t, err, "PurgeInactiveGuests")
+	assert.EqualValues(t, 1, n, "only the unused guest goes")
+	_, err = q.GetUserByID(ctx, stale.ID)
+	require.Error(t, err, "the stale guest is gone")
+	_, err = q.GetUserByID(ctx, fresh.ID)
+	require.NoError(t, err, "a guest in use stays")
+	_, err = q.GetUserByID(ctx, account.ID)
+	require.NoError(t, err, "an account is never purged, however long unseen")
+}
