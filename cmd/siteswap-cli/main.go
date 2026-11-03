@@ -6,13 +6,17 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
-	"github.com/gottschali/go-juggle/internal/service"
-	"github.com/gottschali/go-juggle/pkg/siteswap"
 	"github.com/spf13/cobra"
+
+	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/pkg/prelude"
+	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
 var rootCmd = &cobra.Command{
@@ -244,7 +248,7 @@ func runInfo(_ *cobra.Command, args []string) {
 	}
 	fmt.Printf("%-12s %s\n", "Composition:", strings.Join(result.Composition, ", "))
 	fmt.Printf("%-12s %s\n", "Orbits:", strings.Join(result.Orbits, ", "))
-	fmt.Printf("%-12s %s\n", "Full Orbits:", siteswap.JoinStringer(result.FullOrbits, ", "))
+	fmt.Printf("%-12s %s\n", "Full Orbits:", prelude.JoinStringer(result.FullOrbits, ", "))
 	fmt.Printf("%-12s %d\n", "Multiplex:", result.Multiplex)
 	if result.Inverse != "" {
 		fmt.Printf("%-12s %s\n", "Inverse:", result.Inverse)
@@ -353,7 +357,7 @@ func runTransition(_ *cobra.Command, args []string) {
 			maxHeight = ss.Height()
 		}
 	}
-	startingStates := siteswap.SortedKeys(byStartState)
+	startingStates := slices.Sorted(maps.Keys(byStartState))
 	fmt.Println("the states we have to cover are: ", startingStates)
 	g := siteswap.NewFullGraph(props, maxHeight, 1)
 	fmt.Println("Generated graph with", len(g.Nodes()), "nodes")
@@ -407,7 +411,7 @@ func runTransition(_ *cobra.Command, args []string) {
 				continue
 			}
 			fmt.Printf("Transition: %s\n", h)
-			totalPattern.WriteString(siteswap.JoinStringer(h, ""))
+			totalPattern.WriteString(prelude.JoinStringer(h, ""))
 		}
 		prev = p
 		fmt.Println("At state: ", p)
@@ -420,8 +424,8 @@ func runTransition(_ *cobra.Command, args []string) {
 			if !ok {
 				continue
 			}
-			fmt.Println("  Joined Pattern:", siteswap.JoinStringer(sss, "  "))
-			joined := siteswap.JoinStringer(sss, "")
+			fmt.Println("  Joined Pattern:", prelude.JoinStringer(sss, "  "))
+			joined := prelude.JoinStringer(sss, "")
 			totalPattern.WriteString(joined)
 		}
 	}

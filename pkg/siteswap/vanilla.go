@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"log"
+
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // VanillaSiteswap is a simple siteswap (single-handed, no multiplex, no passing).
@@ -23,8 +25,8 @@ type VanillaSiteswap struct {
 
 // Dump implements [dumper]
 func (s *VanillaSiteswap) Dump() *Siteswap {
-	entry := JoinStringer(s.Entry(), "")
-	exit := JoinStringer(s.Exit(), "")
+	entry := prelude.JoinStringer(s.Entry(), "")
+	exit := prelude.JoinStringer(s.Exit(), "")
 	var composition []string
 	for _, c := range s.Composition() {
 		composition = append(composition, c.String())
@@ -32,7 +34,7 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 	var orbits []string
 	orbitThrows, fullOrbits := s.Orbits()
 	for _, t := range orbitThrows {
-		orbits = append(orbits, JoinStringer(t, ""))
+		orbits = append(orbits, prelude.JoinStringer(t, ""))
 	}
 	sn := s.Normalize()
 	return &Siteswap{
@@ -179,7 +181,7 @@ func (s *VanillaSiteswap) vanillaStates() iter.Seq[VanillaState] {
 // minimal common initialization
 func (s *VanillaSiteswap) init() {
 	if s.Period() > 0 {
-		heightsSum := int(Sum(s.heights))
+		heightsSum := int(prelude.Sum(s.heights))
 		s.props = heightsSum / s.Period()
 	}
 }
@@ -283,7 +285,7 @@ func (s *VanillaSiteswap) Composition() []*VanillaSiteswap {
 		if _, ok := visited[st]; !ok {
 			visited[st] = struct{}{}
 		} else {
-			j := FindRightMostIndex(stack, st)
+			j := slices.Index(stack, st)
 			if j < 0 {
 				log.Fatalf("composition: state not found in stack index %d state %s", i, st.String())
 			}
@@ -445,7 +447,7 @@ func (s *VanillaSiteswap) Orbits() (orbits [][]Height, siteswaps []*VanillaSites
 // ensures vs.Props() == 1
 func FromOrbit(orbit []Height) (vs *VanillaSiteswap) {
 	// Create a new VanillaSiteswap instance
-	heights := make([]Height, Sum(orbit))
+	heights := make([]Height, prelude.Sum(orbit))
 	a := 0
 	for _, h := range orbit {
 		heights[a] = h
@@ -465,7 +467,7 @@ func compressOrbit(s *VanillaSiteswap) []Height {
 
 // Difficulty computes a heuristic difficulty for the siteswap based on the heights.
 func (s *VanillaSiteswap) Difficulty() float64 {
-	xs := Map(s.heights, func(h Height) Height {
+	xs := prelude.Map(s.heights, func(h Height) Height {
 		if h == 0 || h == 2 {
 			return Height(s.Props())
 		}

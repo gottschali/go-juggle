@@ -42,6 +42,7 @@ Seeded logins: `dev@example.com` / `devpassword123` (has example tricks and list
 ## Architecture
 
 - `pkg/siteswap/`: core library: parsing (`parser.go`, `grammar.peg`), validation, states, generation, diagrams, graphs. No web dependencies; importable on its own.
+- `pkg/prelude/`: the few generic slice helpers the standard library leaves out (`Sum`, `Map`, `JoinStringer`).
 - `internal/service/`: service layer between the core library, the database, and the applications. Ownership and read-access rules live here (`getOwned`, `GetReadable`), returning `ErrNotFound`/`ErrForbidden`. A write the database refuses for a row already there (a name in use, a log a session can't take) becomes the service's own error through `dbError` (`dberr.go`), which maps the constraint's name; other rules are checked before the write. `internal/web` never looks at a Postgres error: anything `serviceErrStatus` doesn't know is a 500.
 - `internal/web/`: `net/http` `ServeMux` (no framework; middleware in `middleware.go`); REST API under `/api/v1` via huma's `humago` adapter (OpenAPI spec at `/api/v1/openapi.yaml`); serves the built frontend from `static/app` with an SPA fallback. `wire.go` converts `pgtype` values to plain wire types: huma documents a response from its Go struct shape, so a `pgtype.UUID` in a body would show up in the spec as `{Bytes, Valid}`.
 - `internal/db/`: goose migrations (`migrations/`, embedded, applied at server start), sqlc queries (`queries/`) and generated code (`gen/`).

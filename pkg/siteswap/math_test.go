@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/gottschali/go-juggle/pkg/prelude"
+
 	"github.com/stretchr/testify/assert"
 )
 
@@ -490,14 +492,14 @@ func TestLift(t *testing.T) {
 			lifts := slices.Collect(lift(skel, balls))
 			assert.False(t, hasDuplicateSlices(slices.Clone(lifts)), "lift(%v, %d) produced duplicates", skel, balls)
 			for _, p := range lifts {
-				assert.Equal(t, balls*n, Sum(p), "lift(%v, %d): pattern %v has %d balls", skel, balls, p, Sum(p)/n)
+				assert.Equal(t, balls*n, prelude.Sum(p), "lift(%v, %d): pattern %v has %d balls", skel, balls, p, prelude.Sum(p)/n)
 				for i := range p {
 					assert.GreaterOrEqual(t, p[i], skel[i], "lift(%v, %d): pattern %v is not skeleton + n*c", skel, balls, p)
 					assert.Equal(t, 0, (p[i]-skel[i])%n, "lift(%v, %d): pattern %v is not skeleton + n*c", skel, balls, p)
 				}
 			}
 			// count equals the number of lift necklaces.
-			k := balls - Sum(skel)/n
+			k := balls - prelude.Sum(skel)/n
 			classes := len(slices.Collect(cyclicCompositions(n, primitivePeriod(skel), k, true)))
 			if k < 0 {
 				classes = 0
@@ -523,4 +525,16 @@ func BenchmarkPermutations(b *testing.B) {
 			}
 		}
 	})
+}
+
+// hasDuplicateSlices reports whether xs contains two equal slices.
+func hasDuplicateSlices[E cmp.Ordered](xs [][]E) bool {
+	xs = slices.Clone(xs) // don't disturb the caller's ordering
+	slices.SortFunc(xs, slices.Compare)
+	for i := 1; i < len(xs); i++ {
+		if slices.Equal(xs[i-1], xs[i]) {
+			return true
+		}
+	}
+	return false
 }

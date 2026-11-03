@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"iter"
 	"slices"
+
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // leastRotationIndex returns the start index of the lexicographically least
@@ -297,7 +299,7 @@ func lift(skeleton []int, balls int) iter.Seq[[]int] {
 		if n == 0 {
 			return
 		}
-		k := balls - Sum(skeleton)/n
+		k := balls - prelude.Sum(skeleton)/n
 		if k < 0 {
 			return
 		}

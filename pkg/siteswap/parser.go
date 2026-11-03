@@ -2,6 +2,8 @@ package siteswap
 
 import (
 	"fmt"
+
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 //go:generate go tool github.com/pointlander/peg -output=grammar.peg.go grammar.peg
@@ -66,7 +68,7 @@ func parse(notation string) (parseWrapper, error) {
 	// <- throwBuffer
 	// Reproduce the old behavior:
 	if p.flags == vanillaFlags {
-		v := Vanilla(Map(p.throws, func(t generalThrow) Height {
+		v := Vanilla(prelude.Map(p.throws, func(t generalThrow) Height {
 			return t.Height()
 		})...)
 		return parseWrapper{common: v, v: v}, nil
