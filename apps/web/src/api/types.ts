@@ -26,6 +26,11 @@ export interface SiteswapInfo {
   inverse?: string
   entry?: string
   exit?: string
+  /**
+   * The pattern beat by beat, a row per juggler: each beat juggled, so a sync
+   * pair is followed by a rest beat and an asterisk is spelled out.
+   */
+  beats?: BeatToken[][]
 }
 
 export interface DiagramResult {
@@ -122,6 +127,8 @@ export interface GraphJSON {
 // so a response-shape change fails the build instead of silently drifting.
 type Schemas = components['schemas']
 
+/** One beat of a pattern, as the reel, the metronome and the card builder read it. */
+export type BeatToken = Schemas['BeatToken']
 export type Trick = Schemas['TrickBody']
 /** What a trick's siteswap is like, from the server's siteswap catalog. */
 export type TrickPattern = Schemas['TrickPattern']

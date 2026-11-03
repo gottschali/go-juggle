@@ -31,7 +31,6 @@ declare const Go: { new (): GoRuntime }
 // inline. callGo awaits either shape.
 export interface GoSiteswapApi {
   info(pattern: string): RawResult | Promise<RawResult>
-  parsePattern(pattern: string): RawResult | Promise<RawResult>
   diagram(props: string, height: string): RawResult | Promise<RawResult>
   diagramGrid(props: string, height: string): RawResult | Promise<RawResult>
   diagramPath(pattern: string, height: string): RawResult | Promise<RawResult>
@@ -52,7 +51,6 @@ export interface GoSiteswapApi {
  */
 export const GO_API_FUNCTIONS = Object.keys({
   info: true,
-  parsePattern: true,
   diagram: true,
   diagramGrid: true,
   diagramPath: true,

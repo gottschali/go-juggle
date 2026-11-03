@@ -7,7 +7,7 @@ import { queryOptions } from '@tanstack/react-query'
 // patterns (see jugglingCardsSiteswap.test.ts and Task 5's round-trip tests).
 
 import { isClosedSequence, newArrivalCounts, type JugglingCard } from './jugglingCards'
-import { parsePattern } from '../api/siteswap'
+import { fetchSiteswapInfo } from '../api/siteswap'
 import { throwToChar } from './siteswapNotation'
 
 interface CardStep {
@@ -104,7 +104,7 @@ export async function formatThrows(
   // treats an all-rest pattern as a trivial valid 0-prop siteswap, so this
   // case must be rejected locally before delegating to it.
   const hasThrow = throws.some((beat) => beat.length > 0)
-  const isValid = hasThrow && (await parsePattern(notation)).valid
+  const isValid = hasThrow && (await fetchSiteswapInfo(notation)).valid
   return { notation, isValid }
 }
 
@@ -179,11 +179,11 @@ export async function cardsFromSiteswap(pattern: string): Promise<CardsResult> {
   // from one once the implicit rest beats are stripped out).
   if (trimmed.includes('(')) return { error: SOLO_ASYNC_ONLY_ERROR }
 
-  const parsed = await parsePattern(trimmed)
-  if (!parsed.valid) return { error: parsed.error || 'Invalid siteswap.' }
-  if (parsed.jugglers.length !== 1) return { error: SOLO_ASYNC_ONLY_ERROR }
+  const info = await fetchSiteswapInfo(trimmed)
+  if (!info.valid || !info.beats) return { error: info.error || 'Invalid siteswap.' }
+  if (info.beats.length !== 1) return { error: SOLO_ASYNC_ONLY_ERROR }
 
-  return cardsFromThrows(parsed.jugglers[0].tokens.map((token) => token.heights))
+  return cardsFromThrows(info.beats[0].map((token) => token.heights))
 }
 
 // Both of these go through the siteswap WASM module, hence queries rather

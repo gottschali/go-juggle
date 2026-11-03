@@ -10,12 +10,11 @@ package wasmapi
 // apps/web/src/wasm/goSiteswap.ts; a vitest test compares that declaration
 // against the functions the loaded module actually registers.
 var Functions = map[string]string{
-	"info":         "GetSiteswapInfo",
-	"parsePattern": "", // wraps siteswap.ParseTokens
-	"diagram":      "MakeDiagram",
-	"diagramGrid":  "MakeDiagramGrid",
-	"diagramPath":  "MakeDiagramPath",
-	"generate":     "GeneratePatterns",
+	"info":        "GetSiteswapInfo",
+	"diagram":     "MakeDiagram",
+	"diagramGrid": "MakeDiagramGrid",
+	"diagramPath": "MakeDiagramPath",
+	"generate":    "GeneratePatterns",
 	// generateStream takes a callback the Go side invokes with each batch of
 	// patterns; the worker forwards those to the page while the search runs on.
 	"generateStream": "GeneratePatternsStream",

@@ -581,6 +581,7 @@ func (p *pattern) dump() *Siteswap {
 		Composition: composition,
 		Difficulty:  420.0, // TODO
 		Multiplex:   p.multiplex(),
+		Beats:       p.beats(),
 
 		CatchesPerPeriod: p.catchesPerPeriod(),
 		CatchesPerMinute: p.catchesPerMinute(),

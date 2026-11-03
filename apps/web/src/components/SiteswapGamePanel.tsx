@@ -32,7 +32,8 @@ import {
 } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { gameQueries, raiseGameRecords } from '../api/game'
-import { siteswapQueries, type BeatToken } from '../api/siteswap'
+import { siteswapQueries } from '../api/siteswap'
+import type { BeatToken } from '../api/types'
 import { accentColor, achievedColor, dangerColor, neutralColor, themeVar } from '../colors'
 import {
   ExitFullscreenIcon,
@@ -1551,11 +1552,11 @@ function reelTokensFor(required: Requirement | null, history: string): BeatToken
   const token = (c: string): BeatToken => ({
     text: c,
     heights: [throwHeight(c) ?? 0],
-    isRest: false,
+    is_rest: false,
   })
   if (required?.loop) return required.throws.map((h) => token(throwToChar(h)))
   // After the last throw the reel goes on as a track of dots rather than blank rows.
-  const blank: BeatToken = { text: '', heights: [], isRest: true }
+  const blank: BeatToken = { text: '', heights: [], is_rest: true }
   const throws = required ? required.throws.map(throwToChar).join('') : history
   return [...[...throws].map(token), ...Array.from({ length: REEL_PADDING }, () => blank)]
 }

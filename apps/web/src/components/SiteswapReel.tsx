@@ -1,6 +1,6 @@
 import { Text } from '@mantine/core'
 import type { CSSProperties } from 'react'
-import type { BeatToken } from '../api/siteswap'
+import type { BeatToken } from '../api/types'
 import classes from './SiteswapReel.module.css'
 
 interface SiteswapReelProps {
@@ -74,7 +74,7 @@ export function SiteswapReel({
               className={`${classes.row} ${isCurrent ? classes.current : ''}`}
               style={rowStyle}
             >
-              {token && token.isRest ? (
+              {token && token.is_rest ? (
                 <span className={classes.rest}>·</span>
               ) : (
                 (token?.text ?? '')
