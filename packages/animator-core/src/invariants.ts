@@ -4,7 +4,7 @@
 // of a single boolean. Engine changes must keep this suite green (see
 // packages/README.md).
 import { BODY, reachOf } from './body'
-import type { ChoreoFn, Segment, Sim, Vec3 } from './types'
+import type { CarrySeg, ChoreoFn, Segment, Sim, Vec3 } from './types'
 import { G, carryDebug, flightVel, sampleSeg, sampleTrack } from './curve'
 
 export interface Violation {
@@ -61,21 +61,42 @@ export function checkBallisticResidual(segs: Segment[], beatDur: number, tol = 1
  * Hand ≡ prop during carry: buildSim constructs a ball's carry segment from
  * the same choreo() call as the carrying hand's segment ending at the same
  * beat (the throw beat = the carry segment's t1), so they must sample
- * identically -- see sim.ts's shared `cLand`/`c` construction.
+ * identically -- see sim.ts's shared `cLand`/`c` construction. A prop held
+ * with others sits beside the hand by its offset, and on a velocity-matched
+ * carry of its own, so it is allowed to drift from the hand's path by
+ * `multiplexEps`.
  */
-export function checkHandEqualsProp(sim: Sim, beatDur: number, eps = 1e-3): Violation[] {
+export function checkHandEqualsProp(
+  sim: Sim,
+  beatDur: number,
+  eps = 1e-3,
+  multiplexEps = 4,
+): Violation[] {
   const violations: Violation[] = []
   sim.ballSegs.forEach((segs, ball) => {
     for (const seg of segs) {
       if (seg.kind !== 'carry') continue
-      const hand = seg.t1 % 2
-      const handTrack = sim.handSegs[hand]
+      let held: { hand: number; handSeg: CarrySeg; at: number } | undefined
+      for (const hand of [0, 1]) {
+        for (const h of sim.handSegs[hand]) {
+          if (h.kind === 'carry' && h.t1 === seg.t1 && h.props?.includes(ball)) {
+            held = { hand, handSeg: h, at: h.props.indexOf(ball) }
+          }
+        }
+      }
+      if (!held) {
+        violations.push({ kind: 'hand-prop', detail: `ball${ball} @ ${seg.t1} is in no hand` })
+        continue
+      }
+      const { hand, handSeg, at } = held
+      const off = handSeg.offsets?.[at] ?? ([0, 0, 0] as Vec3)
+      const tol = (handSeg.props?.length ?? 1) > 1 ? multiplexEps : eps
       for (let u = 0; u <= 1; u += 0.25) {
         const tB = seg.t0 + u * (seg.t1 - seg.t0)
         const ballP = sampleTrack(segs, tB, beatDur)
-        const handP = sampleTrack(handTrack, tB, beatDur)
-        const d = dist(ballP, handP)
-        if (d > eps) {
+        const handP = sampleTrack(sim.handSegs[hand], tB, beatDur)
+        const d = dist(ballP, [handP[0] + off[0], handP[1] + off[1], handP[2] + off[2]])
+        if (d > tol) {
           violations.push({
             kind: 'hand-prop',
             detail: `ball${ball} vs hand${hand} @ ${tB.toFixed(3)} gap ${d.toFixed(4)}cm`,

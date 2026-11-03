@@ -50,13 +50,11 @@ describe('vanillaInput', () => {
     '50505',
   ])('agrees with the engine on %s', async (pattern) => {
     const info = await fetchSiteswapInfo(pattern)
-    const ladder = await fetchLadder(pattern, 'period')
+    const ladder = await fetchLadder(pattern, 'full')
     const input = vanillaInput(animatableHeights(info)!)
     expect(input.period).toBe(ladder.period)
     expect(input.fullPeriod).toBe(ladder.full_period)
-    expect(input.throws).toEqual(
-      ladder.throws.map(({ beat, height, orbit }) => ({ beat, height, orbit })),
-    )
+    expect(input.throws).toEqual(ladder.throws.map((t) => ({ ...t, index: t.index ?? 0 })))
   })
 })
 

@@ -7,7 +7,8 @@ import type { ChoreoEvent, ChoreoFn, Vec3 } from './types'
 // control points, then hand buildSim an equivalent fn via choreoFromEvents.
 //
 // buildSim only ever queries a ChoreoFn at (hand, beat) with
-// beat % 2 === hand (sim.ts throws with hand = beat % 2), so a fn with
+// beat % 2 === hand (sim.ts' choreoBeat: a hand's n-th throw is asked about
+// beat 2n + hand, async or sync), so a fn with
 // choreoPeriod `period` has exactly lcm(period, 2) / 2 distinct events per
 // hand. `events[hand][slot]` covers the beat class
 // beat ≡ hand + 2 * slot (mod period); `period` here is always the even
