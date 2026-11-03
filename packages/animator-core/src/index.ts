@@ -7,9 +7,11 @@ export type {
   Segment,
   Ball,
   Sim,
+  SimInput,
+  SimThrow,
   Preset,
 } from './types'
-export { orbitDecomposition, gcd, lcm } from './orbit'
+export { gcd, lcm } from './math'
 export { buildSim, DWELL_BEATS, type BuildSimResult } from './sim'
 export {
   BODY,

@@ -1,4 +1,4 @@
-import { lcm } from './orbit'
+import { lcm } from './math'
 import type { ChoreoEvent, ChoreoFn, Vec3 } from './types'
 
 // EventChoreo: the editable/serializable form of a choreography, so a

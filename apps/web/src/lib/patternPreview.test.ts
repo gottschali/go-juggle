@@ -6,11 +6,12 @@ import {
   HAND_ROOM,
   previewQueries,
   sampleFrame,
+  vanillaInput,
 } from './patternPreview'
-import { fetchSiteswapInfo } from '../api/siteswap'
+import { fetchLadder, fetchSiteswapInfo } from '../api/siteswap'
 
 const frameOf = (pattern: number[], seconds: number) => {
-  const model = buildPreview(pattern)!
+  const model = buildPreview(vanillaInput(pattern))!
   const out = new Float64Array(2 * (model.orbits.length + 2))
   sampleFrame(model, seconds, out)
   return { model, out }
@@ -33,20 +34,48 @@ describe('animatableHeights', () => {
   })
 })
 
+describe('vanillaInput', () => {
+  it.each([
+    '3',
+    '42',
+    '441',
+    '531',
+    '51',
+    '504',
+    '97531',
+    'b97531',
+    '7531',
+    '645',
+    '9120',
+    '50505',
+  ])('agrees with the engine on %s', async (pattern) => {
+    const info = await fetchSiteswapInfo(pattern)
+    const ladder = await fetchLadder(pattern, 'period')
+    const input = vanillaInput(animatableHeights(info)!)
+    expect(input.period).toBe(ladder.period)
+    expect(input.fullPeriod).toBe(ladder.full_period)
+    expect(input.throws).toEqual(
+      ladder.throws.map(({ beat, height, orbit }) => ({ beat, height, orbit })),
+    )
+  })
+})
+
 describe('buildPreview', () => {
   it('has one ball per prop, colored by site orbit', () => {
-    expect(buildPreview([3])!.orbits).toHaveLength(3)
-    expect(buildPreview([5, 3, 1])!.orbits).toHaveLength(3)
-    expect(new Set(buildPreview([4, 2])!.orbits).size).toBe(2)
+    expect(buildPreview(vanillaInput([3]))!.orbits).toHaveLength(3)
+    expect(buildPreview(vanillaInput([5, 3, 1]))!.orbits).toHaveLength(3)
+    expect(new Set(buildPreview(vanillaInput([4, 2]))!.orbits).size).toBe(2)
   })
 
   it('draws nothing for an empty pattern', () => {
-    expect(buildPreview([0])).toBeNull()
-    expect(buildPreview([])).toBeNull()
+    expect(buildPreview(vanillaInput([0]))).toBeNull()
+    expect(buildPreview(vanillaInput([]))).toBeNull()
   })
 
   it('zooms out for higher throws', () => {
-    expect(buildPreview([9])!.view.size).toBeGreaterThan(buildPreview([3])!.view.size)
+    expect(buildPreview(vanillaInput([9]))!.view.size).toBeGreaterThan(
+      buildPreview(vanillaInput([3]))!.view.size,
+    )
   })
 
   it('keeps every ball and hand inside the view', () => {
@@ -63,7 +92,7 @@ describe('buildPreview', () => {
       [4, 0, 0, 0],
       [2, 0, 1, 1],
     ]) {
-      const model = buildPreview(pattern)!
+      const model = buildPreview(vanillaInput(pattern))!
       const { x, y, size } = model.view
       const out = new Float64Array(2 * (model.orbits.length + 2))
       for (let s = 0; s < 6; s += 0.05) {

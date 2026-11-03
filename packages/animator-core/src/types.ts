@@ -44,11 +44,33 @@ export interface Ball {
   orbit: number
 }
 
+/**
+ * What buildSim animates: a pattern as plain numbers, so animator-core needs
+ * no siteswap model. Today one solo juggler, one throw a beat, the hands
+ * taking turns (right on even beats); the siteswap engine's ladder is where
+ * the facts come from (animator-react's adapter).
+ */
+export interface SimInput {
+  /** The pattern's length in beats. */
+  period: number
+  /** Beats until every prop and hand is back where it started: what the loop repeats over. */
+  fullPeriod: number
+  /** The throws of beats 0 to period-1; a beat with no throw is a rest. */
+  throws: SimThrow[]
+}
+
+export interface SimThrow {
+  beat: number
+  /** Beats until it lands. */
+  height: number
+  /** The site orbit of the throw, which colours the ball. */
+  orbit: number
+}
+
 export interface Sim {
   balls: Ball[]
   ballSegs: Segment[][]
   handSegs: [Segment[], Segment[]]
-  cycles: number[][]
   // `end` is the last beat up to which the steady-state (post-warmup, pre-cutoff)
   // window is valid -- start + len <= end always, so callers checking looped
   // periodicity across more than one `len` can stay within [start, end].

@@ -89,12 +89,9 @@ export function checkHandEqualsProp(sim: Sim, beatDur: number, eps = 1e-3): Viol
 
 /**
  * Seamless loop: hand position at t must equal hand position at t+loop.len
- * (hands are fixed physical roles). Balls are checked as a *position
- * multiset* rather than by index: a ball's own recurrence period is the sum
- * of its orbit's heights, which can exceed loop.len (a multiple of
- * lcm(n, 2, choreoPeriod)) -- only the aggregate scene is guaranteed
- * loop.len-periodic: the multiset of positions at t equals the one at
- * t + loop.len. Samples stay within [loop.start, loop.end -
+ * (hands are fixed physical roles), and so must every ball's: loop.len is a
+ * multiple of the pattern's full period, after which each prop is back in
+ * the place it started. Samples stay within [loop.start, loop.end -
  * loop.len] so the shifted query point stays inside the simulated
  * steady-state window.
  */
@@ -117,23 +114,20 @@ export function checkSeamlessLoop(sim: Sim, beatDur: number, eps = 1e-3): Violat
   checkHand(sim.handSegs[0], 'hand0')
   checkHand(sim.handSegs[1], 'hand1')
 
-  const cmp = (a: Vec3, b: Vec3) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
-  const multisetAt = (t: number) =>
-    sim.ballSegs.map((segs) => sampleTrack(segs, t, beatDur)).sort(cmp)
-  for (let i = 0; i <= 8; i++) {
-    const t = start + (i / 8) * span
-    const a = multisetAt(t)
-    const b = multisetAt(t + len)
-    a.forEach((p, k) => {
-      const d = dist(p, b[k])
+  // The loop is a multiple of the full period, so every prop is back in
+  // its own place, not merely some prop in each place.
+  sim.ballSegs.forEach((segs, k) => {
+    for (let i = 0; i <= 8; i++) {
+      const t = start + (i / 8) * span
+      const d = dist(sampleTrack(segs, t, beatDur), sampleTrack(segs, t + len, beatDur))
       if (d > eps) {
         violations.push({
           kind: 'loop',
-          detail: `ball-multiset[${k}] @ ${t.toFixed(2)} vs +${len} gap ${d.toFixed(4)}cm`,
+          detail: `ball${k} @ ${t.toFixed(2)} vs +${len} gap ${d.toFixed(4)}cm`,
         })
       }
-    })
-  }
+    }
+  })
   return violations
 }
 

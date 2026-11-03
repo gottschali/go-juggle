@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildSim } from './sim'
+import { P531 } from './testInputs'
 import { sampleOrientation, spinTurnsForHeight } from './orientation'
 import type { ChoreoEvent, ChoreoFn, Quat } from './index'
 
@@ -26,7 +27,7 @@ describe('spinTurnsForHeight', () => {
 })
 
 describe('sampleOrientation', () => {
-  const { sim } = buildSim([5, 3, 1], {
+  const { sim } = buildSim(P531, {
     dwellBeats: 1.3,
     choreo: cascadeChoreo,
     choreoPeriod: 2,
@@ -75,7 +76,7 @@ describe('sampleOrientation', () => {
 })
 
 describe('multiplex typing: props[] on hand carries', () => {
-  const { sim } = buildSim([5, 3, 1], {
+  const { sim } = buildSim(P531, {
     dwellBeats: 1.3,
     choreo: cascadeChoreo,
     choreoPeriod: 2,

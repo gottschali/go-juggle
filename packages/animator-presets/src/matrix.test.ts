@@ -11,6 +11,7 @@ import {
   DWELL_BEATS,
 } from '@gojuggle/animator-core'
 import { PRESETS } from './presets'
+import { PATTERNS } from './testPatterns'
 
 // Table-driven matrix. Curated patterns (heights, not notation strings --
 // siteswap parsing lives only in Go, see packages/README.md) x every preset
@@ -18,16 +19,6 @@ import { PRESETS } from './presets'
 // @gojuggle/animator-core plus the reach/hand-speed budgets. Deterministic,
 // no property-testing library. Walk/locomotion is excluded --
 // it's an ad-hoc view, not tested API surface.
-const PATTERNS: Record<string, number[]> = {
-  '3': [3],
-  '42': [4, 2],
-  '441': [4, 4, 1],
-  '531': [5, 3, 1],
-  '51': [5, 1],
-  '504': [5, 0, 4],
-  '97531': [9, 7, 5, 3, 1],
-  b97531: [11, 9, 7, 5, 3, 1],
-}
 // The supported dwell range's ends, and Juggling Lab's default in between.
 const DWELLS = [DWELL_BEATS.min, 1.3, DWELL_BEATS.max]
 const TEMPOS = [2.8, 4]
