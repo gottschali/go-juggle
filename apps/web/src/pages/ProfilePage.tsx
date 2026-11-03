@@ -37,7 +37,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { logout } from '../api/auth'
-import { PushSettings } from '../components/PushSettings'
+import { ReminderSettings } from '../components/ReminderSettings'
 import { usePushDevice } from '../hooks/usePushDevice'
 import { forgetSubscription } from '../lib/push'
 import { apiUrl } from '../api/client'
@@ -451,16 +451,15 @@ function SettingsTab() {
           </Stack>
         </Stack>
       </Paper>
+      <ReminderSettings
+        device={pushDevice}
+        settings={settings}
+        saving={update.isPending}
+        onChange={(patch) => update.mutate(patch)}
+      />
       <Paper p="md" radius="md">
         <Stack gap="sm">
           <Title order={5}>Practice</Title>
-          <Switch
-            label="Practice reminders"
-            description="On days you haven't practiced yet, show a reminder in the app and a badge on the installed app's icon, so your streak doesn't slip."
-            checked={settings.practiceReminders}
-            disabled={update.isPending}
-            onChange={(e) => update.mutate({ practiceReminders: e.currentTarget.checked })}
-          />
           <NumberInput
             label="Snooze suggestions for"
             description={
@@ -495,12 +494,6 @@ function SettingsTab() {
           ) : null}
         </Stack>
       </Paper>
-      <PushSettings
-        device={pushDevice}
-        settings={settings}
-        saving={update.isPending}
-        onChange={(patch) => update.mutate(patch)}
-      />
       <Paper p="md" radius="md">
         <Stack gap="sm">
           <Title order={5}>Email</Title>

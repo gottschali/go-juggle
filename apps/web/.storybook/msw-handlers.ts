@@ -249,7 +249,7 @@ export const settings: Settings = {
 export const pushKey =
   'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
 
-/** A server without a push key: the profile has no notifications section. */
+/** A server without a push key: the profile shows the practice reminder and no notifications. */
 export const withoutPush = http.get(api('push/key'), () => HttpResponse.json({ publicKey: null }))
 
 /** Some practice on most days of the last year, more lately, and a goal achieved last week. */
