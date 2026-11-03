@@ -617,7 +617,9 @@ function AccountSettings() {
               </Button>
             )}
             <Button
-              onClick={() => {
+              onClick={async () => {
+                // A guest logging out loses its data for good, queued writes too.
+                if (me?.isGuest) await practiceOutbox.discardUser(me.id)
                 setAsking(false)
                 logoutMutation.mutate()
               }}

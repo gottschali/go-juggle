@@ -28,12 +28,16 @@ export function MergeGuestForm({ onDone }: { onDone?: () => void }) {
     mutationFn: ({ email, password, keep }: typeof form.values) =>
       mergeGuest({ email, password, keep: keep === 'keep' }),
     onSuccess: async (account, values) => {
-      // What waits in the outbox follows the practice, or goes with it.
-      if (guest) {
-        if (values.keep === 'keep') await practiceOutbox.reassignUser(guest.id, account.id)
-        else await practiceOutbox.discardUser(guest.id)
+      try {
+        // What waits in the outbox follows the practice, or goes with it.
+        if (guest) {
+          if (values.keep === 'keep') await practiceOutbox.reassignUser(guest.id, account.id)
+          else await practiceOutbox.discardUser(guest.id)
+        }
+      } finally {
+        // The guest is gone either way: what was read for it must go too.
+        await clearPersistedQueries(queryClient)
       }
-      await clearPersistedQueries(queryClient)
       onDone?.()
     },
     meta: { showsError: true },

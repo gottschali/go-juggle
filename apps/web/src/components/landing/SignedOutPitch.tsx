@@ -8,12 +8,6 @@ import { ErrorAlert } from '../ErrorAlert'
 import { LoginForm } from '../LoginForm'
 
 /**
- * What a page that needs an account shows without one: what it is for,
- * what can be done right away without an account, and a preview with
- * example data, then the form to create one. Takes the place of
- * RequireSession's bare login form (its `signedOut` prop).
- */
-/**
  * "Try it now": starts a guest account, so the real page opens with nothing
  * on it yet and everything logged is kept in the account that is made later.
  */
@@ -41,6 +35,12 @@ function StartAsGuest() {
   )
 }
 
+/**
+ * What a page that needs an account shows without one: what it is for,
+ * what can be done right away without an account, and a preview with
+ * example data, then the form to create one. Takes the place of
+ * RequireSession's bare login form (its `signedOut` prop).
+ */
 export function SignedOutPitch({
   title,
   children,
