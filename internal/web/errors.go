@@ -40,7 +40,7 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrInvalidPushSubscription):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, service.ErrSessionEnded), errors.Is(err, service.ErrSessionNotEmpty), errors.Is(err, service.ErrLogInOtherSession),
-		errors.Is(err, service.ErrTooManyMilestones), errors.Is(err, service.ErrLogConflict),
+		errors.Is(err, service.ErrTooManyMilestones), errors.Is(err, service.ErrLogConflict), errors.Is(err, service.ErrIDTaken),
 		errors.Is(err, service.ErrTrickNameTaken), errors.Is(err, service.ErrTrickSiteswapTaken),
 		errors.Is(err, service.ErrLinkExists), errors.Is(err, service.ErrReferenceExists),
 		errors.Is(err, service.ErrTagNameTaken), errors.Is(err, service.ErrTemplateNameTaken):

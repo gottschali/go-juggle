@@ -65,6 +65,8 @@ type Querier interface {
 	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (Announcement, error)
 	CreateFeedback(ctx context.Context, arg CreateFeedbackParams) (Feedback, error)
 	CreateGoal(ctx context.Context, arg CreateGoalParams) (Goal, error)
+	// A replay of a create (the id is there) returns no row; the service reads
+	// the stored one.
 	CreateLog(ctx context.Context, arg CreateLogParams) (PracticeLog, error)
 	CreatePlanItem(ctx context.Context, arg CreatePlanItemParams) (PlanItem, error)
 	// A plan: no start time yet, optionally for a given day. The "Up next"
@@ -72,7 +74,8 @@ type Querier interface {
 	// keeps unique per user.
 	CreatePlannedSession(ctx context.Context, arg CreatePlannedSessionParams) (PracticeSession, error)
 	// A session that starts now: status 'active'. A session planned for
-	// later goes through CreatePlannedSession instead.
+	// later goes through CreatePlannedSession instead. A replay of a create
+	// (the id is there) returns no row, and the service reads the stored one.
 	CreatePracticeSession(ctx context.Context, arg CreatePracticeSessionParams) (PracticeSession, error)
 	CreatePracticeTemplate(ctx context.Context, arg CreatePracticeTemplateParams) (PracticeTemplate, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
