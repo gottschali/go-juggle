@@ -1,7 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { endPracticeSession, practiceQueries } from '../api/practice'
+import { endPracticeSession } from '../api/practice'
 import { useCurrentUser } from '../hooks/useCurrentUser'
+import { usePracticeSessions, useSessionLogs } from '../hooks/usePracticeReads'
 import { invalidateSessionEnd } from '../lib/invalidate'
 import { INACTIVITY_LIMIT_MS, lastActivity, suggestedEnd } from '../lib/practiceSession'
 import { ActiveSessionContext, type ActiveSession } from './activeSession'
@@ -35,15 +36,9 @@ function useMinuteClock(): [number, () => void] {
 export function ActiveSessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const meQuery = useCurrentUser()
-  const sessionsQuery = useQuery({
-    ...practiceQueries.sessions(),
-    enabled: Boolean(meQuery.data),
-  })
+  const sessionsQuery = usePracticeSessions({ enabled: Boolean(meQuery.data) })
   const session = (meQuery.data && sessionsQuery.data?.find((s) => !s.endedAt)) || null
-  const logsQuery = useQuery({
-    ...practiceQueries.sessionLogs(session?.id ?? ''),
-    enabled: Boolean(session),
-  })
+  const logsQuery = useSessionLogs(session?.id ?? '', { enabled: Boolean(session) })
   const logs = logsQuery.data
   const [now, refreshNow] = useMinuteClock()
   const activity = session && logs ? lastActivity(session, logs) : null

@@ -49,23 +49,45 @@ export function configureOutbox(config: Partial<typeof hooks>) {
 
 const store = typeof indexedDB === 'undefined' ? memoryStore() : indexedDbStore()
 
+let snapshot: readonly OutboxEntry[] = []
+const listeners = new Set<() => void>()
+
+/** One tab flushes at a time; without the Locks API, each flush goes ahead. */
+const exclusive = (run: () => Promise<void>): Promise<void> =>
+  typeof navigator !== 'undefined' && 'locks' in navigator
+    ? navigator.locks.request('gojuggle-outbox', run)
+    : run()
+
 const outbox = createOutbox({
   store,
+  exclusive,
   send: sendEntry,
   currentUser: () => hooks.currentUser(),
-  onChange: () => hooks.onChange(),
+  onChange: () => {
+    hooks.onChange()
+    void refreshSnapshot()
+  },
   onSent: (entry) => hooks.onSent(entry),
 })
 
-/** One tab flushes at a time; without the Locks API, each flush goes ahead. */
-function flushLocked(): Promise<void> {
-  if (typeof navigator === 'undefined' || !('locks' in navigator)) return outbox.flush()
-  return navigator.locks.request('gojuggle-outbox', () => outbox.flush())
+async function refreshSnapshot() {
+  snapshot = await outbox.list()
+  listeners.forEach((listener) => listener())
 }
+
+/** The entries now in the outbox, for `useSyncExternalStore`: a new array only when they change. */
+export const outboxSnapshot = () => snapshot
+export const subscribeOutbox = (listener: () => void) => {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+void refreshSnapshot()
 
 export const practiceOutbox = {
   ...outbox,
-  flush: flushLocked,
+
   currentUser: () => hooks.currentUser(),
 }
 
@@ -81,7 +103,7 @@ export function startOutboxFlusher(): () => void {
   let delay = BACKOFF_START_MS
   const run = async () => {
     window.clearTimeout(timer)
-    await flushLocked()
+    await outbox.flush()
     const left = (await outbox.list()).filter(
       (e) => e.state === 'pending' && e.userId === hooks.currentUser(),
     )

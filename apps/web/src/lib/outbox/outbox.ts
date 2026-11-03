@@ -10,6 +10,8 @@ export interface OutboxOptions {
   onChange?: () => void
   /** Called with the body the server answered, for an entry sent later than the user's action (not one `submit` waited on). */
   onSent?: (entry: OutboxEntry, body: unknown) => void
+  /** Runs a flush alone, across tabs (the Web Locks API). Defaults to running it at once. */
+  exclusive?: (run: () => Promise<void>) => Promise<void>
   now?: () => Date
 }
 
@@ -33,7 +35,7 @@ export type Submitted = { sent: true; body: unknown } | { sent: false }
  * it, other groups go on. Flushing stops at a network error or a 401.
  */
 export function createOutbox(options: OutboxOptions) {
-  const { store, send, currentUser, onChange, onSent, now = () => new Date() } = options
+  const { store, send, currentUser, onChange, onSent, exclusive, now = () => new Date() } = options
   let flushing: Promise<void> | null = null
   let again = false
   /** The result of the entries sent in the current flush, for `submit`. */
@@ -47,24 +49,30 @@ export function createOutbox(options: OutboxOptions) {
   const changed = () => onChange?.()
 
   async function runOnce(): Promise<void> {
-    const user = currentUser()
-    if (user === null) return
+    if (currentUser() === null) return
     const entries = await store.all()
     const blocked = new Set<string>()
     for (const entry of entries) {
       if (entry.state === 'parked') blocked.add(entry.group)
     }
     for (const entry of entries) {
-      if (entry.userId !== user || entry.state !== 'pending' || blocked.has(entry.group)) continue
+      // Read again each time: the user can change while a flush is under way.
+      if (entry.userId !== currentUser() || entry.state !== 'pending' || blocked.has(entry.group))
+        continue
       const result = await send(entry)
       if (result.kind === 'ok') {
-        sentBodies.set(entry.seq, result.body)
+        if (waiting.has(entry.seq)) sentBodies.set(entry.seq, result.body)
         await store.remove(entry.seq)
         if (!waiting.has(entry.seq)) onSent?.(entry, result.body)
         changed()
       } else if (result.kind === 'refused') {
-        if (result.status === 409 && entry.op !== 'session.create' && entry.op !== 'log.create') {
-          // A pause or resume of a session that already ended: obsolete.
+        const obsolete =
+          ((entry.op === 'session.pause' || entry.op === 'session.resume') &&
+            result.status === 409 &&
+            /already ended/i.test(result.detail)) ||
+          // Deleting what is gone is done.
+          (entry.op === 'log.delete' && result.status === 404)
+        if (obsolete) {
           await store.remove(entry.seq)
         } else {
           await store.put({
@@ -72,7 +80,9 @@ export function createOutbox(options: OutboxOptions) {
             state: 'parked',
             error: { status: result.status, detail: result.detail },
           })
-          refused.set(entry.seq, new RefusedError(result.status, result.detail))
+          if (waiting.has(entry.seq)) {
+            refused.set(entry.seq, new RefusedError(result.status, result.detail))
+          }
           blocked.add(entry.group)
         }
         changed()
@@ -94,7 +104,7 @@ export function createOutbox(options: OutboxOptions) {
       try {
         do {
           again = false
-          await runOnce()
+          await (exclusive ? exclusive(runOnce) : runOnce())
         } while (again)
       } finally {
         flushing = null

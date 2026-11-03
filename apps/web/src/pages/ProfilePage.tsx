@@ -40,6 +40,7 @@ import { logout } from '../api/auth'
 import { ReminderSettings } from '../components/ReminderSettings'
 import { usePushDevice } from '../hooks/usePushDevice'
 import { forgetSubscription } from '../lib/push'
+import { clearPersistedQueries } from '../lib/persistedQueries'
 import { apiUrl } from '../api/client'
 import { trickLabel, trickQueries } from '../api/tricks'
 import { settingsQueries, updateSettings } from '../api/settings'
@@ -543,7 +544,10 @@ function AccountSettings() {
       await forgetSubscription()
       await logout()
     },
-    onSuccess: () => invalidateSession(queryClient),
+    onSuccess: async () => {
+      await clearPersistedQueries()
+      invalidateSession(queryClient)
+    },
   })
   return (
     <Paper p="md" radius="md">

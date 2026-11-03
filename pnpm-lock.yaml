@@ -65,9 +65,15 @@ importers:
       '@phosphor-icons/react':
         specifier: ^2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tanstack/query-async-storage-persister':
+        specifier: ^5.105.3
+        version: 5.105.3
       '@tanstack/react-query':
         specifier: ^5.104.1
         version: 5.104.1(react@19.3.1)
+      '@tanstack/react-query-persist-client':
+        specifier: ^5.105.3
+        version: 5.105.3(@tanstack/react-query@5.104.1(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
       d3-drag:
         specifier: ^3.0.1
         version: 3.0.1
@@ -80,6 +86,9 @@ importers:
       d3-zoom:
         specifier: ^3.0.1
         version: 3.0.1
+      idb-keyval:
+        specifier: ^6.3.0
+        version: 6.3.0
       jszip:
         specifier: ^3.10.2
         version: 3.10.2
@@ -227,7 +236,7 @@ importers:
         version: 26.6.5
       eslint:
         specifier: ^10.13.0
-        version: 10.13.0(supports-color@10.2.2)
+        version: 10.13.0
       typescript:
         specifier: ~7.0.2
         version: 7.0.2
@@ -249,7 +258,7 @@ importers:
         version: link:../eslint-config
       eslint:
         specifier: ^10.13.0
-        version: 10.13.0(supports-color@10.2.2)
+        version: 10.13.0
       typescript:
         specifier: ~7.0.2
         version: 7.0.2
@@ -283,7 +292,7 @@ importers:
         version: 19.3.0
       eslint:
         specifier: ^10.13.0
-        version: 10.13.0(supports-color@10.2.2)
+        version: 10.13.0
       typescript:
         specifier: ~7.0.2
         version: 7.0.2
@@ -308,7 +317,7 @@ importers:
         version: 0.185.1
       eslint:
         specifier: ^10.13.0
-        version: 10.13.0(supports-color@10.2.2)
+        version: 10.13.0
       typescript:
         specifier: ~7.0.2
         version: 7.0.2
@@ -323,7 +332,7 @@ importers:
         version: 26.6.5
       eslint:
         specifier: ^10.13.0
-        version: 10.13.0(supports-color@10.2.2)
+        version: 10.13.0
       node-web-audio-api:
         specifier: ~1.0.9
         version: 1.0.9
@@ -351,7 +360,7 @@ importers:
         version: 19.3.0
       eslint:
         specifier: ^10.13.0
-        version: 10.13.0(supports-color@10.2.2)
+        version: 10.13.0
       typescript:
         specifier: ~7.0.2
         version: 7.0.2
@@ -382,7 +391,7 @@ importers:
     devDependencies:
       eslint:
         specifier: ^10.13.0
-        version: 10.13.0(supports-color@10.2.2)
+        version: 10.13.0
 
   packages/jif-io:
     dependencies:
@@ -404,7 +413,7 @@ importers:
         version: 8.20.0
       eslint:
         specifier: ^10.13.0
-        version: 10.13.0(supports-color@10.2.2)
+        version: 10.13.0
       typescript:
         specifier: ~7.0.2
         version: 7.0.2
@@ -419,7 +428,7 @@ importers:
         version: link:../eslint-config
       eslint:
         specifier: ^10.13.0
-        version: 10.13.0(supports-color@10.2.2)
+        version: 10.13.0
       typescript:
         specifier: ~7.0.2
         version: 7.0.2
@@ -2108,8 +2117,27 @@ packages:
       typescript:
         optional: true
 
+  '@tanstack/query-async-storage-persister@5.105.3':
+    resolution: {integrity: sha512-7GwtrKMOlstLV9D9UeAEEQa1tydlHvYgpJ1iaVnWZSsEl4nNZjGc+wij455csAsYk60McFU7ujaEI2+lkawzdw==}
+
   '@tanstack/query-core@5.104.1':
     resolution: {integrity: sha512-TiRghcrGkUTE+M4JBxvpPSpBhxvIzQairw+cksrHYGr+2uwC77yW1SY9nYxnYRYOppvucf8rEg6b5byoz4rTpw==}
+
+  '@tanstack/query-core@5.105.3':
+    resolution: {integrity: sha512-v1rbNy7MB/4Akth7CQH+CerV13K7Ok9hAusEsfz4sCjDdu3/kOSJPoWfoB+YjdEX1eBFBWKNAGE5nqZCgdlHDw==}
+
+  '@tanstack/query-persist-client-core@5.105.3':
+    resolution: {integrity: sha512-VcK3dfkvYkEb1AsX/VK/LJAa9nGN0OE5x2SnFHKY5Rwzixg9zqXdcr7fCpyolEWj/cygOd8Nt1ZRTPzfB0lEaw==}
+
+  '@tanstack/react-query-persist-client@5.105.3':
+    resolution: {integrity: sha512-WOs2QBYHZAFAYFsCdJEVhmqxYpnTp5wHTRwGImEfo9Ykn6rYX4LsNlH7aIF239ObuRXF/lQ0VrwWHxvT4sikHQ==}
+    peerDependencies:
+      '@tanstack/react-query': ^5.105.3
+      '@types/react': ^18 || ^19
+      react: ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   '@tanstack/react-query@5.104.1':
     resolution: {integrity: sha512-Zz70EgjahNI7aCz8BZxM3vUGU44ycxEAzMuCUjLeA7SVhhOkg3ZgPjPJPvHjs6Rmky/dtmnu1WzjGHNHmhCoZQ==}
@@ -3349,6 +3377,9 @@ packages:
   https-proxy-agent@7.0.6:
     resolution: {integrity: sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==}
     engines: {node: '>= 14'}
+
+  idb-keyval@6.3.0:
+    resolution: {integrity: sha512-um+2dgAWmYsu615EXpWVwSmapJhON0G43t3Ka/EVaohzPQXSMqKEqeDK/oIW3Ow+BXaF2PvSc+oBTFp793A5Ow==}
 
   idb@7.1.1:
     resolution: {integrity: sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ==}
@@ -5779,9 +5810,14 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@eslint-community/eslint-utils@4.9.1(eslint@10.13.0)':
+  '@eslint-community/eslint-utils@4.9.1(eslint@10.13.0(supports-color@10.2.2))':
     dependencies:
       eslint: 10.13.0(supports-color@10.2.2)
+      eslint-visitor-keys: 3.4.3
+
+  '@eslint-community/eslint-utils@4.9.1(eslint@10.13.0)':
+    dependencies:
+      eslint: 10.13.0
       eslint-visitor-keys: 3.4.3
 
   '@eslint-community/regexpp@4.12.2': {}
@@ -5804,7 +5840,7 @@ snapshots:
 
   '@eslint/js@10.0.1(eslint@10.13.0)':
     optionalDependencies:
-      eslint: 10.13.0(supports-color@10.2.2)
+      eslint: 10.13.0
 
   '@eslint/object-schema@3.0.5': {}
 
@@ -6483,7 +6519,26 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@tanstack/query-async-storage-persister@5.105.3':
+    dependencies:
+      '@tanstack/query-core': 5.105.3
+      '@tanstack/query-persist-client-core': 5.105.3
+
   '@tanstack/query-core@5.104.1': {}
+
+  '@tanstack/query-core@5.105.3': {}
+
+  '@tanstack/query-persist-client-core@5.105.3':
+    dependencies:
+      '@tanstack/query-core': 5.105.3
+
+  '@tanstack/react-query-persist-client@5.105.3(@tanstack/react-query@5.104.1(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)':
+    dependencies:
+      '@tanstack/query-persist-client-core': 5.105.3
+      '@tanstack/react-query': 5.104.1(react@19.3.1)
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.0
 
   '@tanstack/react-query@5.104.1(react@19.3.1)':
     dependencies:
@@ -6677,7 +6732,7 @@ snapshots:
       '@typescript-eslint/type-utils': 8.71.1(eslint@10.13.0)(supports-color@10.2.2)(typescript@6.0.3)
       '@typescript-eslint/utils': 8.71.1(eslint@10.13.0)(typescript@6.0.3)
       '@typescript-eslint/visitor-keys': 8.71.1
-      eslint: 10.13.0(supports-color@10.2.2)
+      eslint: 10.13.0
       ignore: 7.0.6
       natural-compare: 1.4.0
       ts-api-utils: 2.5.0(typescript@6.0.3)
@@ -6692,7 +6747,7 @@ snapshots:
       '@typescript-eslint/typescript-estree': 8.71.1(typescript@6.0.3)
       '@typescript-eslint/visitor-keys': 8.71.1
       debug: 4.4.3(supports-color@10.2.2)
-      eslint: 10.13.0(supports-color@10.2.2)
+      eslint: 10.13.0
       typescript: 6.0.3
     transitivePeerDependencies:
       - supports-color
@@ -6734,7 +6789,7 @@ snapshots:
       '@typescript-eslint/typescript-estree': 8.71.1(typescript@6.0.3)
       '@typescript-eslint/utils': 8.71.1(eslint@10.13.0)(typescript@6.0.3)
       debug: 4.4.3(supports-color@10.2.2)
-      eslint: 10.13.0(supports-color@10.2.2)
+      eslint: 10.13.0
       ts-api-utils: 2.5.0(typescript@6.0.3)
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -6774,7 +6829,7 @@ snapshots:
 
   '@typescript-eslint/utils@8.71.1(eslint@10.13.0(supports-color@10.2.2))(typescript@7.0.2)':
     dependencies:
-      '@eslint-community/eslint-utils': 4.9.1(eslint@10.13.0)
+      '@eslint-community/eslint-utils': 4.9.1(eslint@10.13.0(supports-color@10.2.2))
       '@typescript-eslint/scope-manager': 8.71.1
       '@typescript-eslint/types': 8.71.1
       '@typescript-eslint/typescript-estree': 8.71.1(typescript@7.0.2)
@@ -6789,7 +6844,7 @@ snapshots:
       '@typescript-eslint/scope-manager': 8.71.1
       '@typescript-eslint/types': 8.71.1
       '@typescript-eslint/typescript-estree': 8.71.1(typescript@6.0.3)
-      eslint: 10.13.0(supports-color@10.2.2)
+      eslint: 10.13.0
       typescript: 6.0.3
     transitivePeerDependencies:
       - supports-color
@@ -7575,7 +7630,7 @@ snapshots:
       axobject-query: 4.1.0
       damerau-levenshtein: 1.0.8
       emoji-regex: 9.2.2
-      eslint: 10.13.0(supports-color@10.2.2)
+      eslint: 10.13.0
       hasown: 2.0.4
       jsx-ast-utils: 3.3.5
       language-tags: 1.0.9
@@ -7588,7 +7643,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.7
       '@babel/parser': 7.29.7
-      eslint: 10.13.0(supports-color@10.2.2)
+      eslint: 10.13.0
       hermes-parser: 0.25.1
       zod: 4.6.7
       zod-validation-error: 4.0.2(zod@4.6.7)
@@ -7619,9 +7674,44 @@ snapshots:
 
   eslint-visitor-keys@5.0.1: {}
 
-  eslint@10.13.0(supports-color@10.2.2):
+  eslint@10.13.0:
     dependencies:
       '@eslint-community/eslint-utils': 4.9.1(eslint@10.13.0)
+      '@eslint-community/regexpp': 4.12.2
+      '@eslint/config-array': 0.23.5(supports-color@10.2.2)
+      '@eslint/config-helpers': 0.7.0
+      '@eslint/core': 1.2.1
+      '@eslint/plugin-kit': 0.7.3
+      '@humanfs/node': 0.16.8
+      '@humanwhocodes/module-importer': 1.0.1
+      '@humanwhocodes/retry': 0.4.3
+      '@types/estree': 1.0.9
+      ajv: 6.15.0
+      cross-spawn: 7.0.6
+      debug: 4.4.3(supports-color@10.2.2)
+      escape-string-regexp: 4.0.0
+      eslint-scope: 9.1.2
+      eslint-visitor-keys: 5.0.1
+      espree: 11.2.0
+      esquery: 1.7.0
+      esutils: 2.0.3
+      fast-deep-equal: 3.1.3
+      file-entry-cache: 11.1.5
+      find-up: 5.0.0
+      glob-parent: 6.0.2
+      ignore: 5.3.2
+      imurmurhash: 0.1.4
+      is-glob: 4.0.3
+      json-stable-stringify-without-jsonify: 1.0.1
+      minimatch: 10.2.5
+      natural-compare: 1.4.0
+      optionator: 0.9.4
+    transitivePeerDependencies:
+      - supports-color
+
+  eslint@10.13.0(supports-color@10.2.2):
+    dependencies:
+      '@eslint-community/eslint-utils': 4.9.1(eslint@10.13.0(supports-color@10.2.2))
       '@eslint-community/regexpp': 4.12.2
       '@eslint/config-array': 0.23.5(supports-color@10.2.2)
       '@eslint/config-helpers': 0.7.0
@@ -7890,6 +7980,8 @@ snapshots:
       debug: 4.4.3(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
+
+  idb-keyval@6.3.0: {}
 
   idb@7.1.1: {}
 
@@ -9182,7 +9274,7 @@ snapshots:
       '@typescript-eslint/parser': 8.71.1(eslint@10.13.0)(supports-color@10.2.2)(typescript@6.0.3)
       '@typescript-eslint/typescript-estree': 8.71.1(typescript@6.0.3)
       '@typescript-eslint/utils': 8.71.1(eslint@10.13.0)(typescript@6.0.3)
-      eslint: 10.13.0(supports-color@10.2.2)
+      eslint: 10.13.0
       typescript: 6.0.3
     transitivePeerDependencies:
       - supports-color

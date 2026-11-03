@@ -109,7 +109,13 @@ func (s *PracticeSessionService) End(ctx context.Context, owner, id pgtype.UUID,
 			UpdatedAt: requiredTimestamptz(time.Now()),
 			UpdatedBy: owner,
 		})
-		if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			// Ended by a request that got in between: that end stands.
+			updated, err = (&PracticeSessionService{q: q}).getOwned(ctx, owner, id)
+			if err != nil {
+				return err
+			}
+		} else if err != nil {
 			return fmt.Errorf("practice session: end: %w", err)
 		}
 		_, err = gradeSession(ctx, q, owner, updated)
@@ -530,7 +536,16 @@ func (s *PracticeLogService) Create(ctx context.Context, owner pgtype.UUID, p Cr
 		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrForbidden) {
 			return dbgen.PracticeLog{}, ErrIDTaken
 		}
-		return stored, err
+		if err != nil {
+			return dbgen.PracticeLog{}, err
+		}
+		// The first attempt may have stored the log and failed to grade it.
+		if session.EndedAt.Valid {
+			if _, err := gradeSession(ctx, s.q, owner, session); err != nil {
+				return dbgen.PracticeLog{}, err
+			}
+		}
+		return stored, nil
 	}
 	if err != nil {
 		return dbgen.PracticeLog{}, dbError("practice log: create", err)

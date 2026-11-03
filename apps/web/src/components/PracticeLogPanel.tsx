@@ -13,6 +13,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
+import { usePracticeSessions, useSessionLogs } from '../hooks/usePracticeReads'
 import {
   BackIcon,
   DeleteIcon,
@@ -196,7 +197,7 @@ function Suggestions() {
 }
 
 function SessionLogCount({ sessionId }: { sessionId: string }) {
-  const query = useQuery(practiceQueries.sessionLogs(sessionId))
+  const query = useSessionLogs(sessionId)
   return (
     <Text size="xs" c="dimmed">
       {query.data?.length ?? 0} logs
@@ -232,7 +233,7 @@ function SessionList() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [location, setLocation] = useState('')
-  const sessionsQuery = useQuery(practiceQueries.sessions())
+  const sessionsQuery = usePracticeSessions()
   const running = useActiveSession()
   // A forgotten session takes no new logs: it's asked about instead.
   const activeSession = running.forgotten ? null : running.session
@@ -504,9 +505,9 @@ function SessionDetail({
   onDeleted: () => void
 }) {
   const queryClient = useQueryClient()
-  const sessionsQuery = useQuery(practiceQueries.sessions())
+  const sessionsQuery = usePracticeSessions()
   const session = sessionsQuery.data?.find((s) => s.id === sessionId)
-  const logsQuery = useQuery(practiceQueries.sessionLogs(sessionId))
+  const logsQuery = useSessionLogs(sessionId)
   // Owned tricks plus any readable trick the user has logged, so logs
   // against built-in tricks get a name too.
   const tricksQuery = useQuery(trickQueries.leastRecent(ALL_TRICKS_LIMIT))
