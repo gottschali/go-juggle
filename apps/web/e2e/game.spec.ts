@@ -54,7 +54,8 @@ test('a wrong key ends the run and Enter starts over', async ({ page }) => {
   await expect(page.getByText('Press a key to start')).toBeVisible()
 
   await page.keyboard.press('2')
-  await expect(page.getByRole('alert').getByText('Wrong throw')).toBeVisible()
+  // The game over is a banner on the stage (and a status for screen readers).
+  await expect(page.getByText(/^Wrong throw\./)).toBeVisible()
 
   await page.keyboard.press('Enter')
   await expect(page.getByText('Press a key to start')).toBeVisible()
