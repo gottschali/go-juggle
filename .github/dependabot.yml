@@ -2,15 +2,20 @@
 # change rather than something a human has to notice. The weekly
 # Security workflow is the backstop for anything it cannot bump.
 #
-# Note that version updates are not a security mechanism on their own: the
-# PRs Dependabot opens from this file clear an advisory only by coincidence.
-# Dependabot *security* updates (repository Settings -> Code security) are
-# what turn an alert into a PR, and neither `cooldown` nor `groups` below
-# applies to them.
+# Version updates are majors only: minors and patches are not worth a PR
+# each, and they arrive anyway whenever one fixes an advisory, through
+# Dependabot *security* updates (repository Settings -> Code security).
+# The `allow` rule, `ignore` and `cooldown` below govern version updates;
+# per the options reference, `allow`'s `update-types` does not touch
+# security updates, so nothing vulnerable waits on this file.
 #
-# Routine bumps are grouped into one PR per ecosystem per week. Majors are
-# deliberately left out of every group so each one still arrives on its own
-# and gets read on its own.
+# Note that for a 0.x module (all of golang.org/x) a 0.46 -> 0.47 bump
+# counts as *minor*, so those now come only with an advisory, or when a
+# major bump of something else pulls them along.
+#
+# The minor-and-patch groups that used to live here never took effect: the
+# update jobs received only the plain `dev-tooling` group, never one with
+# `applies-to` or `update-types`, so every routine bump came as its own PR.
 version: 2
 updates:
   - package-ecosystem: gomod
@@ -23,23 +28,13 @@ updates:
       # Matches the repo's Conventional Commits convention (see AGENTS.md).
       prefix: chore
       prefix-development: chore
-    # Let a release settle before it becomes a PR. Every golang.org/x module
-    # is 0.x and tags a new minor every few weeks, sometimes with no library
-    # change at all: x/image 0.47.0 was a single "go.mod: update
-    # golang.org/x dependencies" commit, which cost a full review for a
-    # no-op. Security updates ignore cooldown, so nothing urgent waits.
+    allow:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+    # Let a major settle before it becomes a PR. Security updates ignore
+    # cooldown, so nothing urgent waits.
     cooldown:
-      default-days: 7
       semver-major-days: 30
-    groups:
-      # The routine Go bumps, as one PR a week. Note that for a 0.x module
-      # (all of golang.org/x) a 0.46 -> 0.47 bump counts as *minor*, so
-      # those land here rather than as individual PRs.
-      go-minor-and-patch:
-        applies-to: version-updates
-        update-types: [minor, patch]
-        patterns:
-          - '*'
 
   - package-ecosystem: npm
     directory: /
@@ -50,8 +45,10 @@ updates:
     commit-message:
       prefix: chore
       prefix-development: chore
+    allow:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
     cooldown:
-      default-days: 7
       semver-major-days: 30
     ignore:
       # node-web-audio-api 2.x decodes MP3 differently (encoder-delay
@@ -68,24 +65,6 @@ updates:
       - dependency-name: typescript
         update-types: [version-update:semver-major]
 
-    groups:
-      # The build and test tooling moves together and is reviewed as one
-      # change; a dozen separate PRs for the vite/vitest tree is noise.
-      dev-tooling:
-        dependency-type: development
-        patterns:
-          - '*'
-      # The same treatment for the runtime dependencies, minus majors: a
-      # Mantine or react-query minor is a one-line manifest change, and
-      # reviewing seven of them separately is seven times the overhead for
-      # the same diff.
-      runtime-minor-and-patch:
-        applies-to: version-updates
-        dependency-type: production
-        update-types: [minor, patch]
-        patterns:
-          - '*'
-
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -93,16 +72,10 @@ updates:
       day: monday
     commit-message:
       prefix: ci
+    # Majors (actions/checkout 4 -> 7 and friends) are the ones that change
+    # runner behaviour and need reading; minor and patch pins are noise.
+    allow:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
     cooldown:
-      default-days: 7
       semver-major-days: 30
-    groups:
-      # Actions pins are one-line changes in the same workflow files, so the
-      # routine ones belong in a single PR. Majors (actions/checkout 4 -> 7
-      # and friends) stay separate: those are the ones that change runner
-      # behaviour and need reading.
-      actions-minor-and-patch:
-        applies-to: version-updates
-        update-types: [minor, patch]
-        patterns:
-          - '*'
