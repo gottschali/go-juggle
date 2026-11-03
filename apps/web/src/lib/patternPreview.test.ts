@@ -7,7 +7,7 @@ import {
   previewQueries,
   sampleFrame,
 } from './patternPreview'
-import { parsePattern } from '../api/siteswap'
+import { fetchSiteswapInfo } from '../api/siteswap'
 
 const frameOf = (pattern: number[], seconds: number) => {
   const model = buildPreview(pattern)!
@@ -18,17 +18,17 @@ const frameOf = (pattern: number[], seconds: number) => {
 
 describe('animatableHeights', () => {
   it('reads one throw a beat', async () => {
-    expect(animatableHeights(await parsePattern('531'))).toEqual([5, 3, 1])
+    expect(animatableHeights(await fetchSiteswapInfo('531'))).toEqual([5, 3, 1])
   })
 
   it('reads a 0 as a rest, not as a sync beat', async () => {
-    expect(animatableHeights(await parsePattern('501'))).toEqual([5, 0, 1])
-    expect(animatableHeights(await parsePattern('9120'))).toEqual([9, 1, 2, 0])
+    expect(animatableHeights(await fetchSiteswapInfo('501'))).toEqual([5, 0, 1])
+    expect(animatableHeights(await fetchSiteswapInfo('9120'))).toEqual([9, 1, 2, 0])
   })
 
   it('rejects what the animator does not draw yet', async () => {
     for (const p of ['(4,4)', '[43]23', '<3p|3p>', '54']) {
-      expect(animatableHeights(await parsePattern(p)), p).toBeNull()
+      expect(animatableHeights(await fetchSiteswapInfo(p)), p).toBeNull()
     }
   })
 })

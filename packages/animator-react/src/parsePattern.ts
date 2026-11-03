@@ -4,11 +4,8 @@ interface PatternInfo {
   valid: boolean
   error?: string
   flags: { Multiplex: boolean; Sync: boolean; Passing: boolean }
-}
-interface ParsedPattern {
-  valid: boolean
-  error?: string
-  jugglers: { tokens: { heights: number[] }[] }[]
+  /** The pattern beat by beat, a row per juggler. */
+  beats?: { heights: number[] }[][]
 }
 
 /**
@@ -26,6 +23,5 @@ export async function parsePatternForAnimator(pattern: string): Promise<number[]
   if (info.flags.Passing) throw new Error('the animator only supports solo patterns for now')
   if (info.flags.Sync) throw new Error('the animator does not support synchronous patterns yet')
   if (info.flags.Multiplex) throw new Error('the animator does not support multiplex patterns yet')
-  const parsed = await callGo<ParsedPattern>((api) => api.parsePattern(pattern))
-  return parsed.jugglers[0].tokens.map((tok) => tok.heights[0] ?? 0)
+  return (info.beats?.[0] ?? []).map((beat) => beat.heights[0] ?? 0)
 }

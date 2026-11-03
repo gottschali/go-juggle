@@ -52,10 +52,6 @@ var handlers = map[string]func(args []js.Value) any{
 		return result(svc.GetSiteswapInfo(args[0].String()), nil)
 	},
 
-	"parsePattern": func(args []js.Value) any {
-		return result(siteswap.ParseTokens(args[0].String()), nil)
-	},
-
 	"diagram": func(args []js.Value) any {
 		res, err := svc.MakeDiagram(service.DiagramParams{
 			Props:  args[0].String(),

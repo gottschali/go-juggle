@@ -2146,6 +2146,26 @@ export interface components {
              */
             target: number;
         };
+        BeatToken: {
+            /**
+             * @description The heights thrown on this beat, without zeros
+             * @example [
+             *       4,
+             *       4
+             *     ]
+             */
+            heights: number[];
+            /**
+             * @description Whether nothing is thrown on this beat: a 0, or the beat after a sync pair
+             * @example false
+             */
+            is_rest: boolean;
+            /**
+             * @description The beat as written, e.g. 5, [43], (4,4); empty for the beat after a sync pair
+             * @example (4,4)
+             */
+            text: string;
+        };
         CellRef: {
             /** Format: int64 */
             col: number;
@@ -3711,6 +3731,8 @@ export interface components {
              * @example /api/v1/schemas/Siteswap.json
              */
             readonly $schema?: string;
+            /** @description The pattern beat by beat, a row per juggler: each beat juggled, so a sync pair is followed by a rest beat and an asterisk is spelled out */
+            beats?: (components["schemas"]["BeatToken"][] | null)[];
             /**
              * Format: double
              * @description Estimated catches per minute of the pattern, for converting between a duration and a catch count

@@ -35,6 +35,10 @@ type Siteswap struct {
 	Difficulty    float64            `json:"difficulty,omitempty" example:"3.5" doc:"Difficulty heuristic of the pattern"`
 	Multiplex     int                `json:"multiplex,omitempty" example:"0" doc:"Highest number of props thrown or caught at the same time (0 for none)"`
 	Inverse       string             `json:"inverse,omitempty" example:"714" doc:"The inverse siteswap pattern, if applicable"`
+	// Beats is the pattern beat by beat, for a metronome or an animation to
+	// step through: the beats juggled, so a sync pair is followed by a rest
+	// and an asterisk is spelled out.
+	Beats [][]BeatToken `json:"beats,omitempty" nullable:"false" doc:"The pattern beat by beat, a row per juggler: each beat juggled, so a sync pair is followed by a rest beat and an asterisk is spelled out"`
 	// CatchesPerPeriod is how many catches one round of the pattern makes,
 	// to turn a count of rounds into catches.
 	CatchesPerPeriod int `json:"catches_per_period,omitempty" example:"3" doc:"Catches in one period (round) of the pattern: every throw but gaps (0) and holds (2)"`

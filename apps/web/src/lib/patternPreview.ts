@@ -1,7 +1,8 @@
 import { buildSim, G, sampleTrack, type Sim } from '@gojuggle/animator-core'
 import { PRESETS } from '@gojuggle/animator-presets'
 import { queryOptions } from '@tanstack/react-query'
-import { parsePattern, type ParsedPattern } from '../api/siteswap'
+import { fetchSiteswapInfo } from '../api/siteswap'
+import type { SiteswapInfo } from '../api/types'
 
 // The card preview's take on the pattern animator: animator-core's sim,
 // sampled into a flat 2D view (left-right and height) instead of a three.js
@@ -41,15 +42,15 @@ export interface PreviewModel {
 /**
  * The throw heights the animator can draw: one solo juggler, one throw a
  * beat. Sync, multiplex and passing patterns are not animated yet (see
- * animator-react's parsePattern).
+ * animator-react's parsePatternForAnimator).
  */
-export function animatableHeights(parsed: ParsedPattern): number[] | null {
-  if (!parsed.valid || parsed.jugglers.length !== 1) return null
-  const { tokens } = parsed.jugglers[0]
+export function animatableHeights(info: SiteswapInfo): number[] | null {
+  if (!info.valid || info.beats?.length !== 1) return null
+  const [beats] = info.beats
   // A written 0 is a rest too, but with its text; the empty rest is the
   // beat a sync pattern inserts after each pair.
-  if (tokens.some((t) => (t.isRest && t.text === '') || t.heights.length > 1)) return null
-  return tokens.map((t) => t.heights[0] ?? 0)
+  if (beats.some((t) => (t.is_rest && t.text === '') || t.heights.length > 1)) return null
+  return beats.map((t) => t.heights[0] ?? 0)
 }
 
 /**
@@ -171,7 +172,7 @@ function inTurn<T>(build: () => T): Promise<T> {
 }
 
 async function fetchPreview(pattern: string): Promise<PreviewModel | null> {
-  const vals = animatableHeights(await parsePattern(pattern))
+  const vals = animatableHeights(await fetchSiteswapInfo(pattern))
   return vals ? inTurn(() => buildPreview(vals)) : null
 }
 

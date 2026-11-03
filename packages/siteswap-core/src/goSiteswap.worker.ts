@@ -30,7 +30,6 @@ declare const Go: { new (): GoRuntime }
 
 interface GoSiteswapApi {
   info(pattern: string): RawResult
-  parsePattern(pattern: string): RawResult
   diagram(props: string, height: string): RawResult
   diagramGrid(props: string, height: string): RawResult
   diagramPath(pattern: string, height: string): RawResult

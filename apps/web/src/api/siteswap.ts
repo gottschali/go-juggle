@@ -54,50 +54,6 @@ const generateArgs = (params: GenerateParams) =>
     limit: params.limit ?? 0,
   })
 
-// ── Pattern tokens ────────────────────────────────────────────────────────────
-
-/** One beat of a parsed pattern, as the reel and the card builder read it. */
-export interface BeatToken {
-  /** Display string for this beat, e.g. "5", "[43]", "(4,4)", "" for a rest. */
-  text: string
-  /** Numeric throw heights thrown on this beat (drives the metronome). */
-  heights: number[]
-  /** True for the implicit empty beat that sync patterns insert. */
-  isRest: boolean
-}
-
-export interface JugglerTokens {
-  tokens: BeatToken[]
-}
-
-export interface ParsedPattern {
-  valid: boolean
-  error?: string
-  /** Shared global period across all jugglers. */
-  period: number
-  /** One entry per juggler: length 1 for solo, N for passing. */
-  jugglers: JugglerTokens[]
-}
-
-const invalid = (error: string): ParsedPattern => ({
-  valid: false,
-  error,
-  period: 0,
-  jugglers: [],
-})
-
-export async function parsePattern(notation: string): Promise<ParsedPattern> {
-  const trimmed = notation.trim()
-  if (!trimmed) {
-    return invalid('Enter a siteswap pattern')
-  }
-  try {
-    return await callGo<ParsedPattern>((api) => api.parsePattern(trimmed))
-  } catch (err) {
-    return invalid(err instanceof Error ? err.message : 'Invalid siteswap')
-  }
-}
-
 export const fetchGeneratedSiteswaps = async (params: GenerateParams): Promise<GenerateResult> =>
   callGo((api) => api.generate(generateArgs(params)))
 

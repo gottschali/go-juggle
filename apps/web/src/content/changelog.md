@@ -13,6 +13,10 @@ Add an entry per release at the top, e.g.
 - **Share a project by link.** Anyone with the link sees your goals and how far along you are.
 -->
 
+## November 2026
+
+- **Fixed:** a siteswap with an asterisk counts both its halves: (6x,4)* has a period of 2 and 4 catches a round, as (6x,4)(4,6x) does, and (4,2x)* is named the box like (4,2x)(2x,4).
+
 ## October 2026
 
 - **The Siteswap Game, and the Trainer is part of it.** Key in each throw of a siteswap before its beat is up. Levels get faster and higher, and start with hints that ease off: the time you have, the throws that are open to you, then only those. Freestyle lets you throw whatever you like and lists the patterns you juggle (a loop back to a state you were in), each linked to its info page. Pattern is the old Trainer: any siteswap, once or on a loop (the infinity box), with a metronome that ticks lower on a held beat. Switch on Autoplay and the pattern plays itself, as an animation with the reel and metronome, and you can pause it. Turn on the state graph to see where in it you are, and on a phone press Play for a full screen view and swipe up on the throwing hand's side, as high as the throw. Hands now scoop each ball in as they catch it. When you end a run on a clash, a diagram of the throws shows which arcs came down together. Doing nothing is the throw when no ball comes down, so there is no 0 key. Clear a level for confetti, finish them all for a screen to share and challenge friends, or switch on Hardcore, where a failed level sends you back to level 1. There are 15 levels, slow at first and with several on each of the first ball counts. A key before its part of the beat is too early, and so is a swipe from the wrong hand. Your best levels are kept in this browser and, signed in, in your account. A failed level keeps its pattern, so you can learn it. Enter, or a press on the stage, starts over. Old Trainer links still work.

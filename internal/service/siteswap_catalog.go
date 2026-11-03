@@ -24,7 +24,9 @@ import (
 // 5: and excited when they are.
 // 6: a composite one lists the prime patterns it is made of.
 // 7: sync, multiplex and passing patterns have a canonical form too.
-const SiteswapAnalysisVersion = 7
+// 8: every pattern has its beats, and an asterisk pattern's period and
+// catches per period count both halves.
+const SiteswapAnalysisVersion = 8
 
 // siteswapAnalysis is a siteswaps row's computed columns.
 type siteswapAnalysis struct {
