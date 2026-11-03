@@ -1,7 +1,7 @@
-import { orbitDecomposition, lcm } from './orbit'
+import { lcm } from './math'
 import { SPIN_AXIS_LATERAL, spinTurnsForHeight } from './orientation'
 import { checkPropCollision, checkReachBudget, type Violation } from './invariants'
-import type { Ball, CarrySeg, ChoreoFn, Segment, Sim } from './types'
+import type { Ball, CarrySeg, ChoreoFn, Segment, Sim, SimInput } from './types'
 
 /**
  * The dwell the animator supports, in beats: how long a hand holds a ball
@@ -21,7 +21,7 @@ export interface BuildSimResult {
 }
 
 export function buildSim(
-  vals: number[],
+  input: SimInput,
   {
     dwellBeats,
     choreo,
@@ -29,10 +29,19 @@ export function buildSim(
     tempo,
   }: { dwellBeats: number; choreo: ChoreoFn; choreoPeriod: number; tempo: number },
 ): BuildSimResult {
-  const n = vals.length
-  const { orbitOf, cycles } = orbitDecomposition(vals)
+  const n = input.period
+  const vals = new Array<number>(n).fill(0)
+  const orbitOf = new Array<number>(n).fill(-1)
+  for (const t of input.throws) {
+    vals[t.beat] = t.height
+    orbitOf[t.beat] = t.orbit
+  }
   const maxT = Math.max(...vals)
-  const simBeats = 200 + 6 * maxT
+  // The loop repeats over the full period (and the choreography's), so the
+  // sim must run long enough for the warm-up, a loop and the cut-off.
+  const L = lcm(input.fullPeriod, choreoPeriod)
+  const start = Math.ceil((3 * maxT + 4) / L) * L
+  const simBeats = Math.max(200 + 6 * maxT, start + 2 * L + 3 * maxT + 4)
 
   const landing = new Map<number, { ball: number; h: number }>()
   const balls: Ball[] = []
@@ -152,11 +161,9 @@ export function buildSim(
     }
   }
 
-  const L = lcm(lcm(n, 2), choreoPeriod)
-  const start = Math.ceil((3 * maxT + 4) / L) * L
   const rawEnd = simBeats - 3 * maxT - 4
   const loopLen = Math.max(Math.floor((rawEnd - start) / L) * L, L)
-  const sim: Sim = { balls, ballSegs, handSegs, cycles, loop: { start, len: loopLen, end: rawEnd } }
+  const sim: Sim = { balls, ballSegs, handSegs, loop: { start, len: loopLen, end: rawEnd } }
 
   const beatDur = 1 / tempo
   const warnings: Violation[] = [

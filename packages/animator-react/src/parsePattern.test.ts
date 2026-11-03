@@ -2,9 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { parsePatternForAnimator } from './parsePattern'
 
 describe('parsePatternForAnimator', () => {
-  it('returns the throw heights of a vanilla pattern', async () => {
-    expect(await parsePatternForAnimator('531')).toEqual([5, 3, 1])
-    expect(await parsePatternForAnimator('504')).toEqual([5, 0, 4])
+  it('reads a vanilla pattern: its throws, orbits and full period', async () => {
+    expect(await parsePatternForAnimator('531')).toEqual({
+      period: 3,
+      fullPeriod: 6,
+      throws: [
+        { beat: 0, height: 5, orbit: 0 },
+        { beat: 1, height: 3, orbit: 1 },
+        { beat: 2, height: 1, orbit: 0 },
+      ],
+    })
+  })
+
+  it('leaves a rest out of the throws', async () => {
+    const input = await parsePatternForAnimator('504')
+    expect(input.period).toBe(3)
+    expect(input.throws.map((t) => t.beat)).toEqual([0, 2])
   })
 
   it.each([

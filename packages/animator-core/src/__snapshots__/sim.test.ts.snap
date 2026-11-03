@@ -1,17 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`buildSim + sampleTrack (531, cascade-shaped choreo) > decomposes into the expected orbit cycles 1`] = `
-[
-  [
-    0,
-    2,
-  ],
-  [
-    1,
-  ],
-]
-`;
-
 exports[`buildSim + sampleTrack (531, cascade-shaped choreo) > samples a stable hand and ball track over one loop 1`] = `
 [
   {

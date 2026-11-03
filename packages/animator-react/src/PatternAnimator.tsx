@@ -309,7 +309,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
     useEffect(() => {
       let cancelled = false
       parsePatternForAnimator(pattern)
-        .then((vals) => {
+        .then((input) => {
           if (cancelled) return
           const p = PRESETS[preset]
           // Reads the live tempo via ref rather than depending on it directly:
@@ -318,7 +318,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
           // tick, so it isn't a dep here -- warnings just reflect whichever
           // tempo was current at the last pattern/preset/dwell rebuild.
           const choreo = editDoc ? choreoFromEvents(editDoc) : p.fn
-          const { sim, warnings } = buildSim(vals, {
+          const { sim, warnings } = buildSim(input, {
             dwellBeats: dwellPctToBeats(dwellPct),
             choreo,
             choreoPeriod: editDoc ? editDoc.period : p.period,
@@ -333,7 +333,7 @@ export const PatternAnimator = forwardRef<PatternAnimatorRef, PatternAnimatorPro
               points: editorPoints(editDoc),
               // one spatial period of the hand path -- dwell clamps repeat
               // with the pattern, control points with the choreo period
-              windowBeats: lcm(lcm(vals.length, 2), editDoc.period),
+              windowBeats: lcm(lcm(input.period, 2), editDoc.period),
               selectedId: editSelected ? pointId(editSelected) : null,
               onMove: (id, pos) => {
                 const changed = parsePointId(id)

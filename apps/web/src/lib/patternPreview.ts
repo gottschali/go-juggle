@@ -1,8 +1,8 @@
-import { buildSim, G, sampleTrack, type Sim } from '@gojuggle/animator-core'
+import { buildSim, G, lcm, sampleTrack, type Sim, type SimInput } from '@gojuggle/animator-core'
 import { PRESETS } from '@gojuggle/animator-presets'
 import { queryOptions } from '@tanstack/react-query'
-import { fetchSiteswapInfo } from '../api/siteswap'
-import type { SiteswapInfo } from '../api/types'
+import { fetchLadder, fetchSiteswapInfo } from '../api/siteswap'
+import type { Ladder, SiteswapInfo } from '../api/types'
 
 // The card preview's take on the pattern animator: animator-core's sim,
 // sampled into a flat 2D view (left-right and height) instead of a three.js
@@ -39,6 +39,63 @@ export interface PreviewModel {
   orbits: number[]
 }
 
+// animator-react has the same mapping for the full animator, but importing it
+// here would pull the three.js scene into the cards' chunk.
+const ladderInput = (ladder: Ladder): SimInput => ({
+  period: ladder.period,
+  fullPeriod: ladder.full_period,
+  throws: ladder.throws.map(({ beat, height, orbit }) => ({ beat, height, orbit })),
+})
+
+/**
+ * The sim input of vanilla throw heights, worked out here rather than read
+ * from the siteswap engine: the landing page previews tricks it knows the
+ * heights of without loading the wasm module (see previewQueries.heights).
+ * The orbits and the full period are what the engine's ladder reports for
+ * them, which patternPreview.test.ts checks.
+ */
+export function vanillaInput(heights: number[]): SimInput {
+  const n = heights.length
+  const orbitOf = new Array<number>(n).fill(-1)
+  let orbits = 0
+  for (let i = 0; i < n; i++) {
+    if (orbitOf[i] !== -1 || heights[i] === 0) continue
+    for (let j = i; orbitOf[j] === -1; j = (j + heights[j]) % n) orbitOf[j] = orbits
+    orbits++
+  }
+  const throws = heights.flatMap((height, beat) =>
+    height === 0 ? [] : [{ beat, height, orbit: orbitOf[beat] }],
+  )
+  // Follow the props from a settled beat until the same one is thrown from
+  // the same place again: the hands swap each period when it is odd.
+  const span = n % 2 === 1 ? 2 * n : n
+  const max = Math.max(0, ...heights)
+  const warm = 2 * max
+  const last = warm + 2 * span
+  const propAt = new Map<number, number>()
+  const landing = new Map<number, number>()
+  let props = 0
+  const horizon = warm + (span + 1) * (n * max + 2) + max
+  for (let b = 0; b < horizon; b++) {
+    const h = heights[b % n]
+    if (h === 0) continue
+    const prop = landing.get(b) ?? props++
+    landing.delete(b)
+    landing.set(b + h, prop)
+    propAt.set(b, prop)
+  }
+  let fullPeriod = span
+  if (throws.length > 0) {
+    // Every prop is back after at most lcm of the orbits' lengths times span.
+    for (; fullPeriod < horizon - warm - max; fullPeriod += span) {
+      let same = true
+      for (let b = warm; b < last && same; b++) same = propAt.get(b) === propAt.get(b + fullPeriod)
+      if (same) break
+    }
+  }
+  return { period: n, fullPeriod: lcm(fullPeriod, span), throws }
+}
+
 /**
  * The throw heights the animator can draw: one solo juggler, one throw a
  * beat. Sync, multiplex and passing patterns are not animated yet (see
@@ -61,10 +118,10 @@ export function animatableHeights(info: SiteswapInfo): number[] | null {
  * (common in 645 or 975 at this tempo) is a few centimetres, not a pixel, in
  * a preview.
  */
-export function buildPreview(vals: number[]): PreviewModel | null {
-  const n = vals.length
-  if (vals.length === 0 || vals.every((v) => v === 0)) return null
-  const { sim, warnings } = buildSim(vals, {
+export function buildPreview(input: SimInput): PreviewModel | null {
+  const n = input.period
+  if (input.throws.length === 0) return null
+  const { sim, warnings } = buildSim(input, {
     dwellBeats: DWELL_BEATS,
     choreo: PRESET.fn,
     choreoPeriod: PRESET.period,
@@ -172,8 +229,10 @@ function inTurn<T>(build: () => T): Promise<T> {
 }
 
 async function fetchPreview(pattern: string): Promise<PreviewModel | null> {
-  const vals = animatableHeights(await fetchSiteswapInfo(pattern))
-  return vals ? inTurn(() => buildPreview(vals)) : null
+  const info = await fetchSiteswapInfo(pattern)
+  if (!animatableHeights(info)) return null
+  const ladder = await fetchLadder(pattern, 'period')
+  return inTurn(() => buildPreview(ladderInput(ladder)))
 }
 
 export const previewQueries = {
@@ -196,7 +255,7 @@ export const previewQueries = {
   heights: (heights: number[]) =>
     queryOptions({
       queryKey: [...previewQueries.all(), 'heights', heights.join(',')],
-      queryFn: () => inTurn(() => buildPreview(heights)),
+      queryFn: () => inTurn(() => buildPreview(vanillaInput(heights))),
       staleTime: Infinity,
       structuralSharing: false,
     }),
