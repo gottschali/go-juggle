@@ -44,7 +44,7 @@ func requireAuth(api huma.API, auth authenticator) huma.Middlewares {
 }
 
 // ownsSessionCookie are the operations that set the cookie themselves.
-var ownsSessionCookie = map[string]bool{"logout": true, "create-guest": true, "upgrade-guest": true}
+var ownsSessionCookie = map[string]bool{"logout": true, "create-guest": true, "upgrade-guest": true, "merge-guest": true}
 
 // renewGuestCookie pushes a guest's cookie out along with its session
 // (AuthService.Authenticate slides that): the cookie is the only key to a

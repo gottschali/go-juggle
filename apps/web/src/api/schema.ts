@@ -248,6 +248,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/merge-guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log a guest into an existing account
+         * @description Logs the signed-in guest into an existing account. With `keep`, everything the guest made moves to the account (a trick both have becomes one, the account's settings stay); without it the guest's data is dropped. Either way the guest is gone and the response signs in the account.
+         */
+        post: operations["merge-guest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/register": {
         parameters: {
             query?: never;
@@ -3413,6 +3433,23 @@ export interface components {
              */
             id: string;
         };
+        MergeGuestRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/MergeGuestRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: email
+             * @description Account email
+             */
+            email: string;
+            /** @description Move what the guest made to the account, rather than dropping it */
+            keep: boolean;
+            /** @description Account password */
+            password: string;
+        };
         MergeTricksRequest: {
             /**
              * Format: uri
@@ -5369,6 +5406,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    "merge-guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeGuestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
             };
         };
     };

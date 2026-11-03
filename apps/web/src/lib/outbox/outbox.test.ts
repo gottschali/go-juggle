@@ -126,6 +126,13 @@ describe('outbox', () => {
     expect((await outbox.list()).map((e) => e.group)).toEqual(['s2'])
   })
 
+  it("hands one user's entries to another", async () => {
+    const { outbox, sent } = setup(() => ok)
+    await outbox.enqueue(entry({ userId: 'guest' }))
+    await outbox.reassignUser('guest', 'u1')
+    expect(sent.map((e) => e.userId)).toEqual(['u1'])
+  })
+
   it('never sends the entries of another user', async () => {
     const { outbox, sent } = setup(() => ok)
     await outbox.enqueue(entry({ userId: 'someone-else' }))
