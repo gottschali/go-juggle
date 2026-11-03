@@ -30,6 +30,8 @@ export interface CarrySeg {
   // the carry is sampled with velocity-matched end tangents (C1 joins,
   // gunswap dt/3 scale, passist reach damping -- see curve.ts); absent
   // (empty-hand paths, sim-boundary carries) it stays a plain Catmull-Rom.
+  // A hand holding several props (multiplex) carries them all along the
+  // flights of the first, so they ride the same path.
   flightIn?: FlightSeg
   flightOut?: FlightSeg
   // Props held during this carry: one for a dwell, several for a

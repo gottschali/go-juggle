@@ -176,17 +176,23 @@ export function buildSim(
     for (let i = 0; i < es.length; i++) {
       const e = es[i]
       const c = choreo(hand, choreoBeat(hand, e.beat))
-      // The hand follows the first prop it carries; the others ride beside
-      // it on their own velocity-matched carries.
+      // A hand holds its props together: it follows the first prop it
+      // carries (velocity-matched to that prop's flights) and the others
+      // ride beside it on the same path. They leave it at their own
+      // speed, so their flights join with a change of velocity.
       const carries = e.throws.map((t) => carryByThrow.get(`${t.prop}|${e.beat}`))
       const lead = carries.find((seg) => seg !== undefined)
+      const [flightIn, flightOut] = [lead?.flightIn, lead?.flightOut]
+      for (const seg of carries) {
+        if (seg) [seg.flightIn, seg.flightOut] = [flightIn, flightOut]
+      }
       handSegs[hand].push({
         t0: e.beat - e.dwell,
         t1: e.beat,
         kind: 'carry',
         pts: [c.cat, ...c.carryVia, c.thr],
-        flightIn: lead?.flightIn,
-        flightOut: lead?.flightOut,
+        flightIn,
+        flightOut,
         props: e.throws.map((t) => t.prop),
         offsets: e.throws.map(offsetOf),
       })

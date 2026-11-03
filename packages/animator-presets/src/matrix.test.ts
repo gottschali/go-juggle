@@ -11,7 +11,7 @@ import {
   DWELL_BEATS,
 } from '@gojuggle/animator-core'
 import { PRESETS } from './presets'
-import { PATTERNS } from './testPatterns'
+import { PATTERNS, SYNC_MULTIPLEX_PATTERNS } from './testPatterns'
 
 // Table-driven matrix. Curated patterns (heights, not notation strings --
 // siteswap parsing lives only in Go, see packages/README.md) x every preset
@@ -23,12 +23,13 @@ import { PATTERNS } from './testPatterns'
 const DWELLS = [DWELL_BEATS.min, 1.3, DWELL_BEATS.max]
 const TEMPOS = [2.8, 4]
 
-const combos = Object.entries(PATTERNS).flatMap(([patternName, vals]) =>
-  Object.entries(PRESETS).flatMap(([presetName, preset]) =>
-    DWELLS.flatMap((dwellBeats) =>
-      TEMPOS.map((tempo) => ({ patternName, vals, presetName, preset, dwellBeats, tempo })),
+const combos = Object.entries({ ...PATTERNS, ...SYNC_MULTIPLEX_PATTERNS }).flatMap(
+  ([patternName, vals]) =>
+    Object.entries(PRESETS).flatMap(([presetName, preset]) =>
+      DWELLS.flatMap((dwellBeats) =>
+        TEMPOS.map((tempo) => ({ patternName, vals, presetName, preset, dwellBeats, tempo })),
+      ),
     ),
-  ),
 )
 
 // Structural invariants are guarantees of buildSim + curve.ts's construction
