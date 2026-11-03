@@ -13,6 +13,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core'
+import { UnsyncedMark } from './UnsyncedMark'
 import { usePracticeSessions, useSessionLogs } from '../hooks/usePracticeReads'
 import {
   BackIcon,
@@ -347,7 +348,10 @@ function SessionList() {
             <Stack gap={2}>
               <Group gap="xs" justify="space-between" wrap="nowrap">
                 {sessionStarted(session)}
-                <SessionStatus session={session} />
+                <Group gap={4} wrap="nowrap">
+                  <SessionStatus session={session} />
+                  <UnsyncedMark id={session.id} />
+                </Group>
               </Group>
               <Group gap={6} wrap="nowrap">
                 <Text size="xs" c="dimmed">
@@ -362,7 +366,12 @@ function SessionList() {
             {
               accessor: 'status',
               title: 'Status',
-              render: (session) => <SessionStatus session={session} />,
+              render: (session) => (
+                <Group gap={4} wrap="nowrap">
+                  <SessionStatus session={session} />
+                  <UnsyncedMark id={session.id} />
+                </Group>
+              ),
             },
             { accessor: 'location', title: 'Location', render: (s) => s.location ?? '–' },
             { accessor: 'duration', title: 'Duration', render: sessionDuration },
@@ -414,6 +423,7 @@ function SessionLogRow({ log, trickName }: { log: PracticeLog; trickName?: strin
         <Group gap={6} wrap="nowrap">
           <Text size="sm">{logValue(log)}</Text>
           {log.side ? <HandSideBadge side={log.side} /> : null}
+          <UnsyncedMark id={log.id} />
         </Group>
       </Table.Td>
       <Table.Td w={40}>

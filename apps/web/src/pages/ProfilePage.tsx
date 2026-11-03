@@ -2,6 +2,7 @@ import {
   Anchor,
   Badge,
   Button,
+  Modal,
   Container,
   Group,
   Loader,
@@ -40,6 +41,8 @@ import { logout } from '../api/auth'
 import { ReminderSettings } from '../components/ReminderSettings'
 import { usePushDevice } from '../hooks/usePushDevice'
 import { forgetSubscription } from '../lib/push'
+import { useOutboxEntries } from '../hooks/useOutboxEntries'
+import { practiceOutbox } from '../lib/outbox/instance'
 import { clearPersistedQueries } from '../lib/persistedQueries'
 import { apiUrl } from '../api/client'
 import { trickLabel, trickQueries } from '../api/tricks'
@@ -76,7 +79,6 @@ import type { ListOrder } from '../lib/listSort'
 import classes from './ProfilePage.module.css'
 import { AppVersionSettings } from '../components/AppVersionSettings'
 import { resetTourProgress } from '../lib/tour'
-import { invalidateSession } from '../lib/invalidate'
 import { accentColor, achievedColor, dangerColor } from '../colors'
 import { errorMessage } from '../api/auth'
 
@@ -545,10 +547,11 @@ function AccountSettings() {
       await logout()
     },
     onSuccess: async () => {
-      await clearPersistedQueries()
-      invalidateSession(queryClient)
+      await clearPersistedQueries(queryClient)
     },
   })
+  const unsent = useOutboxEntries().filter((e) => e.userId === me?.id)
+  const [asking, setAsking] = useState(false)
   return (
     <Paper p="md" radius="md">
       <Stack gap="sm">
@@ -563,13 +566,46 @@ function AccountSettings() {
             variant="light"
             color={dangerColor}
             leftSection={<LogOutIcon size={14} />}
-            onClick={() => logoutMutation.mutate()}
+            onClick={() => (unsent.length > 0 ? setAsking(true) : logoutMutation.mutate())}
             loading={logoutMutation.isPending}
           >
             Log out
           </Button>
         </Group>
       </Stack>
+      <Modal
+        opened={asking}
+        onClose={() => setAsking(false)}
+        title="Log out with unsynced practice?"
+      >
+        <Stack gap="sm">
+          <Text size="sm">
+            {unsent.length} {unsent.length === 1 ? 'write is' : 'writes are'} on this device and not
+            on the server yet. Keep them and they go out when you log in again, or discard them.
+          </Text>
+          <Group justify="flex-end">
+            <Button
+              variant="subtle"
+              color={dangerColor}
+              onClick={async () => {
+                if (me) await practiceOutbox.discardUser(me.id)
+                setAsking(false)
+                logoutMutation.mutate()
+              }}
+            >
+              Discard
+            </Button>
+            <Button
+              onClick={() => {
+                setAsking(false)
+                logoutMutation.mutate()
+              }}
+            >
+              Keep for next log in
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Paper>
   )
 }

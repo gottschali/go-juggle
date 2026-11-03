@@ -18,6 +18,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BackIcon, DeleteIcon, PlanIcon, PlayIcon, TemplateIcon, UpNextIcon } from '../icons'
 import { ErrorAlert, ErrorText } from './ErrorAlert'
+import { useOnline } from '../hooks/useOutboxEntries'
 import { deletePlan, planQueries, reschedulePlan, startPlan } from '../api/plans'
 import { setSessionConstraints, updatePlanDetails } from '../api/practice'
 import type { Plan } from '../api/types'
@@ -139,6 +140,7 @@ export function StartPlanButton({ plan }: { plan: Plan }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const running = useActiveSession().session
+  const online = useOnline()
   const start = useMutation({
     mutationFn: () => startPlan(plan.id, new Date().toISOString()),
     meta: { errorTitle: 'Could not start the session' },
@@ -150,15 +152,23 @@ export function StartPlanButton({ plan }: { plan: Plan }) {
   })
 
   return (
-    <Tooltip label={running ? 'End your running session first' : 'Start practising this plan now'}>
+    <Tooltip
+      label={
+        !online
+          ? 'Needs a connection'
+          : running
+            ? 'End your running session first'
+            : 'Start practising this plan now'
+      }
+    >
       <Button
         size="xs"
         leftSection={<PlayIcon size={14} />}
         // data-disabled rather than disabled: a disabled button gets no
         // hover, so the tooltip explaining why would never show.
-        data-disabled={running ? true : undefined}
+        data-disabled={running || !online ? true : undefined}
         onClick={() => {
-          if (!running) start.mutate()
+          if (!running && online) start.mutate()
         }}
         loading={start.isPending}
       >

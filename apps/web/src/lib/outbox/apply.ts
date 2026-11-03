@@ -76,9 +76,21 @@ export function applyToSessions(
     result = result.map((s) => {
       if (s.id !== id) return s
       switch (entry.op) {
-        case 'session.end':
+        case 'session.end': {
           // The first end wins, as on the server.
-          return s.endedAt ? s : { ...s, endedAt: body.endedAt ?? s.endedAt, pausedAt: null }
+          if (s.endedAt) return s
+          // Ending a paused session closes its pause first, as the server does.
+          const open =
+            s.pausedAt && body.endedAt
+              ? Math.max(0, Math.round((Date.parse(body.endedAt) - Date.parse(s.pausedAt)) / 1000))
+              : 0
+          return {
+            ...s,
+            endedAt: body.endedAt ?? s.endedAt,
+            pausedAt: null,
+            pausedSeconds: s.pausedSeconds + open,
+          }
+        }
         case 'session.pause':
           return s.endedAt || s.pausedAt ? s : { ...s, pausedAt: body.at ?? null }
         case 'session.resume': {

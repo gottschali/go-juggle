@@ -49,7 +49,14 @@ export function configureOutbox(config: Partial<typeof hooks>) {
 
 const store = typeof indexedDB === 'undefined' ? memoryStore() : indexedDbStore()
 
-let snapshot: readonly OutboxEntry[] = []
+/** What the UI shows of the outbox; a new object only when it changes. */
+export interface OutboxSnapshot {
+  entries: readonly OutboxEntry[]
+  /** A flush stopped on a 401: the entries wait for the user to sign in again. */
+  needsSignIn: boolean
+}
+
+let snapshot: OutboxSnapshot = { entries: [], needsSignIn: false }
 const listeners = new Set<() => void>()
 
 /** One tab flushes at a time; without the Locks API, each flush goes ahead. */
@@ -71,7 +78,7 @@ const outbox = createOutbox({
 })
 
 async function refreshSnapshot() {
-  snapshot = await outbox.list()
+  snapshot = { entries: await outbox.list(), needsSignIn: outbox.needsSignIn() }
   listeners.forEach((listener) => listener())
 }
 
@@ -85,8 +92,21 @@ export const subscribeOutbox = (listener: () => void) => {
 }
 void refreshSnapshot()
 
+/** Asks the browser not to evict the outbox's IndexedDB under storage pressure. */
+const keepStorage = () => {
+  void navigator.storage?.persist?.()
+}
+
 export const practiceOutbox = {
   ...outbox,
+  async enqueue(entry: Parameters<typeof outbox.enqueue>[0]) {
+    keepStorage()
+    return outbox.enqueue(entry)
+  },
+  async submit(entry: Parameters<typeof outbox.submit>[0]) {
+    keepStorage()
+    return outbox.submit(entry)
+  },
 
   currentUser: () => hooks.currentUser(),
 }

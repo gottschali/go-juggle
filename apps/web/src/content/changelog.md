@@ -5,6 +5,10 @@ Short notes about new features, newest first.
 <!--
 Add an entry per release at the top, e.g.
 
+## November 2026
+
+- **Practice without a connection.** Start a session, log runs, pause, correct and end it with no signal at the gym or in a park, even after reloading the page. Everything is kept on your device and goes out, in order, when you are back online. The top bar shows how much is waiting, and says when the server refused something (a trick you deleted meanwhile, say) so you can retry or discard it. Starting a planned session still needs a connection.
+
 ## October 2026
 
 - **Reviews on the app's icon.** Installed on a phone or a computer, Go Juggle's icon shows how many tricks are due for review. With practice reminders on and nothing due, it shows a 1 on a day you haven't practiced yet. In Chrome and on Android the badge keeps up about once a day even while the app is closed.

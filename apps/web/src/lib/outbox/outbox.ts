@@ -87,11 +87,16 @@ export function createOutbox(options: OutboxOptions) {
         }
         changed()
       } else {
+        const wasStopped = authStopped
         authStopped = result.kind === 'auth'
+        if (authStopped !== wasStopped) changed()
         return
       }
     }
-    authStopped = false
+    if (authStopped) {
+      authStopped = false
+      changed()
+    }
   }
 
   /** Sends what can be sent. Calls overlap safely: a second call runs after the first. */

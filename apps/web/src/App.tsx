@@ -23,6 +23,7 @@ import {
   type NavItem,
 } from './appRegistry'
 import { ActiveSessionIndicator } from './components/ActiveSessionIndicator'
+import { SyncIndicator } from './components/SyncIndicator'
 import { BuildInfo } from './components/BuildInfo'
 import { SidebarFooter } from './components/SidebarFooter'
 import { ColorSchemeSync } from './components/ColorSchemeSync'
@@ -161,6 +162,7 @@ function App() {
                   </Group>
                 </Anchor>
                 <ActiveSessionIndicator />
+                <SyncIndicator />
               </Group>
             </Group>
 
