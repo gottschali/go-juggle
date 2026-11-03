@@ -505,8 +505,6 @@ func (s *VanillaSiteswap) Scramblable() bool {
 	return true
 }
 
-type permutation []int
-
 // permutation return the permutation representation of the siteswap,
 // the landing position of each throw modulo the period.
 func (s *VanillaSiteswap) permutation() permutation {
@@ -516,23 +514,6 @@ func (s *VanillaSiteswap) permutation() permutation {
 		perm[i] = (i + int(h)) % n
 	}
 	return perm
-}
-
-func (p permutation) apply(xs []int) []int {
-	result := make([]int, len(xs))
-	for i, j := range p {
-		result[i] = xs[j]
-	}
-	return result
-}
-
-func (p permutation) inverse() permutation {
-	n := len(p)
-	inv := make([]int, n)
-	for i, j := range p {
-		inv[j] = i
-	}
-	return inv
 }
 
 // Inverse returns the inverse pattern of the siteswap
