@@ -351,8 +351,9 @@ func generateLiftFunc(
 		for i := range r {
 			r[i] = ((p[i]-i)%n + n) % n
 		}
-		if !slices.Equal(r, maxRotation(r)) {
-			// not the canonical base of its rotation class; skip to avoid
+		if leastRotationIndex(r, descending) != 0 {
+			// not the greatest rotation, the canonical base of its
+			// rotation class; skip to avoid
 			// generating the same patterns from a rotated permutation
 			continue
 		}

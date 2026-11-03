@@ -471,36 +471,58 @@ func (p *pattern) canonical() *pattern {
 // rotations compete too. A state ties with its mirror (compareStates), so
 // between a pattern and its mirror the throws decide, the left hand's
 // first: (6x,4)* rather than (4,6x)*, the way they are usually written.
+//
+// A rotation's states are the pattern's own, rotated, so rotations compare
+// as their sequences of rotationKeys do, which leastRotationIndex orders
+// in linear time.
 func (p *pattern) canonicalRotation() *pattern {
 	variants := []*pattern{p}
 	if p.handsPer == 2 {
 		variants = append(variants, p.mirror())
 	}
+	compare := compareRotationKeys(p.handsPer)
 	var best *pattern
-	var bestStates []patternState
+	var bestKeys []rotationKey
 	for _, v := range variants {
-		beats := v.throwingBeats()
-		for k := range beats {
-			r := v.part(slices.Concat(beats[k:], beats[:k]))
-			states := r.states()
-			if best == nil || compareRotations(r, states, best, bestStates) < 0 {
-				best, bestStates = r, states
-			}
+		keys := v.rotationKeys()
+		k := leastRotationIndex(keys, compare)
+		keys = rotated(keys, k)
+		if best == nil || slices.CompareFunc(keys, bestKeys, compare) < 0 {
+			best, bestKeys = v.part(rotated(v.throwingBeats(), k)), keys
 		}
 	}
 	return best
 }
 
-// compareRotations orders two rotations of a pattern beat by beat: the
-// lower state first, then the higher throws, hand by hand.
-func compareRotations(a *pattern, as []patternState, b *pattern, bs []patternState) int {
-	for _, t := range a.throwingBeats() {
-		if c := compareStates(as[t], bs[t], a.handsPer); c != 0 {
+// rotationKey is what canonicalRotation orders a notation beat by: the
+// state before it, then its throws, throws[k][hand] k beats into it.
+type rotationKey struct {
+	state  patternState
+	throws [][][]patternThrow
+}
+
+// rotationKeys are the pattern's notation beats as canonicalRotation
+// compares them.
+func (p *pattern) rotationKeys() []rotationKey {
+	states := p.states()
+	beats := p.throwingBeats()
+	keys := make([]rotationKey, len(beats))
+	for i, t := range beats {
+		keys[i] = rotationKey{state: states[t], throws: p.throws[t : t+p.step]}
+	}
+	return keys
+}
+
+// compareRotationKeys orders two notation beats: the lower state first,
+// then the higher throws, hand by hand.
+func compareRotationKeys(handsPer int) func(a, b rotationKey) int {
+	return func(a, b rotationKey) int {
+		if c := compareStates(a.state, b.state, handsPer); c != 0 {
 			return c
 		}
-		for k := range a.step {
-			for hand := range a.throws[t+k] {
-				ta, tb := a.throws[t+k][hand], b.throws[t+k][hand]
+		for k := range a.throws {
+			for hand := range a.throws[k] {
+				ta, tb := a.throws[k][hand], b.throws[k][hand]
 				// more throws first: a throw before an empty hand, a
 				// multiplex before a single throw
 				if c := cmp.Compare(len(tb), len(ta)); c != 0 {
@@ -511,8 +533,8 @@ func compareRotations(a *pattern, as []patternState, b *pattern, bs []patternSta
 				}
 			}
 		}
+		return 0
 	}
-	return 0
 }
 
 // compareStates orders states as the vanilla state's number does: hand by

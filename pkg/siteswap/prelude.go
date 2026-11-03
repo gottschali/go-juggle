@@ -32,26 +32,6 @@ func FindRightMostIndex[T comparable](xs []T, v T) int {
 	return -1
 }
 
-type rotator[T any] struct {
-	buf []T
-	n   int
-}
-
-// Rotate returns a view of the slice rotated by i positions.
-// Negative or out-of-range values for i are normalized using modulo arithmetic,
-// so the rotation wraps around the slice as needed.
-func (r *rotator[T]) Rotate(i int) []T {
-	start := (i%r.n + r.n) % r.n
-	return r.buf[start : start+r.n]
-}
-
-func newRotator[T any](xs []T) *rotator[T] {
-	buf := make([]T, 2*len(xs))
-	copy(buf, xs)
-	copy(buf[len(xs):], xs)
-	return &rotator[T]{buf: buf, n: len(xs)}
-}
-
 // Map applies the function f to each element of the slice xs and returns a new slice with the results.
 func Map[T, S any](xs []T, f func(T) S) []S {
 	result := make([]S, len(xs))

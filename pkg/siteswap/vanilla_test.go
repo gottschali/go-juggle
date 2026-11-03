@@ -1,6 +1,7 @@
 package siteswap
 
 import (
+	"cmp"
 	"slices"
 	"testing"
 
@@ -382,5 +383,84 @@ func TestScramblable(t *testing.T) {
 			s := must.OK(NewVanilla(tt.name))(t, "unexpected parsing err")
 			assert.Equal(t, tt.scramblable, s.Scramblable())
 		})
+	}
+}
+
+// longComposite builds a long valid 3-ball pattern by joining prime patterns,
+// (3^pad 531)^reps, which yields a high period and many repeated states.
+func longComposite(pad, reps int) []Height {
+	heights := make([]Height, 0, (pad+3)*reps)
+	for range reps {
+		for range pad {
+			heights = append(heights, 3)
+		}
+		heights = append(heights, 5, 3, 1)
+	}
+	return heights
+}
+
+// TestNormalizeRotationInvariant checks that normalization picks the same
+// representative no matter which rotation of the pattern it starts from,
+// and that the result is a fixed point of normalization.
+func TestNormalizeRotationInvariant(t *testing.T) {
+	patterns := [][]Height{
+		{5, 0, 4},
+		{4, 1, 4},
+		{1, 2, 3, 4, 5},
+		{2, 0, 1, 1, 2, 0},
+		{3, 3, 3},
+		{5, 3, 1, 5, 3, 1},
+		longComposite(5, 4),
+	}
+	for _, heights := range patterns {
+		want := Vanilla(heights...).normalizeRotation()
+		for i := range heights {
+			got := Vanilla(rotated(heights, i)...).normalizeRotation()
+			assert.Equal(t, want.heights, got.heights)
+			ok, _ := got.isRotationNormalized()
+			assert.True(t, ok, "isRotationNormalized() = false after normalizing rotation %d of %v", i, heights)
+		}
+	}
+}
+
+// naiveRotationNormalizedIndex is the previous O(n^2) implementation of
+// isRotationNormalized, kept as a reference: smallest state wins, ties are
+// broken by the lexicographically largest heights rotation.
+func naiveRotationNormalizedIndex(s *VanillaSiteswap) int {
+	states := slices.Collect(s.vanillaStates())
+	minState := states[0]
+	minIndex := 0
+	for i := 1; i < s.Period(); i++ {
+		switch cmp.Compare(states[i], minState) {
+		case 0:
+			if slices.Compare(rotated(s.heights, i), rotated(s.heights, minIndex)) > 0 {
+				minState = states[i]
+				minIndex = i
+			}
+		case -1:
+			minState = states[i]
+			minIndex = i
+		}
+	}
+	return minIndex
+}
+
+// TestIsRotationNormalizedMatchesNaive checks the O(n) implementation against
+// the previous exhaustive one on all rotations of all generated patterns.
+func TestIsRotationNormalizedMatchesNaive(t *testing.T) {
+	g := NewGenerator(4, 6, 7)
+	gen := must.OK(g.Generate())(t, "Generate() returned error")
+	patterns := make([][]Height, 0, len(gen))
+	for _, s := range gen {
+		patterns = append(patterns, s.heights)
+	}
+	patterns = append(patterns, longComposite(5, 4), longComposite(1, 10))
+	for _, heights := range patterns {
+		for i := range heights {
+			s := Vanilla(rotated(heights, i)...)
+			want := naiveRotationNormalizedIndex(s)
+			_, got := s.isRotationNormalized()
+			require.Equal(t, want, got, "isRotationNormalized(%v) index = %d; want %d", s.heights, got, want)
+		}
 	}
 }

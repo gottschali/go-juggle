@@ -125,11 +125,7 @@ func TestGenerateVanilla(t *testing.T) {
 func rotationClassKeys(xs []*VanillaSiteswap) map[string]int {
 	m := make(map[string]int, len(xs))
 	for _, s := range xs {
-		ints := make([]int, len(s.heights))
-		for i, h := range s.heights {
-			ints[i] = int(h)
-		}
-		m[fmt.Sprint(maxRotation(ints))]++
+		m[fmt.Sprint(rotated(s.heights, leastRotationIndex(s.heights, descending)))]++
 	}
 	return m
 }

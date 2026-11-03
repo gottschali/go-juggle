@@ -1,6 +1,7 @@
 package siteswap
 
 import (
+	"cmp"
 	"fmt"
 	"math/rand/v2"
 	"slices"
@@ -11,52 +12,90 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// maxRotationBrute is the O(n^2) reference: the lexicographically greatest
-// rotation of a, found by scanning every rotation.
-func maxRotationBrute(a []int) []int {
-	if len(a) == 0 {
-		return []int{}
-	}
-	r := newRotator(a)
-	best := slices.Clone(r.Rotate(0))
-	for i := 1; i < len(a); i++ {
-		if c := r.Rotate(i); slices.Compare(c, best) > 0 {
-			best = slices.Clone(c)
+// naiveLeastRotationIndex is the O(n^2) reference implementation:
+// compare all rotations and keep the first minimal one.
+func naiveLeastRotationIndex[T any](xs []T, compare func(a, b T) int) int {
+	best := 0
+	for i := 1; i < len(xs); i++ {
+		if slices.CompareFunc(rotated(xs, i), rotated(xs, best), compare) < 0 {
+			best = i
 		}
 	}
 	return best
 }
 
-func TestMaxRotation(t *testing.T) {
-	fixed := [][]int{
-		{},
-		{5},
-		{1, 2, 3},
-		{3, 2, 1},
-		{2, 0, 1},
-		{0, 1, 2, 0, 1, 2}, // periodic
-		{1, 0, 1, 0},       // periodic with ties
-		{2, 2, 2},          // all equal
-		{4, 5, 0},          // lex-max is 5,0,4
-		{7, 1, 1, 7, 1, 0},
+func TestLeastRotationIndex(t *testing.T) {
+	tests := []struct {
+		name string
+		xs   []int
+		want int
+	}{
+		{"single element", []int{3}, 0},
+		{"already minimal", []int{1, 2, 3}, 0},
+		{"needs rotation", []int{3, 1, 2}, 1},
+		{"all equal", []int{7, 7, 7, 7}, 0},
+		{"periodic", []int{2, 1, 2, 1}, 1},
+		{"tie on prefix", []int{1, 1, 2, 1, 1, 2}, 0},
+		{"long common prefix", []int{1, 1, 1, 2, 1, 1, 1, 1}, 4},
+		{"descending", []int{5, 4, 3, 2, 1}, 4},
+		{"two elements", []int{5, 1}, 1},
 	}
-	for _, a := range fixed {
-		t.Run(fmt.Sprintf("%v", a), func(t *testing.T) {
-			got := maxRotation(a)
-			want := maxRotationBrute(a)
-			assert.Equal(t, want, got)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := leastRotationIndex(tt.xs, cmp.Compare)
+			assert.Equal(t, tt.want, got, "leastRotationIndex(%v) = %d; want %d", tt.xs, got, tt.want)
 		})
 	}
+}
 
-	rng := rand.New(rand.NewPCG(1, 2))
+func TestLeastRotationIndexMatchesNaive(t *testing.T) {
+	rng := rand.New(rand.NewPCG(50, 0))
 	for range 2000 {
-		n := rng.IntN(9)
-		a := make([]int, n)
-		for i := range a {
-			a[i] = rng.IntN(3) // small alphabet -> lots of ties/periodicity
+		n := 1 + rng.IntN(40)
+		// a small alphabet forces ties and long shared prefixes
+		xs := make([]int, n)
+		for i := range xs {
+			xs[i] = rng.IntN(3)
 		}
-		got, want := maxRotation(a), maxRotationBrute(a)
-		require.Equal(t, want, got)
+		want := naiveLeastRotationIndex(xs, cmp.Compare)
+		got := leastRotationIndex(xs, cmp.Compare)
+		require.Equal(t, want, got, "leastRotationIndex(%v) = %d; want %d", xs, got, want)
+		want = naiveLeastRotationIndex(xs, descending)
+		got = leastRotationIndex(xs, descending)
+		require.Equal(t, want, got, "leastRotationIndex(%v, descending) = %d; want %d", xs, got, want)
+	}
+}
+
+func benchmarkKeys(b *testing.B, period int) []beatKey {
+	b.Helper()
+	// (3^pad 531)^reps: long stretches of equal keys with rare differences,
+	// the hard case for the naive algorithm
+	reps := 4
+	pad := period/reps - 3
+	s := Vanilla(longComposite(pad, reps)...)
+	require.NoError(b, s.Validate(), "Validate() returned error")
+	keys := make([]beatKey, s.Period())
+	for i, st := range s.states {
+		keys[i] = beatKey{state: st, height: s.heights[i]}
+	}
+	return keys
+}
+
+// BenchmarkLeastRotation compares the O(n) two-pointer algorithm used by
+// isRotationNormalized against the naive O(n^2) scan it replaced.
+func BenchmarkLeastRotation(b *testing.B) {
+	for _, period := range []int{100, 1000, 10000} {
+		keys := benchmarkKeys(b, period)
+		b.Run(fmt.Sprintf("naive/period=%d", period), func(b *testing.B) {
+			for b.Loop() {
+				naiveLeastRotationIndex(keys, compareBeatKeys)
+			}
+		})
+		b.Run(fmt.Sprintf("twopointer/period=%d", period), func(b *testing.B) {
+			for b.Loop() {
+				leastRotationIndex(keys, compareBeatKeys)
+			}
+		})
 	}
 }
 
@@ -255,11 +294,10 @@ func allCompositions(n, k int) [][]int {
 // canonUnderE returns the lexicographically greatest rotation of comp by
 // multiples of e (the rotate-by-e equivalence).
 func canonUnderE(comp []int, e int) []int {
-	r := newRotator(comp)
-	best := slices.Clone(comp)
+	best := comp
 	for j := e; j < len(comp); j += e {
-		if c := r.Rotate(j); slices.Compare(c, best) > 0 {
-			best = slices.Clone(c)
+		if c := rotated(comp, j); slices.Compare(c, best) > 0 {
+			best = c
 		}
 	}
 	return best
@@ -315,9 +353,8 @@ func periodBrute(v []int) int {
 	if n == 0 {
 		return 0
 	}
-	r := newRotator(v)
 	for d := 1; d <= n; d++ {
-		if n%d == 0 && slices.Equal(r.Rotate(d), v) {
+		if n%d == 0 && slices.Equal(rotated(v, d), v) {
 			return d
 		}
 	}
