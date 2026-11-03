@@ -113,15 +113,15 @@ export const siteswapTools: AppMeta[] = [
     load: () => import('./components/SiteswapGraphPanel'),
   },
   {
-    id: 'diagram',
-    label: 'Siteswap Diagram',
-    navLabel: 'Diagram',
-    to: '/apps/diagram',
+    id: 'transition-grid',
+    label: 'Transition Grid',
+    navLabel: 'Grid',
+    to: '/apps/transition-grid',
     Icon: DiagramIcon,
     description: 'Generate transition tables.',
     pageDescription:
       "Explore the state-transition diagram: highlight a siteswap's path or walk the corridors to discover patterns.",
-    load: () => import('./components/SiteswapDiagramPanel'),
+    load: () => import('./components/TransitionGridPanel'),
   },
   {
     id: 'matrix',
