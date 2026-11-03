@@ -152,10 +152,10 @@ func TestVanillaProperties(t *testing.T) {
 		exit := s.Exit()
 		assert.NotEqual(t, !s.Excited(), (len(entry) != 0))
 		assert.NotEqual(t, !s.Excited(), (len(exit) != 0))
-		// |orbits| == props
-		s1, s2 := s.Orbits()
-		assert.Len(t, s1, len(s2))
-		assert.Len(t, s1, s.Props())
+		// the site orbits are the cycles of the landing permutation, a gap
+		// (0) being a cycle of no throw
+		gaps := len(slices.DeleteFunc(slices.Clone(s.heights), func(h Height) bool { return h != 0 }))
+		assert.Len(t, s.Dump().SiteOrbits, landingCyclesOf(s)-gaps)
 
 		ground := groundState(uint(s.props))
 		ts := TransitionBetween(ground, s.states[0])
@@ -171,53 +171,25 @@ func TestVanillaProperties(t *testing.T) {
 	}
 }
 
-func assertEqualOrbits(t *testing.T, a, b [][]Height) {
-	t.Helper()
-	if len(a) != len(b) {
-		t.Errorf("expected %d orbits, got %d", len(a), len(b))
-		return
-	}
-	slices.SortFunc(a, func(x, y []Height) int {
-		return slices.Compare(x, y)
-	})
-	slices.SortFunc(b, func(x, y []Height) int {
-		return slices.Compare(x, y)
-	})
-	assert.Equal(t, a, b)
-}
-
-func TestOrbits(t *testing.T) {
+func TestSiteOrbits(t *testing.T) {
 	tests := []struct {
-		name string
-		// compressed orbit form
-		expected [][]Height
+		name     string
+		expected []string
 	}{
-		{
-			name:     "3",
-			expected: [][]Height{{3}, {3}, {3}},
-		},
-		{
-			name:     "531",
-			expected: [][]Height{{5, 1}, {3}, {5, 1}},
-		},
-		{
-			name:     "80",
-			expected: [][]Height{{8}, {8}, {8}, {8}},
-		},
-		{
-			name:     "61616",
-			expected: [][]Height{{6, 6, 1, 6, 1}, {6, 6, 1, 6, 1}, {6, 6, 1, 6, 1}, {6, 6, 1, 6, 1}},
-		},
-		{
-			name:     "12345",
-			expected: [][]Height{{4, 3, 1, 2}, {5}, {4, 3, 1, 2}},
-		},
+		{"3", []string{"3"}},
+		// the 5 and the 1 share an orbit, the 3 has its own
+		{"531", []string{"51", "3"}},
+		{"80", []string{"8"}},
+		// one orbit, written from its highest rotation
+		{"61616", []string{"66161"}},
+		{"12345", []string{"4312", "5"}},
+		// 741: one orbit for four props
+		{"741", []string{"741"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := must.OK(NewVanilla(tt.name))(t, "unexpected parsing err")
-			orbs, _ := s.Orbits()
-			assertEqualOrbits(t, orbs, tt.expected)
+			assert.Equal(t, tt.expected, s.Dump().SiteOrbits)
 		})
 	}
 }

@@ -16,7 +16,12 @@ export interface SiteswapInfo {
   normalized?: string
   states?: string[]
   composition?: string[]
-  orbits?: string[]
+  /** The cycles of the landing permutation, one notation each (531: 51, 3). */
+  site_orbits?: string[]
+  /** Beats until the pattern and its hands are back where they started. */
+  span?: number
+  /** Beats until every prop is back in the slot it started in, hand included. */
+  full_period?: number
   difficulty?: number
   multiplex?: number
   /** Catches in one round of the pattern, holds (2) and gaps (0) left out. */

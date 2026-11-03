@@ -31,17 +31,19 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 	for _, c := range s.Composition() {
 		composition = append(composition, c.String())
 	}
+	valid := s.Validate() == nil
 	var orbits []string
-	orbitThrows, fullOrbits := s.Orbits()
-	for _, t := range orbitThrows {
-		orbits = append(orbits, prelude.JoinStringer(t, ""))
+	span, fullPeriod := 0, 0
+	if valid {
+		pat := s.pattern()
+		orbits, span, fullPeriod = pat.orbitNotations(), pat.span(), pat.fullPeriod()
 	}
 	sn := s.Normalize()
 	return &Siteswap{
 		Flags:         vanillaFlags,
 		Notation:      s.String(),
 		Name:          s.Name(),
-		Valid:         s.Validate() == nil,
+		Valid:         valid,
 		Error:         "",
 		Props:         s.Props(),
 		Jugglers:      s.Jugglers(),
@@ -58,8 +60,9 @@ func (s *VanillaSiteswap) Dump() *Siteswap {
 		Entry:         entry,
 		Exit:          exit,
 		Composition:   composition,
-		Orbits:        orbits,
-		FullOrbits:    fullOrbits,
+		SiteOrbits:    orbits,
+		Span:          span,
+		FullPeriod:    fullPeriod,
 		Difficulty:    s.Difficulty(),
 		Multiplex:     1,
 		Inverse:       s.Inverse().Normalize().String(),
@@ -408,62 +411,6 @@ func (s *VanillaSiteswap) Exit() []Height {
 	}
 	st := s.states[0]
 	return st.exit()
-}
-
-// Orbits returns the orbits of the siteswap, that is, the sequence of throws
-// for each prop in the siteswap.
-func (s *VanillaSiteswap) Orbits() (orbits [][]Height, siteswaps []*VanillaSiteswap) {
-	// is wrong if not normalized, e.g., 12345 does not reacht the 5 orbit, only 3x 1234
-	s = s.normalizeRotation()
-	start := 0
-	for range s.Props() {
-		h := s.heights[start]
-		for h == 0 {
-			start = (start + 1) % s.Period()
-			h = s.heights[start]
-		}
-		orbit := []Height{h}
-		for j := (start + int(s.heights[start])) % s.Period(); j != start; j = (j + int(s.heights[j])) % s.Period() {
-			if s.heights[j] == 0 {
-				panic(fmt.Sprintf("orbit: height is zero at index %d", j))
-			}
-			orbit = append(orbit, s.heights[j])
-		}
-		orbits = append(orbits, orbit)
-		start = (start + 1) % s.Period()
-	}
-
-	siteswaps = make([]*VanillaSiteswap, 0, len(orbits))
-	for _, orbit := range orbits {
-		co := FromOrbit(orbit)
-		siteswaps = append(siteswaps, co.normalizeRotation())
-	}
-	for i, s := range siteswaps {
-		orbits[i] = compressOrbit(s)
-	}
-	return
-}
-
-// FromOrbit creates a VanillaSiteswap from a single orbit.
-// ensures vs.Props() == 1
-func FromOrbit(orbit []Height) (vs *VanillaSiteswap) {
-	// Create a new VanillaSiteswap instance
-	heights := make([]Height, prelude.Sum(orbit))
-	a := 0
-	for _, h := range orbit {
-		heights[a] = h
-		a += int(h)
-	}
-	v := Vanilla(heights...)
-	return v
-}
-
-// requires s.Props() == 1
-func compressOrbit(s *VanillaSiteswap) []Height {
-	h := slices.Clone(s.heights)
-	return slices.DeleteFunc(h, func(height Height) bool {
-		return height == 0
-	})
 }
 
 // Difficulty computes a heuristic difficulty for the siteswap based on the heights.

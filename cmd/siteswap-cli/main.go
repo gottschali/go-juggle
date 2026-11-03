@@ -247,8 +247,9 @@ func runInfo(_ *cobra.Command, args []string) {
 		fmt.Printf("%-12s %s\n", "Exit:", result.Exit)
 	}
 	fmt.Printf("%-12s %s\n", "Composition:", strings.Join(result.Composition, ", "))
-	fmt.Printf("%-12s %s\n", "Orbits:", strings.Join(result.Orbits, ", "))
-	fmt.Printf("%-12s %s\n", "Full Orbits:", prelude.JoinStringer(result.FullOrbits, ", "))
+	fmt.Printf("%-12s %s\n", "Site orbits:", strings.Join(result.SiteOrbits, ", "))
+	fmt.Printf("%-12s %d\n", "Span:", result.Span)
+	fmt.Printf("%-12s %d\n", "Full period:", result.FullPeriod)
 	fmt.Printf("%-12s %d\n", "Multiplex:", result.Multiplex)
 	if result.Inverse != "" {
 		fmt.Printf("%-12s %s\n", "Inverse:", result.Inverse)

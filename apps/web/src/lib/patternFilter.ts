@@ -123,9 +123,9 @@ export const PATTERN_FIELDS = [
     kind: 'number',
     key: 'orbits',
     label: 'Orbits',
-    description: 'How many different paths the props take',
+    description: 'How many cycles the throws fall into (531: the 5 and 1, and the 3)',
     integer: true,
-    get: (p) => new Set(p.orbits).size,
+    get: (p) => p.orbits.length,
   },
   {
     kind: 'number',

@@ -46,7 +46,7 @@ func TestPropPaths(t *testing.T) {
 			assert.Equal(t, tt.span, p.span(), "span")
 			assert.Len(t, p.state(0), tt.props, "props in the air")
 			_, orbits := p.siteOrbits()
-			assert.Equal(t, tt.orbits, orbits, "site orbits")
+			assert.Len(t, orbits, tt.orbits, "site orbits")
 			assert.Equal(t, tt.full, p.fullPeriod(), "full period")
 		})
 	}

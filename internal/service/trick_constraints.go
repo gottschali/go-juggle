@@ -113,18 +113,10 @@ var patternFields = map[string]patternField{
 	"maxHeight":           {false, func(p *SiteswapFacts) float64 { return float64(p.MaxHeight) }},
 	"multiplexSize":       {false, func(p *SiteswapFacts) float64 { return float64(p.Multiplex) }},
 	"jugglers":            {false, func(p *SiteswapFacts) float64 { return float64(p.Jugglers) }},
-	"orbits":              {false, func(p *SiteswapFacts) float64 { return float64(distinctCount(p.Orbits)) }},
+	"orbits":              {false, func(p *SiteswapFacts) float64 { return float64(len(p.Orbits)) }},
 	"primeParts":          {false, func(p *SiteswapFacts) float64 { return float64(len(p.Composition)) }},
 	"heuristicDifficulty": {false, func(p *SiteswapFacts) float64 { return p.Difficulty }},
 	"catchesPerMinute":    {false, func(p *SiteswapFacts) float64 { return p.CatchesPerMinute }},
-}
-
-func distinctCount(ss []string) int {
-	seen := map[string]bool{}
-	for _, s := range ss {
-		seen[s] = true
-	}
-	return len(seen)
 }
 
 func compareOp(a float64, op string, b float64) bool {

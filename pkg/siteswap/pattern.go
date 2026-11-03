@@ -579,6 +579,9 @@ func (p *pattern) dump() *Siteswap {
 		States:      p.multiplexStates(),
 		Normalized:  p.canonical().String(),
 		Composition: composition,
+		SiteOrbits:  p.orbitNotations(),
+		Span:        p.span(),
+		FullPeriod:  p.fullPeriod(),
 		Difficulty:  420.0, // TODO
 		Multiplex:   p.multiplex(),
 		Beats:       p.beats(),

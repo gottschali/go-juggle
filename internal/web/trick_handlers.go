@@ -39,7 +39,7 @@ type trickPattern struct {
 	IsMultiplex      bool     `json:"isMultiplex"`
 	IsSync           bool     `json:"isSync"`
 	IsPassing        bool     `json:"isPassing"`
-	Orbits           []string `json:"orbits" nullable:"false" doc:"The orbit each prop travels, one notation per prop (531: 51, 3, 51); empty where the library does not split a pattern into orbits"`
+	Orbits           []string `json:"orbits" nullable:"false" doc:"The site orbits of the pattern, one notation each (531: 51, 3); several props can share an orbit"`
 	IsScramblable    bool     `json:"isScramblable" doc:"Every permutation of the throws is a valid siteswap"`
 	Difficulty       float64  `json:"difficulty" doc:"The library's difficulty heuristic, not the trick's published difficulty"`
 	CatchesPerPeriod int      `json:"catchesPerPeriod"`
