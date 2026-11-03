@@ -322,8 +322,8 @@ func (s *VanillaSiteswap) normalizeRotation() (n *VanillaSiteswap) {
 		return s
 	}
 	n = &VanillaSiteswap{
-		heights: append(s.heights[idx:], s.heights[:idx]...),
-		states:  append(s.states[idx:], s.states[:idx]...),
+		heights: rotated(s.heights, idx),
+		states:  rotated(s.states, idx),
 	}
 	n.init()
 	return n

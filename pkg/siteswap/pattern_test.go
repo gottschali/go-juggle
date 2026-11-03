@@ -243,3 +243,42 @@ func TestPatternCanonical(t *testing.T) {
 		assert.Equal(t, want, got, "%s canonical = %s, want %s", notation, got, want)
 	}
 }
+
+// naiveCanonicalRotation is the O(n^2) reference for canonicalRotation:
+// every rotation of the pattern and its mirror, each with its states worked
+// out afresh, compared in full.
+func naiveCanonicalRotation(p *pattern) *pattern {
+	variants := []*pattern{p}
+	if p.handsPer == 2 {
+		variants = append(variants, p.mirror())
+	}
+	compare := compareRotationKeys(p.handsPer)
+	var best *pattern
+	for _, v := range variants {
+		beats := v.throwingBeats()
+		for k := range beats {
+			r := v.part(rotated(beats, k))
+			if best == nil || slices.CompareFunc(r.rotationKeys(), best.rotationKeys(), compare) < 0 {
+				best = r
+			}
+		}
+	}
+	return best
+}
+
+func TestPatternCanonicalRotationMatchesNaive(t *testing.T) {
+	notations := []string{
+		"(4,4)(8,8)", "(4,2x)(2x,4)", "(4,6x)*", "(4x,4x)(0,4x)*", "(6x,4)(4,2x)(2,6x)",
+		"([44],2)(2,0)*", "<33|33>", "<3p3|33p>", "<(4,4p)|(4p,4)>",
+	}
+	for period := uint(1); period <= 4; period++ {
+		for _, ss := range GenerateMultiplex(3, period, 5, 2, nil) {
+			notations = append(notations, ss.Notation)
+		}
+	}
+	for _, notation := range notations {
+		p := mustPattern(t, notation)
+		got, want := p.canonicalRotation().String(), naiveCanonicalRotation(p).String()
+		require.Equal(t, want, got, "%s: canonical rotation %s, naive %s", notation, got, want)
+	}
+}
