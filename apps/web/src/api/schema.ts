@@ -5845,7 +5845,7 @@ export interface operations {
     "get-ladder": {
         parameters: {
             query?: {
-                /** @description How long: period, full (the full period, until every prop is back in its hand), or a number of periods */
+                /** @description How long: period, span (one round of the hands, twice the period when an odd one swaps them), full (the full period, until every prop is back in its hand), or a number of periods */
                 repeat?: string;
                 /** @description That many beats instead of repeat */
                 beats?: number;
@@ -5882,7 +5882,7 @@ export interface operations {
     "get-ladder-text": {
         parameters: {
             query?: {
-                /** @description How long: period, full (the full period, until every prop is back in its hand), or a number of periods */
+                /** @description How long: period, span (one round of the hands, twice the period when an odd one swaps them), full (the full period, until every prop is back in its hand), or a number of periods */
                 repeat?: string;
                 /** @description That many beats instead of repeat */
                 beats?: number;
