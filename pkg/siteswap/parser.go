@@ -2,6 +2,7 @@ package siteswap
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/gottschali/go-juggle/pkg/prelude"
 )
@@ -34,50 +35,125 @@ var vanillaFlags = Flags{}
 
 // NewVanilla parses vanilla siteswap notation
 func NewVanilla(notation string) (*VanillaSiteswap, error) {
-	w, err := parse(notation)
-	if w.v == nil {
+	p, err := parse(notation)
+	if err != nil {
+		return nil, err
+	}
+	v, ok := p.vanilla()
+	if !ok {
 		return nil, fmt.Errorf("not a vanilla siteswap")
 	}
-	if err := w.Validate(); err != nil {
+	if err := v.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid siteswap: %w", err)
 	}
-	return w.v, err
+	return v, nil
 }
 
-// parse parses a siteswap string and returns
-func parse(notation string) (parseWrapper, error) {
-	p := parser{
+// parse reads a notation's syntax: its throws, by juggler, hand and beat.
+// Whether they make a siteswap is for vanilla and pattern to tell.
+func parse(notation string) (*parser, error) {
+	p := &parser{
 		Buffer: notation,
 		hands:  []int{1},
 	}
 	err := p.Init()
 	if err != nil {
-		return parseWrapper{}, fmt.Errorf("failed to initialize parser: %w", err)
+		return nil, fmt.Errorf("failed to initialize parser: %w", err)
 	}
 	if err := p.Parse(1); err != nil {
-		return parseWrapper{}, fmt.Errorf("failed to parse siteswap: %w", err)
+		return nil, fmt.Errorf("failed to parse siteswap: %w", err)
 	}
 	p.Execute()
 	if len(p.errs) > 0 {
-		return parseWrapper{}, fmt.Errorf("parsing failed with errors %v", p.errs)
+		return nil, fmt.Errorf("parsing failed with errors %v", p.errs)
 	}
 	// ugly hack: remove last hand
 	p.hands = p.hands[:len(p.hands)-1]
-	// <- siteSwapFlags
-	// if flags.XY ...
-	// <- throwBuffer
-	// Reproduce the old behavior:
-	if p.flags == vanillaFlags {
-		v := Vanilla(prelude.Map(p.throws, func(t generalThrow) Height {
-			return t.Height()
-		})...)
-		return parseWrapper{common: v, v: v}, nil
+	return p, nil
+}
+
+// vanilla is the parsed siteswap as a VanillaSiteswap, when the notation is
+// plain vanilla: one juggler, one throw a beat.
+func (p *parser) vanilla() (*VanillaSiteswap, bool) {
+	if p.flags != vanillaFlags {
+		return nil, false
 	}
-	t := &MultiHandedSiteswap{}
-	if err := t.fromParser(p); err != nil {
-		return parseWrapper{}, fmt.Errorf("failed to initialize siteswap: %w", err)
+	return Vanilla(prelude.Map(p.throws, generalThrow.Height)...), true
+}
+
+// pattern places the parsed throws in time. A throw goes to the hand on
+// its own side unless it crosses (x), and to the same juggler unless it is
+// passed (p), to the next one. An asterisk adds the mirrored half. It
+// fails where the notation asks for what no pattern does: a pass without a
+// second juggler, a throw too high, an async juggler among sync ones, an
+// asterisk on an async pattern. Whether the throws fit together is
+// pattern.validate's to tell.
+func (p *parser) pattern() (*pattern, error) {
+	jugglers := p.juggler
+	if p.numBeats == 0 {
+		return nil, fmt.Errorf("siteswap cannot be empty")
 	}
-	return parseWrapper{common: t, m: t}, nil
+	if p.flags.Passing && jugglers < 2 {
+		return nil, fmt.Errorf("passing siteswap requires at least 2 jugglers, got %d", jugglers)
+	}
+	if !p.flags.Passing && jugglers > 1 {
+		return nil, fmt.Errorf("non-passing siteswap cannot have more than 1 juggler, got %d", jugglers)
+	}
+	scale := 1
+	if p.flags.Sync {
+		scale = 2
+		for j, n := range p.hands {
+			if n != 2 {
+				return nil, fmt.Errorf("juggler %d juggles async among sync jugglers", j+1)
+			}
+		}
+	}
+	halves := 1
+	if p.flags.asterisk {
+		if !p.flags.Sync {
+			return nil, fmt.Errorf("an asterisk repeats a sync pattern with the hands swapped")
+		}
+		halves = 2
+	}
+	first := prefixSum(p.hands)
+	pat := newPattern(p.numBeats*scale*halves, first[jugglers])
+	pat.notation = strings.Join(strings.Fields(p.Buffer), "")
+	pat.step = scale
+	pat.handsPer = scale // checked above: sync jugglers have 2 hands, async 1
+	for _, t := range p.throws {
+		if t.height > MaxThrowHeight {
+			return nil, fmt.Errorf("exceeds maximum throw height: %d", t.height)
+		}
+		if t.passed && !p.flags.Passing {
+			return nil, fmt.Errorf("throw is passed but siteswap is not passing: %s", t)
+		}
+		from := first[t.source.juggler] + t.source.hand
+		juggler := t.source.juggler
+		if t.passed {
+			juggler = (juggler + 1) % jugglers
+		}
+		side := min(t.source.hand, p.hands[juggler]-1)
+		if t.crossed {
+			side = p.hands[juggler] - 1 - side
+		}
+		to := first[juggler] + side
+		pat.add(t.beat*scale, from, patternThrow{height: t.height, to: to})
+		if halves == 2 {
+			// the mirrored half: each juggler's two hands swapped
+			pat.add((p.numBeats+t.beat)*scale, from^1, patternThrow{height: t.height, to: to ^ 1})
+		}
+	}
+	return pat, nil
+}
+
+// prefixSum returns the running totals of xs, from 0: ps[i] is the sum of
+// the first i elements, so juggler j's first hand is prefixSum(hands)[j].
+func prefixSum(xs []int) (ps []int) {
+	ps = make([]int, len(xs)+1)
+	for i, x := range xs {
+		ps[i+1] = ps[i] + x
+	}
+	return
 }
 
 // Flags determine the flavour of the siteswap.

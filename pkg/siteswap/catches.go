@@ -21,16 +21,16 @@ func (s *VanillaSiteswap) CatchesPerPeriod() int {
 	return n
 }
 
-// CatchesPerPeriod is the number of catches in one period of the pattern
+// catchesPerPeriod is the number of catches in one period of the pattern
 // (one "round"), counting every prop of a multiplex throw: [43]14 makes 4
-// a round, (4,4) makes 2, (4,2x)(2x,4) makes 4. Gaps (0) and holds (an
-// uncrossed 2) are left out.
-func (s *MultiHandedSiteswap) CatchesPerPeriod() int {
+// a round, (4,4) makes 2, (4,2x)(2x,4) makes 4. Gaps (0) and holds (a 2
+// back into the hand it left) are left out.
+func (p *pattern) catchesPerPeriod() int {
 	n := 0
-	for _, beat := range s.beats {
-		for _, handThrows := range beat {
-			for _, t := range handThrows {
-				if t.height != 0 && !isHold(t.height, t.crossed || t.passed) {
+	for _, beat := range p.throws {
+		for hand, throws := range beat {
+			for _, th := range throws {
+				if !isHold(th.height, th.to != hand) {
 					n++
 				}
 			}

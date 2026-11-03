@@ -96,14 +96,10 @@ func (s *VanillaSiteswap) CatchesPerMinute() float64 {
 	return catchesPerMinute(s.Props(), s.Height(), s.Period(), s.CatchesPerPeriod())
 }
 
-// CatchesPerMinute is how fast the pattern runs, in catches per minute.
-// A sync period takes two beats per throw pair, since a sync beat is
-// two of the async beats the tempo is measured in. A passing pattern
-// counts every juggler's catches, the way a passing record is claimed.
-func (s *MultiHandedSiteswap) CatchesPerMinute() float64 {
-	beats := s.Period()
-	if s.flags.Sync {
-		beats *= 2
-	}
-	return catchesPerMinute(s.props, s.maxHeight, beats, s.CatchesPerPeriod())
+// catchesPerMinute is how fast the pattern runs, in catches per minute.
+// The pattern counts in the async beats the tempo is measured in, a sync
+// pair taking two. A passing pattern counts every juggler's catches, the
+// way a passing record is claimed.
+func (p *pattern) catchesPerMinute() float64 {
+	return catchesPerMinute(p.props(), Height(p.maxHeight()), p.period, p.catchesPerPeriod())
 }

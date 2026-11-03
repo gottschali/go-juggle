@@ -44,6 +44,7 @@ func TestNames(t *testing.T) {
 		{"(4,4)", "4 ball sync fountain"},
 		{"(6x,4x)", "5 ball half shower"},
 		{"(4,2x)(2x,4)", "3 ball box"},
+		{"(4,2x)*", "3 ball box"}, // the asterisk spelled out is the box
 		{"(4x,4x)", "4 ball wimpy"},
 		{"(6x,6x)", "6 ball wimpy"},
 	} {

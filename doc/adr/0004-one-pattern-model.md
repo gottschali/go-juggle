@@ -50,9 +50,11 @@ pattern.
 ### The notation stays a separate layer
 
 Parsing produces a `pattern` and remembers which notation it came from, so a
-pattern prints back in the same kind of notation. `MultiHandedSiteswap` becomes
+pattern prints back in the same kind of notation. `MultiHandedSiteswap` became
 a thin layer over `pattern` step by step, each step fixing what the table above
-lists.
+lists, and was then removed: the parser builds the `pattern` directly, which
+keeps its notation as written, so `(4,2x)(2x,4)` reads back as typed while a
+pattern derived from it (a part, a rotation) is written afresh.
 
 ### Vanilla keeps its fast path
 
@@ -98,12 +100,12 @@ asterisk; one whose half mirrors itself, like `(4,4)(4,4)`, is a repeat.
 1. `pattern` and its collision check (done), and the prop count of passing
    patterns from it (done).
 2. States on `pattern`: excited, prime and composition for every notation
-   (#291).
+   (#291) (done).
 3. The canonical form on `pattern`, replacing the alphabetical rotation the
-   multiplex generator uses.
-4. Remove what `pattern` replaces: the duplicated multi-hand code and the
-   rotation fallbacks kept for data stored before every notation was
-   canonical.
+   multiplex generator uses (done).
+4. Remove what `pattern` replaces: the duplicated multi-hand code (done:
+   `MultiHandedSiteswap` is gone) and the rotation fallbacks kept for data
+   stored before every notation was canonical.
 
 ## Alternatives considered
 

@@ -472,15 +472,15 @@ func enumerateMultiplexStates(props uint, maxHeight Height, multiplex int) (stat
 // period, either for a fixed start state or over all start states.
 func generateMultiplexWalks(
 	props, period uint, maxHeight Height, multiplex uint, startState *State,
-) []*MultiHandedSiteswap {
+) []*pattern {
 	// TODO: there are a lot of different starting states
 	// should have a way to prune them early
 	if startState != nil {
-		return GenerateMultiplexSequence(*startState, *startState, period, multiplex)
+		return generateMultiplexSequence(*startState, *startState, period, multiplex)
 	}
-	res := make([]*MultiHandedSiteswap, 0)
+	res := make([]*pattern, 0)
 	for _, state := range enumerateMultiplexStates(props, maxHeight, int(multiplex)) {
-		res = append(res, GenerateMultiplexSequence(state, state, period, multiplex)...)
+		res = append(res, generateMultiplexSequence(state, state, period, multiplex)...)
 	}
 	return res
 }
@@ -500,8 +500,8 @@ func sortAndCompact(swaps []*Siteswap) []*Siteswap {
 func GenerateMultiplex(props, period uint, maxHeight Height, multiplex uint, startState *State) []*Siteswap {
 	res := generateMultiplexWalks(props, period, maxHeight, multiplex, startState)
 	swaps := make([]*Siteswap, len(res))
-	for i, s := range res {
-		swaps[i] = s.Dump()
+	for i, p := range res {
+		swaps[i] = p.dump()
 	}
 	return sortAndCompact(swaps)
 }
@@ -516,11 +516,9 @@ func GenerateMultiplex(props, period uint, maxHeight Height, multiplex uint, sta
 func GenerateMultiplexPatterns(props, period uint, maxHeight Height, multiplex uint, startState *State) []*Siteswap {
 	res := generateMultiplexWalks(props, period, maxHeight, multiplex, startState)
 	swaps := make([]*Siteswap, 0, len(res))
-	for _, s := range res {
-		p, err := s.pattern()
-		if err != nil {
-			continue
-		}
+	for _, p := range res {
+		// read back, so a pattern without a multiplex is a VanillaSiteswap
+		// with the analyses only vanilla has (orbits, entry and exit, ...)
 		ss, err := New(p.canonicalRotation().String())
 		if err != nil {
 			continue
@@ -530,7 +528,7 @@ func GenerateMultiplexPatterns(props, period uint, maxHeight Height, multiplex u
 	return sortAndCompact(swaps)
 }
 
-// GenerateMultiplexSequence implements the matrix picking algorithm from the paper
+// generateMultiplexSequence implements the matrix picking algorithm from the paper
 // Enumerating (multiplex) juggling sequences by Steve Butler and Ron Graham
 // This can be used as a brute-force method to count all multiplex siteswaps
 // of period n, between states start and end, with at most multiplex m
@@ -538,7 +536,7 @@ func GenerateMultiplexPatterns(props, period uint, maxHeight Height, multiplex u
 // The benefit of this method is that it can also generate the actual siteswaps.
 //
 // @ requires start.Props() == end.Props()
-func GenerateMultiplexSequence(start, end State, period uint, multiplex uint) (res []*MultiHandedSiteswap) {
+func generateMultiplexSequence(start, end State, period uint, multiplex uint) (res []*pattern) {
 	props := start.Props()
 	if props != end.Props() {
 		return nil
@@ -577,8 +575,7 @@ func GenerateMultiplexSequence(start, end State, period uint, multiplex uint) (r
 	var gen func(depth, startWidth int)
 	gen = func(depth, startWidth int) {
 		if depth >= height {
-			m := Multiplex(choices...)
-			res = append(res, m)
+			res = append(res, newMultiplex(choices...))
 			return
 		}
 		if capacities[depth] <= 0 {

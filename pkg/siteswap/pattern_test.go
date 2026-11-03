@@ -53,19 +53,17 @@ func TestPatternAsterisk(t *testing.T) {
 		"([44],2)(2,0)*": "([44],2)(2,0)(2,[44])(0,2)",
 	} {
 		a, b := mustPattern(t, starred), mustPattern(t, spelled)
-		assert.Equal(t, b, a, "%s = %+v, want %s = %+v", starred, a, spelled, b)
+		assert.Equal(t, b.throws, a.throws, "%s = %+v, want %s = %+v", starred, a, spelled, b)
 	}
 }
 
 func mustPattern(t *testing.T, notation string) *pattern {
 	t.Helper()
-	w, err := parse(notation)
-	require.NoError(t, err, "parse(%s)", notation)
-	if w.v != nil {
-		return w.v.pattern()
+	parsed := must.OK(parse(notation))(t, "parse(%s)", notation)
+	if v, ok := parsed.vanilla(); ok {
+		return v.pattern()
 	}
-	p := must.OK(w.m.pattern())(t, "%s", notation)
-	return p
+	return must.OK(parsed.pattern())(t, "%s", notation)
 }
 
 // eachValidVanilla calls fn with every valid throw sequence of up to 5

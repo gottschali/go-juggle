@@ -23,7 +23,7 @@ type VanillaSiteswap struct {
 	states  []VanillaState
 }
 
-// Dump implements [dumper]
+// Dump is the siteswap and everything known about it, as Siteswap.
 func (s *VanillaSiteswap) Dump() *Siteswap {
 	entry := prelude.JoinStringer(s.Entry(), "")
 	exit := prelude.JoinStringer(s.Exit(), "")

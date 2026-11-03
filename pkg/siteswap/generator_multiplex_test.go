@@ -6,6 +6,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
 // Independent reference implementation for counting multiplex juggling
@@ -190,4 +193,15 @@ func TestGenerateMultiplexMatchesReference(t *testing.T) {
 			})
 		}
 	}
+}
+
+// TestGenerateMultiplexPatternsVanillaAnalyses checks that a generated
+// pattern without a multiplex comes back with what only vanilla patterns
+// have, as the vanilla generator gives it.
+func TestGenerateMultiplexPatternsVanillaAnalyses(t *testing.T) {
+	got := GenerateMultiplexPatterns(3, 3, 5, 2, nil)
+	i := slices.IndexFunc(got, func(s *Siteswap) bool { return s.Notation == "531" })
+	require.GreaterOrEqual(t, i, 0, "531 not generated")
+	want := must.OK(New("531"))(t)
+	assert.Equal(t, want, got[i])
 }

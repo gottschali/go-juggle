@@ -44,115 +44,46 @@ func invalidPattern(err error) ParsedPattern {
 // actual beats juggled rather than the notation length.
 // Invalid patterns yield Valid == false with the reason in Error.
 func ParseTokens(notation string) ParsedPattern {
-	w, err := parse(notation)
+	v, p, err := read(notation)
 	if err != nil {
 		return invalidPattern(err)
 	}
-	if err := w.Validate(); err != nil {
-		return invalidPattern(err)
+	if v != nil {
+		p = v.pattern()
 	}
-	if w.v != nil {
-		return vanillaTokens(w.v)
-	}
-	return multiHandedTokens(w.m)
-}
-
-func vanillaTokens(v *VanillaSiteswap) ParsedPattern {
-	tokens := make([]BeatToken, 0, len(v.heights))
-	for _, h := range v.heights {
-		t := BeatToken{Text: h.String(), Heights: []Height{}, IsRest: h == 0}
-		if h > 0 {
-			t.Heights = append(t.Heights, h)
-		}
-		tokens = append(tokens, t)
-	}
-	return ParsedPattern{
-		Valid:    true,
-		Period:   len(tokens),
-		Jugglers: []JugglerTokens{{Tokens: tokens}},
-	}
-}
-
-func restToken() BeatToken {
-	return BeatToken{Text: "", Heights: []Height{}, IsRest: true}
-}
-
-func multiHandedTokens(m *MultiHandedSiteswap) ParsedPattern {
-	byJuggler := m.byJuggler()
-	jugglers := make([]JugglerTokens, 0, len(byJuggler))
-	for j, beats := range byJuggler {
-		hands := m.jugglerHands[j]
-		// A two-handed juggler throws synchronously and pauses on the
-		// following beat, like the implicit rest in "(4,4)".
-		sync := hands == 2
-		tokens := make([]BeatToken, 0, 2*len(beats))
-		tokens = appendBeatTokens(tokens, beats, hands, sync, false)
-		if m.flags.asterisk {
-			tokens = appendBeatTokens(tokens, beats, hands, sync, true)
-		}
+	jugglers := make([]JugglerTokens, 0, p.jugglers())
+	for _, tokens := range p.beatTokens() {
 		jugglers = append(jugglers, JugglerTokens{Tokens: tokens})
 	}
-	period := 0
-	if len(jugglers) > 0 {
-		period = len(jugglers[0].Tokens)
-	}
 	return ParsedPattern{
 		Valid:    true,
-		Period:   period,
+		Period:   p.period,
 		Jugglers: jugglers,
 	}
 }
 
-// appendBeatTokens renders one token per beat (plus a rest after each
-// synchronous beat). swapHands renders the hands in reverse order,
-// producing the hand-swapped repetition of an asterisk pattern.
-func appendBeatTokens(tokens []BeatToken, beats [][][]generalThrow, hands int, sync, swapHands bool) []BeatToken {
-	for _, beat := range beats {
-		tokens = append(tokens, renderBeat(beat, hands, sync, swapHands))
-		if sync {
-			tokens = append(tokens, restToken())
-		}
-	}
-	return tokens
-}
-
-// renderBeat renders the throws of a single juggler on a single beat,
-// mirroring the notation produced by [MultiHandedSiteswap.String].
-func renderBeat(beat [][]generalThrow, hands int, sync, swapHands bool) BeatToken {
-	var sb strings.Builder
-	heights := make([]Height, 0, 2)
-	if sync {
-		sb.WriteString("(")
-	}
-	written := 0
-	for i := range hands {
-		hand := i
-		if swapHands {
-			hand = hands - 1 - i
-		}
-		handThrows := beat[hand]
-		if len(handThrows) == 0 {
-			continue
-		}
-		if written > 0 {
-			sb.WriteString(",")
-		}
-		if len(handThrows) > 1 {
-			sb.WriteString("[")
-		}
-		for _, throw := range handThrows {
-			sb.WriteString(throw.String())
-			if throw.height > 0 {
-				heights = append(heights, throw.height)
+// beatTokens writes the pattern out beat by beat, a row per juggler: what
+// each beat throws, as String writes it, and a rest on the beat after a
+// sync pair. An asterisk's mirrored half is spelled out.
+func (p *pattern) beatTokens() [][]BeatToken {
+	rows := make([][]BeatToken, p.jugglers())
+	for j := range rows {
+		rows[j] = make([]BeatToken, p.period)
+		for t := range p.period {
+			tok := BeatToken{Heights: []Height{}}
+			if t%p.step == 0 {
+				var sb strings.Builder
+				p.writeBeat(&sb, t, j)
+				tok.Text = sb.String()
+				for _, throws := range p.throws[t][j*p.handsPer : (j+1)*p.handsPer] {
+					for _, th := range throws {
+						tok.Heights = append(tok.Heights, th.height)
+					}
+				}
 			}
+			tok.IsRest = len(tok.Heights) == 0
+			rows[j][t] = tok
 		}
-		if len(handThrows) > 1 {
-			sb.WriteString("]")
-		}
-		written++
 	}
-	if sync {
-		sb.WriteString(")")
-	}
-	return BeatToken{Text: sb.String(), Heights: heights, IsRest: written == 0}
+	return rows
 }
