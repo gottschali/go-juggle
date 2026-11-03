@@ -34,11 +34,23 @@ var (
 	// ErrInvalidCredentials, so a ban doesn't reveal the account to
 	// someone without its password.
 	ErrBanned = errors.New("auth: account suspended")
+	// ErrNotGuest is returned by Upgrade for an account that is not a guest.
+	ErrNotGuest = errors.New("auth: not a guest account")
+	// ErrGuestNotAllowed is returned for what needs an account with an
+	// email: sharing or publishing, the public profile, news emails.
+	ErrGuestNotAllowed = errors.New("add an email to your account to do this")
 )
 
 const (
 	// SessionTTL is generous because there's no refresh mechanism yet.
 	SessionTTL = 30 * 24 * time.Hour
+	// GuestSessionTTL is how long a guest's session lasts unused, and how long
+	// the guest is kept (ADR 0004): the cookie is the only key to its data,
+	// so each use slides the end out again.
+	GuestSessionTTL = 180 * 24 * time.Hour
+	// guestSlideEvery is how often a guest's session is pushed out: a write
+	// per request would be wasted.
+	guestSlideEvery = time.Hour
 	// MinPasswordLength is the shortest password Register accepts.
 	MinPasswordLength = 8
 	// MaxPasswordLength is bcrypt's input limit: bytes past it are ignored,
@@ -73,7 +85,7 @@ func (s *AuthService) Register(ctx context.Context, email, username, password st
 	}
 	user, err := s.q.CreateUser(ctx, dbgen.CreateUserParams{
 		ID:           pgtype.UUID{Bytes: id, Valid: true},
-		Email:        email,
+		Email:        pgtype.Text{String: email, Valid: true},
 		Username:     username,
 		PasswordHash: pgtype.Text{String: hash, Valid: true},
 	})
@@ -87,9 +99,94 @@ func (s *AuthService) Register(ctx context.Context, email, username, password st
 	return user, token, nil
 }
 
+// guestUsernameAlphabet is what a guest's generated username is drawn from.
+const guestUsernameAlphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+
+// guestUsername is "guest-" and 8 random characters: within
+// users_username_format, and not in the reserved list since it is not chosen.
+func guestUsername() (string, error) {
+	var raw [8]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", fmt.Errorf("auth: generate guest name: %w", err)
+	}
+	name := make([]byte, len(raw))
+	for i, b := range raw {
+		name[i] = guestUsernameAlphabet[int(b)%len(guestUsernameAlphabet)]
+	}
+	return "guest-" + string(name), nil
+}
+
+// CreateGuest makes a user with no email and no password and signs it in.
+// It is called on a visitor's first write, so one who only looks leaves no
+// row. The returned token is the only key to the guest's data.
+func (s *AuthService) CreateGuest(ctx context.Context) (dbgen.User, string, error) {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return dbgen.User{}, "", fmt.Errorf("auth: generate user id: %w", err)
+	}
+	var user dbgen.User
+	// A name drawn twice is a 1 in 2.8 trillion chance; retry rather than fail.
+	for range 3 {
+		name, err := guestUsername()
+		if err != nil {
+			return dbgen.User{}, "", err
+		}
+		user, err = s.q.CreateGuestUser(ctx, dbgen.CreateGuestUserParams{
+			ID: pgtype.UUID{Bytes: id, Valid: true}, Username: name,
+		})
+		if err == nil {
+			break
+		}
+		if !errors.Is(dbError("auth: create guest", err), ErrUsernameTaken) {
+			return dbgen.User{}, "", dbError("auth: create guest", err)
+		}
+	}
+	if !user.ID.Valid {
+		return dbgen.User{}, "", ErrUsernameTaken
+	}
+	token, err := s.newSessionFor(ctx, user.ID, GuestSessionTTL)
+	if err != nil {
+		return dbgen.User{}, "", err
+	}
+	return user, token, nil
+}
+
+// Upgrade makes a guest an account: an email, a username and a password on
+// the same user, so nothing it owns moves. The session lasts as long as any
+// account's from here on.
+func (s *AuthService) Upgrade(ctx context.Context, token string, guest pgtype.UUID, email, username, password string) (dbgen.User, error) {
+	if err := ValidateNewUsername(username); err != nil {
+		return dbgen.User{}, err
+	}
+	hash, err := HashPassword(password)
+	if err != nil {
+		return dbgen.User{}, err
+	}
+	user, err := s.q.UpgradeGuest(ctx, dbgen.UpgradeGuestParams{
+		ID:           guest,
+		Email:        pgtype.Text{String: email, Valid: true},
+		Username:     username,
+		PasswordHash: pgtype.Text{String: hash, Valid: true},
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return dbgen.User{}, ErrNotGuest
+	}
+	if err != nil {
+		return dbgen.User{}, dbError("auth: upgrade guest", err)
+	}
+	if session, err := s.q.GetSessionByTokenHash(ctx, hashToken(token)); err == nil {
+		if err := s.q.ExtendSession(ctx, dbgen.ExtendSessionParams{
+			ID: session.ID, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(SessionTTL), Valid: true},
+		}); err != nil {
+			return dbgen.User{}, fmt.Errorf("auth: extend session: %w", err)
+		}
+	}
+	return user, nil
+}
+
 // Login checks an email/password pair and mints a session for it.
 func (s *AuthService) Login(ctx context.Context, email, password string) (dbgen.User, string, error) {
-	user, err := s.q.GetUserByEmail(ctx, email)
+	user, err := s.q.GetUserByEmail(ctx, pgtype.Text{String: email, Valid: true})
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return dbgen.User{}, "", fmt.Errorf("auth: look up user: %w", err)
@@ -134,6 +231,11 @@ var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("not-a-real-password"), bc
 
 // newSession mints a session for userID and returns its plaintext token.
 func (s *AuthService) newSession(ctx context.Context, userID pgtype.UUID) (string, error) {
+	return s.newSessionFor(ctx, userID, SessionTTL)
+}
+
+// newSessionFor is newSession with a session that lasts ttl.
+func (s *AuthService) newSessionFor(ctx context.Context, userID pgtype.UUID, ttl time.Duration) (string, error) {
 	token, tokenHash, err := newSessionToken()
 	if err != nil {
 		return "", err
@@ -146,7 +248,7 @@ func (s *AuthService) newSession(ctx context.Context, userID pgtype.UUID) (strin
 		ID:        pgtype.UUID{Bytes: sessionID, Valid: true},
 		UserID:    userID,
 		TokenHash: tokenHash,
-		ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(SessionTTL), Valid: true},
+		ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(ttl), Valid: true},
 	})
 	if err != nil {
 		return "", fmt.Errorf("auth: create session: %w", err)
@@ -183,6 +285,14 @@ func (s *AuthService) Authenticate(ctx context.Context, token string) (dbgen.Use
 	// out users whose sessions are perfectly valid.
 	if err := s.q.TouchUserLastSeen(ctx, user.ID); err != nil {
 		log.Printf("auth: note activity for %x: %v", user.ID.Bytes, err)
+	}
+	// A guest's session slides: the cookie is the only key to its data.
+	if user.IsGuest && time.Until(session.ExpiresAt.Time) < GuestSessionTTL-guestSlideEvery {
+		if err := s.q.ExtendSession(ctx, dbgen.ExtendSessionParams{
+			ID: session.ID, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(GuestSessionTTL), Valid: true},
+		}); err != nil {
+			log.Printf("auth: slide guest session for %x: %v", user.ID.Bytes, err)
+		}
 	}
 	return user, nil
 }
@@ -226,4 +336,18 @@ func newSessionToken() (token string, hash []byte, err error) {
 func hashToken(token string) []byte {
 	sum := sha256.Sum256([]byte(token))
 	return sum[:]
+}
+
+// requireAccount is ErrGuestNotAllowed when user is a guest: for what a guest
+// may not do (share or publish, news emails), since there is no one behind
+// the address to answer for it.
+func requireAccount(ctx context.Context, q *dbgen.Queries, user pgtype.UUID) error {
+	u, err := q.GetUserByID(ctx, user)
+	if err != nil {
+		return fmt.Errorf("auth: look up user: %w", err)
+	}
+	if u.IsGuest {
+		return ErrGuestNotAllowed
+	}
+	return nil
 }

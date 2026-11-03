@@ -177,6 +177,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start as a guest
+         * @description Creates a guest account for the first write of a visitor and signs it in. A guest has no email or password until it is upgraded (`/auth/upgrade`); its data is kept by the session cookie alone.
+         */
+        post: operations["create-guest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -239,6 +259,26 @@ export interface paths {
         put?: never;
         /** Create an account and log in */
         post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a guest an account
+         * @description Sets an email, a username and a password on the signed-in guest. Everything it made stays where it is.
+         */
+        post: operations["upgrade-guest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4753,6 +4793,25 @@ export interface components {
             /** @description New tag name */
             name?: string;
         };
+        UpgradeGuestRequest: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/UpgradeGuestRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: email
+             * @description Account email
+             */
+            email: string;
+            /** @description Email the user about news such as new features */
+            newsEmails?: boolean;
+            /** @description Account password */
+            password: string;
+            /** @description Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique */
+            username: string;
+        };
         UserOutputBody: {
             /**
              * Format: uri
@@ -4765,7 +4824,7 @@ export interface components {
              * @description When the account was created
              */
             createdAt: string;
-            /** @description User email */
+            /** @description User email; empty for a guest */
             email: string;
             /**
              * Format: uuid
@@ -4774,6 +4833,8 @@ export interface components {
             id: string;
             /** @description May use the admin panel */
             isAdmin: boolean;
+            /** @description A visitor's account with no email or password yet; its data is kept by the session cookie alone */
+            isGuest: boolean;
             /** @description Public handle */
             username: string;
         };
@@ -5188,6 +5249,38 @@ export interface operations {
             };
         };
     };
+    "create-guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -5289,6 +5382,42 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RegisterInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "upgrade-guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                session?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpgradeGuestRequest"];
             };
         };
         responses: {

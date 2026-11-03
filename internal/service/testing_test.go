@@ -48,7 +48,7 @@ func createTestUser(t *testing.T, q *dbgen.Queries) dbgen.User {
 	id := newTestUUID(t)
 	user := must.OK(q.CreateUser(context.Background(), dbgen.CreateUserParams{
 		ID:       id,
-		Email:    fmt.Sprintf("%x@example.test", id.Bytes),
+		Email:    pgtype.Text{String: fmt.Sprintf("%x@example.test", id.Bytes), Valid: true},
 		Username: fmt.Sprintf("u%x", id.Bytes[8:]),
 	}))(t, "create user")
 	return user

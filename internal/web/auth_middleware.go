@@ -3,9 +3,11 @@ package web
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
+	"github.com/gottschali/go-juggle/internal/service"
 )
 
 type ctxKey int
@@ -36,8 +38,21 @@ func requireAuth(api huma.API, auth authenticator) huma.Middlewares {
 			_ = huma.WriteErr(api, ctx, http.StatusUnauthorized, "authentication required")
 			return
 		}
+		renewGuestCookie(ctx, cookie.Value, user)
 		next(huma.WithValue(ctx, userCtxKey, user))
 	}}
+}
+
+// renewGuestCookie pushes a guest's cookie out along with its session
+// (AuthService.Authenticate slides that): the cookie is the only key to a
+// guest's data, so it must not expire while the guest is in use. Not for
+// logout, which sets the cookie itself.
+func renewGuestCookie(ctx huma.Context, token string, user dbgen.User) {
+	if !user.IsGuest || ctx.Operation().OperationID == "logout" {
+		return
+	}
+	cookie := sessionCookie(token, time.Now().Add(service.GuestSessionTTL))
+	ctx.AppendHeader("Set-Cookie", cookie.String())
 }
 
 // optionalAuth is requireAuth for endpoints that also serve visitors
@@ -57,6 +72,7 @@ func optionalAuth(auth authenticator) huma.Middlewares {
 			next(ctx)
 			return
 		}
+		renewGuestCookie(ctx, cookie.Value, user)
 		next(huma.WithValue(ctx, userCtxKey, user))
 	}}
 }

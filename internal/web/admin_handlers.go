@@ -99,7 +99,7 @@ func registerAdminRoutes(api huma.API, admins adminService, auth authenticator) 
 	}) (*output[[]adminUserBody], error) {
 		return renderAll(func(r service.AdminUserRow) adminUserBody {
 			return adminUserBody{
-				ID: ID(r.ID), Email: r.Email, Username: r.Username, IsAdmin: r.Role == dbgen.UserRoleAdmin,
+				ID: ID(r.ID), Email: r.Email.String, Username: r.Username, IsAdmin: r.Role == dbgen.UserRoleAdmin,
 				CreatedAt: Time(r.CreatedAt), LastSeenAt: Time(r.LastSeenAt), BannedAt: Time(r.BannedAt),
 				Tricks: r.Tricks, Logs: r.Logs,
 			}

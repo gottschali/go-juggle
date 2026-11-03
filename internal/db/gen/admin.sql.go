@@ -30,7 +30,7 @@ type AdminListUsersParams struct {
 
 type AdminListUsersRow struct {
 	ID         pgtype.UUID        `json:"id"`
-	Email      string             `json:"email"`
+	Email      pgtype.Text        `json:"email"`
 	Username   string             `json:"username"`
 	Role       UserRole           `json:"role"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
@@ -158,7 +158,7 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID pgtype.UUID) er
 }
 
 const setUserBanned = `-- name: SetUserBanned :one
-UPDATE users SET banned_at = $2, updated_at = now() WHERE id = $1 AND NOT is_system RETURNING id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at
+UPDATE users SET banned_at = $2, updated_at = now() WHERE id = $1 AND NOT is_system RETURNING id, email, password_hash, is_system, created_at, updated_at, username, role, banned_at, last_seen_at, is_guest
 `
 
 type SetUserBannedParams struct {
@@ -180,6 +180,7 @@ func (q *Queries) SetUserBanned(ctx context.Context, arg SetUserBannedParams) (U
 		&i.Role,
 		&i.BannedAt,
 		&i.LastSeenAt,
+		&i.IsGuest,
 	)
 	return i, err
 }

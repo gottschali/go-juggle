@@ -168,7 +168,7 @@ func NewSeeder(q *dbgen.Queries) *Seeder {
 // so a test account's password is always the documented one; the system
 // account has none.
 func (s *Seeder) User(ctx context.Context, email, password string, system bool) (dbgen.User, error) {
-	user, err := s.Q.GetUserByEmail(ctx, email)
+	user, err := s.Q.GetUserByEmail(ctx, pgtype.Text{String: email, Valid: true})
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return dbgen.User{}, fmt.Errorf("look up user: %w", err)
 	}
@@ -203,7 +203,7 @@ func (s *Seeder) User(ctx context.Context, email, password string, system bool) 
 		return dbgen.User{}, err
 	}
 	user, err = s.Q.CreateUser(ctx, dbgen.CreateUserParams{
-		ID: id, Email: email, Username: username, PasswordHash: hash, IsSystem: system,
+		ID: id, Email: pgtype.Text{String: email, Valid: true}, Username: username, PasswordHash: hash, IsSystem: system,
 	})
 	if err != nil {
 		return dbgen.User{}, fmt.Errorf("create user: %w", err)

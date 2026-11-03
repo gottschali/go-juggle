@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // userOutput is the session's user, or no content (204) for a visitor
@@ -24,8 +25,9 @@ type userOutput struct {
 // after the field (UserOutputBody), which the frontend's User type aliases.
 type userBody = struct {
 	ID        ID     `json:"id" doc:"User id"`
-	Email     string `json:"email" doc:"User email"`
+	Email     string `json:"email" doc:"User email; empty for a guest"`
 	Username  string `json:"username" doc:"Public handle"`
+	IsGuest   bool   `json:"isGuest" doc:"A visitor's account with no email or password yet; its data is kept by the session cookie alone"`
 	IsAdmin   bool   `json:"isAdmin" doc:"May use the admin panel"`
 	CreatedAt Time   `json:"createdAt" doc:"When the account was created"`
 }
@@ -55,11 +57,11 @@ type registerInput struct {
 	}
 }
 
-func loginResponse(user dbgen.User, token string) *loginOutput {
+func loginResponse(user dbgen.User, token string, ttl time.Duration) *loginOutput {
 	resp := &loginOutput{}
-	resp.SetCookie = sessionCookie(token, time.Now().Add(service.SessionTTL))
+	resp.SetCookie = sessionCookie(token, time.Now().Add(ttl))
 	resp.Body.ID = ID(user.ID)
-	resp.Body.Email = user.Email
+	resp.Body.Email = user.Email.String
 	return resp
 }
 
@@ -69,6 +71,8 @@ type authService interface {
 	Register(ctx context.Context, email, username, password string) (dbgen.User, string, error)
 	Login(ctx context.Context, email, password string) (dbgen.User, string, error)
 	Logout(ctx context.Context, token string) error
+	CreateGuest(ctx context.Context) (dbgen.User, string, error)
+	Upgrade(ctx context.Context, token string, guest pgtype.UUID, email, username, password string) (dbgen.User, error)
 }
 
 // registerAuthRoutes registers the email/password auth endpoints.
@@ -99,7 +103,74 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 				return nil, huma.Error500InternalServerError("failed to save the news email setting", err)
 			}
 		}
-		return loginResponse(user, token), nil
+		return loginResponse(user, token, service.SessionTTL), nil
+	})
+
+	// A visitor's first write: a user with no email or password, signed in by
+	// the cookie alone. Called with a session already, it answers with that
+	// user, so a retried or doubled call makes one guest.
+	guestLimit := newIPLimiter(20, time.Hour)
+	huma.Register(api, huma.Operation{
+		OperationID: "create-guest",
+		Method:      http.MethodPost,
+		Path:        "/auth/guest",
+		Summary:     "Start as a guest",
+		Description: "Creates a guest account for the first write of a visitor and signs it in. A guest has no email or password until it is upgraded (`/auth/upgrade`); its data is kept by the session cookie alone.",
+		Middlewares: append(optionalAuth(auth), rateLimited(api, guestLimit)...),
+	}, func(ctx context.Context, input *struct {
+		Session string `cookie:"session"`
+	}) (*loginOutput, error) {
+		if user, ok := UserFromContext(ctx); ok {
+			ttl := service.SessionTTL
+			if user.IsGuest {
+				ttl = service.GuestSessionTTL
+			}
+			return loginResponse(user, input.Session, ttl), nil
+		}
+		user, token, err := auth.CreateGuest(ctx)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("failed to start as a guest", err)
+		}
+		return loginResponse(user, token, service.GuestSessionTTL), nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "upgrade-guest",
+		Method:      http.MethodPost,
+		Path:        "/auth/upgrade",
+		Summary:     "Make a guest an account",
+		Description: "Sets an email, a username and a password on the signed-in guest. Everything it made stays where it is.",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		Session string `cookie:"session"`
+		Body    struct {
+			Email      string `json:"email" format:"email" doc:"Account email"`
+			Username   string `json:"username" doc:"Public handle: 4 to 20 letters, digits, dots, dashes, or underscores; unique"`
+			Password   string `json:"password" doc:"Account password"`
+			NewsEmails bool   `json:"newsEmails,omitempty" doc:"Email the user about news such as new features"`
+		}
+	}) (*loginOutput, error) {
+		user, err := auth.Upgrade(ctx, input.Session, currentUser(ctx).ID, input.Body.Email, input.Body.Username, input.Body.Password)
+		switch {
+		case errors.Is(err, service.ErrNotGuest):
+			return nil, huma.Error409Conflict("this account is not a guest")
+		case errors.Is(err, service.ErrEmailTaken):
+			return nil, huma.Error409Conflict("an account with this email already exists")
+		case errors.Is(err, service.ErrUsernameTaken):
+			return nil, huma.Error409Conflict("this username is taken")
+		case errors.Is(err, service.ErrWeakPassword), errors.Is(err, service.ErrInvalidUsername),
+			errors.Is(err, service.ErrReservedUsername):
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		case err != nil:
+			return nil, huma.Error500InternalServerError("failed to upgrade", err)
+		}
+		if input.Body.NewsEmails {
+			yes := true
+			if _, err := settings.Update(ctx, user.ID, service.SettingsPatch{NewsEmails: &yes}); err != nil {
+				return nil, huma.Error500InternalServerError("failed to save the news email setting", err)
+			}
+		}
+		return loginResponse(user, input.Session, service.SessionTTL), nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -117,7 +188,7 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		case err != nil:
 			return nil, huma.Error500InternalServerError("failed to log in", err)
 		}
-		return loginResponse(user, token), nil
+		return loginResponse(user, token, service.SessionTTL), nil
 	})
 
 	type logoutOutput struct {
@@ -163,7 +234,8 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		}
 		return &userOutput{Status: http.StatusOK, Body: &userBody{
 			ID:        ID(user.ID),
-			Email:     user.Email,
+			Email:     user.Email.String,
+			IsGuest:   user.IsGuest,
 			Username:  user.Username,
 			IsAdmin:   user.Role == dbgen.UserRoleAdmin,
 			CreatedAt: Time(user.CreatedAt),
