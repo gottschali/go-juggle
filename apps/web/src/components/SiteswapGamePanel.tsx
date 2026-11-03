@@ -257,6 +257,10 @@ export default function SiteswapGamePanel() {
   const [debouncedPattern] = useDebouncedValue(patternText, 350)
   const level = LEVELS[levelIndex]
 
+  const patternThrows = parseVanillaThrows(debouncedPattern)
+  const patternValid = patternThrows !== null && isValidVanilla(patternThrows)
+  const patternTooHigh = patternValid && Math.max(...patternThrows) > GRAPH_MAX_HEIGHT
+
   // The pattern is in the address, to share it: the link opens Pattern with it.
   useEffect(() => {
     if (mode !== 'pattern' || !patternValid || searchParams.get('pattern') === debouncedPattern) {
@@ -271,10 +275,6 @@ export default function SiteswapGamePanel() {
       { replace: true },
     )
   }, [mode, patternValid, debouncedPattern, searchParams, setSearchParams])
-
-  const patternThrows = parseVanillaThrows(debouncedPattern)
-  const patternValid = patternThrows !== null && isValidVanilla(patternThrows)
-  const patternTooHigh = patternValid && Math.max(...patternThrows) > GRAPH_MAX_HEIGHT
 
   const setup = useMemo((): Setup | null => {
     if (mode === 'levels') {
