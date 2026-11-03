@@ -123,18 +123,11 @@ export function vanillaInput(heights: number[]): SimInput {
 }
 
 /**
- * The throw heights the animator can draw: one solo juggler, one throw a
- * beat. Sync, multiplex and passing patterns are not animated yet (see
+ * Whether the animator can draw a pattern: one solo juggler, whatever the
+ * notation (vanilla, sync or multiplex). Passing is not animated yet (see
  * animator-react's parsePatternForAnimator).
  */
-export function animatableHeights(info: SiteswapInfo): number[] | null {
-  if (!info.valid || info.beats?.length !== 1) return null
-  const [beats] = info.beats
-  // A written 0 is a rest too, but with its text; the empty rest is the
-  // beat a sync pattern inserts after each pair.
-  if (beats.some((t) => (t.is_rest && t.text === '') || t.heights.length > 1)) return null
-  return beats.map((t) => t.heights[0] ?? 0)
-}
+export const isAnimatable = (info: SiteswapInfo): boolean => info.valid && info.beats?.length === 1
 
 /**
  * Builds a preview of the throw heights, or null when the animator cannot
@@ -254,9 +247,9 @@ function inTurn<T>(build: () => T): Promise<T> {
   })
 }
 
-async function fetchPreview(pattern: string): Promise<PreviewModel | null> {
+export async function fetchPreview(pattern: string): Promise<PreviewModel | null> {
   const info = await fetchSiteswapInfo(pattern)
-  if (!animatableHeights(info)) return null
+  if (!isAnimatable(info)) return null
   const ladder = await fetchLadder(pattern, 'full')
   return inTurn(() => buildPreview(ladderInput(ladder)))
 }

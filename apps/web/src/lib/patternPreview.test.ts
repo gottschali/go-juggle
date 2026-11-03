@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
-  animatableHeights,
+  isAnimatable,
   buildPreview,
+  fetchPreview,
   HAND_HALF_WIDTH,
   HAND_ROOM,
   previewQueries,
@@ -17,19 +18,16 @@ const frameOf = (pattern: number[], seconds: number) => {
   return { model, out }
 }
 
-describe('animatableHeights', () => {
-  it('reads one throw a beat', async () => {
-    expect(animatableHeights(await fetchSiteswapInfo('531'))).toEqual([5, 3, 1])
-  })
-
-  it('reads a 0 as a rest, not as a sync beat', async () => {
-    expect(animatableHeights(await fetchSiteswapInfo('501'))).toEqual([5, 0, 1])
-    expect(animatableHeights(await fetchSiteswapInfo('9120'))).toEqual([9, 1, 2, 0])
+describe('isAnimatable', () => {
+  it('takes a solo pattern in any notation', async () => {
+    for (const p of ['531', '501', '9120', '(4,4)', '(6x,4)*', '[43]23', '(4,[22])']) {
+      expect(isAnimatable(await fetchSiteswapInfo(p)), p).toBe(true)
+    }
   })
 
   it('rejects what the animator does not draw yet', async () => {
-    for (const p of ['(4,4)', '[43]23', '<3p|3p>', '54']) {
-      expect(animatableHeights(await fetchSiteswapInfo(p)), p).toBeNull()
+    for (const p of ['<3p|3p>', '54']) {
+      expect(isAnimatable(await fetchSiteswapInfo(p)), p).toBe(false)
     }
   })
 })
@@ -49,12 +47,36 @@ describe('vanillaInput', () => {
     '9120',
     '50505',
   ])('agrees with the engine on %s', async (pattern) => {
-    const info = await fetchSiteswapInfo(pattern)
+    const heights = [...pattern].map((c) => parseInt(c, 36))
     const ladder = await fetchLadder(pattern, 'full')
-    const input = vanillaInput(animatableHeights(info)!)
+    const input = vanillaInput(heights)
     expect(input.period).toBe(ladder.period)
     expect(input.fullPeriod).toBe(ladder.full_period)
     expect(input.throws).toEqual(ladder.throws.map((t) => ({ ...t, index: t.index ?? 0 })))
+  })
+})
+
+describe('previews of sync and multiplex patterns', () => {
+  it('draws one ball per prop', async () => {
+    for (const [pattern, props] of [
+      ['(4,4)', 4],
+      ['(4,2x)(2x,4)', 3],
+      ['[43]23', 4],
+      ['(4,[22])', 4],
+    ] as const) {
+      const model = (await fetchPreview(pattern))!
+      expect(model.orbits, pattern).toHaveLength(props)
+      const { x, size } = model.view
+      const out = new Float64Array(2 * (model.orbits.length + 2))
+      for (let t = 0; t < 6; t += 0.05) {
+        sampleFrame(model, t, out)
+        for (let i = 0; i < out.length; i += 2) {
+          const margin = HAND_HALF_WIDTH * model.ballR - 1e-6
+          expect(out[i], pattern).toBeGreaterThanOrEqual(x + margin)
+          expect(out[i], pattern).toBeLessThanOrEqual(x + size - margin)
+        }
+      }
+    }
   })
 })
 
@@ -124,7 +146,7 @@ describe('previewQueries', () => {
   })
 
   it('is null for a pattern it cannot draw', async () => {
-    expect(await fetchModel('(4,4)')).toBeNull()
+    expect(await fetchModel('<3p|3p>')).toBeNull()
     expect(await fetchModel('54')).toBeNull()
   })
 

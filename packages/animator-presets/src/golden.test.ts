@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildSim, sampleTrack, type Vec3 } from '@gojuggle/animator-core'
 import { PRESETS } from './presets'
-import { PATTERNS } from './testPatterns'
+import { PATTERNS, SYNC_MULTIPLEX_PATTERNS } from './testPatterns'
 
 // Golden frames: positions on a fixed time grid for every (pattern x preset)
 // combo, snapshotted -- a diff here means the motion changed, which should
@@ -18,7 +18,7 @@ const beatDur = 1 / 4 // tempo 4 beats/sec
 const fmt = (p: Vec3) => p.map((c) => (Math.round(c * 10) / 10 || 0).toFixed(1)).join(',')
 
 describe('golden frames', () => {
-  for (const [patternName, vals] of Object.entries(PATTERNS)) {
+  for (const [patternName, vals] of Object.entries({ ...PATTERNS, ...SYNC_MULTIPLEX_PATTERNS })) {
     for (const [presetName, preset] of Object.entries(PRESETS)) {
       it(`${patternName} x ${presetName}`, () => {
         const { sim } = buildSim(vals, {

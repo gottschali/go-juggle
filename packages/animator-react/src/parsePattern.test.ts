@@ -17,6 +17,20 @@ describe('parsePatternForAnimator', () => {
     })
   })
 
+  it('reads a sync pattern: both hands throw together every other beat', async () => {
+    const input = await parsePatternForAnimator('(4,2x)(2x,4)')
+    expect(input.fullPeriod).toBe(4)
+    expect(input.throws.filter((t) => t.beat === 0).map((t) => [t.hand, t.to])).toEqual([
+      [0, 0],
+      [1, 0],
+    ])
+  })
+
+  it('reads a multiplex: a hand throws several props on one beat', async () => {
+    const input = await parsePatternForAnimator('[43]23')
+    expect(input.throws.filter((t) => t.beat === 0).map((t) => t.index)).toEqual([0, 1])
+  })
+
   it('leaves a rest out of the throws', async () => {
     const input = await parsePatternForAnimator('504')
     expect(input.period).toBe(3)
@@ -25,9 +39,6 @@ describe('parsePatternForAnimator', () => {
   })
 
   it.each([
-    ['(4,4)', /synchronous/],
-    ['(6x,4)*', /synchronous/],
-    ['[43]1', /multiplex/],
     ['<3p|3p>', /solo/],
     ['54', /invalid siteswap/],
   ])('rejects %s, saying why', async (pattern, reason) => {
