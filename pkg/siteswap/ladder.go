@@ -24,20 +24,23 @@ type Ladder struct {
 	FullPeriod int      `json:"full_period" example:"18" doc:"Beats until every prop is back in the slot it started in"`
 	Beats      int      `json:"beats" example:"6" doc:"How many beats the throws cover. A throw can land after them"`
 	Throws     []Flight `json:"throws" nullable:"false" doc:"Every throw in those beats, by beat then hand"`
+	Incoming   []Flight `json:"incoming" nullable:"false" doc:"The throws made before beat 0 that are still in the air at it, at their negative beats: the pattern coming in from the left, for a diagram that shows it going on forever"`
 }
 
 // LadderLength is how long a ladder runs. Beats, when set, is that many
-// beats; else Full is the full period; else it is Periods periods, one if
-// unset.
+// beats; else Full is the full period; else Span is the span, one round of
+// the hands; else it is Periods periods, one if unset.
 type LadderLength struct {
 	Beats   int
 	Periods int
 	Full    bool
+	Span    bool
 }
 
 // ParseLadderLength reads how long a ladder runs from a repeat as the CLI
-// and the API take it: "period" (or nothing), "full" for the full period, or
-// a number of periods. beats, when positive, is that many beats instead.
+// and the API take it: "period" (or nothing), "span" for one round of the
+// hands (the period, doubled when an odd one swaps them), "full" for the full
+// period, or a number of periods. beats, when positive, is that many beats instead.
 func ParseLadderLength(repeat string, beats int) (LadderLength, error) {
 	if beats < 0 {
 		return LadderLength{}, fmt.Errorf("beats cannot be negative, got %d", beats)
@@ -47,6 +50,8 @@ func ParseLadderLength(repeat string, beats int) (LadderLength, error) {
 		return LadderLength{Beats: beats}, nil
 	case "full":
 		return LadderLength{Beats: beats, Full: true}, nil
+	case "span":
+		return LadderLength{Beats: beats, Span: true}, nil
 	}
 	n, err := strconv.Atoi(repeat)
 	if err != nil || n < 1 {
@@ -86,6 +91,8 @@ func NewLadder(notation string, length LadderLength) (*Ladder, error) {
 	case beats > 0:
 	case length.Full:
 		beats = p.fullPeriod()
+	case length.Span:
+		beats = p.span()
 	case length.Periods > 0:
 		beats = length.Periods * p.period
 	default:
@@ -106,6 +113,7 @@ func NewLadder(notation string, length LadderLength) (*Ladder, error) {
 		FullPeriod: p.fullPeriod(),
 		Beats:      beats,
 		Throws:     p.flights(beats),
+		Incoming:   p.incoming(),
 	}, nil
 }
 

@@ -13,6 +13,31 @@ export interface DraftLadder extends Ladder {
   draft: true
 }
 
+/** The throws made before beat 0 that are still in the air at it. */
+function incomingThrows(
+  throws: number[],
+  beatOrbit: number[],
+  numbered: Map<number, number>,
+): Ladder['throws'] {
+  const period = throws.length
+  const out: Ladder['throws'] = []
+  for (let beat = -Math.max(0, ...throws); beat < 0; beat++) {
+    const site = ((beat % period) + period) % period
+    const height = throws[site]
+    if (height <= 0 || beat + height < 0) continue
+    const orbit = numbered.get(beatOrbit[site]) ?? 0
+    out.push({
+      beat,
+      hand: ((beat % 2) + 2) % 2,
+      height,
+      to: (((beat + height) % 2) + 2) % 2,
+      prop: orbit,
+      orbit,
+    })
+  }
+  return out
+}
+
 export function draftLadder(throws: number[], beats: number = throws.length): DraftLadder {
   const period = throws.length
   const { beatOrbit } = orbitsOf(throws)
@@ -41,6 +66,7 @@ export function draftLadder(throws: number[], beats: number = throws.length): Dr
     full_period: span,
     beats,
     throws: flights,
+    incoming: incomingThrows(throws, beatOrbit, numbered),
   }
 }
 

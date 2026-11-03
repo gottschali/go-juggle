@@ -64,7 +64,7 @@ func (p *pattern) span() int {
 // pattern's hand on a beat.
 func (p *pattern) physicalHand(beat, hand int) int {
 	s := p.sides()
-	return hand*s + beat%s
+	return hand*s + ((beat%s)+s)%s
 }
 
 // throwAt is the throw of a slot.
@@ -218,6 +218,29 @@ func (p *pattern) flights(beats int) []Flight {
 			at += int(th.height)
 			cur = next[cur]
 		}
+	}
+	slices.SortFunc(out, func(a, b Flight) int {
+		return cmp.Or(cmp.Compare(a.Beat, b.Beat), cmp.Compare(a.Hand, b.Hand), cmp.Compare(a.Index, b.Index))
+	})
+	return out
+}
+
+// incoming is the throws made before beat 0 that are still in the air at it,
+// each with the prop it carries: the pattern as it comes in from the left.
+func (p *pattern) incoming() []Flight {
+	orbitOf, _ := p.siteOrbits()
+	var out []Flight
+	for prop, air := range p.state(0) {
+		th := p.throwAt(air.from)
+		out = append(out, Flight{
+			Beat:   air.at,
+			Hand:   p.physicalHand(air.at, air.from.hand),
+			Index:  air.from.index,
+			Height: th.height,
+			To:     p.physicalHand(air.at+int(th.height), th.to),
+			Prop:   prop,
+			Orbit:  orbitOf[slot{air.from.beat % p.period, air.from.hand, air.from.index}],
+		})
 	}
 	slices.SortFunc(out, func(a, b Flight) int {
 		return cmp.Or(cmp.Compare(a.Beat, b.Beat), cmp.Compare(a.Hand, b.Hand), cmp.Compare(a.Index, b.Index))

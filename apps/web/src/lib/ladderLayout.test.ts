@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { draftLadder } from './ladderDraft'
-import { BEAT_WIDTH, layoutLadder, lineOf, MARGIN, xOfBeat } from './ladderLayout'
+import {
+  BEAT_WIDTH,
+  layoutCircle,
+  layoutLadder,
+  lineOf,
+  MARGIN,
+  stateAt,
+  xOfBeat,
+} from './ladderLayout'
 import { ladder531, ladder741Full, ladderMultiplex, ladderSync } from './ladderExamples'
 
 describe('layoutLadder', () => {
@@ -67,6 +75,99 @@ describe('layoutLadder', () => {
   })
 })
 
+describe('layoutLadder, endless', () => {
+  const layout = layoutLadder(ladder531, 2, { endless: true })
+
+  it('brings in the throws made before the first beat from the left edge', () => {
+    const incoming = layout.throws.filter((p) => p.incoming)
+    expect(incoming).toHaveLength(ladder531.incoming.length)
+    expect(incoming.length).toBeGreaterThan(0)
+    for (const p of incoming) {
+      expect(p.from.x).toBeLessThan(MARGIN)
+      expect(p.to.x).toBeGreaterThanOrEqual(MARGIN)
+    }
+  })
+
+  it('has no ghost beats, the throws running on past the last beat instead', () => {
+    expect(layout.nodes.every((n) => !n.ghost && n.beat >= 0 && n.beat < ladder531.beats)).toBe(
+      true,
+    )
+    // the throws are not what makes it wide, as they are with ghost beats
+    expect(layout.width).toBe(Math.max(300, MARGIN * 2 + (ladder531.beats - 1) * BEAT_WIDTH))
+    expect(layoutLadder(ladder531, 2).width).toBeGreaterThan(layout.width)
+    const past = layout.throws.filter((p) => p.to.x > layout.width)
+    expect(past.length).toBeGreaterThan(0)
+  })
+
+  it('draws none of it when it is not asked to', () => {
+    expect(layoutLadder(ladder531, 2).throws.some((p) => p.incoming)).toBe(false)
+  })
+})
+
+describe('layoutCircle', () => {
+  it('puts the beats once round, a throw past the last landing on the first again', () => {
+    const layout = layoutCircle(draftLadder([5, 3, 1]), 1)
+    expect(layout.nodes.map((n) => n.beat)).toEqual([0, 1, 2])
+    expect(layout.rings).toHaveLength(1)
+    // 5 from beat 0 lands on beat 2, 3 from beat 1 on beat 1, 1 from beat 2 on beat 0
+    expect(layout.throws).toHaveLength(3)
+    expect(layout.throws.every((t) => t.head !== null)).toBe(false)
+    const at = (beat: number) => layout.nodes.find((n) => n.beat === beat)!.at
+    expect(layout.throws[0].path.startsWith(`M ${at(0).x} ${at(0).y}`)).toBe(true)
+    expect(layout.throws[0].path.endsWith(`${at(2).x} ${at(2).y}`)).toBe(true)
+    expect(layout.throws[2].path.endsWith(`${at(0).x} ${at(0).y}`)).toBe(true)
+  })
+
+  it('draws a throw that lands where it left as a loop, with no arrow head', () => {
+    const layout = layoutCircle(draftLadder([3]), 1)
+    expect(layout.throws).toHaveLength(1)
+    expect(layout.throws[0].head).toBeNull()
+    expect(layout.throws[0].path).toContain('C')
+  })
+
+  it('gives each hand a ring, the right hand outside, without adding beats the throws cross to', () => {
+    const layout = layoutCircle(ladder531, 2)
+    expect(layout.rings).toHaveLength(2)
+    expect(layout.rings[0]).toBeGreaterThan(layout.rings[1])
+    expect(layout.nodes).toHaveLength(ladder531.beats)
+    for (const n of layout.nodes) expect(n.line).toBe(n.beat % 2)
+  })
+
+  it('shrinks the nodes as the beats crowd the ring', () => {
+    const few = layoutCircle(draftLadder([5, 3, 1]), 1).nodeRadius
+    const many = layoutCircle(draftLadder([5, 3, 1], 30), 1).nodeRadius
+    expect(few).toBe(16)
+    expect(many).toBeLessThan(few)
+  })
+
+  it('moves an arrow with its height while it is animated', () => {
+    const still = layoutCircle(draftLadder([5, 3, 1]), 1).throws[0].path
+    const moving = layoutCircle(draftLadder([5, 3, 1]), 1, { heightOf: (t) => t.height + 0.5 })
+      .throws[0].path
+    expect(moving).not.toBe(still)
+  })
+})
+
+describe('stateAt', () => {
+  it('reads the states of a pattern off its throws, as the library lists them', () => {
+    // 531: 111, 11001, 1011
+    expect(stateAt(ladder531, 0).text).toBe('111')
+    expect(stateAt(ladder531, 1).text).toBe('11001')
+    expect(stateAt(ladder531, 2).text).toBe('1011')
+    expect(stateAt(ladder531, 3).text).toBe('111')
+  })
+
+  it('lists the throws in the air at the beat', () => {
+    const { inAir } = stateAt(ladder531, 1)
+    expect(inAir).toHaveLength(3)
+    expect(inAir.every((t) => t.beat < 1 && t.beat + t.height >= 1)).toBe(true)
+  })
+
+  it('counts props landing together in a multiplex or a clash', () => {
+    expect(stateAt(draftLadder([7, 7, 6]), 2).text).toContain('2')
+  })
+})
+
 describe('draftLadder', () => {
   it('agrees with the Go ladder on everything but the props', () => {
     const draft = draftLadder([5, 3, 1], 6)
@@ -81,6 +182,15 @@ describe('draftLadder', () => {
     const draft = draftLadder([7, 7, 6])
     expect(draft.throws).toHaveLength(3)
     expect(layoutLadder(draft, 1).throws).toHaveLength(3)
+  })
+
+  it('knows the throws still in the air at the first beat, from the beats before it', () => {
+    const draft = draftLadder([5, 3, 1])
+    expect(draft.incoming.length).toBe(draft.props)
+    for (const t of draft.incoming) {
+      expect(t.beat).toBeLessThan(0)
+      expect(t.beat + t.height).toBeGreaterThanOrEqual(0)
+    }
   })
 
   it('leaves out a gap and numbers the orbits of the throws from 0', () => {

@@ -17,6 +17,8 @@ func TestMakeLadder(t *testing.T) {
 	assert.Equal(t, 12, l.FullPeriod)
 
 	assert.Equal(t, 6, must.OK(s.MakeLadder("531", "2", 0))(t).Beats)
+	assert.Equal(t, 6, must.OK(s.MakeLadder("531", "span", 0))(t).Beats, "the hands swap every period of an odd pattern")
+	assert.Equal(t, 2, must.OK(s.MakeLadder("4", "span", 0))(t).Beats)
 	assert.Equal(t, 3, must.OK(s.MakeLadder("531", "", 0))(t).Beats, "a period unless told otherwise")
 	assert.Equal(t, 24, must.OK(s.MakeLadder("531", "full", 24))(t).Beats, "beats win over repeat")
 

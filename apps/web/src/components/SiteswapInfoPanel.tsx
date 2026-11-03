@@ -29,7 +29,6 @@ import { WithPatternPreview } from './PatternPreview'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import classes from './JugglingCardsSequence.module.css'
 import { JugglingLoaderSuspense } from './JugglingLoader'
-import { PermutationCircle } from './PermutationCircle'
 import { SaveSiteswapToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
 import { SiteswapDiagram } from './SiteswapDiagram'
@@ -255,24 +254,13 @@ export default function SiteswapInfoPanel() {
           </WithPatternPreview>
 
           {/* Full-page extras: the diagram of every valid pattern, sync, multiplex
-              and passing too (the permutation circle below is vanilla-only) */}
+              and passing too, as a line or as the permutation circle */}
           {info.valid ? (
             <>
               <Divider />
               <Stack gap="xs">
                 <Title order={5}>Ladder diagram</Title>
                 <SiteswapDiagramCard pattern={patternTrimmed} />
-              </Stack>
-            </>
-          ) : null}
-
-          {/* Full-page: permutation view of the pattern (cycles = orbits) */}
-          {info.valid && vanillaThrows ? (
-            <>
-              <Divider />
-              <Stack gap="xs">
-                <Title order={5}>Permutation circle</Title>
-                <PermutationCircle throws={vanillaThrows} maxWidth={280} />
               </Stack>
             </>
           ) : null}

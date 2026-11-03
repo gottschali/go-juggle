@@ -32,8 +32,7 @@ import {
   type PatternGraph,
 } from '../lib/siteswapExplorer'
 import { formatThrows, parseVanillaThrows } from '../lib/siteswapNotation'
-import { PermutationCircle, type SwapAnimation } from './PermutationCircle'
-import { SiteswapDiagram } from './SiteswapDiagram'
+import { SiteswapDiagram, type SwapAnimation } from './SiteswapDiagram'
 import { draftLadder } from '../lib/ladderDraft'
 import { SiteswapExplorerGraph } from './SiteswapExplorerGraph'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
@@ -368,29 +367,20 @@ export default function SiteswapExplorerPanel() {
                     </>
                   ),
                 },
-                { value: 'arc', label: 'Arc timeline' },
+                { value: 'arc', label: 'Axis' },
               ]}
             />
           </Group>
 
-          {view === 'circle' ? (
-            <PermutationCircle
-              throws={working}
-              selection={selection}
-              onPickSite={pickSite}
-              anim={anim}
-              animT={animT}
-            />
-          ) : (
-            <SiteswapDiagram
-              model={draftLadder(working)}
-              hands={1}
-              selection={selection}
-              onPickSite={pickSite}
-              anim={anim}
-              animT={animT}
-            />
-          )}
+          <SiteswapDiagram
+            model={draftLadder(working)}
+            shape={view === 'circle' ? 'circle' : 'line'}
+            hands={1}
+            selection={selection}
+            onPickSite={pickSite}
+            anim={anim}
+            animT={animT}
+          />
 
           <Group gap={6} justify="center">
             {working.map((height, site) => (

@@ -156,7 +156,7 @@ func registerSiteswapRoutes(api huma.API) {
 		Summary:     "Get a pattern's throws over some beats, with the prop and orbit of each",
 	}, func(_ context.Context, input *struct {
 		Pattern string `path:"pattern" maxLength:"256" example:"531" doc:"The siteswap pattern"`
-		Repeat  string `query:"repeat" default:"period" example:"full" doc:"How long: period, full (the full period, until every prop is back in its hand), or a number of periods"`
+		Repeat  string `query:"repeat" default:"period" example:"full" doc:"How long: period, span (one round of the hands, twice the period when an odd one swaps them), full (the full period, until every prop is back in its hand), or a number of periods"`
 		Beats   int    `query:"beats" minimum:"0" maximum:"2000" example:"24" doc:"That many beats instead of repeat"`
 	}) (*ladderOutput, error) {
 		res, err := sss.MakeLadder(input.Pattern, input.Repeat, input.Beats)
@@ -174,7 +174,7 @@ func registerSiteswapRoutes(api huma.API) {
 		Summary:     "Draw a pattern's ladder diagram as text",
 	}, func(_ context.Context, input *struct {
 		Pattern string `path:"pattern" maxLength:"256" example:"531" doc:"The siteswap pattern"`
-		Repeat  string `query:"repeat" default:"period" example:"full" doc:"How long: period, full (the full period, until every prop is back in its hand), or a number of periods"`
+		Repeat  string `query:"repeat" default:"period" example:"full" doc:"How long: period, span (one round of the hands, twice the period when an odd one swaps them), full (the full period, until every prop is back in its hand), or a number of periods"`
 		Beats   int    `query:"beats" minimum:"0" maximum:"2000" example:"24" doc:"That many beats instead of repeat"`
 		Hands   int    `query:"hands" minimum:"1" maximum:"2" default:"2" doc:"Rows per juggler: 1 draws one axis with arcs, 2 a row for each hand"`
 		Color   string `query:"color" enum:"none,orbit,prop,height" default:"none" doc:"What to colour the throws by, with ANSI escapes"`

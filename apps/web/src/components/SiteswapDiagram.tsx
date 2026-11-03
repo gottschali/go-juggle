@@ -1,22 +1,57 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { dangerColor, themeVar } from '../colors'
 import { edgeColor } from '../graph/renderers/edgePath'
-import type { Ladder } from '../api/types'
+import type { Ladder, LadderThrow } from '../api/types'
 import { orbitColor, propColor } from '../lib/orbitColors'
 import { isDraftLadder } from '../lib/ladderDraft'
-import { layoutLadder, type DiagramHands, type PlacedThrow } from '../lib/ladderLayout'
+import {
+  BEAT_WIDTH,
+  layoutCircle,
+  layoutLadder,
+  stateAt,
+  type DiagramHands,
+  type Point,
+} from '../lib/ladderLayout'
 import { throwToChar } from '../lib/siteswapNotation'
 import type { ArcProblems } from '../lib/siteswapExplorer'
-import type { SwapAnimation } from './PermutationCircle'
+
+/**
+ * Animation of a landing-site swap: the arrows of `from` and `to` glide from
+ * their old landing sites to the swapped ones. `fromThrows` is the pattern
+ * before the swap; the diagram computes the old landing positions from it.
+ */
+export interface SwapAnimation {
+  from: number
+  to: number
+  fromThrows: number[]
+  /** Changing key restarts the animation. */
+  key: string
+}
 
 /** What the throws of a diagram are told apart by. */
 export type DiagramColorBy = 'orbit' | 'prop' | 'height' | 'none'
 
+/** The shape the beats are laid out in. */
+export type DiagramShape = 'line' | 'circle'
+
 export interface SiteswapDiagramProps {
   /** The throws to draw: the library's ladder, or a draft made from heights (see draftLadder). */
   model: Ladder
-  /** Rows per juggler: 1 is a single axis with arcs over it, 2 a ladder with a row for each hand. Default 2. */
+  /**
+   * "line" (default) puts the beats in a row left to right. "circle" wraps the
+   * ladder around: the beats go once round, a throw past the last lands on the
+   * first again, and each hand is a ring. With a whole number of periods that
+   * is the permutation circle.
+   */
+  shape?: DiagramShape
+  /** Rows per juggler: 1 is a single axis with arcs over it, 2 a ladder with a row for each hand (rings, on a circle). Default 2. */
   hands?: DiagramHands
+  /**
+   * Draw the pattern as going on forever (line only): the throws made before the
+   * first beat come in from the left and those landing after the last run on to
+   * the right, both fading out at the edges. Takes the model's `incoming`.
+   */
+  endless?: boolean
   /**
    * How to colour each throw:
    * - "orbit" (default): the site orbit, the cycle of the landing permutation. A
@@ -40,6 +75,8 @@ export interface SiteswapDiagramProps {
   firstBeat?: number
   /** What the diagram shows, for a screen reader. */
   label?: string
+  /** The widest a circle grows, in pixels. Default 330. */
+  maxWidth?: number
 }
 
 const NODE_FILL = 'var(--mantine-color-body)'
@@ -49,13 +86,64 @@ const AXIS = 'var(--mantine-color-default-border)'
 const NEUTRAL = 'var(--mantine-color-dimmed)'
 const MONO = 'var(--mantine-font-family-monospace, ui-monospace, monospace)'
 
+/** How far in from the edges an endless diagram fades out, in pixels. */
+const FADE = 36
+
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+
+/** Where to write the height of a line from one row to another: along it from its start, to its upper side. */
+function crossingLabel(from: Point, to: Point): Point {
+  const length = Math.hypot(to.x - from.x, to.y - from.y) || 1
+  const ux = (to.x - from.x) / length
+  const uy = (to.y - from.y) / length
+  const along = Math.min(28, length * 0.35)
+  // the side of the line that faces up, so the label does not hang over the row it goes to
+  const side = ux >= 0 ? -1 : 1
+  return {
+    x: from.x + ux * along + side * -uy * 9,
+    y: from.y + uy * along + side * ux * 9 + 4,
+  }
+}
 
 /** A row's name in the margin: R and L for the hands, the juggler's number among several. */
 function rowName(line: number, hands: DiagramHands, jugglers: number): string {
   const juggler = hands === 2 ? Math.floor(line / 2) : line
   const side = hands === 2 ? (line % 2 === 0 ? 'R' : 'L') : ''
   return jugglers > 1 ? `${side}${juggler + 1}` : side
+}
+
+interface Coloring {
+  colorBy: DiagramColorBy
+  draft: boolean
+  /** Sites whose throws clash, drawn in red whatever the colouring. */
+  badSites: Set<number>
+  period: number
+  danger: string
+}
+
+function throwColor(
+  t: LadderThrow,
+  { colorBy, draft, badSites, period, danger }: Coloring,
+): string {
+  if (badSites.has(t.beat % period)) return danger
+  if (colorBy === 'prop') return draft ? orbitColor(t.orbit) : propColor(t.prop)
+  if (colorBy === 'height') return edgeColor(t.height)
+  if (colorBy === 'orbit') return orbitColor(t.orbit)
+  return NEUTRAL
+}
+
+function coloringOf(
+  model: Ladder,
+  colorBy: DiagramColorBy,
+  problems?: Partial<ArcProblems>,
+): Coloring {
+  return {
+    colorBy,
+    draft: isDraftLadder(model),
+    badSites: new Set(problems?.arcs ?? []),
+    period: Math.max(1, model.period),
+    danger: themeVar(dangerColor),
+  }
 }
 
 /**
@@ -65,16 +153,23 @@ function rowName(line: number, hands: DiagramHands, jugglers: number): string {
  * it), two a ladder with a row for each hand. Hovering a throw or beat
  * lights up its whole site orbit, so the throws that follow one another
  * stand out even when they are far apart; landings past the beats shown
- * appear as ghost beats of the repetition after.
+ * appear as ghost beats of the repetition after, or run on past the edge
+ * when it is `endless`. As a `circle` the same throws are arrows between the
+ * beats on a ring.
  *
  * It draws a ladder it is given, from the Go library (via siteswapQueries.ladder)
  * or from throw heights (draftLadder, for a pattern being edited that need not
- * be valid), and does not fetch. SiteswapDiagramWithControls does, with the
- * controls for what it shows.
+ * be valid), and does not fetch. SiteswapDiagramCard does, with the controls
+ * for what it shows.
  */
-export function SiteswapDiagram({
+export function SiteswapDiagram(props: SiteswapDiagramProps) {
+  return props.shape === 'circle' ? <CircleDiagram {...props} /> : <LineDiagram {...props} />
+}
+
+function LineDiagram({
   model,
   hands = 2,
+  endless = false,
   colorBy = 'orbit',
   selection = [],
   onPickSite,
@@ -85,18 +180,21 @@ export function SiteswapDiagram({
   label,
 }: SiteswapDiagramProps) {
   const [hovered, setHovered] = useState<number | null>(null)
+  const [hoveredBeat, setHoveredBeat] = useState<number | null>(null)
   const interactive = onPickSite !== undefined
-  const draft = isDraftLadder(model)
   const period = Math.max(1, model.period)
   const badSites = new Set(problems?.arcs ?? [])
   const emptySites = new Set(problems?.empty ?? [])
-  const danger = themeVar(dangerColor)
+  const coloring = coloringOf(model, colorBy, problems)
+  const { danger } = coloring
+  const maskId = useId()
 
   // During a swap animation the two arcs morph between old and new height.
   const animated = anim !== null && hands === 1
   const layout = layoutLadder(model, hands, {
+    endless,
     heightOf: (t) => {
-      const site = t.beat % period
+      const site = ((t.beat % period) + period) % period
       return animated ? lerp(anim.fromThrows[site], t.height, animT) : t.height
     },
   })
@@ -107,14 +205,11 @@ export function SiteswapDiagram({
       .map((p) => Math.round(p.throw.beat + p.height)),
   )
 
-  const colorOf = (p: PlacedThrow): string => {
-    const t = p.throw
-    if (badSites.has(t.beat % period)) return danger
-    if (colorBy === 'prop') return draft ? orbitColor(t.orbit) : propColor(t.prop)
-    if (colorBy === 'height') return edgeColor(t.height)
-    if (colorBy === 'orbit') return orbitColor(t.orbit)
-    return NEUTRAL
-  }
+  const colorOf = (p: { throw: LadderThrow }) => throwColor(p.throw, coloring)
+
+  // pointing at a beat's number lights up what is in the air then, and names the state
+  const beatState = hoveredBeat !== null ? stateAt(model, hoveredBeat) : null
+  const inAirNow = beatState ? new Set(beatState.inAir) : null
 
   // the highlighted orbit last, so it lies over the rest
   const ordered = [...layout.throws].sort(
@@ -133,119 +228,175 @@ export function SiteswapDiagram({
         style={{ display: 'block', margin: '0 auto', userSelect: 'none' }}
         onPointerLeave={() => setHovered(null)}
       >
-        {layout.lineY.map((y, line) => (
-          <g key={`row-${line}`}>
-            <line x1={20} y1={y} x2={layout.width - 20} y2={y} stroke={AXIS} strokeWidth="1.5" />
-            <text x={4} y={y + 4} fontFamily={MONO} fontSize="10" fill={DIMMED}>
-              {rowName(line, hands, model.jugglers)}
-            </text>
-          </g>
-        ))}
-        {ordered.map((p) => {
-          const t = p.throw
-          const color = colorOf(p)
-          const lit = hovered === null || t.orbit === hovered
-          const mid = { x: (p.from.x + p.to.x) / 2, y: (p.from.y + p.to.y) / 2 }
-          const sign = p.shape === 'arc-below' ? 1 : -1
-          const path =
-            p.shape === 'cross'
-              ? `M ${p.from.x} ${p.from.y} L ${p.to.x} ${p.to.y}`
-              : `M ${p.from.x} ${p.from.y} Q ${mid.x} ${p.from.y + sign * 2 * p.rise} ${p.to.x} ${p.to.y}`
-          const labelY =
-            p.shape === 'cross' ? mid.y - 4 : p.from.y + sign * p.rise + (sign < 0 ? -5 : 13)
-          return (
-            <g
-              key={`throw-${p.index}`}
-              opacity={lit ? 1 : 0.18}
-              onPointerEnter={() => setHovered(t.orbit)}
+        {endless ? (
+          <defs>
+            <linearGradient
+              id={`${maskId}-fade`}
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              x2={layout.width}
             >
-              <path d={path} fill="none" stroke="transparent" strokeWidth="14" />
-              <path
-                d={path}
-                fill="none"
-                stroke={color}
-                strokeWidth={hovered === t.orbit ? 3.6 : 2.2}
-                opacity={0.9}
+              <stop offset="0" stopColor="black" />
+              <stop offset={FADE / layout.width} stopColor="white" />
+              <stop offset={1 - FADE / layout.width} stopColor="white" />
+              <stop offset="1" stopColor="black" />
+            </linearGradient>
+            <mask
+              id={maskId}
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width={layout.width}
+              height={layout.height}
+            >
+              <rect
+                x="0"
+                y="0"
+                width={layout.width}
+                height={layout.height}
+                fill={`url(#${maskId}-fade)`}
               />
-              <text
-                x={mid.x}
-                y={labelY}
-                textAnchor="middle"
-                fontFamily={MONO}
-                fontSize="12"
-                fontWeight="700"
-                fill={color}
-                stroke="var(--mantine-color-body)"
-                strokeWidth="3"
-                paintOrder="stroke"
+            </mask>
+          </defs>
+        ) : null}
+        <g mask={endless ? `url(#${maskId})` : undefined}>
+          {layout.lineY.map((y, line) => (
+            <line
+              key={`row-${line}`}
+              x1={endless ? 0 : 20}
+              y1={y}
+              x2={endless ? layout.width : layout.width - 20}
+              y2={y}
+              stroke={AXIS}
+              strokeWidth="1.5"
+            />
+          ))}
+          {ordered.map((p) => {
+            const t = p.throw
+            const color = colorOf(p)
+            const lit = inAirNow ? inAirNow.has(t) : hovered === null || t.orbit === hovered
+            const mid = { x: (p.from.x + p.to.x) / 2, y: (p.from.y + p.to.y) / 2 }
+            const sign = p.shape === 'arc-below' ? 1 : -1
+            const path =
+              p.shape === 'cross'
+                ? `M ${p.from.x} ${p.from.y} L ${p.to.x} ${p.to.y}`
+                : `M ${p.from.x} ${p.from.y} Q ${mid.x} ${p.from.y + sign * 2 * p.rise} ${p.to.x} ${p.to.y}`
+            // Lines cross in the middle of the gap, so a crossing throw's height goes
+            // beside the line just after the hand that throws it, where little else is.
+            const label =
+              p.shape === 'cross'
+                ? crossingLabel(p.from, p.to)
+                : { x: mid.x, y: p.from.y + sign * p.rise + (sign < 0 ? -5 : 13) }
+            return (
+              <g
+                key={`throw-${p.index}`}
+                opacity={lit ? 1 : 0.18}
+                onPointerEnter={() => setHovered(t.orbit)}
               >
-                {throwToChar(Math.round(p.height))}
-              </text>
-            </g>
-          )
-        })}
-        {layout.nodes.map((n) => {
-          const site = n.site
-          const empty = !n.ghost && emptySites.has(site)
-          const clash = clashBeats.has(n.beat)
-          const placed = n.throw && layout.throws.find((p) => p.throw === n.throw)
-          const color = empty || clash ? danger : placed ? colorOf(placed) : AXIS
-          const order = selection.indexOf(site)
-          const selected = !n.ghost && order !== -1
-          const lit = hovered === null || n.throw?.orbit === hovered
-          const pick = interactive && !n.ghost ? () => onPickSite(site) : undefined
-          return (
-            <g
-              key={`node-${n.key}`}
-              opacity={lit ? 1 : 0.35}
-              onClick={pick}
-              onPointerEnter={n.throw ? () => setHovered(n.throw!.orbit) : undefined}
-              style={pick ? { cursor: 'pointer' } : undefined}
-              role={pick ? 'button' : undefined}
-              tabIndex={pick ? 0 : undefined}
-              aria-label={pick ? `Beat ${site + 1}` : undefined}
-              onKeyDown={
-                pick
-                  ? (e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        pick()
-                      }
-                    }
-                  : undefined
-              }
-            >
-              <circle
-                cx={n.at.x}
-                cy={n.at.y}
-                r={n.ghost ? 4 : n.throw || empty ? 8 : 5}
-                fill={selected ? color : n.ghost ? GHOST_FILL : NODE_FILL}
-                stroke={color}
-                strokeWidth={selected || clash ? 3 : n.ghost ? 1 : 2}
-                strokeDasharray={empty ? '3 2' : undefined}
-              />
-              {empty ? (
+                <path d={path} fill="none" stroke="transparent" strokeWidth="14" />
+                <path
+                  d={path}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth={hovered === t.orbit ? 3.6 : 2.2}
+                  opacity={0.9}
+                />
                 <text
-                  x={n.at.x}
-                  y={n.at.y + 4}
+                  x={label.x}
+                  y={label.y}
                   textAnchor="middle"
                   fontFamily={MONO}
-                  fontSize="11"
+                  fontSize="12"
                   fontWeight="700"
-                  fill={danger}
+                  fill={color}
+                  stroke="var(--mantine-color-body)"
+                  strokeWidth="3"
+                  paintOrder="stroke"
                 >
-                  ?
+                  {throwToChar(Math.round(p.height))}
                 </text>
-              ) : null}
-            </g>
-          )
-        })}
+              </g>
+            )
+          })}
+          {layout.nodes.map((n) => {
+            const site = n.site
+            const empty = !n.ghost && emptySites.has(site)
+            const clash = clashBeats.has(n.beat)
+            const placed = n.throw && layout.throws.find((p) => p.throw === n.throw)
+            const color = empty || clash ? danger : placed ? colorOf(placed) : AXIS
+            const order = selection.indexOf(site)
+            const selected = !n.ghost && order !== -1
+            const lit = hovered === null || n.throw?.orbit === hovered
+            const pick = interactive && !n.ghost ? () => onPickSite(site) : undefined
+            return (
+              <g
+                key={`node-${n.key}`}
+                opacity={lit ? 1 : 0.35}
+                onClick={pick}
+                onPointerEnter={n.throw ? () => setHovered(n.throw!.orbit) : undefined}
+                style={pick ? { cursor: 'pointer' } : undefined}
+                role={pick ? 'button' : undefined}
+                tabIndex={pick ? 0 : undefined}
+                aria-label={pick ? `Beat ${site + 1}` : undefined}
+                onKeyDown={
+                  pick
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          pick()
+                        }
+                      }
+                    : undefined
+                }
+              >
+                <circle
+                  cx={n.at.x}
+                  cy={n.at.y}
+                  r={n.ghost ? 4 : n.throw || empty ? 8 : 5}
+                  fill={selected ? color : n.ghost ? GHOST_FILL : NODE_FILL}
+                  stroke={color}
+                  strokeWidth={selected || clash ? 3 : n.ghost ? 1 : 2}
+                  strokeDasharray={empty ? '3 2' : undefined}
+                />
+                {empty ? (
+                  <text
+                    x={n.at.x}
+                    y={n.at.y + 4}
+                    textAnchor="middle"
+                    fontFamily={MONO}
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={danger}
+                  >
+                    ?
+                  </text>
+                ) : null}
+              </g>
+            )
+          })}
+        </g>
+        {layout.lineY.map((y, line) => (
+          <text key={`name-${line}`} x={4} y={y + 4} fontFamily={MONO} fontSize="10" fill={DIMMED}>
+            {rowName(line, hands, model.jugglers)}
+          </text>
+        ))}
         {beatsShown.map((beat) => {
           const x = layout.nodes.find((n) => n.beat === beat)!.at.x
           const site = model.period > 0 ? beat % model.period : beat
           const order = beat <= lastBeat && beat < model.beats ? selection.indexOf(site) : -1
           return (
-            <g key={`number-${beat}`}>
+            <g
+              key={`number-${beat}`}
+              onPointerEnter={beat < model.beats ? () => setHoveredBeat(beat) : undefined}
+              onPointerLeave={() => setHoveredBeat(null)}
+            >
+              <rect
+                x={x - BEAT_WIDTH / 2}
+                y={layout.numbersY - 12}
+                width={BEAT_WIDTH}
+                height={18}
+                fill="transparent"
+              />
               <text
                 x={x}
                 y={layout.numbersY}
@@ -272,7 +423,204 @@ export function SiteswapDiagram({
             </g>
           )
         })}
+        {beatState && hoveredBeat !== null ? (
+          <text
+            x={Math.min(
+              layout.width - 44,
+              Math.max(44, layout.nodes.find((n) => n.beat === hoveredBeat)!.at.x),
+            )}
+            y={layout.numbersY + 28}
+            textAnchor="middle"
+            fontFamily={MONO}
+            fontSize="11"
+            fontWeight="700"
+            fill="var(--mantine-color-text)"
+          >
+            state {beatState.text}
+          </text>
+        ) : null}
       </svg>
     </div>
+  )
+}
+
+const RING = 'var(--mantine-color-default-border)'
+const NODE_TEXT = 'var(--mantine-color-text)'
+
+/** The ladder wrapped around: beats on rings, a throw an arrow to where it lands. */
+function CircleDiagram({
+  model,
+  hands = 2,
+  colorBy = 'orbit',
+  selection = [],
+  onPickSite,
+  anim = null,
+  animT = 0,
+  problems,
+  label,
+  maxWidth = 330,
+}: SiteswapDiagramProps) {
+  const [hovered, setHovered] = useState<number | null>(null)
+  const interactive = onPickSite !== undefined
+  const coloring = coloringOf(model, colorBy, problems)
+  const { period, danger } = coloring
+  const emptySites = new Set(problems?.empty ?? [])
+
+  // During a swap animation the two arrows glide between old and new landing.
+  const layout = layoutCircle(model, hands, {
+    heightOf: (t) => (anim ? lerp(anim.fromThrows[t.beat % period], t.height, animT) : t.height),
+  })
+  const heightsInside = layout.nodeRadius >= 11
+  const ordered = [...layout.throws].sort(
+    (a, b) => Number(a.throw.orbit === hovered) - Number(b.throw.orbit === hovered),
+  )
+  const outerRing = Math.min(...layout.nodes.map((n) => n.line))
+
+  return (
+    <svg
+      viewBox={`0 0 ${layout.size} ${layout.size}`}
+      role={interactive ? 'group' : 'img'}
+      aria-label={label ?? `Permutation circle of ${model.notation}`}
+      style={{ width: '100%', maxWidth, display: 'block', margin: '0 auto', userSelect: 'none' }}
+      onPointerLeave={() => setHovered(null)}
+    >
+      {layout.rings.map((r, line) => (
+        <circle
+          key={`ring-${line}`}
+          cx={layout.centre.x}
+          cy={layout.centre.y}
+          r={r}
+          fill="none"
+          stroke={RING}
+          strokeWidth="1"
+        />
+      ))}
+      {ordered.map((p) => {
+        const t = p.throw
+        const color = throwColor(t, coloring)
+        const lit = hovered === null || t.orbit === hovered
+        return (
+          <g
+            key={`arrow-${p.index}`}
+            opacity={lit ? 1 : 0.18}
+            onPointerEnter={() => setHovered(t.orbit)}
+          >
+            <path d={p.path} fill="none" stroke="transparent" strokeWidth="12" />
+            <path
+              d={p.path}
+              fill="none"
+              stroke={color}
+              strokeWidth={hovered === t.orbit ? 3.4 : 2.2}
+              opacity={0.92}
+            />
+            {p.head ? <polygon points={p.head} fill={color} /> : null}
+            {heightsInside ? null : (
+              <text
+                x={p.labelAt.x}
+                y={p.labelAt.y + 4}
+                textAnchor="middle"
+                fontFamily={MONO}
+                fontSize="10"
+                fontWeight="700"
+                fill={color}
+                stroke="var(--mantine-color-body)"
+                strokeWidth="3"
+                paintOrder="stroke"
+              >
+                {throwToChar(Math.round(p.height))}
+              </text>
+            )}
+          </g>
+        )
+      })}
+      {layout.nodes.map((n) => {
+        const site = n.site
+        const empty = emptySites.has(site)
+        const color = empty ? danger : n.throw ? throwColor(n.throw, coloring) : AXIS
+        const order = selection.indexOf(site)
+        const selected = order !== -1
+        const lit = hovered === null || n.throw?.orbit === hovered
+        const pick = interactive ? () => onPickSite(site) : undefined
+        return (
+          <g
+            key={`node-${n.key}`}
+            opacity={lit ? 1 : 0.35}
+            onPointerEnter={n.throw ? () => setHovered(n.throw!.orbit) : undefined}
+          >
+            <circle
+              cx={n.at.x}
+              cy={n.at.y}
+              r={layout.nodeRadius}
+              fill={selected ? color : NODE_FILL}
+              stroke={color}
+              strokeWidth={selected ? 3 : 2}
+              strokeDasharray={empty ? '3 2' : undefined}
+            />
+            {heightsInside ? (
+              <text
+                aria-hidden="true"
+                x={n.at.x}
+                y={n.at.y + 5}
+                textAnchor="middle"
+                fontFamily={MONO}
+                fontSize="15"
+                fontWeight="700"
+                fill={selected ? NODE_FILL : NODE_TEXT}
+              >
+                {empty ? '?' : n.throw ? throwToChar(n.throw.height) : ''}
+              </text>
+            ) : null}
+            {n.line === outerRing && layout.nodes.length <= 24 ? (
+              <text
+                aria-hidden="true"
+                x={n.labelAt.x}
+                y={n.labelAt.y + 3}
+                textAnchor="middle"
+                fontFamily={MONO}
+                fontSize="9"
+                fill={DIMMED}
+              >
+                {site}
+              </text>
+            ) : null}
+            {selected ? (
+              <text
+                aria-hidden="true"
+                x={n.at.x + layout.nodeRadius + 1}
+                y={n.at.y - layout.nodeRadius + 2}
+                textAnchor="middle"
+                fontFamily={MONO}
+                fontSize="11"
+                fontWeight="700"
+                fill={color}
+              >
+                {order + 1}
+              </text>
+            ) : null}
+            {pick ? (
+              // the button is its own element, with no text in it: the drawing's
+              // numbers are what a sighted user reads, the label what is announced
+              <circle
+                cx={n.at.x}
+                cy={n.at.y}
+                r={layout.nodeRadius + 2}
+                fill="transparent"
+                style={{ cursor: 'pointer' }}
+                role="button"
+                tabIndex={0}
+                aria-label={`Beat ${site + 1}${n.throw ? `, throw ${throwToChar(n.throw.height)}` : ''}`}
+                onClick={pick}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    pick()
+                  }
+                }}
+              />
+            ) : null}
+          </g>
+        )
+      })}
+    </svg>
   )
 }

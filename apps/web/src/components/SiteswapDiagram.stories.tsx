@@ -118,3 +118,64 @@ export const NotASiteswap: Story = {
     await expect(canvas.getByText('?')).toBeVisible()
   },
 }
+
+/**
+ * The ladder wrapped around, one beat after the other on a ring and a throw
+ * past the last landing on the first again: the permutation circle. Each
+ * arrow goes from a beat to where its throw lands; the orbits are its cycles.
+ */
+export const Circle: Story = {
+  args: { model: draftLadder([5, 3, 1]), shape: 'circle', hands: 1 },
+}
+
+/**
+ * The circle with a ring for each hand, the right hand's outside, over the
+ * span: one round of the hands, which for an odd period is twice the period.
+ */
+export const CircleWithHands: Story = {
+  args: { model: ladder531, shape: 'circle', hands: 2, colorBy: 'prop' },
+}
+
+/**
+ * Picking beats on the circle, as the pattern editor does when it builds a
+ * permutation: the beats are buttons, numbered in the order they are picked.
+ */
+export const PickOnCircle: Story = {
+  args: {
+    model: draftLadder([5, 3, 1]),
+    shape: 'circle',
+    hands: 1,
+    selection: [0],
+    onPickSite: fn(),
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /^Beat 3/ }))
+    await expect(args.onPickSite).toHaveBeenCalledWith(2)
+  },
+}
+
+/**
+ * Endless: the pattern going on for ever. Throws come in from the left edge
+ * and run on past the right one, both fading out, so every beat has its
+ * incoming and outgoing throws and the ends are not mistaken for starts and
+ * stops. Use it to see a pattern as a steady state rather than a run.
+ */
+export const Endless: Story = {
+  args: { model: ladder741Full, endless: true, colorBy: 'prop' },
+}
+
+/**
+ * Pointing at a beat's number names the state at that beat, the way the
+ * state graph writes it, and lights up the throws in the air then.
+ */
+export const StateOnHover: Story = {
+  args: { model: ladder531, hands: 1 },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.queryByText(/^state /)).not.toBeInTheDocument()
+    const hits = canvasElement.querySelectorAll('rect[fill="transparent"]')
+    await userEvent.hover(hits[1])
+    await expect(canvas.getByText('state 11001')).toBeVisible()
+    await userEvent.unhover(hits[1])
+    await expect(canvas.queryByText(/^state /)).not.toBeInTheDocument()
+  },
+}
