@@ -1,6 +1,10 @@
-import { Grid, Paper, Stack, Text, Title } from '@mantine/core'
+import { Button, Grid, Paper, Stack, Text, Title } from '@mantine/core'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { JugglingLoaderSuspense } from '../JugglingLoader'
+import { startGuest } from '../../api/auth'
+import { invalidateSession } from '../../lib/invalidate'
+import { ErrorAlert } from '../ErrorAlert'
 import { LoginForm } from '../LoginForm'
 
 /**
@@ -9,11 +13,40 @@ import { LoginForm } from '../LoginForm'
  * example data, then the form to create one. Takes the place of
  * RequireSession's bare login form (its `signedOut` prop).
  */
+/**
+ * "Try it now": starts a guest account, so the real page opens with nothing
+ * on it yet and everything logged is kept in the account that is made later.
+ */
+function StartAsGuest() {
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: startGuest,
+    onSuccess: () => invalidateSession(queryClient),
+    meta: { showsError: true },
+  })
+  return (
+    <Paper p="lg" radius="lg">
+      <Stack gap="xs" align="flex-start">
+        <Title order={4}>Try it now</Title>
+        <Text size="sm" c="dimmed">
+          Start without an account and log your first catch. It stays in this browser, not backed
+          up, until you add an email to keep it.
+        </Text>
+        <Button onClick={() => mutation.mutate()} loading={mutation.isPending}>
+          Start without an account
+        </Button>
+        <ErrorAlert error={mutation.error} title="Could not start" />
+      </Stack>
+    </Paper>
+  )
+}
+
 export function SignedOutPitch({
   title,
   children,
   actions,
   preview,
+  guest = false,
 }: {
   title: string
   /** What the page does, in a sentence or two. */
@@ -22,6 +55,8 @@ export function SignedOutPitch({
   actions?: ReactNode
   /** A picture of the page, filled with example data. */
   preview: ReactNode
+  /** Offers to start a guest account at once: for the pages that work for one. */
+  guest?: boolean
 }) {
   return (
     <Grid>
@@ -32,6 +67,7 @@ export function SignedOutPitch({
             <Text>{children}</Text>
             {actions}
           </Stack>
+          {guest ? <StartAsGuest /> : null}
           <Paper p="lg" radius="lg">
             <Stack gap="xs">
               <Title order={4}>Keep your own</Title>

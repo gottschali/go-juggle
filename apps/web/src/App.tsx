@@ -23,6 +23,7 @@ import {
   type NavItem,
 } from './appRegistry'
 import { ActiveSessionIndicator } from './components/ActiveSessionIndicator'
+import { GuestMarker } from './components/GuestMarker'
 import { SyncIndicator } from './components/SyncIndicator'
 import { BuildInfo } from './components/BuildInfo'
 import { SidebarFooter } from './components/SidebarFooter'
@@ -163,6 +164,7 @@ function App() {
                 </Anchor>
                 <ActiveSessionIndicator />
                 <SyncIndicator />
+                {meQuery.data ? <GuestMarker user={meQuery.data} /> : null}
               </Group>
             </Group>
 

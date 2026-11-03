@@ -183,11 +183,13 @@ this decision if that changes.
 
 ### 2. Guest accounts
 
-- **Created on the first write, not on a page view**, so a drive-by visitor or a
-  crawler leaves no row. `RequireSession` stops gating the library and the
-  practice log: a signed-out visitor sees the real, empty pages, and the first
-  mutation calls `POST /auth/guest` before its own request. Guest creation is
-  rate-limited per IP.
+- **Created on an explicit choice, not on a page view**, so a drive-by visitor or
+  a crawler leaves no row. As built: the signed-out library and practice log
+  keep their pitch, with a "Start without an account" button that calls
+  `POST /auth/guest` and opens the real, empty page. (Opening those pages
+  signed out and creating the guest on the first write would have each of their
+  dozens of reads answer 401 for a visitor.) Guest creation is rate-limited per
+  address, and server-wide.
 - **The user row**: a migration adds `users.is_guest` and lets `email` be NULL
   for a guest only (`CHECK (is_guest OR email IS NOT NULL)`). The username is
   generated (`guest-` and 8 characters, within `users_username_format`).

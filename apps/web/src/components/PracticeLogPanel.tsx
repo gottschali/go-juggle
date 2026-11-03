@@ -688,6 +688,7 @@ function PracticeLogPitch() {
   return (
     <SignedOutPitch
       title="Practice with a plan"
+      guest
       actions={
         <Group gap="xs">
           <Button component={Link} to="/apps/game" variant="light">

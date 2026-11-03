@@ -70,6 +70,7 @@ import { PracticeActivity } from '../components/PracticeActivity'
 import { PracticePlans } from '../components/PracticePlans'
 import { PracticeRoutines } from '../components/PracticeRoutines'
 import { RequireSession } from '../components/RequireSession'
+import { UpgradeForm } from '../components/UpgradeForm'
 import { ListGroup } from '../components/TrickListsPanel'
 import { HelpPreview } from '../components/HelpPreview'
 import { ListIcon } from '../components/ListIcon'
@@ -556,7 +557,15 @@ function AccountSettings() {
     <Paper p="md" radius="md">
       <Stack gap="sm">
         <Title order={5}>Account</Title>
-        {me ? (
+        {me?.isGuest ? (
+          <Stack gap="xs">
+            <Text size="sm">
+              You are using a guest account. Your practice is only in this browser and not backed
+              up.
+            </Text>
+            <UpgradeForm />
+          </Stack>
+        ) : me ? (
           <Text size="sm">
             Signed in as <b>{me.username}</b> ({me.email})
           </Text>
@@ -566,7 +575,9 @@ function AccountSettings() {
             variant="light"
             color={dangerColor}
             leftSection={<LogOutIcon size={14} />}
-            onClick={() => (unsent.length > 0 ? setAsking(true) : logoutMutation.mutate())}
+            onClick={() =>
+              me?.isGuest || unsent.length > 0 ? setAsking(true) : logoutMutation.mutate()
+            }
             loading={logoutMutation.isPending}
           >
             Log out
@@ -576,32 +587,42 @@ function AccountSettings() {
       <Modal
         opened={asking}
         onClose={() => setAsking(false)}
-        title="Log out with unsynced practice?"
+        title={me?.isGuest ? 'Log out of the guest account?' : 'Log out with unsynced practice?'}
       >
         <Stack gap="sm">
-          <Text size="sm">
-            {unsent.length} {unsent.length === 1 ? 'write is' : 'writes are'} on this device and not
-            on the server yet. Keep them and they go out when you log in again, or discard them.
-          </Text>
+          {me?.isGuest ? (
+            <Text size="sm">
+              A guest account is kept by this browser alone. Logging out loses everything in it for
+              good. Add an email above to keep it.
+            </Text>
+          ) : (
+            <Text size="sm">
+              {unsent.length} {unsent.length === 1 ? 'write is' : 'writes are'} on this device and
+              not on the server yet. Keep them and they go out when you log in again, or discard
+              them.
+            </Text>
+          )}
           <Group justify="flex-end">
-            <Button
-              variant="subtle"
-              color={dangerColor}
-              onClick={async () => {
-                if (me) await practiceOutbox.discardUser(me.id)
-                setAsking(false)
-                logoutMutation.mutate()
-              }}
-            >
-              Discard
-            </Button>
+            {me?.isGuest ? null : (
+              <Button
+                variant="subtle"
+                color={dangerColor}
+                onClick={async () => {
+                  if (me) await practiceOutbox.discardUser(me.id)
+                  setAsking(false)
+                  logoutMutation.mutate()
+                }}
+              >
+                Discard
+              </Button>
+            )}
             <Button
               onClick={() => {
                 setAsking(false)
                 logoutMutation.mutate()
               }}
             >
-              Keep for next log in
+              {me?.isGuest ? 'Log out anyway' : 'Keep for next log in'}
             </Button>
           </Group>
         </Stack>
