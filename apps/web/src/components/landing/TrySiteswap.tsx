@@ -1,32 +1,43 @@
-import { Button, Group } from '@mantine/core'
+import { Box, Button, Group } from '@mantine/core'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { PlayIcon } from '../../icons'
+import { Link, useNavigate } from 'react-router-dom'
+import { PlayIcon, SiteswapInfoIcon } from '../../icons'
+import { siteswapInfoHref } from '../../lib/routes'
 import { SiteswapPatternInput } from '../SiteswapPatternInput'
 
 /**
- * A siteswap to type and play at once: opens the Siteswap Game's pattern mode
- * on it, so the first thing a visitor does is juggle one.
+ * The start page's way in: a siteswap to type, which opens its Siteswap Info
+ * page, and a Play button beside it that opens the Siteswap Game.
  */
-export function PlayPattern() {
+export function TrySiteswap() {
   const navigate = useNavigate()
   const [pattern, setPattern] = useState('531')
-  const play = () => {
-    const search = pattern.trim() ? `?pattern=${encodeURIComponent(pattern.trim())}` : ''
-    navigate(`/apps/game/pattern${search}`)
-  }
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault()
-        play()
+        const trimmed = pattern.trim()
+        navigate(trimmed ? siteswapInfoHref(trimmed) : '/apps/info')
       }}
     >
-      <Group align="flex-end" gap="sm" wrap="nowrap" maw={420}>
-        <div style={{ flex: 1 }}>
-          <SiteswapPatternInput label="Try a siteswap" value={pattern} onChange={setPattern} />
-        </div>
-        <Button type="submit" size="md" leftSection={<PlayIcon />} mb={1}>
+      {/* On a phone Play goes below, leaving the input its room. */}
+      <Group align="flex-end" gap="sm" maw={480}>
+        <Group align="flex-end" gap="sm" wrap="nowrap" flex={1} miw={240}>
+          <Box flex={1}>
+            <SiteswapPatternInput label="Try a siteswap" value={pattern} onChange={setPattern} />
+          </Box>
+          <Button type="submit" size="md" leftSection={<SiteswapInfoIcon />} mb={1}>
+            Info
+          </Button>
+        </Group>
+        <Button
+          component={Link}
+          to="/apps/game"
+          size="md"
+          variant="light"
+          leftSection={<PlayIcon />}
+          mb={1}
+        >
           Play
         </Button>
       </Group>
