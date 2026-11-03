@@ -3,6 +3,8 @@ package siteswap
 import (
 	"cmp"
 	"slices"
+
+	"github.com/gottschali/go-juggle/pkg/prelude"
 )
 
 // This file follows the props of a pattern: which prop is thrown at every
@@ -113,24 +115,48 @@ func (p *pattern) succession(m int) map[slot]slot {
 	return next
 }
 
-// siteOrbits numbers the cycles of the landing permutation on the beats of
-// one period, by the first throw of each, and says which every throw is in.
-func (p *pattern) siteOrbits() (orbitOf map[slot]int, count int) {
+// siteOrbits finds the cycles of the landing permutation on the beats of
+// one period, numbered by the first throw of each, each as its throws in
+// the order a prop makes them. orbitOf says which cycle every throw is in.
+func (p *pattern) siteOrbits() (orbitOf map[slot]int, cycles [][]slot) {
 	next := p.succession(p.period)
 	orbitOf = make(map[slot]int, len(next))
 	for _, s := range p.slots(p.period) {
 		if _, seen := orbitOf[s]; seen {
 			continue
 		}
+		var cycle []slot
 		for c := s; ; c = next[c] {
 			if _, seen := orbitOf[c]; seen {
 				break
 			}
-			orbitOf[c] = count
+			orbitOf[c] = len(cycles)
+			cycle = append(cycle, c)
 		}
-		count++
+		cycles = append(cycles, cycle)
 	}
-	return orbitOf, count
+	return orbitOf, cycles
+}
+
+// orbitNotations writes each site orbit as the heights of its throws in
+// the rotation that starts highest, 51 for the 5 and the 1 of 531.
+func (p *pattern) orbitNotations() []string {
+	_, cycles := p.siteOrbits()
+	out := make([]string, len(cycles))
+	for i, cycle := range cycles {
+		heights := make([]Height, len(cycle))
+		for j, s := range cycle {
+			heights[j] = p.throwAt(s).height
+		}
+		best := heights
+		for r := 1; r < len(heights); r++ {
+			if rot := slices.Concat(heights[r:], heights[:r]); slices.Compare(rot, best) > 0 {
+				best = rot
+			}
+		}
+		out[i] = prelude.JoinStringer(best, "")
+	}
+	return out
 }
 
 // inAir is a prop in the air at the moment a window of the pattern starts,

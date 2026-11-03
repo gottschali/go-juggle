@@ -87,7 +87,7 @@ describe('patternMatcher', () => {
   })
 
   it('checks custom conditions over any field, flags as 1 and 0', () => {
-    const p = pattern({ orbits: ['51', '3', '51'], isScramblable: false })
+    const p = pattern({ orbits: ['51', '3'], isScramblable: false })
     expect(keeps({ custom: [{ field: 'orbits', op: '=', value: 2 }] }, p)).toBe(true)
     expect(keeps({ custom: [{ field: 'scramblable', op: '=', value: 1 }] }, p)).toBe(false)
     expect(

@@ -3770,8 +3770,12 @@ export interface components {
             exit?: string;
             /** @description Flags indicating the type of siteswap (multiplex, sync, passing, etc.) */
             flags: components["schemas"]["Flags"];
-            /** @description Full orbits of the siteswap, if applicable */
-            full_orbits?: components["schemas"]["VanillaSiteswap"][] | null;
+            /**
+             * Format: int64
+             * @description Beats until every prop is back in the slot it started in, hand included, so the pattern repeats physically. A multiple of the span. For a multiplex it depends on the order the props are matched to throws (see props.go)
+             * @example 18
+             */
+            full_period?: number;
             /**
              * @description The distinct throw heights the pattern uses, ascending
              * @example [
@@ -3843,8 +3847,6 @@ export interface components {
              * @example 3
              */
             notation: string;
-            /** @description Orbits of the siteswap, if applicable */
-            orbits?: string[] | null;
             /**
              * Format: int64
              * @description Period of the pattern
@@ -3857,6 +3859,20 @@ export interface components {
              * @example 3
              */
             props?: number;
+            /**
+             * @description The site orbits: the cycles of the landing permutation on the beats of one period, each as its throws starting from the highest, 51 and 3 for 531. A site orbit is notation only: several props can share one (741 has one for four props), and it knows nothing of hands
+             * @example [
+             *       "51",
+             *       "3"
+             *     ]
+             */
+            site_orbits?: string[] | null;
+            /**
+             * Format: int64
+             * @description Beats until the pattern and the hands doing it are back where they started: the period in beats, doubled when an async pattern of odd period swaps its hands every time round
+             * @example 6
+             */
+            span?: number;
             /**
              * @description List of states in the pattern
              * @example [
@@ -4150,7 +4166,7 @@ export interface components {
              * @description Most props one hand throws at once; 1 without multiplex throws
              */
             multiplex: number;
-            /** @description The orbit each prop travels, one notation per prop (531: 51, 3, 51); empty where the library does not split a pattern into orbits */
+            /** @description The site orbits of the pattern, one notation each (531: 51, 3); several props can share an orbit */
             orbits: string[];
             /** Format: int64 */
             period: number;
@@ -4416,7 +4432,6 @@ export interface components {
             /** @description Public handle */
             username: string;
         };
-        VanillaSiteswap: Record<string, never>;
         WeekSignupBody: {
             /** Format: int64 */
             signups: number;

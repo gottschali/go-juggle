@@ -9,7 +9,7 @@ import { callGo } from '@gojuggle/siteswap-core'
 // the pure-core boundary; animator-react already depends on both.
 interface Info {
   props: number
-  orbits?: string[]
+  site_orbits?: string[]
   is_single_orbit?: boolean
 }
 
@@ -43,30 +43,11 @@ describe('orbit decomposition vs the Go siteswap engine', () => {
     const expectedSingleOrbit = cycles.length === 1 && !vals.includes(0)
     expect(Boolean(info.is_single_orbit)).toBe(expectedSingleOrbit)
 
-    // Go's `orbits` lists one entry per *ball* (vanilla.go's Orbits() walks
-    // `props`-many starting phases independently), not one per distinct
-    // index-group -- balls sharing a group get duplicate entries, and two
-    // *different* groups can coincidentally produce identical content when
-    // their height sequences are rotations of each other (verified against
-    // "35223": groups {0,3} and {2,4} both canonicalize to "32" despite
-    // being physically distinct 1-ball orbits). Content-based dedup would
-    // therefore undercount groups.
-    //
-    // The robust invariant instead compares the *multiset of per-ball
-    // orbit lengths*: a group of index-length L with k = sum(heights)/n
-    // balls (n = the full period; a fact that holds because each ball
-    // completes exactly one trip around the group per n beats in steady
-    // state) contributes k copies of length L. This survives the content
-    // collision above and was hand-verified against all patterns below.
-    const expectedLengths = cycles
-      .flatMap((cyc) => {
-        const sum = cyc.reduce((acc, i) => acc + vals[i], 0)
-        const balls = sum / n
-        expect(Number.isInteger(balls)).toBe(true)
-        return Array<number>(balls).fill(cyc.length)
-      })
-      .sort((a, b) => a - b)
-    const actualLengths = (info.orbits ?? []).map((s) => s.length).sort((a, b) => a - b)
+    // Go's `site_orbits` lists one notation per cycle of the landing
+    // permutation (gaps skipped, as orbitDecomposition does), however many
+    // props share it, so its lengths are the cycles' lengths.
+    const expectedLengths = cycles.map((cyc) => cyc.length).sort((a, b) => a - b)
+    const actualLengths = (info.site_orbits ?? []).map((s) => s.length).sort((a, b) => a - b)
     expect(actualLengths).toEqual(expectedLengths)
   })
 })

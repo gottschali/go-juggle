@@ -26,7 +26,7 @@ import (
 // 7: sync, multiplex and passing patterns have a canonical form too.
 // 8: every pattern has its beats, and an asterisk pattern's period and
 // catches per period count both halves.
-const SiteswapAnalysisVersion = 8
+const SiteswapAnalysisVersion = 9
 
 // siteswapAnalysis is a siteswaps row's computed columns.
 type siteswapAnalysis struct {
@@ -51,7 +51,7 @@ func analyseSiteswap(notation string) (siteswapAnalysis, error) {
 	for i, h := range info.Heights {
 		heights[i] = int32(h)
 	}
-	orbits := info.Orbits
+	orbits := info.SiteOrbits
 	if orbits == nil {
 		orbits = []string{}
 	}

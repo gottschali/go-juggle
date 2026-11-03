@@ -16,7 +16,7 @@ export const pattern = (fields: Partial<TrickPattern> = {}): TrickPattern => ({
   isMultiplex: false,
   isSync: false,
   isPassing: false,
-  orbits: ['3', '3', '3'],
+  orbits: ['3'],
   isScramblable: true,
   difficulty: 1,
   catchesPerPeriod: 1,

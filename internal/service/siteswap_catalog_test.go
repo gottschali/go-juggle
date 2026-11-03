@@ -23,9 +23,9 @@ func TestAnalyseSiteswap(t *testing.T) {
 	a, _ = analyseSiteswap("<3p|3p>")
 	assert.True(t, a.IsPassing, "<3p|3p> passing %v, jugglers %d", a.IsPassing, a.Jugglers)
 	assert.EqualValues(t, 2, a.Jugglers, "<3p|3p> passing %v, jugglers %d", a.IsPassing, a.Jugglers)
-	// One orbit per prop: two props share 5-1, one does the 3.
+	// One entry per site orbit: two props share 5-1, one does the 3.
 	a, _ = analyseSiteswap("531")
-	assert.Equal(t, []string{"51", "3", "51"}, a.Orbits)
+	assert.Equal(t, []string{"51", "3"}, a.Orbits)
 }
 
 func TestTrickViewsCarrySiteswapFacts(t *testing.T) {

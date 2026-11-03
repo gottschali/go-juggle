@@ -209,15 +209,6 @@ func landingCyclesOf(s *VanillaSiteswap) int {
 	return cycles
 }
 
-func distinctOrbitShapes(s *VanillaSiteswap) int {
-	orbs, _ := s.Orbits()
-	set := make(map[string]bool, len(orbs))
-	for _, o := range orbs {
-		set[fmt.Sprint(o)] = true
-	}
-	return len(set)
-}
-
 func TestGenerateMonorbs(t *testing.T) {
 	assertSame := func(t *testing.T, props, period uint, allowed []Height) {
 		t.Helper()
@@ -241,8 +232,7 @@ func TestGenerateMonorbs(t *testing.T) {
 		for _, s := range gotSwaps {
 			c := landingCyclesOf(s)
 			assert.Equal(t, 1, c, "generateMonorbs produced %v with %d landing cycles", s, c)
-			shapes := distinctOrbitShapes(s)
-			assert.Equal(t, 1, shapes)
+			assert.Len(t, s.Dump().SiteOrbits, 1)
 		}
 		assert.Equal(t, want, got)
 	}

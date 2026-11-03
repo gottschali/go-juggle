@@ -116,10 +116,10 @@ export function SiteswapInfoTable({
               </Group>
             </Row>
           ) : null}
-          {info.orbits && info.orbits.length > 0 ? (
+          {info.site_orbits && info.site_orbits.length > 0 ? (
             <Row label="Orbits" term="orbit">
               <Group gap="xs" wrap="wrap" justify="flex-end">
-                {info.orbits.map((p, i) => (
+                {info.site_orbits.map((p, i) => (
                   <SiteswapLink key={i} pattern={p} />
                 ))}
               </Group>
