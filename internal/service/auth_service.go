@@ -92,11 +92,20 @@ func (s *AuthService) Register(ctx context.Context, email, username, password st
 	if err != nil {
 		return dbgen.User{}, "", dbError("auth: create user", err)
 	}
-	token, err := s.newSession(ctx, user.ID)
+	token, err := s.startSession(ctx, user.ID, SessionTTL)
 	if err != nil {
 		return dbgen.User{}, "", err
 	}
 	return user, token, nil
+}
+
+// SessionTTLFor is how long a session of user lasts unused: a guest's slides
+// for longer, since the cookie is the only key to its data.
+func SessionTTLFor(user dbgen.User) time.Duration {
+	if user.IsGuest {
+		return GuestSessionTTL
+	}
+	return SessionTTL
 }
 
 // guestUsernameAlphabet is what a guest's generated username is drawn from.
@@ -144,7 +153,7 @@ func (s *AuthService) CreateGuest(ctx context.Context) (dbgen.User, string, erro
 	if !user.ID.Valid {
 		return dbgen.User{}, "", ErrUsernameTaken
 	}
-	token, err := s.newSessionFor(ctx, user.ID, GuestSessionTTL)
+	token, err := s.startSession(ctx, user.ID, GuestSessionTTL)
 	if err != nil {
 		return dbgen.User{}, "", err
 	}
@@ -176,7 +185,7 @@ func (s *AuthService) Upgrade(ctx context.Context, token string, guest pgtype.UU
 	}
 	// A new token for the account: the guest's cookie may have been seen
 	// (it lived for months), and must not become an account session.
-	newToken, err := s.newSession(ctx, user.ID)
+	newToken, err := s.startSession(ctx, user.ID, SessionTTL)
 	if err != nil {
 		return dbgen.User{}, "", err
 	}
@@ -210,7 +219,7 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (dbgen.
 	if user.BannedAt.Valid {
 		return dbgen.User{}, "", ErrBanned
 	}
-	token, err := s.newSession(ctx, user.ID)
+	token, err := s.startSession(ctx, user.ID, SessionTTL)
 	if err != nil {
 		return dbgen.User{}, "", err
 	}
@@ -233,13 +242,9 @@ func HashPassword(password string) (string, error) {
 // failed login costs the same whether or not the account exists.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("not-a-real-password"), bcrypt.DefaultCost)
 
-// newSession mints a session for userID and returns its plaintext token.
-func (s *AuthService) newSession(ctx context.Context, userID pgtype.UUID) (string, error) {
-	return s.newSessionFor(ctx, userID, SessionTTL)
-}
-
-// newSessionFor is newSession with a session that lasts ttl.
-func (s *AuthService) newSessionFor(ctx context.Context, userID pgtype.UUID, ttl time.Duration) (string, error) {
+// startSession mints a session for userID that lasts ttl and returns its
+// plaintext token.
+func (s *AuthService) startSession(ctx context.Context, userID pgtype.UUID, ttl time.Duration) (string, error) {
 	token, tokenHash, err := newSessionToken()
 	if err != nil {
 		return "", err

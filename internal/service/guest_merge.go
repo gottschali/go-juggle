@@ -183,15 +183,9 @@ func moveOwned(ctx context.Context, tx pgx.Tx, guest, account pgtype.UUID) error
 		tables = append(tables, t)
 	}
 	// A log's trigger wants its session to be the account's by then.
-	slices.SortFunc(tables, func(a, b string) int {
-		rank := func(t string) int {
-			if t == "practice_log" {
-				return 1
-			}
-			return 0
-		}
-		return rank(a) - rank(b)
-	})
+	if _, ok := byTable["practice_log"]; ok {
+		tables = append(slices.DeleteFunc(tables, func(t string) bool { return t == "practice_log" }), "practice_log")
+	}
 	for _, t := range tables {
 		var sets, wheres []string
 		for _, c := range byTable[t] {
@@ -241,15 +235,12 @@ func (s *GuestMergeService) foldTrick(ctx context.Context, account pgtype.UUID, 
 // Discard deletes a guest and everything it owns, for a guest's owner who
 // signs into an account and does not want the practice made as a guest.
 func (s *GuestMergeService) Discard(ctx context.Context, guest pgtype.UUID) error {
-	u, err := s.q.GetUserByID(ctx, guest)
+	n, err := s.q.DeleteGuest(ctx, guest)
 	if err != nil {
-		return fmt.Errorf("guest merge: look up guest: %w", err)
-	}
-	if !u.IsGuest {
-		return ErrNotGuest
-	}
-	if err := s.q.DeleteUser(ctx, guest); err != nil {
 		return fmt.Errorf("guest merge: delete guest: %w", err)
+	}
+	if n == 0 {
+		return ErrNotGuest
 	}
 	return nil
 }

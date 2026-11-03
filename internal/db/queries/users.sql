@@ -45,3 +45,7 @@ RETURNING *;
 -- for this long is out of reach. Everything they own goes with them.
 DELETE FROM users
 WHERE is_guest AND COALESCE(last_seen_at, created_at) < $1;
+
+-- name: DeleteGuest :execrows
+-- Only a guest: an account is never deleted through the guest flows.
+DELETE FROM users WHERE id = $1 AND is_guest;

@@ -57,9 +57,9 @@ type registerInput struct {
 	}
 }
 
-func loginResponse(user dbgen.User, token string, ttl time.Duration) *loginOutput {
+func loginResponse(user dbgen.User, token string) *loginOutput {
 	resp := &loginOutput{}
-	resp.SetCookie = sessionCookie(token, time.Now().Add(ttl))
+	resp.SetCookie = sessionCookie(token, time.Now().Add(service.SessionTTLFor(user)))
 	resp.Body.ID = ID(user.ID)
 	resp.Body.Email = user.Email.String
 	return resp
@@ -81,6 +81,44 @@ type guestMerger interface {
 	Discard(ctx context.Context, guest pgtype.UUID) error
 }
 
+// accountErr is the status of a failed register or upgrade: what the user
+// can fix, or a 500 saying what was being done.
+func accountErr(err error, what string) error {
+	switch {
+	case errors.Is(err, service.ErrNotGuest):
+		return huma.Error409Conflict("this account is not a guest")
+	case errors.Is(err, service.ErrEmailTaken):
+		return huma.Error409Conflict("an account with this email already exists")
+	case errors.Is(err, service.ErrUsernameTaken):
+		return huma.Error409Conflict("this username is taken")
+	case errors.Is(err, service.ErrWeakPassword), errors.Is(err, service.ErrInvalidUsername),
+		errors.Is(err, service.ErrReservedUsername):
+		return huma.Error422UnprocessableEntity(err.Error())
+	}
+	return huma.Error500InternalServerError(what, err)
+}
+
+// loginErr is the status of a failed login, which says no more about which
+// accounts exist than the service does.
+func loginErr(err error) error {
+	switch {
+	case errors.Is(err, service.ErrInvalidCredentials):
+		return huma.Error401Unauthorized("invalid email or password")
+	case errors.Is(err, service.ErrBanned):
+		return huma.Error403Forbidden("this account has been suspended")
+	}
+	return huma.Error500InternalServerError("failed to log in", err)
+}
+
+// saveNewsEmails opts a new account in to news emails, as it asked.
+func saveNewsEmails(ctx context.Context, settings settingsService, user pgtype.UUID) error {
+	yes := true
+	if _, err := settings.Update(ctx, user, service.SettingsPatch{NewsEmails: &yes}); err != nil {
+		return huma.Error500InternalServerError("failed to save the news email setting", err)
+	}
+	return nil
+}
+
 // registerAuthRoutes registers the email/password auth endpoints.
 func registerAuthRoutes(api huma.API, auth authService, settings settingsService, guests guestMerger) {
 	api = tagged(api, "Auth")
@@ -92,24 +130,15 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		Summary:     "Create an account and log in",
 	}, func(ctx context.Context, input *registerInput) (*loginOutput, error) {
 		user, token, err := auth.Register(ctx, input.Body.Email, input.Body.Username, input.Body.Password)
-		switch {
-		case errors.Is(err, service.ErrEmailTaken):
-			return nil, huma.Error409Conflict("an account with this email already exists")
-		case errors.Is(err, service.ErrUsernameTaken):
-			return nil, huma.Error409Conflict("this username is taken")
-		case errors.Is(err, service.ErrWeakPassword), errors.Is(err, service.ErrInvalidUsername),
-			errors.Is(err, service.ErrReservedUsername):
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		case err != nil:
-			return nil, huma.Error500InternalServerError("failed to register", err)
+		if err != nil {
+			return nil, accountErr(err, "failed to register")
 		}
 		if input.Body.NewsEmails {
-			yes := true
-			if _, err := settings.Update(ctx, user.ID, service.SettingsPatch{NewsEmails: &yes}); err != nil {
-				return nil, huma.Error500InternalServerError("failed to save the news email setting", err)
+			if err := saveNewsEmails(ctx, settings, user.ID); err != nil {
+				return nil, err
 			}
 		}
-		return loginResponse(user, token, service.SessionTTL), nil
+		return loginResponse(user, token), nil
 	})
 
 	// A visitor's first write: a user with no email or password, signed in by
@@ -127,17 +156,13 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		Session string `cookie:"session"`
 	}) (*loginOutput, error) {
 		if user, ok := UserFromContext(ctx); ok {
-			ttl := service.SessionTTL
-			if user.IsGuest {
-				ttl = service.GuestSessionTTL
-			}
-			return loginResponse(user, input.Session, ttl), nil
+			return loginResponse(user, input.Session), nil
 		}
 		user, token, err := auth.CreateGuest(ctx)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("failed to start as a guest", err)
 		}
-		return loginResponse(user, token, service.GuestSessionTTL), nil
+		return loginResponse(user, token), nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -157,26 +182,15 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		}
 	}) (*loginOutput, error) {
 		user, newToken, err := auth.Upgrade(ctx, input.Session, currentUser(ctx).ID, input.Body.Email, input.Body.Username, input.Body.Password)
-		switch {
-		case errors.Is(err, service.ErrNotGuest):
-			return nil, huma.Error409Conflict("this account is not a guest")
-		case errors.Is(err, service.ErrEmailTaken):
-			return nil, huma.Error409Conflict("an account with this email already exists")
-		case errors.Is(err, service.ErrUsernameTaken):
-			return nil, huma.Error409Conflict("this username is taken")
-		case errors.Is(err, service.ErrWeakPassword), errors.Is(err, service.ErrInvalidUsername),
-			errors.Is(err, service.ErrReservedUsername):
-			return nil, huma.Error422UnprocessableEntity(err.Error())
-		case err != nil:
-			return nil, huma.Error500InternalServerError("failed to upgrade", err)
+		if err != nil {
+			return nil, accountErr(err, "failed to upgrade")
 		}
 		if input.Body.NewsEmails {
-			yes := true
-			if _, err := settings.Update(ctx, user.ID, service.SettingsPatch{NewsEmails: &yes}); err != nil {
-				return nil, huma.Error500InternalServerError("failed to save the news email setting", err)
+			if err := saveNewsEmails(ctx, settings, user.ID); err != nil {
+				return nil, err
 			}
 		}
-		return loginResponse(user, newToken, service.SessionTTL), nil
+		return loginResponse(user, newToken), nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -198,23 +212,24 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 			return nil, huma.Error409Conflict("this account is not a guest")
 		}
 		user, token, err := auth.Login(ctx, input.Body.Email, input.Body.Password)
-		switch {
-		case errors.Is(err, service.ErrInvalidCredentials):
-			return nil, huma.Error401Unauthorized("invalid email or password")
-		case errors.Is(err, service.ErrBanned):
-			return nil, huma.Error403Forbidden("this account has been suspended")
-		case err != nil:
-			return nil, huma.Error500InternalServerError("failed to log in", err)
+		if err != nil {
+			return nil, loginErr(err)
 		}
+		// The login above made a session of its own; one left behind by a
+		// merge that fails expires unused, which is harmless.
 		if input.Body.Keep {
 			err = guests.Adopt(ctx, guest.ID, user.ID)
 		} else {
 			err = guests.Discard(ctx, guest.ID)
 		}
-		if err != nil {
+		switch {
+		case errors.Is(err, service.ErrNotGuest), errors.Is(err, service.ErrGuestMergeSelf):
+			// A double submit: the first request already took the guest.
+			return nil, huma.Error409Conflict("this account is not a guest")
+		case err != nil:
 			return nil, huma.Error500InternalServerError("failed to merge the guest", err)
 		}
-		return loginResponse(user, token, service.SessionTTL), nil
+		return loginResponse(user, token), nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -224,15 +239,10 @@ func registerAuthRoutes(api huma.API, auth authService, settings settingsService
 		Summary:     "Log in",
 	}, func(ctx context.Context, input *credentialsInput) (*loginOutput, error) {
 		user, token, err := auth.Login(ctx, input.Body.Email, input.Body.Password)
-		switch {
-		case errors.Is(err, service.ErrInvalidCredentials):
-			return nil, huma.Error401Unauthorized("invalid email or password")
-		case errors.Is(err, service.ErrBanned):
-			return nil, huma.Error403Forbidden("this account has been suspended")
-		case err != nil:
-			return nil, huma.Error500InternalServerError("failed to log in", err)
+		if err != nil {
+			return nil, loginErr(err)
 		}
-		return loginResponse(user, token, service.SessionTTL), nil
+		return loginResponse(user, token), nil
 	})
 
 	type logoutOutput struct {
