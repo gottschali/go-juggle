@@ -37,7 +37,7 @@ func parseSortSpec(sortSpec string) ([]compare, error) {
 		switch kind {
 		case "props":
 			c = sortByProps
-		case "period":
+		case fieldPeriod:
 			c = sortByPeriod
 		case "height":
 			c = sortByHeight
