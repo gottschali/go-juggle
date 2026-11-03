@@ -132,6 +132,14 @@ export interface GraphJSON {
 // so a response-shape change fails the build instead of silently drifting.
 type Schemas = components['schemas']
 
+/**
+ * A pattern's throws over some beats, every one with the prop and the site
+ * orbit it belongs to: what the ladder diagrams are drawn from.
+ */
+export type Ladder = Omit<Schemas['Ladder'], '$schema'>
+/** One throw of one prop: when, from which hand to which, how high, which prop and orbit. */
+export type LadderThrow = Schemas['Flight']
+
 /** One beat of a pattern, as the reel, the metronome and the card builder read it. */
 export type BeatToken = Schemas['BeatToken']
 export type Trick = Schemas['TrickBody']

@@ -9,7 +9,6 @@ import (
 	"maps"
 	"os"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -287,30 +286,16 @@ func runInfo(_ *cobra.Command, args []string) {
 }
 
 func runLadder(_ *cobra.Command, args []string) {
-	var length siteswap.LadderLength
-	switch ladderRepeat {
-	case "period":
-	case "full":
-		length.Full = true
-	default:
-		n, err := strconv.Atoi(ladderRepeat)
-		if err != nil || n < 1 {
-			log.Fatalf("Error: --repeat is period, full or a number of periods, not %q", ladderRepeat)
-		}
-		length.Periods = n
+	length, err := siteswap.ParseLadderLength(ladderRepeat, 0)
+	if err != nil {
+		log.Fatalf("Error: --%v", err)
 	}
-	if ladderHands < 1 || ladderHands > 2 {
-		log.Fatalf("Error: --hands is 1 or 2, not %d", ladderHands)
-	}
-	mode := siteswap.LadderColor(ladderColor)
-	colorModes := []siteswap.LadderColor{
-		siteswap.ColorOrbit, siteswap.ColorProp, siteswap.ColorHeight, siteswap.ColorNone,
-	}
-	if !slices.Contains(colorModes, mode) {
-		log.Fatalf("Error: --color is orbit, prop, height or none, not %q", ladderColor)
+	style, err := siteswap.ParseLadderText(ladderHands, ladderColor)
+	if err != nil {
+		log.Fatalf("Error: --%v", err)
 	}
 	if !colorWanted() {
-		mode = siteswap.ColorNone
+		style.Color = siteswap.ColorNone
 	}
 	l, err := siteswap.NewLadder(args[0], length)
 	if err != nil {
@@ -318,7 +303,7 @@ func runLadder(_ *cobra.Command, args []string) {
 	}
 	fmt.Printf("%s: props %d, site orbits %d, span %d, full period %d\n\n",
 		l.Notation, l.Props, l.Orbits, l.Span, l.FullPeriod)
-	fmt.Print(l.Text(siteswap.LadderText{Hands: ladderHands, Color: mode}))
+	fmt.Print(l.Text(style))
 }
 
 // colorWanted is whether to colour the output: on a terminal, unless

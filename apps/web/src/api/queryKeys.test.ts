@@ -72,6 +72,8 @@ const domains = {
     siteswapQueries.diagramPath('531', 5),
     siteswapQueries.graph(3, 5, 1),
     siteswapQueries.patternGraph('531'),
+    siteswapQueries.ladder('531', 'full'),
+    siteswapQueries.ladderText('531', 'period', { hands: 2 }),
   ],
   stats: [
     statsQueries.all(),

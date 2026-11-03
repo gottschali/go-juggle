@@ -1,6 +1,9 @@
 package siteswap
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+)
 
 // Ladder is a pattern as its props throw it over some beats, the one model
 // the ladder diagrams are drawn from, in text here and on the web: a hand
@@ -29,6 +32,43 @@ type LadderLength struct {
 	Beats   int
 	Periods int
 	Full    bool
+}
+
+// ParseLadderLength reads how long a ladder runs from a repeat as the CLI
+// and the API take it: "period" (or nothing), "full" for the full period, or
+// a number of periods. beats, when positive, is that many beats instead.
+func ParseLadderLength(repeat string, beats int) (LadderLength, error) {
+	if beats < 0 {
+		return LadderLength{}, fmt.Errorf("beats cannot be negative, got %d", beats)
+	}
+	switch repeat {
+	case "", "period":
+		return LadderLength{Beats: beats}, nil
+	case "full":
+		return LadderLength{Beats: beats, Full: true}, nil
+	}
+	n, err := strconv.Atoi(repeat)
+	if err != nil || n < 1 {
+		return LadderLength{}, fmt.Errorf("repeat is period, full or a number of periods, not %q", repeat)
+	}
+	return LadderLength{Beats: beats, Periods: n}, nil
+}
+
+// ParseLadderText reads how a text ladder is drawn from the hands per juggler
+// (0 for the default) and the colour mode (empty for none).
+func ParseLadderText(hands int, color string) (LadderText, error) {
+	if hands < 0 || hands > 2 {
+		return LadderText{}, fmt.Errorf("hands is 1 or 2, got %d", hands)
+	}
+	mode := LadderColor(color)
+	switch mode {
+	case "", ColorNone:
+		mode = ColorNone
+	case ColorOrbit, ColorProp, ColorHeight:
+	default:
+		return LadderText{}, fmt.Errorf("color is orbit, prop, height or none, not %q", color)
+	}
+	return LadderText{Hands: hands, Color: mode}, nil
 }
 
 // NewLadder reads a notation into its ladder.
