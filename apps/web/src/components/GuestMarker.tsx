@@ -1,6 +1,7 @@
 import { Button, Indicator, Modal, Popover, Stack, Text } from '@mantine/core'
 import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { statsQueries } from '../api/stats'
 import type { User } from '../api/types'
 import { GuestIcon } from '../icons'
@@ -17,6 +18,7 @@ import { UpgradeForm } from './UpgradeForm'
  */
 export function GuestMarker({ user }: { user: User }) {
   const [opened, { open, close }] = useDisclosure(false)
+  const [panel, setPanel] = useState(false)
   const [loggingIn, { open: openLogin, close: closeLogin }] = useDisclosure(false)
   const summary = useQuery({ ...statsQueries.summary(), enabled: user.isGuest })
   const [dismissedAt, setDismissedAt] = useLocalStorage<number | null>({
@@ -29,7 +31,7 @@ export function GuestMarker({ user }: { user: User }) {
   return (
     <>
       <Indicator disabled={!due} size={8} offset={4}>
-        <Popover width={300} position="bottom-end">
+        <Popover width={300} position="bottom-end" opened={panel} onChange={setPanel}>
           <Popover.Target>
             <Button
               variant="light"
@@ -40,7 +42,10 @@ export function GuestMarker({ user }: { user: User }) {
                   ? 'Guest: only in this browser. Add an email to keep your practice'
                   : 'Guest: only in this browser'
               }
-              onClick={() => setDismissedAt(Date.now())}
+              onClick={() => {
+                setDismissedAt(Date.now())
+                setPanel((o) => !o)
+              }}
             >
               <Text component="span" size="xs" visibleFrom="sm">
                 Guest
@@ -53,10 +58,23 @@ export function GuestMarker({ user }: { user: User }) {
                 Your practice is only in this browser and not backed up. Clearing the site&apos;s
                 data loses it, and a guest unused for 180 days is deleted.
               </Text>
-              <Button size="xs" onClick={open}>
+              <Button
+                size="xs"
+                onClick={() => {
+                  setPanel(false)
+                  open()
+                }}
+              >
                 Keep your practice: add an email
               </Button>
-              <Button size="xs" variant="subtle" onClick={openLogin}>
+              <Button
+                size="xs"
+                variant="subtle"
+                onClick={() => {
+                  setPanel(false)
+                  openLogin()
+                }}
+              >
                 I already have an account
               </Button>
             </Stack>
