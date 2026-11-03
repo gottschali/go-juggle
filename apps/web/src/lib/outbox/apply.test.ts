@@ -49,6 +49,20 @@ describe('applyToSessions', () => {
     expect(ended[0]?.endedAt).toBe(T1)
   })
 
+  it('closes the open pause when a paused session is ended', () => {
+    const paused = { ...session, pausedAt: T1 }
+    const end = entry({
+      op: 'session.end',
+      path: 'practice-sessions/s1/end',
+      method: 'PATCH',
+      body: { endedAt: T2 },
+    })
+    expect(applyToSessions([paused], [end])[0]).toMatchObject({
+      pausedAt: null,
+      pausedSeconds: 600,
+    })
+  })
+
   it('applies a note', () => {
     const update = entry({
       op: 'session.update',

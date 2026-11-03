@@ -9,6 +9,9 @@ import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 /** How long a saved copy of the reads below is used: the session cookie's life. */
 export const PERSIST_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
 
+/** The longest delay a timer takes (2^31 - 1 ms, about 24.8 days): a longer gcTime would collect at once. */
+const MAX_TIMER_MS = 2_147_483_647
+
 /**
  * The few reads kept in IndexedDB so the practice UI shows after a reload
  * without a connection (ADR 0004): who is signed in, the sessions, a
@@ -45,11 +48,16 @@ export function keepPersistedQueries(queryClient: QueryClient) {
     tagQueries.assignments().queryKey,
     trickQueries.leastRecent(ALL_TRICKS_LIMIT).queryKey,
   ]) {
-    queryClient.setQueryDefaults(queryKey, { gcTime: PERSIST_MAX_AGE_MS })
+    queryClient.setQueryDefaults(queryKey, { gcTime: MAX_TIMER_MS })
   }
 }
 
-/** Forgets the saved copy, at logout: the next person on this device must not see it. */
-export async function clearPersistedQueries() {
+/**
+ * Forgets what was read for the user, in memory and in the saved copy, at
+ * logout: the next person on this device must not see it. Resetting (not
+ * invalidating) empties the data first, so the persister cannot save it again.
+ */
+export async function clearPersistedQueries(queryClient: QueryClient) {
+  await queryClient.resetQueries()
   await queryPersister.removeClient()
 }

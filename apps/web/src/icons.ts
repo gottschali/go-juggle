@@ -83,6 +83,10 @@ export { CheckCircleIcon as CompletedIcon } from '@phosphor-icons/react/dist/ico
 export { SealWarningIcon as InvalidIcon } from '@phosphor-icons/react/dist/icons/SealWarning'
 export { WarningIcon } from '@phosphor-icons/react/dist/icons/Warning'
 export { InfoIcon as NoticeIcon } from '@phosphor-icons/react/dist/icons/Info'
+// Sync (ADR 0004): a write kept on this device until the server has it
+export { WifiSlashIcon as OfflineIcon } from '@phosphor-icons/react/dist/icons/WifiSlash'
+export { CloudArrowUpIcon as PendingSyncIcon } from '@phosphor-icons/react/dist/icons/CloudArrowUp'
+export { CloudWarningIcon as SyncFailedIcon } from '@phosphor-icons/react/dist/icons/CloudWarning'
 /** The header's bell: notices waiting to be seen (a new version, a practice reminder, an announcement). */
 export { BellIcon as NotificationsIcon } from '@phosphor-icons/react/dist/icons/Bell'
 /** News the admins announced to everyone, in the header's notifications. */
