@@ -17,7 +17,13 @@ const overflowsSideways = async (page: Page) => {
   return scrollWidth > screen || innerWidth > screen
 }
 
-for (const path of ['/', '/apps/info', '/apps/generator', '/apps/diagram', '/apps/trainer']) {
+for (const path of [
+  '/',
+  '/apps/info',
+  '/apps/generator',
+  '/apps/transition-grid',
+  '/apps/trainer',
+]) {
   test(`${path} fits the screen without sideways scrolling`, async ({ page }) => {
     await page.goto(path)
     await expect(page.getByRole('main')).toBeVisible()

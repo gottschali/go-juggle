@@ -15,6 +15,8 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
+- **Full period.** A siteswap's info page shows, next to its period, how many beats pass until every prop is back in the hand it started in: the 3 cascade has period 1 but needs 6 beats, and 741 needs 12. The orbits it lists are now the real ones, so 531 has two (the 5 and 1, and the 3) however many props share them.
+- **Transition Grid.** The Siteswap Diagram app is renamed to Transition Grid, to make room for the ladder diagram.
 - **Fixed:** a siteswap with an asterisk counts both its halves: (6x,4)* has a period of 2 and 4 catches a round, as (6x,4)(4,6x) does, and (4,2x)* is named the box like (4,2x)(2x,4).
 
 ## October 2026

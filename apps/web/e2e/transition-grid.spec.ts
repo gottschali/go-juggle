@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 
-test('diagram panel renders the interactive grid and highlights the default pattern', async ({
+test('transition grid panel renders the interactive grid and highlights the default pattern', async ({
   page,
 }) => {
-  await page.goto('/apps/diagram')
+  await page.goto('/apps/transition-grid')
 
   // The interactive table renders its legend and the ground-state marker.
   await expect(page.getByText('ground state')).toBeVisible()
@@ -14,7 +14,7 @@ test('diagram panel renders the interactive grid and highlights the default patt
 })
 
 test('walking the corridors discovers a prime siteswap', async ({ page }) => {
-  await page.goto('/apps/diagram')
+  await page.goto('/apps/transition-grid')
 
   // Start from the ground state, then walk the 531 loop with the arrow keys.
   await page.getByRole('button', { name: 'Start at state 111' }).click()
@@ -40,7 +40,7 @@ test('walking the corridors discovers a prime siteswap', async ({ page }) => {
 })
 
 test('D-pad buttons can walk and reset clears the walk', async ({ page }) => {
-  await page.goto('/apps/diagram')
+  await page.goto('/apps/transition-grid')
 
   await page.getByRole('button', { name: 'Start at state 111' }).click()
   // One step down is possible from the ground state.
@@ -51,7 +51,7 @@ test('D-pad buttons can walk and reset clears the walk', async ({ page }) => {
 })
 
 test('raw ASCII toggle shows the original text diagram', async ({ page }) => {
-  await page.goto('/apps/diagram')
+  await page.goto('/apps/transition-grid')
 
   await expect(page.getByText('ground state')).toBeVisible()
   await page.getByLabel('Show raw ASCII').check()

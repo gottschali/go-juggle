@@ -8,7 +8,7 @@ import { PropsHeightInputs } from './PropsHeightInputs'
 import { StateDiagramVisualizer } from './StateDiagramVisualizer'
 import { dangerColor } from '../colors'
 
-export default function SiteswapDiagramPanel() {
+export default function TransitionGridPanel() {
   const [propsValue, setPropsValue] = useState<number | string>(3)
   const [heightValue, setHeightValue] = useState<number | string>(5)
   const [pattern, setPattern] = useState('531')

@@ -107,7 +107,7 @@ export function LearnSection({ withPreview }: SectionProps) {
       </List.Item>
       <List.Item>
         Walk its <SectionLink to="/apps/graph">state graph</SectionLink> or{' '}
-        <SectionLink to="/apps/diagram">diagram</SectionLink>, or lay it out as{' '}
+        <SectionLink to="/apps/transition-grid">transition grid</SectionLink>, or lay it out as{' '}
         <SectionLink to="/apps/cards">juggling cards</SectionLink>
       </List.Item>
     </LandingSection>
