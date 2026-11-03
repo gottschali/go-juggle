@@ -15,12 +15,34 @@ import { configureOutbox, practiceOutbox, startOutboxFlusher } from './instance'
  * out after a reconnect), and when to try sending.
  */
 export function startPracticeOutbox(queryClient: QueryClient): () => void {
+  const currentUser = () => queryClient.getQueryData(authQueries.me().queryKey)?.id ?? null
+  /** A session's logs query: ['practice', 'sessions', id, 'logs']. */
+  const isSessionLogsKey = (query: { queryKey: readonly unknown[] }) =>
+    query.queryKey.length === 4 && query.queryKey[3] === 'logs'
   configureOutbox({
-    currentUser: () => queryClient.getQueryData(authQueries.me().queryKey)?.id ?? null,
+    currentUser,
     onAnswered: (entry, body) => {
       // The server's answer goes into the cache at once: the entry leaves the
       // outbox right after, and the refetch that follows may not get through.
+      // A user who logged out meanwhile must not have their data put back.
+      if (entry.userId !== currentUser()) return
+      if (entry.op === 'log.delete') {
+        const id = entry.path.split('/')[1]
+        queryClient.setQueriesData<PracticeLog[]>(
+          { queryKey: practiceQueries.sessions().queryKey, predicate: isSessionLogsKey },
+          (old) => old?.filter((l) => l.id !== id),
+        )
+        return
+      }
       if (!body || typeof body !== 'object') return
+      if (entry.op === 'log.update') {
+        const log = body as PracticeLog
+        queryClient.setQueriesData<PracticeLog[]>(
+          { queryKey: practiceQueries.sessions().queryKey, predicate: isSessionLogsKey },
+          (old) => old?.map((l) => (l.id === log.id ? log : l)),
+        )
+        return
+      }
       if (entry.op === 'log.create') {
         const log = body as PracticeLog
         if (!log.sessionId) return

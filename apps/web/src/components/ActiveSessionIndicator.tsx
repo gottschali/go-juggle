@@ -11,7 +11,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { endPracticeSession } from '../api/practice'
+import { endPracticeSession, outboxMutation } from '../api/practice'
 import { sessionHref, useActiveSession } from '../context/activeSession'
 import type { PracticeSession } from '../api/types'
 import { formatClock } from '../lib/duration'
@@ -97,6 +97,7 @@ function DismissSession({ session }: { session: PracticeSession }) {
   const queryClient = useQueryClient()
   const [asking, setAsking] = useState(false)
   const end = useMutation({
+    ...outboxMutation,
     mutationFn: () => endPracticeSession(session.id, new Date().toISOString()),
     // Ending a session grades its tricks for review, so more than the
     // session list has to be refreshed.
