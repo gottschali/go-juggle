@@ -223,12 +223,6 @@ export const graphNodeColors = {
   touched: 'blue.3',
 } as const satisfies Record<string, MantineColor>
 
-/** The ladder diagram's lines: normal, and dimmed when another orbit is picked. */
-export const ladderStrokeColors = { normal: 'gray.5', dimmed: 'gray.3' } as const satisfies Record<
-  string,
-  MantineColor
->
-
 /** The activity calendar, none to most practice; the first step is an empty day. */
 export const activityPalette = [
   'var(--mantine-color-default-border)',

@@ -9,13 +9,15 @@ const formatBoolean = (value?: boolean) => (value ? 'Yes' : 'No')
 const na_ize = (value?: string | number | boolean) =>
   value === undefined ? 'n/a' : value.toString()
 
+// In grid order: Period and its full period come out next to each other in
+// the one, two and three column layouts alike.
 const getInfoItems = (info: SiteswapInfo) => [
   { label: 'Valid', term: 'valid', value: formatBoolean(info.valid) },
   { label: 'Props', value: na_ize(info.props) },
   { label: 'Jugglers', value: na_ize(info.jugglers) },
+  { label: 'Max height', value: na_ize(info.max_height) },
   { label: 'Period', term: 'period', value: na_ize(info.period) },
   { label: 'Full period', term: 'full-period', value: na_ize(info.full_period) },
-  { label: 'Max height', value: na_ize(info.max_height) },
   { label: 'Prime', term: 'prime', value: formatBoolean(info.is_prime) },
   { label: 'Excited', term: 'excited', value: formatBoolean(info.is_excited) },
   { label: 'Multiplex', term: 'multiplex', value: na_ize(info.multiplex) },

@@ -32,8 +32,9 @@ import { JugglingLoaderSuspense } from './JugglingLoader'
 import { PermutationCircle } from './PermutationCircle'
 import { SaveSiteswapToListMenu } from './SaveToListMenu'
 import { ShareButton } from './ShareButton'
-import { SiteswapArcTimeline } from './SiteswapArcTimeline'
-import { SiteswapLadderDiagram } from './SiteswapLadderDiagram'
+import { SiteswapDiagram } from './SiteswapDiagram'
+import { SiteswapDiagramCard } from './SiteswapDiagramCard'
+import { draftLadder } from '../lib/ladderDraft'
 import { SiteswapPatternInput } from './SiteswapPatternInput'
 import { SiteswapInfoTable } from './SiteswapInfoTable'
 import { SiteswapTrivia } from './SiteswapTrivia'
@@ -235,8 +236,9 @@ export default function SiteswapInfoPanel() {
               <Text size="sm" c="dimmed">
                 Throws that land together are red, and a beat nothing lands on is marked with a ?.
               </Text>
-              <SiteswapArcTimeline
-                throws={vanillaThrows}
+              <SiteswapDiagram
+                model={draftLadder(vanillaThrows)}
+                hands={1}
                 colorBy="height"
                 problems={cycleProblems(vanillaThrows)}
               />
@@ -252,14 +254,14 @@ export default function SiteswapInfoPanel() {
             />
           </WithPatternPreview>
 
-          {/* Full-page extras: ladder diagram (vanilla-only, like the
-              permutation circle: it cannot draw multiplex or sync throws) */}
-          {info.valid && vanillaThrows ? (
+          {/* Full-page extras: the diagram of every valid pattern, sync, multiplex
+              and passing too (the permutation circle below is vanilla-only) */}
+          {info.valid ? (
             <>
               <Divider />
               <Stack gap="xs">
                 <Title order={5}>Ladder diagram</Title>
-                <SiteswapLadderDiagram sequence={patternTrimmed} />
+                <SiteswapDiagramCard pattern={patternTrimmed} />
               </Stack>
             </>
           ) : null}
