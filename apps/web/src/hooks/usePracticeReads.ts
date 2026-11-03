@@ -27,20 +27,33 @@ export function usePracticeSessions(options: { enabled?: boolean } = {}) {
   return { ...query, data }
 }
 
-/** A session's logs with the outbox's log writes applied, like `usePracticeSessions`. */
+/**
+ * A session's logs with the outbox's log writes applied, like
+ * `usePracticeSessions`. While the session's own create is still in the
+ * outbox the server has no such session (its logs would be a 404), so
+ * nothing is fetched and the logs are those queued so far.
+ */
 export function useSessionLogs(sessionId: string, options: { enabled?: boolean } = {}) {
-  const query = useQuery({ ...practiceQueries.sessionLogs(sessionId), ...options })
   const user = useCurrentUser().data?.id
   const entries = useOutboxEntries()
-  const data = useMemo<PracticeLog[] | undefined>(
-    () =>
-      query.data &&
+  const pendingCreate = entries.some(
+    (e) => e.op === 'session.create' && (e.body as { id?: string }).id === sessionId,
+  )
+  const query = useQuery({
+    ...practiceQueries.sessionLogs(sessionId),
+    ...options,
+    enabled: options.enabled !== false && !pendingCreate,
+  })
+  const data = useMemo<PracticeLog[] | undefined>(() => {
+    const base = query.data ?? (pendingCreate ? [] : undefined)
+    return (
+      base &&
       applyToLogs(
-        query.data,
+        base,
         sessionId,
         entries.filter((e) => e.userId === user),
-      ),
-    [query.data, entries, user, sessionId],
-  )
+      )
+    )
+  }, [query.data, pendingCreate, entries, user, sessionId])
   return { ...query, data }
 }

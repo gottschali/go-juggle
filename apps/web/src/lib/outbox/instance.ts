@@ -41,7 +41,8 @@ const hooks: {
   currentUser: () => string | null
   onChange: () => void
   onSent: (entry: OutboxEntry) => void
-} = { currentUser: () => null, onChange: () => {}, onSent: () => {} }
+  onAnswered: (entry: OutboxEntry, body: unknown) => void
+} = { currentUser: () => null, onChange: () => {}, onSent: () => {}, onAnswered: () => {} }
 
 export function configureOutbox(config: Partial<typeof hooks>) {
   Object.assign(hooks, config)
@@ -75,6 +76,7 @@ const outbox = createOutbox({
     void refreshSnapshot()
   },
   onSent: (entry) => hooks.onSent(entry),
+  onAnswered: (entry, body) => hooks.onAnswered(entry, body),
 })
 
 async function refreshSnapshot() {

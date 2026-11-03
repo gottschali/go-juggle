@@ -56,6 +56,10 @@ const queryClient = new QueryClient({
     onError: (error, _variables, _context, mutation) => reportMutationError(error, mutation),
   }),
   defaultOptions: {
+    // A mutation runs offline too instead of waiting for a connection: the
+    // practice writes go to the outbox, which keeps them for later, and any
+    // other write fails with a notification saying it could not be saved.
+    mutations: { networkMode: 'always' },
     queries: {
       refetchOnWindowFocus: false,
       // Siteswap queries run in the local WASM module, not over the network,
