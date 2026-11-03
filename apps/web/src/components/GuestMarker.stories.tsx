@@ -15,7 +15,7 @@ type Story = StoryObj<typeof meta>
 /** In the header of a guest: the practice is only in this browser, and the panel offers to keep it. */
 export const Guest: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Guest: only in this browser' }))
+    await userEvent.click(canvas.getByRole('button', { name: /^Guest: only in this browser/ }))
     const body = within(canvasElement.ownerDocument.body)
     await expect(await body.findByText(/only in this browser and not backed up/)).toBeVisible()
     await userEvent.click(body.getByRole('button', { name: /add an email/ }))

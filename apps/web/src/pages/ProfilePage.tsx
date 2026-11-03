@@ -551,7 +551,7 @@ function AccountSettings() {
       await clearPersistedQueries(queryClient)
     },
   })
-  const unsent = useOutboxEntries().filter((e) => e.userId === me?.id)
+  const unsent = useOutboxEntries()
   const [asking, setAsking] = useState(false)
   return (
     <Paper p="md" radius="md">

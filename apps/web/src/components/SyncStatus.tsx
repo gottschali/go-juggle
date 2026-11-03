@@ -14,11 +14,9 @@ const opLabels: Record<OutboxOp, string> = {
   'log.delete': 'Deleted a log',
 }
 
-const when = (entry: OutboxEntry) =>
-  new Date(entry.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })
-
-/** What a refused write was, in words: the action, and when the user did it. */
-const describeEntry = (entry: OutboxEntry) => `${opLabels[entry.op]}, ${when(entry)}`
+/** What a write was, in words, and when the user did it. */
+const describeEntry = (entry: OutboxEntry) =>
+  `${opLabels[entry.op]}, ${new Date(entry.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}`
 
 /**
  * The header's account of practice writes not on the server yet (ADR 0004):
@@ -45,15 +43,15 @@ export function SyncStatus({
   const pending = entries.length - parked.length
   if (entries.length === 0 && online) return null
 
-  const label =
-    parked.length > 0
-      ? `${parked.length} ${parked.length === 1 ? 'write was' : 'writes were'} refused`
-      : needsSignIn
-        ? 'Log in to sync'
-        : !online
-          ? `Offline${pending > 0 ? `, ${pending} to sync` : ''}`
-          : `${pending} to sync`
-  const Icon = parked.length > 0 ? SyncFailedIcon : !online ? OfflineIcon : PendingSyncIcon
+  const refused = parked.length > 0
+  const label = refused
+    ? `${parked.length} ${parked.length === 1 ? 'write was' : 'writes were'} refused`
+    : needsSignIn
+      ? 'Log in to sync'
+      : online
+        ? `${pending} to sync`
+        : `Offline${pending > 0 ? `, ${pending} to sync` : ''}`
+  const Icon = refused ? SyncFailedIcon : online ? PendingSyncIcon : OfflineIcon
 
   return (
     <Popover width={320} position="bottom-end">
@@ -61,7 +59,7 @@ export function SyncStatus({
         <Button
           variant="light"
           size="compact-sm"
-          color={parked.length > 0 ? warningColor : undefined}
+          color={refused ? warningColor : undefined}
           leftSection={<Icon size={16} />}
           aria-label={`Sync: ${label}`}
         >
@@ -83,7 +81,7 @@ export function SyncStatus({
               Your sign-in expired. Log in again to sync; nothing is lost in the meantime.
             </Text>
           ) : null}
-          {online && !needsSignIn && parked.length === 0 ? (
+          {online && !needsSignIn && !refused ? (
             <Text size="sm">{pending} to sync. They go out in a moment.</Text>
           ) : null}
           {parked.map((entry) => (
@@ -112,7 +110,7 @@ export function SyncStatus({
               </Group>
             </Stack>
           ))}
-          {parked.length > 0 ? (
+          {refused ? (
             <Text size="xs" c="dimmed">
               Discarding drops this write and the rest of its session&apos;s waiting writes.
             </Text>

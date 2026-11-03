@@ -1,12 +1,12 @@
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
-import type { QueryClient, QueryKey } from '@tanstack/react-query'
+import { partialMatchKey, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { del, get, set } from 'idb-keyval'
 import { authQueries } from '../api/auth'
 import { practiceQueries } from '../api/practice'
 import { tagQueries } from '../api/tags'
 import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 
-/** How long a saved copy of the reads below is used: the session cookie's life. */
+/** How long a saved copy of the reads below is used: an account's session cookie's life. */
 export const PERSIST_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
 
 /** The longest delay a timer takes (2^31 - 1 ms, about 24.8 days): a longer gcTime would collect at once. */
@@ -14,18 +14,21 @@ const MAX_TIMER_MS = 2_147_483_647
 
 /**
  * The few reads kept in IndexedDB so the practice UI shows after a reload
- * without a connection (ADR 0004): who is signed in, the sessions, a
- * session's logs, and what the trick picker needs. Everything else (stats,
- * goals, suggestions) is not kept; offline it shows its last in-memory value.
+ * without a connection (ADR 0004): who is signed in, the sessions and each
+ * session's logs (the sessions key is the prefix of both), and what the trick
+ * picker needs. Everything else (stats, goals, suggestions) is not kept; offline
+ * it shows its last in-memory value.
  */
-export function isPersistedQuery(key: QueryKey): boolean {
-  const [root, second, third, fourth] = key
-  if (root === 'me') return true
-  if (root === 'practice') return second === 'sessions' && (key.length === 2 || fourth === 'logs')
-  if (root === 'tricks') return second === 'least-recent' && third === ALL_TRICKS_LIMIT
-  if (root === 'tags') return second === 'assignments'
-  return false
-}
+const persistedKeys: QueryKey[] = [
+  authQueries.me().queryKey,
+  practiceQueries.sessions().queryKey,
+  tagQueries.assignments().queryKey,
+  trickQueries.leastRecent(ALL_TRICKS_LIMIT).queryKey,
+]
+
+/** Whether the query with this key is kept in IndexedDB. */
+export const isPersistedQuery = (key: QueryKey): boolean =>
+  persistedKeys.some((persisted) => partialMatchKey(key, persisted))
 
 export const queryPersister = createAsyncStoragePersister({
   storage: {
@@ -42,12 +45,7 @@ export const queryPersister = createAsyncStoragePersister({
  * they are not collected before they can be restored.
  */
 export function keepPersistedQueries(queryClient: QueryClient) {
-  for (const queryKey of [
-    authQueries.me().queryKey,
-    practiceQueries.sessions().queryKey,
-    tagQueries.assignments().queryKey,
-    trickQueries.leastRecent(ALL_TRICKS_LIMIT).queryKey,
-  ]) {
+  for (const queryKey of persistedKeys) {
     queryClient.setQueryDefaults(queryKey, { gcTime: MAX_TIMER_MS })
   }
 }

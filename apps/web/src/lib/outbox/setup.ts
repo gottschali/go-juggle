@@ -1,13 +1,50 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { authQueries } from '../../api/auth'
-import { goalQueries } from '../../api/goals'
-import { planQueries } from '../../api/plans'
 import { practiceQueries } from '../../api/practice'
-import { statsQueries } from '../../api/stats'
-import { trickQueries } from '../../api/tricks'
 import type { PracticeLog, PracticeSession } from '../../api/types'
-import { invalidateSessionEnd } from '../invalidate'
+import { invalidateQueuedPractice, invalidateSessionEnd } from '../invalidate'
+import { logIdOf } from './apply'
 import { configureOutbox, practiceOutbox, startOutboxFlusher } from './instance'
+import type { OutboxEntry } from './types'
+
+/**
+ * Puts the server's answer to a sent write into the cache. The entry leaves
+ * the outbox right after, taking its overlay on the screen with it, and the
+ * refetch that follows may not get through (the connection can drop again).
+ */
+export function cacheAnswer(queryClient: QueryClient, entry: OutboxEntry, body: unknown) {
+  const sessionLogs = {
+    queryKey: practiceQueries.sessions().queryKey,
+    predicate: (query: { queryKey: readonly unknown[] }) =>
+      practiceQueries.isSessionLogsKey(query.queryKey),
+  }
+  if (entry.op === 'log.delete') {
+    const id = logIdOf(entry)
+    queryClient.setQueriesData<PracticeLog[]>(sessionLogs, (old) => old?.filter((l) => l.id !== id))
+  } else if (!body || typeof body !== 'object') {
+    // Nothing to put in.
+  } else if (entry.op === 'log.update') {
+    const log = body as PracticeLog
+    queryClient.setQueriesData<PracticeLog[]>(sessionLogs, (old) =>
+      old?.map((l) => (l.id === log.id ? log : l)),
+    )
+  } else if (entry.op === 'log.create') {
+    const log = body as PracticeLog
+    if (!log.sessionId) return
+    queryClient.setQueryData<PracticeLog[]>(
+      practiceQueries.sessionLogs(log.sessionId).queryKey,
+      (old) => (old && !old.some((l) => l.id === log.id) ? [...old, log] : old),
+    )
+  } else if (entry.op.startsWith('session.')) {
+    const session = body as PracticeSession
+    queryClient.setQueryData<PracticeSession[]>(practiceQueries.sessions().queryKey, (old) => {
+      if (!old) return old
+      return old.some((s) => s.id === session.id)
+        ? old.map((s) => (s.id === session.id ? session : s))
+        : [session, ...old]
+    })
+  }
+}
 
 /**
  * Connects the practice outbox to the app: who is signed in, what to refresh
@@ -16,64 +53,15 @@ import { configureOutbox, practiceOutbox, startOutboxFlusher } from './instance'
  */
 export function startPracticeOutbox(queryClient: QueryClient): () => void {
   const currentUser = () => queryClient.getQueryData(authQueries.me().queryKey)?.id ?? null
-  /** A session's logs query: ['practice', 'sessions', id, 'logs']. */
-  const isSessionLogsKey = (query: { queryKey: readonly unknown[] }) =>
-    query.queryKey.length === 4 && query.queryKey[3] === 'logs'
   configureOutbox({
     currentUser,
     onAnswered: (entry, body) => {
-      // The server's answer goes into the cache at once: the entry leaves the
-      // outbox right after, and the refetch that follows may not get through.
       // A user who logged out meanwhile must not have their data put back.
-      if (entry.userId !== currentUser()) return
-      if (entry.op === 'log.delete') {
-        const id = entry.path.split('/')[1]
-        queryClient.setQueriesData<PracticeLog[]>(
-          { queryKey: practiceQueries.sessions().queryKey, predicate: isSessionLogsKey },
-          (old) => old?.filter((l) => l.id !== id),
-        )
-        return
-      }
-      if (!body || typeof body !== 'object') return
-      if (entry.op === 'log.update') {
-        const log = body as PracticeLog
-        queryClient.setQueriesData<PracticeLog[]>(
-          { queryKey: practiceQueries.sessions().queryKey, predicate: isSessionLogsKey },
-          (old) => old?.map((l) => (l.id === log.id ? log : l)),
-        )
-        return
-      }
-      if (entry.op === 'log.create') {
-        const log = body as PracticeLog
-        if (!log.sessionId) return
-        queryClient.setQueryData<PracticeLog[]>(
-          practiceQueries.sessionLogs(log.sessionId).queryKey,
-          (old) => (old && !old.some((l) => l.id === log.id) ? [...old, log] : old),
-        )
-      } else if (entry.op.startsWith('session.')) {
-        const session = body as PracticeSession
-        queryClient.setQueryData<PracticeSession[]>(practiceQueries.sessions().queryKey, (old) => {
-          if (!old) return old
-          return old.some((s) => s.id === session.id)
-            ? old.map((s) => (s.id === session.id ? session : s))
-            : [session, ...old]
-        })
-      }
+      if (entry.userId === currentUser()) cacheAnswer(queryClient, entry, body)
     },
     onSent: (entry) => {
-      if (entry.op === 'session.end') {
-        invalidateSessionEnd(queryClient)
-        return
-      }
-      for (const queryKey of [
-        practiceQueries.all(),
-        trickQueries.all(),
-        goalQueries.all(),
-        statsQueries.all(),
-        planQueries.all(),
-      ]) {
-        void queryClient.invalidateQueries({ queryKey })
-      }
+      if (entry.op === 'session.end') invalidateSessionEnd(queryClient)
+      else invalidateQueuedPractice(queryClient)
     },
   })
   // Signing in (or the first answer of /auth/me) is a reason to send.

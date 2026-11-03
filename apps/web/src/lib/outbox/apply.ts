@@ -42,11 +42,19 @@ export function localLog(input: LogPracticeInput): PracticeLog {
   }
 }
 
-const sessionIdOf = (entry: OutboxEntry): string | undefined =>
+export const sessionIdOf = (entry: OutboxEntry): string | undefined =>
   entry.path.match(/^practice-sessions\/([^/]+)/)?.[1]
 
-const logIdOf = (entry: OutboxEntry): string | undefined =>
+export const logIdOf = (entry: OutboxEntry): string | undefined =>
   entry.path.match(/^practice-logs\/([^/]+)/)?.[1]
+
+/** The id a queued create carries in its body: the session's or the log's own. */
+export const createdId = (entry: OutboxEntry): string | undefined =>
+  (entry.body as { id?: string } | undefined)?.id
+
+/** Whole seconds from `from` to `until`, never negative: a pause's length, as the server counts it. */
+const secondsBetween = (from: string, until: string): number =>
+  Math.max(0, Math.round((Date.parse(until) - Date.parse(from)) / 1000))
 
 /**
  * What the server said about the user's sessions, with the queued writes
@@ -80,10 +88,7 @@ export function applyToSessions(
           // The first end wins, as on the server.
           if (s.endedAt) return s
           // Ending a paused session closes its pause first, as the server does.
-          const open =
-            s.pausedAt && body.endedAt
-              ? Math.max(0, Math.round((Date.parse(body.endedAt) - Date.parse(s.pausedAt)) / 1000))
-              : 0
+          const open = s.pausedAt && body.endedAt ? secondsBetween(s.pausedAt, body.endedAt) : 0
           return {
             ...s,
             endedAt: body.endedAt ?? s.endedAt,
@@ -95,11 +100,11 @@ export function applyToSessions(
           return s.endedAt || s.pausedAt ? s : { ...s, pausedAt: body.at ?? null }
         case 'session.resume': {
           if (s.endedAt || !s.pausedAt || !body.at) return s
-          const seconds = Math.max(
-            0,
-            Math.round((Date.parse(body.at) - Date.parse(s.pausedAt)) / 1000),
-          )
-          return { ...s, pausedAt: null, pausedSeconds: s.pausedSeconds + seconds }
+          return {
+            ...s,
+            pausedAt: null,
+            pausedSeconds: s.pausedSeconds + secondsBetween(s.pausedAt, body.at),
+          }
         }
         case 'session.update':
           return {
