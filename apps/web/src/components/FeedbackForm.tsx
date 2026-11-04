@@ -19,7 +19,8 @@ const MAX_MESSAGE = 5000
  */
 export function FeedbackForm() {
   const { pathname } = useLocation()
-  const signedIn = Boolean(useCurrentUser().data)
+  // A guest has no address on the account to be answered at, so it is asked for one.
+  const signedIn = useCurrentUser().data?.isGuest === false
   const [sent, setSent] = useState(false)
   const form = useForm({
     mode: 'uncontrolled',

@@ -39,7 +39,9 @@ const logGroup = async (logId: string): Promise<string> => {
  */
 export const outboxMutation = { networkMode: 'always' } as const
 
-const queueWrite = (entry: NewOutboxEntry) => practiceOutbox.submit(entry)
+/** Stores a write for the signed-in user and tries to send it. */
+const queueWrite = (entry: Omit<NewOutboxEntry, 'userId'>) =>
+  practiceOutbox.submit({ ...entry, userId: currentUserId() })
 
 export const fetchPracticeSessions = async (): Promise<PracticeSession[]> =>
   apiClient.get('practice-sessions').json<PracticeSession[]>()
@@ -57,7 +59,6 @@ export const createPracticeSession = async (
   note?: string,
 ): Promise<PracticeSession> => {
   const result = await queueWrite({
-    userId: currentUserId(),
     group: id,
     op: 'session.create',
     path: 'practice-sessions',
@@ -75,7 +76,6 @@ const sessionWrite = async (
   body: object,
 ): Promise<void> => {
   await queueWrite({
-    userId: currentUserId(),
     group: id,
     op,
     path: `practice-sessions/${id}/${action}`,
@@ -106,7 +106,6 @@ export const updatePracticeSession = async (
   fields: { location?: string; note?: string },
 ): Promise<void> => {
   await queueWrite({
-    userId: currentUserId(),
     group: id,
     op: 'session.update',
     path: `practice-sessions/${id}`,
@@ -186,7 +185,6 @@ export interface LogPracticeInput {
 export const logPractice = async (input: LogPracticeInput): Promise<PracticeLog> => {
   const body = { ...input, grain: 'observation' }
   const result = await queueWrite({
-    userId: currentUserId(),
     group: input.sessionId ?? input.id,
     op: 'log.create',
     path: 'practice-logs',
@@ -211,7 +209,6 @@ export interface EditLogInput {
 /** Corrects an existing log, e.g. a typo or a date entered from a notebook. */
 export const updatePracticeLog = async (id: string, input: EditLogInput): Promise<void> => {
   await queueWrite({
-    userId: currentUserId(),
     group: await logGroup(id),
     op: 'log.update',
     path: `practice-logs/${id}`,
@@ -222,7 +219,6 @@ export const updatePracticeLog = async (id: string, input: EditLogInput): Promis
 
 export const deletePracticeLog = async (id: string): Promise<void> => {
   await queueWrite({
-    userId: currentUserId(),
     group: await logGroup(id),
     op: 'log.delete',
     path: `practice-logs/${id}`,

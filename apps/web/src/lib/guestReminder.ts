@@ -1,9 +1,10 @@
-/** The 10th log is when the reminder first appears. */
-export const REMINDER_AFTER_LOGS = 10
-/** So is a week of having the guest account, and the reminder returns each week. */
+const REMINDER_AFTER_LOGS = 10
 const REMINDER_AFTER_MS = 7 * 24 * 3_600_000
 
-/** Whether it is time to remind a guest: ten logs, or a week, since the last dismissal. */
+/**
+ * Whether to remind a guest that their practice is not backed up: from their
+ * 10th log or after a week as a guest, and again a week after they last looked.
+ */
 export function reminderDue(
   createdAt: string,
   totalLogs: number,

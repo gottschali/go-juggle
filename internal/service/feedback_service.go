@@ -37,8 +37,8 @@ func NewFeedbackService(q *dbgen.Queries) *FeedbackService {
 // FeedbackFields are what a sender writes, and where from.
 type FeedbackFields struct {
 	Message string
-	// Email is where to answer a sender without an account; ignored for a
-	// signed-in one, who is answered at their account's address.
+	// Email is where to answer a sender without an account, a guest included;
+	// ignored for one with an account, who is answered at its address.
 	Email     *string
 	Page      string
 	UserAgent string
@@ -81,7 +81,7 @@ func truncateRunes(s string, n int) string {
 // Submit stores feedback from user, the zero user for a visitor without an
 // account.
 func (s *FeedbackService) Submit(ctx context.Context, user dbgen.User, id pgtype.UUID, fields FeedbackFields) (dbgen.Feedback, error) {
-	f, err := fields.validated(user.ID.Valid)
+	f, err := fields.validated(user.ID.Valid && !user.IsGuest)
 	if err != nil {
 		return dbgen.Feedback{}, err
 	}
