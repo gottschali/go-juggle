@@ -92,7 +92,7 @@ func (q *Queries) LastTrickListPosition(ctx context.Context, trickListID pgtype.
 }
 
 const listTrickListEntries = `-- name: ListTrickListEntries :many
-SELECT i.position, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by
+SELECT i.position, t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation
 FROM trick_list_items i
 JOIN tricks t ON t.id = i.trick_id
 WHERE i.trick_list_id = $1 AND i.deleted_at IS NULL AND t.deleted_at IS NULL
@@ -130,6 +130,7 @@ func (q *Queries) ListTrickListEntries(ctx context.Context, trickListID pgtype.U
 			&i.Trick.UpdatedBy,
 			&i.Trick.DeletedAt,
 			&i.Trick.DeletedBy,
+			&i.Trick.Animation,
 		); err != nil {
 			return nil, err
 		}

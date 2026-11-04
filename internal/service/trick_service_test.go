@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -201,11 +202,13 @@ func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
 
 	owner := createTestUser(t, q)
 	forker := createTestUser(t, q)
-	difficulty := int16(5)
+	difficulty, props := int16(5), int16(3)
 	src, err := tricks.Create(ctx, owner.ID, newTestUUID(t), TrickFields{
 		Name: new("mills-mess"), Siteswap: "3", Difficulty: &difficulty,
+		Description: new("Arms cross and uncross"), NumProps: &props,
 	})
 	require.NoError(t, err, "Create")
+	src = must.OK(tricks.SetAnimation(ctx, owner.ID, src.ID, &TrickAnimation{Preset: new("millsmess")}))(t, "SetAnimation")
 	prereq, err := tricks.Create(ctx, owner.ID, newTestUUID(t), named("reverse-cascade"))
 	require.NoError(t, err, "Create prerequisite")
 	must.OK(tricks.AddLink(ctx, owner.ID, src.ID, newTestUUID(t), dbgen.LinkKindMedia, "https://example.com/mills.gif", nil))(t, "AddLink")
@@ -219,8 +222,13 @@ func TestTrickService_ForkCopiesMetadataAndLinksButNotReferences(t *testing.T) {
 	require.NoError(t, err, "Fork")
 	assert.Equal(t, forker.ID, fork.OwnerID, "Fork = %+v, want a copy of %+v owned by the forker", fork, src)
 	assert.Equal(t, src.Name, fork.Name)
-	assert.Equal(t, src.SiteswapID, fork.SiteswapID)
-	assert.Equal(t, src.Difficulty, fork.Difficulty)
+	srcV, forkV := reflect.ValueOf(src), reflect.ValueOf(fork)
+	for name, copied := range forkColumns {
+		if copied == "" {
+			assert.Equal(t, srcV.FieldByName(name).Interface(), forkV.FieldByName(name).Interface(), "Fork copies %s", name)
+		}
+	}
+	assert.NotNil(t, fork.Animation, "the source was given an animation to copy")
 	links, err := tricks.ListLinks(ctx, forker.ID, fork.ID)
 	require.NoError(t, err, "ListLinks")
 	assert.Len(t, links, 1)
@@ -445,4 +453,38 @@ func TestTrickService_DeleteRemovesGoals(t *testing.T) {
 	assert.Empty(t, view.Goals)
 	assert.Equal(t, 0, view.Completion.Goals)
 	assert.False(t, view.Completion.Completed())
+}
+
+// forkColumns is what Fork does with each of a trick's columns: "" for
+// copied as it is, else why it is not. A column added to the tricks table
+// fails TestForkDecidesEveryColumn until it is listed here, so a fork never
+// silently leaves a new column behind, or takes one it should not (a share
+// token, say).
+var forkColumns = map[string]string{
+	"SiteswapID":  "",
+	"Description": "",
+	"Difficulty":  "",
+	"NumProps":    "",
+	"Animation":   "",
+	"ID":          "the fork's own",
+	"OwnerID":     "the forker",
+	"Name":        "copyName keeps it unique among the forker's tricks",
+	"CreatedAt":   "now",
+	"CreatedBy":   "the forker",
+	"UpdatedAt":   "now",
+	"UpdatedBy":   "the forker",
+	"DeletedAt":   "a fork starts live",
+	"DeletedBy":   "a fork starts live",
+}
+
+func TestForkDecidesEveryColumn(t *testing.T) {
+	columns := map[string]bool{}
+	for f := range reflect.TypeFor[dbgen.Trick]().Fields() {
+		columns[f.Name] = true
+		_, decided := forkColumns[f.Name]
+		assert.True(t, decided, "tricks.%s is new: say in forkColumns whether Fork copies it", f.Name)
+	}
+	for name := range forkColumns {
+		assert.True(t, columns[name], "forkColumns lists %s, which a trick no longer has", name)
+	}
 }

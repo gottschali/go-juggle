@@ -19,7 +19,7 @@ import {
 } from '@mantine/core'
 import { matches, useForm, type TransformedValues } from '@mantine/form'
 import { useDebouncedCallback } from '@mantine/hooks'
-import { AddIcon, BackIcon, DeleteIcon, EditIcon, ForkIcon } from '../icons'
+import { AddIcon, AnimatorIcon, BackIcon, DeleteIcon, EditIcon, ForkIcon } from '../icons'
 import { PropCountIcon } from './PropCountIcon'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -66,6 +66,7 @@ import { TrickProgress } from './TrickProgress'
 import { TrickReview } from './TrickReview'
 import { AddToUpNextButton } from './AddToUpNextButton'
 import { trickHref } from '../lib/routes'
+import { fromTrickAnimation, patternAnimatorHref } from '../lib/animatorSettings'
 import { dangerColor, difficultyColor, neutralColor, themeVar } from '../colors'
 import { errorMessage } from '../api/auth'
 
@@ -961,6 +962,21 @@ export function TrickDetail({
                 </Button>
               </>
             ) : null}
+            {trick.siteswap ? (
+              <Tooltip label="Open in the Pattern Animator">
+                <ActionIcon
+                  component={Link}
+                  to={patternAnimatorHref(
+                    trick.siteswap,
+                    fromTrickAnimation(trick.animation),
+                    trick.id,
+                  )}
+                  aria-label="Open in the Pattern Animator"
+                >
+                  <AnimatorIcon size={16} />
+                </ActionIcon>
+              </Tooltip>
+            ) : null}
             <ShareButton size={16} content={() => trickShareContent(trick)} />
             {loggedIn ? (
               <>
@@ -996,7 +1012,11 @@ export function TrickDetail({
           ) : (
             // The pattern animated at the top of the page: the light 2D
             // preview the cards use, not the full animator.
-            <WithPatternPreview pattern={trick.siteswap} size={144}>
+            <WithPatternPreview
+              pattern={trick.siteswap}
+              motion={fromTrickAnimation(trick.animation)}
+              size={144}
+            >
               <TrickHeader trick={trick} loggedIn={loggedIn} />
             </WithPatternPreview>
           )}

@@ -6,6 +6,7 @@
 package builtin
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	_ "embed"
@@ -61,6 +62,12 @@ var threeBallSiteswaps = []string{
 //go:embed data/libraryofjuggling.json
 var libraryOfJugglingJSON []byte
 
+// How the Library of Juggling tricks are animated, by slug: the hand
+// movement that tells Mills Mess from the cascade both write as 3 (#283).
+//
+//go:embed data/libraryofjuggling-animation.json
+var lojAnimationJSON []byte
+
 // lojTrick is one entry of data/libraryofjuggling.json (see
 // scripts/gen-libraryofjuggling.py). Edges refer to other entries by slug.
 type lojTrick struct {
@@ -85,6 +92,7 @@ func checksum() string {
 	h := sha256.New()
 	h.Write([]byte(seedVersion + "\n"))
 	h.Write(libraryOfJugglingJSON)
+	h.Write(lojAnimationJSON)
 	h.Write(triviaJSON)
 	h.Write([]byte(strings.Join(threeBallSiteswaps, ",")))
 	h.Write([]byte(strings.Join(fixedTags, ",")))
@@ -357,6 +365,13 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 		return fmt.Errorf("parse data: %w", err)
 	}
 
+	var animations struct {
+		Tricks map[string]service.TrickAnimation `json:"tricks"`
+	}
+	if err := json.Unmarshal(lojAnimationJSON, &animations); err != nil {
+		return fmt.Errorf("parse animations: %w", err)
+	}
+
 	ids := make(map[string]pgtype.UUID, len(data.Tricks))
 	order := make([]pgtype.UUID, 0, len(data.Tricks))
 	created, links, refs := 0, 0, 0
@@ -393,6 +408,9 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 			if err := s.Q.SetTrickSiteswap(ctx, dbgen.SetTrickSiteswapParams{ID: trick.ID, SiteswapID: siteswapID}); err != nil {
 				return fmt.Errorf("fix siteswap of %q: %w", t.Name, err)
 			}
+		}
+		if err := s.animation(ctx, trick, animations.Tricks[t.Slug]); err != nil {
+			return fmt.Errorf("animation of %q: %w", t.Name, err)
 		}
 		ids[t.Slug] = trick.ID
 		order = append(order, trick.ID)
@@ -471,6 +489,20 @@ func (s *Seeder) libraryOfJuggling(ctx context.Context, system pgtype.UUID) erro
 	return s.List(ctx, system, LibraryOfJugglingList,
 		"Tricks from libraryofjuggling.com, with links to each trick's tutorial and animation.",
 		"BookOpen", dbgen.ListVisibilityPublic, order)
+}
+
+// animation makes a built-in trick's animation the data's (none when the
+// data has none), leaving one that already reads the same alone.
+func (s *Seeder) animation(ctx context.Context, trick dbgen.Trick, want service.TrickAnimation) error {
+	raw, err := service.EncodeAnimation(&want)
+	if err != nil {
+		return err
+	}
+	have, err := service.EncodeAnimation(service.DecodeAnimation(trick.Animation))
+	if err != nil || bytes.Equal(have, raw) {
+		return err
+	}
+	return s.Q.SetBuiltinTrickAnimation(ctx, dbgen.SetBuiltinTrickAnimationParams{ID: trick.ID, Animation: raw})
 }
 
 // links adds the links in want that trickID doesn't have yet.

@@ -32,7 +32,7 @@ func serviceErrStatus(err error) error {
 		errors.Is(err, service.ErrInvalidCriterion), errors.Is(err, service.ErrInvalidPlanItem),
 		errors.Is(err, service.ErrInvalidGrade), errors.Is(err, service.ErrInvalidTemplate),
 		errors.Is(err, service.ErrInvalidConstraints), errors.Is(err, service.ErrInvalidLog),
-		errors.Is(err, service.ErrSelfReference), errors.Is(err, service.ErrInvalidTagColor),
+		errors.Is(err, service.ErrSelfReference), errors.Is(err, service.ErrInvalidTagColor), errors.Is(err, service.ErrInvalidAnimation),
 		errors.Is(err, service.ErrRateOutOfRange), errors.Is(err, service.ErrOwnList),
 		errors.Is(err, service.ErrListNotPublic), errors.Is(err, service.ErrInvalidImport),
 		errors.Is(err, service.ErrInvalidFeedback), errors.Is(err, service.ErrInvalidTrivia),

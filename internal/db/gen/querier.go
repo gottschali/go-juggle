@@ -375,6 +375,8 @@ type Querier interface {
 	// gate's remaining budget is target - total.
 	SessionTrickStats(ctx context.Context, sessionID pgtype.UUID) ([]SessionTrickStatsRow, error)
 	SetBuiltinSeedChecksum(ctx context.Context, arg SetBuiltinSeedChecksumParams) error
+	// Brings a built-in trick's animation in line with its data.
+	SetBuiltinTrickAnimation(ctx context.Context, arg SetBuiltinTrickAnimationParams) error
 	SetFeedbackResolved(ctx context.Context, arg SetFeedbackResolvedParams) (int64, error)
 	// Moves a goal onto a list, or off every list with a NULL.
 	SetGoalTrickList(ctx context.Context, arg SetGoalTrickListParams) (Goal, error)
@@ -387,6 +389,8 @@ type Querier interface {
 	SetPracticeSessionConstraints(ctx context.Context, arg SetPracticeSessionConstraintsParams) (PracticeSession, error)
 	SetPracticeTemplateConstraints(ctx context.Context, arg SetPracticeTemplateConstraintsParams) (PracticeTemplate, error)
 	SetReminded(ctx context.Context, arg SetRemindedParams) error
+	// Sets how a trick is animated; NULL goes back to the defaults.
+	SetTrickAnimation(ctx context.Context, arg SetTrickAnimationParams) (Trick, error)
 	SetTrickListItemPosition(ctx context.Context, arg SetTrickListItemPositionParams) error
 	SetTrickReviewOptedOut(ctx context.Context, arg SetTrickReviewOptedOutParams) (TrickReview, error)
 	// Brings a built-in trick's siteswap in line with its data.

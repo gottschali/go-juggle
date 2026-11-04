@@ -7,6 +7,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { trickQueries } from '../api/tricks'
+import { TrickAnimationBar } from './TrickAnimationBar'
 import {
   ActionIcon,
   Alert,
@@ -242,6 +245,10 @@ export default function PatternAnimatorHarness() {
   const [searchParams, setSearchParams] = useSearchParams()
   const initialSs = searchParams.get('ss') ?? DEFAULT_PATTERN
   const [initial] = useState(() => readAnimatorSettings(searchParams))
+  // Opened from a trick's page (?trick=<id>): its owner can save the
+  // settings back to it.
+  const trickId = searchParams.get('trick')
+  const trickQuery = useQuery({ ...trickQueries.detail(trickId ?? ''), enabled: !!trickId })
   const [ssText, setSsText] = useState(initialSs)
   const [applied, setApplied] = useState(initialSs)
   const [preset, setPreset] = useState(initial.preset)
@@ -580,6 +587,12 @@ export default function PatternAnimatorHarness() {
           remaining flex space and resizes live via mount.ts's
           ResizeObserver. */}
       <Stack gap="xs" p="xs">
+        {trickQuery.data ? (
+          <TrickAnimationBar
+            trick={trickQuery.data}
+            settings={{ preset, dwellPct, tempo, speed, prop: propType }}
+          />
+        ) : null}
         <Paper shadow="md" radius="md" p="xs">
           <Group gap="md" wrap="wrap" align="flex-end">
             <Stack gap={4}>

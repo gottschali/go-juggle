@@ -13,6 +13,7 @@ import type {
   LinkKind,
   ReferenceKind,
   Trick,
+  TrickAnimation,
   TrickGraph,
   TrickGroup,
   TrickInput,
@@ -67,6 +68,15 @@ export const renameTrick = async (id: string, name: string): Promise<Trick> =>
 /** Replaces every editable field; omitted fields are cleared. */
 export const updateTrick = async (id: string, fields: TrickInput): Promise<Trick> =>
   apiClient.put(`tricks/${id}`, { json: fields }).json<Trick>()
+
+/** Sets how a trick is animated; null animates it with the defaults again. */
+export const setTrickAnimation = async (
+  id: string,
+  animation: TrickAnimation | null,
+): Promise<Trick> =>
+  animation
+    ? apiClient.put(`tricks/${id}/animation`, { json: animation }).json<Trick>()
+    : apiClient.delete(`tricks/${id}/animation`).json<Trick>()
 
 export const deleteTrick = async (id: string): Promise<void> => {
   await apiClient.delete(`tricks/${id}`)

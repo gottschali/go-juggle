@@ -157,7 +157,7 @@ func (q *Queries) GlobalStats(ctx context.Context, userID pgtype.UUID) (GlobalSt
 }
 
 const leastRecentlyPracticedTricks = `-- name: LeastRecentlyPracticedTricks :many
-SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, MAX(pl.performed_at)::timestamptz AS last_practiced_at
+SELECT t.id, t.owner_id, t.name, t.siteswap_id, t.description, t.difficulty, t.num_props, t.created_at, t.created_by, t.updated_at, t.updated_by, t.deleted_at, t.deleted_by, t.animation, MAX(pl.performed_at)::timestamptz AS last_practiced_at
 FROM tricks t
 LEFT JOIN practice_log pl ON pl.trick_id = t.id AND pl.user_id = $1 AND pl.deleted_at IS NULL
 WHERE t.deleted_at IS NULL
@@ -222,6 +222,7 @@ func (q *Queries) LeastRecentlyPracticedTricks(ctx context.Context, arg LeastRec
 			&i.Trick.UpdatedBy,
 			&i.Trick.DeletedAt,
 			&i.Trick.DeletedBy,
+			&i.Trick.Animation,
 			&i.LastPracticedAt,
 		); err != nil {
 			return nil, err

@@ -56,6 +56,45 @@ const JL_SELECTION: {
     label: "Burke's barrage (4 balls)",
     autoPattern: true,
   },
+  // Hand movements of Library of Juggling tricks (internal/builtin's
+  // libraryofjuggling-animation.json), each for its own pattern.
+  { key: 'seesawbox', title: 'Box (See Saw)', label: 'Box (see saw)', autoPattern: true },
+  {
+    key: 'lukesshuffle',
+    title: "See Saw Shuffle (Luke's Shuffle)",
+    label: "Luke's shuffle",
+    autoPattern: true,
+  },
+  { key: 'columns3', title: '1Up-2Up A (Columns)', label: 'Columns (3 balls)', autoPattern: true },
+  { key: 'yoyo', title: 'Yo-Yo', label: 'Yo-yo', autoPattern: true },
+  { key: 'oyoy', title: 'Oy-Oy', label: 'Oy-oy', autoPattern: true },
+  {
+    key: 'millsmess4',
+    title: '4-ball Mills Mess',
+    label: 'Mills mess (4 balls)',
+    autoPattern: true,
+  },
+  { key: 'millsmess534', title: 'Mills Mess 534', label: 'Mills mess (534)', autoPattern: true },
+  {
+    key: 'reverse4',
+    title: '4-Reverse Fountain',
+    label: 'Reverse fountain (4 balls)',
+    autoPattern: true,
+  },
+  {
+    key: 'reversesync4',
+    title: '4-Reverse Synchronous Fountain',
+    label: 'Reverse sync fountain (4 balls)',
+    autoPattern: true,
+  },
+  { key: 'box4b', title: '4-ball Box B', label: 'Stacked box (4 balls)', autoPattern: true },
+  { key: 'box4c', title: '4-ball Box C', label: 'Box (4 balls)', autoPattern: true },
+  {
+    key: 'reverse5',
+    title: '5-Reverse Cascade',
+    label: 'Reverse cascade (5 balls)',
+    autoPattern: true,
+  },
 ]
 
 export const JL_PRESETS: Record<string, Preset> = Object.fromEntries(
