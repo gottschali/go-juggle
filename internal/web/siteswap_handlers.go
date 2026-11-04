@@ -85,6 +85,7 @@ type graphSVGOutput struct {
 func registerSiteswapRoutes(api huma.API) {
 	api = tagged(api, "Siteswap")
 	sss := service.NewSiteswapService()
+	registerPatternImageRoute(api, sss)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "get-diagram",

@@ -132,9 +132,11 @@ func NewHandler(deps Deps) http.Handler {
 // serveApp answers whatever no route did: a file of the built app at its
 // path, else the SPA's index.html for the client-side routes. A missing
 // API route or file (anything with an extension, or under /static) is a
-// 404 rather than the index, so a stale asset URL fails visibly.
+// 404 rather than the index, so a stale asset URL fails visibly. A
+// pattern's info page gets its link preview tags written in (preview.go).
 func serveApp(files http.FileSystem) http.Handler {
 	server := http.FileServer(files)
+	sss := service.NewSiteswapService()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
 		if strings.HasPrefix(path, apiPrefix) {
@@ -147,6 +149,13 @@ func serveApp(files http.FileSystem) http.Handler {
 		}
 		if filepath.Ext(path) != "" || strings.HasPrefix(path, "/static/") || !isFile(files, "/index.html") {
 			notFound(w, r)
+			return
+		}
+		// A pattern's info page carries its own link preview tags.
+		if head := previewHead(r, sss); head != "" {
+			if err := serveIndexWithHead(w, files, head); err != nil {
+				http.Error(w, "could not read the app", http.StatusInternalServerError)
+			}
 			return
 		}
 		// The directory, not /index.html: http.FileServer redirects that to "/".
