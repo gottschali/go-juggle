@@ -1,11 +1,7 @@
 import { useMemo } from 'react'
 import { curvePath } from '../graph/renderers/edgePath'
-import {
-  ballCount,
-  compareThrows,
-  type PatternEdge,
-  type PatternNode,
-} from '../lib/siteswapExplorer'
+import { ballCount, compareThrows } from '../lib/siteswapExplorer'
+import type { PatternEdge, PatternNode } from '../lib/patternGraph'
 import { formatThrows } from '../lib/siteswapNotation'
 
 interface SiteswapExplorerGraphProps {

@@ -220,13 +220,14 @@ func (s *SiteswapService) SwapPatternSites(pattern string, from, to int) (*Patte
 	return &step, nil
 }
 
-// RepeatPattern repeats a pattern k times in a row.
+// RepeatPattern repeats a pattern k times in a row. With k = 1 it is the
+// pattern in canonical rotation, keeping its period.
 func (s *SiteswapService) RepeatPattern(pattern string, k int) (*PatternStep, error) {
 	p, err := siteswap.NewVanilla(pattern)
 	if err != nil {
 		return nil, fmt.Errorf("invalid pattern: %w", err)
 	}
-	if k < 2 || k*p.Period() > siteswap.FillPeriodCap*4 {
+	if k < 1 || k*p.Period() > siteswap.MaxThrowHeight {
 		return nil, fmt.Errorf("cannot repeat a pattern of period %d %d times", p.Period(), k)
 	}
 	raw := p.Repeat(k)

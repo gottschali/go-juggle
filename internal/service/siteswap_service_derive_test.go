@@ -39,7 +39,9 @@ func TestRepeatPattern(t *testing.T) {
 	svc := NewSiteswapService()
 	step := must.OK(svc.RepeatPattern("531", 2))(t)
 	assert.Equal(t, "531531", step.After)
-	_, err := svc.RepeatPattern("531", 1)
+	step = must.OK(svc.RepeatPattern("315", 1))(t)
+	assert.Equal(t, "531", step.After)
+	_, err := svc.RepeatPattern("531", 0)
 	require.Error(t, err)
 }
 
