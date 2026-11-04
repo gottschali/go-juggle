@@ -65,14 +65,50 @@ export const fetchLadderText = async (
 ): Promise<string> =>
   callGo((api) => api.ladderText(pattern, ...ladderArgs(repeat), String(hands), ''))
 
-/** One move of a derivation: repeat the pattern k times, or swap two throws' landing sites. */
-export type DeriveStep =
-  | { type: 'repeat'; k: number; before: string; after: string }
-  | { type: 'swap'; from?: number; to?: number; before: string; after: string }
+/**
+ * One move of the Siteswap Explorer: repeat the pattern k times, or swap the
+ * landing sites of the throws at two beats. `raw` is the direct result, with the
+ * throws still on the beats they were on, `after` the same in canonical rotation.
+ */
+export interface PatternStep {
+  type: 'repeat' | 'swap'
+  k: number
+  from: number
+  to: number
+  before: string
+  raw: string
+  after: string
+}
+
+/** Swaps the landing sites of the throws at beats from and to. Rejects with why it cannot. */
+export const fetchSwapSites = async (
+  pattern: string,
+  from: number,
+  to: number,
+): Promise<PatternStep> => callGo((api) => api.swapSites(pattern, from, to))
+
+/** The pattern juggled k times in a row; k = 1 is the pattern in canonical rotation. */
+export const fetchRepeatPattern = async (pattern: string, k: number): Promise<PatternStep> =>
+  callGo((api) => api.repeatPattern(pattern, k))
 
 /** The steps that lead from the root pattern to the target (repeat, then swaps). */
-export const fetchDerive = async (target: string, root: string): Promise<DeriveStep[]> =>
-  (await callGo<{ steps: DeriveStep[] }>((api) => api.derive(target, root))).steps
+export const fetchDerive = async (target: string, root: string): Promise<PatternStep[]> =>
+  (await callGo<{ steps: PatternStep[] }>((api) => api.derive(target, root))).steps
+
+export interface FilledGraph {
+  /** Patterns in canonical rotation, shortest period first. */
+  nodes: string[]
+  edges: { a: string; b: string; kind: 'swap' | 'repeat' }[]
+  skipped_periods: number[]
+  /** Highest period that was filled. */
+  cap: number
+}
+
+/** Every pattern of the root's props up to a period cap, with the edges between them. */
+export const fetchFillPatternGraph = async (
+  root: string,
+  present: string[],
+): Promise<FilledGraph> => callGo((api) => api.fillPatternGraph(root, JSON.stringify(present)))
 
 export interface GenerateParams {
   props: number
@@ -250,11 +286,12 @@ export const siteswapQueries = {
       queryKey: [...key, 'sync-graph', props, height],
       queryFn: () => fetchSyncGraphJSON(props, height),
     }),
-  /** How to reach a pattern from another by repeating and swapping landing sites. */
-  derive: (target: string, root: string) =>
+  /** The result of swapping two throws' landing sites, or why that cannot be done. */
+  swapSites: (pattern: string, from: number, to: number) =>
     queryOptions({
-      queryKey: [...key, 'derive', target, root],
-      queryFn: () => fetchDerive(target, root),
+      queryKey: [...key, 'swap-sites', pattern, from, to],
+      queryFn: () => fetchSwapSites(pattern, from, to),
+      retry: false,
     }),
   /** Just the states one pattern walks through. */
   patternGraph: (pattern: string) =>
