@@ -181,6 +181,47 @@ func (s *SiteswapService) MakeLadderText(pattern, repeat string, beats, hands in
 	return l.Text(style), nil
 }
 
+// DeriveStepInfo is one move of a derivation, as the explorer shows it.
+type DeriveStepInfo struct {
+	Type   string `json:"type" enum:"repeat,swap" doc:"repeat the pattern k times, or swap the landing sites of two throws"`
+	K      int    `json:"k,omitempty" doc:"How many times the pattern is repeated, for a repeat"`
+	From   int    `json:"from,omitempty" doc:"Beat of the throw that takes over the other's landing site, for a swap"`
+	To     int    `json:"to,omitempty" doc:"Beat of the other throw, for a swap"`
+	Before string `json:"before" example:"531" doc:"The pattern the step starts from"`
+	After  string `json:"after" example:"441" doc:"The pattern the step leads to"`
+}
+
+// DeriveResult is a derivation of one pattern from another.
+type DeriveResult struct {
+	Steps []DeriveStepInfo `json:"steps" doc:"Repeat and swap steps from the start pattern to the target"`
+}
+
+// DeriveSteps derives target from root as repeat and swap steps: the root is
+// repeated to the target's period, then follows the shortest chain of swaps.
+func (s *SiteswapService) DeriveSteps(target, root string) (*DeriveResult, error) {
+	t, err := siteswap.NewVanilla(target)
+	if err != nil {
+		return nil, fmt.Errorf("invalid target: %w", err)
+	}
+	r, err := siteswap.NewVanilla(root)
+	if err != nil {
+		return nil, fmt.Errorf("invalid start pattern: %w", err)
+	}
+	steps, err := siteswap.DeriveSteps(t, r)
+	if err != nil {
+		return nil, err
+	}
+	res := &DeriveResult{Steps: make([]DeriveStepInfo, len(steps))}
+	for i, st := range steps {
+		info := DeriveStepInfo{Type: "swap", From: st.From, To: st.To, Before: st.Before.String(), After: st.After.String()}
+		if st.Repeat {
+			info = DeriveStepInfo{Type: "repeat", K: st.K, Before: st.Before.String(), After: st.After.String()}
+		}
+		res.Steps[i] = info
+	}
+	return res, nil
+}
+
 // maxGraphStates caps the state graph the HTTP API will build in one
 // request. The graph grows as choose(height, props), and everything about a
 // response grows with it: at 12870 states (8 props, height 16) the JSON is

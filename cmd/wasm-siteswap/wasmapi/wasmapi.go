@@ -32,6 +32,9 @@ var Functions = map[string]string{
 	// beats, and one hand moved a beat between async and sync.
 	"retime": "Retime",
 	"slide":  "Slide",
+	// derive is the repeat and swap steps from one pattern to another, the
+	// Siteswap Explorer's derivation.
+	"derive": "DeriveSteps",
 }
 
 // ServerOnly lists the SiteswapService methods deliberately not exposed to
