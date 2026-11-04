@@ -14,8 +14,17 @@ import { MemoryRouter } from 'react-router-dom'
 import { cssVariablesResolver } from '../src/colors'
 import { ActiveSessionContext } from '../src/context/activeSession'
 import { reportMutationError } from '../src/lib/notify'
+import { configureOutbox, practiceOutbox } from '../src/lib/outbox/instance'
 import { theme } from '../src/theme'
-import { mswHandlers } from './msw-handlers'
+import { mswHandlers, signedInUser } from './msw-handlers'
+
+/**
+ * Practice writes go through the outbox (ADR 0004), which sends only the
+ * signed-in user's and is set up by src/main.tsx. In a story the writer is
+ * signedInUser, whatever `auth/me` answers, so a story that logs practice
+ * needs no sign-in of its own.
+ */
+configureOutbox({ currentUser: () => signedInUser.id })
 
 /**
  * The app's theme, with transitions completing at once when reduced motion
@@ -77,6 +86,8 @@ const preview: Preview = {
   loaders: [mswLoader()],
   async beforeEach({ msw }) {
     msw.use(...mswHandlers)
+    // The outbox lives in IndexedDB: a write a story left unsent must not go out in the next.
+    await practiceOutbox.discardUser(signedInUser.id)
   },
   parameters: {
     controls: {
