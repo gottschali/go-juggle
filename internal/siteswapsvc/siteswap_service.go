@@ -181,19 +181,66 @@ func (s *SiteswapService) MakeLadderText(pattern, repeat string, beats, hands in
 	return l.Text(style), nil
 }
 
-// DeriveStepInfo is one move of a derivation, as the explorer shows it.
-type DeriveStepInfo struct {
-	Type   string `json:"type" enum:"repeat,swap" doc:"repeat the pattern k times, or swap the landing sites of two throws"`
-	K      int    `json:"k,omitempty" doc:"How many times the pattern is repeated, for a repeat"`
-	From   int    `json:"from,omitempty" doc:"Beat of the throw that takes over the other's landing site, for a swap"`
-	To     int    `json:"to,omitempty" doc:"Beat of the other throw, for a swap"`
+// PatternStep is one move of the Siteswap Explorer: repeating a pattern, or
+// swapping the landing sites of two of its throws.
+type PatternStep struct {
+	Type   string `json:"type" enum:"repeat,swap" doc:"Repeat the pattern k times, or swap the landing sites of two throws"`
+	K      int    `json:"k" doc:"How many times the pattern is repeated, for a repeat"`
+	From   int    `json:"from" doc:"Beat of the throw that takes over the other's landing site, for a swap"`
+	To     int    `json:"to" doc:"Beat of the other throw, for a swap"`
 	Before string `json:"before" example:"531" doc:"The pattern the step starts from"`
-	After  string `json:"after" example:"441" doc:"The pattern the step leads to"`
+	Raw    string `json:"raw" example:"315" doc:"The direct result, with the throws still on the beats they were on"`
+	After  string `json:"after" example:"531" doc:"The result in canonical rotation"`
+}
+
+func patternStep(st siteswap.DeriveStep) PatternStep {
+	info := PatternStep{Type: "swap", From: st.From, To: st.To}
+	if st.Repeat {
+		info = PatternStep{Type: "repeat", K: st.K}
+	}
+	info.Before, info.Raw, info.After = st.Before.String(), st.Raw.String(), st.After.String()
+	return info
+}
+
+// SwapPatternSites swaps the landing sites of the throws at beats from and to.
+func (s *SiteswapService) SwapPatternSites(pattern string, from, to int) (*PatternStep, error) {
+	p, err := siteswap.NewVanilla(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("invalid pattern: %w", err)
+	}
+	raw, err := p.Swap(from, to)
+	if err != nil {
+		return nil, err
+	}
+	after, err := raw.RotationNormalized()
+	if err != nil {
+		return nil, err
+	}
+	step := patternStep(siteswap.DeriveStep{From: from, To: to, Before: p, Raw: raw, After: after})
+	return &step, nil
+}
+
+// RepeatPattern repeats a pattern k times in a row.
+func (s *SiteswapService) RepeatPattern(pattern string, k int) (*PatternStep, error) {
+	p, err := siteswap.NewVanilla(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("invalid pattern: %w", err)
+	}
+	if k < 2 || k*p.Period() > siteswap.FillPeriodCap*4 {
+		return nil, fmt.Errorf("cannot repeat a pattern of period %d %d times", p.Period(), k)
+	}
+	raw := p.Repeat(k)
+	after, err := raw.RotationNormalized()
+	if err != nil {
+		return nil, err
+	}
+	step := patternStep(siteswap.DeriveStep{Repeat: true, K: k, Before: p, Raw: raw, After: after})
+	return &step, nil
 }
 
 // DeriveResult is a derivation of one pattern from another.
 type DeriveResult struct {
-	Steps []DeriveStepInfo `json:"steps" doc:"Repeat and swap steps from the start pattern to the target"`
+	Steps []PatternStep `json:"steps" doc:"Repeat and swap steps from the start pattern to the target"`
 }
 
 // DeriveSteps derives target from root as repeat and swap steps: the root is
@@ -211,13 +258,54 @@ func (s *SiteswapService) DeriveSteps(target, root string) (*DeriveResult, error
 	if err != nil {
 		return nil, err
 	}
-	res := &DeriveResult{Steps: make([]DeriveStepInfo, len(steps))}
+	res := &DeriveResult{Steps: make([]PatternStep, len(steps))}
 	for i, st := range steps {
-		info := DeriveStepInfo{Type: "swap", From: st.From, To: st.To, Before: st.Before.String(), After: st.After.String()}
-		if st.Repeat {
-			info = DeriveStepInfo{Type: "repeat", K: st.K, Before: st.Before.String(), After: st.After.String()}
+		res.Steps[i] = patternStep(st)
+	}
+	return res, nil
+}
+
+// PatternEdgeInfo joins two patterns of the explorer's graph.
+type PatternEdgeInfo struct {
+	A    string `json:"a" doc:"The lesser pattern of the pair"`
+	B    string `json:"b"`
+	Kind string `json:"kind" enum:"swap,repeat"`
+}
+
+// FilledGraph is the Siteswap Explorer's pattern graph.
+type FilledGraph struct {
+	Nodes          []string          `json:"nodes" doc:"Patterns in canonical rotation, shortest period first"`
+	Edges          []PatternEdgeInfo `json:"edges"`
+	SkippedPeriods []int             `json:"skipped_periods" doc:"Periods left out for being too large to enumerate"`
+	Cap            int               `json:"cap" doc:"Highest period that was filled"`
+}
+
+// FillPatternGraph completes the explorer's graph: every pattern with root's
+// props and a multiple of its period (up to a cap), and the swaps and repeats
+// that join them. present are the patterns already in the graph.
+func (s *SiteswapService) FillPatternGraph(root string, present []string) (*FilledGraph, error) {
+	r, err := siteswap.NewVanilla(root)
+	if err != nil {
+		return nil, fmt.Errorf("invalid start pattern: %w", err)
+	}
+	have := make([]*siteswap.VanillaSiteswap, 0, len(present))
+	for _, name := range present {
+		p, err := siteswap.NewVanilla(name)
+		if err != nil {
+			return nil, fmt.Errorf("invalid pattern %q: %w", name, err)
 		}
-		res.Steps[i] = info
+		have = append(have, p)
+	}
+	g, err := siteswap.FillPatternGraph(r, have)
+	if err != nil {
+		return nil, err
+	}
+	res := &FilledGraph{Nodes: g.Nodes, Edges: make([]PatternEdgeInfo, len(g.Edges)), SkippedPeriods: g.SkippedPeriods, Cap: g.Cap}
+	if res.SkippedPeriods == nil {
+		res.SkippedPeriods = []int{}
+	}
+	for i, e := range g.Edges {
+		res.Edges[i] = PatternEdgeInfo{A: e.A, B: e.B, Kind: string(e.Kind)}
 	}
 	return res, nil
 }

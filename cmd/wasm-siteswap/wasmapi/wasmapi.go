@@ -35,6 +35,11 @@ var Functions = map[string]string{
 	// derive is the repeat and swap steps from one pattern to another, the
 	// Siteswap Explorer's derivation.
 	"derive": "DeriveSteps",
+	// swapSites and repeatPattern are the explorer's two moves on one
+	// pattern, fillPatternGraph its Fill operation.
+	"swapSites":        "SwapPatternSites",
+	"repeatPattern":    "RepeatPattern",
+	"fillPatternGraph": "FillPatternGraph",
 }
 
 // ServerOnly lists the SiteswapService methods deliberately not exposed to

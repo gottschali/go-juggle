@@ -11,18 +11,18 @@ import (
 
 func TestSwap(t *testing.T) {
 	// 531: swapping the 5 and the 3 (distance 1) gives 441.
-	s, ok := Vanilla(5, 3, 1).Swap(0, 1)
-	require.True(t, ok)
+	s, err := Vanilla(5, 3, 1).Swap(0, 1)
+	require.NoError(t, err)
 	assert.Equal(t, "441", s.String())
 
-	_, ok = Vanilla(5, 3, 1).Swap(0, 0)
-	assert.False(t, ok)
+	_, err = Vanilla(5, 3, 1).Swap(0, 0)
+	assert.Error(t, err)
 	// The 1 cannot reach two sites ahead.
-	_, ok = Vanilla(5, 3, 1).Swap(2, 1)
-	assert.False(t, ok)
+	_, err = Vanilla(5, 3, 1).Swap(2, 1)
+	assert.Error(t, err)
 	// The result must stay within the height cap.
-	_, ok = Vanilla(2, MaxThrowHeight).Swap(0, 1)
-	assert.False(t, ok)
+	_, err = Vanilla(2, MaxThrowHeight).Swap(0, 1)
+	assert.Error(t, err)
 }
 
 func TestSwapKeepsPatternsValid(t *testing.T) {
@@ -41,8 +41,8 @@ func TestRepeat(t *testing.T) {
 }
 
 func TestSwapPath(t *testing.T) {
-	start := must.OK(Vanilla(5, 3, 1).rotationNormalized())(t)
-	target := must.OK(Vanilla(4, 4, 1).rotationNormalized())(t)
+	start := must.OK(Vanilla(5, 3, 1).RotationNormalized())(t)
+	target := must.OK(Vanilla(4, 4, 1).RotationNormalized())(t)
 	path := must.OK(SwapPath(start, target))(t)
 	require.Len(t, path, 2)
 	assert.Equal(t, "531", path[0].String())
