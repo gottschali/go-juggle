@@ -21,11 +21,12 @@ import { trickLabel, trickQueries } from '../api/tricks'
 import { isLargeStateGraph, stateGraphSize } from '../lib/stateGraphSize'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { cardQueries } from '../lib/jugglingCardsSiteswap'
-import { previewQueries } from '../lib/patternPreview'
+import { isAnimatable, previewQueries } from '../lib/patternPreview'
 import { isSameSiteswap, parseVanillaThrows } from '../lib/siteswapNotation'
 import { cycleProblems, isValidVanilla } from '../lib/siteswapExplorer'
 import { trickHref } from '../lib/routes'
 import { AnimatorSlot } from './AnimatorSlot'
+import { OpenPatternIn } from './OpenPatternIn'
 import { WithPatternPreview } from './PatternPreview'
 import { JugglingCardDiagram } from './JugglingCardDiagram'
 import classes from './JugglingCardsSequence.module.css'
@@ -219,6 +220,7 @@ export default function SiteswapInfoPanel() {
             </Group>
             {info.valid ? (
               <Group gap="xs" wrap="nowrap">
+                <OpenPatternIn pattern={info.notation} jugglers={info.jugglers ?? 1} />
                 {meQuery.data ? <SaveSiteswapToListMenu notation={info.notation} /> : null}
                 <ShareButton content={shareContent} size={22} />
               </Group>
@@ -394,11 +396,11 @@ export default function SiteswapInfoPanel() {
             </>
           ) : null}
 
-          {/* Full-page: the animators (third-party embeds and ours) */}
-          {info.valid ? (
+          {/* Full-page: our animator, for what it can draw; other sites' are in Open in */}
+          {isAnimatable(info) ? (
             <>
               <Divider />
-              <AnimatorSlot pattern={patternTrimmed} propCount={info.props ?? 0} />
+              <AnimatorSlot pattern={patternTrimmed} />
             </>
           ) : null}
 
