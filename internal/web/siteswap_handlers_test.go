@@ -59,6 +59,10 @@ func TestSiteswapRoutes(t *testing.T) {
 		{name: "the graph of an invalid pattern", path: "/graph/54", status: http.StatusUnprocessableEntity},
 		{name: "a pattern's compressed graph", path: "/graph/531?compress=true", status: http.StatusOK},
 		{name: "a graph SVG of nonsense", path: "/graph/svg?props=many", status: http.StatusUnprocessableEntity},
+		{name: "a pattern's image", path: "/image/531", status: http.StatusOK},
+		{name: "a passing pattern's image", path: "/image/%3C3p%7C3p%3E", status: http.StatusOK},
+		{name: "the image of an invalid pattern", path: "/image/54", status: http.StatusUnprocessableEntity},
+		{name: "the image of a pattern too long", path: "/image/" + longPattern, status: http.StatusUnprocessableEntity, problem: "path.pattern"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.method, tc.noAuth = http.MethodGet, true
