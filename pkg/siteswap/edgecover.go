@@ -1,11 +1,11 @@
 package siteswap
 
 import (
-	"container/heap"
 	"errors"
 	"fmt"
-	"math"
 	"strings"
+
+	"github.com/gottschali/go-juggle/pkg/flow"
 )
 
 // Shortest edge cover: the directed Chinese Postman Problem.
@@ -52,8 +52,8 @@ import (
 // cover repeats transitions. A closed cover is a siteswap that performs every
 // transition between the states at least once.
 //
-// Running time: the flow augments at most sum |in(v)-out(v)|/2 times, each a
-// Dijkstra on the residual network, O(F (E + V) log V).
+// Running time: the flow augments at most F = sum |in(v)-out(v)|/2 times,
+// each a Dijkstra on the residual network, O(F (E + V) log V).
 
 // EdgeCover is a walk through a graph that uses every edge at least once.
 type EdgeCover[T comparable] struct {
@@ -121,33 +121,36 @@ func (g *Graph[T]) shortestEdgeCover(open bool, start int) (EdgeCover[T], error)
 	// Flow network: graph nodes 0..n-1, source, sink, and for the open
 	// variant the hub's two ends.
 	src, sink := n, n+1
-	f := newFlowNetwork(n + 4)
-	edgeArc := make([]int, m)
+	f := flow.New(n + 4)
+	edgeArc := make([]flow.Arc, m)
 	for e := range m {
-		edgeArc[e] = f.addArc(from[e], to[e], math.MaxInt/2, 1)
+		edgeArc[e] = f.AddArc(from[e], to[e], flow.Unbounded, 1)
 	}
 	need := 0
 	for v, b := range balance {
 		switch {
 		case b > 0:
-			f.addArc(src, v, b, 0)
+			f.AddArc(src, v, b, 0)
 			need += b
 		case b < 0:
-			f.addArc(v, sink, -b, 0)
+			f.AddArc(v, sink, -b, 0)
 		}
 	}
-	var hubIn, hubOut []int
+	var hubOut []flow.Arc
 	if open {
 		zIn, zOut := n+2, n+3
-		f.addArc(zIn, zOut, 1, 0)
-		hubIn = make([]int, n)
-		hubOut = make([]int, n)
+		f.AddArc(zIn, zOut, 1, 0)
+		hubOut = make([]flow.Arc, n)
 		for v := range n {
-			hubIn[v] = f.addArc(v, zIn, math.MaxInt/2, 0)
-			hubOut[v] = f.addArc(zOut, v, math.MaxInt/2, 0)
+			f.AddArc(v, zIn, flow.Unbounded, 0)
+			hubOut[v] = f.AddArc(zOut, v, flow.Unbounded, 0)
 		}
 	}
-	if got := f.minCostFlow(src, sink, need); got != need {
+	got, err := f.Solve(src, sink, need)
+	if err != nil {
+		return EdgeCover[T]{}, err
+	}
+	if got != need {
 		// Cannot happen in a strongly connected graph.
 		return EdgeCover[T]{}, fmt.Errorf("could only balance %d of %d", got, need)
 	}
@@ -155,7 +158,7 @@ func (g *Graph[T]) shortestEdgeCover(open bool, start int) (EdgeCover[T], error)
 	// The balanced multigraph: every edge once plus its extra copies.
 	adj := make([][]int, n)
 	for e := range m {
-		for range 1 + f.flow(edgeArc[e]) {
+		for range 1 + f.Flow(edgeArc[e]) {
 			adj[from[e]] = append(adj[from[e]], to[e])
 		}
 	}
@@ -163,7 +166,7 @@ func (g *Graph[T]) shortestEdgeCover(open bool, start int) (EdgeCover[T], error)
 	if open {
 		start = -1
 		for v := range n {
-			if f.flow(hubOut[v]) > 0 {
+			if f.Flow(hubOut[v]) > 0 {
 				start = v
 				closed = false
 			}
@@ -237,112 +240,6 @@ func eulerWalk(adj [][]int, start int) []int {
 		walk[i], walk[j] = walk[j], walk[i]
 	}
 	return walk
-}
-
-// flowNetwork is a residual network for min-cost flow with non-negative
-// costs. Arc i and its reverse are stored at 2i and 2i+1.
-type flowNetwork struct {
-	head []int
-	to   []int
-	cap  []int
-	cost []int
-	next []int
-	orig []int // original capacity of forward arcs
-}
-
-func newFlowNetwork(n int) *flowNetwork {
-	head := make([]int, n)
-	for i := range head {
-		head[i] = -1
-	}
-	return &flowNetwork{head: head}
-}
-
-// addArc adds an arc u -> v and returns its id.
-func (f *flowNetwork) addArc(u, v, capacity, cost int) int {
-	id := len(f.to)
-	f.to = append(f.to, v, u)
-	f.cap = append(f.cap, capacity, 0)
-	f.cost = append(f.cost, cost, -cost)
-	f.next = append(f.next, f.head[u], f.head[v])
-	f.orig = append(f.orig, capacity, 0)
-	f.head[u] = id
-	f.head[v] = id + 1
-	return id
-}
-
-// flow is the flow on the forward arc id.
-func (f *flowNetwork) flow(id int) int { return f.orig[id] - f.cap[id] }
-
-// minCostFlow sends up to want units from s to t at minimum cost by
-// successive shortest paths, Dijkstra on potential-reduced costs. It returns
-// the units sent.
-func (f *flowNetwork) minCostFlow(s, t, want int) int {
-	n := len(f.head)
-	pot := make([]int, n) // all costs start non-negative
-	dist := make([]int, n)
-	prevArc := make([]int, n)
-	sent := 0
-	for sent < want {
-		for i := range dist {
-			dist[i] = math.MaxInt
-			prevArc[i] = -1
-		}
-		dist[s] = 0
-		pq := &flowPQ{{node: s}}
-		for pq.Len() > 0 {
-			it := heap.Pop(pq).(flowItem)
-			u := it.node
-			if it.dist > dist[u] {
-				continue
-			}
-			for a := f.head[u]; a >= 0; a = f.next[a] {
-				if f.cap[a] == 0 {
-					continue
-				}
-				v := f.to[a]
-				nd := dist[u] + f.cost[a] + pot[u] - pot[v]
-				if nd < dist[v] {
-					dist[v] = nd
-					prevArc[v] = a
-					heap.Push(pq, flowItem{node: v, dist: nd})
-				}
-			}
-		}
-		if dist[t] == math.MaxInt {
-			break
-		}
-		for v := range n {
-			if dist[v] != math.MaxInt {
-				pot[v] += dist[v]
-			}
-		}
-		push := want - sent
-		for v := t; v != s; v = f.to[prevArc[v]^1] {
-			push = min(push, f.cap[prevArc[v]])
-		}
-		for v := t; v != s; v = f.to[prevArc[v]^1] {
-			f.cap[prevArc[v]] -= push
-			f.cap[prevArc[v]^1] += push
-		}
-		sent += push
-	}
-	return sent
-}
-
-type flowItem struct{ node, dist int }
-
-type flowPQ []flowItem
-
-func (pq flowPQ) Len() int           { return len(pq) }
-func (pq flowPQ) Less(i, j int) bool { return pq[i].dist < pq[j].dist }
-func (pq flowPQ) Swap(i, j int)      { pq[i], pq[j] = pq[j], pq[i] }
-func (pq *flowPQ) Push(x any)        { *pq = append(*pq, x.(flowItem)) }
-func (pq *flowPQ) Pop() any {
-	old := *pq
-	it := old[len(old)-1]
-	*pq = old[:len(old)-1]
-	return it
 }
 
 // ShortestClosedEdgeCover finds a shortest closed walk from start through
