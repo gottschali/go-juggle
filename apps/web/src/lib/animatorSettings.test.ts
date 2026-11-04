@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   ANIMATOR_DEFAULTS,
+  fromTrickAnimation,
+  toTrickAnimation,
   patternAnimatorHref,
   presetsFor,
   readAnimatorSettings,
@@ -46,5 +48,34 @@ describe('withPreset', () => {
 
   it('keeps them for a preset that brings none', () => {
     expect(withPreset({ ...ANIMATOR_DEFAULTS, tempo: 5 }, 'reverse').tempo).toBe(5)
+  })
+})
+
+describe("a trick's stored animation", () => {
+  it('reads nothing stored as the defaults', () => {
+    expect(fromTrickAnimation(null)).toEqual(ANIMATOR_DEFAULTS)
+    expect(toTrickAnimation(ANIMATOR_DEFAULTS)).toBeNull()
+  })
+
+  it('takes a preset with the dwell and tempo it comes with', () => {
+    expect(fromTrickAnimation({ preset: 'factory' })).toEqual(
+      withPreset(ANIMATOR_DEFAULTS, 'factory'),
+    )
+  })
+
+  it('stores only what differs from the preset', () => {
+    expect(toTrickAnimation(withPreset(ANIMATOR_DEFAULTS, 'factory'))).toEqual({
+      preset: 'factory',
+    })
+    const clubs = { ...withPreset(ANIMATOR_DEFAULTS, 'factory'), prop: 'club' as const, speed: 1 }
+    expect(toTrickAnimation(clubs)).toEqual({ preset: 'factory', prop: 'club', speed: 1 })
+    expect(fromTrickAnimation(toTrickAnimation(clubs))).toEqual(clubs)
+  })
+
+  it('leaves a preset the animator no longer has at the default', () => {
+    expect(fromTrickAnimation({ preset: 'gone', prop: 'ring' })).toEqual({
+      ...ANIMATOR_DEFAULTS,
+      prop: 'ring',
+    })
   })
 })

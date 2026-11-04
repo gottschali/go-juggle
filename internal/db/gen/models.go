@@ -918,6 +918,7 @@ type Trick struct {
 	UpdatedBy   pgtype.UUID        `json:"updated_by"`
 	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
 	DeletedBy   pgtype.UUID        `json:"deleted_by"`
+	Animation   []byte             `json:"animation"`
 }
 
 type TrickLink struct {

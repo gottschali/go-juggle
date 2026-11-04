@@ -9,6 +9,7 @@ import {
   sampleFrame,
   STILL_SECONDS,
   type PreviewModel,
+  type PreviewMotion,
 } from '../lib/patternPreview'
 
 // Previews redraw at most this often: small dots move smoothly enough at
@@ -81,18 +82,21 @@ if (typeof document !== 'undefined') {
 export function PatternPreview({
   pattern,
   heights,
+  motion,
   size = 56,
 }: {
   pattern: string
   /** The pattern's throw heights, when known: skips parsing it (and the wasm module). */
   heights?: number[]
+  /** How the hands move and how fast, e.g. a trick's own animation; the animator's defaults if left out. */
+  motion?: PreviewMotion
   size?: number
 }) {
   const { ref, entry } = useIntersection<HTMLDivElement>({ rootMargin: '64px' })
   const visible = entry?.isIntersecting ?? false
   const reducedMotion = useReducedMotion()
   const { data: model } = useQuery({
-    ...(heights ? previewQueries.heights(heights) : previewQueries.model(pattern)),
+    ...(heights ? previewQueries.heights(heights) : previewQueries.model(pattern, motion)),
     enabled: visible,
   })
   const svgRef = useRef<SVGSVGElement>(null)
@@ -152,10 +156,12 @@ export function PatternPreview({
  */
 export function WithPatternPreview({
   pattern,
+  motion,
   size = 112,
   children,
 }: {
   pattern: string | null
+  motion?: PreviewMotion
   size?: number
   children: ReactNode
 }) {
@@ -166,7 +172,7 @@ export function WithPatternPreview({
       align={{ base: 'center', sm: 'flex-start' }}
       gap="sm"
     >
-      <PatternPreview pattern={pattern} size={size} />
+      <PatternPreview pattern={pattern} motion={motion} size={size} />
       <Box w="100%" miw={0} style={{ flex: 1 }}>
         {children}
       </Box>

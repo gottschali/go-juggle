@@ -87,6 +87,19 @@ func (f *fakeTricks) Rename(_ context.Context, _, id pgtype.UUID, name string) (
 	return dbgen.Trick{ID: id}, f.err
 }
 
+func (f *fakeTricks) SetAnimation(_ context.Context, _, id pgtype.UUID, a *service.TrickAnimation) (dbgen.Trick, error) {
+	preset := "-"
+	if a != nil {
+		preset = text(a.Preset)
+	}
+	f.record("SetAnimation", id, preset)
+	raw, err := service.EncodeAnimation(a)
+	if err != nil {
+		return dbgen.Trick{}, err
+	}
+	return dbgen.Trick{ID: id, Animation: raw}, f.err
+}
+
 func (f *fakeTricks) Update(_ context.Context, _, id pgtype.UUID, fields service.TrickFields) (dbgen.Trick, error) {
 	f.record("Update", id, text(fields.Name), fields.Siteswap)
 	return dbgen.Trick{ID: id}, f.err
@@ -232,6 +245,20 @@ func TestTrickRoutes(t *testing.T) {
 		{routeCase: routeCase{name: "a private trick signed out", method: get, path: trick, noAuth: true, status: http.StatusNotFound,
 			calls: []string{"GetReadable false " + testTrick}}, err: service.ErrNotFound},
 		{routeCase: routeCase{name: "a trick id that is not a uuid", method: get, path: "/tricks/up-next", status: http.StatusUnprocessableEntity, problem: "path.id"}},
+		{routeCase: routeCase{name: "setting how a trick is animated", method: http.MethodPut, path: trick + "/animation",
+			body: map[string]any{"preset": "millsmess", "prop": "club"}, status: http.StatusOK, calls: []string{"SetAnimation " + testTrick + " millsmess"}}},
+		{routeCase: routeCase{name: "an animation with no settings", method: http.MethodPut, path: trick + "/animation",
+			body: map[string]any{}, status: http.StatusOK, calls: []string{"SetAnimation " + testTrick + " -"}}},
+		{routeCase: routeCase{name: "an animation too fast", method: http.MethodPut, path: trick + "/animation",
+			body: map[string]any{"tempo": 9}, status: http.StatusUnprocessableEntity, problem: "body.tempo"}},
+		{routeCase: routeCase{name: "an animation of unknown props", method: http.MethodPut, path: trick + "/animation",
+			body: map[string]any{"prop": "chainsaw"}, status: http.StatusUnprocessableEntity, problem: "body.prop"}},
+		{routeCase: routeCase{name: "an animation preset that is no key", method: http.MethodPut, path: trick + "/animation",
+			body: map[string]any{"preset": "Mills Mess"}, status: http.StatusUnprocessableEntity, problem: "body.preset"}},
+		{routeCase: routeCase{name: "animating someone else's trick", method: http.MethodPut, path: trick + "/animation",
+			body: map[string]any{"preset": "cascade"}, status: http.StatusForbidden, calls: []string{"SetAnimation " + testTrick + " cascade"}}, err: service.ErrForbidden},
+		{routeCase: routeCase{name: "back to the default animation", method: http.MethodDelete, path: trick + "/animation",
+			status: http.StatusOK, calls: []string{"SetAnimation " + testTrick + " -"}}},
 		{routeCase: routeCase{name: "renaming", method: http.MethodPatch, path: trick, body: map[string]any{"name": "Box"},
 			status: http.StatusOK, calls: []string{"Rename " + testTrick + " Box"}}},
 		{routeCase: routeCase{name: "renaming to nothing", method: http.MethodPatch, path: trick, body: map[string]any{"name": ""},
@@ -346,4 +373,15 @@ func TestReferenceDirections(t *testing.T) {
 func TestTrickDescriptionBlankIsNone(t *testing.T) {
 	assert.Nil(t, TrickInput{Description: new("  \n")}.fields().Description)
 	assert.Equal(t, "slow", *TrickInput{Description: new("slow")}.fields().Description)
+}
+
+// TestTrickAnimationOnTheWire checks a trick's stored animation reaches its
+// body, and that a trick without one has none (the animator's defaults).
+func TestTrickAnimationOnTheWire(t *testing.T) {
+	raw, err := service.EncodeAnimation(&service.TrickAnimation{Preset: new("millsmess")})
+	require.NoError(t, err)
+	body := toTrickBody(service.TrickView{Trick: dbgen.Trick{Animation: raw}}, testUser)
+	require.NotNil(t, body.Animation)
+	assert.Equal(t, "millsmess", *body.Animation.Preset)
+	assert.Nil(t, toTrickBody(service.TrickView{}, testUser).Animation)
 }

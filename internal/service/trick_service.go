@@ -39,6 +39,9 @@ var (
 	ErrReferenceExists = errors.New("the trick already refers to that one this way")
 	// ErrSelfReference is returned for a trick referring to itself.
 	ErrSelfReference = errors.New("a trick cannot refer to itself")
+
+	// ErrInvalidAnimation is animation settings out of the animator's bounds.
+	ErrInvalidAnimation = errors.New("invalid animation settings")
 )
 
 // TxBeginner starts a transaction. *pgxpool.Pool implements it.
@@ -315,7 +318,9 @@ func (s *TrickService) Delete(ctx context.Context, owner, id pgtype.UUID) error 
 }
 
 // Fork copies a trick user can read into user's own library as newID:
-// name, siteswap, metadata, and links. References are deliberately left
+// name, siteswap, metadata, animation, and links. Which of a trick's
+// columns a fork copies is decided per column, in trick_service_test.go's
+// forkColumns, which fails on a new column until it is decided. References are deliberately left
 // behind: they point at the original's neighbours, which user doesn't own,
 // and a half-copied graph is worse than none. A user can copy their own
 // trick too; when the name is taken (always, then) the copy is called
@@ -346,6 +351,7 @@ func (s *TrickService) Fork(ctx context.Context, user, id, newID pgtype.UUID) (d
 			NumProps:    src.NumProps,
 			CreatedAt:   now,
 			CreatedBy:   user,
+			Animation:   src.Animation,
 		})
 		if err != nil {
 			return fmt.Errorf("trick: fork: %w", err)

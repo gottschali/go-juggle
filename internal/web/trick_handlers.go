@@ -13,17 +13,18 @@ import (
 )
 
 type trickBody struct {
-	ID          ID            `json:"id"`
-	Name        *string       `json:"name"`
-	Siteswap    *string       `json:"siteswap" doc:"Siteswap notation, if the trick is linked to one"`
-	Description *string       `json:"description"`
-	Difficulty  *int16        `json:"difficulty" doc:"Published difficulty, 1-10"`
-	NumProps    *int16        `json:"numProps"`
-	Props       *int16        `json:"props" doc:"How many props the trick takes: numProps if set, else its siteswap's prop count"`
-	Owned       bool          `json:"owned" doc:"Whether the current user owns, and so can edit, this trick"`
-	CreatedAt   Time          `json:"createdAt"`
-	UpdatedAt   Time          `json:"updatedAt"`
-	Pattern     *trickPattern `json:"pattern,omitempty" doc:"What the trick's siteswap is like, for filtering; absent without a siteswap"`
+	ID          ID                      `json:"id"`
+	Name        *string                 `json:"name"`
+	Siteswap    *string                 `json:"siteswap" doc:"Siteswap notation, if the trick is linked to one"`
+	Description *string                 `json:"description"`
+	Difficulty  *int16                  `json:"difficulty" doc:"Published difficulty, 1-10"`
+	NumProps    *int16                  `json:"numProps"`
+	Props       *int16                  `json:"props" doc:"How many props the trick takes: numProps if set, else its siteswap's prop count"`
+	Owned       bool                    `json:"owned" doc:"Whether the current user owns, and so can edit, this trick"`
+	CreatedAt   Time                    `json:"createdAt"`
+	UpdatedAt   Time                    `json:"updatedAt"`
+	Pattern     *trickPattern           `json:"pattern,omitempty" doc:"What the trick's siteswap is like, for filtering; absent without a siteswap"`
+	Animation   *service.TrickAnimation `json:"animation,omitempty" doc:"How the trick is animated; absent for the animator's defaults"`
 }
 
 // trickPattern is service.SiteswapFacts on the wire.
@@ -104,6 +105,7 @@ func toTrickBody(t service.TrickView, viewer pgtype.UUID) trickBody {
 		CreatedAt:   Time(t.CreatedAt),
 		UpdatedAt:   Time(t.UpdatedAt),
 		Pattern:     toTrickPattern(t.Pattern),
+		Animation:   service.DecodeAnimation(t.Animation),
 	}
 }
 
@@ -163,6 +165,7 @@ type trickService interface {
 	Graph(ctx context.Context, user pgtype.UUID, everyReadable bool) (service.TrickGraph, error)
 	GetReadable(ctx context.Context, user, id pgtype.UUID) (dbgen.Trick, error)
 	Rename(ctx context.Context, owner, id pgtype.UUID, name string) (dbgen.Trick, error)
+	SetAnimation(ctx context.Context, owner, id pgtype.UUID, a *service.TrickAnimation) (dbgen.Trick, error)
 	Update(ctx context.Context, owner, id pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
 	Delete(ctx context.Context, owner, id pgtype.UUID) error
 	Merge(ctx context.Context, owner, target pgtype.UUID, sources []pgtype.UUID, f service.TrickFields) (dbgen.Trick, error)
@@ -415,6 +418,34 @@ func registerTrickRoutes(api huma.API, tricks trickService, lists trickLists, au
 	}) (*output[trickBody], error) {
 		user := currentUser(ctx)
 		trick, err := tricks.Rename(ctx, user.ID, input.ID.UUID(), input.Body.Name)
+		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "set-trick-animation",
+		Method:      http.MethodPut,
+		Path:        "/tricks/{id}/animation",
+		Summary:     "Set how a trick is animated",
+		Description: "The animator's settings for the trick; each one left out takes the animator's default, and a preset brings its own dwell and tempo.",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *struct {
+		ID   ID `path:"id"`
+		Body service.TrickAnimation
+	}) (*output[trickBody], error) {
+		user := currentUser(ctx)
+		trick, err := tricks.SetAnimation(ctx, user.ID, input.ID.UUID(), &input.Body)
+		return respondTrick(ctx, user.ID, trick, err)
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "clear-trick-animation",
+		Method:      http.MethodDelete,
+		Path:        "/tricks/{id}/animation",
+		Summary:     "Animate a trick with the animator's defaults again",
+		Middlewares: requireAuth(api, auth),
+	}, func(ctx context.Context, input *idPath) (*output[trickBody], error) {
+		user := currentUser(ctx)
+		trick, err := tricks.SetAnimation(ctx, user.ID, input.ID.UUID(), nil)
 		return respondTrick(ctx, user.ID, trick, err)
 	})
 

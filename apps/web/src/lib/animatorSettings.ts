@@ -1,6 +1,7 @@
 import { dwellBeatsToPct } from '@gojuggle/animator-core'
 import type { PropType } from '@gojuggle/animator-three'
 import { PRESETS } from '@gojuggle/animator-presets'
+import type { TrickAnimation } from '../api/types'
 
 /**
  * How a pattern is animated: the settings the Pattern Animator keeps in its
@@ -79,10 +80,14 @@ export function writeAnimatorSettings(params: URLSearchParams, s: AnimatorSettin
   sync('prop', s.prop, d.prop)
 }
 
-/** The Pattern Animator's route, opened on `pattern` with these settings. */
-export function patternAnimatorHref(pattern: string, s: AnimatorSettings): string {
+/**
+ * The Pattern Animator's route, opened on `pattern` with these settings,
+ * and for a trick, `trick`'s id: its owner can save the settings back to it.
+ */
+export function patternAnimatorHref(pattern: string, s: AnimatorSettings, trick?: string): string {
   const params = new URLSearchParams({ ss: pattern })
   writeAnimatorSettings(params, s)
+  if (trick) params.set('trick', trick)
   return `/apps/pattern-animator?${params.toString()}`
 }
 
@@ -105,4 +110,41 @@ export function withPreset(s: AnimatorSettings, preset: string): AnimatorSetting
     dwellPct: auto?.dwell !== undefined ? dwellBeatsToPct(auto.dwell) : s.dwellPct,
     tempo: auto?.tempo ?? s.tempo,
   }
+}
+
+/**
+ * A trick's stored animation (#283) as the full settings: the defaults,
+ * then its preset with the dwell and tempo that comes with, then whatever
+ * else it sets. A preset the animator no longer has is left at the default.
+ */
+export function fromTrickAnimation(stored?: TrickAnimation | null): AnimatorSettings {
+  const base =
+    stored?.preset && stored.preset in PRESETS
+      ? withPreset(ANIMATOR_DEFAULTS, stored.preset)
+      : ANIMATOR_DEFAULTS
+  return {
+    ...base,
+    dwellPct: stored?.dwellPct ?? base.dwellPct,
+    tempo: stored?.tempo ?? base.tempo,
+    speed: stored?.speed ?? base.speed,
+    prop: stored?.prop ?? base.prop,
+  }
+}
+
+/**
+ * The settings as a trick stores them: only what differs from what the
+ * preset brings, so a preset's own dwell and tempo stay its to change, and
+ * null for the defaults.
+ */
+export function toTrickAnimation(s: AnimatorSettings): TrickAnimation | null {
+  const base = fromTrickAnimation({ preset: s.preset })
+  const out: TrickAnimation = {}
+  if (s.preset !== ANIMATOR_DEFAULTS.preset) out.preset = s.preset
+  if (Math.round(s.dwellPct) !== Math.round(base.dwellPct)) out.dwellPct = Math.round(s.dwellPct)
+  if (Math.round(s.tempo * 10) !== Math.round(base.tempo * 10))
+    out.tempo = Math.round(s.tempo * 10) / 10
+  if (Math.round(s.speed * 100) !== Math.round(base.speed * 100))
+    out.speed = Math.round(s.speed * 100) / 100
+  if (s.prop !== base.prop) out.prop = s.prop
+  return Object.keys(out).length > 0 ? out : null
 }

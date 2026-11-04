@@ -143,6 +143,8 @@ export type LadderThrow = Schemas['Flight']
 /** One beat of a pattern, as the reel, the metronome and the card builder read it. */
 export type BeatToken = Schemas['BeatToken']
 export type Trick = Schemas['TrickBody']
+/** How a trick is animated: any of the animator's settings, the rest at their defaults. */
+export type TrickAnimation = Schemas['TrickAnimation']
 /** What a trick's siteswap is like, from the server's siteswap catalog. */
 export type TrickPattern = Schemas['TrickPattern']
 /** What a practice session's suggestions keep to (#147); lib/trickConstraints.ts reads it. */

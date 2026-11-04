@@ -1,9 +1,9 @@
 -- name: CreateTrick :one
 INSERT INTO tricks (
     id, owner_id, name, siteswap_id, description, difficulty, num_props,
-    created_at, created_by, updated_at, updated_by
+    created_at, created_by, updated_at, updated_by, animation
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $9)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $9, sqlc.narg(animation))
 RETURNING *;
 
 -- name: GetTrick :one
@@ -61,6 +61,16 @@ SET name = $2, siteswap_id = $3, description = $4, difficulty = $5, num_props = 
     updated_at = $7, updated_by = $8
 WHERE id = $1 AND deleted_at IS NULL
 RETURNING *;
+
+-- name: SetTrickAnimation :one
+-- Sets how a trick is animated; NULL goes back to the defaults.
+UPDATE tricks SET animation = sqlc.narg(animation), updated_at = $2, updated_by = $3
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING *;
+
+-- name: SetBuiltinTrickAnimation :exec
+-- Brings a built-in trick's animation in line with its data.
+UPDATE tricks SET animation = sqlc.narg(animation) WHERE id = $1;
 
 -- name: SoftDeleteTrick :exec
 UPDATE tricks SET deleted_at = $2, deleted_by = $3, updated_at = $2, updated_by = $3 WHERE id = $1;

@@ -17,6 +17,7 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
+- **Tricks keep their own animation.** Open a trick in the Pattern Animator from its page, set it up (balls, rings or clubs, the hand movement, tempo, dwell, speed) and save it to the trick: its page then animates it that way, and a copy of the trick keeps it. The Library of Juggling tricks come with their hand movements, so Mills Mess, the windmill, Boston Mess and the cascade no longer look alike although all are a 3.
 - **Animator settings on the info page.** Our animator under Animate now lets you pick balls, rings or clubs, the hand movement, the tempo, the dwell and the playback speed, and a button in its corner opens the pattern in the full Pattern Animator with those settings.
 - **Open a pattern on other sites.** The Open in menu at the top of a siteswap's info page opens the pattern in passist or Juggling Lab, searches Juggling Records for it, or looks it up in the Juggle Wiki. passist's and Juggling Lab's animations are no longer embedded on the page.
 - **Link previews for patterns.** Paste a siteswap's info page address into a chat app and its preview shows the pattern: its throws as arcs, the props partway through, and its notation and name.

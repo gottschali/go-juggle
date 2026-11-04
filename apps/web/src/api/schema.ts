@@ -1610,6 +1610,27 @@ export interface paths {
         patch: operations["rename-trick"];
         trace?: never;
     };
+    "/tricks/{id}/animation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set how a trick is animated
+         * @description The animator's settings for the trick; each one left out takes the animator's default, and a preset brings its own dwell and tempo.
+         */
+        put: operations["set-trick-animation"];
+        post?: never;
+        /** Animate a trick with the animator's defaults again */
+        delete: operations["clear-trick-animation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tricks/{id}/copy": {
         parameters: {
             query?: never;
@@ -4329,6 +4350,36 @@ export interface components {
             /** Format: uuid */
             trickId: string | null;
         };
+        TrickAnimation: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example /api/v1/schemas/TrickAnimation.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: double
+             * @description How long a hand holds a prop, 0-100% of what the animator supports
+             */
+            dwellPct?: number;
+            /** @description Key of the animator's hand movement preset, e.g. millsmess */
+            preset?: string;
+            /**
+             * @description The props' shape
+             * @enum {string}
+             */
+            prop?: "ball" | "ring" | "club" | "teapot";
+            /**
+             * Format: double
+             * @description Playback speed, independent of the pace
+             */
+            speed?: number;
+            /**
+             * Format: double
+             * @description Juggling pace in beats per second
+             */
+            tempo?: number;
+        };
         TrickBody: {
             /**
              * Format: uri
@@ -4336,6 +4387,8 @@ export interface components {
              * @example /api/v1/schemas/TrickBody.json
              */
             readonly $schema?: string;
+            /** @description How the trick is animated; absent for the animator's defaults */
+            animation?: components["schemas"]["TrickAnimation"];
             /** Format: date-time */
             createdAt: string;
             description: string | null;
@@ -8861,6 +8914,72 @@ export interface operations {
                 "application/json": components["schemas"]["RenameTrickRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-trick-animation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrickAnimation"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrickBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "clear-trick-animation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

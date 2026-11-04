@@ -1,0 +1,74 @@
+{
+  "note": "How the Library of Juggling tricks are animated: a trick's slug (libraryofjuggling.json) and its animation settings (service.TrickAnimation). A preset brings its own dwell and tempo. Checked by apps/web/src/lib/builtinAnimations.test.ts.",
+  "tricks": {
+    "3balltricks/BostonMess": {
+      "preset": "bostonmess"
+    },
+    "3balltricks/Box": {
+      "preset": "seesawbox"
+    },
+    "3balltricks/Burke'sBarrage": {
+      "preset": "burkes"
+    },
+    "3balltricks/Columns": {
+      "preset": "columns3"
+    },
+    "3balltricks/CrossedArmReverseCascade": {
+      "preset": "crossedarms"
+    },
+    "3balltricks/Half-Mess": {
+      "preset": "halfmess"
+    },
+    "3balltricks/Half-Shower": {
+      "preset": "halfshower"
+    },
+    "3balltricks/JugglersTennis": {
+      "preset": "tennis"
+    },
+    "3balltricks/Luke'sShuffle": {
+      "preset": "lukesshuffle"
+    },
+    "3balltricks/MillsMess": {
+      "preset": "millsmess"
+    },
+    "3balltricks/Oy-Oy": {
+      "preset": "oyoy"
+    },
+    "3balltricks/ReverseCascade": {
+      "preset": "reverse"
+    },
+    "3balltricks/ReverseMillsMess": {
+      "preset": "reversemills"
+    },
+    "3balltricks/Windmill": {
+      "preset": "windmill"
+    },
+    "3balltricks/Yo-Yo": {
+      "preset": "yoyo"
+    },
+    "4balltricks/534MillsMess": {
+      "preset": "millsmess534"
+    },
+    "4balltricks/FourBallBox": {
+      "preset": "box4c"
+    },
+    "4balltricks/FourBallMillsMess": {
+      "preset": "millsmess4"
+    },
+    "4balltricks/FourBallStackedBox": {
+      "preset": "box4b"
+    },
+    "4balltricks/Pistons": {
+      "preset": "columns"
+    },
+    "4balltricks/ReverseFountain": {
+      "preset": "reverse4"
+    },
+    "4balltricks/ReverseSynchFountain": {
+      "preset": "reversesync4"
+    },
+    "5balltricks/FiveBallReverseCascade": {
+      "preset": "reverse5"
+    }
+  }
+}

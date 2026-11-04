@@ -5,6 +5,7 @@ import {
   lcm,
   sampleTrack,
   simInputFromLadder,
+  type Preset,
   type Sim,
   type SimInput,
 } from '@gojuggle/animator-core'
@@ -12,17 +13,21 @@ import { PRESETS } from '@gojuggle/animator-presets'
 import { queryOptions } from '@tanstack/react-query'
 import { fetchLadder, fetchSiteswapInfo } from '../api/siteswap'
 import type { SiteswapInfo } from '../api/types'
-import { ANIMATOR_DEFAULTS } from './animatorSettings'
+import { ANIMATOR_DEFAULTS, type AnimatorSettings } from './animatorSettings'
 
 // The card preview's take on the pattern animator: animator-core's sim,
 // sampled into a flat 2D view (left-right and height) instead of a three.js
 // scene, so a page of cards can each show one. The animator's default
 // choreography, dwell and tempo (ANIMATOR_DEFAULTS), so a preview moves like
 // the pattern does there.
-const PRESET = PRESETS[ANIMATOR_DEFAULTS.preset]
-const DWELL_BEATS = dwellPctToBeats(ANIMATOR_DEFAULTS.dwellPct)
-const TEMPO = ANIMATOR_DEFAULTS.tempo
-const BEAT_DUR = 1 / TEMPO
+/** What a preview takes of the animator's settings: how the hands move, and how fast. */
+export type PreviewMotion = Pick<AnimatorSettings, 'preset' | 'dwellPct' | 'tempo'>
+
+const DEFAULT_MOTION: PreviewMotion = ANIMATOR_DEFAULTS
+
+/** A motion as a query key: the one preview per pattern and motion. */
+const motionKey = ({ preset, dwellPct, tempo }: PreviewMotion) =>
+  `${preset}/${Math.round(dwellPct)}/${Math.round(tempo * 10) / 10}`
 
 // Samples a beat when looking for how low and how wide the pattern goes,
 // and the slack (cm) for an extreme that falls between two samples.
@@ -52,6 +57,10 @@ export interface PreviewModel {
   ballR: number
   /** Each ball's site orbit, for its color. */
   orbits: number[]
+  /** The pace it was built at (beats/s), which it plays back at. */
+  tempo: number
+  /** The hand movement, for a hand that never throws. */
+  preset: Preset
 }
 
 /**
@@ -144,14 +153,20 @@ export const isAnimatable = (info: SiteswapInfo): boolean => info.valid && info.
  * (common in 645 or 975 at this tempo) is a few centimetres, not a pixel, in
  * a preview.
  */
-export function buildPreview(input: SimInput): PreviewModel | null {
+export function buildPreview(
+  input: SimInput,
+  motion: PreviewMotion = DEFAULT_MOTION,
+): PreviewModel | null {
   const n = input.period
   if (input.throws.length === 0) return null
+  const preset = PRESETS[motion.preset] ?? PRESETS[ANIMATOR_DEFAULTS.preset]
+  const { tempo } = motion
+  const beatDur = 1 / tempo
   const { sim, warnings } = buildSim(input, {
-    dwellBeats: DWELL_BEATS,
-    choreo: PRESET.fn,
-    choreoPeriod: PRESET.period,
-    tempo: TEMPO,
+    dwellBeats: dwellPctToBeats(motion.dwellPct),
+    choreo: preset.fn,
+    choreoPeriod: preset.period,
+    tempo,
   })
   if (warnings.some((w) => w.kind === 'reach')) return null
   if (sim.balls.length === 0) return null
@@ -162,7 +177,7 @@ export function buildPreview(input: SimInput): PreviewModel | null {
   for (const segs of sim.ballSegs) {
     for (const seg of segs) {
       if (seg.kind !== 'flight') continue
-      const T = (seg.t1 - seg.t0) * BEAT_DUR
+      const T = (seg.t1 - seg.t0) * beatDur
       const v = (seg.p1[2] - seg.p0[2]) / T + (G * T) / 2
       top = Math.max(top, seg.p0[2] + (v > 0 ? (v * v) / (2 * G) : 0), seg.p1[2])
     }
@@ -175,7 +190,7 @@ export function buildPreview(input: SimInput): PreviewModel | null {
   for (const segs of [...sim.ballSegs, ...sim.handSegs]) {
     if (segs.length === 0) continue
     for (let k = 0; k < 2 * n * SAMPLES_PER_BEAT; k++) {
-      const p = sampleTrack(segs, sim.loop.start + k / SAMPLES_PER_BEAT, BEAT_DUR)
+      const p = sampleTrack(segs, sim.loop.start + k / SAMPLES_PER_BEAT, beatDur)
       low = Math.min(low, p[2])
       side = Math.max(side, Math.abs(p[0]))
     }
@@ -197,6 +212,8 @@ export function buildPreview(input: SimInput): PreviewModel | null {
     view: { x: -size / 2, y: -(bottom + size), size },
     ballR,
     orbits: sim.balls.map((b) => b.orbit),
+    tempo,
+    preset,
   }
 }
 
@@ -215,7 +232,7 @@ export function orbitPaths(model: PreviewModel, samplesPerBeat = 12): [number, n
     const n = Math.ceil(loop.len * samplesPerBeat)
     paths.push(
       Array.from({ length: n + 1 }, (_, k) => {
-        const p = sampleTrack(ballSegs[i], loop.start + (k / n) * loop.len, BEAT_DUR)
+        const p = sampleTrack(ballSegs[i], loop.start + (k / n) * loop.len, 1 / model.tempo)
         return [p[0], -p[2]]
       }),
     )
@@ -224,7 +241,7 @@ export function orbitPaths(model: PreviewModel, samplesPerBeat = 12): [number, n
 }
 
 /** How long the sim's seamless loop lasts, in seconds. */
-export const loopSeconds = (model: PreviewModel) => model.sim.loop.len / TEMPO
+export const loopSeconds = (model: PreviewModel) => model.sim.loop.len / model.tempo
 
 /**
  * Writes the balls' and then the two hands' (x, y) view positions at
@@ -233,16 +250,18 @@ export const loopSeconds = (model: PreviewModel) => model.sim.loop.len / TEMPO
  */
 export function sampleFrame(model: PreviewModel, seconds: number, out: Float64Array) {
   const { loop, ballSegs, handSegs } = model.sim
-  const tB = loop.start + ((((seconds * TEMPO) % loop.len) + loop.len) % loop.len)
+  const { tempo, preset } = model
+  const beatDur = 1 / tempo
+  const tB = loop.start + ((((seconds * tempo) % loop.len) + loop.len) % loop.len)
   let i = 0
   for (const segs of ballSegs) {
-    const p = sampleTrack(segs, tB, BEAT_DUR)
+    const p = sampleTrack(segs, tB, beatDur)
     out[i++] = p[0]
     out[i++] = -p[2]
   }
   for (const [hand, segs] of handSegs.entries()) {
     // A hand that never throws (one of 4000's) waits at its catch point.
-    const p = segs.length > 0 ? sampleTrack(segs, tB, BEAT_DUR) : PRESET.fn(hand, 0).cat
+    const p = segs.length > 0 ? sampleTrack(segs, tB, beatDur) : preset.fn(hand, 0).cat
     out[i++] = p[0]
     out[i++] = -p[2]
   }
@@ -280,23 +299,28 @@ function inTurn<T>(build: () => T): Promise<T> {
   })
 }
 
-export async function fetchPreview(pattern: string): Promise<PreviewModel | null> {
+export async function fetchPreview(
+  pattern: string,
+  motion: PreviewMotion = DEFAULT_MOTION,
+): Promise<PreviewModel | null> {
   const info = await fetchSiteswapInfo(pattern)
   if (!isAnimatable(info)) return null
   const ladder = await fetchLadder(pattern, 'full')
-  return inTurn(() => buildPreview(simInputFromLadder(ladder)))
+  return inTurn(() => buildPreview(simInputFromLadder(ladder), motion))
 }
 
 export const previewQueries = {
   all: () => ['pattern-preview'] as const,
   /**
-   * A pattern's card preview, or null when it has none. Built once: the sim
-   * does not go stale, and it is compared by reference rather than walked.
+   * A pattern's card preview, or null when it has none, moving as `motion`
+   * says (a trick's own animation) or with the animator's defaults. Built
+   * once: the sim does not go stale, and it is compared by reference rather
+   * than walked.
    */
-  model: (pattern: string) =>
+  model: (pattern: string, motion: PreviewMotion = DEFAULT_MOTION) =>
     queryOptions({
-      queryKey: [...previewQueries.all(), pattern],
-      queryFn: () => fetchPreview(pattern),
+      queryKey: [...previewQueries.all(), pattern, motionKey(motion)],
+      queryFn: () => fetchPreview(pattern, motion),
       staleTime: Infinity,
       structuralSharing: false,
     }),

@@ -16,6 +16,7 @@ import type {
   Tag,
   TagAssignment,
   Trick,
+  TrickAnimation,
   TrickGroup,
   TrickList,
   User,
@@ -546,6 +547,10 @@ export const mswHandlers = [
   http.get(api('tricks'), () => HttpResponse.json([trick531, cascade, trick441, millsMess])),
   http.get(api('tricks/duplicates'), () => HttpResponse.json([duplicateGroup])),
   http.post(api('tricks/:id/merge'), () => HttpResponse.json(duplicateGroup.tricks[0])),
+  http.put<never, TrickAnimation>(api('tricks/:id/animation'), async ({ request }) =>
+    HttpResponse.json({ ...millsMess, animation: await request.json() }),
+  ),
+  http.delete(api('tricks/:id/animation'), () => HttpResponse.json(millsMess)),
   http.post<never, Partial<Trick>>(api('tricks'), async ({ request }) =>
     HttpResponse.json({ ...trick531, ...(await request.json()) }),
   ),

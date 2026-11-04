@@ -1,0 +1,85 @@
+import { Anchor, Button, Group, Paper, Text } from '@mantine/core'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { setTrickAnimation, trickLabel, trickQueries } from '../api/tricks'
+import type { Trick } from '../api/types'
+import { ResetIcon, SaveIcon } from '../icons'
+import {
+  fromTrickAnimation,
+  toTrickAnimation,
+  type AnimatorSettings,
+} from '../lib/animatorSettings'
+import { trickHref } from '../lib/routes'
+import { ErrorText } from './ErrorAlert'
+
+const same = (a: AnimatorSettings, b: AnimatorSettings) =>
+  JSON.stringify(toTrickAnimation(a)) === JSON.stringify(toTrickAnimation(b))
+
+/**
+ * The Pattern Animator opened from a trick's page: which trick it animates,
+ * and for its owner, saving the animator's settings as the trick's own
+ * (how its page and preview animate it), or going back to the defaults.
+ * Someone else's trick only links back to it.
+ */
+export function TrickAnimationBar({
+  trick,
+  settings,
+}: {
+  trick: Trick
+  /** The animator's settings as they are now. */
+  settings: AnimatorSettings
+}) {
+  const queryClient = useQueryClient()
+  const save = useMutation({
+    mutationFn: (clear: boolean) =>
+      setTrickAnimation(trick.id, clear ? null : toTrickAnimation(settings)),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(trickQueries.detail(trick.id).queryKey, updated)
+      void queryClient.invalidateQueries({ queryKey: trickQueries.all() })
+    },
+  })
+  const stored = fromTrickAnimation(trick.animation)
+  const saved = same(stored, settings)
+  return (
+    <Paper radius="md" p="xs">
+      <Group justify="space-between" gap="xs">
+        <Text size="sm">
+          Animating{' '}
+          <Anchor component={Link} to={trickHref(trick.id)}>
+            {trickLabel(trick)}
+          </Anchor>
+          {trick.owned
+            ? saved
+              ? ': these are its settings.'
+              : ': save these settings so its page animates it this way.'
+            : '.'}
+        </Text>
+        {trick.owned ? (
+          <Group gap="xs">
+            {trick.animation ? (
+              <Button
+                size="xs"
+                variant="subtle"
+                leftSection={<ResetIcon size={14} />}
+                loading={save.isPending && save.variables}
+                onClick={() => save.mutate(true)}
+              >
+                Use the defaults
+              </Button>
+            ) : null}
+            <Button
+              size="xs"
+              leftSection={<SaveIcon size={14} />}
+              disabled={saved}
+              loading={save.isPending && !save.variables}
+              onClick={() => save.mutate(false)}
+            >
+              Save to this trick
+            </Button>
+          </Group>
+        ) : null}
+      </Group>
+      {save.error ? <ErrorText error={save.error} /> : null}
+    </Paper>
+  )
+}

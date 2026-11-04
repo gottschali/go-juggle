@@ -77,8 +77,11 @@ const UNBUDGETED_PRESETS = new Set([
   'bostonmess',
   'burkes4',
   'halfmess',
+  'lukesshuffle',
   'machine',
+  'oyoy',
   'windmill',
+  'yoyo',
 ])
 const budgetCombos = combos.filter(({ presetName }) => !UNBUDGETED_PRESETS.has(presetName))
 

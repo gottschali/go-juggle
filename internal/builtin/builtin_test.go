@@ -139,3 +139,28 @@ func TestSeedFixesBuiltinSiteswaps(t *testing.T) {
 		assert.Equal(t, want, got, "%s's siteswap = %q, want %q", name, got, want)
 	}
 }
+
+// TestSeedAnimatesBuiltinTricks checks the Library of Juggling tricks take
+// their hand movement from the data, and a reload puts back one changed
+// since.
+func TestSeedAnimatesBuiltinTricks(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.NewPool(t)
+	q := dbgen.New(pool)
+	require.NoError(t, Seed(ctx, pool, q), "Seed")
+	system := must.OK(q.GetUserByEmail(ctx, SystemEmail))(t)
+	trick := func(name string) dbgen.Trick {
+		return must.OK(q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{
+			OwnerID: system.ID, Name: Text(name),
+		}))(t, "%s", name)
+	}
+	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick("Mills Mess").Animation))
+	assert.Nil(t, trick("Cascade").Animation, "the cascade is the animator's default")
+
+	must.OK(pool.Exec(ctx, `UPDATE tricks SET animation = '{"preset": "cascade"}' WHERE name = 'Mills Mess'`))(t)
+	must.OK(pool.Exec(ctx, `UPDATE tricks SET animation = '{"preset": "windmill"}' WHERE name = 'Cascade'`))(t)
+	must.OK(pool.Exec(ctx, "DELETE FROM builtin_seed"))(t)
+	require.NoError(t, Seed(ctx, pool, q), "second Seed")
+	assert.Equal(t, &service.TrickAnimation{Preset: new("millsmess")}, service.DecodeAnimation(trick("Mills Mess").Animation))
+	assert.Nil(t, trick("Cascade").Animation, "a built-in trick the data does not animate goes back to the defaults")
+}
