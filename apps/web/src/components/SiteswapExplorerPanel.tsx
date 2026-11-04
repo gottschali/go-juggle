@@ -11,26 +11,18 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { FillIcon, OpenAsListIcon, PlayIcon, StopIcon, SwapSitesIcon } from '../icons'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
-  ballCount,
-  canonicalRotation,
-  canSwapSites,
-  deriveSteps,
-  fillGraph,
-  idOf,
-  isValidVanilla,
-  makeNode,
-  orbitsOf,
-  repeatPattern,
-  siteDistance,
-  swapSites,
-  withEdge,
-  withNode,
-  type DeriveStep,
-  type PatternGraph,
-} from '../lib/siteswapExplorer'
+  fetchDerive,
+  fetchFillPatternGraph,
+  fetchRepeatPattern,
+  fetchSiteswapInfo,
+  siteswapQueries,
+  type PatternStep,
+} from '../api/siteswap'
+import { rootGraph, withEdge, withNode, type PatternGraph } from '../lib/patternGraph'
 import { formatThrows, parseVanillaThrows } from '../lib/siteswapNotation'
 import { SiteswapDiagram, type SwapAnimation } from './SiteswapDiagram'
 import { draftLadder } from '../lib/ladderDraft'
@@ -43,7 +35,7 @@ import { Term } from './Term'
 type ViewMode = 'circle' | 'arc'
 
 interface Playback {
-  steps: DeriveStep[]
+  steps: PatternStep[]
   index: number
   playing: boolean
 }
@@ -52,44 +44,29 @@ const SWAP_ANIM_MS = 460
 const SWAP_SETTLE_MS = 560
 const REPEAT_STEP_MS = 680
 
-function rootGraph(throws: number[]): PatternGraph {
-  const canon = canonicalRotation(throws)
-  return { nodes: { [idOf(canon)]: makeNode(canon) }, edges: [] }
-}
-
-function describeStep(step: DeriveStep): string {
-  if (step.type === 'repeat') {
-    return `repeat ×${step.k}: ${formatThrows(step.before)} → ${formatThrows(step.after)}`
-  }
-  return `swap ${step.from}↔${step.to}: ${formatThrows(step.before)} → ${formatThrows(step.after)}`
+function describeStep(step: PatternStep): string {
+  if (step.type === 'repeat') return `repeat ×${step.k}: ${step.before} → ${step.after}`
+  return `swap ${step.from}↔${step.to}: ${step.before} → ${step.after}`
 }
 
 // A bare single throw (e.g. "3") is a period-1 pattern with only one site,
 // so there's nothing to swap. Expand it to a period-N pattern of N identical
 // throws instead, giving N sites around the circle.
-function expandBareThrow(throws: number[]): number[] {
-  return throws.length === 1 && throws[0] > 1 ? repeatPattern(throws, throws[0]) : throws
+function expandBareThrow(pattern: string): string {
+  const throws = parseVanillaThrows(pattern)
+  return throws?.length === 1 && throws[0] > 1 ? pattern.repeat(throws[0]) : pattern
 }
 
-/** Parses input as a valid vanilla siteswap; returns an error message otherwise. */
-function parsePattern(input: string): { throws?: number[]; error?: string } {
-  const throws = parseVanillaThrows(input)
-  if (!throws) {
-    return { error: 'Only vanilla siteswaps are supported (digits 0-9, letters a-z).' }
-  }
-  const expanded = expandBareThrow(throws)
-  if (!isValidVanilla(expanded)) {
-    return { error: `${formatThrows(expanded)} is not a valid siteswap (landing collision).` }
-  }
-  return { throws: expanded }
-}
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export default function SiteswapExplorerPanel() {
-  const initial = expandBareThrow([3])
-  const [working, setWorking] = useState<number[]>(initial)
-  const [rootThrows, setRootThrows] = useState<number[]>(initial)
+  const initial = expandBareThrow('3')
+  // The pattern on the workbench, its throws on the beats the moves left them
+  // on; currentId is the same pattern in canonical rotation, its node.
+  const [working, setWorking] = useState(initial)
+  const [rootPattern, setRootPattern] = useState(initial)
   const [graph, setGraph] = useState<PatternGraph>(() => rootGraph(initial))
-  const [currentId, setCurrentId] = useState(idOf(initial))
+  const [currentId, setCurrentId] = useState(initial)
   const [selection, setSelection] = useState<number[]>([])
   const [startInput, setStartInput] = useState('3')
   const [targetInput, setTargetInput] = useState('531')
@@ -125,9 +102,12 @@ export default function SiteswapExplorerPanel() {
     return () => cancelAnimationFrame(raf)
   }, [anim])
 
-  const period = working.length
-  const balls = ballCount(working)
-  const { orbits } = orbitsOf(working)
+  const throws = useMemo(() => parseVanillaThrows(working) ?? [], [working])
+  const period = throws.length
+  const { data: info } = useQuery({
+    ...siteswapQueries.info(working),
+    placeholderData: (previous) => previous,
+  })
   const playing = playback?.playing ?? false
 
   const pickSite = (site: number) => {
@@ -143,99 +123,112 @@ export default function SiteswapExplorerPanel() {
 
   const [from, to] = selection.length === 2 ? selection : [null, null]
   const hasPair = from !== null && to !== null
-  const distance = hasPair ? siteDistance(period, from, to) : null
-  const swapPossible = hasPair && canSwapSites(working, from, to)
-  const preview = swapPossible ? swapSites(working, from, to) : null
+  const distance = hasPair ? (((to - from) % period) + period) % period : null
+  // What swapping the two picked sites gives, or why it cannot be done.
+  const swap = useQuery({
+    ...siteswapQueries.swapSites(working, from ?? 0, to ?? 0),
+    enabled: hasPair,
+  })
+  const swapPossible = hasPair && swap.isSuccess
+  const preview = swapPossible ? swap.data : null
 
-  const applyStep = (before: string, result: number[], kind: 'swap' | 'repeat') => {
-    const canon = canonicalRotation(result)
-    const after = idOf(canon)
+  const applyStep = (step: PatternStep) => {
     setGraph((g) => ({
-      nodes: withNode(g.nodes, canon),
-      edges: withEdge(g.edges, before, after, kind),
+      nodes: withNode(g.nodes, step.after),
+      edges: withEdge(g.edges, currentId, step.after, step.type),
     }))
-    setWorking(result)
-    setCurrentId(after)
+    setWorking(step.raw)
+    setCurrentId(step.after)
     setSelection([])
   }
 
   const doSwap = () => {
-    if (!swapPossible) return
-    const fromThrows = working
-    applyStep(currentId, swapSites(working, from, to), 'swap')
-    setAnim({ from, to, fromThrows, key: `${currentId}-${from}-${to}-${Date.now()}` })
+    if (!preview || from === null || to === null) return
+    const fromPattern = working
+    applyStep(preview)
+    setAnim({
+      from,
+      to,
+      fromThrows: parseVanillaThrows(fromPattern) ?? [],
+      key: `${currentId}-${from}-${to}-${Date.now()}`,
+    })
   }
 
-  const doRepeat = (k: number) => {
-    setAnim(null)
-    applyStep(currentId, repeatPattern(working, k), 'repeat')
+  const doRepeat = async (k: number) => {
+    try {
+      const step = await fetchRepeatPattern(working, k)
+      setAnim(null)
+      applyStep(step)
+    } catch (e) {
+      setMessage(errorMessage(e))
+    }
   }
 
   const loadNode = (id: string) => {
-    const node = graph.nodes[id]
-    if (!node || playing) return
-    setWorking(node.throws)
+    if (!graph.nodes[id] || playing) return
+    setWorking(id)
     setCurrentId(id)
     setSelection([])
     setAnim(null)
   }
 
-  const setStart = () => {
-    const { throws, error } = parsePattern(startInput)
-    if (!throws) {
-      setStartError(error!)
-      return
+  const setStart = async () => {
+    const pattern = expandBareThrow(startInput.trim().toLowerCase())
+    try {
+      const startInfo = await fetchSiteswapInfo(pattern)
+      if (!startInfo.valid) {
+        setStartError(startInfo.error || `${pattern} is not a valid siteswap.`)
+        return
+      }
+      const { after } = await fetchRepeatPattern(pattern, 1)
+      setStartError('')
+      setMessage('')
+      setPlayback(null)
+      setAnim(null)
+      setRootPattern(after)
+      setGraph(rootGraph(after))
+      setWorking(after)
+      setCurrentId(after)
+      setSelection([])
+    } catch (e) {
+      setStartError(errorMessage(e))
     }
-    setStartError('')
-    setMessage('')
-    setPlayback(null)
-    setAnim(null)
-    const canon = canonicalRotation(throws)
-    setRootThrows(canon)
-    setGraph(rootGraph(canon))
-    setWorking(canon)
-    setCurrentId(idOf(canon))
-    setSelection([])
   }
 
-  const doDerive = () => {
-    const { throws, error } = parsePattern(targetInput)
-    if (!throws) {
-      setMessage(error!)
+  const doDerive = async () => {
+    const target = targetInput.trim().toLowerCase()
+    let steps: PatternStep[]
+    try {
+      steps = await fetchDerive(target, rootPattern)
+    } catch (e) {
+      setMessage(errorMessage(e))
       return
     }
-    const result = deriveSteps(throws, rootThrows)
-    if (result.error) {
-      setMessage(result.error)
-      return
-    }
-    const steps = result.steps!
     setGraph((g) => {
       let nodes = g.nodes
       let edges = g.edges
       for (const step of steps) {
         nodes = withNode(nodes, step.after)
-        edges = withEdge(edges, idOf(step.before), idOf(step.after), step.type)
+        edges = withEdge(edges, step.before, step.after, step.type)
       }
       return { nodes, edges }
     })
-    setWorking(rootThrows)
-    setCurrentId(idOf(rootThrows))
+    setWorking(rootPattern)
+    setCurrentId(rootPattern)
     setSelection([])
     setAnim(null)
-    setMessage(
-      `${formatThrows(canonicalRotation(throws))}: ${steps.length} step${steps.length !== 1 ? 's' : ''}`,
-    )
+    const goal = steps.length ? steps[steps.length - 1].after : rootPattern
+    const count = `${steps.length} step${steps.length !== 1 ? 's' : ''}`
+    setMessage(`${goal}: ${count}`)
     setPlayback({ steps, index: 0, playing: true })
     // The derivation's patterns in order, from the start to the target.
-    const path = [formatThrows(rootThrows)]
+    const path = [rootPattern]
     for (const step of steps) {
-      const p = formatThrows(canonicalRotation(step.after))
-      if (path[path.length - 1] !== p) path.push(p)
+      if (path[path.length - 1] !== step.after) path.push(step.after)
     }
     setResult({
-      title: `Derivation of ${formatThrows(canonicalRotation(throws))}`,
-      description: `From ${formatThrows(rootThrows)} in ${steps.length} step${steps.length !== 1 ? 's' : ''} of swaps and repeats, found with the Siteswap Explorer.`,
+      title: `Derivation of ${goal}`,
+      description: `From ${rootPattern} in ${count} of swaps and repeats, found with the Siteswap Explorer.`,
       patterns: path,
     })
   }
@@ -254,8 +247,8 @@ export default function SiteswapExplorerPanel() {
     const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms))
     if (step.type === 'repeat') {
       at(0, () => {
-        setWorking(step.after)
-        setCurrentId(idOf(step.after))
+        setWorking(step.raw)
+        setCurrentId(step.after)
         setSelection([])
         setAnim(null)
       })
@@ -263,7 +256,7 @@ export default function SiteswapExplorerPanel() {
     } else {
       at(0, () => {
         setWorking(step.before)
-        setCurrentId(idOf(step.before))
+        setCurrentId(step.before)
         setSelection([step.from, step.to])
         setAnim(null)
       })
@@ -271,14 +264,14 @@ export default function SiteswapExplorerPanel() {
         setAnim({
           from: step.from,
           to: step.to,
-          fromThrows: step.before,
+          fromThrows: parseVanillaThrows(step.before) ?? [],
           key: `playback-${playback.index}-${Date.now()}`,
         })
-        setWorking(swapSites(step.before, step.from, step.to))
+        setWorking(step.raw)
       })
       at(SWAP_ANIM_MS + SWAP_SETTLE_MS, () => {
         setWorking(step.after)
-        setCurrentId(idOf(step.after))
+        setCurrentId(step.after)
         setSelection([])
         setPlayback(advance)
       })
@@ -286,25 +279,32 @@ export default function SiteswapExplorerPanel() {
     return () => timers.forEach(clearTimeout)
   }, [playback?.index, playback?.playing]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const doFill = () => {
+  const doFill = async () => {
     setPlayback(null)
     setAnim(null)
-    const { graph: filled, skippedPeriods, cap } = fillGraph(graph, rootThrows)
-    setGraph(filled)
-    const patterns = Object.values(filled.nodes)
-      .sort(
-        (a, b) =>
-          a.period - b.period || formatThrows(a.throws).localeCompare(formatThrows(b.throws)),
-      )
-      .map((n) => formatThrows(n.throws))
-    setResult({
-      title: `Patterns reachable from ${formatThrows(rootThrows)}`,
-      description: `Every pattern up to period ${cap} the Siteswap Explorer reaches from ${formatThrows(rootThrows)} by swaps and repeats.`,
-      patterns,
+    let filled
+    try {
+      filled = await fetchFillPatternGraph(rootPattern, Object.keys(graph.nodes))
+    } catch (e) {
+      setMessage(errorMessage(e))
+      return
+    }
+    setGraph((g) => {
+      let nodes = g.nodes
+      let edges = g.edges
+      for (const node of filled.nodes) nodes = withNode(nodes, node)
+      for (const edge of filled.edges) edges = withEdge(edges, edge.a, edge.b, edge.kind)
+      return { nodes, edges }
     })
+    setResult({
+      title: `Patterns reachable from ${rootPattern}`,
+      description: `Every pattern up to period ${filled.cap} the Siteswap Explorer reaches from ${rootPattern} by swaps and repeats.`,
+      patterns: filled.nodes,
+    })
+    const skipped = filled.skipped_periods
     setMessage(
-      `Filled periods up to ${cap}: ${Object.keys(filled.nodes).length} patterns, ${filled.edges.length} edges` +
-        (skippedPeriods.length ? ` (skipped ${skippedPeriods.join(', ')}: too large)` : ''),
+      `Filled periods up to ${filled.cap}: ${filled.nodes.length} patterns, ${filled.edges.length} edges` +
+        (skipped.length ? ` (skipped ${skipped.join(', ')}: too large)` : ''),
     )
   }
 
@@ -322,14 +322,13 @@ export default function SiteswapExplorerPanel() {
     if (swapPossible) {
       return (
         <Text size="xs" component="span">
-          Site {from} to {to} (distance {distance}) gives{' '}
-          <Code fw={700}>{formatThrows(canonicalRotation(preview!))}</Code>
+          Site {from} to {to} (distance {distance}) gives <Code fw={700}>{preview!.after}</Code>
         </Text>
       )
     }
     return (
       <Text size="xs" c={dangerColor} component="span">
-        The throw at site {from} is {working[from!]}, too low to reach {distance} sites forward.
+        {swap.error ? errorMessage(swap.error) : null}
       </Text>
     )
   }
@@ -343,13 +342,13 @@ export default function SiteswapExplorerPanel() {
               Workbench
             </Text>
             <Code fz="xl" fw={700}>
-              {formatThrows(working)}
+              {working}
             </Code>
           </Group>
           <Group justify="space-between">
             <Text size="xs" c="dimmed" ff="monospace">
-              {balls} balls · period {period} · {orbits.length} orbit
-              {orbits.length !== 1 ? 's' : ''}
+              {info?.props} balls · period {period} · {info?.site_orbits?.length ?? 0} orbit
+              {info?.site_orbits?.length !== 1 ? 's' : ''}
             </Text>
             <SegmentedControl
               size="xs"
@@ -373,7 +372,7 @@ export default function SiteswapExplorerPanel() {
           </Group>
 
           <SiteswapDiagram
-            model={draftLadder(working)}
+            model={draftLadder(throws)}
             shape={view === 'circle' ? 'circle' : 'line'}
             hands={1}
             selection={selection}
@@ -383,7 +382,7 @@ export default function SiteswapExplorerPanel() {
           />
 
           <Group gap={6} justify="center">
-            {working.map((height, site) => (
+            {throws.map((height, site) => (
               <Button
                 key={site}
                 size="compact-md"
