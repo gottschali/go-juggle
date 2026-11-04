@@ -3,6 +3,8 @@ package siteswap
 import (
 	"fmt"
 	"strings"
+
+	"github.com/gottschali/go-juggle/pkg/graph"
 )
 
 // syncState is the landing schedule of a solo sync pattern. Its two hands
@@ -256,7 +258,7 @@ func NewSyncGraph(props int, maxHeight Height) *StateGraph {
 		}
 		from := [2]VanillaState{m & mask, m >> width}
 		fromID := syncStateFromBits(from, width).String()
-		g.g.label(fromID)
+		g.g.AddNode(fromID)
 		lefts := syncHandOptions(0, from[0].isBitSet(0), width)
 		rights := syncHandOptions(1, from[1].isBitSet(0), width)
 		for _, l := range lefts {
@@ -321,7 +323,7 @@ func syncEdgeKey(to string, t syncThrows) string {
 func (g *StateGraph) compactSync() {
 	out := newSyncStateGraph()
 	for _, from := range g.Nodes() {
-		out.g.label(from)
+		out.g.AddNode(from)
 		seen := map[string]bool{}
 		for i, to := range g.g.Neighbors(from) {
 			t := g.sync[from][i]
@@ -345,7 +347,7 @@ func syncNode(id string) GraphNode {
 }
 
 func newSyncStateGraph() *StateGraph {
-	return &StateGraph{g: NewGraph[string](), sync: map[string][]syncThrows{}}
+	return &StateGraph{g: graph.NewGraph[string](), sync: map[string][]syncThrows{}}
 }
 
 func (g *StateGraph) addSyncEdge(from, to string, t syncThrows) {

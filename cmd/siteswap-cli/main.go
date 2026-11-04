@@ -16,6 +16,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/gottschali/go-juggle/internal/siteswapsvc"
+	"github.com/gottschali/go-juggle/pkg/graph"
 	"github.com/gottschali/go-juggle/pkg/prelude"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
@@ -637,7 +638,7 @@ func runEdgeCover(_ *cobra.Command, _ []string) {
 	}
 	g := siteswap.NewFullGraph(p, h, m)
 
-	var cover siteswap.EdgeCover[string]
+	var cover graph.EdgeCover[string]
 	if coverOpen {
 		cover, err = g.ShortestOpenEdgeCover()
 	} else {
