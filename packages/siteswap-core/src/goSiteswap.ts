@@ -53,6 +53,12 @@ export interface GoSiteswapApi {
   ): RawResult | Promise<RawResult>
   /** The repeat and swap steps that lead from the root pattern to the target. */
   derive(target: string, root: string): RawResult | Promise<RawResult>
+  /** Swaps the landing sites of the throws at two beats, or fails with why not. */
+  swapSites(pattern: string, from: number, to: number): RawResult | Promise<RawResult>
+  /** The pattern juggled k times in a row. */
+  repeatPattern(pattern: string, k: number): RawResult | Promise<RawResult>
+  /** Every pattern of the root's props up to a period cap, with its swap and repeat edges; presentJson lists the patterns already known. */
+  fillPatternGraph(root: string, presentJson: string): RawResult | Promise<RawResult>
 }
 
 /**
@@ -73,6 +79,9 @@ export const GO_API_FUNCTIONS = Object.keys({
   ladder: true,
   ladderText: true,
   derive: true,
+  swapSites: true,
+  repeatPattern: true,
+  fillPatternGraph: true,
 } satisfies Record<keyof GoSiteswapApi, true>) as (keyof GoSiteswapApi)[]
 
 /**

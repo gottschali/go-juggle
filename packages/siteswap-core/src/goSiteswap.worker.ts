@@ -46,6 +46,9 @@ interface GoSiteswapApi {
     color: string,
   ): RawResult
   derive(target: string, root: string): RawResult
+  swapSites(pattern: string, from: number, to: number): RawResult
+  repeatPattern(pattern: string, k: number): RawResult
+  fillPatternGraph(root: string, presentJson: string): RawResult
 }
 
 export interface CallMessage {
