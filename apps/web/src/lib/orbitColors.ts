@@ -1,4 +1,4 @@
-import { orbitFallbackColor, orbitPalette } from '../colors'
+import { orbitPalette } from '../colors'
 
 // Orbit colours (see orbitPalette in src/colors.ts) follow light/dark mode.
 // Shared by every component that colours throws by ball orbit (the siteswap
@@ -17,18 +17,4 @@ export function orbitColor(orbitIndex: number): string {
 // callers don't conflate the two when coloring by prop.
 export function propColor(propIndex: number): string {
   return ORBIT_COLORS[propIndex % ORBIT_COLORS.length]
-}
-
-// Some consumers (the passist animation widget feeds prop colors into
-// three.js materials) cannot resolve CSS variables, so the palette entry has
-// to be flattened to the computed color value the theme currently assigns.
-export function propColorResolved(propIndex: number): string {
-  const cssVar = propColor(propIndex)
-  const name = cssVar.match(/^var\((.+)\)$/)?.[1]
-  if (name && typeof window !== 'undefined') {
-    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-    if (value) return value
-  }
-  // mantine gray-6; only reachable outside a themed DOM (tests, SSR)
-  return orbitFallbackColor
 }

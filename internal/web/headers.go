@@ -9,8 +9,6 @@ import (
 //   - script-src: the bundles, plus 'wasm-unsafe-eval' for the siteswap
 //     module the worker compiles. No inline script: the service worker is
 //     registered from registerSW.js (vite.config.ts, injectRegister).
-//   - passist.org (script, connect, img): AnimatorSlot imports passist's
-//     animation widget from there, which fetches its own textures.
 //   - style-src: Mantine writes its CSS variables into a <style> tag and
 //     React sets style attributes, so inline styles stay allowed.
 //   - img-src: OpenStreetMap tiles under the PLZ and mountain maps; data:
@@ -20,11 +18,11 @@ import (
 //     older browsers).
 var contentSecurityPolicy = strings.Join([]string{
 	"default-src 'self'",
-	"script-src 'self' 'wasm-unsafe-eval' https://passist.org",
+	"script-src 'self' 'wasm-unsafe-eval'",
 	"style-src 'self' 'unsafe-inline'",
-	"img-src 'self' data: blob: https://*.tile.openstreetmap.org https://passist.org",
+	"img-src 'self' data: blob: https://*.tile.openstreetmap.org",
 	"font-src 'self' data:",
-	"connect-src 'self' https://api3.geo.admin.ch https://passist.org",
+	"connect-src 'self' https://api3.geo.admin.ch",
 	"media-src 'self' blob:",
 	"worker-src 'self'",
 	"object-src 'none'",
