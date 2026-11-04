@@ -150,7 +150,7 @@ func TestSeedAnimatesBuiltinTricks(t *testing.T) {
 	pool := dbtest.NewPool(t)
 	q := dbgen.New(pool)
 	require.NoError(t, Seed(ctx, pool, q), "Seed")
-	system := must.OK(q.GetUserByEmail(ctx, SystemEmail))(t)
+	system := must.OK(q.GetUserByEmail(ctx, pgtype.Text{String: SystemEmail, Valid: true}))(t)
 	trick := func(name string) dbgen.Trick {
 		return must.OK(q.GetTrickByOwnerName(ctx, dbgen.GetTrickByOwnerNameParams{
 			OwnerID: system.ID, Name: Text(name),
