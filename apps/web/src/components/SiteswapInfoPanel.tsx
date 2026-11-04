@@ -21,6 +21,7 @@ import { trickLabel, trickQueries } from '../api/tricks'
 import { isLargeStateGraph, stateGraphSize } from '../lib/stateGraphSize'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { cardQueries } from '../lib/jugglingCardsSiteswap'
+import { previewQueries } from '../lib/patternPreview'
 import { isSameSiteswap, parseVanillaThrows } from '../lib/siteswapNotation'
 import { cycleProblems, isValidVanilla } from '../lib/siteswapExplorer'
 import { trickHref } from '../lib/routes'
@@ -150,7 +151,14 @@ export default function SiteswapInfoPanel() {
     ? `/apps/graph?props=${info!.props}&height=${info!.max_height}`
     : '/apps/graph'
 
-  // Concise textual preview plus a link back to this pattern's info page.
+  // A still of the pattern for the share to attach, built ahead of the click.
+  const shareImageQuery = useQuery({
+    ...previewQueries.image(patternTrimmed, info?.notation, info?.name ?? undefined),
+    enabled: !!info?.valid,
+  })
+
+  // Concise textual preview plus a link back to this pattern's info page,
+  // and the still where there is one.
   const shareContent = () => {
     const traits = [
       `${na_ize(info!.props)} props`,
@@ -165,6 +173,7 @@ export default function SiteswapInfoPanel() {
       title: `Siteswap ${info!.notation}`,
       text: `Siteswap ${info!.notation}${info!.name ? ` (${info!.name})` : ''}: ${traits.join(', ')}`,
       url: url.toString(),
+      files: shareImageQuery.data ? [shareImageQuery.data] : undefined,
     }
   }
 

@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import {
   buildSim,
   choreoFromEvents,
+  dwellPctToBeats,
   lcm,
   type EventChoreo,
   type Vec3,
@@ -22,7 +23,6 @@ import {
   type WarningMarker,
 } from '@gojuggle/animator-three'
 import { parsePatternForAnimator } from './parsePattern'
-import { dwellPctToBeats } from './dwell'
 
 /** Addresses one control point inside an EventChoreo document. */
 export interface ChoreoPointRef {

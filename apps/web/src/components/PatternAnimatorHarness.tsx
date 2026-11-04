@@ -66,7 +66,6 @@ import {
 } from '../icons'
 import {
   PatternAnimator,
-  dwellBeatsToPct,
   insertChoreoVia,
   removeChoreoVia,
   withChoreoPoint,
@@ -78,6 +77,7 @@ import {
 } from '@gojuggle/animator-react'
 import { PRESETS } from '@gojuggle/animator-presets'
 import {
+  dwellBeatsToPct,
   eventsFromChoreo,
   type EventChoreo,
   type Vec3,
@@ -95,6 +95,7 @@ import {
   type SpinSpec,
 } from '@gojuggle/animator-three'
 import { useMantineBodyColor } from '../hooks/useMantineBodyColor'
+import { readAnimatorSettings, writeAnimatorSettings } from '../lib/animatorSettings'
 import { dangerColor, neutralColor, recordingColor, warningColor } from '../colors'
 import { animatorPalette, animatorPropColors } from '../colors'
 
@@ -213,23 +214,8 @@ const pointLabel = (r: ChoreoPointRef) =>
 const deriveEditDoc = (presetKey: string): EventChoreo =>
   eventsFromChoreo(PRESETS[presetKey].fn, PRESETS[presetKey].period)
 
-// URL param defaults; params at these values are dropped from the URL
-const DEFAULTS = {
-  ss: '531',
-  preset: 'cascade',
-  dwellPct: 60,
-  tempo: 4.0,
-  speed: 0.75,
-  prop: 'ball' as PropType,
-}
-
-const isPropType = (v: string | null): v is PropType =>
-  v !== null && (PROP_TYPES as string[]).includes(v)
-
-const paramNumber = (raw: string | null, min: number, max: number, fallback: number) => {
-  const v = raw === null ? NaN : Number(raw)
-  return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
-}
+// The pattern shown when the URL names none.
+const DEFAULT_PATTERN = '531'
 
 export default function PatternAnimatorHarness() {
   const animatorRef = useRef<PatternAnimatorRef>(null)
@@ -251,24 +237,17 @@ export default function PatternAnimatorHarness() {
   }
 
   // Harness state is shareable via URL params (?ss=531&preset=factory&
-  // dwell=60&tempo=4&speed=1), for sharing a state while developing.
+  // dwell=60&tempo=4&speed=1), the format the info page's embed links here
+  // with (lib/animatorSettings).
   const [searchParams, setSearchParams] = useSearchParams()
-  const initialSs = searchParams.get('ss') ?? DEFAULTS.ss
+  const initialSs = searchParams.get('ss') ?? DEFAULT_PATTERN
+  const [initial] = useState(() => readAnimatorSettings(searchParams))
   const [ssText, setSsText] = useState(initialSs)
   const [applied, setApplied] = useState(initialSs)
-  const [preset, setPreset] = useState(() => {
-    const p = searchParams.get('preset')
-    return p !== null && p in PRESETS ? p : DEFAULTS.preset
-  })
-  const [dwellPct, setDwellPct] = useState(() =>
-    paramNumber(searchParams.get('dwell'), 0, 100, DEFAULTS.dwellPct),
-  )
-  const [tempo, setTempo] = useState(() =>
-    paramNumber(searchParams.get('tempo'), 2, 6, DEFAULTS.tempo),
-  )
-  const [speed, setSpeed] = useState(() =>
-    paramNumber(searchParams.get('speed'), 0.1, 2, DEFAULTS.speed),
-  )
+  const [preset, setPreset] = useState(initial.preset)
+  const [dwellPct, setDwellPct] = useState(initial.dwellPct)
+  const [tempo, setTempo] = useState(initial.tempo)
+  const [speed, setSpeed] = useState(initial.speed)
   const [playing, setPlaying] = useState(true)
   const [layers, setLayers] = useState<Layers>({
     props: true,
@@ -311,10 +290,7 @@ export default function PatternAnimatorHarness() {
   // shareable enum); spin styles and per-prop overrides stay in-memory. The
   // per-prop rows are driven by `propInfos`, which the animator reports for
   // the current pattern (so we show exactly one row per prop).
-  const [propType, setPropType] = useState<PropType>(() => {
-    const p = searchParams.get('prop')
-    return isPropType(p) ? p : DEFAULTS.prop
-  })
+  const [propType, setPropType] = useState<PropType>(initial.prop)
   const [ringSpin, setRingSpin] = useState<SpinSpec>({ axis: 'x', reverse: false })
   const [clubSpin, setClubSpin] = useState<SpinSpec>({ axis: 'x', reverse: false })
   const [propOverrides, setPropOverrides] = useState<Record<number, PropOverride>>({})
@@ -500,13 +476,8 @@ export default function PatternAnimatorHarness() {
           if (value === def) prev.delete(key)
           else prev.set(key, value)
         }
-        sync('ss', applied, DEFAULTS.ss)
-        sync('preset', preset, DEFAULTS.preset)
-        // slider steps can leave float residue; round before comparing/writing
-        sync('dwell', String(Math.round(dwellPct)), String(DEFAULTS.dwellPct))
-        sync('tempo', String(Math.round(tempo * 10) / 10), String(DEFAULTS.tempo))
-        sync('speed', String(Math.round(speed * 100) / 100), String(DEFAULTS.speed))
-        sync('prop', propType, DEFAULTS.prop)
+        sync('ss', applied, DEFAULT_PATTERN)
+        writeAnimatorSettings(prev, { preset, dwellPct, tempo, speed, prop: propType })
         sync('debug', debug ? '1' : '', '')
         return prev
       },

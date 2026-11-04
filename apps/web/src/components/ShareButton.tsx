@@ -6,6 +6,8 @@ export interface ShareContent {
   title: string
   text: string
   url?: string
+  /** Attached where the share target takes files (`navigator.canShare`), e.g. an image of the pattern. */
+  files?: File[]
 }
 
 interface ShareButtonProps {
@@ -16,17 +18,20 @@ interface ShareButtonProps {
 }
 
 /**
- * Opens the native share sheet (Web Share API) where available; otherwise
- * falls back to copying the text and url to the clipboard.
+ * Opens the native share sheet (Web Share API) where available, with the
+ * content's files where the platform can share them; otherwise falls back
+ * to copying the text and url to the clipboard.
  */
 export function ShareButton({ content, size = 32, className }: ShareButtonProps) {
   const [copied, setCopied] = useState(false)
 
   const handleShare = async () => {
-    const { title, text, url } = content()
+    const { title, text, url, files } = content()
     if (typeof navigator.share === 'function') {
+      const data: ShareData = { title, text, url }
+      if (files?.length && navigator.canShare?.({ files })) data.files = files
       try {
-        await navigator.share({ title, text, url })
+        await navigator.share(data)
       } catch {
         // Dismissing the share sheet rejects with AbortError; nothing to do.
       }

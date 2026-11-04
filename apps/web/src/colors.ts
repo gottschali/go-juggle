@@ -303,6 +303,17 @@ export const animatorPalette: ScenePalette = {
   handPaths: ['#0fd6b0', '#ff2ec4'],
 }
 
+/**
+ * The still image of a pattern a share attaches (lib/patternImage): a light
+ * card that reads in any app it lands in, whatever the sender's theme.
+ */
+export const patternImageColors = {
+  background: '#ffffff',
+  text: themeHex('dark.7'),
+  dimmed: themeHex('gray.6'),
+  hand: themeHex('gray.5'),
+}
+
 /** The PLZ map's radius filter circle (Leaflet takes literal colors): Mantine blue-6. */
 export const mapFilterColor = '#228be6'
 
