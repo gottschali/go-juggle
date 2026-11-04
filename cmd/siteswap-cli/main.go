@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -204,7 +205,24 @@ var graphCmd = &cobra.Command{
 	Run:   runGraph,
 }
 
+var edgeCoverCmd = &cobra.Command{
+	Use:   "edge-cover",
+	Short: "Find a shortest walk through every transition of the state graph.",
+	Long: `Find a shortest walk through the state graph that takes every transition
+(edge) at least once: the directed Chinese Postman Problem.
+
+By default the walk is closed and starts at the ground state, so its throws
+form a siteswap that performs every transition. With --open it may start and
+end anywhere, which can save throws. A walk that repeats no transition is
+Eulerian; most state graphs have none, and the walk then repeats the fewest
+transitions possible.`,
+	Args: cobra.NoArgs,
+	Run:  runEdgeCover,
+}
+
 var (
+	coverOpen   bool
+	coverStates bool
 	props       string
 	maxHeight   string
 	heightRange string
@@ -281,9 +299,22 @@ func init() {
 		"How long to draw: period, full (the full period), or a number of periods")
 	ladderCmd.Flags().StringVar(&ladderColor, "color", "orbit",
 		"What to colour the throws by: orbit, prop, height or none (colours need a terminal, or CLICOLOR_FORCE=1)")
+	edgeCoverCmd.Flags().StringVarP(&props, "props", "n", "3",
+		"Number of props (balls)")
+	edgeCoverCmd.Flags().StringVarP(&maxHeight, "height", "H", "5",
+		"Maximum throw height, e.g., 5 or a")
+	edgeCoverCmd.Flags().StringVarP(&multiplex, "multiplex", "m", "1",
+		"Multiplexing number (maximum capacity of throws, e.g., 2 to allow for [33], 3 for [321] or 1 for standard patterns)")
+	edgeCoverCmd.Flags().StringVar(&startState, "start", "",
+		"State a closed walk starts at (default the ground state)")
+	edgeCoverCmd.Flags().BoolVar(&coverOpen, "open", false,
+		"Let the walk start and end in any state")
+	edgeCoverCmd.Flags().BoolVar(&coverStates, "states", false,
+		"Also print the states the walk passes through")
+
 	statesCmd.AddCommand(graphCmd)
 	retimeCmd.Flags().StringVar(&retimeRhythm, "rhythm", "3:2", "The rhythm, faster hand first")
-	rootCmd.AddCommand(diagramCmd, infoCmd, ladderCmd, generateCmd, transitionCmd, statesCmd, retimeCmd, slideCmd)
+	rootCmd.AddCommand(diagramCmd, infoCmd, ladderCmd, generateCmd, transitionCmd, statesCmd, retimeCmd, slideCmd, edgeCoverCmd)
 }
 
 func runDiagram(_ *cobra.Command, _ []string) {
@@ -589,6 +620,56 @@ func runGraph(_ *cobra.Command, args []string) {
 		log.Fatalf("Error: %v", err)
 	}
 	fmt.Print(result)
+}
+
+func runEdgeCover(_ *cobra.Command, _ []string) {
+	p, err := strconv.Atoi(props)
+	if err != nil || p < 0 {
+		log.Fatalf("Error: invalid props: %s", props)
+	}
+	h, err := siteswap.ParseHeight(maxHeight)
+	if err != nil {
+		log.Fatalf("Error: invalid height: %v", err)
+	}
+	m, err := strconv.Atoi(multiplex)
+	if err != nil || m < 1 {
+		log.Fatalf("Error: invalid multiplex: %s", multiplex)
+	}
+	g := siteswap.NewFullGraph(p, h, m)
+
+	var cover siteswap.EdgeCover[string]
+	if coverOpen {
+		cover, err = g.ShortestOpenEdgeCover()
+	} else {
+		start := startState
+		if start == "" {
+			start = strings.Repeat("1", p)
+		}
+		cover, err = g.ShortestClosedEdgeCover(start)
+	}
+	if err != nil {
+		log.Fatalf("Error: %v", err)
+	}
+	throws, err := siteswap.WalkThrows(cover.Walk)
+	if err != nil {
+		log.Fatalf("Error: %v", err)
+	}
+
+	kind := "Closed"
+	if !cover.Closed {
+		kind = "Open"
+	}
+	eulerian := ""
+	if cover.Repeated() == 0 {
+		eulerian = " (Eulerian)"
+	}
+	fmt.Fprintf(os.Stderr, "%d states, %d transitions\n", len(g.Nodes()), cover.Edges)
+	fmt.Fprintf(os.Stderr, "%s walk from %s to %s: %d throws, %d repeated%s\n",
+		kind, cover.Walk[0], cover.Walk[len(cover.Walk)-1], cover.Length(), cover.Repeated(), eulerian)
+	if coverStates {
+		fmt.Println(strings.Join(cover.Walk, " -> "))
+	}
+	fmt.Println(strings.Join(throws, ""))
 }
 
 func main() {
