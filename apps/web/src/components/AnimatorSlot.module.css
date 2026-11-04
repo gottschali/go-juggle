@@ -6,3 +6,34 @@
   border-radius: var(--mantine-radius-sm);
   background: var(--mantine-color-body);
 }
+
+/* Our animator's canvas, framed like the state graph's beside it. */
+.stage {
+  position: relative;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  overflow: hidden;
+}
+
+/* Top left: the Beta ribbon takes the top right. */
+.open {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 1;
+}
+
+.play {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  z-index: 1;
+}
+
+.message {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 1;
+}

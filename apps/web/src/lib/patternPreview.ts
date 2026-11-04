@@ -1,17 +1,27 @@
-import { buildSim, G, lcm, sampleTrack, type Sim, type SimInput } from '@gojuggle/animator-core'
+import {
+  buildSim,
+  dwellPctToBeats,
+  G,
+  lcm,
+  sampleTrack,
+  simInputFromLadder,
+  type Sim,
+  type SimInput,
+} from '@gojuggle/animator-core'
 import { PRESETS } from '@gojuggle/animator-presets'
 import { queryOptions } from '@tanstack/react-query'
 import { fetchLadder, fetchSiteswapInfo } from '../api/siteswap'
-import type { Ladder, SiteswapInfo } from '../api/types'
+import type { SiteswapInfo } from '../api/types'
+import { ANIMATOR_DEFAULTS } from './animatorSettings'
 
 // The card preview's take on the pattern animator: animator-core's sim,
 // sampled into a flat 2D view (left-right and height) instead of a three.js
-// scene, so a page of cards can each show one. Same choreography, dwell and
-// tempo as the full animator's embed (AnimatorSlot), so a preview moves like
+// scene, so a page of cards can each show one. The animator's default
+// choreography, dwell and tempo (ANIMATOR_DEFAULTS), so a preview moves like
 // the pattern does there.
-const PRESET = PRESETS.cascade
-const DWELL_BEATS = 1.3
-const TEMPO = 4
+const PRESET = PRESETS[ANIMATOR_DEFAULTS.preset]
+const DWELL_BEATS = dwellPctToBeats(ANIMATOR_DEFAULTS.dwellPct)
+const TEMPO = ANIMATOR_DEFAULTS.tempo
 const BEAT_DUR = 1 / TEMPO
 
 // Samples a beat when looking for how low and how wide the pattern goes,
@@ -30,6 +40,11 @@ export const HAND_ROOM = 1.5
 // ball or hand.
 export const HAND_HALF_WIDTH = 1.4
 
+// The time a still of the pattern stands at (a reduced-motion preview, a
+// shared image): a moment into the loop, when the balls are spread over
+// their arcs.
+export const STILL_SECONDS = 0.3
+
 export interface PreviewModel {
   sim: Sim
   /** Square view box in cm: x across, y down (minus the height). */
@@ -38,14 +53,6 @@ export interface PreviewModel {
   /** Each ball's site orbit, for its color. */
   orbits: number[]
 }
-
-// animator-react has the same mapping for the full animator, but importing it
-// here would pull the three.js scene into the cards' chunk.
-const ladderInput = (ladder: Ladder): SimInput => ({
-  period: ladder.period,
-  fullPeriod: ladder.full_period,
-  throws: ladder.throws.map((t) => ({ ...t, index: t.index ?? 0 })),
-})
 
 /**
  * The sim input of vanilla throw heights, worked out here rather than read
@@ -194,6 +201,32 @@ export function buildPreview(input: SimInput): PreviewModel | null {
 }
 
 /**
+ * Each orbit's path over the seamless loop, as (x, y) view positions: the
+ * track of the orbit's first ball, which passes every throw of its orbit
+ * before the loop comes round.
+ */
+export function orbitPaths(model: PreviewModel, samplesPerBeat = 12): [number, number][][] {
+  const { loop, ballSegs, balls } = model.sim
+  const seen = new Set<number>()
+  const paths: [number, number][][] = []
+  balls.forEach((ball, i) => {
+    if (seen.has(ball.orbit)) return
+    seen.add(ball.orbit)
+    const n = Math.ceil(loop.len * samplesPerBeat)
+    paths.push(
+      Array.from({ length: n + 1 }, (_, k) => {
+        const p = sampleTrack(ballSegs[i], loop.start + (k / n) * loop.len, BEAT_DUR)
+        return [p[0], -p[2]]
+      }),
+    )
+  })
+  return paths
+}
+
+/** How long the sim's seamless loop lasts, in seconds. */
+export const loopSeconds = (model: PreviewModel) => model.sim.loop.len / TEMPO
+
+/**
  * Writes the balls' and then the two hands' (x, y) view positions at
  * `seconds` into `out`, which holds 2 * (balls + 2) numbers. The time wraps
  * around the sim's seamless loop.
@@ -251,7 +284,7 @@ export async function fetchPreview(pattern: string): Promise<PreviewModel | null
   const info = await fetchSiteswapInfo(pattern)
   if (!isAnimatable(info)) return null
   const ladder = await fetchLadder(pattern, 'full')
-  return inTurn(() => buildPreview(ladderInput(ladder)))
+  return inTurn(() => buildPreview(simInputFromLadder(ladder)))
 }
 
 export const previewQueries = {
@@ -275,6 +308,24 @@ export const previewQueries = {
     queryOptions({
       queryKey: [...previewQueries.all(), 'heights', heights.join(',')],
       queryFn: () => inTurn(() => buildPreview(vanillaInput(heights))),
+      staleTime: Infinity,
+      structuralSharing: false,
+    }),
+  /**
+   * A still of the pattern as a PNG file for a share to attach, or null
+   * when the animator cannot draw it. Built from the page's own preview,
+   * and ahead of the click: a share sheet opens only straight from a tap.
+   */
+  image: (pattern: string, label?: string, sublabel?: string) =>
+    queryOptions({
+      queryKey: [...previewQueries.all(), pattern, 'image', label ?? '', sublabel ?? ''],
+      queryFn: async ({ client }) => {
+        const model = await client.ensureQueryData(previewQueries.model(pattern))
+        if (!model) return null
+        // Its own chunk: only a page that shares needs the image.
+        const { patternImageFile } = await import('./patternImage')
+        return patternImageFile(model, { label, sublabel }, pattern)
+      },
       staleTime: Infinity,
       structuralSharing: false,
     }),

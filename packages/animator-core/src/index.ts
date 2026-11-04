@@ -13,6 +13,8 @@ export type {
 } from './types'
 export { gcd, lcm } from './math'
 export { buildSim, choreoBeat, DWELL_BEATS, MULTIPLEX_SPACING_CM, type BuildSimResult } from './sim'
+export { dwellPctToBeats, dwellBeatsToPct } from './dwell'
+export { simInputFromLadder, type LadderInput } from './ladder'
 export {
   BODY,
   bodyFor,

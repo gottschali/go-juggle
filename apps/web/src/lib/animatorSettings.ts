@@ -1,0 +1,108 @@
+import { dwellBeatsToPct } from '@gojuggle/animator-core'
+import type { PropType } from '@gojuggle/animator-three'
+import { PRESETS } from '@gojuggle/animator-presets'
+
+/**
+ * How a pattern is animated: the settings the Pattern Animator keeps in its
+ * URL, which the info page's embedded animator links to it with. One shape
+ * and one set of defaults for every place that animates a pattern (the
+ * embed, the full animator, the card previews), so they move alike.
+ */
+export interface AnimatorSettings {
+  /** Key into animator-presets' PRESETS: the hand movement. */
+  preset: string
+  /** Dwell, 0-100% of the range animator-core supports (dwellPctToBeats). */
+  dwellPct: number
+  /** Juggling pace, beats per second. */
+  tempo: number
+  /** Playback speed, independent of the pace. */
+  speed: number
+  prop: PropType
+}
+
+export const ANIMATOR_DEFAULTS: AnimatorSettings = {
+  preset: 'cascade',
+  dwellPct: 60,
+  tempo: 4,
+  speed: 0.75,
+  prop: 'ball',
+}
+
+/** The bounds of each numeric setting, as the controls offer them. */
+export const ANIMATOR_RANGES = {
+  dwellPct: { min: 0, max: 100 },
+  tempo: { min: 2, max: 6 },
+  speed: { min: 0.1, max: 2 },
+} as const
+
+// animator-three's PROP_TYPES, listed again so that reading a URL does not
+// pull the three.js scene into the chunk of a page that only links to it.
+const PROP_TYPES: readonly PropType[] = ['ball', 'ring', 'club', 'teapot']
+
+const isPropType = (v: string | null): v is PropType =>
+  v !== null && (PROP_TYPES as readonly string[]).includes(v)
+
+const paramNumber = (raw: string | null, range: { min: number; max: number }, fallback: number) => {
+  const v = raw === null || raw === '' ? NaN : Number(raw)
+  return Number.isFinite(v) ? Math.min(range.max, Math.max(range.min, v)) : fallback
+}
+
+/** The settings in a URL's query, each missing or invalid one at its default. */
+export function readAnimatorSettings(params: URLSearchParams): AnimatorSettings {
+  const preset = params.get('preset')
+  const prop = params.get('prop')
+  const d = ANIMATOR_DEFAULTS
+  return {
+    preset: preset !== null && preset in PRESETS ? preset : d.preset,
+    dwellPct: paramNumber(params.get('dwell'), ANIMATOR_RANGES.dwellPct, d.dwellPct),
+    tempo: paramNumber(params.get('tempo'), ANIMATOR_RANGES.tempo, d.tempo),
+    speed: paramNumber(params.get('speed'), ANIMATOR_RANGES.speed, d.speed),
+    prop: isPropType(prop) ? prop : d.prop,
+  }
+}
+
+/**
+ * Writes the settings into `params`, leaving out the ones at their default
+ * so a plain link stays short. Slider steps leave float residue, so the
+ * numbers are rounded first.
+ */
+export function writeAnimatorSettings(params: URLSearchParams, s: AnimatorSettings) {
+  const d = ANIMATOR_DEFAULTS
+  const sync = (key: string, value: string, def: string) => {
+    if (value === def) params.delete(key)
+    else params.set(key, value)
+  }
+  sync('preset', s.preset, d.preset)
+  sync('dwell', String(Math.round(s.dwellPct)), String(d.dwellPct))
+  sync('tempo', String(Math.round(s.tempo * 10) / 10), String(d.tempo))
+  sync('speed', String(Math.round(s.speed * 100) / 100), String(d.speed))
+  sync('prop', s.prop, d.prop)
+}
+
+/** The Pattern Animator's route, opened on `pattern` with these settings. */
+export function patternAnimatorHref(pattern: string, s: AnimatorSettings): string {
+  const params = new URLSearchParams({ ss: pattern })
+  writeAnimatorSettings(params, s)
+  return `/apps/pattern-animator?${params.toString()}`
+}
+
+/**
+ * The presets that fit `pattern`: every general one, and one written for a
+ * single pattern (the factory's 42, Burke's barrage) only on that pattern.
+ */
+export function presetsFor(pattern: string): { value: string; label: string }[] {
+  return Object.entries(PRESETS)
+    .filter(([, p]) => !p.auto?.pattern || p.auto.pattern === pattern)
+    .map(([value, p]) => ({ value, label: p.label }))
+}
+
+/** The settings with another preset, and the dwell and tempo it comes with, if any. */
+export function withPreset(s: AnimatorSettings, preset: string): AnimatorSettings {
+  const auto = PRESETS[preset]?.auto
+  return {
+    ...s,
+    preset,
+    dwellPct: auto?.dwell !== undefined ? dwellBeatsToPct(auto.dwell) : s.dwellPct,
+    tempo: auto?.tempo ?? s.tempo,
+  }
+}

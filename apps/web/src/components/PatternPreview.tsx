@@ -7,12 +7,10 @@ import {
   HAND_HALF_WIDTH,
   previewQueries,
   sampleFrame,
+  STILL_SECONDS,
   type PreviewModel,
 } from '../lib/patternPreview'
 
-// The time a reduced-motion preview stands still at: a moment into the
-// loop, when the balls are spread over their arcs.
-const STILL_SECONDS = 0.3
 // Previews redraw at most this often: small dots move smoothly enough at
 // 30 frames a second, and a page of cards does half the work.
 const FRAME_MS = 1000 / 30

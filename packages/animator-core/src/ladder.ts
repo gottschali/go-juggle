@@ -1,0 +1,27 @@
+import type { SimInput, SimThrow } from './types'
+
+/**
+ * The part of the siteswap engine's ladder (`/siteswap/ladder`, or the wasm
+ * module's `ladder`) the animator reads. Structural, so this package needs
+ * neither the engine nor the web app's generated API types.
+ */
+export interface LadderInput {
+  period: number
+  full_period: number
+  throws: (Omit<SimThrow, 'index'> & { index?: number })[]
+}
+
+/** A solo pattern's ladder over its full period as buildSim's input. */
+export const simInputFromLadder = (ladder: LadderInput): SimInput => ({
+  period: ladder.period,
+  fullPeriod: ladder.full_period,
+  throws: ladder.throws.map((t) => ({
+    beat: t.beat,
+    hand: t.hand,
+    index: t.index ?? 0,
+    height: t.height,
+    to: t.to,
+    prop: t.prop,
+    orbit: t.orbit,
+  })),
+})
