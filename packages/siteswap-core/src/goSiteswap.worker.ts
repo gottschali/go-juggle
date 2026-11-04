@@ -48,6 +48,7 @@ interface GoSiteswapApi {
   ): RawResult
   retime(pattern: string, rhythm: string): RawResult
   slide(pattern: string): RawResult
+  derive(target: string, root: string): RawResult
 }
 
 export interface CallMessage {
