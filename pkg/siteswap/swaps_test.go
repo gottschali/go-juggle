@@ -5,78 +5,64 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/gottschali/go-juggle/internal/must"
 )
 
-func hs(v ...Height) []Height { return v }
-
-func TestSwapSites(t *testing.T) {
+func TestSwap(t *testing.T) {
 	// 531: swapping the 5 and the 3 (distance 1) gives 441.
-	assert.True(t, CanSwapSites(hs(5, 3, 1), 0, 1))
-	assert.Equal(t, hs(4, 4, 1), SwapSites(hs(5, 3, 1), 0, 1))
-	assert.False(t, CanSwapSites(hs(5, 3, 1), 0, 0))
+	s, ok := Vanilla(5, 3, 1).Swap(0, 1)
+	require.True(t, ok)
+	assert.Equal(t, "441", s.String())
+
+	_, ok = Vanilla(5, 3, 1).Swap(0, 0)
+	assert.False(t, ok)
 	// The 1 cannot reach two sites ahead.
-	assert.False(t, CanSwapSites(hs(5, 3, 1), 2, 1))
+	_, ok = Vanilla(5, 3, 1).Swap(2, 1)
+	assert.False(t, ok)
 	// The result must stay within the height cap.
-	assert.False(t, CanSwapSites(hs(2, MaxThrowHeight), 0, 1))
+	_, ok = Vanilla(2, MaxThrowHeight).Swap(0, 1)
+	assert.False(t, ok)
 }
 
-func TestSwapKeepsValidity(t *testing.T) {
-	pats, err := EnumeratePatterns(4, 4)
-	require.NoError(t, err)
-	for _, p := range pats {
-		for from := range p {
-			for to := range p {
-				if CanSwapSites(p, from, to) {
-					assert.True(t, IsValidHeights(SwapSites(p, from, to)), "%v %d %d", p, from, to)
-				}
-			}
+func TestSwapKeepsPatternsValid(t *testing.T) {
+	found := must.OK(NewGenerator(4, 4, 8).Generate())(t)
+	require.NotEmpty(t, found)
+	for _, p := range found {
+		for _, n := range p.swapNeighbors() {
+			assert.NoError(t, n.Validate(), "%s", n)
+			assert.Equal(t, p.Props(), n.Props())
 		}
 	}
 }
 
-func TestCanonicalHeights(t *testing.T) {
-	assert.Equal(t, hs(5, 3, 1), CanonicalHeights(hs(1, 5, 3)))
-	assert.Equal(t, hs(5, 3, 1), CanonicalHeights(hs(3, 1, 5)))
-}
-
-func TestRepeatPattern(t *testing.T) {
-	assert.Equal(t, hs(5, 3, 1, 5, 3, 1), RepeatPattern(hs(5, 3, 1), 2))
-}
-
-func TestEnumeratePatterns(t *testing.T) {
-	pats, err := EnumeratePatterns(3, 3)
-	require.NoError(t, err)
-	assert.Contains(t, pats, hs(5, 3, 1))
-	assert.Contains(t, pats, hs(4, 4, 1))
-	assert.Contains(t, pats, hs(3, 3, 3))
-	for _, p := range pats {
-		assert.True(t, IsValidHeights(p))
-		assert.Equal(t, p, CanonicalHeights(p))
-	}
+func TestRepeat(t *testing.T) {
+	assert.Equal(t, "531531", Vanilla(5, 3, 1).Repeat(2).String())
 }
 
 func TestSwapPath(t *testing.T) {
-	path, err := SwapPath(hs(5, 3, 1), hs(4, 4, 1))
-	require.NoError(t, err)
-	assert.Equal(t, [][]Height{hs(5, 3, 1), hs(4, 4, 1)}, path)
+	start := must.OK(Vanilla(5, 3, 1).rotationNormalized())(t)
+	target := must.OK(Vanilla(4, 4, 1).rotationNormalized())(t)
+	path := must.OK(SwapPath(start, target))(t)
+	require.Len(t, path, 2)
+	assert.Equal(t, "531", path[0].String())
+	assert.Equal(t, "441", path[1].String())
 
-	path, err = SwapPath(hs(3, 3, 3), hs(3, 3, 3))
-	require.NoError(t, err)
+	path = must.OK(SwapPath(start, start))(t)
 	assert.Len(t, path, 1)
 }
 
 func TestDeriveSteps(t *testing.T) {
-	steps, err := DeriveSteps(hs(5, 3, 1), hs(3))
-	require.NoError(t, err)
+	steps := must.OK(DeriveSteps(Vanilla(5, 3, 1), Vanilla(3)))(t)
 	require.NotEmpty(t, steps)
 	assert.True(t, steps[0].Repeat)
 	assert.Equal(t, 3, steps[0].K)
-	assert.Equal(t, hs(5, 3, 1), steps[len(steps)-1].After)
+	assert.Equal(t, "531", steps[len(steps)-1].After.String())
 
-	_, err = DeriveSteps(hs(4, 4, 1), hs(3, 3, 3))
+	_, err := DeriveSteps(Vanilla(4, 4, 1), Vanilla(3, 3, 3))
 	require.NoError(t, err)
-	_, err = DeriveSteps(hs(4, 3), hs(3))
+	_, err = DeriveSteps(Vanilla(4, 3), Vanilla(3))
 	require.Error(t, err)
-	_, err = DeriveSteps(hs(5, 3, 1), hs(4))
+	_, err = DeriveSteps(Vanilla(5, 3, 1), Vanilla(4))
 	require.Error(t, err)
 }

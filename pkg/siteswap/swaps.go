@@ -4,7 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
+
+	"github.com/gottschali/go-juggle/pkg/graph"
 )
 
 // The swap algebra of the Siteswap Explorer: vanilla patterns are the nodes of
@@ -17,178 +18,67 @@ const swapSearchLimit = 200_000
 // ErrNoSwapPath is returned when no swap path is found within the search cap.
 var ErrNoSwapPath = errors.New("no swap path found")
 
-// siteDistance is the cyclic distance from site from forward to site to.
-func siteDistance(period, from, to int) int {
-	return ((to-from)%period + period) % period
-}
-
-// CanSwapSites reports whether the throws at beats from and to can exchange
-// landing sites: the throw at from must reach forward to to, and the heights
-// must stay within MaxThrowHeight.
-func CanSwapSites(heights []Height, from, to int) bool {
+// Swap exchanges where the throws at beats from and to land: the throw at from
+// takes over the landing site of the one at to and vice versa, which yields
+// another siteswap with the same props. It reports false when the throw at
+// from cannot reach forward to to, or a height would pass MaxThrowHeight.
+func (s *VanillaSiteswap) Swap(from, to int) (*VanillaSiteswap, bool) {
+	n := s.Period()
 	if from == to {
-		return false
+		return nil, false
 	}
-	d := siteDistance(len(heights), from, to)
-	return int(heights[from]) >= d && int(heights[to])+d <= int(MaxThrowHeight)
+	d := Height(((to-from)%n + n) % n)
+	if s.heights[from] < d || s.heights[to]+d > MaxThrowHeight {
+		return nil, false
+	}
+	heights := slices.Clone(s.heights)
+	heights[from] = s.heights[to] + d
+	heights[to] = s.heights[from] - d
+	return Vanilla(heights...), true
 }
 
-// SwapSites returns heights with the landing sites of the throws at from and to
-// exchanged. It assumes CanSwapSites holds.
-func SwapSites(heights []Height, from, to int) []Height {
-	d := Height(siteDistance(len(heights), from, to))
-	res := slices.Clone(heights)
-	res[from] = heights[to] + d
-	res[to] = heights[from] - d
-	return res
+// Repeat is the pattern juggled k times in a row: the same pattern with k
+// times the period.
+func (s *VanillaSiteswap) Repeat(k int) *VanillaSiteswap {
+	return Vanilla(slices.Repeat(s.heights, k)...)
 }
 
-// RepeatPattern repeats heights k times, multiplying the period.
-func RepeatPattern(heights []Height, k int) []Height {
-	res := make([]Height, 0, len(heights)*k)
-	for range k {
-		res = append(res, heights...)
-	}
-	return res
-}
-
-// CanonicalHeights returns the lexicographically largest rotation of heights,
-// the usual way to write a pattern ("531").
-func CanonicalHeights(heights []Height) []Height {
-	best := heights
-	for r := 1; r < len(heights); r++ {
-		rotated := append(slices.Clone(heights[r:]), heights[:r]...)
-		if slices.Compare(rotated, best) > 0 {
-			best = rotated
-		}
-	}
-	return slices.Clone(best)
-}
-
-// IsValidHeights reports whether heights is a siteswap: the landing map
-// i -> (i+h[i]) mod period is a permutation.
-func IsValidHeights(heights []Height) bool {
-	n := len(heights)
-	if n == 0 {
-		return false
-	}
-	seen := make([]bool, n)
-	for i, h := range heights {
-		p := (i + int(h)) % n
-		if seen[p] {
-			return false
-		}
-		seen[p] = true
-	}
-	return true
-}
-
-func heightsKey(heights []Height) string {
-	var b strings.Builder
-	for i, h := range heights {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		fmt.Fprint(&b, h)
-	}
-	return b.String()
-}
-
-// EnumeratePatterns returns every valid vanilla pattern with the given ball
-// count and period, one canonical rotation each, sorted. It shares the
-// generator rather than enumerating on its own.
-func EnumeratePatterns(props, period int) ([][]Height, error) {
-	found, err := NewGenerator(props, period, MaxThrowHeight).Generate()
-	if err != nil {
+// rotationNormalized is s in its canonical rotation, keeping its period
+// (unlike Normalize, which also reduces a repeated pattern).
+func (s *VanillaSiteswap) rotationNormalized() (*VanillaSiteswap, error) {
+	if err := s.Validate(); err != nil {
 		return nil, err
 	}
-	seen := make(map[string]bool, len(found))
-	var res [][]Height
-	for _, s := range found {
-		if s.Period() != period {
-			continue
-		}
-		canon := CanonicalHeights(s.heights)
-		if key := heightsKey(canon); !seen[key] {
-			seen[key] = true
-			res = append(res, canon)
-		}
-	}
-	slices.SortFunc(res, slices.Compare)
-	return res, nil
+	return s.normalizeRotation(), nil
 }
 
-// SwapPath is a breadth-first search over canonical patterns joined by single
-// swaps. It returns the shortest path from start to target (both canonical, of
-// equal period and ball count), or ErrNoSwapPath if none is found within the
-// search cap.
-func SwapPath(start, target []Height) ([][]Height, error) {
-	startKey, targetKey := heightsKey(start), heightsKey(target)
-	if startKey == targetKey {
-		return [][]Height{start}, nil
-	}
-	previous := map[string]string{startKey: ""}
-	nodes := map[string][]Height{startKey: start}
-	queue := [][]Height{start}
-	for head := 0; head < len(queue) && len(previous) < swapSearchLimit; head++ {
-		node := queue[head]
-		nodeKey := heightsKey(node)
-		for from := range node {
-			for to := range node {
-				if !CanSwapSites(node, from, to) {
-					continue
-				}
-				next := CanonicalHeights(SwapSites(node, from, to))
-				nextKey := heightsKey(next)
-				if _, ok := previous[nextKey]; ok {
-					continue
-				}
-				previous[nextKey] = nodeKey
-				nodes[nextKey] = next
-				if nextKey == targetKey {
-					var path [][]Height
-					for k := nextKey; k != ""; k = previous[k] {
-						path = append(path, nodes[k])
-					}
-					slices.Reverse(path)
-					return path, nil
-				}
-				queue = append(queue, next)
-			}
-		}
-	}
-	return nil, ErrNoSwapPath
-}
-
-// SwapOp is one site swap: the beats whose throws exchange landing sites.
-type SwapOp struct {
-	From, To int
-}
-
-// FindSwapBetween finds a single swap turning canonical a into canonical b. It
-// prefers a swap whose raw result equals b, falling back to one equal up to
-// rotation. ok is false if there is none.
-func FindSwapBetween(a, b []Height) (op SwapOp, ok bool) {
-	bKey := heightsKey(b)
-	var fallback *SwapOp
-	for from := range a {
-		for to := range a {
-			if !CanSwapSites(a, from, to) {
+// swapNeighbors are the patterns one swap from s, in canonical rotation.
+func (s *VanillaSiteswap) swapNeighbors() []*VanillaSiteswap {
+	var res []*VanillaSiteswap
+	for from := range s.heights {
+		for to := range s.heights {
+			swapped, ok := s.Swap(from, to)
+			if !ok {
 				continue
 			}
-			result := SwapSites(a, from, to)
-			if slices.Equal(result, b) {
-				return SwapOp{from, to}, true
-			}
-			if fallback == nil && heightsKey(CanonicalHeights(result)) == bKey {
-				fallback = &SwapOp{from, to}
+			if n, err := swapped.rotationNormalized(); err == nil {
+				res = append(res, n)
 			}
 		}
 	}
-	if fallback == nil {
-		return SwapOp{}, false
+	return res
+}
+
+// SwapPath finds the shortest chain of single swaps from start to target,
+// both in canonical rotation with the same period and props. It returns
+// ErrNoSwapPath when there is none within the search cap.
+func SwapPath(start, target *VanillaSiteswap) ([]*VanillaSiteswap, error) {
+	path, ok := graph.ShortestPath(start, target.String(),
+		(*VanillaSiteswap).String, (*VanillaSiteswap).swapNeighbors, swapSearchLimit)
+	if !ok {
+		return nil, ErrNoSwapPath
 	}
-	return *fallback, true
+	return path, nil
 }
 
 // DeriveStep is one move of a derivation: a repeat (Repeat, K times) or a swap
@@ -197,34 +87,34 @@ type DeriveStep struct {
 	Repeat        bool
 	K             int
 	From, To      int
-	Before, After []Height
+	Before, After *VanillaSiteswap
 }
 
 // DeriveSteps derives target from root as repeat/swap steps: first repeat the
-// root to the target's period, then follow the shortest swap path. Both inputs
-// may be in any rotation.
-func DeriveSteps(target, root []Height) ([]DeriveStep, error) {
-	goal := CanonicalHeights(target)
-	if !IsValidHeights(goal) {
-		return nil, fmt.Errorf("%s is not a valid siteswap", heightsKey(goal))
+// root to the target's period, then follow the shortest swap path. Both may be
+// in any rotation.
+func DeriveSteps(target, root *VanillaSiteswap) ([]DeriveStep, error) {
+	if err := target.Validate(); err != nil {
+		return nil, fmt.Errorf("%s is not a valid siteswap: %w", target, err)
 	}
-	if !IsValidHeights(root) {
-		return nil, errors.New("the start pattern is not a valid siteswap")
+	if err := root.Validate(); err != nil {
+		return nil, fmt.Errorf("%s is not a valid siteswap: %w", root, err)
 	}
-	goalBalls, rootBalls := heightsBalls(goal), heightsBalls(root)
-	if goalBalls != rootBalls {
-		return nil, fmt.Errorf("%s has %d balls; the start pattern has %d",
-			heightsKey(goal), goalBalls, rootBalls)
+	if target.Props() != root.Props() {
+		return nil, fmt.Errorf("%s has %d props; the start pattern has %d", target, target.Props(), root.Props())
 	}
-	period := len(goal)
-	if period%len(root) != 0 {
-		return nil, fmt.Errorf("period %d is not a multiple of the start period %d", period, len(root))
+	period := target.Period()
+	if period%root.Period() != 0 {
+		return nil, fmt.Errorf("period %d is not a multiple of the start period %d", period, root.Period())
 	}
+	goal := target.normalizeRotation()
+	current := root.normalizeRotation()
 	var steps []DeriveStep
-	current := CanonicalHeights(root)
-	if period != len(root) {
-		k := period / len(root)
-		extended := CanonicalHeights(RepeatPattern(current, k))
+	if k := period / root.Period(); k > 1 {
+		extended, err := current.Repeat(k).rotationNormalized()
+		if err != nil {
+			return nil, err
+		}
 		steps = append(steps, DeriveStep{Repeat: true, K: k, Before: current, After: extended})
 		current = extended
 	}
@@ -233,20 +123,34 @@ func DeriveSteps(target, root []Height) ([]DeriveStep, error) {
 		return nil, err
 	}
 	for i := 0; i+1 < len(path); i++ {
-		op, ok := FindSwapBetween(path[i], path[i+1])
+		from, to, ok := swapBetween(path[i], path[i+1])
 		if !ok {
 			return nil, ErrNoSwapPath
 		}
-		steps = append(steps, DeriveStep{From: op.From, To: op.To, Before: path[i], After: path[i+1]})
+		steps = append(steps, DeriveStep{From: from, To: to, Before: path[i], After: path[i+1]})
 	}
 	return steps, nil
 }
 
-// heightsBalls is the ball count of a valid pattern: the average height.
-func heightsBalls(heights []Height) int {
-	total := 0
-	for _, h := range heights {
-		total += int(h)
+// swapBetween finds a swap turning a into b. It prefers one whose raw result
+// is b exactly, falling back to one equal up to rotation.
+func swapBetween(a, b *VanillaSiteswap) (from, to int, ok bool) {
+	fallback := [2]int{-1, -1}
+	for f := range a.heights {
+		for t := range a.heights {
+			swapped, can := a.Swap(f, t)
+			if !can {
+				continue
+			}
+			if slices.Equal(swapped.heights, b.heights) {
+				return f, t, true
+			}
+			if fallback[0] < 0 {
+				if n, err := swapped.rotationNormalized(); err == nil && slices.Equal(n.heights, b.heights) {
+					fallback = [2]int{f, t}
+				}
+			}
+		}
 	}
-	return total / len(heights)
+	return fallback[0], fallback[1], fallback[0] >= 0
 }
