@@ -1,4 +1,4 @@
-import type * as d3 from 'd3'
+import type { ForceCollide, ForceLink, ForceManyBody, ForceX } from 'd3-force'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_FORCE_CONFIG } from '../expert/ForceConfig'
 import { forceLayout } from './force'
@@ -67,7 +67,7 @@ describe('forceLayout handle', () => {
         .sort(),
     ).toEqual(['a', 'b', 'c'])
     h.addEdge(mkLink('b', 'c'))
-    const lf = h.simulation.force('link') as d3.ForceLink<SimNode, SimLink>
+    const lf = h.simulation.force('link') as ForceLink<SimNode, SimLink>
     expect(lf.links().length).toBe(2)
     h.stop()
   })
@@ -89,13 +89,13 @@ describe('forceLayout handle', () => {
       },
       0,
     )
-    const lf = h.simulation.force('link') as d3.ForceLink<SimNode, SimLink>
+    const lf = h.simulation.force('link') as ForceLink<SimNode, SimLink>
     expect(lf.distance()(lf.links()[0], 0, lf.links())).toBe(200)
-    const chargeF = h.simulation.force('charge') as d3.ForceManyBody<SimNode>
+    const chargeF = h.simulation.force('charge') as ForceManyBody<SimNode>
     expect(chargeF.strength()(mkNodes(['x'])[0], 0, [])).toBe(-900)
-    const collideF = h.simulation.force('collision') as d3.ForceCollide<SimNode>
+    const collideF = h.simulation.force('collision') as ForceCollide<SimNode>
     expect(collideF.radius()(mkNodes(['x'])[0], 0, [])).toBe(80)
-    const xF = h.simulation.force('x') as d3.ForceX<SimNode>
+    const xF = h.simulation.force('x') as ForceX<SimNode>
     expect(xF.strength()(mkNodes(['x'])[0], 0, [])).toBe(0.15)
     expect(h.simulation.alphaDecay()).toBe(0.05)
     expect(h.simulation.velocityDecay()).toBe(0.6)
@@ -106,7 +106,7 @@ describe('forceLayout handle', () => {
     const nodes = mkNodes(['hub', 'leaf1', 'leaf2', 'leaf3'])
     const links = [mkLink('hub', 'leaf1'), mkLink('hub', 'leaf2'), mkLink('hub', 'leaf3')]
     const h = forceLayout.create(nodes, links, { width: 640, height: 480 })
-    const lf = h.simulation.force('link') as d3.ForceLink<SimNode, SimLink>
+    const lf = h.simulation.force('link') as ForceLink<SimNode, SimLink>
     const before = links.map((l, i) => lf.strength()(l, i, links))
     h.setConfig({ ...DEFAULT_FORCE_CONFIG, linkStrength: 2 }, 0)
     const after = links.map((l, i) => lf.strength()(l, i, links))

@@ -297,7 +297,9 @@ export default defineConfig([
       // call site states only how it differs.
       'local/no-redundant-default-props': 'error',
       // Icons come from src/icons.ts, under semantic names, so one meaning
-      // always gets one picture. Add a new icon there.
+      // always gets one picture. Add a new icon there. d3 comes by
+      // submodule, so package.json shows what the graphs really use, and
+      // three.js not at all: the animator packages own it.
       'no-restricted-imports': [
         'error',
         {
@@ -305,6 +307,16 @@ export default defineConfig([
             {
               group: ['@phosphor-icons/react', '@phosphor-icons/react/*'],
               message: 'Import icons from src/icons.ts (add one there under a semantic name).',
+            },
+            {
+              group: ['d3'],
+              message:
+                'Import the d3 submodule you need (d3-selection, d3-force, ...), not the d3 metapackage (#220).',
+            },
+            {
+              group: ['three', 'three/*'],
+              message:
+                'three.js belongs to @gojuggle/animator-three only; use it through @gojuggle/animator-react.',
             },
           ],
         },

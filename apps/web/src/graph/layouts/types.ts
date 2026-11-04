@@ -1,10 +1,10 @@
-import type * as d3 from 'd3'
+import type { Simulation, SimulationNodeDatum } from 'd3-force'
 import type { StateGraph } from '../model'
 import type { StateEdge } from '../../lib/siteswapStateGraph'
 import type { ForceConfig } from '../expert/ForceConfig'
 
 // ── Renderer datums (moved here so force.ts can own the simulation) ──────────
-export interface SimNode extends d3.SimulationNodeDatum {
+export interface SimNode extends SimulationNodeDatum {
   id: string
 }
 
@@ -35,7 +35,7 @@ export interface SizeOpts {
 }
 
 export interface ForceHandle {
-  simulation: d3.Simulation<SimNode, SimLink>
+  simulation: Simulation<SimNode, SimLink>
   nodes: SimNode[]
   onTick(cb: () => void): void
   reconcile(nodes: SimNode[], links: SimLink[], reheat?: number): void
