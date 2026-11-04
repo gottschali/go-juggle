@@ -164,6 +164,30 @@ var handlers = map[string]func(args []js.Value) any{
 		res, err := svc.DeriveSteps(args[0].String(), args[1].String())
 		return result(res, err)
 	},
+
+	// swapSites(pattern, from, to) swaps the landing sites of two throws.
+	"swapSites": func(args []js.Value) any {
+		from, to := args[1].Int(), args[2].Int()
+		res, err := svc.SwapPatternSites(args[0].String(), from, to)
+		return result(res, err)
+	},
+
+	// repeatPattern(pattern, k) is the pattern juggled k times in a row.
+	"repeatPattern": func(args []js.Value) any {
+		res, err := svc.RepeatPattern(args[0].String(), args[1].Int())
+		return result(res, err)
+	},
+
+	// fillPatternGraph(root, presentJson) completes the explorer's graph;
+	// presentJson is a JSON array of the patterns already in it.
+	"fillPatternGraph": func(args []js.Value) any {
+		var present []string
+		if err := json.Unmarshal([]byte(args[1].String()), &present); err != nil {
+			return result(nil, fmt.Errorf("invalid patterns: %w", err))
+		}
+		res, err := svc.FillPatternGraph(args[0].String(), present)
+		return result(res, err)
+	},
 }
 
 func main() {
