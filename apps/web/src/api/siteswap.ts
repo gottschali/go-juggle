@@ -56,6 +56,15 @@ export const fetchLadderText = async (
 ): Promise<string> =>
   callGo((api) => api.ladderText(pattern, ...ladderArgs(repeat), String(hands), ''))
 
+/** One move of a derivation: repeat the pattern k times, or swap two throws' landing sites. */
+export type DeriveStep =
+  | { type: 'repeat'; k: number; before: string; after: string }
+  | { type: 'swap'; from?: number; to?: number; before: string; after: string }
+
+/** The steps that lead from the root pattern to the target (repeat, then swaps). */
+export const fetchDerive = async (target: string, root: string): Promise<DeriveStep[]> =>
+  (await callGo<{ steps: DeriveStep[] }>((api) => api.derive(target, root))).steps
+
 export interface GenerateParams {
   props: number
   height: string
@@ -203,6 +212,12 @@ export const siteswapQueries = {
     queryOptions({
       queryKey: [...key, 'ladder-text', pattern, repeat, options.hands],
       queryFn: () => fetchLadderText(pattern, repeat, options),
+    }),
+  /** How to reach a pattern from another by repeating and swapping landing sites. */
+  derive: (target: string, root: string) =>
+    queryOptions({
+      queryKey: [...key, 'derive', target, root],
+      queryFn: () => fetchDerive(target, root),
     }),
   /** Just the states one pattern walks through. */
   patternGraph: (pattern: string) =>

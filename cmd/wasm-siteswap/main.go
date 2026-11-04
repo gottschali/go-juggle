@@ -140,6 +140,12 @@ var handlers = map[string]func(args []js.Value) any{
 		res, err := svc.MakeLadderText(args[0].String(), args[1].String(), beats, hands, args[4].String())
 		return result(res, err)
 	},
+
+	// derive(target, root) is the repeat and swap steps from root to target.
+	"derive": func(args []js.Value) any {
+		res, err := svc.DeriveSteps(args[0].String(), args[1].String())
+		return result(res, err)
+	},
 }
 
 func main() {

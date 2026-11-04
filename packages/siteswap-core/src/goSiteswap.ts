@@ -51,6 +51,8 @@ export interface GoSiteswapApi {
     hands: string,
     color: string,
   ): RawResult | Promise<RawResult>
+  /** The repeat and swap steps that lead from the root pattern to the target. */
+  derive(target: string, root: string): RawResult | Promise<RawResult>
 }
 
 /**
@@ -70,6 +72,7 @@ export const GO_API_FUNCTIONS = Object.keys({
   patternGraph: true,
   ladder: true,
   ladderText: true,
+  derive: true,
 } satisfies Record<keyof GoSiteswapApi, true>) as (keyof GoSiteswapApi)[]
 
 /**

@@ -26,6 +26,9 @@ var Functions = map[string]string{
 	// same drawn as text, for copying.
 	"ladder":     "MakeLadder",
 	"ladderText": "MakeLadderText",
+	// derive is the repeat and swap steps from one pattern to another, the
+	// Siteswap Explorer's derivation.
+	"derive": "DeriveSteps",
 }
 
 // ServerOnly lists the SiteswapService methods deliberately not exposed to

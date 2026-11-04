@@ -45,6 +45,7 @@ interface GoSiteswapApi {
     hands: string,
     color: string,
   ): RawResult
+  derive(target: string, root: string): RawResult
 }
 
 export interface CallMessage {
