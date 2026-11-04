@@ -80,3 +80,15 @@ func TestFeedbackService_SubmitAndResolve(t *testing.T) {
 	err = admins.SetFeedbackResolved(ctx, admin, newTestUUID(t), true)
 	require.ErrorIs(t, err, ErrNotFound)
 }
+
+func TestFeedbackService_AGuestIsAnsweredAtTheAddressItGives(t *testing.T) {
+	q := newTestQueries(t)
+	ctx := context.Background()
+	guest, _, err := NewAuthService(q).CreateGuest(ctx)
+	require.NoError(t, err, "CreateGuest")
+
+	row, err := NewFeedbackService(q).Submit(ctx, guest, newTestUUID(t), FeedbackFields{Message: "from a guest", Email: new("g@example.com")})
+	require.NoError(t, err, "Submit")
+	assert.True(t, row.UserID.Valid, "the guest is the sender")
+	assert.Equal(t, "g@example.com", row.Email.String, "a guest has no account address, so the one it gave is kept")
+}
