@@ -1,4 +1,6 @@
-import * as d3 from 'd3'
+import { drag } from 'd3-drag'
+import { select, type Selection } from 'd3-selection'
+import { zoom, zoomIdentity } from 'd3-zoom'
 import { DEFAULT_FORCE_CONFIG, type ForceConfig } from '../expert/ForceConfig'
 import { getLayout } from '../layouts/registry'
 import type {
@@ -79,7 +81,7 @@ export function mountSvgInteractive(
   let edgeClickCb: (id: string) => void = () => {}
   let nodeClickCb: (id: string) => void = () => {}
 
-  const svg = d3.select(container)
+  const svg = select(container)
   svg.selectAll('*').remove()
   svg.attr('viewBox', `0 0 ${width} ${height}`).attr('width', '100%')
   const defs = svg.append('defs')
@@ -102,14 +104,13 @@ export function mountSvgInteractive(
   // settles; after that it is theirs.
   let userZoomed = false
   let fitting = true
-  const zoom = d3
-    .zoom<SVGSVGElement, unknown>()
+  const zoomBehavior = zoom<SVGSVGElement, unknown>()
     .scaleExtent([0.3, 4])
     .on('zoom', (ev) => {
       if (ev.sourceEvent) userZoomed = true
       g.attr('transform', ev.transform)
     })
-  svg.call(zoom)
+  svg.call(zoomBehavior)
 
   /** Zooms so every node shows, at most a little larger than life. */
   function fitToView() {
@@ -121,15 +122,15 @@ export function mountSvgInteractive(
     const [minY, maxY] = [Math.min(...ys) - pad, Math.max(...ys) + pad]
     const scale = Math.min(1.4, width / (maxX - minX), height / (maxY - minY))
     svg.call(
-      zoom.transform,
-      d3.zoomIdentity
+      zoomBehavior.transform,
+      zoomIdentity
         .translate((width - scale * (minX + maxX)) / 2, (height - scale * (minY + maxY)) / 2)
         .scale(scale),
     )
   }
 
-  let edgeEls: d3.Selection<SVGGElement, SimLink, SVGGElement, unknown>
-  let nodeEls: d3.Selection<SVGGElement, SimNode, SVGGElement, unknown>
+  let edgeEls: Selection<SVGGElement, SimLink, SVGGElement, unknown>
+  let nodeEls: Selection<SVGGElement, SimNode, SVGGElement, unknown>
 
   function bindData() {
     edgeEls = edgesGroup
@@ -196,9 +197,9 @@ export function mountSvgInteractive(
         tx = t?.x ?? 0,
         ty = t?.y ?? 0
       const { d: pd, labelX, labelY } = edgePath(sx, sy, tx, ty, d.perpOffset, d.isSelfLoop)
-      d3.select(this).select(`.${classes.edgePath}`).attr('d', pd)
-      d3.select(this).select(`.${classes.hitArea}`).attr('d', pd)
-      d3.select(this).select(`.${classes.edgeLabel}`).attr('x', labelX).attr('y', labelY)
+      select(this).select(`.${classes.edgePath}`).attr('d', pd)
+      select(this).select(`.${classes.hitArea}`).attr('d', pd)
+      select(this).select(`.${classes.edgeLabel}`).attr('x', labelX).attr('y', labelY)
     })
     nodeEls.attr('transform', (d) => `translate(${d.x ?? 0},${d.y ?? 0})`)
   }
@@ -269,8 +270,7 @@ export function mountSvgInteractive(
   function attachDrag() {
     if (layoutId === 'force' && handle) {
       nodeEls.call(
-        d3
-          .drag<SVGGElement, SimNode>()
+        drag<SVGGElement, SimNode>()
           .on('start', (ev, d) => {
             if (!ev.active) handle!.simulation.alphaTarget(0.3).restart()
             d.fx = d.x

@@ -1,7 +1,19 @@
+import { drag } from 'd3-drag'
+import {
+  forceCollide,
+  forceLink,
+  forceManyBody,
+  forceSimulation,
+  forceX,
+  forceY,
+  type SimulationLinkDatum,
+  type SimulationNodeDatum,
+} from 'd3-force'
+import { select } from 'd3-selection'
+import { zoom, zoomIdentity } from 'd3-zoom'
 import { Box, Chip, Group, Loader, Modal, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import * as d3 from 'd3'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { trickQueries } from '../api/tricks'
 import type { ReferenceKind } from '../api/types'
@@ -28,8 +40,8 @@ const kindStyles: Record<ReferenceKind, { label: string; color: string; dash?: s
 }
 const allKinds = Object.keys(kindStyles) as ReferenceKind[]
 
-type SimNode = TrickGraphNode & d3.SimulationNodeDatum
-type SimLink = Omit<TrickGraphLink, 'source' | 'target'> & d3.SimulationLinkDatum<SimNode>
+type SimNode = TrickGraphNode & SimulationNodeDatum
+type SimLink = Omit<TrickGraphLink, 'source' | 'target'> & SimulationLinkDatum<SimNode>
 
 /** The relations drawn with d3's force layout: drag nodes around, zoom and pan, click a trick to open it. */
 function TrickGraphView({
@@ -53,7 +65,7 @@ function TrickGraphView({
   useEffect(() => {
     // Not measured yet: lay out once the box has a width.
     if (width === 0) return
-    const svg = d3.select(svgRef.current!)
+    const svg = select(svgRef.current!)
     svg.selectAll('*').remove()
     const simNodes: SimNode[] = nodes.map((n) => ({ ...n }))
     const simLinks: SimLink[] = links.map((l) => ({ ...l }))
@@ -74,11 +86,10 @@ function TrickGraphView({
         .attr('fill', kindStyles[kind].color)
     }
     const g = svg.append('g')
-    const zoom = d3
-      .zoom<SVGSVGElement, unknown>()
+    const zoomBehavior = zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.1, 4])
       .on('zoom', (ev) => g.attr('transform', ev.transform))
-    svg.call(zoom)
+    svg.call(zoomBehavior)
 
     const edge = g
       .append('g')
@@ -119,19 +130,17 @@ function TrickGraphView({
       .attr('stroke-width', 3)
       .attr('paint-order', 'stroke')
 
-    const simulation = d3
-      .forceSimulation<SimNode>(simNodes)
+    const simulation = forceSimulation<SimNode>(simNodes)
       .force(
         'link',
-        d3
-          .forceLink<SimNode, SimLink>(simLinks)
+        forceLink<SimNode, SimLink>(simLinks)
           .id((d) => d.id)
           .distance(90),
       )
-      .force('charge', d3.forceManyBody().strength(-260))
-      .force('collide', d3.forceCollide(34))
-      .force('x', d3.forceX(width / 2).strength(0.05))
-      .force('y', d3.forceY(height / 2).strength(0.05))
+      .force('charge', forceManyBody().strength(-260))
+      .force('collide', forceCollide(34))
+      .force('x', forceX(width / 2).strength(0.05))
+      .force('y', forceY(height / 2).strength(0.05))
     const draw = () => {
       edge.attr('d', (d) => {
         const s = d.source as SimNode
@@ -161,16 +170,15 @@ function TrickGraphView({
     ]
     const scale = Math.min(1.4, width / (maxX - minX), height / (maxY - minY))
     svg.call(
-      zoom.transform,
-      d3.zoomIdentity
+      zoomBehavior.transform,
+      zoomIdentity
         .translate((width - scale * (minX + maxX)) / 2, (height - scale * (minY + maxY)) / 2)
         .scale(scale),
     )
     simulation.on('tick', draw)
 
     node.call(
-      d3
-        .drag<SVGGElement, SimNode>()
+      drag<SVGGElement, SimNode>()
         .on('start', (ev, d) => {
           if (!ev.active) simulation.alphaTarget(0.3).restart()
           d.fx = d.x
