@@ -69,6 +69,18 @@ func TestSiteswapValidation(t *testing.T) {
 	}
 }
 
+func syncStates(strs ...string) []siteswap.State {
+	res := make([]siteswap.State, len(strs))
+	for i, s := range strs {
+		st, err := siteswap.NewSyncState(s)
+		if err != nil {
+			panic(err)
+		}
+		res[i] = st
+	}
+	return res
+}
+
 func vanillaStates(strs ...string) []siteswap.State {
 	res := make([]siteswap.State, len(strs))
 	for i, s := range strs {
@@ -356,6 +368,7 @@ func TestValidSiteswaps(t *testing.T) {
 			period:      1,
 			prime:       true,
 			composition: []string{"(4,4)"},
+			states:      syncStates("11|11"),
 		},
 		{
 			input:       "(o,o)",
@@ -365,6 +378,7 @@ func TestValidSiteswaps(t *testing.T) {
 			period:      1,
 			prime:       true,
 			composition: []string{"(o,o)"},
+			states:      syncStates("111111111111|111111111111"),
 		},
 	}
 

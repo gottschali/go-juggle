@@ -101,6 +101,12 @@ func TestBoundedEndpointsApplyTheGuard(t *testing.T) {
 		require.ErrorIs(t, err, ErrGraphTooLarge)
 		must.OK(s.MakeGraphJSONBounded(okProps, okHeight, "1"))(t)
 	})
+	t.Run("MakeSyncGraphJSONBounded", func(t *testing.T) {
+		_, err := s.MakeSyncGraphJSONBounded(tooBigProps, tooBigHeight)
+		require.ErrorIs(t, err, ErrGraphTooLarge)
+		res := must.OK(s.MakeSyncGraphJSONBounded("3", "4"))(t)
+		assert.Len(t, res.Nodes, 4)
+	})
 	t.Run("MakeDiagramGridBounded", func(t *testing.T) {
 		_, err := s.MakeDiagramGridBounded(tooBigProps, tooBigHeight)
 		require.ErrorIs(t, err, ErrGraphTooLarge)

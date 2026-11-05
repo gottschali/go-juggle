@@ -36,6 +36,7 @@ interface GoSiteswapApi {
   generate(paramsJson: string): RawResult
   generateStream(paramsJson: string, onBatch: (json: string) => boolean): RawResult
   graph(props: string, height: string, multiplex: string): RawResult
+  syncGraph(props: string, height: string): RawResult
   patternGraph(pattern: string): RawResult
   ladder(pattern: string, repeat: string, beats: string): RawResult
   ladderText(

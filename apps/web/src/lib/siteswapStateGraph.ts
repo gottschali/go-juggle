@@ -11,7 +11,7 @@ import type {
   StateGraph as ModelStateGraph,
   StateNode as ModelStateNode,
 } from '../graph/model'
-import { parseVanillaThrows, throwToChar } from './siteswapNotation'
+import { parseSyncBeats, parseVanillaThrows, throwToChar } from './siteswapNotation'
 
 export type { GraphOverlay }
 
@@ -93,15 +93,15 @@ export interface PatternWalk {
 
 function traceFromNode(
   startId: string,
-  throws: number[],
+  steps: string[],
   edgeMap: Map<string, StateEdge>,
 ): PatternWalk | null {
   const stateIds: string[] = []
   const edgeIds: string[] = []
   let current = startId
 
-  for (const h of throws) {
-    const edge = edgeMap.get(`${current}:${h}`)
+  for (const step of steps) {
+    const edge = edgeMap.get(`${current}:${step}`)
     if (!edge) return null
     stateIds.push(current)
     edgeIds.push(edge.id)
@@ -117,16 +117,19 @@ function traceFromNode(
  * back. Returns null if the pattern cannot be traced in the given graph.
  */
 export function walkPattern(notation: string, data: StateGraphData): PatternWalk | null {
-  const throws = parseVanillaThrows(notation)
-  if (!throws) return null
+  // A vanilla throw is told apart by its height; a sync pair by its label,
+  // since (4,4) and (4x,4x) have the same heights.
+  const syncBeats = parseSyncBeats(notation)
+  const steps = syncBeats ?? parseVanillaThrows(notation)?.map(String)
+  if (!steps) return null
 
   const edgeMap = new Map<string, StateEdge>()
   for (const e of data.edges) {
-    edgeMap.set(`${e.source}:${e.meta!.height}`, e)
+    edgeMap.set(`${e.source}:${syncBeats ? e.label : e.meta!.height}`, e)
   }
 
   for (const node of data.nodes) {
-    const result = traceFromNode(node.id, throws, edgeMap)
+    const result = traceFromNode(node.id, steps, edgeMap)
     if (result) return result
   }
   return null

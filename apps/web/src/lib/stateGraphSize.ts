@@ -30,6 +30,27 @@ export function stateGraphSize(props: number, maxHeight: number): StateGraphSize
 }
 
 /**
+ * The size of the state graph of solo sync patterns of props props and
+ * throws up to maxHeight. Both hands throw together, even heights only, so
+ * a state is a choice of which of the maxHeight / 2 throws ahead of each
+ * hand hold a prop. Each prop landing now is thrown, straight or crossed,
+ * to one of the throws ahead left free, two of them in either order, and a
+ * state with none landing waits.
+ */
+export function syncStateGraphSize(props: number, maxHeight: number): StateGraphSize {
+  const slots = 2 * Math.floor(maxHeight / 2)
+  const both = binomial(slots - 2, props - 2)
+  const one = 2 * binomial(slots - 2, props - 1)
+  const none = binomial(slots - 2, props)
+  const freeForBoth = slots - props + 2
+  const freeForOne = slots - props + 1
+  return {
+    states: binomial(slots, props),
+    transitions: both * freeForBoth * (freeForBoth - 1) + one * freeForOne + none,
+  }
+}
+
+/**
  * Above this many states the full graph waits for the user to ask for it.
  * 5 props up to height 9 (126 states) still draws comfortably; 7 props up
  * to height 13, e.g. db97531, (1716) does not.

@@ -40,6 +40,8 @@ export interface GoSiteswapApi {
     onBatch: (json: string) => boolean,
   ): RawResult | Promise<RawResult>
   graph(props: string, height: string, multiplex: string): RawResult | Promise<RawResult>
+  /** The state graph of solo sync patterns: both hands throw together, even heights only. */
+  syncGraph(props: string, height: string): RawResult | Promise<RawResult>
   patternGraph(pattern: string): RawResult | Promise<RawResult>
   /** Every throw over some beats; repeat is period, full or a number of periods, beats "0" for as long as repeat says. */
   ladder(pattern: string, repeat: string, beats: string): RawResult | Promise<RawResult>
@@ -67,6 +69,7 @@ export const GO_API_FUNCTIONS = Object.keys({
   generate: true,
   generateStream: true,
   graph: true,
+  syncGraph: true,
   patternGraph: true,
   ladder: true,
   ladderText: true,

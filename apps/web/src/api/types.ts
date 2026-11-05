@@ -5,6 +5,8 @@ export interface SiteswapInfo {
   name?: string
   valid: boolean
   error?: string
+  /** The kind of notation: multiplex, sync, passing. */
+  flags?: Schemas['Flags']
   props?: number
   jugglers?: number
   period?: number

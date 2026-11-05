@@ -127,7 +127,8 @@ function adaptApiGraph(data: ApiGraphData): StateGraphData {
       meta: { props: n.props, ground: n.ground },
     })),
     edges: data.edges.map((e) => {
-      const height = e.heights[0] ?? 0
+      // The highest throw, for a sync pair or a multiplex: what the edge is colored by.
+      const height = Math.max(0, ...e.heights)
       const label = e.label || throwToChar(height)
       const isSelfLoop = e.from === e.to
       return {
@@ -159,6 +160,12 @@ export const fetchGraphJSON = async (
   )
   return adaptApiGraph(data)
 }
+
+/** The state graph of solo sync patterns with these props and throws up to height. */
+export const fetchSyncGraphJSON = async (props: number, height: number): Promise<StateGraphData> =>
+  adaptApiGraph(
+    await callGo<ApiGraphData>((api) => api.syncGraph(props.toString(), height.toString())),
+  )
 
 // These run in the local WASM module rather than over the network, but they
 // are cached like any other read, so they get query options too.
@@ -203,6 +210,12 @@ export const siteswapQueries = {
     queryOptions({
       queryKey: [...key, 'ladder-text', pattern, repeat, options.hands],
       queryFn: () => fetchLadderText(pattern, repeat, options),
+    }),
+  /** The state graph of every solo sync pattern with these props and height. */
+  syncGraph: (props: number, height: number) =>
+    queryOptions({
+      queryKey: [...key, 'sync-graph', props, height],
+      queryFn: () => fetchSyncGraphJSON(props, height),
     }),
   /** Just the states one pattern walks through. */
   patternGraph: (pattern: string) =>

@@ -4259,7 +4259,7 @@ export interface components {
              */
             span?: number;
             /**
-             * @description List of states in the pattern
+             * @description List of states in the pattern, one per beat. A solo sync pattern has one per pair of throws, with a row per hand, left|right, counting the props landing on each coming pair (11|10); a passing pattern has none
              * @example [
              *       "000",
              *       "100"
@@ -6027,6 +6027,8 @@ export interface operations {
                 height?: number;
                 /** @description Multiplex number */
                 multiplex?: number;
+                /** @description The graph of solo sync patterns, whose throws are even and made by both hands at once; multiplex is ignored */
+                sync?: boolean;
             };
             header?: never;
             path?: never;

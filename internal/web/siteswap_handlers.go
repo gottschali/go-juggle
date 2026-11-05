@@ -247,10 +247,18 @@ func registerSiteswapRoutes(api huma.API) {
 		Path:        "/graph",
 		Summary:     "Get the state graph",
 	}, func(_ context.Context, input *struct {
-		Props     int `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
-		Height    int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
-		Multiplex int `query:"multiplex" minimum:"1" maximum:"10" default:"1" example:"1" doc:"Multiplex number"`
+		Props     int  `query:"props" minimum:"1" maximum:"20" example:"3" doc:"Number of props"`
+		Height    int  `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
+		Multiplex int  `query:"multiplex" minimum:"1" maximum:"10" default:"1" example:"1" doc:"Multiplex number"`
+		Sync      bool `query:"sync" example:"false" doc:"The graph of solo sync patterns, whose throws are even and made by both hands at once; multiplex is ignored"`
 	}) (*graphOutput, error) {
+		if input.Sync {
+			res, err := sss.MakeSyncGraphJSONBounded(fmt.Sprintf("%d", input.Props), fmt.Sprintf("%d", input.Height))
+			if err != nil {
+				return nil, graphSizeStatus(err)
+			}
+			return &graphOutput{Body: *res}, nil
+		}
 		res, err := sss.MakeGraphJSONBounded(
 			fmt.Sprintf("%d", input.Props),
 			fmt.Sprintf("%d", input.Height),

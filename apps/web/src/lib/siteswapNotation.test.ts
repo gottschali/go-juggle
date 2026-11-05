@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  parseSyncBeats,
   formatThrows,
   isSameSiteswap,
   matchesRotation,
@@ -89,5 +90,23 @@ describe('matchesRotation', () => {
     expect(matchesRotation('531', '55')).toBe(false)
     expect(matchesRotation('[34]1', '1[34]')).toBe(false)
     expect(matchesRotation('531', '')).toBe(false)
+  })
+})
+
+describe('parseSyncBeats', () => {
+  it('splits sync notation into its pairs', () => {
+    expect(parseSyncBeats('(4,4)')).toEqual(['(4,4)'])
+    expect(parseSyncBeats(' (6X, 4)([44x],2) ')).toEqual(['(6x,4)', '([44x],2)'])
+  })
+
+  it('spells out an asterisk as the pairs mirrored', () => {
+    expect(parseSyncBeats('(4,2x)*')).toEqual(['(4,2x)', '(2x,4)'])
+  })
+
+  it('is null for anything but sync pairs', () => {
+    expect(parseSyncBeats('531')).toBeNull()
+    expect(parseSyncBeats('[33]3')).toBeNull()
+    expect(parseSyncBeats('<(4,4)|(4,4)>')).toBeNull()
+    expect(parseSyncBeats('(4,4')).toBeNull()
   })
 })

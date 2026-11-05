@@ -109,6 +109,12 @@ var handlers = map[string]func(args []js.Value) any{
 		return result(res, err)
 	},
 
+	// syncGraph(props, height) is graph for solo sync patterns.
+	"syncGraph": func(args []js.Value) any {
+		res, err := svc.MakeSyncGraphJSON(args[0].String(), args[1].String())
+		return result(res, err)
+	},
+
 	// patternGraph(pattern) is the state graph of just the pattern's own
 	// states and throws.
 	"patternGraph": func(args []js.Value) any {

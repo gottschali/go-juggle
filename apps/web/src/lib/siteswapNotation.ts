@@ -24,6 +24,24 @@ export function parseVanillaThrows(notation: string): number[] | null {
 }
 
 /**
+ * The pairs of throws of a solo sync notation, written as the state graph
+ * labels its edges: lowercase, without spaces, and an asterisk's mirrored
+ * half spelled out, so (4,2X)* is (4,2x) then (2x,4). Returns null for
+ * anything but sync pairs.
+ */
+export function parseSyncBeats(notation: string): string[] | null {
+  const match = /^((?:\([^(),]*,[^(),]*\))+)(\*?)$/.exec(notation.replace(/\s+/g, '').toLowerCase())
+  if (!match) return null
+  const pairs = match[1].match(/\([^()]*\)/g) ?? []
+  if (!match[2]) return pairs
+  const mirrored = pairs.map((pair) => {
+    const [left, right] = pair.slice(1, -1).split(',')
+    return `(${right},${left})`
+  })
+  return [...pairs, ...mirrored]
+}
+
+/**
  * A throw value as it may appear in API responses: a plain height number,
  * a pre-formatted string, or a structured object carrying the height.
  */
