@@ -84,17 +84,20 @@ func FillPatternGraph(root *VanillaSiteswap, present []*VanillaSiteswap) (*Patte
 		}
 		edges[PatternEdge{a, b, kind}] = true
 	}
+	// Neighbours are compared by rotationClass rather than normalized one by one.
+	byKey := make(map[string]string, len(nodes))
 	for name, node := range nodes {
-		for _, n := range node.swapNeighbors() {
-			if _, ok := nodes[n.String()]; ok {
-				add(name, n.String(), SwapEdge)
+		byKey[rotationClass(node.heights)] = name
+	}
+	for name, node := range nodes {
+		forEachSwap(node.heights, func(n []Height) {
+			if other, ok := byKey[rotationClass(n)]; ok {
+				add(name, other, SwapEdge)
 			}
-		}
+		})
 		for k := 2; node.Period()*k <= g.Cap; k++ {
-			if n, err := node.Repeat(k).RotationNormalized(); err == nil {
-				if _, ok := nodes[n.String()]; ok {
-					add(name, n.String(), RepeatEdge)
-				}
+			if other, ok := byKey[rotationClass(slices.Repeat(node.heights, k))]; ok {
+				add(name, other, RepeatEdge)
 			}
 		}
 	}

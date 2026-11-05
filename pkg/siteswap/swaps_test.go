@@ -29,7 +29,8 @@ func TestSwapKeepsPatternsValid(t *testing.T) {
 	found := must.OK(NewGenerator(4, 4, 8).Generate())(t)
 	require.NotEmpty(t, found)
 	for _, p := range found {
-		for _, n := range p.swapNeighbors() {
+		for _, heights := range swapNeighbors(p.heights) {
+			n := Vanilla(heights...)
 			assert.NoError(t, n.Validate(), "%s", n)
 			assert.Equal(t, p.Props(), n.Props())
 		}

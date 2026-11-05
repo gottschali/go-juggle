@@ -9,6 +9,11 @@ import (
 	"github.com/gottschali/go-juggle/internal/must"
 )
 
+func TestRotationClass(t *testing.T) {
+	assert.Equal(t, rotationClass([]Height{5, 3, 1}), rotationClass([]Height{1, 5, 3}))
+	assert.NotEqual(t, rotationClass([]Height{5, 3, 1}), rotationClass([]Height{4, 4, 1}))
+}
+
 func TestFillPatternGraph(t *testing.T) {
 	root := Vanilla(3)
 	g := must.OK(FillPatternGraph(root, []*VanillaSiteswap{root, Vanilla(3, 3)}))(t)
@@ -29,8 +34,8 @@ func TestFillPatternGraphSwapEdgesReverse(t *testing.T) {
 	require.NotEmpty(t, g.Edges)
 	reaches := func(from, to string) bool {
 		s := must.OK(NewVanilla(from))(t)
-		for _, n := range s.swapNeighbors() {
-			if n.String() == to {
+		for _, heights := range swapNeighbors(s.heights) {
+			if rotationClass(heights) == rotationClass(must.OK(NewVanilla(to))(t).heights) {
 				return true
 			}
 		}
