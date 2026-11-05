@@ -17,9 +17,9 @@ type Height uint
 func (t Height) String() string {
 	switch {
 	case t < 10:
-		return fmt.Sprintf("%d", t)
+		return string(rune('0' + t))
 	case 10 <= t && t <= MaxThrowHeight:
-		return fmt.Sprintf("%c", 'a'+(t-10))
+		return string(rune('a' + (t - 10)))
 	default:
 		log.Printf("invalid throw: %d", t)
 		return "#"
