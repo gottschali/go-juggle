@@ -1,6 +1,7 @@
 package siteswap
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"slices"
@@ -24,7 +25,16 @@ var ErrNoSwapPath = errors.New("no swap path found")
 // the throw at from cannot reach forward to to, or a height would pass
 // MaxThrowHeight.
 func (s *VanillaSiteswap) Swap(from, to int) (*VanillaSiteswap, error) {
-	n := s.Period()
+	heights, err := swapHeights(s.heights, from, to)
+	if err != nil {
+		return nil, err
+	}
+	return Vanilla(heights...), nil
+}
+
+// swapHeights is Swap on bare heights.
+func swapHeights(heights []Height, from, to int) ([]Height, error) {
+	n := len(heights)
 	if from < 0 || from >= n || to < 0 || to >= n {
 		return nil, fmt.Errorf("sites %d and %d are not both in a pattern of period %d", from, to, n)
 	}
@@ -32,16 +42,16 @@ func (s *VanillaSiteswap) Swap(from, to int) (*VanillaSiteswap, error) {
 		return nil, errors.New("pick two different sites")
 	}
 	d := Height(((to-from)%n + n) % n)
-	if s.heights[from] < d {
-		return nil, fmt.Errorf("the throw at site %d is %s, too low to reach %d sites forward", from, s.heights[from], d)
+	if heights[from] < d {
+		return nil, fmt.Errorf("the throw at site %d is %s, too low to reach %d sites forward", from, heights[from], d)
 	}
-	if s.heights[to]+d > MaxThrowHeight {
+	if heights[to]+d > MaxThrowHeight {
 		return nil, fmt.Errorf("the swap would make a throw higher than %d", MaxThrowHeight)
 	}
-	heights := slices.Clone(s.heights)
-	heights[from] = s.heights[to] + d
-	heights[to] = s.heights[from] - d
-	return Vanilla(heights...), nil
+	res := slices.Clone(heights)
+	res[from] = heights[to] + d
+	res[to] = heights[from] - d
+	return res, nil
 }
 
 // Repeat is the pattern juggled k times in a row: the same pattern with k
@@ -59,31 +69,83 @@ func (s *VanillaSiteswap) RotationNormalized() (*VanillaSiteswap, error) {
 	return s.normalizeRotation(), nil
 }
 
-// swapNeighbors are the patterns one swap from s, in canonical rotation.
-func (s *VanillaSiteswap) swapNeighbors() []*VanillaSiteswap {
-	var res []*VanillaSiteswap
-	for from := range s.heights {
-		for to := range s.heights {
-			swapped, err := s.Swap(from, to)
-			if err != nil {
+// swapDistance is how far forward the landing site of the throw at from
+// moves when it swaps with the one at to, and whether the swap can be done
+// without a negative height or one past MaxThrowHeight. It allocates nothing,
+// unlike swapHeights, whose error says why not.
+func swapDistance(heights []Height, from, to int) (d Height, ok bool) {
+	n := len(heights)
+	if from == to {
+		return 0, false
+	}
+	d = Height(((to-from)%n + n) % n)
+	return d, heights[from] >= d && heights[to]+d <= MaxThrowHeight
+}
+
+// forEachSwap calls fn with every pattern one swap from heights, as bare
+// heights on the beats the swap left them on. They are valid siteswaps by
+// construction, so nothing is validated or rotated (callers that only compare
+// patterns use rotationClass, far cheaper than RotationNormalized). The slice
+// is reused between calls: fn must copy what it keeps.
+func forEachSwap(heights []Height, fn func([]Height)) {
+	buf := slices.Clone(heights)
+	for from := range heights {
+		for to := range heights {
+			d, ok := swapDistance(heights, from, to)
+			if !ok {
 				continue
 			}
-			if n, err := swapped.RotationNormalized(); err == nil {
-				res = append(res, n)
-			}
+			buf[from], buf[to] = heights[to]+d, heights[from]-d
+			fn(buf)
+			buf[from], buf[to] = heights[from], heights[to]
 		}
 	}
+}
+
+// swapNeighbors collects forEachSwap's patterns.
+func swapNeighbors(heights []Height) [][]Height {
+	var res [][]Height
+	forEachSwap(heights, func(h []Height) { res = append(res, slices.Clone(h)) })
 	return res
 }
 
+// rotationClass identifies a pattern up to rotation: its greatest rotation as
+// bytes. It is not the canonical rotation Normalize picks, only a cheap way to
+// tell whether two sequences are rotations of each other.
+func rotationClass(heights []Height) string {
+	best := make([]byte, len(heights))
+	for i, h := range heights {
+		best[i] = byte(h)
+	}
+	cur := make([]byte, len(heights))
+	for r := 1; r < len(heights); r++ {
+		for i := range cur {
+			cur[i] = byte(heights[(r+i)%len(heights)])
+		}
+		if bytes.Compare(cur, best) > 0 {
+			best, cur = cur, best
+		}
+	}
+	return string(best)
+}
+
 // SwapPath finds the shortest chain of single swaps from start to target,
-// both in canonical rotation with the same period and props. It returns
-// ErrNoSwapPath when there is none within the search cap.
+// both with the same period and props. The patterns on the path are in
+// canonical rotation. It returns ErrNoSwapPath when there is none within the
+// search cap.
 func SwapPath(start, target *VanillaSiteswap) ([]*VanillaSiteswap, error) {
-	path, ok := graph.ShortestPath(start, target.String(),
-		(*VanillaSiteswap).String, (*VanillaSiteswap).swapNeighbors, swapSearchLimit)
+	found, ok := graph.ShortestPath(start.heights, rotationClass(target.heights),
+		rotationClass, swapNeighbors, swapSearchLimit)
 	if !ok {
 		return nil, ErrNoSwapPath
+	}
+	path := make([]*VanillaSiteswap, len(found))
+	for i, heights := range found {
+		n, err := Vanilla(heights...).RotationNormalized()
+		if err != nil {
+			return nil, err
+		}
+		path[i] = n
 	}
 	return path, nil
 }
