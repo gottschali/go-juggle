@@ -645,10 +645,14 @@ func (p *pattern) heights() []Height {
 }
 
 // multiplexStates returns the states the pattern passes through when it
-// has one hand: how many props land on each coming beat. With more hands
-// a state has a row per hand (states), which State has no room for, so
-// there are none.
+// has one hand: how many props land on each coming beat. A solo sync
+// pattern has its sync states instead, one per pair of throws. With more
+// hands a state has a row per hand (states), which State has no room for,
+// so there are none.
 func (p *pattern) multiplexStates() (sts []State) {
+	if p.soloSync() {
+		return p.syncStatesAsStates()
+	}
 	if p.hands != 1 {
 		return nil
 	}

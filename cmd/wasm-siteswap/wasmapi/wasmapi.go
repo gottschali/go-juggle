@@ -19,6 +19,8 @@ var Functions = map[string]string{
 	// patterns; the worker forwards those to the page while the search runs on.
 	"generateStream": "GeneratePatternsStream",
 	"graph":          "MakeGraphJSON",
+	// syncGraph is graph for solo sync patterns.
+	"syncGraph": "MakeSyncGraphJSON",
 	// patternGraph is a pattern's own states and throws: the condensed
 	// state graph, without enumerating the whole (possibly huge) graph.
 	"patternGraph": "MakeGraphForPatternJSON",
@@ -33,12 +35,13 @@ var Functions = map[string]string{
 // Functions; the test in this package fails otherwise, so adding a service
 // method forces a decision about its WASM exposure.
 var ServerOnly = map[string]string{
-	"GeneratePatternsBounded": "range limits for the HTTP API; in the browser the work is the user's own, so `generate` wraps the unbounded GeneratePatterns",
-	"MakeGraphJSONBounded":    "state-graph size cap for the HTTP API; in the browser the memory spent is the user's own, so `graph` wraps the uncapped MakeGraphJSON",
-	"MakeDiagramBounded":      "state-graph size cap for the HTTP API; `diagram` wraps the uncapped MakeDiagram",
-	"MakeDiagramGridBounded":  "state-graph size cap for the HTTP API; `diagramGrid` wraps the uncapped MakeDiagramGrid",
-	"MakeDiagramPathBounded":  "state-graph size cap for the HTTP API; `diagramPath` wraps the uncapped MakeDiagramPath",
-	"MakeGraphSVG":            "pre-rendered SVG endpoint; the frontend renders the /graph JSON itself",
-	"MakeGraph":               "DOT output backing MakeGraphSVG",
-	"MakeGraphForPattern":     "DOT output backing MakeGraphSVG",
+	"GeneratePatternsBounded":  "range limits for the HTTP API; in the browser the work is the user's own, so `generate` wraps the unbounded GeneratePatterns",
+	"MakeGraphJSONBounded":     "state-graph size cap for the HTTP API; in the browser the memory spent is the user's own, so `graph` wraps the uncapped MakeGraphJSON",
+	"MakeSyncGraphJSONBounded": "the same cap for the sync graph; `syncGraph` wraps the uncapped MakeSyncGraphJSON",
+	"MakeDiagramBounded":       "state-graph size cap for the HTTP API; `diagram` wraps the uncapped MakeDiagram",
+	"MakeDiagramGridBounded":   "state-graph size cap for the HTTP API; `diagramGrid` wraps the uncapped MakeDiagramGrid",
+	"MakeDiagramPathBounded":   "state-graph size cap for the HTTP API; `diagramPath` wraps the uncapped MakeDiagramPath",
+	"MakeGraphSVG":             "pre-rendered SVG endpoint; the frontend renders the /graph JSON itself",
+	"MakeGraph":                "DOT output backing MakeGraphSVG",
+	"MakeGraphForPattern":      "DOT output backing MakeGraphSVG",
 }

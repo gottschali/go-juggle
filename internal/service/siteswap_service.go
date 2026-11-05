@@ -277,6 +277,24 @@ func (s *SiteswapService) MakeGraphJSONBounded(props, height, multiplex string) 
 	return s.MakeGraphJSON(props, height, multiplex)
 }
 
+// MakeSyncGraphJSONBounded is MakeSyncGraphJSON with the cap of
+// MakeGraphJSONBounded, for the HTTP API.
+func (s *SiteswapService) MakeSyncGraphJSONBounded(props, height string) (*siteswap.GraphJSON, error) {
+	p, err := parseNonNegative(props)
+	if err != nil {
+		return nil, err
+	}
+	h, err := parseNonNegative(height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height: %w", err)
+	}
+	if states := siteswap.NumSyncStates(p, siteswap.Height(h)); states > maxGraphStates {
+		return nil, fmt.Errorf("%w: %d sync props and height %d give %d states, the limit is %d",
+			ErrGraphTooLarge, p, h, states, maxGraphStates)
+	}
+	return s.MakeSyncGraphJSON(props, height)
+}
+
 // MakeDiagramBounded is MakeDiagram with the same cap, for the HTTP API.
 func (s *SiteswapService) MakeDiagramBounded(params DiagramParams) (*DiagramResult, error) {
 	p, err := parseNonNegative(params.Props)
@@ -361,6 +379,21 @@ func (s *SiteswapService) MakeGraphJSON(props, height, multiplex string) (*sites
 	}
 	graph := siteswap.NewFullGraph(p, siteswap.Height(h), m)
 	result := graph.JSON()
+	return &result, nil
+}
+
+// MakeSyncGraphJSON generates the structured state graph (nodes + edges) of
+// solo sync patterns with the given props and throws up to the given height.
+func (s *SiteswapService) MakeSyncGraphJSON(props, height string) (*siteswap.GraphJSON, error) {
+	p, err := parseNonNegative(props)
+	if err != nil {
+		return nil, err
+	}
+	h, err := parseNonNegative(height)
+	if err != nil {
+		return nil, fmt.Errorf("invalid height: %w", err)
+	}
+	result := siteswap.NewSyncGraph(p, siteswap.Height(h)).JSON()
 	return &result, nil
 }
 

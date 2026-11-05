@@ -9,7 +9,7 @@ import {
   type StateEdge,
 } from './siteswapStateGraph'
 import { throwToChar } from './siteswapNotation'
-import { fetchGraphJSON } from '../api/siteswap'
+import { fetchGraphJSON, fetchSyncGraphJSON } from '../api/siteswap'
 
 // The graph itself is enumerated by the Go WASM module; these tests exercise
 // the adapted StateGraphData shape plus the pure trace/derive helpers on it.
@@ -195,6 +195,20 @@ describe('walkPattern', () => {
 
   it('returns null for an untraceable pattern', () => {
     expect(walkPattern('999', graph)).toBeNull()
+  })
+
+  it('traces a sync pattern by its pairs, crossed apart from straight', async () => {
+    const sync = await fetchSyncGraphJSON(4, 4)
+    const straight = walkPattern('(4,4)', sync)
+    const crossed = walkPattern('(4x,4x)', sync)
+    expect(straight!.stateIds).toEqual(['11|11'])
+    expect(crossed!.stateIds).toEqual(['11|11'])
+    expect(straight!.edgeIds).not.toEqual(crossed!.edgeIds)
+  })
+
+  it('spells out a sync asterisk', async () => {
+    const walk = walkPattern('(4, 2X)*', await fetchSyncGraphJSON(3, 4))
+    expect(walk!.stateIds).toEqual(['10|11', '11|10'])
   })
 })
 

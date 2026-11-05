@@ -406,12 +406,25 @@ func NewFullGraph(props int, maxHeight Height, multiplex int) *StateGraph {
 // StateGraph represents a directed graph of states
 type StateGraph struct {
 	g *Graph[string]
+	// sync, in a graph of sync states, holds the throws of each edge out
+	// of a state, in the order of g's edges: unlike one hand's states, two
+	// sync states can be joined by throws that differ only in the hand
+	// they land in, (4,4) and (4x,4x), so the throws are not read off the
+	// states as Adjacent does. It is nil in any other graph.
+	sync map[string][]syncThrows
 }
 
 // NewStateGraph creates a new state graph from the given siteswap
 // by connecting each state to the next state in the siteswap
 // this is a multi-graph, as there may be multiple edges between the same states
 func NewStateGraph(s *Siteswap) *StateGraph {
+	if s.Flags.Sync {
+		// a sync pattern's throws, crossed or not, are its own: read
+		// them off the pattern rather than its states
+		if _, p, err := read(s.Notation); err == nil && p != nil && p.soloSync() {
+			return p.syncStateGraph()
+		}
+	}
 	g := NewGraph[string]()
 	vg := &StateGraph{
 		g: g,
@@ -432,6 +445,10 @@ func (g *StateGraph) Nodes() []string {
 
 // CompressEdges turns a multi-graph into a simple graph by merging multiple edges between the same nodes
 func (g *StateGraph) CompressEdges() {
+	if g.sync != nil {
+		g.compactSync()
+		return
+	}
 	g.g = g.g.Compact()
 }
 
@@ -465,6 +482,9 @@ type GraphJSON struct {
 // represented as separate edges, mirroring the multi-graph semantics also used
 // by Digraph.
 func (g *StateGraph) JSON() GraphJSON {
+	if g.sync != nil {
+		return g.syncJSON()
+	}
 	nodeIDs := g.Nodes()
 	nodes := make([]GraphNode, 0, len(nodeIDs))
 	for _, id := range nodeIDs {
@@ -534,7 +554,11 @@ func (g *StateGraph) Digraph() string {
 	fmt.Fprintf(&s, "  node [shape=circle, width=%.1f, height=%.1f, fixedsize=true];\n", width, width)
 	for _, from := range g.Nodes() {
 		edges := g.g.Neighbors(from)
-		for _, neighbor := range edges {
+		for i, neighbor := range edges {
+			if g.sync != nil {
+				fmt.Fprintf(&s, "  \"%s\" -> \"%s\" [label=\"%s\"];\n", from, neighbor, g.sync[from][i].label)
+				continue
+			}
 			a, _ := NewMultiplexState(from)
 			b, _ := NewMultiplexState(neighbor)
 			ts, _ := Adjacent(a, b)

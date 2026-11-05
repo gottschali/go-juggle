@@ -18,7 +18,7 @@ import { lazy, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { siteswapQueries } from '../api/siteswap'
 import { trickLabel, trickQueries } from '../api/tricks'
-import { isLargeStateGraph, stateGraphSize } from '../lib/stateGraphSize'
+import { isLargeStateGraph, stateGraphSize, syncStateGraphSize } from '../lib/stateGraphSize'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { cardQueries } from '../lib/jugglingCardsSiteswap'
 import { isAnimatable, previewQueries } from '../lib/patternPreview'
@@ -104,29 +104,41 @@ export default function SiteswapInfoPanel() {
   // Permutation circle is client-side and vanilla-only. Validity comes from
   // the WASM info result; this only extracts the numeric throws for drawing.
   const vanillaThrows = useMemo(() => parseVanillaThrows(patternTrimmed), [patternTrimmed])
-  // The state graph view is vanilla-only (bit-states), so it cannot
-  // represent multiplex patterns like [33] (props > height, or multiple props
-  // per position). Vanilla patterns always report multiplex === 1.
+  // The state graph view has one prop per position, so it cannot represent
+  // multiplex patterns like [33] (props > height, or multiple props per
+  // position). Vanilla patterns always report multiplex === 1. A solo sync
+  // pattern has a graph of its own, of states with a row per hand; passing
+  // patterns have no states.
   const isMultiplex = (info?.multiplex ?? 1) > 1
+  const isSync = Boolean(info?.flags?.Sync)
   const canShowGraph =
     info?.valid &&
     !isMultiplex &&
+    (info.jugglers ?? 1) === 1 &&
     typeof info.props === 'number' &&
     typeof info.max_height === 'number' &&
     // Guard the WASM graph enumeration against combinatorial blow-up.
     info.props <= 20 &&
     info.max_height <= 20
 
-  const graphSize = canShowGraph ? stateGraphSize(info.props!, info.max_height!) : null
-  const graphKey = `${info?.props}/${info?.max_height}`
+  const graphSize = canShowGraph
+    ? (isSync ? syncStateGraphSize : stateGraphSize)(info.props!, info.max_height!)
+    : null
+  const graphKey = `${isSync ? 'sync/' : ''}${info?.props}/${info?.max_height}`
   const largeGraphPending = Boolean(
     graphSize && isLargeStateGraph(graphSize) && approvedLargeGraph !== graphKey,
   )
-  const fullGraphQuery = useQuery({
+  // Only once the full graph is shown, and for a large one only once asked for.
+  const fullGraphEnabled = Boolean(canShowGraph) && graphMode === 'full' && !largeGraphPending
+  const vanillaGraphQuery = useQuery({
     ...siteswapQueries.graph(info?.props ?? 0, info?.max_height ?? 0, 1),
-    // Only once the full graph is shown, and for a large one only once asked for.
-    enabled: Boolean(canShowGraph) && graphMode === 'full' && !largeGraphPending,
+    enabled: fullGraphEnabled && !isSync,
   })
+  const syncGraphQuery = useQuery({
+    ...siteswapQueries.syncGraph(info?.props ?? 0, info?.max_height ?? 0),
+    enabled: fullGraphEnabled && isSync,
+  })
+  const fullGraphQuery = isSync ? syncGraphQuery : vanillaGraphQuery
   const patternGraphQuery = useQuery({
     ...siteswapQueries.patternGraph(patternTrimmed),
     enabled: Boolean(canShowGraph) && graphMode === 'condensed',
@@ -147,10 +159,13 @@ export default function SiteswapInfoPanel() {
     graphSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
-  // Build the "open in graph explorer" URL with props and height pre-filled
-  const explorerUrl = canShowGraph
-    ? `/apps/graph?props=${info!.props}&height=${info!.max_height}`
-    : '/apps/graph'
+  // Build the "open in graph explorer" URL with props and height pre-filled.
+  // The explorer draws one-handed graphs only, so a sync pattern has none.
+  const explorerUrl = isSync
+    ? undefined
+    : canShowGraph
+      ? `/apps/graph?props=${info!.props}&height=${info!.max_height}`
+      : '/apps/graph'
 
   // A still of the pattern for the share to attach, built ahead of the click.
   const shareImageQuery = useQuery({
@@ -304,8 +319,8 @@ export default function SiteswapInfoPanel() {
                   >
                     <Stack gap="xs" align="flex-start">
                       <Text size="sm">
-                        {info.props} props with throws up to {info.max_height} make{' '}
-                        {graphSize.states.toLocaleString('en-US')} states and{' '}
+                        {info.props} props{isSync ? ' juggled sync' : ''} with throws up to{' '}
+                        {info.max_height} make {graphSize.states.toLocaleString('en-US')} states and{' '}
                         {graphSize.transitions.toLocaleString('en-US')} throws between them. Drawing
                         them all can take a while and slow the page down.
                       </Text>

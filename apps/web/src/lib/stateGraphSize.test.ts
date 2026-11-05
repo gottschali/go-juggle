@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fetchGraphJSON } from '../api/siteswap'
-import { binomial, isLargeStateGraph, stateGraphSize } from './stateGraphSize'
+import { fetchGraphJSON, fetchSyncGraphJSON } from '../api/siteswap'
+import { binomial, isLargeStateGraph, stateGraphSize, syncStateGraphSize } from './stateGraphSize'
 
 describe('binomial', () => {
   it('counts subsets', () => {
@@ -32,4 +32,23 @@ describe('stateGraphSize', () => {
     expect(isLargeStateGraph(stateGraphSize(7, 13))).toBe(true)
     expect(isLargeStateGraph(stateGraphSize(5, 9))).toBe(false)
   })
+})
+
+describe('syncStateGraphSize', () => {
+  it.each([
+    [1, 2],
+    [3, 4],
+    [4, 6],
+    [5, 9],
+    [6, 8],
+  ])(
+    'matches the sync graph the WASM module builds for %i props up to height %i',
+    async (props, height) => {
+      const graph = await fetchSyncGraphJSON(props, height)
+      expect(syncStateGraphSize(props, height)).toEqual({
+        states: graph.nodes.length,
+        transitions: graph.edges.length,
+      })
+    },
+  )
 })
