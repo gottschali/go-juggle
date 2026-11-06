@@ -289,7 +289,7 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
-              // The Go WASM module is ~6.8 MB, and a visitor who never opens
+              // The Go WASM module is ~1.4 MB, and a visitor who never opens
               // a siteswap tool never needs it, so it is fetched on first
               // real use (siteswap-core instantiates it in a worker) rather
               // than precached, and kept for offline use afterwards.

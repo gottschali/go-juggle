@@ -151,7 +151,7 @@ func main() {
 	srv := &http.Server{
 		Addr:    ":" + port,
 		Handler: web.LogRequests(web.NewHandler(deps)),
-		// Generous: the largest response is the ~3.8 MB wasm module, which
+		// Generous: the largest response is the ~1.4 MB wasm module, which
 		// a slow mobile connection may legitimately take a while over.
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,

@@ -1,14 +1,14 @@
 # Build stage - siteswap library compiled to WebAssembly
-FROM golang:1.26-alpine AS wasm-builder
+# Not alpine: TinyGo's release binaries link against glibc.
+FROM golang:1.26 AS wasm-builder
 WORKDIR /app
-COPY go.mod go.sum ./
+COPY go.mod go.sum Makefile ./
+COPY scripts/tinygo.sh ./scripts/tinygo.sh
 RUN go mod download
 COPY pkg ./pkg
 COPY internal ./internal
 COPY cmd/wasm-siteswap ./cmd/wasm-siteswap
-RUN mkdir -p /out && \
-    GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o /out/siteswap.wasm ./cmd/wasm-siteswap && \
-    cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" /out/wasm_exec.js
+RUN make wasm WASM_DIR=/out
 # Build stage - web app
 FROM node:22-alpine AS frontend-builder
 # The build's identity, shown in the app's sidebar. .git isn't in the build

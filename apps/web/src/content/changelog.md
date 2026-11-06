@@ -7,6 +7,7 @@ Add an entry per release at the top, e.g.
 
 ## November 2026
 
+- **Siteswap tools load faster.** The engine behind the info panel, the state graph and the generator is about a quarter of its old download (0.5 MB instead of 2 MB), starts about five times faster, and generates patterns about a fifth to a third faster.
 - **Try the library and the practice log without an account.** On either page, "Start without an account" opens the real page with nothing on it yet: create tricks and lists, log practice, plan sessions. A marker in the top bar says your practice is only in this browser and not backed up, and reminds you after your 10th log and after a week. "Keep your practice: add an email" turns it into an account without losing or moving anything. Guests can't share or publish lists, and a guest unused for 180 days is deleted.
 - **Practice without a connection.** Start a session, log runs, pause, correct and end it with no signal at the gym or in a park, even after reloading the page. Everything is kept on your device and goes out, in order, when you are back online. The top bar shows how much is waiting, and says when the server refused something (a trick you deleted meanwhile, say) so you can retry or discard it. Starting a planned session still needs a connection.
 

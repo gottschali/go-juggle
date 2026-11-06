@@ -80,6 +80,16 @@ jobs:
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
 
+      # TinyGo itself and the libraries it builds on first use; nothing else
+      # would keep this from taking about a minute on every job.
+      - name: Cache TinyGo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/tinygo-dist
+            ~/.cache/tinygo
+          key: tinygo-${{ runner.os }}-${{ hashFiles('scripts/tinygo.sh') }}
+
       - name: Build WASM artifact
         run: make wasm
 

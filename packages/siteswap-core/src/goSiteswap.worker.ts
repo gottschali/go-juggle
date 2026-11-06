@@ -19,7 +19,7 @@ interface RawResult {
 }
 
 /* Runtime class installed on globalThis by wasm_exec.js (the glue script
-   shipped with the Go toolchain, copied by `make wasm`). Declared locally
+   shipped with TinyGo, copied by `make wasm`). Declared locally
    (not as a project-wide ambient .d.ts) so this module type-checks
    regardless of which program's `include` picks it up. */
 interface GoRuntime {
@@ -66,8 +66,8 @@ export interface ResultMessage {
   result?: RawResult
   error?: string
   /**
-   * The Go program has exited (it ran out of memory, most likely), so this
-   * worker can't answer anything anymore and should be replaced.
+   * The module has died (it ran out of memory, most likely), so this worker
+   * can't be trusted with anything anymore and should be replaced.
    */
   exited?: boolean
 }
@@ -91,6 +91,16 @@ let apiPromise: Promise<GoSiteswapApi> | undefined
 
 /** Set once the Go program has exited: every later call would fail. */
 let goExited = false
+
+/**
+ * Whether a call ended the module rather than failing inside it. A panic comes
+ * back as an ordinary {error}. Running out of memory is a trap instead, which
+ * TinyGo cannot recover from or report as an exit, and running out of stack is
+ * the engine's RangeError. Either way the Go side stopped wherever it was, so
+ * its heap and scheduler are not fit for another call.
+ */
+const isFatal = (err: unknown): boolean =>
+  goExited || err instanceof WebAssembly.RuntimeError || err instanceof RangeError
 
 function loadApi(): Promise<GoSiteswapApi> {
   apiPromise ??= load().catch((err: unknown) => {
@@ -122,8 +132,7 @@ async function load(): Promise<GoSiteswapApi> {
     ;({ instance } = await WebAssembly.instantiate(buffer, go.importObject))
   }
 
-  // run() settles only when the Go program exits, which it only does when
-  // it crashes, typically out of memory on a huge generation.
+  // run() settles only when the Go program exits, which main never does.
   void go.run(instance).finally(() => {
     goExited = true
   })
@@ -163,7 +172,7 @@ self.onmessage = async (event: MessageEvent<CallMessage>) => {
     self.postMessage({ id, result } satisfies ResultMessage)
   } catch (err) {
     self.postMessage(
-      goExited
+      isFatal(err)
         ? {
             id,
             error:
