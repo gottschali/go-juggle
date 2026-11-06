@@ -865,7 +865,7 @@ func TestSiteswapService_MakeDiagram(t *testing.T) {
 
 	for _, bad := range []DiagramParams{{"x", "5"}, {"3", "x"}, {"3", ""}} {
 		_, err := s.MakeDiagram(bad)
-		assert.Error(t, err, "%+v", bad)
+		require.Error(t, err, "%+v", bad)
 	}
 	_, err := s.MakeDiagramGrid("x", "5")
 	assert.Error(t, err)
@@ -879,7 +879,7 @@ func TestSiteswapService_MakeDiagramPath(t *testing.T) {
 	assert.Len(t, path.Throws, 3, "one throw for each beat of 531")
 
 	_, err := s.MakeDiagramPath("52", "5")
-	assert.Error(t, err, "52 is not a siteswap")
+	require.Error(t, err, "52 is not a siteswap")
 	_, err = s.MakeDiagramPath("531", "x")
 	assert.Error(t, err)
 }
@@ -896,7 +896,7 @@ func TestSiteswapService_BoundedRefusesWhatIsTooLarge(t *testing.T) {
 	_, err = s.MakeDiagramGridBounded("10", "20")
 	require.ErrorIs(t, err, ErrGraphTooLarge)
 	_, err = s.MakeDiagramPathBounded("9a8b7c6d5e4", "20")
-	assert.Error(t, err)
+	require.Error(t, err)
 
 	small := must.OK(s.MakeGraphJSONBounded("3", "5", "1"))(t, "a small graph is built")
 	assert.NotEmpty(t, small.Nodes)
@@ -909,11 +909,11 @@ func TestSiteswapService_Graphs(t *testing.T) {
 	full := must.OK(s.MakeGraphJSON("2", "4", "1"))(t, "MakeGraphJSON")
 	assert.Len(t, full.Nodes, siteswap.NumStates(2, 4), "a node for each state")
 	_, err := s.MakeGraphJSON("x", "4", "1")
-	assert.Error(t, err)
+	require.Error(t, err)
 	_, err = s.MakeGraphJSON("2", "x", "1")
-	assert.ErrorContains(t, err, "height")
+	require.ErrorContains(t, err, "height")
 	_, err = s.MakeGraphJSON("2", "4", "x")
-	assert.ErrorContains(t, err, "multiplex")
+	require.ErrorContains(t, err, "multiplex")
 
 	sync := must.OK(s.MakeSyncGraphJSON("2", "4"))(t, "MakeSyncGraphJSON")
 	assert.NotEmpty(t, sync.Nodes)
@@ -922,7 +922,7 @@ func TestSiteswapService_Graphs(t *testing.T) {
 	compressed := must.OK(s.MakeGraphForPatternJSON("531", true))(t, "compressed")
 	assert.LessOrEqual(t, len(compressed.Edges), len(pattern.Edges), "compressing merges edges, never adds them")
 	_, err = s.MakeGraphForPatternJSON("52", false)
-	assert.Error(t, err)
+	require.Error(t, err)
 
 	text := must.OK(s.MakeGraphForPattern("531", false))(t, "MakeGraphForPattern")
 	assert.Contains(t, text, "digraph", "Graphviz source")
