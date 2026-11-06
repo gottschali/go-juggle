@@ -143,7 +143,7 @@ jobs:
 
       # The wasm module is built with TinyGo, where int is 32 bits wide.
       - name: Run the siteswap tests with a 32-bit int
-        run: GOARCH=386 go test ./pkg/siteswap ./internal/siteswapsvc
+        run: GOARCH=386 go test ./pkg/siteswap ./pkg/graph ./pkg/flow ./internal/siteswapsvc
 
       # main's latest profile and badge live on the orphan `coverage`
       # branch (written below on every push to main); a PR compares to it.

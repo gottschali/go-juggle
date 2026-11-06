@@ -35,7 +35,7 @@ build: wasm
 # so the library cannot start to depend on it being 64.
 test: wasm
 	DATABASE_URL="$(TEST_DATABASE_URL)" go test ./...
-	GOARCH=386 go test ./pkg/siteswap ./internal/siteswapsvc
+	GOARCH=386 go test ./pkg/siteswap ./pkg/graph ./pkg/flow ./internal/siteswapsvc
 	pnpm run test
 
 cover:
