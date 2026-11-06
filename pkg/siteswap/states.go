@@ -163,7 +163,7 @@ func groundState(props uint) VanillaState {
 // VanillaState is a state representation for vanilla siteswaps.
 // We use the binary interpretation of an integer to represent the state.
 // implements State interface
-type VanillaState uint
+type VanillaState uint64
 
 // NewVanillaState creates a new VanillaState from a string representation.
 // '1' represents valid occupied positions in a vanilla state,
@@ -222,7 +222,7 @@ func (s VanillaState) Set(i int, v int) Sequence[int] {
 // Len returns the length of the vanilla state.
 func (s VanillaState) Len() int {
 	// find the index of the most significant bit
-	return bits.Len(uint(s))
+	return bits.Len64(uint64(s))
 }
 
 // Normalize returns the normalized vanilla state, which is a nop,
@@ -276,7 +276,7 @@ func (s VanillaState) Transition(throw Throw) (State, error) {
 
 // Props returns the number of props in the state
 func (s VanillaState) Props() int {
-	return bits.OnesCount(uint(s))
+	return bits.OnesCount64(uint64(s))
 }
 
 // Adjacent checks if there is a direct transition from state s to other.
