@@ -1,3 +1,5 @@
+// Package graph has generic graph algorithms: shortest paths, and shortest
+// walks that visit given nodes or take every edge.
 package graph
 
 import "slices"

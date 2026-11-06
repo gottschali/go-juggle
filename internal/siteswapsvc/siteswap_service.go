@@ -193,8 +193,11 @@ type PatternStep struct {
 	After  string `json:"after" example:"531" doc:"The result in canonical rotation"`
 }
 
+// stepSwap is the kind of a step or an edge that swaps landing sites.
+const stepSwap = "swap"
+
 func patternStep(st siteswap.DeriveStep) PatternStep {
-	info := PatternStep{Type: "swap", From: st.From, To: st.To}
+	info := PatternStep{Type: stepSwap, From: st.From, To: st.To}
 	if st.Repeat {
 		info = PatternStep{Type: "repeat", K: st.K}
 	}
@@ -301,7 +304,12 @@ func (s *SiteswapService) FillPatternGraph(root string, present []string) (*Fill
 	if err != nil {
 		return nil, err
 	}
-	res := &FilledGraph{Nodes: g.Nodes, Edges: make([]PatternEdgeInfo, len(g.Edges)), SkippedPeriods: g.SkippedPeriods, Cap: g.Cap}
+	res := &FilledGraph{
+		Nodes:          g.Nodes,
+		Edges:          make([]PatternEdgeInfo, len(g.Edges)),
+		SkippedPeriods: g.SkippedPeriods,
+		Cap:            g.Cap,
+	}
 	if res.SkippedPeriods == nil {
 		res.SkippedPeriods = []int{}
 	}
