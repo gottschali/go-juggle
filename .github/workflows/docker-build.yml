@@ -1,0 +1,38 @@
+name: Docker build
+
+# The image's `pnpm run build` sees only what the Dockerfile copies, so a file
+# the build needs but the image lacks fails only there, and ci.yml builds the
+# image just on main. A PR checks it on request: add the `docker` label. Adding
+# it starts a run, and while it stays on, every push runs it again. Nothing is
+# pushed; the image is only built.
+#
+# A workflow of its own, like e2e.yml, so adding a label re-runs only this one.
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, labeled]
+
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{
+    github.event.action == 'labeled' && github.event.label.name != 'docker' && github.run_id || '' }}
+  cancel-in-progress: true
+
+jobs:
+  docker-build:
+    if: contains(github.event.pull_request.labels.*.name, 'docker')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
