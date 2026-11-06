@@ -12,7 +12,7 @@ import {
   Autocomplete,
 } from '@mantine/core'
 import { useDebouncedValue } from '@mantine/hooks'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { lazy, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../api/client'
@@ -28,7 +28,19 @@ import type { LayoutId } from '../graph/layouts/types'
 import { HEIGHT_EXCLUDE, HeightFilter } from './filters/HeightFilter'
 import type { HeightState } from './filters/HeightFilter'
 import { heightsForState } from '../lib/heightStates'
-import { neighbourhood } from '../lib/siteswapStateGraph'
+import {
+  DEFAULT_GRAPH_ALGORITHM_OPTIONS,
+  isGraphAlgorithmId,
+  keepStatesIn,
+  markedStates,
+  pickState,
+  picksStates,
+  runGraphAlgorithm,
+  walkOverlay,
+  type GraphAlgorithmOptions,
+} from '../lib/graphAlgorithms'
+import { neighbourhood, withoutHeights, type StateGraphData } from '../lib/siteswapStateGraph'
+import { GraphAlgorithmPanel } from './GraphAlgorithmPanel'
 import { Term } from './Term'
 import { JugglingLoader, JugglingLoaderSuspense } from './JugglingLoader'
 import { MultiplexInput } from './MultiplexInput'
@@ -86,6 +98,13 @@ export default function SiteswapGraphPanel() {
   })
   const [heightStates, setHeightStates] = useState<Record<number, HeightState>>({})
   const [hideDeadEnds, setHideDeadEnds] = useState(true)
+  const [chosenAlgorithm, setChosenAlgorithm] = useState<GraphAlgorithmOptions>(() => {
+    const algorithm = searchParams.get('algorithm')
+    return {
+      ...DEFAULT_GRAPH_ALGORITHM_OPTIONS,
+      algorithm: isGraphAlgorithmId(algorithm) ? algorithm : null,
+    }
+  })
   const [debouncedProps] = useDebouncedValue(propsValue, 350)
   const [debouncedHeight] = useDebouncedValue(heightValue, 350)
   const [debouncedMultiplex] = useDebouncedValue(multiplex, 350)
@@ -212,6 +231,39 @@ export default function SiteswapGraphPanel() {
     [heightStates],
   )
 
+  // The algorithms run on the graph as drawn, and a result is for the options
+  // and the graph it was run on: changing either puts it away.
+  const drawnGraph = useMemo(
+    () => shownGraph && withoutHeights(shownGraph, excludeHeights, hideDeadEnds),
+    [shownGraph, excludeHeights, hideDeadEnds],
+  )
+  const algorithmOptions = useMemo(
+    () => keepStatesIn(chosenAlgorithm, drawnGraph),
+    [chosenAlgorithm, drawnGraph],
+  )
+  const algorithmRun = useMutation({
+    mutationFn: ({ options, graph }: { options: GraphAlgorithmOptions; graph: StateGraphData }) =>
+      runGraphAlgorithm(options, graph),
+  })
+  const runIsCurrent =
+    algorithmRun.variables?.options === algorithmOptions &&
+    algorithmRun.variables.graph === drawnGraph
+  const walk = runIsCurrent ? algorithmRun.data : undefined
+  const overlay = useMemo(
+    () => (walk && drawnGraph ? walkOverlay(walk, drawnGraph) : undefined),
+    [walk, drawnGraph],
+  )
+  const marked = useMemo(
+    () => (algorithmOptions.algorithm ? markedStates(algorithmOptions, walk) : undefined),
+    [algorithmOptions, walk],
+  )
+  const drawnStates = useMemo(() => (drawnGraph?.nodes ?? []).map((n) => n.id), [drawnGraph])
+
+  function handleAlgorithmChange(options: GraphAlgorithmOptions) {
+    setChosenAlgorithm(options)
+    setParam('algorithm', options.algorithm ?? '')
+  }
+
   // patternView: only for non-multiplex interactive graphs
   const patternView =
     mode === 'interactive' && multiplexNumber <= 1 && debouncedPattern.trim()
@@ -294,7 +346,15 @@ export default function SiteswapGraphPanel() {
                   patternView={patternView}
                   layout={layout}
                   forceConfig={forceConfig}
+                  readOnly={algorithmOptions.algorithm !== null}
+                  markedStates={marked}
+                  highlightEdges={overlay?.highlightEdges}
+                  visited={overlay?.visited}
                   onStateClick={(id) => {
+                    if (picksStates(algorithmOptions)) {
+                      setChosenAlgorithm(pickState(algorithmOptions, id))
+                      return
+                    }
                     const trimmed = id.replace(/0+$/, '')
                     setAroundState(trimmed)
                     setParam('state', trimmed)
@@ -341,6 +401,21 @@ export default function SiteswapGraphPanel() {
             )}
           </>
         )}
+        {wantsGraph && !graphQuery.isError ? (
+          <GraphAlgorithmPanel
+            options={algorithmOptions}
+            onChange={handleAlgorithmChange}
+            states={drawnStates}
+            onRun={() => {
+              if (drawnGraph) algorithmRun.mutate({ options: algorithmOptions, graph: drawnGraph })
+            }}
+            running={!drawnGraph || (runIsCurrent && algorithmRun.isPending)}
+            error={
+              runIsCurrent && algorithmRun.error ? errorMessage(algorithmRun.error) : undefined
+            }
+            walk={walk}
+          />
+        ) : null}
         <Paper p="sm">
           <Stack gap="sm">
             <Text fw={500}>Graph settings</Text>

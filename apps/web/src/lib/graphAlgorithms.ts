@@ -1,0 +1,150 @@
+// The algorithms the graph app can run on the state graph it draws, what each
+// needs as input, and how a result is drawn. To add an algorithm: an entry in
+// GRAPH_ALGORITHMS, its case in runGraphAlgorithm and canRun, and its options
+// in GraphAlgorithmPanel.
+
+import { fetchGraphEdgeCover, fetchGraphTransition, type GraphWalk } from '../api/siteswap'
+import type { StateGraphData } from './siteswapStateGraph'
+
+export const GRAPH_ALGORITHMS = [
+  {
+    value: 'edge-cover',
+    label: 'Shortest walk through every transition',
+    description: 'Takes every throw of the graph at least once, repeating as few as it can.',
+  },
+  {
+    value: 'transition',
+    label: 'Shortest transition',
+    description: 'Joins states or patterns into one siteswap with the fewest throws between them.',
+  },
+] as const
+
+export type GraphAlgorithmId = (typeof GRAPH_ALGORITHMS)[number]['value']
+
+export function isGraphAlgorithmId(value: string | null): value is GraphAlgorithmId {
+  return GRAPH_ALGORITHMS.some((a) => a.value === value)
+}
+
+export interface GraphAlgorithmOptions {
+  algorithm: GraphAlgorithmId | null
+  /** Edge cover: start and end anywhere, rather than a closed walk. */
+  open: boolean
+  /** Edge cover: where a closed walk starts; empty for the ground state. */
+  start: string
+  /** Transition: what it joins. */
+  source: 'states' | 'patterns'
+  states: string[]
+  patterns: string[]
+}
+
+export const DEFAULT_GRAPH_ALGORITHM_OPTIONS: GraphAlgorithmOptions = {
+  algorithm: null,
+  open: false,
+  start: '',
+  source: 'states',
+  states: [],
+  patterns: [],
+}
+
+/** Whether the options say enough to run the algorithm. */
+export function canRun(options: GraphAlgorithmOptions): boolean {
+  switch (options.algorithm) {
+    case 'edge-cover':
+      return true
+    case 'transition':
+      return options.source === 'states' ? options.states.length > 0 : options.patterns.length > 0
+    default:
+      return false
+  }
+}
+
+/** Runs the chosen algorithm on the graph as drawn. */
+export function runGraphAlgorithm(
+  options: GraphAlgorithmOptions,
+  graph: StateGraphData,
+): Promise<GraphWalk> {
+  switch (options.algorithm) {
+    case 'edge-cover':
+      return fetchGraphEdgeCover(graph, options.open, options.open ? '' : options.start)
+    case 'transition':
+      return options.source === 'states'
+        ? fetchGraphTransition(graph, options.states, [])
+        : fetchGraphTransition(graph, [], options.patterns)
+    default:
+      return Promise.reject(new Error('No algorithm chosen'))
+  }
+}
+
+/** Whether clicking a state in the graph sets an option of this algorithm. */
+export function picksStates(options: GraphAlgorithmOptions): boolean {
+  return options.algorithm === 'edge-cover'
+    ? !options.open
+    : options.algorithm === 'transition' && options.source === 'states'
+}
+
+/** The options after clicking a state in the graph: picks it, or drops it again. */
+export function pickState(options: GraphAlgorithmOptions, id: string): GraphAlgorithmOptions {
+  if (options.algorithm === 'edge-cover') {
+    return { ...options, start: options.start === id ? '' : id }
+  }
+  return {
+    ...options,
+    states: options.states.includes(id)
+      ? options.states.filter((s) => s !== id)
+      : [...options.states, id],
+  }
+}
+
+/** The options without any state the graph no longer has, as after changing its height. */
+export function keepStatesIn(
+  options: GraphAlgorithmOptions,
+  graph: StateGraphData | undefined,
+): GraphAlgorithmOptions {
+  if (!graph) return options
+  const ids = new Set(graph.nodes.map((n) => n.id))
+  return {
+    ...options,
+    start: ids.has(options.start) ? options.start : '',
+    states: options.states.filter((s) => ids.has(s)),
+  }
+}
+
+export interface GraphWalkOverlay {
+  /** The edges to point out. */
+  highlightEdges: string[]
+  /** What else the walk went through, drawn dimly. */
+  visited: { states: string[]; edges: string[] }
+}
+
+/**
+ * How a walk is drawn. It passes through all of an edge cover's graph, so
+ * there the point is the transitions it has to take more than once; any other
+ * walk is pointed out whole.
+ */
+export function walkOverlay(walk: GraphWalk, graph: StateGraphData): GraphWalkOverlay {
+  const steps = new Map<string, number>()
+  for (let i = 1; i < walk.walk.length; i++) {
+    const key = `${walk.walk[i - 1]}\n${walk.walk[i]}`
+    steps.set(key, (steps.get(key) ?? 0) + 1)
+  }
+  const walked = graph.edges.filter((e) => steps.has(`${e.source}\n${e.target}`))
+  const repeatsAreTheNews = walk.repeated > 0 && walked.length === graph.edges.length
+  const highlighted = repeatsAreTheNews
+    ? walked.filter((e) => (steps.get(`${e.source}\n${e.target}`) ?? 0) > 1)
+    : walked
+  return {
+    highlightEdges: highlighted.map((e) => e.id),
+    visited: { states: [...new Set(walk.walk)], edges: walked.map((e) => e.id) },
+  }
+}
+
+/** The states to mark in the graph: those the options picked, or where each pattern is joined. */
+export function markedStates(options: GraphAlgorithmOptions, walk?: GraphWalk): string[] {
+  if (options.algorithm === 'edge-cover') {
+    if (walk && !options.open) return [walk.walk[0]]
+    return options.start && !options.open ? [options.start] : []
+  }
+  if (options.algorithm !== 'transition') return []
+  if (options.source === 'states') return options.states
+  return (walk?.parts ?? []).filter((p) => p.kind === 'pattern').map((p) => walk!.walk[p.start])
+}

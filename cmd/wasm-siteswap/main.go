@@ -188,6 +188,35 @@ var handlers = map[string]func(args []js.Value) any{
 		res, err := svc.FillPatternGraph(args[0].String(), present)
 		return result(res, err)
 	},
+
+	// graphEdgeCover(edgesJson, open, start) is a shortest walk through every
+	// edge of the graph; edgesJson is a JSON array of {source, target}.
+	"graphEdgeCover": func(args []js.Value) any {
+		var edges []siteswapsvc.GraphLink
+		if err := json.Unmarshal([]byte(args[0].String()), &edges); err != nil {
+			return result(nil, fmt.Errorf("invalid edges: %w", err))
+		}
+		res, err := svc.GraphEdgeCover(edges, args[1].Bool(), args[2].String())
+		return result(res, err)
+	},
+
+	// graphTransition(edgesJson, statesJson, patternsJson) is a shortest closed
+	// walk through the given states, juggling the given patterns.
+	"graphTransition": func(args []js.Value) any {
+		var edges []siteswapsvc.GraphLink
+		if err := json.Unmarshal([]byte(args[0].String()), &edges); err != nil {
+			return result(nil, fmt.Errorf("invalid edges: %w", err))
+		}
+		var states, patterns []string
+		if err := json.Unmarshal([]byte(args[1].String()), &states); err != nil {
+			return result(nil, fmt.Errorf("invalid states: %w", err))
+		}
+		if err := json.Unmarshal([]byte(args[2].String()), &patterns); err != nil {
+			return result(nil, fmt.Errorf("invalid patterns: %w", err))
+		}
+		res, err := svc.GraphTransition(edges, states, patterns)
+		return result(res, err)
+	},
 }
 
 func main() {

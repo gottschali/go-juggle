@@ -52,6 +52,8 @@ interface GoSiteswapApi {
   swapSites(pattern: string, from: number, to: number): RawResult
   repeatPattern(pattern: string, k: number): RawResult
   fillPatternGraph(root: string, presentJson: string): RawResult
+  graphEdgeCover(edgesJson: string, open: boolean, start: string): RawResult
+  graphTransition(edgesJson: string, statesJson: string, patternsJson: string): RawResult
 }
 
 export interface CallMessage {

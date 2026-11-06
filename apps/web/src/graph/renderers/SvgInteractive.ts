@@ -31,8 +31,10 @@ function jitterVal(): number {
 export interface RenderView {
   readOnly?: boolean
   highlightEdgeIds?: Set<string>
-  /** A state to point out in the read-only view (e.g. picked from a list of states). */
-  highlightNodeId?: string | null
+  /** States to point out in the read-only view (e.g. picked from a list of states). */
+  highlightNodeIds?: Set<string>
+  /** Read-only view: clicking a state still reports it, to pick states from the drawing. */
+  pickNodes?: boolean
   /** Read-only view: edges and states drawn dimly as visited, below the highlighted ones. */
   dimEdgeIds?: Set<string>
   dimNodeIds?: Set<string>
@@ -182,9 +184,8 @@ export function mountSvgInteractive(
         (exit) => exit.remove(),
       )
     nodeEls.on('click', (_ev, d) => {
-      if (!view.readOnly) nodeClickCb(d.id)
+      if (!view.readOnly || view.pickNodes) nodeClickCb(d.id)
     })
-    nodeEls.style('cursor', () => (view.readOnly ? null : 'pointer'))
   }
 
   function renderFrame() {
@@ -208,6 +209,7 @@ export function mountSvgInteractive(
     if (!edgeEls) return
     const edgePaths = edgeEls.select<SVGPathElement>(`.${classes.edgePath}`)
     const circles = nodeEls.select<SVGCircleElement>('circle')
+    nodeEls.style('cursor', () => (view.readOnly && !view.pickNodes ? null : 'pointer'))
     if (view.readOnly) {
       const hl = view.highlightEdgeIds ?? new Set<string>()
       const dimEdges = view.dimEdgeIds ?? new Set<string>()
@@ -217,12 +219,12 @@ export function mountSvgInteractive(
         .classed(classes.nextEdge, () => false)
         .attr('stroke-width', (d) => (hl.has(d.edge.id) ? 3 : dimEdges.has(d.edge.id) ? 2.2 : 1.5))
         .attr('opacity', (d) => (hl.has(d.edge.id) ? 1 : dimEdges.has(d.edge.id) ? 0.6 : 0.2))
-      const hlNode = view.highlightNodeId ?? null
+      const hlNodes = view.highlightNodeIds ?? new Set<string>()
       circles
-        .classed(classes.highlightNode, (d) => d.id === hlNode)
+        .classed(classes.highlightNode, (d) => hlNodes.has(d.id))
         .attr('stroke', (d) =>
           themeVar(
-            d.id === hlNode
+            hlNodes.has(d.id)
               ? graphNodeColors.next
               : dimNodes.has(d.id)
                 ? graphNodeColors.touched
@@ -231,9 +233,9 @@ export function mountSvgInteractive(
         )
         // The glow (drop-shadow in currentColor) takes the stroke's color.
         .style('color', (d) =>
-          themeVar(d.id === hlNode ? graphNodeColors.next : graphNodeColors.rest),
+          themeVar(hlNodes.has(d.id) ? graphNodeColors.next : graphNodeColors.rest),
         )
-        .attr('stroke-width', (d) => (d.id === hlNode ? 3.5 : dimNodes.has(d.id) ? 2.5 : 1.5))
+        .attr('stroke-width', (d) => (hlNodes.has(d.id) ? 3.5 : dimNodes.has(d.id) ? 2.5 : 1.5))
       return
     }
     const selected = view.selectedEdgeIds ?? new Set<string>()

@@ -6,7 +6,7 @@ import { ClearIcon, StateGraphIcon } from '../icons'
 import {
   buildPatternOverlay,
   derivePattern,
-  onCycles,
+  withoutHeights,
   type StateEdge,
   type StateGraphData,
   type StateNode,
@@ -42,6 +42,11 @@ export interface SiteswapStateGraphProps {
    * trailing zeros, since the graph pads states to its height.
    */
   highlightState?: string | null
+  /**
+   * States to mark as chosen, by id. In a read-only graph a click on a state
+   * then still reaches `onStateClick`, so they can be picked from the drawing.
+   */
+  markedStates?: string[]
   /**
    * Draw the graph without selection, even with no `patternView`: just the
    * highlighted `highlightState` in it.
@@ -109,6 +114,7 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       patternView,
       condensed,
       highlightState,
+      markedStates,
       readOnly,
       hideStats,
       exploreHref,
@@ -144,19 +150,10 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       let filterSet: Set<string> | null = null
       if (overlay?.highlightPath && condensed) filterSet = new Set(overlay.highlightPath.nodeIds)
       const nodes = filterSet ? data.nodes.filter((n) => filterSet!.has(n.id)) : data.nodes
-      const edges = (
-        filterSet
-          ? data.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target))
-          : data.edges
-      ).filter((e) => !excludeHeights?.includes(e.meta!.height))
-      const renderGraph =
-        hideDeadEnds && excludeHeights && excludeHeights.length > 0
-          ? onCycles(
-              { nodes, edges },
-              (n) => n.id,
-              (e) => [e.source, e.target],
-            )
-          : { nodes, edges }
+      const edges = filterSet
+        ? data.edges.filter((e) => filterSet!.has(e.source) && filterSet!.has(e.target))
+        : data.edges
+      const renderGraph = withoutHeights({ nodes, edges }, excludeHeights, hideDeadEnds)
       return { renderGraph, highlightEdgeIds: highlight }
     }, [data, patternView, condensed, excludeHeights, hideDeadEnds])
 
@@ -170,11 +167,15 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
 
     const isPatternView = Boolean(patternView) || Boolean(readOnly)
 
-    const highlightNodeId = useMemo(() => {
-      if (!highlightState) return null
-      const want = trimState(highlightState)
-      return renderGraph.nodes.find((n) => trimState(n.id) === want)?.id ?? null
-    }, [renderGraph, highlightState])
+    const highlightNodeIds = useMemo(() => {
+      const ids = new Set(markedStates)
+      if (highlightState) {
+        const want = trimState(highlightState)
+        const id = renderGraph.nodes.find((n) => trimState(n.id) === want)?.id
+        if (id) ids.add(id)
+      }
+      return ids
+    }, [renderGraph, highlightState, markedStates])
 
     // ── Selection state machine (pure React; reacts to renderer events) ──────
     function commitSegments(segs: SelectionSegment[], activeIdx: number) {
@@ -410,7 +411,8 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
         r.setView({
           readOnly: true,
           highlightEdgeIds: new Set([...(highlightEdgeIds ?? []), ...(highlightEdges ?? [])]),
-          highlightNodeId,
+          highlightNodeIds,
+          pickNodes: markedStates !== undefined,
           dimEdgeIds: new Set(visited?.edges),
           dimNodeIds: new Set(visited?.states),
         })
@@ -433,7 +435,8 @@ export const SiteswapStateGraph = forwardRef<SiteswapStateGraphHandle, SiteswapS
       activeSegIdx,
       isPatternView,
       highlightEdgeIds,
-      highlightNodeId,
+      highlightNodeIds,
+      markedStates,
       highlightEdges,
       visited,
     ])
