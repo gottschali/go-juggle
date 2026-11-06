@@ -83,3 +83,65 @@ func tagged(api huma.API, tag string) huma.API {
 	})
 	return group
 }
+
+// allowNullStructPointers is an OnAddOperation hook that makes the schema of
+// a field of pointer-to-struct type admit null, unless it has omitempty. A nil pointer marshals to
+// null, but huma has no way to say so: it refuses `nullable:"true"` on a field
+// that refers to another schema, and documents it as a plain object. The
+// generated client types then promise an object the route does not always
+// send, and have to be patched by hand.
+func allowNullStructPointers(oapi *huma.OpenAPI, _ *huma.Operation) {
+	reg := oapi.Components.Schemas
+	for name, schema := range reg.Map() {
+		typ := reg.TypeFromRef(schemaRefPrefix + name)
+		for typ != nil && typ.Kind() == reflect.Pointer {
+			typ = typ.Elem()
+		}
+		if typ == nil || typ.Kind() != reflect.Struct {
+			continue
+		}
+		for prop, ps := range schema.Properties {
+			field, ok := jsonField(typ, prop)
+			if !ok || ps.Ref == "" || field.Type.Kind() != reflect.Pointer || field.Type.Elem().Kind() != reflect.Struct {
+				continue
+			}
+			// A field with omitempty is left out when nil, not sent as null.
+			_, opts, _ := strings.Cut(field.Tag.Get("json"), ",")
+			if slices.Contains(strings.Split(opts, ","), "omitempty") || slices.Contains(strings.Split(opts, ","), "omitzero") {
+				continue
+			}
+			schema.Properties[prop] = &huma.Schema{
+				Description: ps.Description,
+				AnyOf:       []*huma.Schema{{Ref: ps.Ref}, {Type: nullType}},
+			}
+		}
+	}
+}
+
+const (
+	schemaRefPrefix = "#/components/schemas/"
+	// nullType is the JSON schema type of null.
+	nullType = "null"
+)
+
+// jsonField is the field of struct type t that encodes as the JSON name.
+func jsonField(t reflect.Type, name string) (reflect.StructField, bool) {
+	for f := range t.Fields() {
+		tag, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if tag == name || (tag == "" && f.Name == name) {
+			return f, true
+		}
+		if f.Anonymous && f.Tag.Get("json") == "" {
+			ft := f.Type
+			if ft.Kind() == reflect.Pointer {
+				ft = ft.Elem()
+			}
+			if ft.Kind() == reflect.Struct {
+				if inner, ok := jsonField(ft, name); ok {
+					return inner, true
+				}
+			}
+		}
+	}
+	return reflect.StructField{}, false
+}

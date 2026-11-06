@@ -188,34 +188,25 @@ export type Metric = 'catches' | 'duration'
 export type GoalStat = 'best' | 'mean' | 'total'
 export type Comparator = 'gte' | 'lte'
 
-// Practice plans, criteria, and spaced repetition. huma
-// documents a nullable struct pointer as a plain $ref, which carries no
-// nullability, so the generated types say a bar or a schedule is always
-// there. The server sends null for an entry with no bar and for a trick
-// that has never been graded, so those are widened back here.
+// Practice plans, criteria, and spaced repetition.
 /** What counts as having practiced a trick: the four columns a criterion and a plan entry's override share. */
 export type Bar = Schemas['BarBody']
 export type CriterionStat = Bar['stat']
 /** A trick's baseline bar: the recurring one the review grade is read against. */
 export type Criterion = Schemas['CriterionBody']
 /** What the bar on a trick would be, read from the user's own logs and never stored until they accept it. */
-export type CriterionSuggestion = Omit<Schemas['CriterionSuggestionBody'], '$schema' | 'bar'> & {
-  bar: Bar | null
-}
+export type CriterionSuggestion = Omit<Schemas['CriterionSuggestionBody'], '$schema'>
 /** A session that has not started: a scheduled day's plan, or the undated "Up next" queue. */
 export type Plan = Schemas['PlanBody']
-export type PlanEntry = Omit<Schemas['PlanEntryBody'], 'bar'> & { bar: Bar | null }
+export type PlanEntry = Schemas['PlanEntryBody']
 export type PlanEntryKind = PlanEntry['kind']
 /** A reusable plan, stamped out into one when it is run. */
 export type PracticeTemplate = Schemas['TemplateBody']
-export type TemplateEntry = Omit<Schemas['TemplateEntryBody'], 'bar'> & { bar: Bar | null }
+export type TemplateEntry = Schemas['TemplateEntryBody']
 export type ReviewSchedule = Schemas['ReviewScheduleBody']
 export type ReviewEvent = Schemas['ReviewEventBody']
 export type ReviewGrade = ReviewEvent['grade']
-export type Review = Omit<Schemas['ReviewBody'], 'schedule' | 'history'> & {
-  schedule: ReviewSchedule | null
-  history: ReviewEvent[]
-}
+export type Review = Omit<Schemas['ReviewBody'], 'history'> & { history: ReviewEvent[] }
 /** A trick whose review has come around. */
 export type DueTrick = Schemas['DueTrickBody']
 export type DueCount = Schemas['DueCountBody']
