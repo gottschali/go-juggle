@@ -54,6 +54,10 @@ import (
 // Running time: the flow augments at most F = sum |in(v)-out(v)|/2 times,
 // each a Dijkstra on the residual network, O(F (E + V) log V).
 
+// ErrNotStronglyConnected is why a graph has no edge cover: some of its nodes
+// cannot get back to the others.
+var ErrNotStronglyConnected = errors.New("graph is not strongly connected")
+
 // EdgeCover is a walk through a graph that uses every edge at least once.
 type EdgeCover[T comparable] struct {
 	// Walk lists the nodes visited, len(Walk) = Length()+1. A closed walk
@@ -108,7 +112,7 @@ func (g *Graph[T]) shortestEdgeCover(open bool, start int) (EdgeCover[T], error)
 		return EdgeCover[T]{}, fmt.Errorf("node %v has no outgoing edges", g.inverseLabels[start])
 	}
 	if !stronglyConnected(n, from, to) {
-		return EdgeCover[T]{}, errors.New("graph is not strongly connected")
+		return EdgeCover[T]{}, ErrNotStronglyConnected
 	}
 
 	balance := make([]int, n) // in(v) - out(v)

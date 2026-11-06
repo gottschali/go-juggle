@@ -3,21 +3,16 @@ package main
 
 import (
 	"bufio"
-	"context"
 	"fmt"
 	"log"
-	"maps"
 	"os"
-	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 	"github.com/gottschali/go-juggle/pkg/graph"
-	"github.com/gottschali/go-juggle/pkg/prelude"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -482,9 +477,9 @@ func printGenerated(s *siteswap.Siteswap) {
 	fmt.Println(s.Notation)
 }
 
-// find a shortest siteswap that contains all the given patterns as subsequences
-// the patterns may not overlap and must appear exactly in the given order.
-// it is not unique, there are many possible solutions in general.
+// find a shortest siteswap that juggles each of the given patterns once, in
+// whichever order and from whichever rotation take the fewest throws between
+// them. It is not unique, there are many possible solutions in general.
 func runTransition(_ *cobra.Command, args []string) {
 	if len(args) == 0 {
 		// read patterns from stdin
@@ -504,106 +499,40 @@ func runTransition(_ *cobra.Command, args []string) {
 		fmt.Println("No input patterns provided.")
 		return
 	}
-	byStartState := make(map[string][]*siteswap.VanillaSiteswap)
-	props := 0
+	patterns := make([]*siteswap.VanillaSiteswap, 0, len(args))
 	maxHeight := siteswap.Height(0)
-	for i, pattern := range args {
+	for _, pattern := range args {
 		ss, err := siteswap.NewVanilla(pattern)
 		if err != nil {
 			fmt.Printf("Invalid input: %v\n", err)
-			continue
+			return
 		}
-		startState := ss.States()[0].String()
-		byStartState[startState] = append(byStartState[startState], ss)
-		if i > 1 {
-			if ss.Props() != props {
-				fmt.Println("All patterns must have the same number of props.")
-				return
-			}
-			if maxHeight < ss.Height() {
-				maxHeight = ss.Height()
-			}
-		} else {
-			props = ss.Props()
-			maxHeight = ss.Height()
+		if len(patterns) > 0 && ss.Props() != patterns[0].Props() {
+			fmt.Println("All patterns must have the same number of props.")
+			return
 		}
+		maxHeight = max(maxHeight, ss.Height())
+		patterns = append(patterns, ss)
 	}
-	startingStates := slices.Sorted(maps.Keys(byStartState))
-	fmt.Println("the states we have to cover are: ", startingStates)
-	g := siteswap.NewFullGraph(props, maxHeight, 1)
+	g := siteswap.NewFullGraph(patterns[0].Props(), maxHeight, 1)
 	fmt.Println("Generated graph with", len(g.Nodes()), "nodes")
 
-	timeout := 120 * time.Second
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-
-	type result struct {
-		path []string
-		err  error
-	}
-	resultCh := make(chan result, 1)
-	done := make(chan struct{})
-
-	go func() {
-		defer close(done)
-		path, err := g.ShortestCycleVisiting(startingStates)
-		select {
-		case resultCh <- result{path: path, err: err}:
-		case <-ctx.Done():
-			// Context cancelled, don't send result
-			return
-		}
-	}()
-
-	var path []string
-	select {
-	case res := <-resultCh:
-		if res.err != nil {
-			fmt.Printf("Error finding path: %v\n", res.err)
-			return
-		}
-		path = res.path
-		fmt.Println("Found cycle: ", strings.Join(path, " -> "))
-	case <-ctx.Done():
-		fmt.Printf("Timeout: could not find a path within %v\n", timeout)
+	t, err := g.ShortestPatternTransition(patterns)
+	if err != nil {
+		fmt.Printf("Error finding path: %v\n", err)
 		return
 	}
-
-	prev := path[0]
-	var totalPattern strings.Builder
-	printed := make(map[string]bool)
-	for i, p := range path {
-		if i > 0 {
-			a, _ := siteswap.NewMultiplexState(prev)
-			b, _ := siteswap.NewMultiplexState(p)
-			h, ok := siteswap.Adjacent(a, b)
-			if !ok {
-				fmt.Printf("Unexpected error: no transition from %s to %s\n", prev, p)
-				continue
-			}
-			fmt.Printf("Transition: %s\n", h)
-			totalPattern.WriteString(prelude.JoinStringer(h, ""))
+	for _, part := range t.Parts {
+		kind := "Transition"
+		if part.Pattern {
+			kind = "Pattern"
 		}
-		prev = p
-		fmt.Println("At state: ", p)
-		if !printed[p] {
-			printed[p] = true
-			sss, ok := byStartState[p]
-			// for _, ss := range sss {
-			// 	fmt.Printf("  Pattern: %s\n", ss.String())
-			// }
-			if !ok {
-				continue
-			}
-			fmt.Println("  Joined Pattern:", prelude.JoinStringer(sss, "  "))
-			joined := prelude.JoinStringer(sss, "")
-			totalPattern.WriteString(joined)
-		}
+		fmt.Printf("%s at state %s: %s\n", kind, t.Walk[part.Start], part.Notation)
 	}
 	fmt.Println("Number of input patterns: ", len(args))
-	fmt.Println("Transition throws: ", len(path)-1)
-	fmt.Println("Total Length: ", len(totalPattern.String()))
-	fmt.Println("Final Pattern: ", totalPattern.String())
+	fmt.Println("Transition throws: ", t.TransitionThrows())
+	fmt.Println("Total Length: ", len(t.Throws))
+	fmt.Println("Final Pattern: ", strings.Join(t.Throws, ""))
 }
 
 func runGraph(_ *cobra.Command, args []string) {
