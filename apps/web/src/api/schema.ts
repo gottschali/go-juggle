@@ -2632,7 +2632,7 @@ export interface components {
              */
             readonly $schema?: string;
             /** @description Null when there is too little logged to suggest one */
-            bar: components["schemas"]["BarBody"];
+            bar: components["schemas"]["BarBody"] | null;
             /**
              * Format: double
              * @description The user's best ever, for context
@@ -2835,7 +2835,7 @@ export interface components {
             readonly $schema?: string;
             alarm?: boolean;
             /** @description Null clears the override, so the trick's criterion applies again */
-            bar: components["schemas"]["BarBody"];
+            bar: components["schemas"]["BarBody"] | null;
             note: string | null;
         };
         ErrorDetail: {
@@ -3658,7 +3658,7 @@ export interface components {
             achieved: number | null;
             /** @description Ring when a duration gate's target is crossed */
             alarm: boolean;
-            bar: components["schemas"]["BarBody"];
+            bar: components["schemas"]["BarBody"] | null;
             /** @description A limit that has been crossed */
             breached: boolean | null;
             /** Format: date-time */
@@ -3914,7 +3914,7 @@ export interface components {
             readonly $schema?: string;
             /** @description The latest gradings, newest first */
             history: components["schemas"]["ReviewEventBody"][] | null;
-            schedule: components["schemas"]["ReviewScheduleBody"];
+            schedule: components["schemas"]["ReviewScheduleBody"] | null;
             /**
              * Format: int64
              * @description How many gradings there are in all
@@ -4416,7 +4416,7 @@ export interface components {
             readonly $schema?: string;
             /** @description Ring when a duration gate's target is crossed */
             alarm: boolean;
-            bar: components["schemas"]["BarBody"];
+            bar: components["schemas"]["BarBody"] | null;
             /** @description The bar is this entry's own, not the trick's criterion */
             fromOverride: boolean;
             /** Format: uuid */

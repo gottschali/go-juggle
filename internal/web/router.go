@@ -69,9 +69,24 @@ func NewHandler(deps Deps) http.Handler {
 	// responses they would otherwise describe themselves in.
 	hideServerErrorDetails()
 
+	newAPI(mux, deps)
+
+	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, apiBase+"/docs", http.StatusFound)
+	})
+
+	// The least specific pattern, so it answers whatever no route above did.
+	mux.Handle("/", serveApp(appFiles))
+
+	return recoverPanics(compress(securityHeaders(cacheHeaders(mux))))
+}
+
+// newAPI adds the REST API to mux, under apiBase, and returns it.
+func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 	cfg := huma.DefaultConfig("gojuggle-siteswap-api", apiVersion)
 	cfg.Servers = []*huma.Server{{URL: apiBase}}
-	cfg.Components.Schemas = huma.NewMapRegistry("#/components/schemas/", schemaNamer)
+	cfg.Components.Schemas = huma.NewMapRegistry(schemaRefPrefix, schemaNamer)
+	cfg.OnAddOperation = append(cfg.OnAddOperation, allowNullStructPointers)
 	api := humago.NewWithPrefix(mux, apiBase, cfg)
 
 	huma.Register(api, huma.Operation{
@@ -119,14 +134,7 @@ func NewHandler(deps Deps) http.Handler {
 		registerPushRoutes(api, deps, auth)
 	}
 
-	mux.HandleFunc("GET "+apiBase, func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, apiBase+"/docs", http.StatusFound)
-	})
-
-	// The least specific pattern, so it answers whatever no route above did.
-	mux.Handle("/", serveApp(appFiles))
-
-	return recoverPanics(compress(securityHeaders(cacheHeaders(mux))))
+	return api
 }
 
 // serveApp answers whatever no route did: a file of the built app at its
