@@ -2,7 +2,13 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { partialMatchKey, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { del, get, set } from 'idb-keyval'
 import { authQueries } from '../api/auth'
+import { criterionQueries } from '../api/criteria'
+import { goalQueries } from '../api/goals'
+import { listQueries } from '../api/lists'
+import { planQueries } from '../api/plans'
 import { practiceQueries } from '../api/practice'
+import { settingsQueries } from '../api/settings'
+import { statsQueries } from '../api/stats'
 import { tagQueries } from '../api/tags'
 import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 
@@ -17,7 +23,8 @@ const MAX_TIMER_MS = 2_147_483_647
  * without a connection (ADR 0004): who is signed in, the sessions and each
  * session's logs (the sessions key is the prefix of both), what the trick
  * picker needs, and the trick library (own and readable tricks, tags) so it can
- * be searched. Everything else (stats, goals, suggestions) is not kept; offline
+ * be searched, the user's lists, settings, criteria, plans and goals, the stats
+ * summary, and the reads behind a trick's or a list's page (capped). Everything else (stats, goals, suggestions) is not kept; offline
  * it shows its last in-memory value.
  */
 const persistedKeys: QueryKey[] = [
@@ -28,11 +35,41 @@ const persistedKeys: QueryKey[] = [
   trickQueries.list().queryKey,
   trickQueries.readable().queryKey,
   tagQueries.list().queryKey,
+  listQueries.list().queryKey,
+  settingsQueries.current().queryKey,
+  criterionQueries.list().queryKey,
+  planQueries.list().queryKey,
+  goalQueries.list().queryKey,
+  statsQueries.summary().queryKey,
 ]
+
+/** The most tricks, and lists, whose own reads are kept; the least recently read go first. */
+const MAX_KEPT_TRICKS = 50
+const MAX_KEPT_LISTS = 20
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * What is kept for one trick (its detail page) or one list (its page), the
+ * first two parts of the key being the root and the id. Capped, see
+ * `trimKeptEntities`.
+ */
+const entityReads: Record<string, readonly (string | undefined)[]> = {
+  tricks: [undefined, 'links', 'references', 'note', 'lists', 'stats'],
+  lists: [undefined, 'entries'],
+}
+
+/** The entity (`tricks/<id>`, `lists/<id>`) a kept per-entity read belongs to, if it is one. */
+function entityOf(key: QueryKey): string | undefined {
+  const [root, id, part, ...rest] = key
+  if (typeof root !== 'string' || typeof id !== 'string' || !UUID.test(id)) return undefined
+  if (rest.length > 0 || !entityReads[root]?.includes(part as string | undefined)) return undefined
+  return `${root}/${id}`
+}
 
 /** Whether the query with this key is kept in IndexedDB. */
 export const isPersistedQuery = (key: QueryKey): boolean =>
-  persistedKeys.some((persisted) => partialMatchKey(key, persisted))
+  persistedKeys.some((persisted) => partialMatchKey(key, persisted)) || entityOf(key) !== undefined
 
 export const queryPersister = createAsyncStoragePersister({
   storage: {
@@ -51,6 +88,51 @@ export const queryPersister = createAsyncStoragePersister({
 export function keepPersistedQueries(queryClient: QueryClient) {
   for (const queryKey of persistedKeys) {
     queryClient.setQueryDefaults(queryKey, { gcTime: MAX_TIMER_MS })
+  }
+  // Per-entity keys carry an id, so they cannot be listed: the whole subtree
+  // gets the long life (a restored query is built before anything observes it).
+  for (const queryKey of [trickQueries.all(), listQueries.all()]) {
+    queryClient.setQueryDefaults(queryKey, { gcTime: MAX_TIMER_MS })
+  }
+  queryClient.getQueryCache().subscribe((event) => {
+    if (event.type === 'updated' && event.action.type === 'success') {
+      if (entityOf(event.query.queryKey)) trimKeptEntities(queryClient)
+    }
+  })
+}
+
+/**
+ * Keeps the saved per-trick and per-list reads to the `MAX_KEPT_*` most
+ * recently fetched, by dropping the rest from the cache (and so from the saved
+ * copy). One a screen is showing is never dropped.
+ */
+export function trimKeptEntities(queryClient: QueryClient) {
+  const entities = new Map<string, { latest: number; shown: boolean }>()
+  const queries = queryClient.getQueryCache().getAll()
+  for (const query of queries) {
+    const entity = entityOf(query.queryKey)
+    if (!entity) continue
+    const seen = entities.get(entity) ?? { latest: 0, shown: false }
+    seen.latest = Math.max(seen.latest, query.state.dataUpdatedAt)
+    seen.shown ||= query.getObserversCount() > 0
+    entities.set(entity, seen)
+  }
+  for (const [root, max] of [
+    ['tricks', MAX_KEPT_TRICKS],
+    ['lists', MAX_KEPT_LISTS],
+  ] as const) {
+    const mine = [...entities].filter(([entity]) => entity.startsWith(`${root}/`))
+    const dropped = new Set(
+      mine
+        .filter(([, e]) => !e.shown)
+        .sort((a, b) => a[1].latest - b[1].latest)
+        .slice(0, Math.max(0, mine.length - max))
+        .map(([entity]) => entity),
+    )
+    for (const query of queries) {
+      const entity = entityOf(query.queryKey)
+      if (entity && dropped.has(entity)) queryClient.getQueryCache().remove(query)
+    }
   }
 }
 

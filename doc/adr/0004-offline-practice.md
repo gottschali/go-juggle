@@ -189,8 +189,13 @@ chosen by key with `shouldDehydrateQuery`:
 - What the trick picker reads: `trickQueries.leastRecent(ALL_TRICKS_LIMIT)` and
   `tagQueries.assignments()`. Their order is stale offline, which is fine.
 - The trick library, so it can be searched offline: `trickQueries.list()`,
-  `trickQueries.readable()` and `tagQueries.list()`. A trick's detail page is
-  not persisted.
+  `trickQueries.readable()` and `tagQueries.list()`.
+- Whole-collection reads the offline screens show: `listQueries.list()`,
+  `settingsQueries.current()`, the criteria, plans and goals lists and
+  `statsQueries.summary()`.
+- A trick's page (detail, note, links, references, lists, stats) and a list's
+  page (detail, entries), for the 50 tricks and 20 lists fetched most recently;
+  older ones are dropped from the cache, unless a screen shows them.
 
 Stats, goals, suggestions and review are not persisted; offline they show their
 last in-memory value, or an "available when back online" note.

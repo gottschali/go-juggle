@@ -1,10 +1,14 @@
+import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 import { authQueries } from '../api/auth'
 import { practiceQueries } from '../api/practice'
 import { statsQueries } from '../api/stats'
 import { tagQueries } from '../api/tags'
 import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
-import { isPersistedQuery } from './persistedQueries'
+import { listQueries } from '../api/lists'
+import { isPersistedQuery, keepPersistedQueries } from './persistedQueries'
+
+const ID = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b'
 
 describe('isPersistedQuery', () => {
   it('keeps who is signed in, the sessions and their logs, and what the trick picker reads', () => {
@@ -17,6 +21,13 @@ describe('isPersistedQuery', () => {
       trickQueries.list().queryKey,
       trickQueries.readable().queryKey,
       tagQueries.list().queryKey,
+      listQueries.list().queryKey,
+      statsQueries.summary().queryKey,
+      trickQueries.detail(ID).queryKey,
+      trickQueries.note(ID).queryKey,
+      trickQueries.stats(ID).queryKey,
+      trickQueries.lists(ID).queryKey,
+      listQueries.entries(ID).queryKey,
     ]) {
       expect(isPersistedQuery(key), JSON.stringify(key)).toBe(true)
     }
@@ -27,8 +38,28 @@ describe('isPersistedQuery', () => {
       practiceQueries.logFeed(20).queryKey,
       trickQueries.leastRecent(5).queryKey,
       statsQueries.all(),
+      trickQueries.logs(ID).queryKey,
+      trickQueries.graph('owned').queryKey,
     ]) {
       expect(isPersistedQuery(key), JSON.stringify(key)).toBe(false)
     }
+  })
+})
+
+describe('the cap on kept tricks', () => {
+  it('drops the least recently fetched trick, but not one on screen', () => {
+    const client = new QueryClient()
+    keepPersistedQueries(client)
+    const id = (n: number) => `0190a1b2-c3d4-7e5f-8a6b-${String(n).padStart(12, '0')}`
+    for (let n = 0; n < 51; n++) {
+      client.setQueryData(trickQueries.detail(id(n)).queryKey, {} as never, { updatedAt: 1000 + n })
+    }
+    const keys = client
+      .getQueryCache()
+      .getAll()
+      .map((q) => q.queryKey[1])
+    expect(keys).toHaveLength(50)
+    expect(keys).not.toContain(id(0))
+    expect(keys).toContain(id(50))
   })
 })
