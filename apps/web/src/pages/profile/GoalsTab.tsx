@@ -1,0 +1,149 @@
+import { Anchor, Badge, Group, Loader, Progress, Select, Stack, Text, Tooltip } from '@mantine/core'
+import { SortDescendingIcon } from '../../icons'
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { listQueries } from '../../api/lists'
+import { goalQueries } from '../../api/goals'
+import { MilestoneMark } from '../../components/MilestoneMark'
+import type { Goal, TrickList } from '../../api/types'
+import {
+  goalAchievedOn,
+  goalOrderOptions,
+  goalSummary,
+  sortGoals,
+  type GoalOrder,
+} from '../../lib/goals'
+import { ResponsiveDataTable } from '../../components/ResponsiveDataTable'
+import { ListIcon } from '../../components/ListIcon'
+import { listHref, trickHref } from '../../lib/routes'
+import { accentColor, achievedColor } from '../../colors'
+
+function GoalTrick({ goal }: { goal: Goal }) {
+  return (
+    <Group gap={4} wrap="nowrap" miw={0}>
+      {goal.milestone ? <MilestoneMark /> : null}
+      <Anchor
+        component={Link}
+        to={trickHref(goal.trickId)}
+        size="sm"
+        fw={goal.milestone ? 700 : undefined}
+        truncate
+      >
+        {goal.trick.name ?? goal.trick.siteswap ?? 'Trick'}
+      </Anchor>
+    </Group>
+  )
+}
+
+/** The list a goal sits on, if any, linked. */
+function GoalList({ goal, lists }: { goal: Goal; lists?: TrickList[] }) {
+  const list = goal.listId ? lists?.find((l) => l.id === goal.listId) : undefined
+  if (!list) return null
+  return (
+    <Anchor component={Link} to={listHref(list.id)} size="xs" c="dimmed">
+      <Group gap={2} wrap="nowrap">
+        <ListIcon name={list.icon} size={12} />
+        {list.name}
+      </Group>
+    </Anchor>
+  )
+}
+
+function GoalProgress({ goal }: { goal: Goal }) {
+  return (
+    <Progress
+      value={goal.progress * 100}
+      size="sm"
+      color={goal.achieved ? achievedColor : accentColor}
+    />
+  )
+}
+
+/** When it was achieved, or how far along it is. */
+function GoalStatus({ goal }: { goal: Goal }) {
+  if (!goal.achieved) {
+    return (
+      <Text size="xs" c="dimmed">
+        {Math.round(goal.progress * 100)}%
+      </Text>
+    )
+  }
+  const achievedOn = goalAchievedOn(goal)
+  return (
+    <Tooltip
+      label={achievedOn ? `Achieved on ${new Date(achievedOn).toLocaleString()}` : 'Achieved'}
+      disabled={!achievedOn}
+    >
+      <Badge color={achievedColor} tt="none">
+        {achievedOn ? new Date(achievedOn).toLocaleDateString() : 'Achieved'}
+      </Badge>
+    </Tooltip>
+  )
+}
+
+export function GoalsTab() {
+  const [order, setOrder] = useState<GoalOrder>('progress')
+  const goalsQuery = useQuery(goalQueries.list())
+  // Names the list a goal sits on, so the row can link to it.
+  const listsQuery = useQuery(listQueries.list())
+  const goals = goalsQuery.data ?? []
+
+  if (goalsQuery.isLoading) return <Loader />
+  if (goals.length === 0) {
+    return (
+      <Text size="sm" c="dimmed">
+        No goals yet. Set one from a trick's page.
+      </Text>
+    )
+  }
+  return (
+    <Stack gap="xs">
+      <Group justify="flex-end">
+        <Select
+          size="xs"
+          aria-label="Sort goals"
+          leftSection={<SortDescendingIcon size={14} />}
+          data={goalOrderOptions}
+          value={order}
+          onChange={(v) => v && setOrder(v as GoalOrder)}
+          allowDeselect={false}
+          w={180}
+        />
+      </Group>
+      <ResponsiveDataTable<Goal>
+        records={sortGoals(goals, order)}
+        verticalSpacing={4}
+        noHeader
+        renderCard={(g) => (
+          <Stack gap={4}>
+            <Group gap="xs" justify="space-between" wrap="nowrap">
+              <GoalTrick goal={g} />
+              <GoalStatus goal={g} />
+            </Group>
+            <Text size="xs" c="dimmed">
+              {goalSummary(g)}
+            </Text>
+            <GoalProgress goal={g} />
+            <GoalList goal={g} lists={listsQuery.data} />
+          </Stack>
+        )}
+        columns={[
+          { accessor: 'trick', render: (g) => <GoalTrick goal={g} /> },
+          {
+            accessor: 'summary',
+            render: (g) => <Text size="sm">{goalSummary(g)}</Text>,
+          },
+          { accessor: 'list', render: (g) => <GoalList goal={g} lists={listsQuery.data} /> },
+          { accessor: 'progress', width: 160, render: (g) => <GoalProgress goal={g} /> },
+          {
+            accessor: 'status',
+            width: 150,
+            textAlign: 'right',
+            render: (g) => <GoalStatus goal={g} />,
+          },
+        ]}
+      />
+    </Stack>
+  )
+}

@@ -1,0 +1,421 @@
+import {
+  ActionIcon,
+  Anchor,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Menu,
+  Progress,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Tooltip,
+} from '@mantine/core'
+import {
+  AchievedIcon,
+  AddIcon,
+  CustomGoalIcon,
+  DeleteIcon,
+  DurationIcon,
+  EditIcon,
+  GoalIcon,
+  TrickListsIcon,
+  UndoIcon,
+} from '../icons'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { addGoalToList, listQueries, removeGoalFromList } from '../api/lists'
+import { createGoal, deleteGoal, goalQueries, unachieveGoal } from '../api/goals'
+import type { Goal, GoalStat, Metric } from '../api/types'
+import { uuidv7 } from '../lib/uuid'
+import { listHref } from '../lib/routes'
+import {
+  goalCurrent,
+  goalPresets,
+  goalSummary,
+  hasPreset,
+  isStatGoal,
+  MAX_GOAL_DESCRIPTION,
+  type GoalPreset,
+} from '../lib/goals'
+import { isOneSided, type HandSide } from '../lib/handSide'
+import { invalidateGoals } from '../lib/invalidate'
+import { HandSidePicker } from './HandSide'
+import { GoalAchieveButton } from './GoalAchieveButton'
+import { EditGoalModal } from './EditGoalModal'
+import { MilestoneMark } from './MilestoneMark'
+import { ListIcon } from './ListIcon'
+import { MetricValueInput } from './MetricValueInput'
+import { NewListModal } from './ListForm'
+import { achievedColor, dangerColor, openGoalColor } from '../colors'
+import { ErrorText } from './ErrorAlert'
+
+/**
+ * Which list the goal belongs to: picking one puts the goal (and its
+ * trick) on that list, picking the same one again takes it off. A goal
+ * belongs to at most one list, so this is a radio, not a set of checks.
+ */
+function GoalListMenu({ goal }: { goal: Goal }) {
+  const queryClient = useQueryClient()
+  const listsQuery = useQuery(listQueries.list())
+  const [creating, setCreating] = useState(false)
+  const lists = (listsQuery.data ?? []).filter((l) => l.owned)
+  const on = lists.find((l) => l.id === goal.listId)
+  const move = useMutation({
+    meta: { tourEvent: 'goal-listed', showsError: true },
+    mutationFn: ({ listId, add }: { listId: string; add: boolean }) =>
+      add ? addGoalToList(listId, goal.id) : removeGoalFromList(listId, goal.id),
+    onSuccess: () => {
+      invalidateGoals(queryClient)
+    },
+  })
+
+  return (
+    <>
+      <Menu position="bottom-end" closeOnItemClick={false} onClose={() => move.reset()}>
+        <Tooltip label={on ? `On ${on.name}` : 'Put this goal on a list'}>
+          <Menu.Target>
+            <ActionIcon
+              size="sm"
+              variant={on ? 'light' : 'subtle'}
+              aria-label="List"
+              data-tour="goal-lists"
+              data-tour-goal={goal.id}
+            >
+              {on ? <ListIcon name={on.icon} size={14} /> : <TrickListsIcon size={14} />}
+            </ActionIcon>
+          </Menu.Target>
+        </Tooltip>
+        <Menu.Dropdown>
+          <Menu.Label>On a list</Menu.Label>
+          {lists.map((l) => {
+            const member = l.id === goal.listId
+            return (
+              <Menu.Item
+                key={l.id}
+                leftSection={<ListIcon name={l.icon} size={14} />}
+                rightSection={<Checkbox.Indicator size="xs" radius="xl" checked={member} />}
+                onClick={() => move.mutate({ listId: l.id, add: !member })}
+              >
+                {l.name}
+              </Menu.Item>
+            )
+          })}
+          <ErrorText error={move.error} px="sm" maw={220} />
+          {on ? (
+            <>
+              <Menu.Divider />
+              <Menu.Item
+                component={Link}
+                to={listHref(on.id)}
+                leftSection={<ListIcon name={on.icon} size={14} />}
+              >
+                Open {on.name}
+              </Menu.Item>
+            </>
+          ) : null}
+          {lists.length > 0 ? <Menu.Divider /> : null}
+          <Menu.Item
+            leftSection={<AddIcon size={14} />}
+            closeMenuOnClick
+            onClick={() => setCreating(true)}
+          >
+            New list...
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+      <NewListModal
+        opened={creating}
+        onClose={() => setCreating(false)}
+        submitLabel="Create list"
+        onCreated={(list) =>
+          addGoalToList(list.id, goal.id).then(() => invalidateGoals(queryClient))
+        }
+      />
+    </>
+  )
+}
+
+/**
+ * The list a goal sits on, as a link beside it: a goal that belongs to a
+ * list is usually read as part of that list, so make it one click away.
+ */
+function GoalListLink({ goal }: { goal: Goal }) {
+  const listsQuery = useQuery(listQueries.list())
+  const list = goal.listId ? listsQuery.data?.find((l) => l.id === goal.listId) : undefined
+  if (!list) return null
+  return (
+    <Tooltip label={`Open ${list.name}`}>
+      <Anchor
+        component={Link}
+        to={listHref(list.id)}
+        size="xs"
+        c="dimmed"
+        style={{ flexShrink: 0 }}
+      >
+        <Group gap={2} wrap="nowrap">
+          <ListIcon name={list.icon} size={12} />
+          {list.name}
+        </Group>
+      </Anchor>
+    </Tooltip>
+  )
+}
+
+export function GoalRow({ goal }: { goal: Goal }) {
+  const queryClient = useQueryClient()
+  const invalidate = () => invalidateGoals(queryClient)
+
+  const undoMutation = useMutation({
+    mutationFn: () => unachieveGoal(goal.id),
+    onSuccess: invalidate,
+  })
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteGoal(goal.id),
+    onSuccess: invalidate,
+  })
+  const [editing, setEditing] = useState(false)
+
+  const { achieved } = goal
+  const stat = isStatGoal(goal)
+  const current = goalCurrent(goal)
+
+  return (
+    <Stack gap={4}>
+      <Group justify="space-between" wrap="nowrap">
+        <Group gap={6} wrap="nowrap" miw={0}>
+          {goal.milestone ? <MilestoneMark /> : null}
+          {stat ? null : (
+            <Tooltip label="A custom goal: only you tick it off">
+              <CustomGoalIcon size={14} style={{ flexShrink: 0 }} aria-label="Custom goal" />
+            </Tooltip>
+          )}
+          <Text size="sm" fw={goal.milestone ? 700 : undefined}>
+            {goalSummary(goal)}
+            {stat ? (current != null ? ` (now ${current})` : ' (no data yet)') : null}
+          </Text>
+          <GoalListLink goal={goal} />
+        </Group>
+        <Group gap={4} wrap="nowrap">
+          {achieved ? (
+            <Tooltip
+              label={
+                goal.achievedAt
+                  ? `Marked achieved on ${new Date(goal.achievedAt).toLocaleDateString()}`
+                  : 'Met by your logs'
+              }
+            >
+              <Badge color={achievedColor} leftSection={<AchievedIcon size={10} />}>
+                Achieved
+              </Badge>
+            </Tooltip>
+          ) : (
+            <GoalAchieveButton goal={goal} />
+          )}
+          {goal.achievedAt ? (
+            <Tooltip
+              label={
+                stat ? 'Take back the mark (your logs may still meet it)' : 'Take back the mark'
+              }
+            >
+              <ActionIcon
+                size="sm"
+                aria-label="Unmark achieved"
+                onClick={() => undoMutation.mutate()}
+                loading={undoMutation.isPending}
+              >
+                <UndoIcon size={14} />
+              </ActionIcon>
+            </Tooltip>
+          ) : null}
+          <GoalListMenu goal={goal} />
+          <Tooltip label="Edit goal">
+            <ActionIcon size="sm" aria-label="Edit goal" onClick={() => setEditing(true)}>
+              <EditIcon size={14} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label="Delete goal">
+            <ActionIcon
+              size="sm"
+              color={dangerColor}
+              aria-label="Delete goal"
+              onClick={() => deleteMutation.mutate()}
+              loading={deleteMutation.isPending}
+            >
+              <DeleteIcon size={14} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+      </Group>
+      {stat ? (
+        <Progress
+          value={goal.progress * 100}
+          size="sm"
+          color={achieved ? achievedColor : openGoalColor}
+        />
+      ) : null}
+      {editing ? <EditGoalModal goal={goal} opened onClose={() => setEditing(false)} /> : null}
+    </Stack>
+  )
+}
+
+/** One-click buttons for the common goals the trick doesn't have yet. */
+export function GoalPresets({
+  trickId,
+  props,
+  goals,
+}: {
+  trickId: string
+  props: number | null | undefined
+  goals: Goal[]
+}) {
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    meta: { tourEvent: 'goal-created' },
+    mutationFn: (preset: GoalPreset) =>
+      createGoal({
+        id: uuidv7(),
+        trickId,
+        metric: preset.metric,
+        stat: preset.stat,
+        target: preset.target,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: goalQueries.all() }),
+  })
+  const presets = goalPresets(props).filter((p) => !hasPreset(goals, p))
+  if (presets.length === 0) return null
+  return (
+    <Group gap={4}>
+      <Text size="xs" c="dimmed">
+        Suggested:
+      </Text>
+      {presets.map((p) => (
+        <Button
+          key={p.id}
+          size="compact-xs"
+          variant="light"
+          leftSection={
+            p.metric === 'duration' ? <DurationIcon size={12} /> : <GoalIcon size={12} />
+          }
+          onClick={() => mutation.mutate(p)}
+          loading={mutation.isPending && mutation.variables?.id === p.id}
+        >
+          {p.label}
+        </Button>
+      ))}
+    </Group>
+  )
+}
+
+type GoalKind = 'stat' | 'custom'
+
+export function CreateGoalForm({
+  trickId,
+  siteswap,
+}: {
+  trickId: string
+  siteswap: string | null
+}) {
+  const oneSided = isOneSided(siteswap)
+  const queryClient = useQueryClient()
+  const [kind, setKind] = useState<GoalKind>('stat')
+  const [metric, setMetric] = useState<Metric>('catches')
+  const [stat, setStat] = useState<GoalStat>('best')
+  const [target, setTarget] = useState<number | ''>('')
+  const [description, setDescription] = useState('')
+  const [side, setSide] = useState<HandSide | ''>('')
+
+  const mutation = useMutation({
+    meta: { tourEvent: 'goal-created' },
+    mutationFn: () => {
+      const common = { id: uuidv7(), trickId, side: oneSided && side ? side : undefined }
+      return kind === 'custom'
+        ? createGoal({ ...common, description: description.trim() })
+        : createGoal({ ...common, metric, stat, target: Number(target) })
+    },
+    onSuccess: () => {
+      setTarget('')
+      setDescription('')
+      queryClient.invalidateQueries({ queryKey: goalQueries.all() })
+    },
+  })
+  const ready = kind === 'custom' ? description.trim() !== '' : target !== ''
+
+  return (
+    <Group gap={4} wrap="wrap">
+      {/* Says what this row is for: it takes the same kind of value as the
+          log form above, which is easy to type into by mistake. */}
+      <Group gap={4} wrap="nowrap">
+        <GoalIcon size={14} aria-hidden />
+        <Text size="xs" fw={500}>
+          New goal
+        </Text>
+      </Group>
+      <SegmentedControl
+        size="xs"
+        value={kind}
+        onChange={(v) => setKind(v as GoalKind)}
+        data={[
+          { value: 'stat', label: 'Target' },
+          { value: 'custom', label: 'Custom' },
+        ]}
+        aria-label="Kind of goal"
+      />
+      {kind === 'custom' ? (
+        <TextInput
+          size="xs"
+          placeholder="e.g. Juggle it on the summit"
+          aria-label="Goal"
+          value={description}
+          maxLength={MAX_GOAL_DESCRIPTION}
+          onChange={(e) => setDescription(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && ready) mutation.mutate()
+          }}
+          style={{ flex: 1, minWidth: 180 }}
+        />
+      ) : (
+        <>
+          <Select
+            aria-label="Statistic"
+            size="xs"
+            value={stat}
+            onChange={(v) => setStat((v ?? 'best') as GoalStat)}
+            data={[
+              { value: 'best', label: 'Best' },
+              { value: 'mean', label: 'Mean' },
+              { value: 'total', label: 'Total' },
+            ]}
+            w={110}
+          />
+          <MetricValueInput
+            metric={metric}
+            onMetricChange={(m) => {
+              // A catch count makes no sense as a duration and vice versa.
+              if (m !== metric) setTarget('')
+              setMetric(m)
+            }}
+            value={target}
+            onValueChange={setTarget}
+            siteswap={siteswap}
+          />
+        </>
+      )}
+      {oneSided ? <HandSidePicker value={side} onChange={setSide} anyLabel="Either" /> : null}
+      <Button
+        size="xs"
+        variant="light"
+        leftSection={<GoalIcon size={14} />}
+        onClick={() => mutation.mutate()}
+        loading={mutation.isPending}
+        disabled={!ready}
+      >
+        Add goal
+      </Button>
+    </Group>
+  )
+}
