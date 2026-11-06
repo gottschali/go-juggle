@@ -81,6 +81,16 @@ func NewStateGraph(s *Siteswap) *StateGraph {
 	return vg
 }
 
+// NewStateGraphFromEdges creates a state graph from its edges, each a source
+// and a target state: a graph cut down from a full one, as the graph app draws.
+func NewStateGraphFromEdges(edges [][2]string) *StateGraph {
+	g := graph.NewGraph[string]()
+	for _, e := range edges {
+		g.AddEdge(e[0], e[1])
+	}
+	return &StateGraph{g: g}
+}
+
 // Nodes returns the nodes of the graph in sorted order
 func (g *StateGraph) Nodes() []string {
 	return g.g.Nodes()

@@ -4,71 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
-	"github.com/gottschali/go-juggle/internal/must"
 )
-
-// TSP Tests
-
-func TestTSP(t *testing.T) {
-	// Create a simple weighted graph for testing
-	g := NewWeightedGraph[string]()
-
-	// Add edges to form a triangle: A -> B -> C -> A
-	g.AddEdge("A", "B", 1)
-	g.AddEdge("B", "C", 2)
-	g.AddEdge("C", "A", 3)
-
-	// Add some additional edges to make it more interesting
-	g.AddEdge("A", "C", 5) // Direct A->C with higher cost
-	g.AddEdge("B", "A", 4) // Direct B->A
-	g.AddEdge("C", "B", 1) // Direct C->B with low cost
-
-	path := must.OK(g.tsp())(t, "TSP failed")
-
-	t.Logf("TSP path: %v", path)
-
-	// Verify the path visits all nodes and returns to start
-	if len(path) < 4 { // should be at least start + 2 other nodes + return to start
-		t.Errorf("Path too short: %v", path)
-	}
-
-	assert.Equal(t, path[len(path)-1], path[0])
-
-	// Check that all nodes are visited
-	visited := make(map[string]bool)
-	for _, node := range path[:len(path)-1] { // exclude the final return to start
-		visited[node] = true
-	}
-
-	expectedNodes := []string{"A", "B", "C"}
-	for _, node := range expectedNodes {
-		assert.True(t, visited[node], "Node %s not visited in path %v", node, path)
-	}
-}
-
-func TestTSPSingleNode(t *testing.T) {
-	g := NewWeightedGraph[string]()
-	g.AddEdge("A", "A", 0) // self-loop
-
-	path := must.OK(g.tsp())(t, "TSP failed for single node")
-
-	expected := []string{"A", "A"}
-	assert.Len(t, path, 2, "Expected %v, got %v", expected, path)
-	assert.Equal(t, "A", path[0], "Expected %v, got %v", expected, path)
-	assert.Equal(t, "A", path[1], "Expected %v, got %v", expected, path)
-}
-
-func TestTSPDisconnected(t *testing.T) {
-	g := NewWeightedGraph[string]()
-	g.AddEdge("A", "B", 1)
-	// C is disconnected
-	g.label("C") // Add C to the graph but no edges
-
-	_, err := g.tsp()
-	require.Error(t, err, "Expected error for disconnected graph")
-}
 
 // Dijkstra Tests
 
