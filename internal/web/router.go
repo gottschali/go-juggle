@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	dbgen "github.com/gottschali/go-juggle/internal/db/gen"
 	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 	"github.com/gottschali/go-juggle/internal/webpush"
 )
 
@@ -144,7 +145,7 @@ func newAPI(mux *http.ServeMux, deps Deps) huma.API {
 // pattern's info page gets its link preview tags written in (preview.go).
 func serveApp(files http.FileSystem) http.Handler {
 	server := http.FileServer(files)
-	sss := service.NewSiteswapService()
+	sss := siteswapsvc.NewSiteswapService()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
 		if strings.HasPrefix(path, apiPrefix) {

@@ -1,4 +1,4 @@
-package service_test
+package siteswapsvc_test
 
 import (
 	"math"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -53,7 +53,7 @@ func TestParseRange(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mi, ma, err := service.ParseRange(tt.input)
+			mi, ma, err := siteswapsvc.ParseRange(tt.input)
 
 			if tt.shouldError {
 				require.Error(t, err, "parseRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
@@ -93,7 +93,7 @@ func TestParsePeriodRange(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mi, ma, err := service.ParsePeriodRange(tt.input)
+			mi, ma, err := siteswapsvc.ParsePeriodRange(tt.input)
 
 			if tt.shouldError {
 				require.Error(t, err, "parsePeriodRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
@@ -130,7 +130,7 @@ func TestParseBoundedRange(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mi, ma, err := service.ParseBoundedRange(tt.input, tt.minAllowed, tt.maxAllowed)
+			mi, ma, err := siteswapsvc.ParseBoundedRange(tt.input, tt.minAllowed, tt.maxAllowed)
 
 			if tt.shouldError {
 				require.Error(t, err, "ParseBoundedRange(%q) expected error, got min=%d, max=%d", tt.input, mi, ma)
@@ -179,7 +179,7 @@ func TestParseHeightList(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result, err := service.ParseHeightList(tt.input)
+			result, err := siteswapsvc.ParseHeightList(tt.input)
 
 			if tt.shouldError {
 				require.Error(t, err, "parseHeightList(%q) expected error, got %v", tt.input, result)
@@ -222,7 +222,7 @@ func TestParseEntryExit(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
-			r1, r2, r3, err := service.ParseEntryExit(tt.input)
+			r1, r2, r3, err := siteswapsvc.ParseEntryExit(tt.input)
 			result := []string{r1, r2, r3}
 			if tt.shouldError {
 				require.Error(t, err, "ParseEntryExit(%q) expected error, got %v", tt.input, result)

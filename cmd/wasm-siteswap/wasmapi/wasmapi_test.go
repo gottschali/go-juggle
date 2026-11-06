@@ -6,12 +6,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 )
 
-// serviceMethods returns the exported method names of *service.SiteswapService.
+// serviceMethods returns the exported method names of *siteswapsvc.SiteswapService.
 func serviceMethods() []string {
-	typ := reflect.TypeOf(service.NewSiteswapService())
+	typ := reflect.TypeOf(siteswapsvc.NewSiteswapService())
 	names := make([]string, 0, typ.NumMethod())
 	for method := range typ.Methods() {
 		names = append(names, method.Name)
@@ -28,7 +28,7 @@ func TestServiceMethodsAreExposedOrServerOnly(t *testing.T) {
 	}
 	for _, method := range serviceMethods() {
 		if !exposed[method] && ServerOnly[method] == "" {
-			t.Errorf("service.SiteswapService.%s is not exposed to the browser: "+
+			t.Errorf("siteswapsvc.SiteswapService.%s is not exposed to the browser: "+
 				"add it to wasmapi.Functions (plus a handler in cmd/wasm-siteswap/main.go "+
 				"and the api declaration in apps/web/src/wasm/goSiteswap.ts), "+
 				"or record why it is server-only in wasmapi.ServerOnly", method)

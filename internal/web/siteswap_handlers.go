@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -43,10 +43,10 @@ func generateStatus(err error) error {
 }
 
 type diagramOutput struct {
-	Body service.DiagramResult
+	Body siteswapsvc.DiagramResult
 }
 type generateOutput struct {
-	Body service.GenerateResult
+	Body siteswapsvc.GenerateResult
 }
 
 type infoOutput struct {
@@ -84,7 +84,7 @@ type graphSVGOutput struct {
 // server has a DATABASE_URL.
 func registerSiteswapRoutes(api huma.API) {
 	api = tagged(api, "Siteswap")
-	sss := service.NewSiteswapService()
+	sss := siteswapsvc.NewSiteswapService()
 	registerPatternImageRoute(api, sss)
 
 	huma.Register(api, huma.Operation{
@@ -97,7 +97,7 @@ func registerSiteswapRoutes(api huma.API) {
 		Height int `query:"height" minimum:"0" maximum:"20" example:"5" doc:"Maximum height of throws"`
 	}) (*diagramOutput, error) {
 		resp := &diagramOutput{}
-		res, err := sss.MakeDiagramBounded(service.DiagramParams{
+		res, err := sss.MakeDiagramBounded(siteswapsvc.DiagramParams{
 			Props:  fmt.Sprintf("%d", input.Props),
 			Height: fmt.Sprintf("%d", input.Height),
 		})
@@ -207,7 +207,7 @@ func registerSiteswapRoutes(api huma.API) {
 		defer cancel()
 
 		resp := &generateOutput{}
-		res, err := sss.GeneratePatternsBounded(ctx, service.GenerateParams{
+		res, err := sss.GeneratePatternsBounded(ctx, siteswapsvc.GenerateParams{
 			Props:          fmt.Sprintf("%d", input.Props),
 			Height:         input.Height,
 			Period:         input.Period,

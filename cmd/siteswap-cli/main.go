@@ -14,7 +14,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 	"github.com/gottschali/go-juggle/pkg/prelude"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
@@ -227,8 +227,8 @@ func init() {
 }
 
 func runDiagram(_ *cobra.Command, _ []string) {
-	sss := service.NewSiteswapService()
-	result, err := sss.MakeDiagram(service.DiagramParams{
+	sss := siteswapsvc.NewSiteswapService()
+	result, err := sss.MakeDiagram(siteswapsvc.DiagramParams{
 		Props:  props,
 		Height: maxHeight,
 	})
@@ -241,7 +241,7 @@ func runDiagram(_ *cobra.Command, _ []string) {
 
 func runInfo(_ *cobra.Command, args []string) {
 	pattern := args[0]
-	siteswapService := service.NewSiteswapService()
+	siteswapService := siteswapsvc.NewSiteswapService()
 	result := siteswapService.GetSiteswapInfo(pattern)
 
 	fmt.Printf("%-12s %s\n", "Pattern:", result.Notation)
@@ -320,8 +320,8 @@ func colorWanted() bool {
 }
 
 func runGenerate(_ *cobra.Command, _ []string) {
-	siteswapService := service.NewSiteswapService()
-	params := service.GenerateParams{
+	siteswapService := siteswapsvc.NewSiteswapService()
+	params := siteswapsvc.GenerateParams{
 		Props:          props,
 		Period:         period,
 		Height:         heightRange,
@@ -334,7 +334,7 @@ func runGenerate(_ *cobra.Command, _ []string) {
 		Limit:          limit,
 	}
 
-	var result *service.GenerateResult
+	var result *siteswapsvc.GenerateResult
 	var err error
 	if stream {
 		// Long searches otherwise print nothing until they finish; --stream
@@ -500,7 +500,7 @@ func runTransition(_ *cobra.Command, args []string) {
 }
 
 func runGraph(_ *cobra.Command, args []string) {
-	sss := service.NewSiteswapService()
+	sss := siteswapsvc.NewSiteswapService()
 	var result string
 	var err error
 	if len(args) > 0 {
