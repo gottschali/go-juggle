@@ -8,6 +8,10 @@ test('a guest keeps its practice when it adds an email', async ({ page, context 
   await page.goto('/apps/practice-log')
   await page.getByRole('button', { name: 'Start without an account' }).click()
 
+  // A new account is offered the guided tour; on a phone its card covers the
+  // bottom of the screen, so decline it.
+  await page.getByRole('button', { name: 'Not now' }).click()
+
   // The real page, with nothing on it yet; start a session.
   await page.getByRole('button', { name: 'Start session' }).click()
   await expect(page.getByRole('button', { name: 'End session' })).toBeVisible()
