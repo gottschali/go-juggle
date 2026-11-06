@@ -16,13 +16,13 @@ func TestSwap(t *testing.T) {
 	assert.Equal(t, "441", s.String())
 
 	_, err = Vanilla(5, 3, 1).Swap(0, 0)
-	assert.Error(t, err)
+	require.Error(t, err)
 	// The 1 cannot reach two sites ahead.
 	_, err = Vanilla(5, 3, 1).Swap(2, 1)
-	assert.Error(t, err)
+	require.Error(t, err)
 	// The result must stay within the height cap.
 	_, err = Vanilla(2, MaxThrowHeight).Swap(0, 1)
-	assert.Error(t, err)
+	require.Error(t, err)
 }
 
 func TestSwapKeepsPatternsValid(t *testing.T) {
@@ -31,7 +31,7 @@ func TestSwapKeepsPatternsValid(t *testing.T) {
 	for _, p := range found {
 		for _, heights := range swapNeighbors(p.heights) {
 			n := Vanilla(heights...)
-			assert.NoError(t, n.Validate(), "%s", n)
+			require.NoError(t, n.Validate(), "%s", n)
 			assert.Equal(t, p.Props(), n.Props())
 		}
 	}

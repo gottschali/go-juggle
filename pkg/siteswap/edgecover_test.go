@@ -34,6 +34,5 @@ func TestStateGraphEdgeCover(t *testing.T) {
 		open := must.OK(g.ShortestOpenEdgeCover())(t)
 		assert.LessOrEqual(t, open.Length(), c.Length())
 		assert.GreaterOrEqual(t, open.Length(), c.Edges)
-
 	}
 }
