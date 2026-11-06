@@ -188,6 +188,9 @@ chosen by key with `shouldDehydrateQuery`:
 - `practiceQueries.sessions()` and the running session's `sessionLogs`.
 - What the trick picker reads: `trickQueries.leastRecent(ALL_TRICKS_LIMIT)` and
   `tagQueries.assignments()`. Their order is stale offline, which is fine.
+- The trick library, so it can be searched offline: `trickQueries.list()`,
+  `trickQueries.readable()` and `tagQueries.list()`. A trick's detail page is
+  not persisted.
 
 Stats, goals, suggestions and review are not persisted; offline they show their
 last in-memory value, or an "available when back online" note.

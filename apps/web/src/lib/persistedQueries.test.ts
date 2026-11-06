@@ -14,6 +14,9 @@ describe('isPersistedQuery', () => {
       practiceQueries.sessionLogs('s1').queryKey,
       trickQueries.leastRecent(ALL_TRICKS_LIMIT).queryKey,
       tagQueries.assignments().queryKey,
+      trickQueries.list().queryKey,
+      trickQueries.readable().queryKey,
+      tagQueries.list().queryKey,
     ]) {
       expect(isPersistedQuery(key), JSON.stringify(key)).toBe(true)
     }
