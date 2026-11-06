@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http, HttpResponse } from 'msw'
 import { expect, within } from 'storybook/test'
-import { signedInAdmin } from '../../.storybook/msw-handlers'
+import { http, signedInAdmin } from '../../.storybook/msw-handlers'
 import { AdminAnnouncements } from './AdminAnnouncements'
 
 const meta = {
@@ -38,9 +37,12 @@ export const Scheduling: Story = {
 export const Refused: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
-      http.post('/api/v1/admin/announcements', () =>
-        HttpResponse.json(
-          { detail: 'invalid announcement: the link is neither a path in the app nor a URL' },
+      http.post('/admin/announcements', ({ response }) =>
+        response('default').json(
+          {
+            type: 'about:blank',
+            detail: 'invalid announcement: the link is neither a path in the app nor a URL',
+          },
           { status: 422 },
         ),
       ),

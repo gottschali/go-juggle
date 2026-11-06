@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http, HttpResponse } from 'msw'
 import { expect, within } from 'storybook/test'
-import { trick531 } from '../../.storybook/msw-handlers'
+import { http, trick531 } from '../../.storybook/msw-handlers'
 import { AddToUpNextButton } from './AddToUpNextButton'
 
 const meta = {
@@ -31,8 +30,11 @@ export const Compact: Story = { args: { compact: true } }
 export const Failing: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
-      http.get('/api/v1/practice-plans/up-next', () =>
-        HttpResponse.json({ detail: 'Server unavailable' }, { status: 503 }),
+      http.get('/practice-plans/up-next', ({ response }) =>
+        response('default').json(
+          { type: 'about:blank', detail: 'Server unavailable' },
+          { status: 503 },
+        ),
       ),
     )
   },

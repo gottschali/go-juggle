@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http } from 'msw'
 import { expect, waitFor, within } from 'storybook/test'
-import { routines } from '../../.storybook/msw-handlers'
+import { http, routines } from '../../.storybook/msw-handlers'
 import { StampTemplateButton } from './StampTemplateButton'
 
 const meta = {
@@ -18,8 +17,8 @@ export const PlanForADay: Story = {
   play: async ({ canvas, canvasElement, userEvent, msw }) => {
     let scheduledFor: string | undefined
     msw.use(
-      http.post('/api/v1/practice-templates/:id/plan', async ({ request }) => {
-        scheduledFor = ((await request.clone().json()) as { scheduledFor?: string }).scheduledFor
+      http.post('/practice-templates/{id}/plan', async ({ request }) => {
+        scheduledFor = (await request.clone().json()).scheduledFor ?? undefined
       }),
     )
     await userEvent.click(canvas.getByRole('button', { name: 'Plan it' }))

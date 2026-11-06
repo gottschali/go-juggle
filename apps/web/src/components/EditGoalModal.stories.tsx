@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http, HttpResponse } from 'msw'
 import { expect, fn, waitFor, within } from 'storybook/test'
-import { customGoal, statGoal } from '../../.storybook/msw-handlers'
+import { customGoal, http, statGoal } from '../../.storybook/msw-handlers'
 import { EditGoalModal } from './EditGoalModal'
 
 const meta = {
@@ -18,9 +17,9 @@ export const StatGoal: Story = {
   play: async ({ canvasElement, userEvent, args, msw }) => {
     let sent: unknown
     msw.use(
-      http.patch('/api/v1/goals/:id', async ({ request }) => {
+      http.patch('/goals/{id}', async ({ request, response }) => {
         sent = await request.json()
-        return HttpResponse.json({ ...statGoal, milestone: true })
+        return response(200).json({ ...statGoal, milestone: true })
       }),
     )
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))
@@ -38,9 +37,10 @@ export const CustomGoal: Story = { args: { goal: customGoal } }
 export const TooManyMilestones: Story = {
   play: async ({ canvasElement, userEvent, msw }) => {
     msw.use(
-      http.patch('/api/v1/goals/:id', () =>
-        HttpResponse.json(
+      http.patch('/goals/{id}', ({ response }) =>
+        response('default').json(
           {
+            type: 'about:blank',
             status: 409,
             detail:
               "you already have 5 milestones you haven't achieved; achieve one, or make it a plain goal again, first",

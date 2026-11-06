@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http } from 'msw'
 import { expect, waitFor, within } from 'storybook/test'
 import {
   endedSession,
   forgottenSession,
+  http,
   pausedSession,
   runningSession,
 } from '../../.storybook/msw-handlers'
@@ -23,7 +23,7 @@ export const Running: Story = {
   play: async ({ canvas, userEvent, msw }) => {
     let paused = false
     msw.use(
-      http.patch('/api/v1/practice-sessions/:id/pause', () => {
+      http.patch('/practice-sessions/{id}/pause', () => {
         paused = true
       }),
     )

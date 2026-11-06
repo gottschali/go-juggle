@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http } from 'msw'
 import { expect, waitFor, within } from 'storybook/test'
-import { customGoal, statGoal } from '../../.storybook/msw-handlers'
+import { customGoal, http, statGoal } from '../../.storybook/msw-handlers'
 import { GoalAchieveButton } from './GoalAchieveButton'
 
 const meta = {
@@ -18,7 +17,7 @@ export const CustomGoal: Story = {
   play: async ({ canvas, canvasElement, userEvent, msw }) => {
     let achieved = false
     msw.use(
-      http.post('/api/v1/goals/:id/achieve', () => {
+      http.post('/goals/{id}/achieve', () => {
         achieved = true
       }),
     )

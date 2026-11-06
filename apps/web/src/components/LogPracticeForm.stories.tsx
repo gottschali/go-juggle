@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http } from 'msw'
 import { expect, fn, waitFor } from 'storybook/test'
-import { runningSession, trick441, trick531 } from '../../.storybook/msw-handlers'
+import { http, runningSession, trick441, trick531 } from '../../.storybook/msw-handlers'
 import { LogPracticeForm } from './LogPracticeForm'
 
 const meta = {
@@ -23,8 +22,8 @@ export const OnATrickDuringASession: Story = {
   play: async ({ canvas, userEvent, args, msw }) => {
     let sent: { sessionId?: string; maxValue?: number } = {}
     msw.use(
-      http.post('/api/v1/practice-logs', async ({ request }) => {
-        sent = (await request.clone().json()) as typeof sent
+      http.post('/practice-logs', async ({ request }) => {
+        sent = await request.clone().json()
       }),
     )
     await userEvent.type(canvas.getByRole('textbox', { name: 'Catches' }), '42')

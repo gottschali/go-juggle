@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http } from 'msw'
 import { expect, waitFor, within } from 'storybook/test'
-import { tags, trick531 } from '../../.storybook/msw-handlers'
+import { http, tags, trick531 } from '../../.storybook/msw-handlers'
 import { TrickTags } from './TrickTags'
 
 const meta = {
@@ -18,7 +17,7 @@ export const Tagged: Story = {
   play: async ({ canvas, userEvent, msw }) => {
     let removed = ''
     msw.use(
-      http.delete('/api/v1/tricks/:trickId/tags/:tagId', ({ params }) => {
+      http.delete('/tricks/{id}/tags/{tagId}', ({ params }) => {
         removed = String(params.tagId)
       }),
     )

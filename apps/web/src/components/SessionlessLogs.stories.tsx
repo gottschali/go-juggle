@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http, HttpResponse } from 'msw'
 import { expect, waitFor } from 'storybook/test'
 import {
   cascade,
+  http,
   millsMess,
   nothingYet,
   runningSession,
@@ -30,13 +30,10 @@ export const WithLogs: Story = {
   play: async ({ canvas, userEvent, msw }) => {
     let sent: string[] = []
     msw.use(
-      http.post<{ id: string }, { logIds: string[] }>(
-        '/api/v1/practice-sessions/:id/logs',
-        async ({ request }) => {
-          sent = (await request.json()).logIds
-          return HttpResponse.json([])
-        },
-      ),
+      http.post('/practice-sessions/{id}/logs', async ({ request, response }) => {
+        sent = (await request.json()).logIds ?? []
+        return response(200).json([])
+      }),
     )
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Add the Cascade log to this session' }),
@@ -58,9 +55,10 @@ export const NoneToAdd: Story = {
 export const Refused: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
-      http.post('/api/v1/practice-sessions/:id/logs', () =>
-        HttpResponse.json(
+      http.post('/practice-sessions/{id}/logs', ({ response }) =>
+        response('default').json(
           {
+            type: 'about:blank',
             detail:
               'a session holds either single runs of a trick or one summary of them, not both',
           },
