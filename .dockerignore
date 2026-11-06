@@ -7,6 +7,8 @@
 # Go: the server and the WebAssembly module
 !go.mod
 !go.sum
+!Makefile
+!scripts/tinygo.sh
 !cmd/
 !internal/
 !pkg/

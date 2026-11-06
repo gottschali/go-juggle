@@ -109,7 +109,7 @@ distinguishing, because they need different work:
 Go bumps - all of this works and is fast:
 
 ```sh
-go build ./... && GOOS=js GOARCH=wasm go build ./cmd/wasm-siteswap
+go build ./... && make wasm
 go test ./...
 golangci-lint run ./...
 make ts-types                        # after any huma/API-shape bump; commit the diff

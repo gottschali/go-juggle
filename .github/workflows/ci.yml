@@ -55,6 +55,7 @@ jobs:
             shared: &shared
               - .github/workflows/ci.yml
               - Makefile
+              - scripts/tinygo.sh
             go:
               - *shared
               - 'cmd/**'
@@ -213,8 +214,17 @@ jobs:
           cache: 'pnpm'
           cache-dependency-path: pnpm-lock.yaml
 
-      # Cheap with a warm Go build cache (<1s; ~30s cold), so each job builds
-      # it itself rather than waiting on a shared artifact job.
+      # TinyGo itself and the libraries it builds on first use; nothing else
+      # would keep this from taking about a minute on every job.
+      - name: Cache TinyGo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/tinygo-dist
+            ~/.cache/tinygo
+          key: tinygo-${{ runner.os }}-${{ hashFiles('scripts/tinygo.sh') }}
+
+      # Each job builds it itself rather than waiting on a shared artifact job.
       - name: Build WASM artifact
         run: make wasm
 

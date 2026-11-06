@@ -16,7 +16,7 @@ interface RawResult {
 }
 
 /* Runtime class installed on globalThis by wasm_exec.js (the glue script
-   shipped with the Go toolchain, copied by `make wasm`). Declared locally
+   shipped with TinyGo, copied by `make wasm`). Declared locally
    (not as a project-wide ambient .d.ts) so this module type-checks
    regardless of which program's `include` picks it up. */
 interface GoRuntime {
@@ -264,7 +264,7 @@ async function loadBrowserWorker(): Promise<GoHost> {
     if (error !== undefined) call.reject(new Error(error))
     else call.resolve(result!)
     if (exited) {
-      // The Go program inside is gone; the next call loads a fresh worker.
+      // The module inside is dead; the next call loads a fresh worker.
       worker.terminate()
       hostPromise = undefined
       failPending(new Error(error ?? 'the siteswap WASM module exited'))

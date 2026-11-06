@@ -12,7 +12,7 @@ import (
 )
 
 // compress encodes responses (gzip, or zstd where the client prefers it)
-// for the clients that accept it, most importantly the ~3.8 MB WASM module
+// for the clients that accept it, most importantly the ~1.4 MB WASM module
 // and the JS bundles. Responses under a kilobyte go out as they are.
 func compress(next http.Handler) http.Handler {
 	wrap, err := gzhttp.NewWrapper(gzhttp.ContentTypeFilter(compressible))
