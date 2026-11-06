@@ -104,9 +104,9 @@ func TestCriterionService_Delete(t *testing.T) {
 
 	require.NoError(t, f.criteria.Delete(ctx, f.owner, f.trick))
 	_, err := f.criteria.Get(ctx, f.owner, f.trick)
-	assert.ErrorIs(t, err, ErrNotFound)
+	require.ErrorIs(t, err, ErrNotFound)
 	assert.Empty(t, must.OK(f.criteria.List(ctx, f.owner))(t, "list"))
-	assert.NoError(t, f.criteria.Delete(ctx, f.owner, f.trick), "deleting a bar that is gone is not an error")
+	require.NoError(t, f.criteria.Delete(ctx, f.owner, f.trick), "deleting a bar that is gone is not an error")
 
 	// It can be set again afterwards.
 	must.OK(f.criteria.Set(ctx, f.owner, newTestUUID(t), f.trick, catchesBar(60)))(t, "set after delete")
@@ -163,7 +163,7 @@ func TestCriterionService_NeedsAReadableTrick(t *testing.T) {
 	stranger := createTestUser(t, f.q)
 
 	_, err := f.criteria.Suggest(context.Background(), stranger.ID, f.trick, nil)
-	assert.ErrorIs(t, err, ErrNotFound, "someone else's private trick is not theirs to read")
+	require.ErrorIs(t, err, ErrNotFound, "someone else's private trick is not theirs to read")
 	_, err = f.criteria.Set(context.Background(), stranger.ID, newTestUUID(t), f.trick, catchesBar(10))
 	assert.ErrorIs(t, err, ErrNotFound)
 }
