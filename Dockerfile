@@ -25,6 +25,9 @@ COPY packages ./packages
 COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile
 COPY apps/web ./apps/web
+# `tsc -b` typechecks the tests too, and some import the built-in data
+# (src/lib/builtinAnimations.test.ts), which lives outside the web app.
+COPY internal/builtin/data ./internal/builtin/data
 COPY --from=wasm-builder /out ./apps/web/public/wasm
 WORKDIR /app/apps/web
 ENV CI=true
