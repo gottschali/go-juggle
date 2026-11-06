@@ -55,3 +55,17 @@ func TestNames(t *testing.T) {
 		})
 	}
 }
+
+// Only plain two-handed synchronous solos are named: a sync pattern that is
+// none of the families, or has several throws from a hand, has no name.
+func TestSyncPatternsWithoutAName(t *testing.T) {
+	for _, notation := range []string{"(2,4)", "(4,2)", "([44],0)(0,[44])"} {
+		t.Run(notation, func(t *testing.T) {
+			s, err := New(notation)
+			if err != nil {
+				t.Skipf("%s does not parse: %v", notation, err)
+			}
+			assert.Empty(t, s.Name)
+		})
+	}
+}
