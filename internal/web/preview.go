@@ -11,7 +11,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gottschali/go-juggle/internal/patternimage"
-	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -37,7 +37,7 @@ type patternImageOutput struct {
 	Body         []byte
 }
 
-func registerPatternImageRoute(api huma.API, sss *service.SiteswapService) {
+func registerPatternImageRoute(api huma.API, sss *siteswapsvc.SiteswapService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "get-pattern-image",
 		Method:      http.MethodGet,
@@ -108,7 +108,7 @@ func origin(r *http.Request) string {
 
 // previewHead is the <title> and Open Graph tags for a page, or "" when it
 // has none of its own: only an info page on a valid pattern does.
-func previewHead(r *http.Request, sss *service.SiteswapService) string {
+func previewHead(r *http.Request, sss *siteswapsvc.SiteswapService) string {
 	if r.URL.Path != infoPagePath {
 		return ""
 	}

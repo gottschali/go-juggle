@@ -1,12 +1,13 @@
-// Package service provides business logic for siteswap operations.
-// This layer abstracts the core functionality and can be used by both CLI and API.
-package service
+// Package siteswapsvc provides the business logic for siteswap operations, for
+// the CLI, the API and the browser's wasm module alike. It is apart from
+// internal/service, and imports neither the database nor net/http, because
+// everything it imports ships in that module.
+package siteswapsvc
 
 import (
 	"context"
 	"errors"
 	"fmt"
-	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
@@ -149,51 +150,6 @@ func (s *SiteswapService) MakeLadderText(pattern, repeat string, beats, hands in
 		return "", err
 	}
 	return l.Text(style), nil
-}
-
-// MakeGraphSVG generates a siteswap state diagram as SVG
-func (s *SiteswapService) MakeGraphSVG(
-	ctx context.Context, pattern, props, height, multiplex string, compress bool,
-) (string, error) {
-	var dotString string
-	var err error
-	if pattern != "" {
-		dotString, err = s.MakeGraphForPattern(pattern, compress)
-		if err != nil {
-			return "", err
-		}
-	} else {
-		_, maxHeight, err := ParseBoundedRange(height, 0, 20)
-		if err != nil {
-			return "", fmt.Errorf("invalid height: %w", err)
-		}
-		p, err := parseStrictIntInRange(props, 1, 20)
-		if err != nil {
-			return "", fmt.Errorf("invalid props: %w", err)
-		}
-		m, err := parseStrictIntInRange(multiplex, 1, 10)
-		if err != nil {
-			return "", fmt.Errorf("invalid multiplex: %w", err)
-		}
-		// Those ranges still admit graphs far too big to build, lay out and
-		// ship as SVG; graphviz would be handed the whole thing.
-		if err := checkGraphSize(p, siteswap.Height(maxHeight), m); err != nil {
-			return "", err
-		}
-		dotString, err = s.MakeGraph(props, height, multiplex)
-		if err != nil {
-			return "", err
-		}
-	}
-	cmd := exec.CommandContext(ctx, "dot", "-Tsvg")
-	cmd.Stdin = strings.NewReader(dotString)
-
-	output, err := cmd.Output()
-	if err != nil {
-		return "", fmt.Errorf("failed to convert DOT to SVG: %w", err)
-	}
-
-	return string(output), nil
 }
 
 // maxGraphStates caps the state graph the HTTP API will build in one

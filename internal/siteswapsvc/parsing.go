@@ -1,4 +1,4 @@
-package service
+package siteswapsvc
 
 import (
 	"fmt"
@@ -37,7 +37,7 @@ func parseSortSpec(sortSpec string) ([]compare, error) {
 		switch kind {
 		case "props":
 			c = sortByProps
-		case fieldPeriod:
+		case "period":
 			c = sortByPeriod
 		case "height":
 			c = sortByHeight

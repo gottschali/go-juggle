@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
@@ -77,8 +77,8 @@ func genPostleitzahlSiteswaps() []string {
 	// consider 1-9 props
 	siteswaps := []string{}
 	for n := 1; n <= 9; n++ {
-		res, err := service.NewSiteswapService().GeneratePatterns(
-			service.GenerateParams{
+		res, err := siteswapsvc.NewSiteswapService().GeneratePatterns(
+			siteswapsvc.GenerateParams{
 				Props:  strconv.Itoa(n),
 				Height: "0-9",
 				Period: "4-4",

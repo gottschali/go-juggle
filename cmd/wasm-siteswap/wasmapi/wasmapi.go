@@ -5,7 +5,7 @@
 package wasmapi
 
 // Functions maps every function name the WASM module registers on
-// __goSiteswap to the service.SiteswapService method it wraps (empty when it
+// __goSiteswap to the siteswapsvc.SiteswapService method it wraps (empty when it
 // wraps something else). The frontend declares the same names in
 // apps/web/src/wasm/goSiteswap.ts; a vitest test compares that declaration
 // against the functions the loaded module actually registers.

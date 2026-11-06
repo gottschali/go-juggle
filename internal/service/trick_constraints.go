@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/gottschali/go-juggle/internal/siteswapsvc"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -64,11 +66,13 @@ type PatternCondition struct {
 	Value float64 `json:"value"`
 }
 
-// The words constraints JSON uses beside FilterInclude/Exclude/Only.
+// The words constraints JSON uses beside siteswapsvc.FilterInclude/Exclude/Only.
 const (
 	heightMust   = "must"
 	parityAny    = "any"
 	periodValues = "values"
+	fieldPrime   = "prime"
+	fieldExcited = "excited"
 	fieldPeriod  = "period"
 	fieldMux     = "multiplex"
 )
@@ -105,8 +109,8 @@ var patternFields = map[string]patternField{
 	"sync":                {true, func(p *SiteswapFacts) float64 { return boolNum(p.IsSync) }},
 	fieldMux:              {true, func(p *SiteswapFacts) float64 { return boolNum(p.IsMultiplex) }},
 	"passing":             {true, func(p *SiteswapFacts) float64 { return boolNum(p.IsPassing) }},
-	criteriaPrime:         {true, func(p *SiteswapFacts) float64 { return boolNum(p.IsPrime) }},
-	criteriaExcited:       {true, func(p *SiteswapFacts) float64 { return boolNum(p.IsExcited) }},
+	fieldPrime:            {true, func(p *SiteswapFacts) float64 { return boolNum(p.IsPrime) }},
+	fieldExcited:          {true, func(p *SiteswapFacts) float64 { return boolNum(p.IsExcited) }},
 	"scramblable":         {true, func(p *SiteswapFacts) float64 { return boolNum(p.IsScramblable) }},
 	fieldPeriod:           {false, func(p *SiteswapFacts) float64 { return float64(p.Period) }},
 	"props":               {false, func(p *SiteswapFacts) float64 { return float64(p.Props) }},
@@ -148,7 +152,7 @@ func (c TrickConstraints) Validate() error {
 		if f, ok := patternFields[key]; !ok || !f.flag {
 			return fmt.Errorf("%w: %q is not a yes/no pattern field", ErrInvalidConstraints, key)
 		}
-		if mode != string(FilterInclude) && mode != string(FilterExclude) && mode != string(FilterOnly) {
+		if mode != string(siteswapsvc.FilterInclude) && mode != string(siteswapsvc.FilterExclude) && mode != string(siteswapsvc.FilterOnly) {
 			return fmt.Errorf("%w: mode %q for %s", ErrInvalidConstraints, mode, key)
 		}
 	}
@@ -156,7 +160,7 @@ func (c TrickConstraints) Validate() error {
 		if n, err := strconv.Atoi(h); err != nil || n < 0 {
 			return fmt.Errorf("%w: height %q", ErrInvalidConstraints, h)
 		}
-		if state != string(FilterInclude) && state != string(FilterExclude) && state != heightMust {
+		if state != string(siteswapsvc.FilterInclude) && state != string(siteswapsvc.FilterExclude) && state != heightMust {
 			return fmt.Errorf("%w: height state %q", ErrInvalidConstraints, state)
 		}
 	}
@@ -194,12 +198,12 @@ func (p PeriodConstraint) matches(period int) bool {
 // a trick without a siteswap drops out.
 func (p PatternConstraints) narrows() bool {
 	for _, m := range p.Modes {
-		if m != string(FilterInclude) {
+		if m != string(siteswapsvc.FilterInclude) {
 			return true
 		}
 	}
 	for _, s := range p.Heights {
-		if s != string(FilterInclude) {
+		if s != string(siteswapsvc.FilterInclude) {
 			return true
 		}
 	}
@@ -251,10 +255,10 @@ func (c TrickConstraints) Matches(t ConstrainedTrick) bool {
 	}
 	for key, mode := range c.Pattern.Modes {
 		f, ok := patternFields[key]
-		if !ok || mode == string(FilterInclude) {
+		if !ok || mode == string(siteswapsvc.FilterInclude) {
 			continue
 		}
-		if (mode == string(FilterOnly)) != (f.get(p) == 1) {
+		if (mode == string(siteswapsvc.FilterOnly)) != (f.get(p) == 1) {
 			return false
 		}
 	}
@@ -281,7 +285,7 @@ func (c TrickConstraints) Matches(t ConstrainedTrick) bool {
 			continue
 		}
 		used := slices.Contains(p.Heights, n)
-		if state == string(FilterExclude) && used || state == heightMust && !used {
+		if state == string(siteswapsvc.FilterExclude) && used || state == heightMust && !used {
 			return false
 		}
 	}

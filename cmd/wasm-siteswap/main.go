@@ -14,11 +14,11 @@ import (
 	"syscall/js"
 
 	"github.com/gottschali/go-juggle/cmd/wasm-siteswap/wasmapi"
-	"github.com/gottschali/go-juggle/internal/service"
+	"github.com/gottschali/go-juggle/internal/siteswapsvc"
 	"github.com/gottschali/go-juggle/pkg/siteswap"
 )
 
-var svc = service.NewSiteswapService()
+var svc = siteswapsvc.NewSiteswapService()
 
 // result marshals v into {data} or reports err as {error}.
 func result(v any, err error) any {
@@ -54,7 +54,7 @@ var handlers = map[string]func(args []js.Value) any{
 	},
 
 	"diagram": func(args []js.Value) any {
-		res, err := svc.MakeDiagram(service.DiagramParams{
+		res, err := svc.MakeDiagram(siteswapsvc.DiagramParams{
 			Props:  args[0].String(),
 			Height: args[1].String(),
 		})
@@ -72,7 +72,7 @@ var handlers = map[string]func(args []js.Value) any{
 	},
 
 	"generate": func(args []js.Value) any {
-		var params service.GenerateParams
+		var params siteswapsvc.GenerateParams
 		if err := json.Unmarshal([]byte(args[0].String()), &params); err != nil {
 			return result(nil, fmt.Errorf("invalid generate params: %w", err))
 		}
@@ -86,7 +86,7 @@ var handlers = map[string]func(args []js.Value) any{
 	// final result carries the sort order instead of the patterns, which have
 	// all gone out through the callback already.
 	"generateStream": func(args []js.Value) any {
-		var params service.GenerateParams
+		var params siteswapsvc.GenerateParams
 		if err := json.Unmarshal([]byte(args[0].String()), &params); err != nil {
 			return result(nil, fmt.Errorf("invalid generate params: %w", err))
 		}
