@@ -15,8 +15,9 @@ const MAX_TIMER_MS = 2_147_483_647
 /**
  * The few reads kept in IndexedDB so the practice UI shows after a reload
  * without a connection (ADR 0004): who is signed in, the sessions and each
- * session's logs (the sessions key is the prefix of both), and what the trick
- * picker needs. Everything else (stats, goals, suggestions) is not kept; offline
+ * session's logs (the sessions key is the prefix of both), what the trick
+ * picker needs, and the trick library (own and readable tricks, tags) so it can
+ * be searched. Everything else (stats, goals, suggestions) is not kept; offline
  * it shows its last in-memory value.
  */
 const persistedKeys: QueryKey[] = [
@@ -24,6 +25,9 @@ const persistedKeys: QueryKey[] = [
   practiceQueries.sessions().queryKey,
   tagQueries.assignments().queryKey,
   trickQueries.leastRecent(ALL_TRICKS_LIMIT).queryKey,
+  trickQueries.list().queryKey,
+  trickQueries.readable().queryKey,
+  tagQueries.list().queryKey,
 ]
 
 /** Whether the query with this key is kept in IndexedDB. */
