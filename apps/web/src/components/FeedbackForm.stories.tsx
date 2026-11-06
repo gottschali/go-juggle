@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http, HttpResponse } from 'msw'
 import { expect } from 'storybook/test'
-import { signedIn } from '../../.storybook/msw-handlers'
+import { http, signedIn } from '../../.storybook/msw-handlers'
 import { FeedbackForm } from './FeedbackForm'
 
 const meta = {
@@ -45,9 +44,13 @@ export const Empty: Story = {
 export const NotSent: Story = {
   beforeEach: ({ msw }) => {
     msw.use(
-      http.post('/api/v1/feedback', () =>
-        HttpResponse.json(
-          { title: 'Unprocessable Entity', detail: 'invalid feedback: the message is empty' },
+      http.post('/feedback', ({ response }) =>
+        response('default').json(
+          {
+            type: 'about:blank',
+            title: 'Unprocessable Entity',
+            detail: 'invalid feedback: the message is empty',
+          },
           { status: 422 },
         ),
       ),

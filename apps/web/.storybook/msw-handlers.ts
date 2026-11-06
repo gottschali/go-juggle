@@ -1,8 +1,11 @@
-import { http, HttpResponse, passthrough } from 'msw'
+import { http as rawHttp, passthrough } from 'msw'
+import { createOpenApiHttp } from 'openapi-msw'
+import type { paths } from '../src/api/schema'
 import type { AdminAnnouncement, AdminFeedback, AdminStats, AdminUser } from '../src/api/admin'
 import type { Announcement } from '../src/api/announcements'
 import type {
   Activity,
+  Bar,
   Criterion,
   DueTrick,
   Goal,
@@ -16,13 +19,17 @@ import type {
   Tag,
   TagAssignment,
   Trick,
-  TrickAnimation,
   TrickGroup,
   TrickList,
   User,
 } from '../src/api/types'
 
-const api = (path: string) => `/api/v1/${path}`
+/**
+ * Handlers checked against the OpenAPI spec: a path, method, request body or
+ * response the server does not have is a type error, so the mocks follow the
+ * API. Stories override a route with the same `http`.
+ */
+export const http = createOpenApiHttp<paths>({ baseUrl: '/api/v1' })
 const when = '2026-01-01T00:00:00Z'
 
 export const signedInUser: User = {
@@ -252,7 +259,9 @@ export const pushKey =
   'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
 
 /** A server without a push key: the profile shows the practice reminder and no notifications. */
-export const withoutPush = http.get(api('push/key'), () => HttpResponse.json({ publicKey: null }))
+export const withoutPush = http.get('/push/key', ({ response }) =>
+  response(200).json({ publicKey: null }),
+)
 
 /** Some practice on most days of the last year, more lately, and a goal achieved last week. */
 export const activity = (practicedToday = true): Activity => {
@@ -332,6 +341,9 @@ const planEntry = (n: number, t: Trick, done = false): PlanEntry => ({
   ringsAt: null,
   skippedAt: null,
 })
+/** The API sends a null bar, though the spec types it as an object (huma does not mark a pointer nullable). */
+const planEntryBody = (e: PlanEntry) => ({ ...e, bar: e.bar as Bar })
+
 export const planEntries: PlanEntry[] = [planEntry(1, cascade, true), planEntry(2, trick531)]
 
 // Trick library: the rows of a library table, tags on them, and tricks
@@ -370,9 +382,9 @@ export const duplicateGroup: TrickGroup = {
 }
 
 /** The default: nobody signed in, which is what `auth/me` answers with a 204. */
-export const signedOut = http.get(api('auth/me'), () => new HttpResponse(null, { status: 204 }))
+export const signedOut = http.get('/auth/me', ({ response }) => response(204).empty())
 
-export const signedIn = http.get(api('auth/me'), () => HttpResponse.json(signedInUser))
+export const signedIn = http.get('/auth/me', ({ response }) => response(200).json(signedInUser))
 
 /** A guest: signed in with no email yet (ADR 0004), a week old. */
 export const guestUser: User = {
@@ -383,11 +395,11 @@ export const guestUser: User = {
   createdAt: new Date(Date.now() - 8 * 24 * 3_600_000).toISOString(),
 }
 
-export const signedInGuest = http.get(api('auth/me'), () => HttpResponse.json(guestUser))
+export const signedInGuest = http.get('/auth/me', ({ response }) => response(200).json(guestUser))
 
 /** The same user as an admin, for the admin page. */
-export const signedInAdmin = http.get(api('auth/me'), () =>
-  HttpResponse.json({ ...signedInUser, isAdmin: true }),
+export const signedInAdmin = http.get('/auth/me', ({ response }) =>
+  response(200).json({ ...signedInUser, isAdmin: true }),
 )
 
 export const adminStats: AdminStats = {
@@ -493,22 +505,22 @@ export const adminAnnouncements: AdminAnnouncement[] = [
 ]
 
 /** An announcement is showing: the header's bell lists it. */
-export const withAnnouncement = http.get(api('announcements'), () =>
-  HttpResponse.json([exampleAnnouncement]),
+export const withAnnouncement = http.get('/announcements', ({ response }) =>
+  response(200).json([exampleAnnouncement]),
 )
 
 /** A signed-in user without tags, lists, routines, plans or practice yet. */
 export const nothingYet = [
-  http.get(api('tags'), () => HttpResponse.json([])),
-  http.get(api('lists'), () => HttpResponse.json([])),
-  http.get(api('practice-templates'), () => HttpResponse.json([])),
-  http.get(api('practice-plans'), () => HttpResponse.json([])),
-  http.get(api('practice-logs'), () => HttpResponse.json([])),
-  http.get(api('practice-logs/sessionless'), () => HttpResponse.json([])),
-  http.get(api('tricks/:id/logs'), () => HttpResponse.json([])),
-  http.get(api('practice-reviews/due'), () => HttpResponse.json([])),
-  http.get(api('stats/activity'), () =>
-    HttpResponse.json({
+  http.get('/tags', ({ response }) => response(200).json([])),
+  http.get('/lists', ({ response }) => response(200).json([])),
+  http.get('/practice-templates', ({ response }) => response(200).json([])),
+  http.get('/practice-plans', ({ response }) => response(200).json([])),
+  http.get('/practice-logs', ({ response }) => response(200).json([])),
+  http.get('/practice-logs/sessionless', ({ response }) => response(200).json([])),
+  http.get('/tricks/{id}/logs', ({ response }) => response(200).json([])),
+  http.get('/practice-reviews/due', ({ response }) => response(200).json([])),
+  http.get('/stats/activity', ({ response }) =>
+    response(200).json({
       days: [],
       achievements: [],
       streak: { current: 0, longest: 0, practicedToday: false },
@@ -516,142 +528,153 @@ export const nothingYet = [
   ),
 ]
 
-const noContent = () => new HttpResponse(null, { status: 204 })
-
 export const mswHandlers = [
   signedOut,
 
   // The siteswap module is the real one, served from public/wasm.
-  http.get('/wasm/*', () => passthrough()),
+  rawHttp.get('/wasm/*', () => passthrough()),
 
-  http.get(api('tags'), () => HttpResponse.json(tags)),
-  http.post<never, { id: string; name: string }>(api('tags'), async ({ request }) => {
+  http.get('/tags', ({ response }) => response(200).json(tags)),
+  http.post('/tags', async ({ request, response }) => {
     const { id, name } = await request.json()
-    return HttpResponse.json({ id, name, color: null, isFixed: false } satisfies Tag)
+    return response(201).json({ id, name, color: null, isFixed: false } satisfies Tag)
   }),
-  http.patch(api('tags/:id'), ({ params }) =>
-    HttpResponse.json(tags.find((t) => t.id === params.id) ?? tags[0]),
+  http.patch('/tags/{id}', ({ params, response }) =>
+    response(200).json(tags.find((t) => t.id === params.id) ?? tags[0]),
   ),
-  http.delete(api('tags/:id'), noContent),
-  http.post(api('tricks/:trickId/tags/:tagId'), noContent),
-  http.delete(api('tricks/:trickId/tags/:tagId'), noContent),
+  http.delete('/tags/{id}', ({ response }) => response(204).empty()),
+  http.post('/tricks/{id}/tags/{tagId}', ({ response }) => response(204).empty()),
+  http.delete('/tricks/{id}/tags/{tagId}', ({ response }) => response(204).empty()),
 
-  http.get(api('lists'), () => HttpResponse.json(lists)),
-  http.post<never, Partial<TrickList>>(api('lists'), async ({ request }) => {
+  http.get('/lists', ({ response }) => response(200).json(lists)),
+  http.post('/lists', async ({ request, response }) => {
     const fields = await request.json()
-    return HttpResponse.json(list(9, fields.name ?? 'New list', fields))
+    return response(201).json(list(9, fields.name ?? 'New list', fields))
   }),
   // The first list already holds the trick.
-  http.get(api('tricks/:trickId/lists'), () => HttpResponse.json([lists[0].id])),
-  http.put(api('lists/:listId/items/:trickId'), noContent),
-  http.delete(api('lists/:listId/items/:trickId'), noContent),
+  http.get('/tricks/{id}/lists', ({ response }) => response(200).json([lists[0].id])),
+  http.put('/lists/{id}/items/{trickId}', ({ response }) => response(204).empty()),
+  http.delete('/lists/{id}/items/{trickId}', ({ response }) => response(204).empty()),
 
-  http.get(api('practice-templates'), () => HttpResponse.json(routines)),
-  http.post<never, { id: string; name: string }>(api('practice-templates'), async ({ request }) => {
+  http.get('/practice-templates', ({ response }) => response(200).json(routines)),
+  http.post('/practice-templates', async ({ request, response }) => {
     const { id, name } = await request.json()
-    return HttpResponse.json({ ...routines[0], id, name })
+    return response(201).json({ ...routines[0], id, name })
   }),
-  http.post(api('practice-templates/:id/plan'), () => HttpResponse.json(plans[1])),
+  http.post('/practice-templates/{id}/plan', ({ response }) => response(201).json(plans[1])),
 
   // Trick library
-  http.get(api('tags/assignments'), () => HttpResponse.json(tagAssignments)),
+  http.get('/tags/assignments', ({ response }) => response(200).json(tagAssignments)),
   // Owned and readable alike: the stories' tricks are all the user's own.
-  http.get(api('tricks'), () => HttpResponse.json([trick531, cascade, trick441, millsMess])),
-  http.get(api('tricks/duplicates'), () => HttpResponse.json([duplicateGroup])),
-  http.post(api('tricks/:id/merge'), () => HttpResponse.json(duplicateGroup.tricks[0])),
-  http.put<never, TrickAnimation>(api('tricks/:id/animation'), async ({ request }) =>
-    HttpResponse.json({ ...millsMess, animation: await request.json() }),
+  http.get('/tricks', ({ response }) =>
+    response(200).json([trick531, cascade, trick441, millsMess]),
   ),
-  http.delete(api('tricks/:id/animation'), () => HttpResponse.json(millsMess)),
-  http.post<never, Partial<Trick>>(api('tricks'), async ({ request }) =>
-    HttpResponse.json({ ...trick531, ...(await request.json()) }),
+  http.get('/tricks/duplicates', ({ response }) => response(200).json([duplicateGroup])),
+  http.post('/tricks/{id}/merge', ({ response }) => response(200).json(duplicateGroup.tricks[0])),
+  http.put('/tricks/{id}/animation', async ({ request, response }) =>
+    response(200).json({ ...millsMess, animation: await request.json() }),
   ),
-  http.post<{ listId: string }, { notations: string[] }>(
-    api('lists/:listId/siteswaps'),
-    async ({ request }) =>
-      HttpResponse.json({ added: (await request.json()).notations.length, reused: [] }),
+  http.delete('/tricks/{id}/animation', ({ response }) => response(200).json(millsMess)),
+  http.post('/tricks', async ({ request, response }) =>
+    response(201).json({ ...trick531, ...(await request.json()) }),
   ),
-  http.post<never, { email: string }>(api('auth/login'), async ({ request }) =>
+  http.post('/lists/{id}/siteswaps', async ({ request, response }) =>
+    response(200).json({ added: (await request.json()).notations?.length ?? 0, reused: [] }),
+  ),
+  http.post('/auth/login', async ({ request, response }) =>
     (await request.json()).email === signedInUser.email
-      ? HttpResponse.json(signedInUser)
-      : HttpResponse.json({ detail: 'Wrong email or password' }, { status: 401 }),
+      ? response(200).json(signedInUser)
+      : response('default').json(
+          {
+            type: 'about:blank',
+            title: 'Unauthorized',
+            status: 401,
+            detail: 'Wrong email or password',
+          },
+          { status: 401 },
+        ),
   ),
 
   // Practice
-  http.get(api('practice-sessions'), () => HttpResponse.json([runningSession, endedSession])),
-  http.get(api('practice-sessions/:id/logs'), () => HttpResponse.json(practiceLogs)),
-  http.patch(api('practice-sessions/:id/end'), () =>
-    HttpResponse.json({ ...runningSession, endedAt: new Date().toISOString() }),
+  http.get('/practice-sessions', ({ response }) =>
+    response(200).json([runningSession, endedSession]),
   ),
-  http.patch(api('practice-sessions/:id/pause'), () =>
-    HttpResponse.json({ ...runningSession, pausedAt: new Date().toISOString() }),
+  http.get('/practice-sessions/{id}/logs', ({ response }) => response(200).json(practiceLogs)),
+  http.patch('/practice-sessions/{id}/end', ({ response }) =>
+    response(200).json({ ...runningSession, endedAt: new Date().toISOString() }),
   ),
-  http.patch(api('practice-sessions/:id/resume'), () => HttpResponse.json(runningSession)),
-  http.patch(api('practice-sessions/:id/times'), () => HttpResponse.json(endedSession)),
-  http.get(api('practice-logs'), () => HttpResponse.json(practiceLogs)),
-  http.get(api('practice-logs/sessionless'), () => HttpResponse.json(sessionlessLogs)),
-  http.get(api('tricks/:id/logs'), () => HttpResponse.json(practiceLogs)),
-  http.post<{ id: string }, { logIds: string[] }>(
-    api('practice-sessions/:id/logs'),
-    async ({ params, request }) => {
-      const { logIds } = await request.json()
-      return HttpResponse.json(
-        sessionlessLogs
-          .filter((l) => logIds.includes(l.id))
-          .map((l) => ({ ...l, sessionId: params.id })),
-      )
-    },
+  http.patch('/practice-sessions/{id}/pause', ({ response }) =>
+    response(200).json({ ...runningSession, pausedAt: new Date().toISOString() }),
   ),
-  http.post<never, PracticeLog>(api('practice-logs'), async ({ request }) =>
-    HttpResponse.json({ ...practiceLogs[0], ...(await request.json()) }),
+  http.patch('/practice-sessions/{id}/resume', ({ response }) =>
+    response(200).json(runningSession),
   ),
-  http.patch(api('practice-logs/:id'), () => HttpResponse.json(practiceLogs[0])),
-  http.patch(api('goals/:id'), async ({ request }) =>
-    HttpResponse.json({ ...statGoal, ...((await request.json()) as Partial<Goal>) }),
+  http.patch('/practice-sessions/{id}/times', ({ response }) => response(200).json(endedSession)),
+  http.get('/practice-logs', ({ response }) => response(200).json(practiceLogs)),
+  http.get('/practice-logs/sessionless', ({ response }) => response(200).json(sessionlessLogs)),
+  http.get('/tricks/{id}/logs', ({ response }) => response(200).json(practiceLogs)),
+  http.post('/practice-sessions/{id}/logs', async ({ params, request, response }) => {
+    const { logIds } = await request.json()
+    return response(200).json(
+      sessionlessLogs
+        .filter((l) => logIds?.includes(l.id))
+        .map((l) => ({ ...l, sessionId: params.id })),
+    )
+  }),
+  http.post('/practice-logs', async ({ request, response }) =>
+    response(201).json({ ...practiceLogs[0], ...(await request.json()) }),
   ),
-  http.get(api('tricks/least-recent'), () => HttpResponse.json(suggestedTricks)),
-  http.put(api('tricks/:id/snooze'), () =>
-    HttpResponse.json({ until: new Date(Date.now() + 7 * 86_400_000).toISOString() }),
+  http.patch('/practice-logs/{id}', ({ response }) => response(200).json(practiceLogs[0])),
+  http.patch('/goals/{id}', async ({ request, response }) =>
+    response(200).json({ ...statGoal, ...((await request.json()) as Partial<Goal>) }),
   ),
-  http.get(api('practice-criteria'), () => HttpResponse.json(criteria)),
-  http.get(api('settings'), () => HttpResponse.json(settings)),
-  http.patch(api('settings'), async ({ request }) =>
-    HttpResponse.json({ ...settings, ...((await request.json()) as Partial<Settings>) }),
+  http.get('/tricks/least-recent', ({ response }) => response(200).json(suggestedTricks)),
+  http.put('/tricks/{id}/snooze', ({ response }) =>
+    response(200).json({ until: new Date(Date.now() + 7 * 86_400_000).toISOString() }),
   ),
-  http.get(api('push/key'), () => HttpResponse.json({ publicKey: pushKey })),
-  http.put(api('push/subscriptions'), noContent),
-  http.delete(api('push/subscriptions'), noContent),
-  http.post(api('push/test'), () => HttpResponse.json({ sent: 2 })),
-  http.get(api('stats/activity'), () => HttpResponse.json(activity())),
-  http.get(api('practice-reviews/due'), () => HttpResponse.json(dueTricks)),
-  http.post(api('goals/:id/achieve'), () =>
-    HttpResponse.json({ ...customGoal, achieved: true, achievedAt: new Date().toISOString() }),
+  http.get('/practice-criteria', ({ response }) => response(200).json(criteria)),
+  http.get('/settings', ({ response }) => response(200).json(settings)),
+  http.patch('/settings', async ({ request, response }) =>
+    response(200).json({ ...settings, ...((await request.json()) as Partial<Settings>) }),
   ),
-  http.get(api('practice-plans'), () => HttpResponse.json(plans)),
-  http.get(api('practice-plans/up-next'), () => HttpResponse.json(upNextPlan)),
-  http.get(api('practice-sessions/:id/plan'), () => HttpResponse.json(planEntries)),
-  http.post(api('practice-sessions/:id/plan'), () => HttpResponse.json(planEntries[1])),
-  http.post(api('practice-plans'), () => HttpResponse.json(plans[1])),
+  http.get('/push/key', ({ response }) => response(200).json({ publicKey: pushKey })),
+  http.put('/push/subscriptions', ({ response }) => response(204).empty()),
+  http.delete('/push/subscriptions', ({ response }) => response(204).empty()),
+  http.post('/push/test', ({ response }) => response(200).json({ sent: 2 })),
+  http.get('/stats/activity', ({ response }) => response(200).json(activity())),
+  http.get('/practice-reviews/due', ({ response }) => response(200).json(dueTricks)),
+  http.post('/goals/{id}/achieve', ({ response }) =>
+    response(200).json({ ...customGoal, achieved: true, achievedAt: new Date().toISOString() }),
+  ),
+  http.get('/practice-plans', ({ response }) => response(200).json(plans)),
+  http.get('/practice-plans/up-next', ({ response }) => response(200).json(upNextPlan)),
+  http.get('/practice-sessions/{id}/plan', ({ response }) =>
+    response(200).json(planEntries.map(planEntryBody)),
+  ),
+  http.post('/practice-sessions/{id}/plan', ({ response }) =>
+    response(201).json(planEntryBody(planEntries[1])),
+  ),
+  http.post('/practice-plans', ({ response }) => response(201).json(plans[1])),
 
-  http.post(api('feedback'), noContent),
+  http.post('/feedback', ({ response }) => response(204).empty()),
 
   // None by default, so a story's header has no bell unless it asks
   // for one (withAnnouncement).
-  http.get(api('announcements'), () => HttpResponse.json([])),
-  http.put(api('announcements/:id/dismissed'), noContent),
+  http.get('/announcements', ({ response }) => response(200).json([])),
+  http.put('/announcements/{id}/dismissed', ({ response }) => response(204).empty()),
 
-  http.get(api('admin/stats'), () => HttpResponse.json(adminStats)),
-  http.get(api('admin/users'), () => HttpResponse.json(adminUsers)),
-  http.get(api('admin/feedback'), ({ request }) =>
-    HttpResponse.json(
+  http.get('/admin/stats', ({ response }) => response(200).json(adminStats)),
+  http.get('/admin/users', ({ response }) => response(200).json(adminUsers)),
+  http.get('/admin/feedback', ({ request, response }) =>
+    response(200).json(
       new URL(request.url).searchParams.get('resolved') === 'true'
         ? feedbackMessages
         : feedbackMessages.filter((f) => !f.resolvedAt),
     ),
   ),
-  http.put(api('admin/feedback/:id/resolved'), noContent),
-  http.delete(api('admin/feedback/:id/resolved'), noContent),
-  http.get(api('admin/announcements'), () => HttpResponse.json(adminAnnouncements)),
-  http.post(api('admin/announcements'), () => HttpResponse.json(exampleAnnouncement)),
-  http.delete(api('admin/announcements/:id'), noContent),
+  http.put('/admin/feedback/{id}/resolved', ({ response }) => response(204).empty()),
+  http.delete('/admin/feedback/{id}/resolved', ({ response }) => response(204).empty()),
+  http.get('/admin/announcements', ({ response }) => response(200).json(adminAnnouncements)),
+  http.post('/admin/announcements', ({ response }) => response(201).json(exampleAnnouncement)),
+  http.delete('/admin/announcements/{id}', ({ response }) => response(204).empty()),
 ]

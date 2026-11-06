@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http, HttpResponse } from 'msw'
 import { expect, fn, within } from 'storybook/test'
-import { planEntries, runningSession } from '../../.storybook/msw-handlers'
+import { http, planEntries, runningSession } from '../../.storybook/msw-handlers'
 import { ZenMode } from './ZenMode'
 
 const meta = {
@@ -58,7 +57,7 @@ export const Settings: Story = {
 /** A session without a plan: the trick is picked here. */
 export const WithoutAPlan: Story = {
   beforeEach: ({ msw }) => {
-    msw.use(http.get('/api/v1/practice-sessions/:id/plan', () => HttpResponse.json([])))
+    msw.use(http.get('/practice-sessions/{id}/plan', ({ response }) => response(200).json([])))
   },
   play: async ({ canvasElement }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole('dialog'))

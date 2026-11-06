@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { http, HttpResponse } from 'msw'
 import { expect, fn, within } from 'storybook/test'
 import { DuplicateTricksModal } from './DuplicateTricksModal'
+import { http } from '../../.storybook/msw-handlers'
 
 const meta = {
   component: DuplicateTricksModal,
@@ -25,6 +25,6 @@ export const OnePattern: Story = {
 /** None of the user's tricks share a pattern. */
 export const NoDuplicates: Story = {
   beforeEach: ({ msw }) => {
-    msw.use(http.get('/api/v1/tricks/duplicates', () => HttpResponse.json([])))
+    msw.use(http.get('/tricks/duplicates', ({ response }) => response(200).json([])))
   },
 }
