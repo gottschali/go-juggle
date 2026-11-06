@@ -56,6 +56,10 @@ const queryClient = new QueryClient({
     onError: (error, _variables, _context, mutation) => reportMutationError(error, mutation),
   }),
   defaultOptions: {
+    // Writes outside the practice outbox (a trick's edit, a new list) need the
+    // server: failing at once says so, where a mutation paused for the
+    // connection shows a spinner and is gone after a reload.
+    mutations: { networkMode: 'always' },
     queries: {
       refetchOnWindowFocus: false,
       // Siteswap queries run in the local WASM module, not over the network,

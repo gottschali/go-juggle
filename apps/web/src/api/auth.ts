@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { HTTPError } from 'ky'
+import { HTTPError, isNetworkError } from 'ky'
 import { apiClient } from './client'
 import type { User } from './types'
 
@@ -49,7 +49,8 @@ export const logout = async (): Promise<void> => {
 
 /**
  * The server's message for a failed request (huma's problem+json `detail`),
- * falling back to the HTTP status text.
+ * falling back to the HTTP status text; a request that never got an answer
+ * says so.
  */
 export const errorMessage = (err: unknown): string => {
   if (err instanceof HTTPError) {
@@ -63,6 +64,9 @@ export const errorMessage = (err: unknown): string => {
     }
     return err.response.statusText || err.message
   }
+  // Not ky's "Request failed due to a network error: GET <url>": offline is
+  // the usual cause, and a write the outbox does not keep needs a connection.
+  if (isNetworkError(err)) return 'No connection to the server. Check your network and try again.'
   return err instanceof Error ? err.message : String(err)
 }
 

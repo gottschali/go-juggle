@@ -194,8 +194,15 @@ chosen by key with `shouldDehydrateQuery`:
   `settingsQueries.current()`, the criteria, plans and goals lists and
   `statsQueries.summary()`.
 - A trick's page (detail, note, links, references, lists, stats) and a list's
-  page (detail, entries), for the 50 tricks and 20 lists fetched most recently;
+  page (detail, entries), for the 1000 tricks and 200 lists fetched most recently;
   older ones are dropped from the cache, unless a screen shows them.
+
+Writes outside the practice outbox (editing or adding a trick, tags, lists) are
+not kept for later: they need the server, and offline they fail at once with
+"No connection to the server" (the mutation default is `networkMode: 'always'`,
+not TanStack's pause-until-online, which showed a spinner and lost the write on
+reload). Queuing them would need conflict handling (names, merges, server-side
+siteswap canonicalisation) that practice logs do not.
 
 Stats, goals, suggestions and review are not persisted; offline they show their
 last in-memory value, or an "available when back online" note.

@@ -6,7 +6,7 @@ import { statsQueries } from '../api/stats'
 import { tagQueries } from '../api/tags'
 import { ALL_TRICKS_LIMIT, trickQueries } from '../api/tricks'
 import { listQueries } from '../api/lists'
-import { isPersistedQuery, keepPersistedQueries } from './persistedQueries'
+import { isPersistedQuery, keepPersistedQueries, MAX_KEPT_TRICKS } from './persistedQueries'
 
 const ID = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a2b'
 
@@ -51,15 +51,15 @@ describe('the cap on kept tricks', () => {
     const client = new QueryClient()
     keepPersistedQueries(client)
     const id = (n: number) => `0190a1b2-c3d4-7e5f-8a6b-${String(n).padStart(12, '0')}`
-    for (let n = 0; n < 51; n++) {
+    for (let n = 0; n <= MAX_KEPT_TRICKS; n++) {
       client.setQueryData(trickQueries.detail(id(n)).queryKey, {} as never, { updatedAt: 1000 + n })
     }
     const keys = client
       .getQueryCache()
       .getAll()
       .map((q) => q.queryKey[1])
-    expect(keys).toHaveLength(50)
+    expect(keys).toHaveLength(MAX_KEPT_TRICKS)
     expect(keys).not.toContain(id(0))
-    expect(keys).toContain(id(50))
+    expect(keys).toContain(id(MAX_KEPT_TRICKS))
   })
 })

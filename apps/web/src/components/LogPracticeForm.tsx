@@ -3,7 +3,7 @@ import { DoneIcon } from '../icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { criterionQueries } from '../api/criteria'
-import { logPractice, practiceQueries, outboxMutation } from '../api/practice'
+import { logPractice, practiceQueries } from '../api/practice'
 import { useActiveSession } from '../context/activeSession'
 import type { Metric } from '../api/types'
 import { barSummary } from '../lib/bar'
@@ -92,7 +92,6 @@ export function LogPracticeForm({
   const otherMetric: Metric = metric === 'catches' ? 'duration' : 'catches'
 
   const mutation = useMutation({
-    ...outboxMutation,
     meta: { tourEvent: 'practice-logged' },
     mutationFn: async () => {
       const at = performedAt ?? new Date().toISOString()

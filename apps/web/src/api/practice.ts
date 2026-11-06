@@ -32,13 +32,6 @@ const logGroup = async (logId: string): Promise<string> => {
   return create?.group ?? logId
 }
 
-/**
- * Options for a mutation that calls one of the outbox writes below. Such a
- * mutation must run offline too (TanStack would pause it until the browser
- * is back online), since the outbox is what keeps the write for later.
- */
-export const outboxMutation = { networkMode: 'always' } as const
-
 /** Stores a write for the signed-in user and tries to send it. */
 const queueWrite = (entry: Omit<NewOutboxEntry, 'userId'>) =>
   practiceOutbox.submit({ ...entry, userId: currentUserId() })
