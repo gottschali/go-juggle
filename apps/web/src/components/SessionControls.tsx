@@ -7,7 +7,6 @@ import {
   pausePracticeSession,
   practiceQueries,
   resumePracticeSession,
-  outboxMutation,
 } from '../api/practice'
 import type { PracticeSession } from '../api/types'
 import { useActiveSession } from '../context/activeSession'
@@ -24,13 +23,11 @@ export function SessionControls({ session }: { session: PracticeSession }) {
     queryClient.invalidateQueries({ queryKey: practiceQueries.sessions().queryKey })
 
   const pauseOrResume = useMutation({
-    ...outboxMutation,
     mutationFn: () =>
       (paused ? resumePracticeSession : pausePracticeSession)(session.id, new Date().toISOString()),
     onSuccess,
   })
   const end = useMutation({
-    ...outboxMutation,
     mutationFn: () => endPracticeSession(session.id, new Date().toISOString()),
     // Ending a session is when its tricks are graded for review, so more
     // than the session list has to be refreshed.

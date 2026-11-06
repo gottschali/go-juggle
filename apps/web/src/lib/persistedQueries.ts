@@ -44,8 +44,8 @@ const persistedKeys: QueryKey[] = [
 ]
 
 /** The most tricks, and lists, whose own reads are kept; the least recently read go first. */
-const MAX_KEPT_TRICKS = 50
-const MAX_KEPT_LISTS = 20
+export const MAX_KEPT_TRICKS = 1000
+const MAX_KEPT_LISTS = 200
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
