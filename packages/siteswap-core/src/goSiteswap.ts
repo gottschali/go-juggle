@@ -65,6 +65,14 @@ export interface GoSiteswapApi {
   repeatPattern(pattern: string, k: number): RawResult | Promise<RawResult>
   /** Every pattern of the root's props up to a period cap, with its swap and repeat edges; presentJson lists the patterns already known. */
   fillPatternGraph(root: string, presentJson: string): RawResult | Promise<RawResult>
+  /** A shortest walk through every edge of a graph; edgesJson is its {source, target} edges. */
+  graphEdgeCover(edgesJson: string, open: boolean, start: string): RawResult | Promise<RawResult>
+  /** A shortest closed walk through some states, or juggling some patterns; both are JSON arrays. */
+  graphTransition(
+    edgesJson: string,
+    statesJson: string,
+    patternsJson: string,
+  ): RawResult | Promise<RawResult>
 }
 
 /**
@@ -91,6 +99,8 @@ export const GO_API_FUNCTIONS = Object.keys({
   swapSites: true,
   repeatPattern: true,
   fillPatternGraph: true,
+  graphEdgeCover: true,
+  graphTransition: true,
 } satisfies Record<keyof GoSiteswapApi, true>) as (keyof GoSiteswapApi)[]
 
 /**

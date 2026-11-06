@@ -110,6 +110,41 @@ export const fetchFillPatternGraph = async (
   present: string[],
 ): Promise<FilledGraph> => callGo((api) => api.fillPatternGraph(root, JSON.stringify(present)))
 
+/** A walk through a state graph, the result of one of the graph app's algorithms. */
+export interface GraphWalk {
+  /** The states in order; a closed walk ends where it starts. */
+  walk: string[]
+  /** The throw of each step. */
+  throws: string[]
+  closed: boolean
+  /** The throws as one siteswap, for a closed walk. */
+  pattern?: string
+  /** For an edge cover, the steps beyond the graph's transitions. */
+  repeated: number
+  /** For a transition between patterns, the patterns and the throws between them. */
+  parts?: { kind: 'pattern' | 'transition'; notation: string; start: number; end: number }[]
+}
+
+const graphEdgesJson = (graph: StateGraphData) =>
+  JSON.stringify(graph.edges.map(({ source, target }) => ({ source, target })))
+
+/** A shortest walk through every transition of the graph, closed from start or open. */
+export const fetchGraphEdgeCover = async (
+  graph: StateGraphData,
+  open: boolean,
+  start: string,
+): Promise<GraphWalk> => callGo((api) => api.graphEdgeCover(graphEdgesJson(graph), open, start))
+
+/** A shortest closed walk through the graph, through the states or juggling the patterns. */
+export const fetchGraphTransition = async (
+  graph: StateGraphData,
+  states: string[],
+  patterns: string[],
+): Promise<GraphWalk> =>
+  callGo((api) =>
+    api.graphTransition(graphEdgesJson(graph), JSON.stringify(states), JSON.stringify(patterns)),
+  )
+
 export interface GenerateParams {
   props: number
   height: string

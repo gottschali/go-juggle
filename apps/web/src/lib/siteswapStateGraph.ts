@@ -215,6 +215,25 @@ export function onCycles<N, E>(
   return { nodes: graph.nodes.filter((n) => used.has(id(n))), edges }
 }
 
+/**
+ * The graph without throws of the given heights and, if hideDeadEnds, without
+ * the states and throws that leaves no pattern able to use.
+ */
+export function withoutHeights(
+  graph: StateGraphData,
+  excludeHeights: number[] | undefined,
+  hideDeadEnds: boolean,
+): StateGraphData {
+  const edges = graph.edges.filter((e) => !excludeHeights?.includes(e.meta!.height))
+  return hideDeadEnds && excludeHeights && excludeHeights.length > 0
+    ? onCycles(
+        { nodes: graph.nodes, edges },
+        (n) => n.id,
+        (e) => [e.source, e.target],
+      )
+    : { nodes: graph.nodes, edges }
+}
+
 // ---------------------------------------------------------------------------
 // Neighbourhoods
 // ---------------------------------------------------------------------------

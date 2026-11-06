@@ -40,6 +40,10 @@ var Functions = map[string]string{
 	"swapSites":        "SwapPatternSites",
 	"repeatPattern":    "RepeatPattern",
 	"fillPatternGraph": "FillPatternGraph",
+	// graphEdgeCover and graphTransition are the graph app's algorithms, run on
+	// the edges of the graph as drawn.
+	"graphEdgeCover":  "GraphEdgeCover",
+	"graphTransition": "GraphTransition",
 }
 
 // ServerOnly lists the SiteswapService methods deliberately not exposed to
