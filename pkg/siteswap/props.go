@@ -138,6 +138,25 @@ func (p *pattern) siteOrbits() (orbitOf map[slot]int, cycles [][]slot) {
 	return orbitOf, cycles
 }
 
+// singleOrbit reports whether all the throws lie on one site orbit, as
+// VanillaSiteswap.IsSingleOrbit does for vanilla: a hand left empty is a
+// fixed point, as a vanilla 0 is, so a pattern with one is never
+// single-orbit, and neither is a multiplex.
+func (p *pattern) singleOrbit() bool {
+	if p.multiplex() > 1 {
+		return false
+	}
+	for _, t := range p.throwingBeats() {
+		for _, throws := range p.throws[t] {
+			if len(throws) == 0 {
+				return false
+			}
+		}
+	}
+	_, cycles := p.siteOrbits()
+	return len(cycles) == 1
+}
+
 // orbitNotations writes each site orbit as the heights of its throws in
 // the rotation that starts highest, 51 for the 5 and the 1 of 531.
 func (p *pattern) orbitNotations() []string {
