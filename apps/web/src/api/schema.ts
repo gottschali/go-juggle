@@ -2906,6 +2906,7 @@ export interface components {
         Flags: {
             Multiplex: boolean;
             Passing: boolean;
+            Polyrhythm: boolean;
             Sync: boolean;
         };
         Flight: {
@@ -3686,6 +3687,20 @@ export interface components {
             /** Format: uuid */
             trickId: string | null;
         };
+        Polyrhythm: {
+            /**
+             * Format: int64
+             * @description Throws of the faster hand per cycle
+             * @example 3
+             */
+            fast: number;
+            /**
+             * Format: int64
+             * @description Throws of the slower hand per cycle
+             * @example 2
+             */
+            slow: number;
+        };
         PositionBody: {
             /**
              * Format: uri
@@ -4207,7 +4222,7 @@ export interface components {
             jugglers?: number;
             /**
              * Format: int64
-             * @description Maximum height of throws
+             * @description Maximum height of throws (for a polyrhythm, its highest value rounded up)
              * @example 5
              */
             max_height?: number;
@@ -4238,6 +4253,8 @@ export interface components {
              * @example 3
              */
             period?: number;
+            /** @description The rhythm of a polyrhythmic pattern, ({4,4,4},{6,6}): reduced, faster hand first */
+            polyrhythm?: components["schemas"]["Polyrhythm"];
             /**
              * Format: int64
              * @description Number of props
@@ -4266,6 +4283,11 @@ export interface components {
              *     ]
              */
             states?: unknown[] | null;
+            /**
+             * @description A polyrhythm written in sync notation, on a grid of pairs fine enough for both hands
+             * @example (8,c)(0,0)(8,0)(0,c)(8,0)(0,0)
+             */
+            sync_notation?: string;
             /**
              * @description Is the pattern valid
              * @example true

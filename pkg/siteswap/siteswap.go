@@ -20,6 +20,7 @@ type Siteswap struct {
 	Period        int         `json:"period,omitempty" example:"3" doc:"Period of the pattern"`
 	MaxHeight     Height      `json:"max_height,omitempty" example:"5" doc:"Maximum height of throws (for a polyrhythm, its highest value rounded up)"`
 	Polyrhythm    *Polyrhythm `json:"polyrhythm,omitempty" doc:"The rhythm of a polyrhythmic pattern, ({4,4,4},{6,6}): reduced, faster hand first"`
+	SyncNotation  string      `json:"sync_notation,omitempty" example:"(8,c)(0,0)(8,0)(0,c)(8,0)(0,0)" doc:"A polyrhythm written in sync notation, on a grid of pairs fine enough for both hands"`
 	Heights       []Height    `json:"heights,omitempty" example:"[1,4]" doc:"The distinct throw heights the pattern uses, ascending"`
 	IsPrime       bool        `json:"is_prime,omitempty" example:"false" doc:"Is the pattern prime"`
 	IsRepeated    bool        `json:"is_repeated,omitempty" example:"false" doc:"Is the pattern a shorter one repeated, e.g., 531531"`

@@ -68,6 +68,7 @@ func TestPolyrhythmsMatchSyncNotation(t *testing.T) {
 			"(c,0)(0,0)(0,g)(c,0)(0,0)(0,0)",
 	} {
 		p, s := must.OK(New(poly))(t), must.OK(New(sync))(t)
+		assert.Equal(t, sync, p.SyncNotation, poly)
 		assert.Equal(t, s.Props, p.Props, poly)
 		assert.Equal(t, s.IsPrime, p.IsPrime, poly)
 		assert.Len(t, p.SiteOrbits, len(s.SiteOrbits), poly)

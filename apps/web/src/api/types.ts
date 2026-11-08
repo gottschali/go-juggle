@@ -5,7 +5,7 @@ export interface SiteswapInfo {
   name?: string
   valid: boolean
   error?: string
-  /** The kind of notation: multiplex, sync, passing. */
+  /** The kind of notation: multiplex, sync, passing, polyrhythm. */
   flags?: Schemas['Flags']
   props?: number
   jugglers?: number
@@ -26,6 +26,10 @@ export interface SiteswapInfo {
   full_period?: number
   difficulty?: number
   multiplex?: number
+  /** A polyrhythm's rhythm, reduced and faster hand first: 3:2 for ({4,4,4},{6,6}). */
+  polyrhythm?: Schemas['Polyrhythm']
+  /** A polyrhythm in sync notation, on a grid of pairs fine enough for both hands. */
+  sync_notation?: string
   /** Catches in one round of the pattern, holds (2) and gaps (0) left out. */
   catches_per_period?: number
   /** How fast the pattern runs, for converting between a duration and a catch count. */

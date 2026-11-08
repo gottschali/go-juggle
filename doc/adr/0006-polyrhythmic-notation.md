@@ -54,18 +54,22 @@ multiples of 2A/B. So:
 
 Following ADR 0004, the notation compiles to `pattern` and every analysis
 runs on that: validity, props, states, prime and composition, orbits, the
-ladder and the animation. The compiled pattern is the sync grid: multiply
-every number by B, and the hands throw every 2B and every 2A pattern beats,
-over a period of 2AB per cycle.
+ladder and the animation (`pkg/siteswap/polyrhythm.go`). The compiled
+pattern is the finest grid both hands fit on: with a:b the rhythm reduced, a
+written beat is `unit` grid beats, b for an odd b and b/2 for an even one,
+so the fast hand throws every 2·unit grid beats and the slow hand every
+2a·unit/b. The 3:2 fountain compiles to 4s and 6s on a grid of 6 beats; the
+sync notation's grid (8s and 12s) is twice as fine as it needs to be.
 
-`pattern.step` becomes a step per hand: 1 for vanilla and async passing, 2
-for both hands of a sync pattern, 2B and 2A for a polyrhythm. Rotations then
-move by the least common multiple of the steps, a whole cycle for a
-polyrhythm, since a rotation to a point where the hands don't throw together
-cannot be written in braces. ADR 0004's ground state (each hand catches on
-every beat it throws on, the props fill the catches in time order) carries
-over unchanged; where two catches tie in time there is more than one ground
-state, as with an odd number of props in sync.
+A pattern's `sites` say which grid beats each hand throws on. A fixed step
+per hand would not do: with an asterisk the faster hand changes sides each
+cycle. `step` keeps its meaning, the length of a notation beat, which for a
+polyrhythm is a cycle, so rotations, parts and repeats move by whole cycles:
+a rotation to a point where the hands don't throw together cannot be written
+in braces. ADR 0004's ground state (each hand catches on every beat it
+throws on, the props fill the catches in time order) reads the sites, and
+otherwise carries over; where two catches tie in time there is more than
+one ground state, as with an odd number of props in sync.
 
 The compiled heights are not notation, so they are not capped by
 `MaxThrowHeight`: a 4 ball 7:6 fountain compiles to throws of 28. ADR 0007
@@ -76,13 +80,17 @@ What the sync grid gets wrong is translated back for a polyrhythm, on the
 
 | field | for a polyrhythm |
 |---|---|
-| `Period`, `Span`, `FullPeriod` | in cycles |
-| `Normalized`, `Inverse`, `Composition`, `Entry`, `Exit` | in brace notation |
+| `Period` | in cycles |
+| `Span`, `FullPeriod` | in written beats |
+| `MaxHeight` | the highest value, rounded up; `Heights` is left out, as values can be fractions |
+| `Normalized`, `Composition`, `SiteOrbits` | in brace notation, values written out |
 | `Error` | names the cycle, hand and throw as written, not a grid beat |
-| `Beats` | only the throws, each with its time in the cycle (below) |
+| `Beats` | a token per grid beat, the written cycle on its first, so the two rhythms are in time (step 3 reworks it for the metronome) |
+| `States`, `Name`, `Inverse`, `Entry`, `Exit` | left out for now |
 
-A new field says the rhythm (`Polyrhythm: {Fast: 3, Slow: 2}`), absent for
-other patterns.
+Two new fields: `Polyrhythm` says the rhythm (`{Fast: 3, Slow: 2}`), and
+`SyncNotation` writes the pattern in sync notation, the grid doubled where a
+hand throws on an odd beat; both absent for other patterns.
 
 ### Grammar
 
@@ -103,15 +111,19 @@ PolyHand <- '{' _ PolyThrow (_ ',' _ PolyThrow)* _ '}'
   is an error for now. Changing rhythm needs transition throws and a grid
   fitting both rhythms; when that comes, it is the same notation.
 - **An asterisk swaps the hands every cycle**, as in sync:
-  `({4,4,4},{6,6})*` is the 3:2 fountain whose fast hand changes sides each
+  `({6,7,6x},{6,5})*` is a 3:2 pattern whose fast hand changes sides each
   cycle.
+- **A lone throw of several characters ends in a comma**, `{12,}`, as in
+  vanilla (ADR 0007).
+- Values are written with digits, `({9x,6,2x},{10x,3x})`, since commas
+  separate them; letters are read too.
 - Multiplexes inside braces and `^` repetition are left out of the first
   version.
 
 ### Fractions are exact, written with a fraction slash
 
-A throw is stored exactly (as the compiled integer, B times its value) and
-never rounded.
+A throw is stored exactly (as the compiled integer, `unit` times its value)
+and never rounded.
 
 It is displayed as its whole part followed by a superscript numerator, the
 fraction slash (U+2044) and a subscript denominator: `5¹⁄₃`, `10²⁄₃`,
@@ -122,20 +134,18 @@ only for some denominators, so a 7:5 pattern would mix two styles.
 Input accepts:
 
 - the displayed form, so a copied pattern reads back;
+- the fraction itself, `16/3` or `60/11`, the exact form in ASCII;
 - a decimal, `5.3` or `10.7`, as the proposal writes them.
 
-A decimal is accepted when it is the rounding, to the digits written, of
-exactly one value the rhythm allows (a multiple of 2/B). Since those values
-are 2/B apart, one decimal place is enough up to B = 19. Anything else is an
-error that says what was ambiguous and how to resolve it:
-
-- matches no value: "5.4 is not a throw in 4:3, where throws come in steps
-  of ⅔. The nearest are 5.3 (5¹⁄₃) and 6."
-- matches more than one: "5.0 in 22:21 could be 4²⁰⁄₂₁ (4.95) or 5¹⁄₂₁
-  (5.05). Write it with two decimals or as a fraction."
-
-An exact ASCII form is the fraction itself, `16/3` or `60/11`: inside
-comma-separated braces a number can take several digits (ADR 0007).
+A value must land where the hand it goes to throws: with the throw's beat
+and whether it crosses known, that is a short list of values. A decimal is
+the one of them it is the rounding of, to the digits written. It cannot be
+two: a hand throws at least 2 beats apart, so the values landing in it are
+too, and one decimal place is always enough, whatever the rhythm. (An
+earlier draft worried about B of 20 and more; that was for all multiples of
+2/B, not the values that land.) A value that lands nowhere is an error
+naming the nearest that do: "5.4 is no throw to the second hand in 3:2,
+where the nearest are 3 and 6."
 
 ### One canonical form: reduced rhythm, fast hand first
 
@@ -246,10 +256,10 @@ learnt from the sound of the catches:
 
 0. Sync generation (done), which the polyrhythm generation builds on, and
    the heights of ADR 0007.
-1. Per-hand step on `pattern`, the grammar, exact fractions and the decimal
-   rules, the translated fields and errors.
-2. Detection of polyrhythms in sync notation, the canonical form, the Info
-   display.
+1. The sites on `pattern`, the grammar, exact fractions and the decimal
+   rules, the canonical form, the translated fields and errors (done).
+2. The Info display (done: the rhythm, and the sync notation on hover);
+   detection of polyrhythms written in sync notation.
 3. The metronome's two voices and time-based `Beats`, and its button in
    the animator.
 4. Generation from a rhythm.
