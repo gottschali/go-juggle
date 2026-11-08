@@ -2,7 +2,9 @@ package siteswap
 
 import (
 	"cmp"
+	"math/big"
 	"slices"
+	"strings"
 )
 
 // This file follows the props of a pattern: which prop is thrown at every
@@ -145,9 +147,9 @@ func (p *pattern) singleOrbit() bool {
 		return false
 	}
 	orbits := 0
-	for _, t := range p.throwingBeats() {
-		for _, throws := range p.throws[t] {
-			if len(throws) == 0 {
+	for t, beat := range p.throws {
+		for hand, throws := range beat {
+			if len(throws) == 0 && p.site(t, hand) {
 				orbits++
 			}
 		}
@@ -161,6 +163,17 @@ func (p *pattern) singleOrbit() bool {
 func (p *pattern) orbitNotations() []string {
 	_, cycles := p.siteOrbits()
 	out := make([]string, len(cycles))
+	if p.poly() {
+		// a polyrhythm's values, in order round the orbit
+		for i, cycle := range cycles {
+			values := make([]string, len(cycle))
+			for j, s := range cycle {
+				values[j] = p.formatValue(big.NewRat(int64(p.throwAt(s).height), int64(p.unit)))
+			}
+			out[i] = strings.Join(values, ",")
+		}
+		return out
+	}
 	for i, cycle := range cycles {
 		heights := make([]Height, len(cycle))
 		for j, s := range cycle {

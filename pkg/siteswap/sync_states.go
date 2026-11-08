@@ -156,7 +156,7 @@ type syncThrows struct {
 // soloSync reports whether the pattern is one juggler's sync pattern, the
 // one kind of pattern with more than one hand that has a state graph.
 func (p *pattern) soloSync() bool {
-	return p.handsPer == 2 && p.hands == 2
+	return p.handsPer == 2 && p.hands == 2 && !p.poly()
 }
 
 // syncStates returns the states of a solo sync pattern before each of its

@@ -193,7 +193,7 @@ var syncNameMatchers = []syncNameMatcher{
 // Only plain two-handed synchronous solos are named; passing and multiplex
 // patterns are not covered yet.
 func (p *pattern) name() string {
-	if p.handsPer != 2 || p.jugglers() != 1 || p.multiplex() > 1 {
+	if p.handsPer != 2 || p.jugglers() != 1 || p.multiplex() > 1 || p.poly() {
 		return ""
 	}
 	for _, match := range syncNameMatchers {

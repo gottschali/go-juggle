@@ -25,7 +25,20 @@ func (p *pattern) beats() [][]BeatToken {
 		rows[j] = make([]BeatToken, p.period)
 		for t := range p.period {
 			tok := BeatToken{Heights: []Height{}}
-			if t%p.step == 0 {
+			if p.poly() {
+				// every grid beat a hand throws on, the written cycle on the
+				// first: the two rhythms in time
+				if t%p.step == 0 {
+					var sb strings.Builder
+					p.writePolyCycle(&sb, t)
+					tok.Text = sb.String()
+				}
+				for _, throws := range p.throws[t] {
+					for _, th := range throws {
+						tok.Heights = append(tok.Heights, th.height)
+					}
+				}
+			} else if t%p.step == 0 {
 				var sb strings.Builder
 				p.writeBeat(&sb, t, j)
 				tok.Text = sb.String()

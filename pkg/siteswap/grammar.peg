@@ -8,6 +8,8 @@ type parser Peg {
     throws []generalThrow
     hands []int
     currentHand int
+    // the throw's place in its hand's list, in a polyrhythm's braces
+    index int
     juggler int
     flags Flags
     errs []error
@@ -24,7 +26,7 @@ Pattern <- (Solo / Passing) <Asterisk?> {
 
 Asterisk <- '*'
 
-Solo <- (Async / Sync) {
+Solo <- (Async / Poly / Sync) {
     p.hands = append(p.hands, 1)
     p.juggler++
 }
@@ -52,6 +54,57 @@ Sync <- SyncBeat+ {
     p.hands[p.juggler] = 2
 }
 Throws <- Throw / Multiplex
+
+// A polyrhythm writes a cycle of the rhythm as one bracket, each hand's
+// throws in braces: ({4,4,4},{6,6}) (ADR 0006). The values are kept as
+// written, as they are only known to be fractions, and which ones, once the
+// rhythm is.
+Poly <- PolyCycle+ {
+    p.flags.Polyrhythm = true
+    p.hands[p.juggler] = 2
+}
+
+PolyCycle <- '(' _ PolyHand _ ',' _ PolyHand _ ')' {
+    p.beat+=1
+    if p.beat > p.numBeats {
+        p.numBeats = p.beat
+    }
+    p.currentHand = 0
+}
+
+PolyHand <- PolyHandStart _ PolyThrows _ '}' {
+    p.currentHand++
+}
+
+PolyHandStart <- '{' {
+    p.index = 0
+}
+
+// Commas between the throws, or a single character each: ({444},{66}). A
+// lone throw of several characters ends in a comma: {10,}
+PolyThrows <- PolyThrow (_ ',' _ PolyThrow)+ (_ ',')?
+            / PolyThrow _ ','
+            / ShortPolyThrow+
+
+PolyThrow <- PolyValue Modifier?
+
+ShortPolyThrow <- ShortPolyValue Modifier?
+
+PolyValue <- <( [0-9]+ '/' [0-9]+
+              / [0-9]+ '.' [0-9]+
+              / ([0-9]+ / [a-o])? Superscript+ '⁄' Subscript+
+              / [0-9]+
+              / [a-o] )> {
+    p.addPolyValue(text)
+}
+
+ShortPolyValue <- <([0-9] / [a-o])> {
+    p.addPolyValue(text)
+}
+
+Superscript <- '⁰' / '¹' / '²' / '³' / '⁴' / '⁵' / '⁶' / '⁷' / '⁸' / '⁹'
+
+Subscript <- '₀' / '₁' / '₂' / '₃' / '₄' / '₅' / '₆' / '₇' / '₈' / '₉'
 // A sync slot holds one throw or one multiplex, so its height can take
 // several digits: (10,2x).
 SyncThrows <- (LongThrow / Multiplex) {
