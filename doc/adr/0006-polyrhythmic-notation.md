@@ -17,9 +17,9 @@ System") writes one cycle of the rhythm per sync bracket, each hand's throws
 in curly braces:
 
 ```
-({4,4,4},{6,6})        4 ball 3:2 fountain, (8,c)(0,0)(8,0)(0,c)(8,0)(0,0)
-({4,4,4,4},{5⅓,5⅓,5⅓}) 4 ball 4:3 fountain
-({9x,6,2x},{ax,3x})    97531 in 3:2
+({4,4,4},{6,6})            4 ball 3:2 fountain, (8,c)(0,0)(8,0)(0,c)(8,0)(0,0)
+({4,4,4,4},{5.3,5.3,5.3})  4 ball 4:3 fountain
+({9x,6,2x},{ax,3x})        97531 in 3:2
 ```
 
 The number of throws in each brace is the rhythm. The faster hand keeps the
@@ -68,8 +68,8 @@ over unchanged; where two catches tie in time there is more than one ground
 state, as with an odd number of props in sync.
 
 The compiled heights are not notation, so they are not capped by
-`MaxThrowHeight`: a 4 ball 7:6 fountain compiles to throws of 28 (the cap
-check in `parser.go` moves from the compiled throws to the written ones).
+`MaxThrowHeight`: a 4 ball 7:6 fountain compiles to throws of 28. ADR 0007
+separates the notation's limit from the engine's.
 
 What the sync grid gets wrong is translated back for a polyrhythm, on the
 `Siteswap` it dumps:
@@ -96,10 +96,9 @@ PolyHand <- '{' _ PolyThrow (_ ',' _ PolyThrow)* _ '}'
 
 - **Commas are optional** when every throw is a single character:
   `({444},{66})` is `({4,4,4},{6,6})`. A fraction needs the commas.
-- **Heights stay one character**, `0`-`9` then `a`-`o`, as everywhere else:
-  `a⅔`, not `10⅔`, even though the commas would allow more. Multi-digit
-  heights are a question for every notation, left for a later ADR; curly
-  braces are taken now, so that one cannot use them.
+- **Heights follow ADR 0007**: one character, `0`-`9` then `a`-`o`,
+  where throws sit side by side (`({444},{66})`), any number of digits
+  where commas separate them (`({10,4,4},{...})`).
 - **Every cycle has the same rhythm.** `({4,4,4},{6,6})({4,4,4,4},{...})`
   is an error for now. Changing rhythm needs transition throws and a grid
   fitting both rhythms; when that comes, it is the same notation.
@@ -115,14 +114,15 @@ A throw is stored exactly (as the compiled integer, B times its value) and
 never rounded.
 
 It is displayed as its whole part followed by a superscript numerator, the
-fraction slash (U+2044) and a subscript denominator: `5¹⁄₃`, `a²⁄₃`, `4²⁄₇`.
+fraction slash (U+2044) and a subscript denominator: `5¹⁄₃`, `10²⁄₃`,
+`4²⁄₇` (commas separate the throws, so the whole part can take digits).
 Always this form, not the precomposed vulgar fractions (`⅓`): those exist
 only for some denominators, so a 7:5 pattern would mix two styles.
 
 Input accepts:
 
 - the displayed form, so a copied pattern reads back;
-- a decimal, `5.3` or `a.7`, as the proposal writes them.
+- a decimal, `5.3` or `10.7`, as the proposal writes them.
 
 A decimal is accepted when it is the rounding, to the digits written, of
 exactly one value the rhythm allows (a multiple of 2/B). Since those values
@@ -134,9 +134,8 @@ error that says what was ambiguous and how to resolve it:
 - matches more than one: "5.0 in 22:21 could be 4²⁰⁄₂₁ (4.95) or 5¹⁄₂₁
   (5.05). Write it with two decimals or as a fraction."
 
-An exact ASCII form, for typing a fraction without the decimal, is open:
-`16/3` would need a multi-digit numerator, which the heights don't allow
-(see the grammar).
+An exact ASCII form is the fraction itself, `16/3` or `60/11`: inside
+comma-separated braces a number can take several digits (ADR 0007).
 
 ### One canonical form: reduced rhythm, fast hand first
 
@@ -177,14 +176,23 @@ Both ways, since each finds patterns the other is awkward for:
 - **From existing patterns, by re-timing** (below): take sync patterns with
   empty throws, drop them, and re-time the rest onto the rhythm.
 
-Sync generation, which does not exist yet, comes from vanilla. Sliding one
-hand of an async pattern a beat earlier makes it sync: a throw from the slid
-hand to the other gets one beat shorter, a throw the other way one beat
-longer, and the rest stay. Every sync pattern slides back to a vanilla
-pattern of twice its length, so generating vanilla patterns of even period
-and sliding them finds every sync pattern, dropping those where a 1 from the
-unslid hand would become a 0x. The canonical form removes the duplicates
-(rotations, mirrors).
+Sync generation comes from vanilla (`pkg/siteswap/sync_generator.go`).
+Moving one hand of an async pattern a beat earlier makes it sync: a throw
+from the moved hand to the other gets one beat longer, a throw the other
+way one beat shorter, and the rest stay. Every sync pattern of n pairs
+moves back to a vanilla pattern of 2n beats, so moving every vanilla
+pattern of 2n beats, from both its even and its odd start, finds every sync
+pattern, dropping those where a 1 from the unmoved hand would become a 0x.
+The canonical form removes the duplicates (rotations, mirrors). A multiplex
+moves throw by throw, so the vanilla multiplex patterns give the sync
+multiplex ones. Tests check the result against trying every throw in every
+hand.
+
+In the generator, sync is a filter like prime or excited, with include,
+exclude and only. Unlike those it defaults to exclude when a filter spec
+leaves it out, since it adds a search rather than narrowing one; the API
+and the browser cap a search with sync patterns at 10 and 5 pairs, which
+take vanilla patterns of 20 and 10 beats.
 
 ### Re-timing, and a transformations page
 
@@ -236,6 +244,8 @@ learnt from the sound of the catches:
 
 ## Order of work
 
+0. Sync generation (done), which the polyrhythm generation builds on, and
+   the heights of ADR 0007.
 1. Per-hand step on `pattern`, the grammar, exact fractions and the decimal
    rules, the translated fields and errors.
 2. Detection of polyrhythms in sync notation, the canonical form, the Info
