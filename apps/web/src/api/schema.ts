@@ -5757,7 +5757,7 @@ export interface operations {
                 exclude_heights?: string;
                 /** @description Comma-separated list of heights that must each appear (repeats mean required counts) */
                 must_heights?: string;
-                /** @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated. Types: include, exclude, only. */
+                /** @description Filter spec: comma-separated criteria=type pairs. Criteria: prime, excited, single_orbit, repeated, sync. Types: include, exclude, only. Sync patterns, like (4x,2x), count their period in pairs (up to 10) and are excluded unless the filter names them. */
                 filter?: string;
                 /** @description Sorting specification */
                 sorters?: string;

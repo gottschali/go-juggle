@@ -12,6 +12,8 @@ export interface GeneratorFilters {
   excited: FilterMode
   orbit: FilterMode
   repeated: FilterMode
+  /** Sync patterns, (4x,2x), which come from a search of their own. */
+  sync: FilterMode
   multiplex: number | string
   /** A LIMIT_OPTIONS value; '0' is no limit. */
   limit: string
@@ -30,8 +32,8 @@ export const formatLimit = (limit: string) =>
   limit === '0' ? 'No limit' : Number(limit).toLocaleString('en-US').replace(/,/g, ' ')
 
 /**
- * What the generator starts with: prime patterns without repeats, and no
- * 0 or 2, the throws that keep a prop still.
+ * What the generator starts with: prime vanilla patterns without repeats,
+ * and no 0 or 2, the throws that keep a prop still.
  */
 export const defaultGeneratorFilters: GeneratorFilters = {
   heights: { 0: HEIGHT_EXCLUDE, 2: HEIGHT_EXCLUDE },
@@ -39,18 +41,19 @@ export const defaultGeneratorFilters: GeneratorFilters = {
   excited: 'include',
   orbit: 'include',
   repeated: 'exclude',
+  sync: 'exclude',
   multiplex: 1,
   limit: DEFAULT_LIMIT,
 }
 
 /** The filter spec the API takes, `prime=only,excited=include,...`. */
 export const generatorFilterSpec = (f: GeneratorFilters) =>
-  `prime=${f.prime},excited=${f.excited},single_orbit=${f.orbit},repeated=${f.repeated}`
+  `prime=${f.prime},excited=${f.excited},single_orbit=${f.orbit},repeated=${f.repeated},sync=${f.sync}`
 
 /** Reads a filter spec back; a criterion it leaves out keeps its default. */
 export function parseGeneratorFilterSpec(
   spec: string | null,
-): Pick<GeneratorFilters, 'prime' | 'excited' | 'orbit' | 'repeated'> {
+): Pick<GeneratorFilters, 'prime' | 'excited' | 'orbit' | 'repeated' | 'sync'> {
   const modes: Partial<Record<string, FilterMode>> = {}
   for (const pair of (spec ?? '').split(',')) {
     const [key, val] = pair.split('=')
@@ -62,6 +65,7 @@ export function parseGeneratorFilterSpec(
     excited: modes.excited ?? d.excited,
     orbit: modes.single_orbit ?? d.orbit,
     repeated: modes.repeated ?? d.repeated,
+    sync: modes.sync ?? d.sync,
   }
 }
 
@@ -80,16 +84,21 @@ export function generatorFilterCount(f: GeneratorFilters): number {
     f.excited !== d.excited,
     f.orbit !== d.orbit,
     f.repeated !== d.repeated,
+    f.sync !== d.sync,
     Number(f.multiplex) !== Number(d.multiplex),
     f.limit !== d.limit,
   ].filter(Boolean).length
 }
 
-const MODE_SUMMARIES: Record<'prime' | 'excited' | 'orbit' | 'repeated', [string, string]> = {
+const MODE_SUMMARIES: Record<
+  'prime' | 'excited' | 'orbit' | 'repeated' | 'sync',
+  [string, string]
+> = {
   prime: ['Prime only', 'Composite only'],
   excited: ['Excited only', 'Ground only'],
   orbit: ['Single orbit only', 'No single orbit'],
   repeated: ['Repeats only', 'No repeats'],
+  sync: ['Sync only', 'No sync'],
 }
 
 /**
@@ -98,7 +107,7 @@ const MODE_SUMMARIES: Record<'prime' | 'excited' | 'orbit' | 'repeated', [string
  */
 export function generatorFilterSummary(f: GeneratorFilters): string[] {
   const parts: string[] = []
-  for (const key of ['prime', 'excited', 'orbit', 'repeated'] as const) {
+  for (const key of ['prime', 'excited', 'orbit', 'repeated', 'sync'] as const) {
     const [only, exclude] = MODE_SUMMARIES[key]
     if (f[key] === 'only') parts.push(only)
     if (f[key] === 'exclude') parts.push(exclude)

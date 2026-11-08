@@ -25,7 +25,7 @@ interface GeneratorFilterDialogProps {
 
 /**
  * The Siteswap Generator's filters: throw heights, the kinds of pattern to
- * keep, the multiplex size and the result limit. Props, period and height
+ * keep (sync ones among them), the multiplex size and the result limit. Props, period and height
  * range stay on the page, since every search needs them. Reset puts back
  * the generator's defaults (prime only, no repeats, no 0 or 2), not "no
  * filter". For filtering tricks already in a library, PatternFilterFields
@@ -94,6 +94,16 @@ export function GeneratorFilterDialog({
           }
           value={value.repeated}
           onChange={(repeated) => set({ repeated })}
+          inline
+        />
+        <FilterModeRadio
+          label={
+            <Term id="sync" link={false}>
+              Sync
+            </Term>
+          }
+          value={value.sync}
+          onChange={(sync) => set({ sync })}
           inline
         />
       </SimpleGrid>

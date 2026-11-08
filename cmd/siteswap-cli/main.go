@@ -75,8 +75,8 @@ Examples:
 
 var generateCmd = &cobra.Command{
 	Use:   "generate",
-	Short: "Generate vanilla siteswap patterns.",
-	Long: `Generate vanilla siteswap patterns with the specified options.
+	Short: "Generate vanilla or sync siteswap patterns.",
+	Long: `Generate vanilla siteswap patterns, and sync ones with --filter sync=include or sync=only.
 Filter options:
   --filter format: criteria1=type1,criteria2=type2
   
@@ -85,6 +85,8 @@ Filter options:
     excited      - Filter by excited/ground property
     single_orbit - Filter by single-orbit (monorb) property
     repeated     - Filter by being a shorter pattern repeated
+    sync         - Filter by being a sync pattern, like (4x,2x); unlike
+                   the others excluded unless named
 
   Available types:
     include  - Include all patterns (default if not specified)
@@ -117,6 +119,9 @@ Sorting options:
     Repeated patterns are a shorter one juggled over and over,
     like 531531 or 33.
 
+    Sync patterns throw with both hands at once. Their period is
+    counted in pairs: (4x,2x) has period 1.
+
 Examples:
   generate -n 3 -p 4 -h -5                   # 3 props, period 4, heights up to 5
   generate -n 3 -p 3-5                  # 3 props, periods 3-5
@@ -126,7 +131,8 @@ Examples:
   generate --filter excited=exclude      # Only ground patterns (exclude excited)
   generate --filter single_orbit=only    # Only single-orbit (monorb) patterns
   generate --filter repeated=exclude     # Leave out repeats like 531531
-  generate --filter prime=only,excited=exclude  # Prime ground patterns`,
+  generate --filter prime=only,excited=exclude  # Prime ground patterns
+  generate -n 3 -p 1-2 -H -4 --filter sync=only  # 3 prop sync patterns of up to 2 pairs`,
 	Run: runGenerate,
 }
 

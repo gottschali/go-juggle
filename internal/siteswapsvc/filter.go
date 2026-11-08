@@ -40,10 +40,13 @@ const (
 	// criteriaRepeated is the name of the filter for a shorter pattern
 	// repeated, like 531531
 	criteriaRepeated = "repeated"
+	// criteriaSync is the name of the filter for sync patterns, (4x,2x).
+	// Left out of a filter spec it excludes them (see syncMode).
+	criteriaSync = "sync"
 )
 
 // validFilterCriteria lists the recognised filter criteria names.
-var validFilterCriteria = []string{criteriaPrime, criteriaExcited, criteriaSingleOrbit, criteriaRepeated}
+var validFilterCriteria = []string{criteriaPrime, criteriaExcited, criteriaSingleOrbit, criteriaRepeated, criteriaSync}
 
 // filterPrime filters based on prime property
 type filterPrime struct{}
@@ -73,6 +76,13 @@ func (rc filterRepeated) Test(s *siteswap.Siteswap) bool {
 	return s.IsRepeated
 }
 
+// filterSync filters based on being a sync pattern
+type filterSync struct{}
+
+func (sc filterSync) Test(s *siteswap.Siteswap) bool {
+	return s.Flags.Sync
+}
+
 // createFilterCriteria creates a filter criteria from a string name
 func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, error) {
 	switch name {
@@ -84,6 +94,8 @@ func (s *SiteswapService) createFilterCriteria(name string) (FilterCriteria, err
 		return filterSingleOrbit{}, nil
 	case criteriaRepeated:
 		return filterRepeated{}, nil
+	case criteriaSync:
+		return filterSync{}, nil
 	default:
 		return nil, fmt.Errorf("unknown filter criteria: %s (valid: %s)", name, strings.Join(validFilterCriteria, ", "))
 	}

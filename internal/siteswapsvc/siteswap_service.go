@@ -312,8 +312,15 @@ func (s *SiteswapService) GeneratePatternsBounded(ctx context.Context, params Ge
 	if _, _, err := ParseBoundedRange(params.Height, 0, 20); err != nil {
 		return nil, fmt.Errorf("invalid height range: %w", err)
 	}
-	if _, _, err := ParseBoundedRange(params.Period, 1, 20); err != nil {
+	_, maxPeriod, err := ParseBoundedRange(params.Period, 1, 20)
+	if err != nil {
 		return nil, fmt.Errorf("invalid period range: %w", err)
+	}
+	// A sync pattern of n pairs is generated from vanilla ones of 2n beats.
+	// An unreadable filter is reported by generate.
+	if filters, err := ParseFilter(params.Filters); err == nil &&
+		syncMode(filters) != FilterExclude && maxPeriod > maxSyncPeriod {
+		return nil, fmt.Errorf("invalid period range: sync periods go up to %d pairs", maxSyncPeriod)
 	}
 	return s.generate(ctx, params, nil)
 }
@@ -411,6 +418,28 @@ func parseStrictIntInRange(value string, minAllowed, maxAllowed int) (int, error
 	}
 	return n, nil
 }
+
+// vanillaOnly narrows keep to the vanilla patterns: the sync generator
+// checks heights itself, and throwCounts cannot read sync notation.
+func vanillaOnly(keep func(*siteswap.Siteswap) bool) func(*siteswap.Siteswap) bool {
+	return func(ss *siteswap.Siteswap) bool { return ss.Flags.Sync || keep(ss) }
+}
+
+// syncMode is what the filters ask of sync patterns. Unlike the other
+// criteria, sync patterns come from a search of their own, so one the
+// filters leave out is excluded: generating stays vanilla unless asked.
+func syncMode(specs []FilterSpec) FilterType {
+	for _, spec := range specs {
+		if spec.Criteria == criteriaSync {
+			return FilterType(spec.Type)
+		}
+	}
+	return FilterExclude
+}
+
+// maxSyncPeriod is the longest sync period, in pairs, the HTTP API
+// generates: each takes vanilla patterns of twice as many beats.
+const maxSyncPeriod = 10
 
 // GenerateParams represents parameters for generating siteswap patterns
 type GenerateParams struct {
@@ -520,9 +549,20 @@ func (s *SiteswapService) generate(
 		}
 	}
 
+	syncFilter := syncMode(filters)
+	if syncFilter != FilterExclude && startState != nil {
+		return nil, fmt.Errorf("a start state is for vanilla patterns only: exclude sync ones")
+	}
+	// The must-include checks count throws and their sum per period, of
+	// which a sync pair has two.
+	beats := maxPeriod
+	if syncFilter != FilterExclude {
+		beats = 2 * maxPeriod
+	}
+
 	// Detect provably-unsatisfiable must combinations early and return an empty
 	// result carrying the reason, instead of searching and finding nothing.
-	if reason := mustInfeasibilityReason(props, maxPeriod, multiplex, allowed, mustHeights); reason != "" {
+	if reason := mustInfeasibilityReason(props, beats, multiplex, allowed, mustHeights); reason != "" {
 		return &GenerateResult{Siteswaps: []*siteswap.Siteswap{}, Count: 0, Reason: reason}, nil
 	}
 
@@ -532,6 +572,44 @@ func (s *SiteswapService) generate(
 	}
 	out := newCollector(ctx, keep, params.Limit, emit)
 
+	if syncFilter != FilterOnly {
+		if err := generateVanilla(out, props, multiplex, minPeriod, maxPeriod, minHeight, maxHeight,
+			allowed, mustHeights, startState, filters); err != nil {
+			return nil, err
+		}
+	}
+	if syncFilter != FilterExclude && !out.stopped {
+		g := siteswap.NewSyncGenerator(props, minPeriod, maxHeight).
+			WithPeriodRange(minPeriod, maxPeriod).
+			WithHeights(allowed).
+			WithMustHeights(mustHeights).
+			WithMultiplex(multiplex).
+			WithPatternFunc(out.add)
+		if _, err := g.Generate(); err != nil {
+			return nil, fmt.Errorf("failed to generate sync siteswaps: %w", err)
+		}
+	}
+
+	// A search the caller gave up on has no result worth sorting and
+	// returning: reporting what it happened to reach before the context
+	// ended would pass a partial answer off as a complete one.
+	if out.canceled {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
+
+	// always add a tiebreaker
+	sorters = append(sorters, sortByNotation)
+	return out.result(sorters), nil
+}
+
+// generateVanilla hands the vanilla patterns, multiplex ones included, to
+// out, picking the producer that suits the parameters.
+func generateVanilla(
+	out *collector, props, multiplex, minPeriod, maxPeriod int, minHeight, maxHeight siteswap.Height,
+	allowed, mustHeights []siteswap.Height, startState *siteswap.State, filters []FilterSpec,
+) error {
 	switch search, usePrimeSearch := primeSearchFor(
 		props, maxHeight, minPeriod, maxPeriod, allowed, filters,
 	); {
@@ -539,7 +617,7 @@ func (s *SiteswapService) generate(
 		// Multiplex generation honors only the max height and is not
 		// instrumented for the must-multiset, so both are checked per pattern.
 		// It also has no push mode: patterns arrive one period at a time.
-		out.also(allowedHeightsFunc(allowed), mustHeightsFunc(mustHeights))
+		out.also(vanillaOnly(allowedHeightsFunc(allowed)), vanillaOnly(mustHeightsFunc(mustHeights)))
 		for p := minPeriod; p <= maxPeriod && !out.stopped; p++ {
 			for _, ss := range siteswap.GenerateMultiplexPatterns(
 				uint(props), uint(p), maxHeight, uint(multiplex), startState,
@@ -553,14 +631,14 @@ func (s *SiteswapService) generate(
 		// Only prime patterns are wanted, and there are enough of them to find
 		// that walking the state graph beats generating every pattern and
 		// throwing the composite ones away.
-		out.also(mustHeightsFunc(mustHeights))
+		out.also(vanillaOnly(mustHeightsFunc(mustHeights)))
 		search = search.WithPatternFunc(func(v *siteswap.VanillaSiteswap) bool {
 			// the search roots each pattern at the lowest numbered state of
 			// its cycle; the generator reports the canonical rotation
 			return out.add(v.Normalize().Dump())
 		})
 		if _, err := search.Run(); err != nil {
-			return nil, fmt.Errorf("failed to search for prime siteswaps: %w", err)
+			return fmt.Errorf("failed to search for prime siteswaps: %w", err)
 		}
 	default:
 		g := siteswap.NewGenerator(props, minPeriod, minHeight)
@@ -577,22 +655,11 @@ func (s *SiteswapService) generate(
 			return out.add(v.Dump())
 		})
 		if _, err := g.Generate(); err != nil {
-			return nil, fmt.Errorf("failed to generate siteswaps: %w", err)
+			return fmt.Errorf("failed to generate siteswaps: %w", err)
 		}
 	}
 
-	// A search the caller gave up on has no result worth sorting and
-	// returning: reporting what it happened to reach before the context
-	// ended would pass a partial answer off as a complete one.
-	if out.canceled {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-	}
-
-	// always add a tiebreaker
-	sorters = append(sorters, sortByNotation)
-	return out.result(sorters), nil
+	return nil
 }
 
 // How much of a streamed result is held back before it goes out: a batch is
